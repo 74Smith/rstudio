@@ -58,7 +58,8 @@ int PluginMessageHandler::appendHeaderBytes(const char* buff, size_t maxSize)
    int numAppended = 0;
    for (size_t i = 0; i < maxSize; ++i)
    {
-      bytesToRead_ |= buff[i] << ((i + bytesRead_) * 8);
+      // static cast to unsigned char to ensure that the message size calculation works correctly
+      bytesToRead_ |= static_cast<unsigned char>(buff[i]) << ((i + bytesRead_) * 8);
       ++numAppended;
    }
 

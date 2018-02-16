@@ -36,7 +36,7 @@ using namespace plugins;
 // used to represent acceptable request handlers
 typedef boost::variant<ClusterInfoRequestHandler, SubmitJobRequestHandler, JobStateRequestHandler,
                        JobStatusRequestHandler, JobControlRequestHandler, JobOutputRequestHandler,
-                       JobResourceUtilizationRequestHandler> RequestHandler;
+                       JobResourceUtilizationRequestHandler, JobNetworkRequestHandler> RequestHandler;
 
 class IFrameworkCommunicator
 {
@@ -88,6 +88,7 @@ private:
       {
          return RequestType::JobResourceUtilizationRequest;
       }
+      int operator()(const JobNetworkRequestHandler&) const { return RequestType::JobNetworkRequest; }
    };
 
    struct RequestHandlerCallbackVisitor : public boost::static_visitor<>
@@ -102,6 +103,7 @@ private:
       void operator()(const JobControlRequestHandler&);
       void operator()(const JobOutputRequestHandler&);
       void operator()(const JobResourceUtilizationRequestHandler&);
+      void operator()(const JobNetworkRequestHandler&);
       void logEmptyRequestHandler(const std::string& type);
 
       boost::shared_ptr<PluginRequest> request;

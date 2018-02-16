@@ -334,6 +334,16 @@ RequestHandlerCallbackVisitor::operator()(const JobResourceUtilizationRequestHan
       handler(boost::static_pointer_cast<JobResourceUtilizationRequest>(request));
 }
 
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const JobNetworkRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("JobNetworkRequestHandler");
+   else
+      handler(boost::static_pointer_cast<JobNetworkRequest>(request));
+}
+
 void FrameworkCommunicator::
 RequestHandlerCallbackVisitor::logEmptyRequestHandler(const std::string& type)
 {
@@ -343,8 +353,11 @@ RequestHandlerCallbackVisitor::logEmptyRequestHandler(const std::string& type)
 
 void FrameworkCommunicator::sendResponse(const PluginResponse &response)
 {
-   // format the message
+   // serialize message
    std::string message = json::write(response.data);
+   util::debugLog([&]{return "Queueing response: " + message;});
+
+   // format message
    std::string payload = PluginMessageHandler::formatMessage(message);
 
    // acquire mutex for writing (writes must not be interleaved)

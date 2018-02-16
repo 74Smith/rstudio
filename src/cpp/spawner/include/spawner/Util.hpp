@@ -34,9 +34,6 @@ void debugLog(boost::function<std::string()>);
 // helper debug log to automatically print important connection variables
 void debugLog(const boost::shared_ptr<ConnectionContext>&, boost::function<std::string()>);
 
-// determines if the given string is a well-formed IP address
-bool isIpAddress(const std::string& addr);
-
 } // namespace util
 } // namespace spawner
 } // namespace rstudio

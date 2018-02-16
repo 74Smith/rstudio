@@ -100,6 +100,8 @@ boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& jso
          return boost::shared_ptr<PluginRequest>(new JobStatusRequest(json));
       case static_cast<int>(RequestType::SubmitJobRequest):
          return boost::shared_ptr<PluginRequest>(new SubmitJobRequest(json));
+      case static_cast<int>(RequestType::JobNetworkRequest):
+         return boost::shared_ptr<JobNetworkRequest>(new JobNetworkRequest(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString<int>(messageType));
@@ -149,17 +151,27 @@ SubmitJobRequest::SubmitJobRequest(const json::Object& json) :
 
 JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username,
                                  const std::string& jobId,
+                                 const boost::optional<std::vector<std::string> >& tags,
                                  const boost::optional<std::string>& startTime,
-                                 const boost::optional<std::string>& endTime) :
+                                 const boost::optional<std::string>& endTime,
+                                 const boost::optional<std::string>& status) :
    PluginRequest(RequestType::JobStateRequest, requestId, username),
-   jobId(jobId), startTime(startTime), endTime(endTime)
+   jobId(jobId), startTime(startTime), endTime(endTime), status(status)
 {
    data["jobId"] = jobId;
+
+   if (tags)
+   {
+      json::Array tagsArray = json::toJsonArray(tags.get());
+      data["tags"] = tagsArray;
+   }
 
    if (startTime)
       data["startTime"] = startTime.get();
    if (endTime)
       data["endTime"] = endTime.get();
+   if (status)
+      data["status"] = status.get();
 }
 
 JobStateRequest::JobStateRequest(const json::Object& json) :
@@ -173,8 +185,22 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       return;
    }
 
-   std::string st;
+   json::Array tagsJson;
+   error = json::getOptionalParam(json, "tags", json::Array(), &tagsJson);
+   if (error)
+   {
+      isValid_ = false;
+      return;
+   }
 
+   if (!tagsJson.empty())
+   {
+      std::vector<std::string> tagsTemp;
+      core::json::fillVectorString(tagsJson, &tagsTemp);
+      tags = tagsTemp;
+   }
+
+   std::string st;
    error = json::getOptionalParam(json, "startTime", std::string(), &st);
    if (error)
    {
@@ -186,7 +212,6 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       startTime = st;
 
    std::string et;
-
    error = json::getOptionalParam(json, "endTime", std::string(), &et);
    if (error)
    {
@@ -196,6 +221,17 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
 
    if (!et.empty())
       endTime = et;
+
+   std::string stat;
+   error = json::getOptionalParam(json, "status", std::string(), &stat);
+   if (error)
+   {
+      isValid_ = false;
+      return;
+   }
+
+   if (!stat.empty())
+      status = stat;
 }
 
 JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
@@ -291,6 +327,25 @@ JobResourceUtilizationRequest::JobResourceUtilizationRequest(const json::Object&
    PluginRequest(json)
 {
    Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+}
+
+JobNetworkRequest::JobNetworkRequest(uint64_t requestId, const std::string& username,
+                                     const std::string& jobId) :
+   PluginRequest(RequestType::JobNetworkRequest, requestId, username),
+   jobId(jobId)
+{
+   data["jobId"] = jobId;
+}
+
+JobNetworkRequest::JobNetworkRequest(const json::Object& json) : PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId);
    if (error)
    {
       LOG_ERROR(error);

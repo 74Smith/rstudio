@@ -57,6 +57,7 @@ void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParam
 void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
 void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
 void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void getJobNetwork(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
 
 // cluster endpoints
 void getClusters(boost::shared_ptr<ConnectionContext> pContext);

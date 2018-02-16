@@ -115,12 +115,17 @@ public:
                            JobResourceUtilizationResponseHandler onResponse, ErrorResponseHandler onError,
                            OnCompleteHandler onComplete = OnCompleteHandler());
 
+   core::Error sendRequest(const std::string& cluster, const JobNetworkRequest& request,
+                           JobNetworkResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
+
    static const unsigned int DEFAULT_REQUEST_TIMEOUT_SECONDS = 120;
 
 private:
    // used to represent acceptable response handlers
    typedef boost::variant<JobStateResponseHandler, JobStatusResponseHandler, JobControlResponseHandler,
-                          JobOutputResponseHandler, JobResourceUtilizationResponseHandler> ResponseCallback;
+                          JobOutputResponseHandler, JobResourceUtilizationResponseHandler,
+                          JobNetworkResponseHandler> ResponseCallback;
 
    // callback timers to track if a request has timed out
    typedef boost::shared_ptr<boost::asio::deadline_timer> TimerPtr;
@@ -267,6 +272,7 @@ private:
       void operator()(JobControlResponseHandler handler);
       void operator()(JobOutputResponseHandler handler);
       void operator()(JobResourceUtilizationResponseHandler handler);
+      void operator()(JobNetworkResponseHandler handler);
 
       template<typename HandlerType, typename ResponseType>
       void handleStreamResponse(const HandlerType& handler, ResponseType response);

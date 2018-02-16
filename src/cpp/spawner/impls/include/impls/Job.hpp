@@ -122,12 +122,15 @@ public:
    std::string command;
    std::string exe;
    std::vector<std::string> args;
+   std::string stdin;
+   std::vector<std::string> tags;
    std::vector<std::pair<std::string, std::string> > environment;
    std::string stdoutFile;
    std::string stderrFile;
    boost::posix_time::ptime lastUpdateTime;
    boost::posix_time::ptime submissionTime;
 
+   bool matchesTags(const std::vector<std::string>& tags);
    bool getJobConfig(const std::string& configOption, std::string* pValue);
    bool userCanAccess(const std::string& username);
 

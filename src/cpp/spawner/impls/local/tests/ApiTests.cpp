@@ -545,7 +545,7 @@ context("LocalSpawnerApiTests")
       };
       std::string startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
       std::string endTime = date_time::format(now - minutes(40), "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, "*", startTime, endTime));
+      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, "*", boost::none, startTime, endTime));
       api->getJobState(jobStateRequest);
 
       // attempt to get jobs that should only include the oldest of the two
@@ -555,7 +555,7 @@ context("LocalSpawnerApiTests")
       };
       startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
       endTime = date_time::format(now - minutes(25), "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(2, s_testUser, "*", startTime, endTime));
+      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(2, s_testUser, "*", boost::none, startTime, endTime));
       api->getJobState(jobStateRequest2);
 
       // attempt to get jobs that should include both jobs
@@ -565,7 +565,7 @@ context("LocalSpawnerApiTests")
       };
 
       endTime = date_time::format(now, "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(3, s_testUser, "*", boost::none, endTime));
+      boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(3, s_testUser, "*", boost::none, boost::none, endTime));
       api->getJobState(jobStateRequest3);
 
       // attempt to get jobs that should only include the newest job
@@ -575,7 +575,7 @@ context("LocalSpawnerApiTests")
       };
       startTime = date_time::format(now - minutes(10), "%Y-%m-%dT%H:%M:%S%F");
       endTime = date_time::format(now - minutes(3), "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest4(new JobStateRequest(1, s_testUser, "*", startTime, endTime));
+      boost::shared_ptr<JobStateRequest> jobStateRequest4(new JobStateRequest(1, s_testUser, "*", boost::none, startTime, endTime));
       api->getJobState(jobStateRequest4);
 
       comms->waitForExit();
