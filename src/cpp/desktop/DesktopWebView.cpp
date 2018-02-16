@@ -15,7 +15,10 @@
 
 #include "DesktopWebView.hpp"
 #include <QNetworkReply>
+#include <QStyleFactory>
 #include <QMenu>
+
+#include <core/system/Environment.hpp>
 
 #ifdef _WIN32
 #include <windows.h>

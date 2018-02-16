@@ -1166,7 +1166,8 @@ void GwtCallback::openTerminal(QString terminalPath,
          nullptr,
          QString::fromUtf8("Terminal Not Found"),
          QString::fromUtf8(
-                  "Unable to find a compatible terminal program to launch"));
+                  "Unable to find a compatible terminal program to launch"),
+         QString());
    }
 
 #endif

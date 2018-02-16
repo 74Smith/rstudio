@@ -15,6 +15,8 @@
 
 #include "DesktopSynctex.hpp"
 
+#include <boost/algorithm/string/trim.hpp>
+
 #include <core/RegexUtils.hpp>
 #include <core/SafeConvert.hpp>
 
