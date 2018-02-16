@@ -133,7 +133,7 @@ public:
          const QString& title, // title of error dialog
          const QString& message); // message to include with error details
 
-   // Show error message for un-parsable response from license-manager
+   // Show error message for un-parseable response from license-manager
    static void showInvalidResponseMsgBox(
          QWidget* pParent,
          const std::string& response,

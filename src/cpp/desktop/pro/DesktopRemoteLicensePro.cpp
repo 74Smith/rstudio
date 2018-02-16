@@ -42,7 +42,7 @@ int checkLicenseIntervalMS()
 class ProcessOps : boost::noncopyable, public core::system::ProcessOperations
 {
 public:
-   ProcessOps() { }
+   ProcessOps() = default;
 
 private:
    Error writeToStdin(const std::string& input, bool eof) override {
@@ -146,7 +146,7 @@ core::Error RemoteLicense::runLicenseManager(
    connect(pLicenseManagerProcess_.get(), &QProcess::readyReadStandardError,
            this, &RemoteLicense::onReadyReadStdErr);
 
-   // Obtaining the response from the intial lease request can take a while if there
+   // Obtaining the response from the initial lease request can take a while if there
    // are network issues, or server is having issues, etc. Check via a timer, and after
    // a brief period, show a status dialog giving user the option to wait or cancel.
    connect(&checkInitialLicenseTimer_, &QTimer::timeout,

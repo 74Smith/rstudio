@@ -31,8 +31,8 @@ class LicenseServerDialog : public QDialog
    Q_OBJECT
 
 public Q_SLOTS:
-   void accept();
-   void reject();
+   void accept() override;
+   void reject() override;
    void textEdited(const QString& text);
 
 public:
@@ -41,7 +41,7 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
-   ~LicenseServerDialog();
+   ~LicenseServerDialog() override;
 
 private:
    Ui::LicenseServerDialog *ui;

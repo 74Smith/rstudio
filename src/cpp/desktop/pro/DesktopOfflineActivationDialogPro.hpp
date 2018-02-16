@@ -38,11 +38,11 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
-   ~OfflineActivationDialog();
+   ~OfflineActivationDialog() override;
 
 public Q_SLOTS:
-   void accept();
-   void reject();
+   void accept() override;
+   void reject() override;
    void keyTextEdited(const QString& text);
    void generate();
    void activate();

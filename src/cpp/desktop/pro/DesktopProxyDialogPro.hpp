@@ -37,7 +37,7 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
-   ~ProxyDialog();
+   ~ProxyDialog() override;
 
    void accept() override;
    void reject() override;
