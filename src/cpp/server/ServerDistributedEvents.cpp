@@ -29,6 +29,7 @@
 #include <core/r_util/RSessionContext.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
+#include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
 
 #include <session/SessionLocalStreams.hpp>
@@ -41,6 +42,7 @@
 
 #include "ServerSessionRpc.hpp"
 #include "ServerDistributedEvents.hpp"
+#include "ServerSpawner.hpp"
 
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
 #define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
@@ -287,6 +289,58 @@ Error proxyServerEventRequest(const json::Object& requestObj)
    return Success();
 }
 
+bool isSessionJob(const rstudio::spawner::impls::JobPtr& pJob,
+                  const std::string& sessionId)
+{
+   const std::vector<std::string>& tags = pJob->tags;
+
+   for (const std::string& tag : tags)
+   {
+      if (boost::ends_with(tag, sessionId))
+         return true;
+   }
+
+   return false;
+}
+
+Error proxySpawnerSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnection,
+                               const http::Request& request,
+                               const std::string& target,
+                               const std::string& targetType,
+                               const std::string& originSessionId)
+{
+   boost::asio::io_service& ioService = pConnection->ioService();
+   boost::shared_ptr<http::Request> pRequest(new http::Request());
+   pRequest->assign(request);
+   pRequest->setUri(kDistributedEventsEndpoint);
+
+   // get all jobs that match the specified target tag (project or session id)
+   // we do this as the server user to allow us to fetch all jobs, otherwise we would
+   // be limited to a particular user's subset
+   std::string serverUser = options().serverUser();
+   spawner::getJobsWithTags(pConnection->ioService(), {target}, serverUser,
+    [&ioService, originSessionId, pRequest](const std::vector<rstudio::spawner::impls::JobPtr>& pJobs)
+    {
+       for (const rstudio::spawner::impls::JobPtr& pJob : pJobs)
+       {
+          // do not send event to the originating session
+          if (isSessionJob(pJob, originSessionId))
+             continue;
+
+          Error error = spawner::sendJobSessionRequest(ioService, *pRequest, pJob->user, pJob->id,
+                                                       handleSessionRpcResponse, handleSessionRpcError);
+          if (error)
+             LOG_ERROR(error);
+       }
+    },
+    [=](const Error& error)
+    {
+       LOG_ERROR(error);
+    });
+
+   return Success();
+}
+
 Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                const core::http::Request& request,
                                bool fromSelf = false)
@@ -343,6 +397,12 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
                           "'");
       return Error(json::errc::ParamInvalid, ERROR_LOCATION);
    }
+
+   // if spawner sessions are in use, specifically handle them
+   // as the mechanism of communication is completely different
+   // than for regular sessions
+   if (getServerBoolOption(kSpawnerSessionsEnabled))
+      return proxySpawnerSessionEvent(pConnection, request, target, targetType, originSessionId);
 
    // enumerate all the local session streams
    FilePath sessionsDir(kSessionLocalStreamsDir);
@@ -456,7 +516,11 @@ void eventRequestHandler(
    }
 
    // if load balanced, broadcast to sessions on other nodes, too
-   if (load_balancer::isLoadBalanced())
+   // only do this if we are not using spawner sessions - if we are,
+   // we will directly handle all sessions through the spawner, and so
+   // there is no need to involve other rserver nodes
+   if (load_balancer::isLoadBalanced() &&
+       !getServerBoolOption(kSpawnerSessionsEnabled))
    {
       // create timestamp and secure checksum for the request
       std::string eventChecksum;

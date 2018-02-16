@@ -42,7 +42,6 @@ namespace spawner {
 
 namespace {
 
-typedef boost::function<void(const std::vector<rstudio::spawner::impls::JobPtr>&)> GetJobsCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
 
@@ -277,31 +276,6 @@ void handleGetJobsResponse(const http::Response& response,
    onComplete(jobs);
 }
 
-void getJobsWithTags(boost::asio::io_service& ioService,
-                     const std::vector<std::string>& tags,
-                     const std::string& username,
-                     const GetJobsCompletionHandler& onComplete,
-                     const http::ErrorHandler& errorHandler)
-{
-   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
-
-   std::string requestUri = "/v1/jobs?status=Running&";
-   for (const std::string& tag : tags)
-   {
-      requestUri += "tag=" + tag + "&";
-   }
-
-   // strip off trailing &
-   boost::trim_right_if(requestUri, boost::is_any_of("&"));
-
-   http::Request& req = pClient->request();
-   req.setMethod("GET");
-   req.setUri(requestUri);
-   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
-
-   pClient->execute(boost::bind(handleGetJobsResponse, _1, onComplete), errorHandler);
-}
-
 void cleanupClient(boost::shared_ptr<http::IAsyncClient> pClient)
 {
    pClient->close();
@@ -398,6 +372,37 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
    return Success();
 }
 
+void sendRequestToEndpoints(boost::asio::io_service& ioService,
+                            const boost::shared_ptr<SessionEndpoints>& pEndpoints,
+                            const boost::shared_ptr<http::Request>& pRequest,
+                            const std::string& username,
+                            const std::string& jobId,
+                            const http::ResponseHandler& onResponse,
+                            const http::ErrorHandler& onError)
+{
+   if (pEndpoints->size() == 0)
+   {
+      onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+      return;
+   }
+
+   SessionEndpoint endpoint = pEndpoints->back();
+   pEndpoints->pop_back();
+
+   // create async client
+   boost::shared_ptr<http::IAsyncClient> pClient(
+            new http::TcpIpAsyncClient(ioService, endpoint.first, endpoint.second));
+
+   pClient->request().assign(*pRequest);
+
+   pClient->execute(onResponse,
+    [&ioService, pEndpoints, pRequest, username, jobId, onResponse, onError] (const Error& error)
+    {
+       // keep trying all other endpoints
+       sendRequestToEndpoints(ioService, pEndpoints, pRequest, username, jobId, onResponse, onError);
+    });
+}
+
 } // anonymous namespace
 
 Error launchSession(boost::asio::io_service& ioService,
@@ -424,7 +429,7 @@ Error launchSession(boost::asio::io_service& ioService,
    // set up job
    rstudio::spawner::impls::Job job;
    job.name = "Session " + sessionIdentifier;
-   job.tags = {sessionIdentifier};
+   job.tags = {sessionIdentifier, project};
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;
@@ -472,44 +477,55 @@ void getSessionEndpoints(boost::asio::io_service& ioService,
 
        // get the latest job
        std::sort(jobCopies.begin(), jobCopies.end(),
-        [](const JobPtr& left, const JobPtr& right) -> bool
+        [](const JobPtr& pLeft, const JobPtr& pRight) -> bool
         {
-           return left->submissionTime < right->submissionTime;
+           return pLeft->submissionTime < pRight->submissionTime;
         });
-       const JobPtr& job = jobCopies.front();
+       const JobPtr& pJob = jobCopies.front();
 
        // get the network information (IP address) for the session's job
-       getJobNetwork(ioService, job->id, username,
-        [job, onComplete, errorHandler, username, &ioService](const std::vector<std::string>& ipAddresses)
-        {
-           if (ipAddresses.size() == 0)
-           {
-              LOG_ERROR_MESSAGE("Job spawner returned no IP addresses for job id " + job->id);
-              onComplete(SessionEndpoints());
-              return;
-           }
+       getJobSessionEndpoints(ioService, pJob->id, username, onComplete, errorHandler);
 
-           // get the port that the session has bound to
-           getSessionPort(ioService, job->id, username,
-           [=](const std::string& port)
-           {
-              if (port.empty())
-              {
-                 LOG_ERROR_MESSAGE("Job spawner returned no port for job id " + job->id);
-                 onComplete(SessionEndpoints());
-                 return;
-              }
+    }, errorHandler);
+}
 
-              SessionEndpoints endpoints;
-              for (const std::string& ipAddress : ipAddresses)
-              {
-                 endpoints.push_back(std::make_pair(ipAddress, port));
-              }
+void getJobSessionEndpoints(boost::asio::io_service& ioService,
+                            const std::string& jobId,
+                            const std::string& username,
+                            const GetSessionEndpointsCompletionHandler& onComplete,
+                            const http::ErrorHandler& errorHandler)
+{
+   using namespace rstudio::spawner::impls;
 
-              onComplete(endpoints);
-           }, errorHandler);
-        }, errorHandler);
+   getJobNetwork(ioService, jobId, username,
+    [jobId, &ioService, onComplete, username, errorHandler](const std::vector<std::string>& ipAddresses)
+    {
+       if (ipAddresses.size() == 0)
+       {
+          LOG_ERROR_MESSAGE("Job spawner returned no IP addresses for job id " + jobId);
+          onComplete(SessionEndpoints());
+          return;
+       }
 
+       // get the port that the session has bound to
+       getSessionPort(ioService, jobId, username,
+       [=](const std::string& port)
+       {
+          if (port.empty())
+          {
+             LOG_ERROR_MESSAGE("Job spawner returned no port for job id " + jobId);
+             onComplete(SessionEndpoints());
+             return;
+          }
+
+          SessionEndpoints endpoints;
+          for (const std::string& ipAddress : ipAddresses)
+          {
+             endpoints.push_back(std::make_pair(ipAddress, port));
+          }
+
+          onComplete(endpoints);
+       }, errorHandler);
     }, errorHandler);
 }
 
@@ -529,6 +545,56 @@ void getJobState(boost::asio::io_service& ioService,
    req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
 
    pClient->execute(boost::bind(handleGetJobResponse, _1, onComplete), errorHandler);
+}
+
+void getJobsWithTags(boost::asio::io_service& ioService,
+                     const std::vector<std::string>& tags,
+                     const std::string& username,
+                     const GetJobsCompletionHandler& onComplete,
+                     const http::ErrorHandler& errorHandler)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
+
+   std::string requestUri = "/v1/jobs?status=Running&";
+   for (const std::string& tag : tags)
+   {
+      requestUri += "tag=" + tag + "&";
+   }
+
+   // strip off trailing &
+   boost::trim_right_if(requestUri, boost::is_any_of("&"));
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+   pClient->execute(boost::bind(handleGetJobsResponse, _1, onComplete), errorHandler);
+}
+
+Error sendJobSessionRequest(boost::asio::io_service& ioService,
+                            const http::Request& request,
+                            const std::string& username,
+                            const std::string& jobId,
+                            const http::ResponseHandler& onResponse,
+                            const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::Request> pRequest(new http::Request());
+   pRequest->assign(request);
+   pRequest->setHeader(kRStudioUserIdentityDisplay, username);
+
+   Error error = signRequest(*pRequest);
+   if (error)
+      return error;
+
+   getJobSessionEndpoints(ioService, jobId, username,
+    [&ioService, username, onResponse, onError, pRequest, jobId](const SessionEndpoints& endpoints)
+    {
+       boost::shared_ptr<SessionEndpoints> pEndpoints(new SessionEndpoints(endpoints));
+       sendRequestToEndpoints(ioService, pEndpoints, pRequest, username, jobId, onResponse, onError);
+    }, onError);
+
+   return Success();
 }
 
 Error signRequest(http::Request& request)
