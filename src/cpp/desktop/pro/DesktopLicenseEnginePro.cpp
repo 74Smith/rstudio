@@ -124,26 +124,32 @@ void LicenseEngine::initializeLicenseSystem()
    // "license-manager initialize --userspace"
    QString title = tr("RStudio Pro");
    QString msg = tr("Initializing RStudio license system.");
+   QWidget* pParentWidget = nullptr;
    QStringList args;
    args.push_back(QStringLiteral("--userspace"));
-   Error error = pLicenseInvoker_->runLicenseCommand(
-         nullptr,
-         QStringLiteral("initialize"),
-         args, title, msg,
-         [this, title, msg](const std::string& result) {
-            if (LicenseCommand::commandSucceeded(nullptr, result, title, msg))
+   Error error = pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("initialize"), args, title, msg, false,
+            [this, pParentWidget, title, msg](const json::Object& json,
+                               core::activation::LicError code,
+                               const QString& errorMsg) {
+            switch(code)
             {
+            case core::activation::LicError::OK:
+            case core::activation::LicError::TRIAL_EXPIRED:
                licenseManager_.userspace_ = true;
                checkForLicenseKey();
-            }
-            else
-            {
-               // already displayed an error message to user
+               break;
+
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                emitLaunchError();
+               break;
             }
          },
-         [this]() {
-            // user hit cancel
+         [this]() { // onError
+            emitLaunchError(tr("Failure to initialize license system."));
+         },
+         [this]() { // onCancel
             emitLaunchError();
          });
    if (error)
