@@ -126,6 +126,14 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Perform trial extension
+   core::Error extendTrial(
+         QWidget* pParentWidget,
+         const std::string& key,
+         std::function<void()> onExtended,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);

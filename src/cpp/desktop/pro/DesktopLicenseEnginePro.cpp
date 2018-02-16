@@ -725,6 +725,43 @@ core::Error LicenseEngine::deactivateOffline(
          });
 }
 
+core::Error LicenseEngine::extendTrial(
+         QWidget* pParentWidget,
+         const std::string& key,
+         std::function<void()> onExtended,
+         std::function<void()> onError,
+         std::function<void()> onCancel)
+{
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Extending Trial");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(key));
+
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("extend-evaluation"),
+         args, title, msg, true, 0/*showDialogDelayMs*/,
+         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onExtended();
+               break;
+            default:
+               onError();
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
 QWidget* LicenseEngine::getMainWindow()
 {
    return pMainWindow_;

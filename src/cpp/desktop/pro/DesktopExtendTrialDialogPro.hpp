@@ -33,7 +33,7 @@ class ExtendTrialDialog : public QDialog
 public:
    ExtendTrialDialog(
          QWidget *parent,
-         std::function<void()> onSet,
+         std::function<void()> onExtended,
          std::function<void()> onError,
          std::function<void()> onCancel);
 
@@ -42,12 +42,14 @@ public:
 public Q_SLOTS:
    void accept() override;
    void reject() override;
+   void textEdited(const QString& text);
+   void offlineTrialExtension();
 
 Q_SIGNALS:
 
 private:
    Ui::ExtendTrialDialog *ui;
-   std::function<void()> onSet_;
+   std::function<void()> onExtended_;
    std::function<void()> onError_;
    std::function<void()> onCancel_;
 };

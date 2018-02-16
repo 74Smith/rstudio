@@ -1,5 +1,5 @@
 /*
- * DialogExtendTrialDialogPro.cpp
+ * DesktopExtendTrialDialogPro.cpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -16,22 +16,39 @@
 #include "DesktopExtendTrialDialogPro.hpp"
 #include "ui_DesktopExtendTrialDialogPro.h"
 
+#include <QPushButton>
+#include "DesktopActivationOverlay.hpp"
+#include "DesktopUtils.hpp"
+#include "pro/DesktopOfflineActivationDialogPro.hpp"
+
 namespace rstudio {
 namespace desktop {
 
 ExtendTrialDialog::ExtendTrialDialog(
       QWidget *parent,
-      std::function<void()> onSet,
+      std::function<void()> onExtended,
       std::function<void()> onError,
       std::function<void()> onCancel) :
    QDialog(parent),
    ui(new Ui::ExtendTrialDialog),
-   onSet_(onSet),
+   onExtended_(onExtended),
    onError_(onError),
    onCancel_(onCancel)
 {
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
+   ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+   ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Activate"));
+
+   QPushButton* pOfflineExtension = new QPushButton(tr("Offline Trial Extension..."));
+   ui->buttonBox->addButton(pOfflineExtension, QDialogButtonBox::ActionRole);
+   pOfflineExtension->setAutoDefault(false);
+
+   connect(pOfflineExtension, &QPushButton::clicked,
+           this, &ExtendTrialDialog::offlineTrialExtension);
+
+   connect(ui->extensionKeyLineEdit, &QLineEdit::textEdited,
+           this, &ExtendTrialDialog::textEdited);
 }
 
 ExtendTrialDialog::~ExtendTrialDialog()
@@ -41,14 +58,39 @@ ExtendTrialDialog::~ExtendTrialDialog()
 
 void ExtendTrialDialog::accept()
 {
-   QDialog::accept();
-   onSet_();
+   QString key = ui->extensionKeyLineEdit->text().trimmed();
+   core::Error error = desktop::activation().getLicenseEngine().extendTrial(
+         this,
+         key.toUtf8().constData(),
+         [this] () { // onExtended
+            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro trial successfully extended."), QString());
+            close();
+            onExtended_();
+         },
+         [this] () { // onError
+            onError_();
+         },
+         [this] () { // onCancel
+            onCancel_();
+         });
 }
 
 void ExtendTrialDialog::reject()
 {
    QDialog::reject();
    onCancel_();
+}
+
+void ExtendTrialDialog::textEdited(const QString& text)
+{
+   QString key = ui->extensionKeyLineEdit->text().trimmed();
+   bool haveText = key.length() > 0;
+   ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);
+}
+
+void ExtendTrialDialog::offlineTrialExtension()
+{
+   showInfo(this, tr("RStudio Pro"), tr("Not Implemented"), QString());
 }
 
 } // desktop
