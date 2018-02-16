@@ -111,6 +111,14 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Perform offline activation
+   core::Error activateOffline(
+         QWidget* pParentWidget,
+         const std::string& activationFile,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);

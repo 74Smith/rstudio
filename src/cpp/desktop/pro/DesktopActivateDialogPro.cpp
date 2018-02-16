@@ -95,7 +95,7 @@ void ActivateDialog::offlineActivation()
          parentWidget(),
          key,
          [this]() { // onActivated
-            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro successfully activated (offline)."), QString());
+            showInfo(parentWidget(), tr("RStudio Pro"), tr("RStudio Pro successfully activated (offline)."), QString());
             close();
             onSet_();
          },

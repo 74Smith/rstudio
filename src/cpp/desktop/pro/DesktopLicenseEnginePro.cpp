@@ -641,6 +641,42 @@ core::Error LicenseEngine::activateOfflineRequest(
          });
 }
 
+core::Error LicenseEngine::activateOffline(
+      QWidget* pParentWidget,
+      const std::string& activationFile,
+      std::function<void()> onActivated,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Performing Offline Activation");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(activationFile));
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("activate-offline"),
+         args, title, msg, true,
+         [this, pParentWidget, onActivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onActivated();
+               break;
+
+            default:
+               onError();
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
 QWidget* LicenseEngine::getMainWindow()
 {
    return pMainWindow_;

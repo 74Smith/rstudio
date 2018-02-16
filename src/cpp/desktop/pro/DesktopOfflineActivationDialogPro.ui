@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>619</width>
-    <height>385</height>
+    <width>635</width>
+    <height>357</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -23,9 +23,9 @@
    <item>
     <layout class="QVBoxLayout" name="verticalLayout">
      <item>
-      <widget class="QLabel" name="label">
+      <widget class="QLabel" name="topLabel">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If this computer cannot connect to the internet you can perform an &lt;span style=&quot; font-weight:600;&quot;&gt;offline activation&lt;/span&gt;. This requires exchanging text files with another computer that is connected to the internet.&lt;/p&gt;&lt;p&gt;(Step One) &lt;span style=&quot; font-weight:600;&quot;&gt;Generate Request&lt;/span&gt; to save a request text file in a location you specify.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Offline activation&lt;/span&gt; requires exchanging text files with a computer able to load the RStudio Offline Activation tool at: &lt;a href=&quot;https://www.rstudio.org/links/offline_activation&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;https://www.rstudio.org/links/offline_activation&lt;/span&gt;&lt;/a&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
@@ -34,6 +34,23 @@
         <bool>true</bool>
        </property>
        <property name="openExternalLinks">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="Line" name="topLine">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="stepOneLabel">
+       <property name="text">
+        <string>(Step One) Enter license key and click &lt;b&gt;Generate Request&lt;/b&gt; to create a request file.</string>
+       </property>
+       <property name="wordWrap">
         <bool>true</bool>
        </property>
       </widget>
@@ -48,37 +65,48 @@
         </widget>
        </item>
        <item row="0" column="1">
-        <widget class="QLineEdit" name="licenseKeyLineEdit">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="MinimumExpanding" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>500</width>
-           <height>0</height>
-          </size>
-         </property>
-        </widget>
-       </item>
-       <item row="1" column="1">
-        <widget class="QPushButton" name="generateButton">
-         <property name="text">
-          <string>Generate Request Text</string>
-         </property>
-         <property name="autoDefault">
-          <bool>false</bool>
-         </property>
-        </widget>
+        <layout class="QHBoxLayout" name="horizontalLayout">
+         <item>
+          <widget class="QLineEdit" name="licenseKeyLineEdit">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="MinimumExpanding" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>325</width>
+             <height>0</height>
+            </size>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="generateButton">
+           <property name="text">
+            <string>Generate Request Text</string>
+           </property>
+           <property name="autoDefault">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
       </layout>
      </item>
      <item>
-      <widget class="QLabel" name="label_3">
+      <widget class="Line" name="middleLine">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="stepTwoLabel">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Two): Transfer that text file to a computer where you can copy and paste it into the &lt;span style=&quot; font-weight:600;&quot;&gt;RStudio Offline Activation tool&lt;/span&gt; website (address below), or email it to RStudio customer support at &lt;span style=&quot; font-weight:600;&quot;&gt;support@rstudio.com&lt;/span&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;https://www.rstudio.org/links/offline_activation&quot;&gt;&lt;span style=&quot; font-family:'Monaco'; text-decoration: underline; color:#0000ff;&quot;&gt;https://www.rstudio.org/links/offline_activation&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Two): Transfer saved request file to connected computer, load with a text editor, and copy and paste into the RStudio Offline Activation tool.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
@@ -92,9 +120,36 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="label_2">
+      <layout class="QHBoxLayout" name="savedHorizontalLayout">
+       <item>
+        <widget class="QLabel" name="savedFileLabel">
+         <property name="text">
+          <string/>
+         </property>
+         <property name="textFormat">
+          <enum>Qt::RichText</enum>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+         <property name="openExternalLinks">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
+      <widget class="Line" name="bottomLine">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="stepThreeLabel">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Three): Save the approval text received from the Offline Activation website and copy it to this computer. Then click &lt;span style=&quot; font-weight:600;&quot;&gt;Activate&lt;/span&gt; and select that file to complete the process.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Three): Save the approval text received from the Offline Activation tool and copy it to this computer. Then click &lt;span style=&quot; font-weight:600;&quot;&gt;Activate&lt;/span&gt; and select that file to complete the process.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
