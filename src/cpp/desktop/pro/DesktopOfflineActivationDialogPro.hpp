@@ -44,11 +44,13 @@ public Q_SLOTS:
    void accept();
    void reject();
    void keyTextEdited(const QString& text);
-   void responseTextEdited(const QString& text);
    void generate();
    void activate();
 
 Q_SIGNALS:
+
+private:
+   void save(const QString& requestText);
 
 private:
    Ui::OfflineActivationDialog *ui;

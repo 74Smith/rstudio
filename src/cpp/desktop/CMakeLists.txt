@@ -276,7 +276,6 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopLicenseServerDialogPro.cpp
    pro/DesktopLocalLicensePro.cpp
    pro/DesktopOfflineActivationDialogPro.cpp
-   pro/DesktopOfflineRequestDialogPro.cpp
    pro/DesktopOptionsPro.cpp
    pro/DesktopProxyDialogPro.cpp
    pro/DesktopRemoteLicensePro.cpp
@@ -302,7 +301,6 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    pro/DesktopLicenseDialogPro.ui
    pro/DesktopLicenseServerDialogPro.ui
    pro/DesktopOfflineActivationDialogPro.ui
-   pro/DesktopOfflineRequestDialogPro.ui
    pro/DesktopProxyDialogPro.ui
 )
 

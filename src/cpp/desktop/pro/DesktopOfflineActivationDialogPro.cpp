@@ -17,7 +17,6 @@
 #include "ui_DesktopOfflineActivationDialogPro.h"
 
 #include "DesktopUtils.hpp"
-#include "pro/DesktopOfflineRequestDialogPro.hpp"
 #include "DesktopActivationOverlay.hpp"
 
 namespace rstudio {
@@ -42,7 +41,6 @@ OfflineActivationDialog::OfflineActivationDialog(
    ui->buttonBox->button(QDialogButtonBox::Close)->setAutoDefault(false);
    ui->licenseKeyLineEdit->setText(key.trimmed());
    ui->generateButton->setEnabled(ui->licenseKeyLineEdit->text().length() > 0);
-   ui->activateButton->setEnabled(false);
 
    connect(ui->generateButton, &QPushButton::clicked,
            this, &OfflineActivationDialog::generate);
@@ -51,8 +49,6 @@ OfflineActivationDialog::OfflineActivationDialog(
 
    connect(ui->licenseKeyLineEdit, &QLineEdit::textEdited,
            this, &OfflineActivationDialog::keyTextEdited);
-   connect(ui->responseLineEdit, &QLineEdit::textEdited,
-           this, &OfflineActivationDialog::responseTextEdited);
 }
 
 OfflineActivationDialog::~OfflineActivationDialog()
@@ -65,22 +61,16 @@ void OfflineActivationDialog::keyTextEdited(const QString& text)
    ui->generateButton->setEnabled(ui->licenseKeyLineEdit->text().trimmed().length() > 0);
 }
 
-void OfflineActivationDialog::responseTextEdited(const QString& text)
-{
-   ui->activateButton->setEnabled(ui->responseLineEdit->text().trimmed().length() > 0);
-}
-
 void OfflineActivationDialog::generate()
 {
    core::Error error = desktop::activation().getLicenseEngine().activateOfflineRequest(
       this, ui->licenseKeyLineEdit->text().trimmed(),
       [this](const QString& requestText) {
-         OfflineRequestDialog dialog(this, requestText);
-         dialog.exec();
+         save(requestText);
       },
-      []() { // onError
+      [this]() { // onError
       },
-      []() { // onCancel
+      [this]() { // onCancel
       });
    if (error)
    {
@@ -105,6 +95,23 @@ void OfflineActivationDialog::reject()
    onCancel_();
 }
 
+void OfflineActivationDialog::save(const QString& requestText)
+{
+   if (requestText.length() == 0)
+      return;
+
+   std::string savePath = core::system::userHomePath().complete("rstudio-offline").absolutePathNative();
+   QString fileName = QFileDialog::getSaveFileName(
+            this,
+            tr("Save Offline Request File"),
+            QString::fromStdString(savePath),
+            tr("Text (*.txt)"));
+   if (fileName.length() == 0)
+      return;
+
+
+
+}
+
 } // desktop
 } // rstudio
-
