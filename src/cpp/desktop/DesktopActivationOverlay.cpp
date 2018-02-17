@@ -77,7 +77,7 @@ void DesktopActivation::setMainWindow(QWidget* pWidget)
 void DesktopActivation::showLicenseDialog(bool showQuitButton)
 {
    if (!desktop::options().runDiagnostics())
-      desktop::showLicenseDialog(pParent);
+      desktop::showLicenseDialog(nullptr);
 }
 
 void DesktopActivation::emitLicenseLostSignal()
