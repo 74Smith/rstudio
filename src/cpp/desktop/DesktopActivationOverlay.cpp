@@ -70,7 +70,11 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
    getInitialLicenseImpl(arguments, installPath, devMode);
 }
 
-void DesktopActivation::showLicenseDialog(QWidget* pParent)
+void DesktopActivation::setMainWindow(QWidget* pWidget)
+{
+}
+
+void DesktopActivation::showLicenseDialog(bool showQuitButton)
 {
    if (!desktop::options().runDiagnostics())
       desktop::showLicenseDialog(pParent);
@@ -78,7 +82,7 @@ void DesktopActivation::showLicenseDialog(QWidget* pParent)
 
 void DesktopActivation::emitLicenseLostSignal()
 {
-   emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+   emit licenseLost(QString::fromStdString(currentLicenseStateMessage()));
 }
 
 void DesktopActivation::emitLaunchFirstSession()
@@ -89,6 +93,16 @@ void DesktopActivation::emitLaunchFirstSession()
 void DesktopActivation::emitLaunchError(QString message)
 {
    emit launchError(message);
+}
+
+void DesktopActivation::emitLaunchError()
+{
+   emitLaunchError(QString());
+}
+
+void DesktopActivation::emitDetectLicense()
+{
+   emit detectLicense();
 }
 
 // Private implementation below here to simplify merging with Open Source
