@@ -69,6 +69,9 @@ private:
    // config members
    std::string address_;
    std::string port_;
+   bool enableSsl_;
+   std::string certFile_;
+   std::string certKeyFile_;
    std::string serverUser_;
    std::set<std::string> adminUsers_;
    bool authEnabled_;
@@ -86,6 +89,12 @@ private:
                                                   "ip/domain socket to bind to");
       serverSettings_.addConfigParam<std::string>(kConfigPort, &port_,
                                                   "port to listen on", "");
+      serverSettings_.addConfigParam<bool>(kEnableSsl, &enableSsl_,
+                                           "enable/disable SSL", false);
+      serverSettings_.addConfigParam<std::string>(kCertFile, &certFile_,
+                                                  "certificate store file", std::string());
+      serverSettings_.addConfigParam<std::string>(kCertKeyFile, &certKeyFile_,
+                                                  "certificate key file", std::string());
       serverSettings_.addConfigParam<std::string>(
                kConfigServerUser, &serverUser_,
                "user that the Job Spawner server will run as (unprivileged)", "rstudio-server");
@@ -195,6 +204,25 @@ private:
          missingFields.insert("port");
 
          return missingRequiredFieldsError("Server", missingFields);
+      }
+
+      // ensure that SSL mode is only used over TCP/IP
+      if (!http::util::isIpAddress(address_) && enableSsl_)
+      {
+         return systemError(boost::system::errc::invalid_argument,
+                            "Cannot run server with SSL unless using TCP/IP",
+                            ERROR_LOCATION);
+      }
+
+      if (enableSsl_)
+      {
+         // cert file must be specified
+         if (certFile_.empty())
+            return missingRequiredFieldsError("Server", {kCertFile});
+
+         // set key file to cert file if not provided
+         if (certKeyFile_.empty())
+            certKeyFile_ = certFile_;
       }
 
       // validate each of the plugin paths
@@ -396,6 +424,21 @@ const std::string& Config::address() const
 const std::string& Config::port() const
 {
    return pImpl_->port_;
+}
+
+bool Config::enableSsl() const
+{
+   return pImpl_->enableSsl_;
+}
+
+const std::string& Config::certFile() const
+{
+   return pImpl_->certFile_;
+}
+
+const std::string& Config::certKeyFile() const
+{
+   return pImpl_->certKeyFile_;
 }
 
 const std::string& Config::serverUser() const

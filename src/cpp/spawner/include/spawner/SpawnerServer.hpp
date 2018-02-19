@@ -46,6 +46,9 @@ public:
           const std::set<std::string>& adminUsers = std::set<std::string>());
    Server(const std::string& address, const std::string& port, bool authEnabled = true,
           const std::set<std::string>& adminUsers = std::set<std::string>());
+   Server(const std::string& address, const std::string& port, const std::string& certFile,
+          const std::string& certKeyFile, bool authEnabled = true,
+          const std::set<std::string>& adminUsers = std::set<std::string>());
    virtual ~Server() {}
 
    core::Error init();
@@ -77,12 +80,14 @@ private:
    std::string removeQueryString(const std::string& uri) const;
 
 private:
-   enum ServerType { UnixServerType, TCPServerType };
+   enum ServerType { UnixServerType, TCPServerType, SSLServerType };
 
    // initializer list variables
    std::string unixSocketPath_;
    std::string ipAddress_;
    std::string port_;
+   std::string certFile_;
+   std::string certKeyFile_;
    bool authEnabled_;
    std::set<std::string> adminUsers_;
 

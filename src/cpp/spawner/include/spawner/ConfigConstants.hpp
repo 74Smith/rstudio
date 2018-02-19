@@ -24,6 +24,9 @@ namespace spawner {
 
 #define kConfigAddress                 "address"
 #define kConfigPort                    "port"
+#define kEnableSsl                     "enable-ssl"
+#define kCertFile                      "certificate-file"
+#define kCertKeyFile                   "certificate-key-file"
 #define kConfigServerUser              "server-user"
 #define kConfigAdminUsers              "admin-users"
 #define kConfigAuthEnabled             "authorization-enabled"

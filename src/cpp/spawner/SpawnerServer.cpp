@@ -16,6 +16,7 @@
 
 #include <core/Error.hpp>
 #include <core/FileLock.hpp>
+#include <core/http/SslAsyncServer.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/http/SecureCookie.hpp>
@@ -80,7 +81,15 @@ Server& server()
    // parse the URI we are supposed to listen on and determine what type of server to use
    const std::string& address = config.address();
    if (http::util::isIpAddress(address))
-      s_instance = new Server(address, config.port(), config.authEnabled(), config.adminUsers());
+   {
+      if (config.enableSsl())
+      {
+         s_instance = new Server(address, config.port(), config.certFile(), config.certKeyFile(),
+                                 config.authEnabled(), config.adminUsers());
+      }
+      else
+         s_instance = new Server(address, config.port(), config.authEnabled(), config.adminUsers());
+   }
    else
       s_instance = new Server(address, config.authEnabled(), config.adminUsers());
 
@@ -94,8 +103,18 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
    serverType_ = TCPServerType;
-
    LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
+}
+
+Server::Server(const std::string& address, const std::string& port, const std::string& certFile,
+               const std::string& certKeyFile, bool authEnabled,
+               const std::set<std::string>& adminUsers)
+   : ipAddress_(address), port_(port), certFile_(certFile), certKeyFile_(certKeyFile),
+     adminUsers_(adminUsers), nextRequestId_(1), totalRequests_(0), connectionCount_(0)
+{
+   httpServer_.reset(new http::SslAsyncServer("RStudio Job Spawner", std::string()));
+   serverType_ = SSLServerType;
+   LOG_DEBUG_MESSAGE("Created SslAsyncServer");
 }
 
 Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::set<std::string>& adminUsers)
@@ -118,10 +137,17 @@ Error Server::init()
       LOG_INFO_MESSAGE("Initializing TcpIpAsyncServer with IP " + ipAddress_ + " and port " + port_);
       error = boost::static_pointer_cast<http::TcpIpAsyncServer>(httpServer_)->init(ipAddress_, port_);
    }
+   else if (serverType_ == SSLServerType)
+   {
+      LOG_INFO_MESSAGE("Initializing SslAsyncServer with IP " + ipAddress_ + " and port " + port_);
+      error = boost::static_pointer_cast<http::SslAsyncServer>(httpServer_)->
+            init(ipAddress_, port_, FilePath(certFile_), FilePath(certKeyFile_));
+   }
    else
    {
       FilePath socketFile(unixSocketPath_);
-      LOG_INFO_MESSAGE("Initializing LocalStreamAsyncServer with unix socket path " + socketFile.absolutePath());
+      LOG_INFO_MESSAGE("Initializing LocalStreamAsyncServer with unix socket path " +
+                       socketFile.absolutePath());
       error = boost::static_pointer_cast<http::LocalStreamAsyncServer>(httpServer_)->init(socketFile);
    }
 

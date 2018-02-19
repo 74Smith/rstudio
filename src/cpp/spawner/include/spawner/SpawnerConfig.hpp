@@ -58,6 +58,9 @@ public:
 
    const std::string& address() const;
    const std::string& port() const;
+   bool enableSsl() const;
+   const std::string& certFile() const;
+   const std::string& certKeyFile() const;
    const std::string& serverUser() const;
    const std::set<std::string>& adminUsers() const;
    bool authEnabled() const;
