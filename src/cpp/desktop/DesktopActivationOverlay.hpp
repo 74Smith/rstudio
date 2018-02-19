@@ -17,15 +17,10 @@
 #define DESKTOP_ACTIVATION_HPP
 
 #include <QObject>
-#include <QProcess>
-#include <QTimer>
 
 #include <core/FilePath.hpp>
-#include <core/system/Process.hpp>
-#include <core/activation/LicenseManager.hpp>
 
-#include "pro/DesktopLocalLicensePro.hpp"
-#include "pro/DesktopRemoteLicensePro.hpp"
+#include "pro/DesktopLicenseEnginePro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -84,24 +79,15 @@ public:
 
    // detect (or re-detect) license status
    void emitDetectLicense();
-   
+
 // Pro-only code below here to simplify merging
 /////////////////////////////////////////////////////////////////////////
-   
+
 public:
-   // Dialog shown when no license is found. Option to quit or manage license.
-   void showNoLicenseDialog(QWidget* pParent = nullptr);
-   
-private:
-   void getInitialLicenseImpl(const QStringList& arguments,
-                              const core::FilePath& installPath,
-                              bool devMode);
+   LicenseEngine& getLicenseEngine();
 
 private:
-   core::activation::LicenseManager licenseManager_;
-   boost::scoped_ptr<DesktopLocalLicense> localLicense_;
-   boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
-
+   LicenseEngine licenseEngine_;
 };
 
 } // namespace desktop

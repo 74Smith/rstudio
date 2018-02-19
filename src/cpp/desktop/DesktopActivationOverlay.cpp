@@ -16,11 +16,8 @@
 #include "DesktopActivationOverlay.hpp"
 
 #include <QApplication>
-#include <QPushButton>
 
 #include <core/activation/Activation.hpp>
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
 
 #include "DesktopUtils.hpp"
 #include "DesktopOptions.hpp"
@@ -35,9 +32,6 @@ namespace desktop {
 
 namespace {
 
-const int kWarningWindowDays = 15;
-const int kGracePeriodDays = 30;
-
 } // anonymous namespace
 
 DesktopActivation& activation()
@@ -50,34 +44,41 @@ DesktopActivation::DesktopActivation() = default;
 
 bool DesktopActivation::allowProductUsage()
 {
-   return core::activation::allowProductUsage(kGracePeriodDays);
+   return licenseEngine_.allowProductUsage();
 }
 
 std::string DesktopActivation::currentLicenseStateMessage()
 {
-   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+   return licenseEngine_.currentLicenseStateMessage();
 }
 
 std::string DesktopActivation::licenseStatus()
 {
-   return core::activation::licenseStatus(licenseManager_);
+   return licenseEngine_.licenseStatus();
 }
 
 void DesktopActivation::getInitialLicense(const QStringList& arguments,
                                           const core::FilePath& installPath,
                                           bool devMode)
 {
-   getInitialLicenseImpl(arguments, installPath, devMode);
+   connect(this, &DesktopActivation::detectLicense,
+           &licenseEngine_, &LicenseEngine::detectLicense);
+
+   if (licenseEngine_.locateLicenseManager(arguments, installPath, devMode))
+   {
+      emit detectLicense();
+   }
 }
 
 void DesktopActivation::setMainWindow(QWidget* pWidget)
 {
+   licenseEngine_.setMainWindow(pWidget);
 }
 
 void DesktopActivation::showLicenseDialog(bool showQuitButton)
 {
-   if (!desktop::options().runDiagnostics())
-      desktop::showLicenseDialog(nullptr);
+   if (!rstudio::desktop::options().runDiagnostics())
+      licenseEngine_.showLicenseDialog(showQuitButton);
 }
 
 void DesktopActivation::emitLicenseLostSignal()
@@ -92,6 +93,7 @@ void DesktopActivation::emitLaunchFirstSession()
 
 void DesktopActivation::emitLaunchError(QString message)
 {
+   core::activation::setLicenseExpired();
    emit launchError(message);
 }
 
@@ -108,107 +110,9 @@ void DesktopActivation::emitDetectLicense()
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
-void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
-                                              const core::FilePath& installPath,
-                                              bool devMode)
+LicenseEngine& DesktopActivation::getLicenseEngine()
 {
-   desktop::optionsPro().initFromCommandLine(arguments);
-
-   licenseManager_.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
-   if (!licenseManager_.licenseManagerPath.exists())
-   {
-      core::activation::setLicenseExpired();
-      emitLaunchError(tr("Required product component not found."));
-      return;
-   }
-
-   desktop::setProxyFromEnvironment(&licenseManager_);
-
-   if (desktop::optionsPro().getFirstRun())
-   {
-      // invoke "license-manager initialize --userspace"
-      Error error = rstudio::core::activation::initialize(licenseManager_, true /*userspace*/);
-      if (error)
-      {
-         LOG_ERROR(error);
-         core::activation::setLicenseExpired();
-         emitLaunchError(tr("Unable to initialize license system."));
-         return;
-      }
-      desktop::optionsPro().setFirstRun(false);
-   }
-
-   if (desktop::optionsPro().editLicense())
-   {
-      if (!desktop::options().runDiagnostics())
-         desktop::showLicenseDialog(nullptr/*pParent*/);
-   }
-
-   setLicenseManagerFromEnvironment(&licenseManager_);
-   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
-      (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
-         licenseManager_.licenseServer.empty()))
-   {
-      // TODO (gary) attempt licensing server autodiscover
-      // probably want some modal progress UI with cancel option
-      // if successful save in licenseManager_.licenseServer, set licenseManager_.mode
-      // to LICENSE_REMOTE, and update user licensemode preference
-   }
-
-   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
-         licenseManager_.mode == core::activation::LICENSE_LOCAL)
-   {
-      // Default to local license mode if not previously configured or discovery failed
-      licenseManager_.mode = core::activation::LICENSE_LOCAL;
-      desktop::optionsPro().setLicenseMode(licenseManager_.mode);
-
-      localLicense_.reset(new DesktopLocalLicense());
-      localLicense_->acquireLicense(licenseManager_);
-   }
-   else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
-   {
-      // acquire our initial lease on the floating license
-      remoteLicense_.reset(new DesktopRemoteLicense());
-      remoteLicense_->acquireLicense(licenseManager_);
-   }
-   else
-   {
-      core::activation::setLicenseExpired();
-      emitLaunchError(tr("Unsupported license type."));
-      return;
-   }
-}
-
-void DesktopActivation::showNoLicenseDialog(QWidget* pParent)
-{
-   // Make sure we've entered the main event loop before showing this dialog. Impacts how we
-   // exit the program if that's what user selects, and don't want to stipulate that this
-   // dialog can only be used before or during main loop.
-   QTimer::singleShot(0, [this, pParent]() {
-
-      QMessageBox msgBox(pParent);
-      msgBox.setWindowTitle(tr("RStudio Pro"));
-      msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
-      msgBox.setText(QString::fromStdString(desktop::activation().licenseStatus()));
-      msgBox.setInformativeText(tr("Click <b>Manage License</b> if you are ready to enter RStudio Pro licensing information now."));
-      QPushButton *manageButton = msgBox.addButton(tr("Manage License"), QMessageBox::ActionRole);
-      msgBox.addButton(QMessageBox::Close);
-      msgBox.setDefaultButton(QMessageBox::Close);
-      msgBox.exec();
-      
-      if (msgBox.clickedButton() == manageButton)
-      {
-         showLicenseDialog(pParent);
-         
-         // TODO (gary) remove this once the license-management dialog is implemented; it will
-         // will take care of invoking the next action, but for now always exit
-         qApp->exit(EXIT_FAILURE);
-      }
-      else
-      {
-         qApp->exit(EXIT_FAILURE);
-      }
-   });
+   return licenseEngine_;
 }
 
 } // namespace desktop

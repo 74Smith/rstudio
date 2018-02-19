@@ -26,7 +26,7 @@
 
 #include <core/system/Process.hpp>
 
-#include "DesktopOptionsPro.hpp"
+#include "pro/DesktopLicensePro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -42,7 +42,7 @@ namespace rstudio {
 namespace desktop {
 
 /**
- * DesktopRemoteLicense class deals with floating licenses. Obtains an initial license
+ * RemoteLicense class deals with floating licenses. Obtains an initial license
  * from license-manager then keeps it running and watches for changes in license state.
  *
  * The acquireLicense call can take time due to network conditions, etc., so it will
@@ -52,13 +52,15 @@ namespace desktop {
  * knows what's up, and gives them opportunity to cancel or bring up the license-management
  * dialog if they get tired of waiting. This dialog goes away once a response is received.
  */
-class DesktopRemoteLicense : public QObject
+class RemoteLicense final : public License
 {
    Q_OBJECT
-public:
-   DesktopRemoteLicense();
 
-   void acquireLicense(const core::activation::LicenseManager& licenseManager);
+public:
+   RemoteLicense() = default;
+   ~RemoteLicense() override;
+
+   void acquireLicense() override;
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
@@ -79,8 +81,9 @@ private:
       const core::system::ProcessCallbacks& cb);
 
 private:
-   QProcess* pLicenseManagerProcess_;
-   boost::scoped_ptr<QTimer> pCheckLicenseTimer_;
+   std::unique_ptr<QProcess> pLicenseManagerProcess_;
+   QTimer checkInitialLicenseTimer_;
+   QTimer recheckLicenseTimer_;
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;

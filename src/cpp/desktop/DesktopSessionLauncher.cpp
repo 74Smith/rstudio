@@ -341,7 +341,7 @@ void SessionLauncher::onLaunchError(QString message)
    if (!message.isEmpty())
    {
       QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           tr("RStudio"), message);
+                           tr("RStudio Pro"), message);
       errorMsg.addButton(QMessageBox::Close);
       errorMsg.exec();
    }

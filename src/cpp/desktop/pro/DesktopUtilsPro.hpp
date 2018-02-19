@@ -16,11 +16,16 @@
 #ifndef DESKTOP_UTILS_PRO_HPP
 #define DESKTOP_UTILS_PRO_HPP
 
+#include <QString>
+
 #include <string>
 #include <core/FilePath.hpp>
+#include <core/Error.hpp>
+#include "pro/DesktopLicenseCommandPro.hpp"
 
 namespace rstudio {
 namespace core {
+
 namespace activation {
    struct LicenseManager;
 }
@@ -31,9 +36,13 @@ namespace rstudio {
 namespace desktop {
 
 int timerValueMS(int hours, int minutes, int seconds);
+
 core::FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
-void setProxyFromEnvironment(core::activation::LicenseManager* pLicenseManager);
-void setLicenseManagerFromEnvironment(core::activation::LicenseManager* pLicenseManager);
+
+
+// Configure the LicenseManager with the current proxy setting. If the setting was made
+// by the administrator (e.g. via an environment variable) sets pSetByAdmin to true.
+void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSetByAdmin);
 
 } // namespace desktop
 } // namespace rstudio

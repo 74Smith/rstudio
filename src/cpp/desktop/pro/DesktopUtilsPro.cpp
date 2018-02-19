@@ -1,7 +1,7 @@
 /*
  * DesktopUtilsPro.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,14 +15,14 @@
 
 #include "DesktopUtilsPro.hpp"
 
-#include <core/Error.hpp>
-#include <core/activation/LicenseManager.hpp>
+#include <boost/algorithm/string/trim.hpp>
+
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
 
 #include "DesktopUtils.hpp"
 #include "DesktopOptions.hpp"
-#include "pro/DesktopOptionsPro.hpp"
+#include "DesktopActivationOverlay.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -60,56 +60,21 @@ FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
    return activationPath;
 }
 
-void setProxyFromEnvironment(core::activation::LicenseManager* pLicenseManager)
+void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSetByAdmin)
 {
-   pLicenseManager->proxy = desktop::optionsPro().getLicenseProxy();
-   pLicenseManager->mode = desktop::optionsPro().getLicenseMode();
-}
-
-void setLicenseManagerFromEnvironment(core::activation::LicenseManager* pLicenseManager)
-{
-   // once license mode is known, we no longer pay attention to these
-   // environment variables; they are intended as an optional first-time
-   // configuration technique
-   if (pLicenseManager->mode == core::activation::LICENSE_UNKNOWN)
+   // proxy set via environment variable overrides existing setting
+   std::string proxy = system::getenv("RSTUDIO_PRO_LICENSE_PROXY");
+   boost::algorithm::trim(proxy);
+   if (!proxy.empty())
    {
-      // If license mode hasn't been set, set from optional environment variables. These could
-      // be pushed by a system-management tool.
-      std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
-      if (initialMode == "local")
-      {
-         pLicenseManager->mode = core::activation::LICENSE_LOCAL;
-      }
-      else if (initialMode == "remote")
-      {
-         // must also supply URL of license-server
-         pLicenseManager->licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
-         if (!pLicenseManager->licenseServer.empty())
-         {
-            Error error = rstudio::core::activation::setLicenseServer(*pLicenseManager);
-            if (error)
-            {
-               LOG_ERROR(error);
-            }
-            else
-            {
-               pLicenseManager->mode = core::activation::LICENSE_REMOTE;
-            }
-         }
-      }
-      else
-      {
-         LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
-      }
-
-      if (pLicenseManager->mode != core::activation::LICENSE_UNKNOWN)
-      {
-         desktop::optionsPro().setLicenseMode(pLicenseManager->mode);
-      }
-
-      pLicenseManager->proxy = core::system::getenv("RSTUDIO_PRO_LICENSE_PROXY");
-      desktop::optionsPro().setLicenseProxy(pLicenseManager->proxy);
+      *pSetByAdmin = true;
+      desktop::optionsPro().setLicenseProxy(proxy);
    }
+   else
+   {
+      *pSetByAdmin = false;
+   }
+   pLicenseManager->proxy = desktop::optionsPro().getLicenseProxy();
 }
 
 } // namespace desktop
