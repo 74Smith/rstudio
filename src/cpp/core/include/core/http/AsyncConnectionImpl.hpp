@@ -227,21 +227,6 @@ public:
       if (error && !core::http::isConnectionTerminatedError(error))
          LOG_ERROR(error);
    }
-
-   void handleHandshake(const boost::system::error_code& ec)
-   {
-      if (ec)
-      {
-         Error error(ec, ERROR_LOCATION);
-         if (!core::http::isConnectionTerminatedError(error))
-            LOG_ERROR(error);
-
-         return;
-      }
-
-      // ssl stream established - start reading
-      readSome();
-   }
    
 private:
    
@@ -373,6 +358,21 @@ private:
                                                    AsyncConnectionImpl<SocketType>::shared_from_this(),
                                                    boost::asio::placeholders::error,
                                                    boost::asio::placeholders::bytes_transferred));
+   }
+
+   void handleHandshake(const boost::system::error_code& ec)
+   {
+      if (ec)
+      {
+         Error error(ec, ERROR_LOCATION);
+         if (!core::http::isConnectionTerminatedError(error))
+            LOG_ERROR(error);
+
+         return;
+      }
+
+      // ssl stream established - start reading
+      readSome();
    }
 
 private:
