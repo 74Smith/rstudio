@@ -69,8 +69,8 @@ bool useSpawner()
 
 bool spawnerSsl()
 {
-   // TO-DO: Implement
-   return false;
+   return getServerBoolOption(kSpawnerUseSsl) &&
+         server::license::isProfessionalEdition();
 }
 
 void handleLaunchResponse(const http::Response& response)

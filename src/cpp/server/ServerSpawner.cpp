@@ -17,6 +17,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/SecureDictionary.hpp>
@@ -93,7 +94,12 @@ boost::shared_ptr<http::IAsyncClient> spawnerClient(boost::asio::io_service& ioS
    else
    {
       std::string port = getServerStringOption(kSpawnerPort);
-      pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
+      bool useSsl = getServerBoolOption(kSpawnerUseSsl);
+
+      if (!useSsl)
+         pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
+      else
+         pClient.reset(new http::TcpIpAsyncClientSsl(ioService, addr, port, true));
    }
 
    return pClient;
