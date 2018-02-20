@@ -110,7 +110,8 @@ Server::Server(const std::string& address, const std::string& port, const std::s
                const std::string& certKeyFile, bool authEnabled,
                const std::set<std::string>& adminUsers)
    : ipAddress_(address), port_(port), certFile_(certFile), certKeyFile_(certKeyFile),
-     adminUsers_(adminUsers), nextRequestId_(1), totalRequests_(0), connectionCount_(0)
+     authEnabled_(authEnabled), adminUsers_(adminUsers), nextRequestId_(1), totalRequests_(0),
+     connectionCount_(0)
 {
    httpServer_.reset(new http::SslAsyncServer("RStudio Job Spawner", std::string()));
    serverType_ = SSLServerType;
@@ -282,7 +283,27 @@ std::string Server::removeQueryString(const std::string& uri) const
 
 std::string Server::getRequestUser(const http::Request& request) const
 {
-   std::string user = core::http::secure_cookie::readSecureCookie(request, "user-id");
+   // attempt to read bearer token first
+   const std::string& authHeader = request.headerValue("Authorization");
+   std::string user;
+
+   if (!authHeader.empty())
+   {
+      size_t pos = authHeader.find("Bearer");
+      size_t tokenPos = pos + 7;
+      if (pos != std::string::npos && authHeader.size() > tokenPos)
+      {
+         std::string token = authHeader.substr(tokenPos);
+         user = core::http::secure_cookie::readSecureCookie(token);
+      }
+   }
+
+   if (user.empty())
+   {
+      // no bearer token found - attempt to read auth token from cookie
+      user = core::http::secure_cookie::readSecureCookie(request, "user-id");
+   }
+
    if (user.empty())
       util::debugLog([]() { return "Could not read secure cookie username for request"; });
    else if (adminUsers_.count(user) == 1)
