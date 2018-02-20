@@ -40,7 +40,7 @@ ExtendTrialDialog::ExtendTrialDialog(
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Activate"));
 
-   QPushButton* pOfflineExtension = new QPushButton(tr("Offline Trial Extension..."));
+   QPushButton* pOfflineExtension = new QPushButton(tr("Offline Evaluation Extension..."));
    ui->buttonBox->addButton(pOfflineExtension, QDialogButtonBox::ActionRole);
    pOfflineExtension->setAutoDefault(false);
 
@@ -63,7 +63,7 @@ void ExtendTrialDialog::accept()
          this,
          key.toUtf8().constData(),
          [this] () { // onExtended
-            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro trial successfully extended."), QString());
+            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro evaluation successfully extended."), QString());
             close();
             onExtended_();
          },
