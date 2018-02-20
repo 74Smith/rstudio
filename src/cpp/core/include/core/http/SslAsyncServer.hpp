@@ -27,7 +27,7 @@ namespace rstudio {
 namespace core {
 namespace http {
 
-class SslAsyncServer : public AsyncServerImpl<boost::asio::ip::tcp, true>
+class SslAsyncServer : public AsyncServerImpl<boost::asio::ip::tcp>
 {
 public:
 
@@ -56,31 +56,25 @@ public:
                             ERROR_LOCATION);
       }
 
-      context_.reset(new boost::asio::ssl::context(boost::asio::ssl::context::sslv23));
-      context_->set_options(boost::asio::ssl::context::default_workarounds |
+      boost::shared_ptr<boost::asio::ssl::context> context(
+               new boost::asio::ssl::context(boost::asio::ssl::context::sslv23));
+      context->set_options(boost::asio::ssl::context::default_workarounds |
                            boost::asio::ssl::context::no_sslv2 |
                            boost::asio::ssl::context::single_dh_use);
 
       boost::system::error_code ec;
-      context_->use_certificate_chain_file(certFile.absolutePath(), ec);
+      context->use_certificate_chain_file(certFile.absolutePath(), ec);
       if (ec)
          return Error(ec, ERROR_LOCATION);
 
-      context_->use_private_key_file(keyFile.absolutePath(), boost::asio::ssl::context::pem, ec);
+      context->use_private_key_file(keyFile.absolutePath(), boost::asio::ssl::context::pem, ec);
       if (ec)
          return Error(ec, ERROR_LOCATION);
+
+      setSslContext(context);
 
       return initTcpIpAcceptor(acceptorService(), address, port);
    }
-
-protected:
-   virtual boost::shared_ptr<boost::asio::ssl::context> getSslContext()
-   {
-      return context_;
-   }
-
-private:
-   boost::shared_ptr<boost::asio::ssl::context> context_;
 };
 
 } // namespace http

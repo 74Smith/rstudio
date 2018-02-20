@@ -50,7 +50,7 @@ namespace rstudio {
 namespace core {
 namespace http {
 
-template <typename ProtocolType, bool UseSsl = false>
+template <typename ProtocolType>
 class AsyncServerImpl : public AsyncServer, boost::noncopyable
 {
 public:
@@ -187,7 +187,7 @@ public:
          {
             // run the thread
             boost::shared_ptr<boost::thread> pThread(new boost::thread(
-                              &AsyncServerImpl<ProtocolType, UseSsl>::runServiceThread,
+                              &AsyncServerImpl<ProtocolType>::runServiceThread,
                               this));
             
             // add to list of threads
@@ -253,25 +253,25 @@ private:
          acceptorService_.ioService(),
 
          // optional ssl context - only used for SSL connections
-         getSslContext(),
+         sslContext_,
 
          // connection handler
-         boost::bind(&AsyncServerImpl<ProtocolType, UseSsl>::handleConnection,
+         boost::bind(&AsyncServerImpl<ProtocolType>::handleConnection,
                      this, _1, _2),
 
          // request filter
-         boost::bind(&AsyncServerImpl<ProtocolType, UseSsl>::connectionRequestFilter,
+         boost::bind(&AsyncServerImpl<ProtocolType>::connectionRequestFilter,
                      this, _1, _2, _3),
 
          // response filter
-         boost::bind(&AsyncServerImpl<ProtocolType, UseSsl>::connectionResponseFilter,
+         boost::bind(&AsyncServerImpl<ProtocolType>::connectionResponseFilter,
                      this, _1, _2)
       ));
 
       // wait for next connection
       acceptorService_.asyncAccept(
          ptrNextConnection_->socket(),
-         boost::bind(&AsyncServerImpl<ProtocolType, UseSsl>::handleAccept,
+         boost::bind(&AsyncServerImpl<ProtocolType>::handleAccept,
                      this,
                      boost::asio::placeholders::error)
       );
@@ -414,7 +414,7 @@ private:
       if (!ec)
       {
          scheduledCommandTimer_.async_wait(boost::bind(
-               &AsyncServerImpl<ProtocolType, UseSsl>::handleScheduledCommandTimer,
+               &AsyncServerImpl<ProtocolType>::handleScheduledCommandTimer,
                this,
                boost::asio::placeholders::error));
       }
@@ -463,10 +463,10 @@ protected:
       return acceptorService_;
    }
 
-   virtual boost::shared_ptr<boost::asio::ssl::context> getSslContext()
+   void setSslContext(boost::shared_ptr<boost::asio::ssl::context> context)
    {
-      // default context - SSL server should override
-      return boost::shared_ptr<boost::asio::ssl::context>();
+      // sets ssl context, enabling the usage of ssl for incoming connections
+      sslContext_ = context;
    }
    
 private:
@@ -519,6 +519,7 @@ private:
    bool abortOnResourceError_;
    std::string serverName_;
    std::string baseUri_;
+   boost::shared_ptr<boost::asio::ssl::context> sslContext_;
    boost::shared_ptr<AsyncConnectionImpl<typename ProtocolType::socket> > ptrNextConnection_;
    AsyncUriHandlers uriHandlers_ ;
    AsyncUriHandlerFunction defaultHandler_;
