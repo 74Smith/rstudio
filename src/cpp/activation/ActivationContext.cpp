@@ -112,7 +112,7 @@ std::string ActivationContext::getLicenseField(const std::string& name,
    HRESULT hr = getFeatureValue(featureName.c_str(), &(buffer[0]), buffer.size());
    if (hr == LIC_OK)
    {
-      PLATFORM_STR result(buffer.begin(), buffer.end());
+      PLATFORM_STR result(buffer.begin(), buffer.end() - 1);
       return platformToUtf8(result);
    }
    else if (hr == LIC_FAIL)
@@ -138,7 +138,7 @@ double ActivationContext::expirationTimeFromField()
       dateStream.str(expiration);
       dateStream.imbue(std::locale(dateStream.getloc(), &dateFacet));
       ptime expirationDateTime(not_a_date_time);
-      dateStream >> expirationDateTime ;
+      dateStream >> expirationDateTime;
 
       if (expirationDateTime.is_not_a_date_time())
          return 0;

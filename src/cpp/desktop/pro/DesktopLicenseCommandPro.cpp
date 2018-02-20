@@ -47,10 +47,6 @@ LicenseCommand::LicenseCommand()
    connect(&licenseManagerProcess_,
            SIGNAL(finished(int, QProcess::ExitStatus)),
            this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
-   connect(&licenseManagerProcess_, &QProcess::readyReadStandardOutput,
-           this, &LicenseCommand::onReadyReadStdOut);
-   connect(&licenseManagerProcess_, &QProcess::readyReadStandardError,
-           this, &LicenseCommand::onReadyReadStdErr);
 }
 
 LicenseCommand::~LicenseCommand()
@@ -79,7 +75,6 @@ core::Error LicenseCommand::runLicenseCommand(
    message_ = message;
    onDone_ = onDone;
    onCancel_ = onCancel;
-   response_.clear();
    commandFinished_ = false;
    abort_ = false;
 
@@ -217,19 +212,12 @@ void LicenseCommand::onLicenseManagerExited(int exitCode, QProcess::ExitStatus e
    if (!abort_)
    {
       // don't fire callback if cancelled by user or aborted
-      onDone_(response_);
+      std::string errOutput = licenseManagerProcess_.readAllStandardError().constData();
+      if (!errOutput.empty())
+         LOG_WARNING_MESSAGE(errOutput);
+
+      onDone_(licenseManagerProcess_.readAllStandardOutput().constData());
    }
-}
-
-void LicenseCommand::onReadyReadStdOut()
-{
-   response_ += licenseManagerProcess_.readAllStandardOutput().constData();
-}
-
-void LicenseCommand::onReadyReadStdErr()
-{
-   std::string output = licenseManagerProcess_.readAllStandardError().constData();
-   LOG_WARNING_MESSAGE(output);
 }
 
 void LicenseCommand::onStalled()

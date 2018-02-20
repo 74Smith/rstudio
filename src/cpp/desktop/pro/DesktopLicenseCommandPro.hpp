@@ -153,8 +153,6 @@ public:
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
-   void onReadyReadStdOut();
-   void onReadyReadStdErr();
    void onStalled();
    void onWaitingDialogFinished(int result);
 
@@ -170,7 +168,6 @@ private:
    QProcess licenseManagerProcess_;
    QTimer stalledTimer_;
    std::unique_ptr<QMessageBox> pWaitingMsgBox_;
-   std::string response_;
    bool commandFinished_ = false;
    bool abort_ = false;
 };
