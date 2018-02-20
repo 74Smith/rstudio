@@ -739,7 +739,7 @@ core::Error LicenseEngine::extendTrial(
          std::function<void()> onCancel)
 {
    QString title = tr("RStudio Pro");
-   QString msg = tr("Extending Trial");
+   QString msg = tr("Extending Evaluation");
 
    QStringList args;
    args.push_back(QString::fromStdString(key));
