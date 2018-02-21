@@ -26,10 +26,17 @@ namespace local {
 using namespace core;
 using namespace plugins;
 
-JobStatusStream::JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData) :
+JobStatusStream::JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier,
+                                 OnJobStatusStreamDataFunc onData) :
    notifier_(notifier), onData_(onData)
 {
-   handle_ = notifier_->subscribeToAll(boost::bind(&JobStatusStream::onJobStatus, this, _1));
+}
+
+void JobStatusStream::initialize()
+{
+   handle_ = notifier_->subscribeToAll(boost::bind(&JobStatusStream::onJobStatusCallback,
+                                                   boost::weak_ptr<JobStatusStream>(shared_from_this()),
+                                                   _1));
 }
 
 void JobStatusStream::addRequestId(uint64_t requestId, const std::string& user, const std::string& jobId)
@@ -91,6 +98,15 @@ void JobStatusStream::removeRequestId(uint64_t requestId)
    {
       subscribeJobListeners_.erase(iter->second);
       jobListenersReverseLookup_.erase(iter);
+   }
+}
+
+void JobStatusStream::onJobStatusCallback(boost::weak_ptr<JobStatusStream> weakPtr, JobPtr job)
+{
+   boost::shared_ptr<JobStatusStream> instance = weakPtr.lock();
+   if (instance)
+   {
+      instance->onJobStatus(job);
    }
 }
 

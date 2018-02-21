@@ -38,11 +38,12 @@ namespace local {
 typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
                              core::json::Object& object)> OnJobStatusStreamDataFunc;
 
-class JobStatusStream
+class JobStatusStream : public boost::enable_shared_from_this<JobStatusStream>
 {
 public:
    JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData);
 
+   void initialize();
    void addRequestId(uint64_t requestId, const std::string& user, const std::string& jobId);
    void removeRequestId(uint64_t requestId);
 
@@ -68,6 +69,7 @@ private:
 
    boost::shared_mutex mutex_;
 
+   static void onJobStatusCallback(boost::weak_ptr<JobStatusStream> weakPtr, JobPtr job);
    void onJobStatus(JobPtr job);
    bool getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
                             uint64_t requestId, std::string* pUser);

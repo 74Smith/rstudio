@@ -81,7 +81,7 @@ public:
 } // namespace core
 } // namespace rstudio
 
-#endif // CORE_HTTP_LOCAL_STREAM_ASYNC_SERVER_HPP
+#endif // CORE_HTTP_SSL_ASYNC_SERVER_HPP
 
 
 
