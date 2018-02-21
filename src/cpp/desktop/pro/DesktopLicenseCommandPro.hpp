@@ -79,10 +79,6 @@ public:
    // That is, if the license-manager returns a failure code via proper JSON, onDone is called,
    // not onError. Caller should inspect the returned LicError code to determine success/failure.
    //
-   // If "showMsgOnError" is true, then will show an error message dialog if the JSON's result
-   // code is not LicError::OK, using the error text from the JSON response, if any. It will still
-   // invoke onDone after showing that error.
-   //
    // If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)
    // will always show a modal error dialog, then fire the onError callback.
    //
@@ -94,7 +90,6 @@ public:
          const QStringList& args,
          const QString& title,
          const QString& message,
-         bool showMsgOnError,
          int showDialogDelayMs,
          std::function<void(const core::json::Object& json,
                             core::activation::LicError code,
@@ -109,7 +104,6 @@ public:
          const QStringList& args,
          const QString& title,
          const QString& message,
-         bool showMsgOnError,
          std::function<void(const core::json::Object& json,
                             core::activation::LicError code,
                             const QString& errorMsg)> onDone,

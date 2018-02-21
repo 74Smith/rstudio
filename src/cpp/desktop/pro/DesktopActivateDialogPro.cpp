@@ -68,6 +68,7 @@ void ActivateDialog::accept()
             onSet_();
          },
          [this] () { // onError
+            close();
             onError_();
          },
          [this] () { // onCancel
@@ -96,7 +97,6 @@ void ActivateDialog::offlineActivation()
          key,
          [this]() { // onActivated
             showInfo(parentWidget(), tr("RStudio Pro"), tr("RStudio Pro successfully activated (offline)."), QString());
-            close();
             onSet_();
          },
          [this]() { // onError

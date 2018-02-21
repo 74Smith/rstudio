@@ -70,8 +70,11 @@ void OfflineActivationDialog::generate()
          save(requestText);
       },
       [this]() { // onError
+         close();
+         onError_();
       },
       [this]() { // onCancel
+         onCancel_();
       });
    if (error)
    {
@@ -96,9 +99,12 @@ void OfflineActivationDialog::activate()
             close();
             onActivated_();
          },
-         []() { // onError
+         [this]() { // onError
+            close();
+            onError_();
          },
-         []() { // onCancel
+         [this]() { // onCancel
+            onCancel_();
          });
    if (error)
    {

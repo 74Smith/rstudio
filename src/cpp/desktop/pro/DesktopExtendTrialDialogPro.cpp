@@ -68,6 +68,7 @@ void ExtendTrialDialog::accept()
             onExtended_();
          },
          [this] () { // onError
+            close();
             onError_();
          },
          [this] () { // onCancel
