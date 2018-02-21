@@ -303,40 +303,6 @@ core::Error LicenseCommand::parseJsonResponse(const std::string& response,
    return Success();
 }
 
-/*static*/
-bool LicenseCommand::commandSucceeded(
-      QWidget* pParent,
-      const std::string& response,
-      const QString& title,
-      const QString& message)
-{
-   json::Object statusJson;
-   Error error = parseJsonResponse(response, &statusJson);
-   if (error)
-   {
-      showInvalidResponseMsgBox(pParent, response, title, message,
-                                tr("non-JSON response from license-manager"));
-      return false;
-   }
-
-   int licResult;
-   error = json::readObject(statusJson, "result", &licResult);
-   if (error)
-   {
-      showInvalidResponseMsgBox(pParent, response, title, message,
-                                tr("invalid JSON response from license-manager"));
-      return false;
-   }
-
-   auto code = static_cast<core::activation::LicError>(licResult);
-   if (code != core::activation::LicError::OK)
-   {
-      showDetailedErrorMsgBox(pParent, statusJson, title, message);
-      return false;
-   }
-   return true;
-}
-
 /* static */
 void LicenseCommand::showInvalidResponseMsgBox(
       QWidget* pParent,

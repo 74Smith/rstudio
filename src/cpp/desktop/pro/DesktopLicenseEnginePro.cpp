@@ -70,46 +70,55 @@ void LicenseEngine::detectLicense()
 
    QString title = tr("RStudio Pro");
    QStringList args;
-   QString message = tr("Detecting RStudio license system.");
-   Error error = pLicenseInvoker_->runLicenseCommand(
-         pMainWindow_, QStringLiteral("get-verify"), args, title, message,
-         [this](const std::string& result) {
-            json::Object json;
-            Error error = LicenseCommand::parseJsonResponse(result, &json);
-            if (error)
+   QString msg = tr("Detecting RStudio license system.");
+   Error error = pLicenseInvoker_->runLicenseJSONCommand(
+         getMainWindow(), QStringLiteral("get-verify"), args, title, msg,
+         [this, title, msg](const json::Object& json,
+                            core::activation::LicError code,
+                            const QString& errorMsg) {
+            switch(code)
             {
-               emitLaunchError(tr("Unable to determine initial licensing mode"));
-               return;
+            case core::activation::LicError::OK:
+               {
+                  bool initialized = false;
+                  core::Error error = core::json::readObject(json, "initialized", &initialized);
+                  if (error)
+                  {
+                     emitLaunchError(tr("Unable to determine if licensing is configured."));
+                     return;
+                  }
+
+                  if (!initialized)
+                  {
+                     initializeLicenseSystem();
+                     return;
+                  }
+
+                  bool userspace;
+                  error = json::readObject(json, "userspace", &userspace);
+                  if (error)
+                  {
+                     emitLaunchError(tr("Unable to determine initial licensing mode"));
+                     return;
+                  }
+
+                  // All good, carry on to next stage of startup
+                  licenseManager_.userspace_ = userspace;
+                  checkForLicenseKey();
+               }
+               break;
+
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
+               emitLaunchError();
+               break;
             }
 
-            bool initialized = false;
-            error = core::json::readObject(json, "initialized", &initialized);
-            if (error)
-            {
-               emitLaunchError(tr("Unable to determine if licensing is configured."));
-               return;
-            }
-
-            if (!initialized)
-            {
-               initializeLicenseSystem();
-               return;
-            }
-
-            bool userspace;
-            error = json::readObject(json, "userspace", &userspace);
-            if (error)
-            {
-               emitLaunchError(tr("Unable to determine initial licensing mode"));
-               return;
-            }
-
-            // All good, carry on to next stage of startup
-            licenseManager_.userspace_ = userspace;
-            checkForLicenseKey();
          },
-         [this]() {
-            // user hit cancel
+         [this]() { // onError
+            emitLaunchError(tr("Failure to detect license system."));
+         },
+         [this]() { // onCancel
             emitLaunchError();
          });
    if (error)
@@ -124,12 +133,11 @@ void LicenseEngine::initializeLicenseSystem()
    // "license-manager initialize --userspace"
    QString title = tr("RStudio Pro");
    QString msg = tr("Initializing RStudio license system.");
-   QWidget* pParentWidget = nullptr;
    QStringList args;
    args.push_back(QStringLiteral("--userspace"));
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("initialize"), args, title, msg,
-            [this, pParentWidget, title, msg](const json::Object& json,
+         getMainWindow(), QStringLiteral("initialize"), args, title, msg,
+            [this, title, msg](const json::Object& json,
                                core::activation::LicError code,
                                const QString& errorMsg) {
             switch(code)
@@ -141,7 +149,7 @@ void LicenseEngine::initializeLicenseSystem()
                break;
 
             default:
-               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
                emitLaunchError();
                break;
             }
@@ -164,35 +172,42 @@ void LicenseEngine::checkForLicenseKey()
    // TODO (gary) also detect if we're using LICENSE_LOCAL_FILE
    QString title = tr("RStudio Pro");
    QStringList args;
-   QString message = tr("Checking for license key.");
-   Error error = pLicenseInvoker_->runLicenseCommand(
-         nullptr,
-         QStringLiteral("status-offline"), args, title, message,
-         [this](const std::string& result) {
-            json::Object json;
-            Error error = LicenseCommand::parseJsonResponse(result, &json);
-            if (error)
+   QString msg = tr("Checking for license key.");
+   Error error = pLicenseInvoker_->runLicenseJSONCommand(
+         getMainWindow(),
+         QStringLiteral("status-offline"), args, title, msg,
+         [this, title, msg](const json::Object& json,
+                            core::activation::LicError code,
+                            const QString& errorMsg) {
+            switch (code)
             {
-               emitLaunchError(tr("Unable to check if there is a license key"));
-               return;
-            }
+            case core::activation::LicError::OK:
+               {
+                  // product-key won't be there if there isn't a key, so ignore error return
+                  std::string key;
+                  (void)json::readObject(json, "product-key", &key);
+                  boost::algorithm::trim(key);
+                  if (!key.empty())
+                  {
+                     licenseManager_.mode = core::activation::LICENSE_LOCAL;
+                     licenseKey_ = QString::fromStdString(key);
+                     checkLicenseStatus();
+                     return;
+                  }
+                  checkServerAdminConfig();
+               }
+               break;
 
-            // product-key won't be there if there isn't a key, so ignore error return
-            std::string key;
-            (void)json::readObject(json, "product-key", &key);
-            boost::algorithm::trim(key);
-            if (!key.empty())
-            {
-               licenseManager_.mode = core::activation::LICENSE_LOCAL;
-               licenseKey_ = QString::fromStdString(key);
-               checkLicenseStatus();
-               return;
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
+               emitLaunchError();
+               break;
             }
-
-            checkServerAdminConfig();
          },
-         [this]() {
-            // user hit cancel
+         [this]() { // onError
+            emitLaunchError(tr("Error while checking if there is a license key"));
+         },
+         [this]() { // onCancel
             emitLaunchError();
          });
    if (error)
@@ -205,7 +220,7 @@ void LicenseEngine::checkForLicenseKey()
 void LicenseEngine::checkServerAdminConfig()
 {
    // Get currently saved license-server, if any
-   Error error = getSavedLicenseServer(pMainWindow_,
+   Error error = getSavedLicenseServer(getMainWindow(),
          [this](const std::string& savedServer) {
 
             std::string licenseServer = system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
@@ -220,7 +235,7 @@ void LicenseEngine::checkServerAdminConfig()
                licenseManager_.licenseServer = licenseServer;
                if (licenseServer != savedServer)
                {
-                  Error error = setLicenseServer(pMainWindow_, licenseServer,
+                  Error error = setLicenseServer(getMainWindow(), licenseServer,
                         []() { // onSet
                         },
                         [this, errMsg]() { // onError
@@ -246,8 +261,10 @@ void LicenseEngine::checkServerAdminConfig()
                autodetectServer();
             }
          },
-      [this]() {
-         // user hit cancel
+      [this]() { // onError
+         emitLaunchError(tr("Error while checking if there is a saved license server"));
+      },
+      [this]() { // onCancel
          emitLaunchError();
       });
    if (error)
@@ -367,36 +384,48 @@ QString LicenseEngine::getLicenseKey() const
 Error LicenseEngine::getSavedLicenseServer(
       QWidget* pParentWidget,
       std::function<void(const std::string& server)> onGotServer,
+      std::function<void()> onError,
       std::function<void()> onCancel)
 {
+   QString title = tr("RStudio Pro");
    QStringList args;
-   Error error = pLicenseInvoker_->runLicenseCommand(
-         pParentWidget, QStringLiteral("status-remote"),
-         args, tr("RStudio Pro"), tr("Loading current license-server setting."),
-         [onGotServer](const std::string& result) {
+   QString msg = tr("Loading current license-server setting.");
+   Error error = pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("status-remote"), args, title, msg,
+         [this, title, msg, onGotServer, onError, onCancel](
+                     const json::Object& json,
+                     core::activation::LicError code,
+                     const QString& errorMsg) {
             std::string server;
-            json::Object json;
-            Error error = LicenseCommand::parseJsonResponse(result, &json);
-            if (error)
+            switch (code)
             {
-               LOG_ERROR(error);
-               onGotServer(server);
-               return;
-            }
+            case core::activation::LicError::OK:
+               {
+                  json::readObject(json, "license-server", &server);
+                  boost::algorithm::trim(server);
+                  if (server == "<unknown>")
+                  {
+                     server.clear();
+                  }
+                  onGotServer(server);
+               }
+               break;
 
-            json::readObject(json, "license-server", &server);
-            boost::algorithm::trim(server);
-            if (server == "<unknown>")
-            {
-               server.clear();
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
+               onGotServer(server);
+               break;
             }
-            onGotServer(server);
          },
-         [onCancel]() {
+         [onError]() { // onError
+            onError();
+         },
+         [onCancel]() { // onCancel
             onCancel();
          });
    if (error)
    {
+      LOG_ERROR(error);
       return error;
    }
    return Success();
@@ -411,31 +440,31 @@ Error LicenseEngine::setLicenseServer(
 {
    QString title = tr("RStudio Pro");
    QString msg = tr("Saving license server setting.");
-
    QStringList args;
+
    args.push_back(QString::fromStdString(licenseServer));
-   Error error = pLicenseInvoker_->runLicenseCommand(
-         pParentWidget, QStringLiteral("license-server"),
-         args, title, msg,
-         [onSet, onError, title, msg, pParentWidget](const std::string& result) {
-            if (LicenseCommand::commandSucceeded(pParentWidget, result, title, msg))
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("license-server"), args, title, msg,
+         [onSet, onError, onCancel, title, msg, pParentWidget](
+            const json::Object& json, core::activation::LicError code, const QString& errMsg) {
+
+            switch (code)
             {
+            case core::activation::LicError::OK:
                onSet();
-            }
-            else
-            {
+               break;
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                onError();
+               break;
             }
          },
-         [onCancel]() {
+         [onError]() { // onError
+            onError();
+         },
+         [onCancel]() { // onCancel
             onCancel();
          });
-   if (error)
-   {
-      LOG_ERROR(error);
-      return error;
-   }
-   return Success();
 }
 
 Error LicenseEngine::activateLicenseKey(

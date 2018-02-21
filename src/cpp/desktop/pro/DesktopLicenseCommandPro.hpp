@@ -119,14 +119,6 @@ public:
    // parse a string into JSON; returns error if not valid JSON
    static core::Error parseJsonResponse(const std::string& response, core::json::Object* pJsonObject);
 
-   // Check success/failure of a license-manager call, showing error dialog if unsuccessful
-   // for any reason (either malformed response or non-zero response code).
-   static bool commandSucceeded(
-         QWidget* pParent, // parent widget of error dialog, can be nullptr
-         const std::string& response, // string returned from license-manager command
-         const QString& title, // title of error dialog
-         const QString& message); // message to include with error details
-
    // Show error message for un-parseable response from license-manager
    static void showInvalidResponseMsgBox(
          QWidget* pParent,
