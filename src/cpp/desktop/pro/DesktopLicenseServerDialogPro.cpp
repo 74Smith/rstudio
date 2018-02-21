@@ -66,6 +66,7 @@ void LicenseServerDialog::accept()
             onSet_();
          },
          [this] () { // onError
+            close();
             onError_();
          },
          [this] () { // onCancel

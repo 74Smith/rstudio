@@ -128,7 +128,7 @@ void LicenseEngine::initializeLicenseSystem()
    QStringList args;
    args.push_back(QStringLiteral("--userspace"));
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("initialize"), args, title, msg, false,
+         pParentWidget, QStringLiteral("initialize"), args, title, msg,
             [this, pParentWidget, title, msg](const json::Object& json,
                                core::activation::LicError code,
                                const QString& errorMsg) {
@@ -452,8 +452,7 @@ Error LicenseEngine::activateLicenseKey(
    args.push_back(QString::fromStdString(licenseKey));
 
    return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("activate"),
-         args, title, msg, false, 0/*showDialogDelayMs*/,
+         pParentWidget, QStringLiteral("activate"), args, title, msg, 0/*showDialogDelayMs*/,
          [this, pParentWidget, onSet, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
 
@@ -481,7 +480,6 @@ Error LicenseEngine::activateLicenseKey(
                   else if (status == "evaluation")
                   {
                      showError(pParentWidget, title, tr("Tried to activate with evaluation key"), QString());
-                     onError();
                      return;
                   }
                   else if (status == "activated")
@@ -492,7 +490,6 @@ Error LicenseEngine::activateLicenseKey(
                   else
                   {
                      showError(pParentWidget, title, tr("Unknown activation status"), QString());
-                     onError();
                      return;
                   }
                }
@@ -505,19 +502,16 @@ Error LicenseEngine::activateLicenseKey(
                         "configured any required proxies.\n\nIf this computer cannot be "
                         "connected to the Internet, please use the \"Offline Activation\" "
                         "button, instead."));
-               onError();
                break;
             case core::activation::LicError::FAIL:
                showError(
                      pParentWidget, title,
                      tr("Activation failed"),
                      tr("Please check that you have entered the product key correctly and try again."));
-               onError();
                break;
 
             default:
                LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
-               onError();
                break;
             }
          },
@@ -541,8 +535,7 @@ Error LicenseEngine::deactivateLicenseKey(
    QStringList args;
 
    return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("deactivate"),
-         args, title, msg, true, 0/*showDialogDelayMs*/,
+         pParentWidget, QStringLiteral("deactivate"), args, title, msg, 0/*showDialogDelayMs*/,
          [this, pParentWidget, onDeactivated, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
             switch (code)
@@ -551,7 +544,7 @@ Error LicenseEngine::deactivateLicenseKey(
                onDeactivated();
                break;
             default:
-               onError();
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                break;
             }
          },
@@ -575,8 +568,7 @@ Error LicenseEngine::clearLicenseServer(
    QStringList args;
 
    return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("clear-license-server"),
-         args, title, msg, true,
+         pParentWidget, QStringLiteral("clear-license-server"), args, title, msg,
          [this, pParentWidget, onServerCleared, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
             switch (code)
@@ -585,7 +577,7 @@ Error LicenseEngine::clearLicenseServer(
                onServerCleared();
                break;
             default:
-               onError();
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                break;
             }
          },
@@ -610,8 +602,7 @@ core::Error LicenseEngine::activateOfflineRequest(
    QStringList args;
    args.push_back(key);
    return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("activate-offline-request"),
-         args, title, msg, false,
+         pParentWidget, QStringLiteral("activate-offline-request"), args, title, msg,
          [this, pParentWidget, onGenerated, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
             switch (code)
@@ -625,7 +616,7 @@ core::Error LicenseEngine::activateOfflineRequest(
                      showError(pParentWidget, title,
                                tr("Unable to generate offline request."),
                                tr("Request not received."));
-                     onError();
+                     return;
                   }
                   onGenerated(QString::fromStdString(request));
                }
@@ -635,7 +626,6 @@ core::Error LicenseEngine::activateOfflineRequest(
                showError(pParentWidget, title,
                          tr("Unable to generate offline request."),
                          tr("Please double-check the license key."));
-               onError();
                break;
             }
          },
@@ -660,8 +650,7 @@ core::Error LicenseEngine::activateOffline(
    QStringList args;
    args.push_back(QString::fromStdString(activationFile));
    return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("activate-offline"),
-         args, title, msg, true,
+         pParentWidget, QStringLiteral("activate-offline"), args, title, msg,
          [this, pParentWidget, onActivated, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
             switch (code)
@@ -671,7 +660,7 @@ core::Error LicenseEngine::activateOffline(
                break;
 
             default:
-               onError();
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                break;
             }
          },
@@ -694,8 +683,7 @@ core::Error LicenseEngine::deactivateOffline(
 
    QStringList args;
    return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("deactivate-offline"),
-         args, title, msg, false,
+         pParentWidget, QStringLiteral("deactivate-offline"), args, title, msg,
          [this, pParentWidget, onDeactivated, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
             switch (code)
@@ -719,7 +707,6 @@ core::Error LicenseEngine::deactivateOffline(
                showError(pParentWidget, title,
                          tr("Unable to generate offline deactivation request."),
                          tr("Please contact RStudio Support to have license key deactivated."));
-               onError();
                break;
             }
           },
@@ -745,8 +732,7 @@ core::Error LicenseEngine::extendTrial(
    args.push_back(QString::fromStdString(key));
 
    return pLicenseInvoker_->runLicenseJSONCommand(
-         pParentWidget, QStringLiteral("extend-evaluation"),
-         args, title, msg, true, 0/*showDialogDelayMs*/,
+         pParentWidget, QStringLiteral("extend-evaluation"), args, title, msg, 0/*showDialogDelayMs*/,
          [this, pParentWidget, onExtended, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
 
@@ -755,8 +741,17 @@ core::Error LicenseEngine::extendTrial(
             case core::activation::LicError::OK:
                onExtended();
                break;
+            case core::activation::LicError::INET:
+               showError(
+                     pParentWidget, title,
+                     tr("Connection to Server Failed"),
+                     tr("Ensure that you have a working Internet connection and that you've "
+                        "configured any required proxies.\n\nIf this computer cannot be "
+                        "connected to the Internet, please use the \"Offline Evaluation Extension\" "
+                        "button, instead."));
+               break;
             default:
-               onError();
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                break;
             }
          },

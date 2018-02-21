@@ -251,7 +251,9 @@ void LicenseDialog::deactivate()
             accept();
             desktop::activation().emitDetectLicense();
          },
-         []() { // onError
+         [this]() { // onError
+            accept();
+            desktop::activation().emitDetectLicense();
          },
          []() { // onCancel
          });
@@ -271,10 +273,10 @@ void LicenseDialog::editServer()
             desktop::activation().emitDetectLicense();
          },
          [this]() { // onError
-
+            accept();
+            desktop::activation().emitDetectLicense();
          },
-         [this]() { // onCancel
-
+         []() { // onCancel
          });
 
    dialog.exec();
@@ -297,7 +299,9 @@ void LicenseDialog::clearServer()
             accept();
             desktop::activation().emitDetectLicense();
          },
-         []() { // onError
+         [this]() { // onError
+            accept();
+            desktop::activation().emitDetectLicense();
          },
          []() { // onCancel
          });
@@ -357,12 +361,16 @@ void LicenseDialog::refreshLicenseActivation()
                      accept();
                      desktop::activation().emitDetectLicense();
                   },
-                  [] () { // onError
+                  [this] () { // onError
+                     accept();
+                     desktop::activation().emitDetectLicense();
                   },
                   [] () { // onCancel
                   });
             },
-            []() { // onError
+            [this]() { // onError
+               accept();
+               desktop::activation().emitDetectLicense();
             },
             []() { // onCancel
             });
@@ -376,6 +384,8 @@ void LicenseDialog::editProxy()
          this,
          [this]() { // onSet
             ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
+            // proxy edits take effect immediately (i.e. used on next license-manager command),
+            // so no need to dismiss license dialog and redetect license state
          },
          [this]() { // on Error
          },

@@ -62,10 +62,10 @@ void OfflineDeactivationDialog::deactivate()
          }
       },
       [this]() { // onError
+         close();
          onError_();
       },
       [this]() { // onCancel
-         close();
          onCancel_();
       });
    if (error)
