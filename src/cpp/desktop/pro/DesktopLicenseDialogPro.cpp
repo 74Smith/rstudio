@@ -80,7 +80,7 @@ void LicenseDialog::updateDisplay()
       connect(pQuitButton, &QPushButton::clicked,
               this, &LicenseDialog::quit);
 
-      ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+      ui->buttonBox->button(QDialogButtonBox::Ok)->setVisible(false);
    }
 
    QString subtabName;
