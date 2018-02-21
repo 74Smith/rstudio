@@ -1,7 +1,7 @@
 /*
  * ActivationRemote.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -82,42 +82,6 @@ void acquireLicense(const FilePath& licenseManagerPath,
       params.push_back(retrySeconds);
 
    runProgram(licenseManagerPath.stem(), params, options, cb);
-}
-
-core::Error setLicenseServer(const LicenseManager& licenseManager)
-{
-   std::vector<std::string> args;
-   args.push_back(licenseManager.licenseServer);
-   core::system::ProcessResult result;
-   Error error = activation::runLicenseManagerCommand(licenseManager, 
-      "license-server", args, true, &result);
-   if (error)
-   {
-      return error;
-   }
-
-   std::string output = boost::algorithm::trim_copy(result.stdOut);
-   string_utils::convertLineEndings(&output, string_utils::LineEndingNative);
-
-   json::Object statusJson;
-   error = validateMessage(output, &statusJson);
-   if (error)
-      return error;
-
-   int licResult;
-   error = json::readObject(statusJson, "result", &licResult);
-   if (error)
-      return error;
-
-   if (static_cast<LicError>(licResult) != LicError::OK)
-   {
-      std::stringstream msg;
-      msg << "Failed saving license server (" << licenseManager.licenseServer << ") (" << licResult
-          << ")";
-      return systemError(boost::system::errc::invalid_argument, msg.str(), ERROR_LOCATION);
-   }
-
-   return Success();
 }
 
 } // namespace activation

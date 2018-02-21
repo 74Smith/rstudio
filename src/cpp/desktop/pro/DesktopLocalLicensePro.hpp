@@ -19,9 +19,8 @@
 #include <QObject>
 #include <QTimer>
 
-#include <boost/scoped_ptr.hpp>
-
 #include <core/activation/LicenseManager.hpp>
+#include "pro/DesktopLicensePro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -29,13 +28,15 @@ namespace desktop {
 /**
  * Validates a local (product-key based) license, and periodically rechecks it.
  */
-class DesktopLocalLicense : public QObject
+class LocalLicense final : public License
 {
    Q_OBJECT
-public:
-   DesktopLocalLicense();
 
-   void acquireLicense(const core::activation::LicenseManager& licenseManager);
+public:
+   LocalLicense() = default;
+   ~LocalLicense() override = default;
+
+   void acquireLicense() override;
 
 private Q_SLOTS:
    void onUpdateLicenseState();
@@ -44,8 +45,7 @@ private:
    bool updateLicenseState();
 
 private:
-   core::activation::LicenseManager licenseManager_;
-   boost::scoped_ptr<QTimer> pUpdateLicenseTimer_;
+   QTimer updateLicenseTimer_;
 };
 
 } // namespace desktop

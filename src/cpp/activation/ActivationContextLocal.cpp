@@ -483,7 +483,8 @@ void ActivationContextLocal::printInternetWarning(std::ostream& os)
 
 void ActivationContextLocal::setProxy(const std::string& proxy)
 {
-   HRESULT hr = ::TA_SetCustomProxy(utf8ToPlatform(proxy).c_str());
+   PLATFORM_STR proxyValue(utf8ToPlatform(proxy));
+   HRESULT hr = ::TA_SetCustomProxy(proxyValue.c_str());
    if (hr != TA_OK)
    {
       std::stringstream msg;
@@ -583,11 +584,6 @@ int ActivationContextLocal::verify(bool sign)
 {
    bool connectivityIssue = false;
 
-   // set proxy if necessary
-   std::string proxy = verifyConfig().proxy();
-   if (!proxy.empty())
-      setProxy(proxy);
-
    // do verification (skip inet errors if offline)
    GENUINE_OPTIONS options;
    options.nLength = sizeof(GENUINE_OPTIONS);
@@ -606,7 +602,7 @@ int ActivationContextLocal::verify(bool sign)
          std::stringstream msg;
          printInternetWarning(msg);
          reportError("verify", getLicenseError(hr).licError, msg.str());
-      }   
+      }
       reportActivatedStatus(sign, connectivityIssue);
    }
    else
@@ -777,7 +773,7 @@ int ActivationContextLocal::activate(const std::string& key)
    HRESULT hr = ::TA_Activate(handle(), nullptr);
    if (hr != TA_OK)
    {
-      reportError("activating product key", hr);
+      reportFailed("activating product key", hr);
       return EXIT_FAILURE;
    }
 
@@ -793,7 +789,7 @@ int ActivationContextLocal::activateOfflineRequest(const std::string& key)
       return exitStatus;
 
    return generateOfflineRequest("activation", boost::bind(
-				::TA_ActivationRequestToFile, handle(), _1,
+            ::TA_ActivationRequestToFile, handle(), _1,
             static_cast<PACTIVATE_OPTIONS>(nullptr)));
 }
 
@@ -874,7 +870,7 @@ int ActivationContextLocal::deactivate()
    HRESULT hr = ::TA_Deactivate(handle(), 1);
    if (hr != TA_OK)
    {
-      reportError("deactivating product key", hr);
+      reportFailed("deactivating product key", hr);
       return EXIT_FAILURE;
    }
 
@@ -885,7 +881,7 @@ int ActivationContextLocal::deactivateOffline()
 {
    return generateOfflineRequest("deactivation",
                                  boost::bind(::TA_DeactivationRequestToFile,
-															handle(), _1, 1));
+                                             handle(), _1, 1));
 }
 
 int ActivationContextLocal::dispatchCommand(const std::string& command,

@@ -1,0 +1,179 @@
+/*
+ * DesktopLicenseEnginePro.hpp
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef DESKTOP_LICENSE_ENGINE_PRO_HPP
+#define DESKTOP_LICENSE_ENGINE_PRO_HPP
+
+#include <core/activation/LicenseManager.hpp>
+
+#include <functional>
+
+#include "pro/DesktopLicenseCommandPro.hpp"
+#include "pro/DesktopLocalLicensePro.hpp"
+#include "pro/DesktopRemoteLicensePro.hpp"
+
+namespace rstudio {
+namespace desktop {
+
+/**
+ * LicenseEngine: responsible for detecting and monitoring license status by launching
+ * license-manager and parsing the results.
+ */
+class LicenseEngine : public QObject
+{
+   Q_OBJECT
+
+public Q_SLOTS:
+   void detectLicense();
+
+public:
+   LicenseEngine();
+   ~LicenseEngine() override = default;
+
+   // Locate license manager
+   bool locateLicenseManager(
+         const QStringList& arguments,
+         const core::FilePath& installPath,
+         bool devMode);
+
+   bool allowProductUsage();
+   std::string currentLicenseStateMessage();
+   std::string licenseStatus();
+   core::FilePath licenseManagerPath() const;
+
+   // license engine tracks if we have a main window; used to know if we're performing a
+   // licensing operation in the context of starting up, or in the context where we've already
+   // got a window/session.
+   void setMainWindow(QWidget* pMainWindow);
+
+   core::activation::LicenseMode getLicenseMode() const;
+   QString getLicenseKey() const;
+   QString getLicenseServer() const;
+
+   bool proxySetByAdmin() const;
+   QString getProxy() const;
+   void setProxy(const QString& proxy);
+
+   // Query license-manager for the saved license server. Returns an empty string if no
+   // license server is set.
+   core::Error getSavedLicenseServer(
+         QWidget* pParentWidget,
+         std::function<void(const std::string& server)> onGotServer,
+         std::function<void()> onCancel);
+
+   // Set the server used to get a floating-license.
+   core::Error setLicenseServer(
+         QWidget* pParentWidget,
+         const std::string& licenseServer,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Activate with a license key
+   core::Error activateLicenseKey(
+         QWidget* pParentWidget,
+         const std::string& licenseKey,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Deactivate current license key
+   core::Error deactivateLicenseKey(
+         QWidget* pParentWidget,
+         std::function<void()> onDeactivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Clear license server
+   core::Error clearLicenseServer(
+         QWidget* pParentWidget,
+         std::function<void()> onServerCleared,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Generate an offline activation request
+   core::Error activateOfflineRequest(
+         QWidget* pParentWidget,
+         const QString& key,
+         std::function<void(const QString& requestText)> onGenerated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform offline activation
+   core::Error activateOffline(
+         QWidget* pParentWidget,
+         const std::string& activationFile,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform offline deactivation
+   core::Error deactivateOffline(
+         QWidget* pParentWidget,
+         std::function<void(const QString& requestText)> onDeactivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform trial extension
+   core::Error extendTrial(
+         QWidget* pParentWidget,
+         const std::string& key,
+         std::function<void()> onExtended,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   QWidget* getMainWindow();
+
+   void showLicenseDialog(bool showQuitButton);
+
+   const core::activation::LicenseManager& getLicenseManager();
+
+private:
+   // steps performed to initialize license system and check for a license
+
+   // license-manager initialize (if needed)
+   void initializeLicenseSystem();
+
+   // look for a license key
+   void checkForLicenseKey();
+
+   // look for license-server configured by administrator
+   void checkServerAdminConfig();
+
+   // auto-detect a license-server
+   void autodetectServer();
+
+   // finally, see if we have a valid license based on detected configuration
+   void checkLicenseStatus();
+
+   // show a messagebox then exit the program
+   void emitLaunchError(QString message);
+
+   // exit the program
+   void emitLaunchError();
+
+private:
+   core::activation::LicenseManager licenseManager_;
+   std::shared_ptr<LicenseCommand> pLicenseInvoker_;
+   std::unique_ptr<License> pLicense_;
+   QString licenseKey_;
+   QWidget* pMainWindow_ = nullptr;
+   bool proxySetByAdmin_ = false;
+};
+
+} // namespace desktop
+} // namespace rstudio
+
+#endif // DESKTOP_LICENSE_ENGINE_PRO_HPP

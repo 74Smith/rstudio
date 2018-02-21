@@ -18,30 +18,50 @@
 
 #include <QDialog>
 
+#include "pro/DesktopLicenseCommandPro.hpp"
+
+namespace Ui {
+class LicenseDialog;
+}
+
 namespace rstudio {
 namespace desktop {
 
-void showLicenseDialog(QWidget* pParent);
+class LicenseDialog : public QDialog
+{
+   Q_OBJECT
+
+public:
+   explicit LicenseDialog(QWidget* pParent, bool showQuitButton);
+   ~LicenseDialog() override;
+
+   void accept() override;
+   void reject() override;
+
+public Q_SLOTS:
+   void currentTabChanged(int index);
+   void extendTrial();
+   void activate();
+   void deactivate();
+   void editServer();
+   void clearServer();
+   void quit();
+   void refreshLicenseActivation();
+   void editProxy();
+   void deactivateOffline();
+
+Q_SIGNALS:
+
+private:
+   void updateDisplay();
+
+private:
+   Ui::LicenseDialog *ui;
+   LicenseCommand licenseInvoker_;
+   bool showQuitButton_;
+};
 
 } // desktop
 } // rstudio
-
-namespace Ui {
-class DesktopLicenseDialogPro;
-}
-
-class DesktopLicenseDialogPro : public QDialog
-{
-   Q_OBJECT
-   
-public:
-   explicit DesktopLicenseDialogPro(QWidget* pParent = nullptr);
-   ~DesktopLicenseDialogPro();
-   
-   void setLicenseStatus(const QString& status);
-   
-private:
-   Ui::DesktopLicenseDialogPro *ui;
-};
 
 #endif // DESKTOP_LICENSE_DIALOG_PRO_HPP

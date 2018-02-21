@@ -267,9 +267,18 @@ list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
 
 # Pro source files
 set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
+   pro/DesktopActivateDialogPro.cpp
+   pro/DesktopExtendTrialDialogPro.cpp
+   pro/DesktopLicensePro.cpp
+   pro/DesktopLicenseCommandPro.cpp
    pro/DesktopLicenseDialogPro.cpp
+   pro/DesktopLicenseEnginePro.cpp
+   pro/DesktopLicenseServerDialogPro.cpp
    pro/DesktopLocalLicensePro.cpp
+   pro/DesktopOfflineActivationDialogPro.cpp
+   pro/DesktopOfflineDeactivationDialogPro.cpp
    pro/DesktopOptionsPro.cpp
+   pro/DesktopProxyDialogPro.cpp
    pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
 )
@@ -288,7 +297,13 @@ qt5_wrap_cpp(MOC_DESKTOP_SOURCE_FILES ${MOC_DESKTOP_HEADER_FILES})
 qt5_wrap_ui(DESKTOP_UI_SOURCES
    DesktopChooseRHome.ui
    DesktopInputDialog.ui
+   pro/DesktopActivateDialogPro.ui
+   pro/DesktopExtendTrialDialogPro.ui
    pro/DesktopLicenseDialogPro.ui
+   pro/DesktopLicenseServerDialogPro.ui
+   pro/DesktopOfflineActivationDialogPro.ui
+   pro/DesktopOfflineDeactivationDialogPro.ui
+   pro/DesktopProxyDialogPro.ui
 )
 
 set(DESKTOP_RESOURCES_FILES desktop.qrc)
@@ -543,7 +558,7 @@ if(RSTUDIO_BUNDLE_QT)
          "${CMAKE_CURRENT_BINARY_DIR}/install/LinuxInstallQt.sh")
 
    endif()
-          
+
 endif(RSTUDIO_BUNDLE_QT)
 
 if (UNIX AND NOT APPLE)

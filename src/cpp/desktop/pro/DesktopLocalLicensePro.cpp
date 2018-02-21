@@ -35,52 +35,41 @@ int localRefreshIntervalMS()
 
 } // anonymous namespace
 
-DesktopLocalLicense::DesktopLocalLicense()
+void LocalLicense::acquireLicense()
 {
-}
-
-void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager& licenseManager)
-{
-   licenseManager_ = licenseManager;
    updateLicenseState();
 
    if (!activation().allowProductUsage())
    {
-      // If we cannot acquire the initial license, give user the option to manage the license or
-      // quit. At this stage the main window and session have not loaded, so if the user can
-      // resolve the situation here they can proceed to start RStudio.
-      activation().showNoLicenseDialog();
+      activation().showLicenseDialog(true/*showQuitButton*/);
       return;
    }
 
-   pUpdateLicenseTimer_.reset(new QTimer());
-   connect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
-           this, &DesktopLocalLicense::onUpdateLicenseState);
-   pUpdateLicenseTimer_->start(localRefreshIntervalMS());
-   activation().emitLaunchFirstSession();
+   connect(&updateLicenseTimer_, &QTimer::timeout,
+           this, &LocalLicense::onUpdateLicenseState);
+   updateLicenseTimer_.start(localRefreshIntervalMS());
+   if (!activation().getLicenseEngine().getMainWindow()) // no main window yet
+      activation().emitLaunchFirstSession();
 }
 
-void DesktopLocalLicense::onUpdateLicenseState()
+void LocalLicense::onUpdateLicenseState()
 {
    updateLicenseState();
    if (!activation().allowProductUsage())
    {
-      pUpdateLicenseTimer_->stop();
-      disconnect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
-                 this, &DesktopLocalLicense::onUpdateLicenseState);
-      
+      updateLicenseTimer_.stop();
+
       // License was lost while using the product. We give an error message and then the
       // application is exited. Upon restart, the user will have the option to manage the
-      // license. Overall this will be a rare occurence.
+      // license. This should be a rare occurrence.
       activation().emitLicenseLostSignal();
    }
 }
 
-bool DesktopLocalLicense::updateLicenseState()
+bool LocalLicense::updateLicenseState()
 {
-   return core::activation::updateLicenseState(licenseManager_);
+   return core::activation::updateLicenseState(activation().getLicenseEngine().getLicenseManager());
 }
-
 
 } // namespace desktop
 } // namespace rstudio

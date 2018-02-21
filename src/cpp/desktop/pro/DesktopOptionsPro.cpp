@@ -1,7 +1,7 @@
 /*
  * DesktopOptionsPro.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,11 +23,8 @@ namespace {
 // seconds to wait between floating license server retries; zero for no retries
 const int kServerLicenseRetrySeconds = 0;
 
-#define kLicenseMode "license.mode"
 #define kServerLicenseRetry "license.retry"
 #define kProxy "license.proxy"
-#define kFirstRun "license.firstrun"
-#define kEditLicense "--edit-license"
 
 } // anonymous namespace
 
@@ -39,64 +36,29 @@ OptionsPro& optionsPro()
    return singleton;
 }
 
-void OptionsPro::initFromCommandLine(const QStringList& arguments)
+void OptionsPro::initFromCommandLine(const QStringList& /*arguments*/)
 {
-   for (int i = 1; i < arguments.size(); i++)
-   {
-      QString arg = arguments.at(i);
-      if (arg == QString::fromUtf8(kEditLicense))
-         editLicense_ = true;
-   }
-}
-
-void OptionsPro::setLicenseMode(activation::LicenseMode mode)
-{
-   settings_.setValue(QString::fromUtf8(kLicenseMode), static_cast<int>(mode));
-}
-
-activation::LicenseMode OptionsPro::getLicenseMode() const
-{
-   int mode = settings_.value(QString::fromUtf8(kLicenseMode),
-                              static_cast<int>(activation::LICENSE_UNKNOWN)).toInt();
-   if (mode < 0 || mode >= static_cast<int>(activation::LICENSE_MAX))
-      mode = static_cast<int>(activation::LICENSE_UNKNOWN);
-   return static_cast<activation::LicenseMode>(mode);
 }
 
 void OptionsPro::setLicenseServerRetrySeconds(int seconds)
 {
-   settings_.setValue(QString::fromUtf8(kServerLicenseRetry), seconds);
+   settings_.setValue(QLatin1Literal(kServerLicenseRetry), seconds);
 }
 
 int OptionsPro::getLicenseServerRetrySeconds() const
 {
-   return settings_.value(QString::fromUtf8(kServerLicenseRetry),
+   return settings_.value(QLatin1Literal(kServerLicenseRetry),
                           kServerLicenseRetrySeconds).toInt();
 }
 
 void OptionsPro::setLicenseProxy(const std::string& proxy)
 {
-   settings_.setValue(QString::fromUtf8(kProxy), QString::fromUtf8(proxy.c_str()));
+   settings_.setValue(QLatin1Literal(kProxy), QString::fromStdString(proxy));
 }
 
 std::string OptionsPro::getLicenseProxy() const
 {
-   return settings_.value(QString::fromUtf8(kProxy)).toString().toUtf8().constData();
-}
-
-void OptionsPro::setFirstRun(bool firstRun)
-{
-   settings_.setValue(QString::fromUtf8(kFirstRun), firstRun);
-}
-
-bool OptionsPro::getFirstRun() const
-{
-   return settings_.value(QString::fromUtf8(kFirstRun), true).toBool();
-}
-
-bool OptionsPro::editLicense() const
-{
-   return editLicense_;
+   return settings_.value(QLatin1String(kProxy)).toString().toUtf8().constData();
 }
 
 } // namespace desktop
