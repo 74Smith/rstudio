@@ -146,7 +146,7 @@ std::vector<std::string> getLauncherArgs()
 
    if (usePamSessions())
    {
-      args.push_back("--spawner-pam-sessions");
+      args.push_back("--pam-sessions-enabled");
       args.push_back("1");
 
       args.push_back("--pam-profile");
@@ -156,7 +156,7 @@ std::vector<std::string> getLauncherArgs()
    }
    else
    {
-      args.push_back("--spawner-pam-sessions");
+      args.push_back("--pam-sessions-enabled");
       args.push_back("0");
    }
 

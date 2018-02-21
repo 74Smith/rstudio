@@ -905,14 +905,7 @@ void PluginManager::onExit(int instanceCounter, const boost::shared_ptr<Cluster>
       // simply remove it from the map
       removePlugin(pluginName);
 
-      // if there are no more plugins in the map, signal that we are finished stopping
-      boost::upgrade_lock<boost::shared_mutex> upgradeLock(mutex_);
-      bool empty = plugins_.empty();
-      if (empty)
-      {
-         boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
-         stopCondition_.notify_all();
-      }
+      checkAndNotifyIfStopComplete();
    }
    else
    {
@@ -970,6 +963,10 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
    {
       util::debugLog([&]{return "Not restarting plugin " +
                                 pluginName + " because the PluginManager is stopping";});
+
+      removePlugin(pluginName);
+      checkAndNotifyIfStopComplete();
+
       return true;
    }
 
@@ -1019,6 +1016,8 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
    {
       util::debugLog([&]{return "Not inserting restarted plugin " +
                                 pluginName + " because the PluginManager is stopping";});
+      checkAndNotifyIfStopComplete(upgradeLock);
+
       return true;
    }
 
@@ -1065,6 +1064,29 @@ void PluginManager::removePlugin(const std::string& name)
    // acquire write access to modify the map
    boost::unique_lock<boost::shared_mutex> uniqueLock(mutex_);
    plugins_.erase(name);
+}
+
+void PluginManager::checkAndNotifyIfStopComplete(boost::upgrade_lock<boost::shared_mutex>& upgradeLock)
+{
+   BOOST_ASSERT(upgradeLock.owns_lock());
+   checkAndNotifyIfStopComplete(upgradeLock);
+}
+
+void PluginManager::checkAndNotifyIfStopComplete()
+{
+   boost::upgrade_lock<boost::shared_mutex> upgradeLock(mutex_);
+   checkAndNotifyIfStopCompleteImpl(upgradeLock);
+}
+
+void PluginManager::checkAndNotifyIfStopCompleteImpl(boost::upgrade_lock<boost::shared_mutex>& upgradeLock)
+{
+   // if there are no more plugins in the map, signal that we are finished stopping
+   bool empty = plugins_.empty();
+   if (empty)
+   {
+      boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
+      stopCondition_.notify_all();
+   }
 }
 
 void
