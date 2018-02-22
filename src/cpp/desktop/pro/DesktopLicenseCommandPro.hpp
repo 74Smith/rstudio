@@ -127,9 +127,6 @@ public:
          const QString& operation,
          const QString& errorMsg);
 
-   // Build formatted error message from a response
-   static QString extractDetailedError(const core::json::Object& statusJson);
-
    // Show a detailed error message box for a non-successful license-manager response
    static void showDetailedErrorMsgBox(
       QWidget*pParent,
