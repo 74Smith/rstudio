@@ -194,7 +194,7 @@ private:
       return boost::str(fmt %
                         title %
                         action %
-                        username %
+                        string_utils::jsLiteralEscape(username) %
                         pid %
                         icon %
                         reloadDataTable);
