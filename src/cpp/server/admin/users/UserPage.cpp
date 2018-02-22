@@ -45,7 +45,7 @@ Error renderStatsView(const std::string& username, std::ostream& ostr)
    using namespace admin::utils;
    std::map<std::string,std::string> vars;
    vars["charts"] = importChartsHTML();
-   vars["username"] = username;
+   vars["username"] = string_utils::jsLiteralEscape(username);
    return renderView("stats", vars, ostr);
 }
 
