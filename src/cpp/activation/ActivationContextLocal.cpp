@@ -584,6 +584,15 @@ int ActivationContextLocal::verify(bool sign)
 {
    bool connectivityIssue = false;
 
+   // Set proxy if necessary: "verify" is the only license-manager command that uses
+   // the proxy stored in the verifyConfig: for server scenarios, this is set to the
+   // proxy that was specified via --proxy command-line argument to a **previous**
+   // command such as activate and deactivate. "Verify" is invoked by the
+   // server code without any --proxy option, so uses the last-known-good proxy.
+   std::string proxy = verifyConfig().proxy();
+   if (!proxy.empty())
+      setProxy(proxy);
+
    // do verification (skip inet errors if offline)
    GENUINE_OPTIONS options;
    options.nLength = sizeof(GENUINE_OPTIONS);

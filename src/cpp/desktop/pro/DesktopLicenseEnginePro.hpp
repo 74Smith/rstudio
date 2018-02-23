@@ -71,6 +71,7 @@ public:
    core::Error getSavedLicenseServer(
          QWidget* pParentWidget,
          std::function<void(const std::string& server)> onGotServer,
+         std::function<void()> onError,
          std::function<void()> onCancel);
 
    // Set the server used to get a floating-license.

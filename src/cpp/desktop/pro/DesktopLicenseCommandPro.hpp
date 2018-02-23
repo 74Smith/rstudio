@@ -79,10 +79,6 @@ public:
    // That is, if the license-manager returns a failure code via proper JSON, onDone is called,
    // not onError. Caller should inspect the returned LicError code to determine success/failure.
    //
-   // If "showMsgOnError" is true, then will show an error message dialog if the JSON's result
-   // code is not LicError::OK, using the error text from the JSON response, if any. It will still
-   // invoke onDone after showing that error.
-   //
    // If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)
    // will always show a modal error dialog, then fire the onError callback.
    //
@@ -94,7 +90,6 @@ public:
          const QStringList& args,
          const QString& title,
          const QString& message,
-         bool showMsgOnError,
          int showDialogDelayMs,
          std::function<void(const core::json::Object& json,
                             core::activation::LicError code,
@@ -109,7 +104,6 @@ public:
          const QStringList& args,
          const QString& title,
          const QString& message,
-         bool showMsgOnError,
          std::function<void(const core::json::Object& json,
                             core::activation::LicError code,
                             const QString& errorMsg)> onDone,
@@ -125,14 +119,6 @@ public:
    // parse a string into JSON; returns error if not valid JSON
    static core::Error parseJsonResponse(const std::string& response, core::json::Object* pJsonObject);
 
-   // Check success/failure of a license-manager call, showing error dialog if unsuccessful
-   // for any reason (either malformed response or non-zero response code).
-   static bool commandSucceeded(
-         QWidget* pParent, // parent widget of error dialog, can be nullptr
-         const std::string& response, // string returned from license-manager command
-         const QString& title, // title of error dialog
-         const QString& message); // message to include with error details
-
    // Show error message for un-parseable response from license-manager
    static void showInvalidResponseMsgBox(
          QWidget* pParent,
@@ -140,9 +126,6 @@ public:
          const QString& title,
          const QString& operation,
          const QString& errorMsg);
-
-   // Build formatted error message from a response
-   static QString extractDetailedError(const core::json::Object& statusJson);
 
    // Show a detailed error message box for a non-successful license-manager response
    static void showDetailedErrorMsgBox(

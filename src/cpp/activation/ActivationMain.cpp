@@ -105,8 +105,8 @@ int main(int argc, char * const argv[])
       core::ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
-      
-      // "get-verify" is an informational command to obtain location of verify-config file, 
+
+      // "get-verify" is an informational command to obtain location of verify-config file,
       // if any, and whether it is userspace location or machine location.
       // Used by desktop program to determine if licensing has been initialized and if
       // elevation will be needed. Does not need elevation. Always outputs JSON.
@@ -164,7 +164,7 @@ int main(int argc, char * const argv[])
             std::cout << "-- License file status --" << std::endl;
             fileCtx.dispatchCommand(options.command(), options.argument());
          }
-         
+
          // report local license status
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextLocal());
@@ -217,8 +217,8 @@ int main(int argc, char * const argv[])
          // local activation context to be created below
          pctx.reset();
       }
-      else if (options.command() == "verify" || 
-               options.command() == "acquire-lease" || 
+      else if (options.command() == "verify" ||
+               options.command() == "acquire-lease" ||
                options.command() == "activate-file" ||
                options.command() == "status-offline" ||
                options.command() == "status-remote" ||

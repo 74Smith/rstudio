@@ -33,6 +33,49 @@ namespace {
 
 const int kShowDialogDelayMs = 2000;
 
+std::string tweakErrorForDesktop(activation::LicError code, const std::string& rawErrMsg)
+{
+   // some error messages are server/linux specific or too low level, so substitute more
+   // generic desktop messages
+   switch (code)
+   {
+   case activation::LicError::PERMISSION:
+      return "Insufficient system permission to perform licensing operation.";
+
+   case activation::LicError::MUST_USE_TRIAL:
+      return "There is currently no trial on this machine to extend.";
+
+   default:
+      return rawErrMsg;
+   }
+}
+
+QString extractDetailedError(const json::Object& statusJson)
+{
+   int licResult;
+   Error error = json::readObject(statusJson, "result", &licResult);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return QString();
+   }
+   auto code = static_cast<activation::LicError>(licResult);
+
+   // extract the detailed error message, if any
+   std::string rawErrMsg;
+   json::readObject(statusJson, "message", &rawErrMsg);
+   std::stringstream msgStream;
+   if (rawErrMsg.empty())
+   {
+      msgStream << "Licensing error code: " << licResult;
+   }
+   else
+   {
+      msgStream << "(" << licResult << ") " << tweakErrorForDesktop(code, rawErrMsg);
+   }
+   return QString::fromStdString(msgStream.str());
+}
+
 } // anonymous namespace
 
 namespace rstudio {
@@ -120,7 +163,6 @@ core::Error LicenseCommand::runLicenseJSONCommand(
       const QStringList& args,
       const QString& title,
       const QString& msg,
-      bool showMsgOnError,
       int showDialogDelayMs,
       std::function<void(const core::json::Object& json,
                          core::activation::LicError code,
@@ -130,7 +172,7 @@ core::Error LicenseCommand::runLicenseJSONCommand(
 {
    return runLicenseCommand(
       pParentWidget, command, args, title, msg, showDialogDelayMs,
-      [this, pParentWidget, title, msg, showMsgOnError, onDone, onError](const std::string& result) {
+      [this, pParentWidget, title, msg, onDone, onError](const std::string& result) {
          json::Object statusJson;
          Error error = parseJsonResponse(result, &statusJson);
          if (error)
@@ -160,10 +202,6 @@ core::Error LicenseCommand::runLicenseJSONCommand(
          default:
             // extract the detailed error message, if any
             errorMessage = extractDetailedError(statusJson);
-            if (showMsgOnError)
-            {
-               showError(pParentWidget, title, msg, errorMessage);
-            }
             break;
          }
          onDone(statusJson, code, errorMessage);
@@ -179,7 +217,6 @@ core::Error LicenseCommand::runLicenseJSONCommand(
       const QStringList& args,
       const QString& title,
       const QString& msg,
-      bool showMsgOnError,
       std::function<void(const core::json::Object& json,
                          core::activation::LicError code,
                          const QString& errorMsg)> onDone,
@@ -187,7 +224,7 @@ core::Error LicenseCommand::runLicenseJSONCommand(
       std::function<void()> onCancel)
 {
    return runLicenseJSONCommand(
-            pParentWidget, command, args, title, msg, showMsgOnError, kShowDialogDelayMs,
+            pParentWidget, command, args, title, msg, kShowDialogDelayMs,
             onDone, onError, onCancel);
 }
 bool LicenseCommand::isRunning() const
@@ -309,40 +346,6 @@ core::Error LicenseCommand::parseJsonResponse(const std::string& response,
    return Success();
 }
 
-/*static*/
-bool LicenseCommand::commandSucceeded(
-      QWidget* pParent,
-      const std::string& response,
-      const QString& title,
-      const QString& message)
-{
-   json::Object statusJson;
-   Error error = parseJsonResponse(response, &statusJson);
-   if (error)
-   {
-      showInvalidResponseMsgBox(pParent, response, title, message,
-                                tr("non-JSON response from license-manager"));
-      return false;
-   }
-
-   int licResult;
-   error = json::readObject(statusJson, "result", &licResult);
-   if (error)
-   {
-      showInvalidResponseMsgBox(pParent, response, title, message,
-                                tr("invalid JSON response from license-manager"));
-      return false;
-   }
-
-   auto code = static_cast<core::activation::LicError>(licResult);
-   if (code != core::activation::LicError::OK)
-   {
-      showDetailedErrorMsgBox(pParent, statusJson, title, message);
-      return false;
-   }
-   return true;
-}
-
 /* static */
 void LicenseCommand::showInvalidResponseMsgBox(
       QWidget* pParent,
@@ -369,31 +372,6 @@ void LicenseCommand::showInvalidResponseMsgBox(
    msgBox.addButton(QMessageBox::Close);
    msgBox.setDefaultButton(QMessageBox::Close);
    msgBox.exec();
-}
-
-QString LicenseCommand::extractDetailedError(const json::Object& statusJson)
-{
-   int licResult;
-   Error error = json::readObject(statusJson, "result", &licResult);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return QString();
-   }
-
-   // extract the detailed error message, if any
-   std::string rawErrMsg;
-   json::readObject(statusJson, "message", &rawErrMsg);
-   std::stringstream msgStream;
-   if (rawErrMsg.empty())
-   {
-      msgStream << "Licensing error code: " << licResult;
-   }
-   else
-   {
-      msgStream << "(" << licResult << ") " << rawErrMsg;
-   }
-   return QString::fromStdString(msgStream.str());
 }
 
 /* static */
