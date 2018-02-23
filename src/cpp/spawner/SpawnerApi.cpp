@@ -175,6 +175,11 @@ bool replaceJobIdWithEncoded(const std::string& cluster, json::Object* pObj)
    return true;
 }
 
+void stampClusterOnJob(const std::string& cluster, json::Object* pObj)
+{
+   (*pObj)["cluster"] = cluster;
+}
+
 bool getJobIdAndClusterFromPathParams(const PathParams& params,
                                       const boost::shared_ptr<ConnectionContext> pContext,
                                       std::string* pOutCluster, std::string* pOutId)
@@ -254,6 +259,7 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
+         stampClusterOnJob(update->cluster, &obj);
          writeJsonResponse(scrubResponseObject(obj), pContext);
          return;
       }
@@ -319,6 +325,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
+         stampClusterOnJob(update->cluster, &obj);
          buffer->push_back(val);
       }
    };
@@ -404,6 +411,7 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
+         stampClusterOnJob(update->cluster, &obj);
          writeJsonResponse(obj, pContext);
          return;
       }

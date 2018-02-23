@@ -17,6 +17,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/SecureDictionary.hpp>
@@ -93,7 +94,12 @@ boost::shared_ptr<http::IAsyncClient> spawnerClient(boost::asio::io_service& ioS
    else
    {
       std::string port = getServerStringOption(kSpawnerPort);
-      pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
+      bool useSsl = getServerBoolOption(kSpawnerUseSsl);
+
+      if (!useSsl)
+         pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
+      else
+         pClient.reset(new http::TcpIpAsyncClientSsl(ioService, addr, port, true));
    }
 
    return pClient;
@@ -639,6 +645,10 @@ Error initialize()
 {
    using namespace core::system;
 
+   // do not initialize if the spawner has not been set up in config
+   if (getServerStringOption(kSpawnerAddress).empty())
+      return Success();
+
    // validate that the rsa public/private keys exist
    FilePath privateKey("/etc/rstudio/spawner.pem");
    FilePath publicKey("/etc/rstudio/spawner.pub");
@@ -669,7 +679,7 @@ Error initialize()
          boost::system::errc::permission_denied,
          "The config file " + privateKey.absolutePath() + " must have "
          "user read/write permissions (to protect it's contents). "
-         "Please change it's permissions to user read/write as "
+         "Please change its permissions to user read/write as "
          "follows: sudo chmod 0600 " + privateKey.absolutePath(),
          ERROR_LOCATION);
    }
