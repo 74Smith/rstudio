@@ -90,9 +90,8 @@ void parseFields(const std::string& fields,
 
       if ( fieldDecode != FieldDecodeNone )
       {
-         bool queryString = (fieldDecode == FieldDecodeQueryString);
-         name = util::urlDecode(name, queryString);
-         value = util::urlDecode(value, queryString) ;
+         name = util::urlDecode(name, true);
+         value = util::urlDecode(value, true) ;
       }
 
       if ( !name.empty() )
@@ -252,7 +251,7 @@ std::string urlEncode(const std::string& in, bool queryStringSpaces)
    return encodedURL;
 }
    
-std::string urlDecode(const std::string& in, bool fromQueryString)
+std::string urlDecode(const std::string& in, bool urlEncoded)
 {
    std::string out;
    out.reserve(in.size());
@@ -281,7 +280,7 @@ std::string urlDecode(const std::string& in, bool fromQueryString)
          return out;
       }
     }
-    else if (fromQueryString && (in[i] == '+'))
+    else if (urlEncoded && (in[i] == '+'))
     {
       out += ' ';
     }
