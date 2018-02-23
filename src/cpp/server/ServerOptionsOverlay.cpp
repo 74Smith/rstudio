@@ -234,6 +234,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kSpawnerPort])
                                    ->default_value(""),
        "spawner port (if not using unix domain socket)")
+      (kSpawnerUseSsl,
+       value<std::string>(&overlayOptions_[kSpawnerUseSsl])
+                                   ->default_value("0"),
+       "use ssl connection to spawner (if not using unix domain socket)")
       (kSpawnerSessionsEnabled,
        value<std::string>(&overlayOptions_[kSpawnerSessionsEnabled])
                                    ->default_value("0"),
@@ -702,9 +706,18 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    // validation if spawner sessions are enabled
    if (getServerBoolOption(kSpawnerSessionsEnabled))
    {
-      if (http::util::isIpAddress(kSpawnerAddress) && getServerStringOption(kSpawnerPort).empty())
+      bool isIpAddress = http::util::isIpAddress(getServerStringOption(kSpawnerAddress));
+      std::string port = getServerStringOption(kSpawnerPort);
+
+      if (isIpAddress && port.empty())
       {
          *pErrMsg = "IP Address specified for Spawner address but no port was specified.";
+         return false;
+      }
+
+      if (port.empty() && getServerBoolOption(kSpawnerUseSsl))
+      {
+         *pErrMsg = "Spawner SSL connections can only be used over TCP/IP";
          return false;
       }
    }

@@ -86,6 +86,7 @@ Error Api::init()
                                               boost::bind(&Api::onJobStatusDataCallback,
                                                           boost::weak_ptr<Api>(shared_from_this()),
                                                           _1, _2)));
+   jobStatusStream_->initialize();
 
    restartPruneTimer();
 

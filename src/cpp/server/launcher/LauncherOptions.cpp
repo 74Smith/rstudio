@@ -62,9 +62,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("pam-sessions-close",
        value<bool>(&pamSessionsClose_)->default_value(true),
        "close PAM session when R session exits")
-      ("spawner-pam-sessions",
+      ("pam-sessions-enabled",
        value<bool>(&pamSessionsEnabled_)->default_value(true),
-       "whether or not to use PAM sessions (only used for Spawner launching)")
+       "whether or not to use PAM sessions")
       (kSharedStoragePath,
        value<std::string>(&sharedStoragePath_)->default_value(""))
       (kServerProjectSharing,
