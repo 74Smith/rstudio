@@ -645,6 +645,10 @@ Error initialize()
 {
    using namespace core::system;
 
+   // do not initialize if the spawner has not been set up in config
+   if (getServerStringOption(kSpawnerAddress).empty())
+      return Success();
+
    // validate that the rsa public/private keys exist
    FilePath privateKey("/etc/rstudio/spawner.pem");
    FilePath publicKey("/etc/rstudio/spawner.pub");
@@ -675,7 +679,7 @@ Error initialize()
          boost::system::errc::permission_denied,
          "The config file " + privateKey.absolutePath() + " must have "
          "user read/write permissions (to protect it's contents). "
-         "Please change it's permissions to user read/write as "
+         "Please change its permissions to user read/write as "
          "follows: sudo chmod 0600 " + privateKey.absolutePath(),
          ERROR_LOCATION);
    }
