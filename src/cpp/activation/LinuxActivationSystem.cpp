@@ -1,7 +1,7 @@
 /*
  * LinuxActivationSystem.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,11 +26,6 @@ namespace activation {
 int setDeathSignal()
 {
    return ::prctl(PR_SET_PDEATHSIG, SIGHUP);
-}
-
-bool effectiveUserIsRoot()
-{
-   return core::system::effectiveUserIsRoot();
 }
 
 PLATFORM_STR utf8ToPlatform(const std::string& value,
