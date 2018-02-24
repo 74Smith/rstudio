@@ -24,12 +24,6 @@ int setDeathSignal()
    return -1;
 }
 
-bool effectiveUserIsRoot()
-{
-   // Not used on Windows
-   return false;
-}
-
 PLATFORM_STR utf8ToPlatform(const std::string& value,
                             const std::string& context)
 {

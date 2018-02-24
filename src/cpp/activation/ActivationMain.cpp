@@ -120,7 +120,7 @@ int main(int argc, char * const argv[])
                                   options.userspace());
       if (error)
       {
-         LOG_ERROR(error);
+         result().reportFailed("verify init", core::activation::LicError::FAIL, error);
          return EXIT_FAILURE;
       }
 

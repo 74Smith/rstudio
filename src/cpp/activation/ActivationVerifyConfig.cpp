@@ -29,12 +29,25 @@ namespace activation {
 
 namespace {
 
-// for indexing tuple returnd by following function
+FilePath adminVerifyConfigPath(bool create)
+{
+#ifdef WIN32
+   FilePath settingsPath = core::system::systemSettingsPath(LICENSE_MANAGER_VERIFY_CONFIG, create);
+   if (settingsPath.empty())
+      return settingsPath;
+   else
+      return settingsPath.complete("verify");
+#else
+   return FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
+#endif
+}
+
+// for indexing tuple returned by following function
 enum VCInfo { kPath, kIsUserspace };
 
 std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
 {
-   FilePath adminConfig = FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
+   FilePath adminConfig = adminVerifyConfigPath(false);
    if (adminConfig.exists())
    {
       return std::make_tuple(adminConfig.absolutePathNative(), false);
@@ -68,7 +81,12 @@ core::Error VerifyConfig::init(bool initialize, bool userspaceInit)
 
    // Side effect of following call: sets userspace_ to reflect actual determination on whether
    // licensing is running in userspace mode or regular mode.
-   Error error = settings_.initialize(getVerifyConfigPath(userspaceInit));
+   FilePath verifyConfigPath = getVerifyConfigPath(userspaceInit);
+   if (verifyConfigPath.empty())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory, ERROR_LOCATION);
+   }
+   Error error = settings_.initialize(verifyConfigPath);
    if (error)
    {
       LOG_ERROR(error);
@@ -77,8 +95,17 @@ core::Error VerifyConfig::init(bool initialize, bool userspaceInit)
 
    if (initialize)
    {
-      // initialize command; write determined userspace mode
-      settings_.set("userspace", userspace_);
+      // don't try to write settings if we don't have sufficient priv
+      if (userspace_ || core::system::effectiveUserIsRoot())
+      {
+         // make sure parent folder exists
+         adminVerifyConfigPath(true);
+
+         // initialize command; write determined userspace mode
+         settings_.beginUpdate();
+         settings_.set("userspace", userspace_);
+         settings_.endUpdate();
+      }
    }
 
    return Success();
@@ -110,7 +137,7 @@ bool VerifyConfig::userspace() const
 FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)
 {
    // existing admin-space config file always wins
-   FilePath adminConfig = FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
+   FilePath adminConfig = adminVerifyConfigPath(false);
    if (adminConfig.exists())
    {
       return adminConfig;

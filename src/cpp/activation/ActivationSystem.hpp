@@ -1,7 +1,7 @@
 /*
  * ActivationSystem.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -34,8 +34,6 @@ namespace activation {
 // Send us SIGHUP when the parent process dies.
 // Returns 0 on success, -1 on failure.
 int setDeathSignal();
-
-bool effectiveUserIsRoot();
 
 // Does user have sufficient privileges to invoke licensing APIs?
 bool effectiveUserHasSufficientPriv();
