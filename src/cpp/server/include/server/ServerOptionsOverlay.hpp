@@ -95,6 +95,7 @@
 
 #define kSpawnerAddress                      "spawner-address"
 #define kSpawnerPort                         "spawner-port"
+#define kSpawnerUseSsl                       "spawner-use-ssl"
 #define kSpawnerSessionsEnabled              "spawner-sessions-enabled"
 #define kSpawnerDefaultCluster               "spawner-default-cluster"
 

@@ -169,6 +169,10 @@ void ConnectionContext::onWrite(const boost::system::error_code& ec)
    writeNext(lock);
 }
 
+bool isFinalChunk(const std::string& chunk)
+{
+   return chunk == "0\r\n\r\n";
+}
 
 void ConnectionContext::writeNext(const boost::unique_lock<boost::mutex>& lock)
 {
@@ -178,7 +182,7 @@ void ConnectionContext::writeNext(const boost::unique_lock<boost::mutex>& lock)
    if (closed_ || writeBuffer_.empty()) return;
 
    const std::string& dataStr = writeBuffer_.front();
-   if (dataStr.empty())
+   if (isFinalChunk(dataStr))
       writeState_ = WriteState::SendingLastChunk;
 
    std::vector<boost::asio::const_buffer> buffers;

@@ -250,6 +250,9 @@ private:
    bool instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter);
    void cancelTimer(const TimerMap& timers, const std::string& plugin);
    void cancelTimers(const TimerMap& timers);
+   void checkAndNotifyIfStopComplete(boost::upgrade_lock<boost::shared_mutex>& upgradeLock);
+   void checkAndNotifyIfStopComplete();
+   void checkAndNotifyIfStopCompleteImpl(boost::upgrade_lock<boost::shared_mutex>& upgradeLock);
 
    // used to correctly cast the plugin response to the registered callback type
    struct CallbackVisitor : public boost::static_visitor<>
