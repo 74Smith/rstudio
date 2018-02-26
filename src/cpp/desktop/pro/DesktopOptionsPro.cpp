@@ -38,6 +38,7 @@ OptionsPro& optionsPro()
 
 void OptionsPro::initFromCommandLine(const QStringList& /*arguments*/)
 {
+
 }
 
 void OptionsPro::setLicenseServerRetrySeconds(int seconds)
