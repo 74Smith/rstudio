@@ -48,7 +48,12 @@ bool LicenseEngine::locateLicenseManager(
       const core::FilePath& installPath,
       bool devMode)
 {
-   desktop::optionsPro().initFromCommandLine(arguments);
+   ProgramStatus status = desktop::optionsPro().read(arguments);
+   if (status.exit())
+   {
+      emitLaunchError();
+      return false;
+   }
 
    // populate licenseManager values
    licenseManager_.mode = core::activation::LICENSE_UNKNOWN;
@@ -224,14 +229,14 @@ void LicenseEngine::checkServerAdminConfig()
    Error error = getSavedLicenseServer(getMainWindow(),
          [this](const std::string& savedServer) {
 
-            std::string licenseServer = system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
-            boost::algorithm::trim(licenseServer);
-            if (!licenseServer.empty())
+            boost::optional<std::string> optLicenseServer = desktop::optionsPro().getLicenseServer();
+            if (optLicenseServer)
             {
-               QString errMsg = tr("Unable to save license server specified\nby RSTUDIO_PRO_LICENSE_SERVER environment variable.");
+               std::string licenseServer = *optLicenseServer;
+               QString errMsg = tr("Unable to save license server set by administrator.");
 
-               // License-server set via environment variable overrides manual setting and prevents
-               // auto-detect.
+               // License-server set via conf file or command-line overrides manual setting
+               // and prevents auto-detect.
                licenseManager_.mode = core::activation::LICENSE_REMOTE_ENV;
                licenseManager_.licenseServer = licenseServer;
                if (licenseServer != savedServer)
@@ -277,13 +282,15 @@ void LicenseEngine::checkServerAdminConfig()
 
 void LicenseEngine::autodetectServer()
 {
-   // TODO (gary)
-   // - see if autodetect is disabled via environment variable and/or a setting
-   // - if we have no server or the auto-detected one has expired, perform auto-detect
-   // - if auto-detect successful (or using previously cached server, set type to
-   //   LICENSE_REMOTE_AUTO and persist it
    if (licenseManager_.licenseServer.empty())
    {
+      if (desktop::optionsPro().getAutodetectLicenseServer())
+      {
+         // TODO (gary) -- perform autodetect of floating license server
+         // TODO (gary) -- if autodetect successful, persist and set type to LICENSE_REMOTE_AUTO
+         // TODO (gary) -- do autodetect if previously auto-detected server has expired
+      }
+
       licenseManager_.mode = core::activation::LICENSE_TRIAL;
    }
    else
