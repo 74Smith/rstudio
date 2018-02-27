@@ -189,7 +189,7 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   return spawner::launchSession(ioService, launchProfile, getSpawnerLauncherArgs(),
+   return spawner::launchSession(launchProfile, getSpawnerLauncherArgs(),
                                  request, onLaunch ? onLaunch : handleLaunchResponse,
                                  onError ? onError : handleLaunchError);
 }

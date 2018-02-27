@@ -25,6 +25,8 @@
 
 #include <session/SessionConstants.hpp>
 
+#include <spawner/SpawnerClient.hpp>
+
 #include "ServerSpawner.hpp"
 
 using namespace rstudio::core ;
@@ -36,7 +38,7 @@ namespace overlay {
 
 namespace {
 
-typedef std::map<std::string, spawner::SessionEndpoint> EndpointCache;
+typedef std::map<std::string, rstudio::spawner::SessionEndpoint> EndpointCache;
 typedef std::queue<std::string> KeyQueue;
 EndpointCache s_endpointCache;
 KeyQueue s_keyQueue;
@@ -44,7 +46,7 @@ boost::mutex s_mutex;
 
 bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
-                              spawner::SessionEndpoint* pOutEndpoint)
+                              rstudio::spawner::SessionEndpoint* pOutEndpoint)
 {
    EndpointCache::iterator iter;
    LOCK_MUTEX(s_mutex)
@@ -61,7 +63,7 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
 
 void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
-                          const spawner::SessionEndpoint& endpoint)
+                          const rstudio::spawner::SessionEndpoint& endpoint)
 {
    LOCK_MUTEX(s_mutex)
    {
@@ -84,7 +86,7 @@ void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& 
                                 const r_util::SessionContext& context,
                                 const http::Response& response,
                                 const std::string& sessionId,
-                                const spawner::SessionEndpoint& endpoint)
+                                const rstudio::spawner::SessionEndpoint& endpoint)
 {
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the spawner APIs to get the address information
@@ -149,12 +151,12 @@ void proxyToSpawnerSession(int requestType,
                            const boost::shared_ptr<const http::Request>& pRequest,
                            const r_util::SessionContext& context,
                            const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                           const boost::shared_ptr<spawner::SessionEndpoints>& pSessionEndpoints,
+                           const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler)
 
 {
-   spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
+   rstudio::spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
    pSessionEndpoints->pop_back();
 
    boost::shared_ptr<http::IAsyncClient> pClient(new http::TcpIpAsyncClient(
@@ -212,7 +214,7 @@ void startProxyRetryTimer(int requestType,
    // job must not be finished
 
    // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
-   spawner::getJobState(ptrConnection->ioService(), context.username, jobId,
+   spawner::spawnerClient()->getJobState(context.username, jobId,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
        if (!pJob)
@@ -266,8 +268,8 @@ void proxyToSpawnerSession(int requestType,
                            const std::string& jobId)
 {
    // fetch the available endpoints for the session
-   spawner::getSessionEndpoints(ptrConnection->ioService(), sessionIdentifier, context.username,
-    [=](const spawner::SessionEndpoints& endpoints)
+   spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, context.username,
+    [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
        ++(*numTries);
 
@@ -330,7 +332,8 @@ void proxyToSpawnerSession(int requestType,
        }
        else
        {
-          boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(new spawner::SessionEndpoints());
+          boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
+                   new rstudio::spawner::SessionEndpoints());
           *pSessionEndpoints = endpoints;
 
           // attempt to proxy to the session endpoints (one at a time)
@@ -364,27 +367,30 @@ bool proxyRequest(
    std::string project = http::util::urlEncode(context.scope.projectId().asString());
    std::string sessionIdentifier = project + context.scope.id();
 
-   spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
-      boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(
-               new spawner::SessionEndpoints{sessionEndpoint});
+      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
+               new rstudio::spawner::SessionEndpoints{sessionEndpoint});
 
-      proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints, sessionIdentifier,
+      proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
+                            pSessionEndpoints, sessionIdentifier,
        [=](const Error& error)
        {
-          LOG_WARNING_MESSAGE("Cached endpoint " + sessionEndpoint.first + ":" + sessionEndpoint.second +
-                              " unavailable");
+          LOG_WARNING_MESSAGE("Cached endpoint " + sessionEndpoint.first + ":" +
+                              sessionEndpoint.second + " unavailable");
 
           // could not connect to the cached endpoint
           // involve the spawner APIs and fetch the other available endpoints
           // and attempt to proxy to them
-          proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, sessionIdentifier, errorHandler);
+          proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
+                                sessionIdentifier, errorHandler);
        });
    }
    else
    {
-      proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, sessionIdentifier, errorHandler);
+      proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
+                            sessionIdentifier, errorHandler);
    }
 
    // overlay has proxied the request
@@ -410,7 +416,7 @@ bool proxyLocalhostRequest(
    std::string project = http::util::urlEncode(context.scope.projectId().asString());
    std::string sessionIdentifier = project + context.scope.id();
 
-   spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
       // set the host
@@ -418,8 +424,8 @@ bool proxyLocalhostRequest(
 
       // forward this request to the desired port, but to the IP address of the host
       // that is running this particular session
-      boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(
-               new spawner::SessionEndpoints{sessionEndpoint});
+      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
+               new rstudio::spawner::SessionEndpoints{sessionEndpoint});
       boost::shared_ptr<http::IAsyncClient> pClient(
                new LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
       pClient->request().assign(request);

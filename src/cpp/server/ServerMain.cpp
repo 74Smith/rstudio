@@ -364,6 +364,11 @@ void setResponseFilter(const core::http::ResponseFilter& filter)
 
 } // namespace uri_handlers
 
+boost::asio::io_service& ioService()
+{
+   return s_pHttpServer->ioService();
+}
+
 namespace scheduler {
 
 void addCommand(boost::shared_ptr<ScheduledCommand> pCmd)
