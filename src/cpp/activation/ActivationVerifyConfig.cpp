@@ -165,7 +165,7 @@ void VerifyConfig::reportVerifyPath()
 
    std::string path = std::get<VCInfo::kPath>(pathInfo);
    json["path"] = path;
-   json["userspace"] = std::get<VCInfo::kIsUserspace>(pathInfo);
+   json["license-scope"] = std::get<VCInfo::kIsUserspace>(pathInfo) ? "user" : "system";
    json["initialized"] = !path.empty();
    json["result"] = static_cast<int>(core::activation::LicError::OK);
 
