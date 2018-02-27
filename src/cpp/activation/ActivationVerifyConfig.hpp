@@ -47,26 +47,26 @@ public:
    std::string proxy() const;
    bool offline() const;
    bool userspace() const;
-   
+
    // Output info about verify-config file to stdout, as JSON. Examples:
    //
    // If license-manager initialize not yet run:
    //
-   //    {"initialized":false,"path":"","userspace":false}
+   //    {"initialized":false,"path":"","license-scope":"system"}
    //
    // license-manager initialize:
    //
-   //   {"initialized":true,"path":"/var/lib/rstudio-desktop/verify","userspace":false} 
+   //   {"initialized":true,"path":"/var/lib/rstudio-desktop/verify","license-scope":"system"}
    //
    // License-manager initialize --userspace:
    //
-   //  {"initialized":true,"path":"/Users/gary/.rstudio-desktop/verify","userspace":true} 
+   //  {"initialized":true,"path":"/Users/gary/.rstudio-desktop/verify","license-scope":"user"}
    //
    static void reportVerifyPath();
 
 private:
    core::FilePath getVerifyConfigPath(bool userspaceInit);
-   
+
 private:
    bool userspace_ = false;
    core::Settings settings_;

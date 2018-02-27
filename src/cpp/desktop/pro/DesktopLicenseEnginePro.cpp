@@ -94,13 +94,14 @@ void LicenseEngine::detectLicense()
                      return;
                   }
 
-                  bool userspace;
-                  error = json::readObject(json, "userspace", &userspace);
+                  std::string licenseScope;
+                  error = json::readObject(json, "license-scope", &licenseScope);
                   if (error)
                   {
                      emitLaunchError(tr("Unable to determine initial licensing mode"));
                      return;
                   }
+                  bool userspace = (licenseScope == "user");
 
                   // All good, carry on to next stage of startup
                   licenseManager_.userspace_ = userspace;
