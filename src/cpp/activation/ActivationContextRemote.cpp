@@ -502,7 +502,7 @@ int ActivationContextRemote::status()
 {
    // Note: status command is text-only, it does not output JSON
 
-   HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
+   HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx,
          static_cast<void*>(this));
    if (hr != TF_OK)
    {
@@ -533,13 +533,16 @@ int ActivationContextRemote::status()
       }
    }
 
+   // This frequently hangs on Win32. We're about to exit program so not worried about
+   // memory leaks.
+#ifndef _WIN32
    // clean up memory used by turbofloat
    hr = ::TF_Cleanup();
    if (hr != TF_OK)
    {
       reportError("cleaning up licensing memory", hr);
    }
-
+#endif
    return EXIT_SUCCESS;
 }
 
