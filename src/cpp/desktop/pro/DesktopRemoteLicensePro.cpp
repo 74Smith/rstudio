@@ -97,7 +97,7 @@ void RemoteLicense::acquireLicense()
    // perform the startup.
    core::activation::acquireLicense(
       activation().getLicenseEngine().getLicenseManager(),
-      safe_convert::numberToString(desktop::optionsPro().getLicenseServerRetrySeconds()),
+      "0", // retrySeconds
       boost::bind(&RemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
 }
 
