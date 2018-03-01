@@ -533,9 +533,11 @@ int ActivationContextRemote::status()
       }
    }
 
-   // This frequently hangs on Win32. We're about to exit program so not worried about
-   // memory leaks.
-#ifndef _WIN32
+   // REVIEW: This frequently hangs on Win32, and occasionally crashes on Linux.
+   // We're about to exit program so not worried about memory leaks.
+   // Supposed to be fixed in TurboFloat 4.1 release:
+   // https://wyday.com/forum/viewtopic.php?f=3&t=27776&p=45661&hilit=tf_cleanup+tf_cleanup+crashes#p45661
+#ifdef NEVER_DEFINE
    // clean up memory used by turbofloat
    hr = ::TF_Cleanup();
    if (hr != TF_OK)
