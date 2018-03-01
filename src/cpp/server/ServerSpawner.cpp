@@ -108,12 +108,13 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    std::string profileStr = json::write(r_util::sessionLaunchProfileToJson(profile));
 
    std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+   std::string shortSessionId = profile.context.scope.id();
    std::string sessionIdentifier = project + profile.context.scope.id();
 
    // set up job
    rstudio::spawner::impls::Job job;
    job.name = "Session " + sessionIdentifier;
-   job.tags = {sessionIdentifier, project};
+   job.tags = {sessionIdentifier, project, shortSessionId};
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;
