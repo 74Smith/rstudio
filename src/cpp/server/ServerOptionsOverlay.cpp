@@ -245,7 +245,11 @@ void Options::addOverlayOptions(
       (kSpawnerDefaultCluster,
        value<std::string>(&overlayOptions_[kSpawnerDefaultCluster])
                                    ->default_value(""),
-       "default Spawner cluster to spawn jobs in");
+       "default Spawner cluster to spawn jobs in")
+      (kSpawnerSessionsCallbackAddress,
+       value<std::string>(&overlayOptions_[kSpawnerSessionsCallbackAddress])
+                                   ->default_value(""),
+       "callback address for spawner sessions to communicate with rserver");
 
    pRSession->add_options()
        (kRSessionExecCommand,
@@ -718,6 +722,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       if (port.empty() && getServerBoolOption(kSpawnerUseSsl))
       {
          *pErrMsg = "Spawner SSL connections can only be used over TCP/IP";
+         return false;
+      }
+
+      if (getServerStringOption(kSpawnerSessionsCallbackAddress).empty())
+      {
+         *pErrMsg = std::string(kSpawnerSessionsCallbackAddress) +
+                    " must be set when using spawner sessions. This should be set " +
+                    " to a reachable address that rserver is running on from any spawner node";
          return false;
       }
    }

@@ -141,7 +141,7 @@ auth::SecureAsyncUriHandlerFunction secureAsyncFileHandler()
 }
 
 // http server
-boost::scoped_ptr<http::AsyncServer> s_pHttpServer;
+boost::shared_ptr<http::AsyncServer> s_pHttpServer;
 
 Error httpServerInit()
 {
@@ -364,9 +364,9 @@ void setResponseFilter(const core::http::ResponseFilter& filter)
 
 } // namespace uri_handlers
 
-boost::asio::io_service& ioService()
+boost::shared_ptr<http::AsyncServer> server()
 {
-   return s_pHttpServer->ioService();
+   return s_pHttpServer;
 }
 
 namespace scheduler {

@@ -58,9 +58,17 @@ void Options::addOverlayOptions(
                           ->default_value("0"),
        "session timeout kill (hours)")
       (kSpawnerSessionOption,
-         value<std::string>(&overlayOptions_[kSpawnerSessionOption])
-                            ->default_value("0"),
-         "spawner session mode");
+       value<std::string>(&overlayOptions_[kSpawnerSessionOption])
+                          ->default_value("0"),
+         "spawner session mode")
+      (kRServerTcpAddress,
+       value<std::string>(&overlayOptions_[kRServerTcpAddress])
+                          ->default_value(""),
+       "rserver address to connect to for RPCs (used in spawner mode)")
+      (kRServerTcpPort,
+       value<std::string>(&overlayOptions_[kRServerTcpPort])
+                          ->default_value(""),
+       "rserver port to connect to for RPCs (used in spawner mode)");
 }
 
 bool isLoadBalanced()
@@ -86,6 +94,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
       osWarnings <<
          "Load balancing and session-timeout-kill-hours are turned on but there is no shared storage path defined. "
          "Session data could be left uncleaned as a result. It is recommended you specify a shared storage path." << std::endl;
+   }
+
+   if (getBoolOverlayOption(kSpawnerSessionOption) &&
+         (getOverlayOption(kRServerTcpAddress).empty() ||
+          getOverlayOption(kRServerTcpPort).empty()))
+   {
+      *pErrMsg = "Server TCP address and Port must be specified in Spawner mode in order "
+                 "to connect back for RPC requests";
+      return false;
    }
 
    return true;

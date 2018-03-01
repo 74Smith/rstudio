@@ -64,6 +64,23 @@ std::string s_aclSharedSecret;
 
 static bool s_accessRevoked = false;
 
+Error invokeServerRpc(const std::string& endpoint,
+                      const json::Object& request,
+                      json::Value* pResult)
+{
+   std::string tcpAddress = options().getOverlayOption(kRServerTcpAddress);
+
+   if (tcpAddress.empty())
+   {
+      return socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath), endpoint, request, pResult);
+   }
+   else
+   {
+      std::string port = options().getOverlayOption(kRServerTcpPort);
+      return socket_rpc::invokeRpc(tcpAddress, port, endpoint, request, pResult);
+   }
+}
+
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
 {
@@ -308,7 +325,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // invoke the RPC
    json::Value aclResult;
-   error = socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath), kAclEndpoint, aclSpec, &aclResult);
+   error = invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
    if (error)
    {
       LOG_ERROR(error);
@@ -520,10 +537,9 @@ void onPermissionsChanged(const core::FilePath file)
 
    // invoke the RPC
    json::Value aclResult;
-   Error error = socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
-                                       kAclEndpoint,
-                                       aclSpec,
-                                       &aclResult);
+   Error error = invokeServerRpc(kAclEndpoint,
+                                 aclSpec,
+                                 &aclResult);
    if (error)
    {
       LOG_ERROR(error);

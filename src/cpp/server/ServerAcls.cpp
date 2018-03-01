@@ -20,6 +20,7 @@
 
 #include <session/projects/SessionProjectSharing.hpp>
 
+#include <core/json/JsonRpc.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/system/Process.hpp>
@@ -69,12 +70,26 @@ void handleAclHelperResult(
    pConnection->writeResponse();
 }
 
+void sendAclRequestError(
+          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // indicate that we didn't fulfill the request
+   json::Object result;
+   result[kAclResultSucceeded] = false;
+
+   // write result into the request
+   std::ostringstream oss;
+   json::write(result, oss);
+   pConnection->response().setBody(oss.str());
+
+   pConnection->writeResponse();
+}
+
 void aclRequestHandler(
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // alias request and response
    const http::Request& request = pConnection->request();
-   http::Response* pResponse = &(pConnection->response());
 
    FilePath aclsHelperPath = getServerPathOption(kServerAclsHelperPath);
    if (!aclsHelperPath.exists())
@@ -82,22 +97,36 @@ void aclRequestHandler(
       LOG_ERROR_MESSAGE("ACL helper binary does not exist at " +
                         aclsHelperPath.absolutePath());
 
-      // indicate that we didn't fulfill the request
-      json::Object result;
-      result[kAclResultSucceeded] = false;
+      sendAclRequestError(pConnection);
+      return;
+   }
 
-      // write result into the request
-      std::ostringstream oss;
-      json::write(result, oss);
-      pResponse->setBody(oss.str());
+   // get requesting userid
+   json::Value value;
+   if (!json::parse(request.body(), &value) ||
+       value.type() != json::ObjectType)
+   {
+      LOG_ERROR_MESSAGE("ACL request ill-formed: " + request.body());
 
-      pConnection->writeResponse();
+      sendAclRequestError(pConnection);
+      return;
+   }
+
+   int uid;
+   json::Object requestObject = value.get_obj();
+
+   Error error = json::readObject(requestObject, kAclRequestUid, &uid);
+   if (error)
+   {
+      LOG_ERROR(error);
+
+      sendAclRequestError(pConnection);
       return;
    }
 
    // let the ACL helper binary know which user is requesting the change
    std::vector<std::string> args;
-   args.push_back(boost::lexical_cast<std::string>(request.remoteUid()));
+   args.push_back(boost::lexical_cast<std::string>(uid));
 
    // assume root privilege after the fork (we'll drop capabilities in the
    // child process)
@@ -105,12 +134,12 @@ void aclRequestHandler(
    options.onAfterFork = assumeRootPriv;
    options.redirectStdErrToStdOut = false;
 
-   Error error = supervisor().runProgram(
-                     aclsHelperPath.absolutePath(),
-                     args,
-                     request.body(),
-                     options,
-                     boost::bind(handleAclHelperResult, _1, pConnection));
+   error = supervisor().runProgram(
+            aclsHelperPath.absolutePath(),
+            args,
+            request.body(),
+            options,
+            boost::bind(handleAclHelperResult, _1, pConnection));
    if (error)
       LOG_ERROR(error);
 }

@@ -268,7 +268,9 @@ Error killProcess(pid_t pid, const std::string& username, int signal)
    if (error)
       return error;
 
-   if (result.exitStatus != 0)
+   // do not error out if there was no process at the time we tried to kill it
+   // that just means our child has already exited
+   if (result.exitStatus != 0 && result.stdErr.find("No such process") == std::string::npos)
       return systemError(result.exitStatus, "Could not kill processes: " + pids, ERROR_LOCATION);
 
    return Success();

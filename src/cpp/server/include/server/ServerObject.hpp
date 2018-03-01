@@ -16,13 +16,13 @@
 #ifndef SERVER_OBJECT_HPP
 #define SERVER_OBJECT_HPP
 
-#include <boost/asio/io_service.hpp>
+#include <core/http/AsyncServer.hpp>
 
 namespace rstudio {
 namespace server {
 
-// get server's underlying io_service
-boost::asio::io_service& ioService();
+// get server object
+boost::shared_ptr<core::http::AsyncServer> server();
 
 } // namespace server
 } // namespace rstudio

@@ -264,13 +264,13 @@ Error initialize()
    if (port.empty())
    {
       s_spawnerClient.reset(
-               new rstudio::spawner::SpawnerClient(server::ioService(),
+               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
                                                    getServerStringOption(kSpawnerAddress)));
    }
    else
    {
       s_spawnerClient.reset(
-               new rstudio::spawner::SpawnerClient(server::ioService(),
+               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
                                                    getServerStringOption(kSpawnerAddress),
                                                    port,
                                                    getServerBoolOption(kSpawnerUseSsl)));
