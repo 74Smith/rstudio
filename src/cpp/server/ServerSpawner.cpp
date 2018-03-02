@@ -13,6 +13,9 @@
  *
  */
 
+#include <boost/algorithm/string.hpp>
+
+#include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
@@ -22,6 +25,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/SecureDictionary.hpp>
 #include <core/SecureKeyFile.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/FileMode.hpp>
 
@@ -30,10 +34,15 @@
 
 #include <session/SessionConstants.hpp>
 
+#include <impls/Job.hpp>
+
 #include "load_balancer/LoadBalancer.hpp"
+#include "ServerSessionRpc.hpp"
+
 #include "ServerSpawner.hpp"
 
 #define kPrivateKey "pk"
+#define kRpcSpawnerSessionBaseUri "spawner_session_rpc"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -90,6 +99,214 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
    return Success();
 }
 
+Error loadSpawnerKeys()
+{
+   // validate that the rsa public/private keys exist
+   FilePath privateKey("/etc/rstudio/spawner.pem");
+   FilePath publicKey("/etc/rstudio/spawner.pub");
+
+   // if we are in load balancing mode and the keys are not generated
+   // return an error as the admin needs to set up the keys across nodes
+   bool missingKey = !(privateKey.exists() && publicKey.exists());
+   if (load_balancer::isLoadBalanced() && missingKey)
+      return keyFileNotFoundError(privateKey);
+
+   // otherwise generate them automatically if they do not exist
+   if (missingKey)
+   {
+      Error error = generateKeyFiles(publicKey, privateKey);
+      if (error)
+         return error;
+   }
+
+   // ensure the private key is only user-readable
+   FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
+   Error error = getFileMode(privateKey, &fileMode);
+   if (error && (error.code() != boost::system::errc::not_supported))
+      return error;
+
+   if (fileMode != UserReadWriteMode)
+   {
+      return systemError(
+         boost::system::errc::permission_denied,
+         "The config file " + privateKey.absolutePath() + " must have "
+         "user read/write permissions (to protect it's contents). "
+         "Please change its permissions to user read/write as "
+         "follows: sudo chmod 0600 " + privateKey.absolutePath(),
+         ERROR_LOCATION);
+   }
+
+   error = key_file::readSecureKeyFile(publicKey.absolutePath(), &s_publicKey);
+   if (error)
+      return error;
+
+   std::string privateKeyStr;
+   error = key_file::readSecureKeyFile(privateKey.absolutePath(), &privateKeyStr);
+   if (error)
+      return error;
+
+   // protect the private key by putting it into a secure dictionary
+   s_secureDict.reset(new secure_dictionary::SecureDictionary());
+   s_secureDict->allocate();
+   s_secureDict->set(kPrivateKey, privateKeyStr);
+
+   return Success();
+}
+
+bool getRequestParams(const http::Request& request,
+                      std::string* pRpcMethod,
+                      std::string* pSessionId,
+                      std::string* pUsername)
+{
+   const std::string& uri = request.uri();
+
+   std::vector<std::string> uriParts;
+   boost::split(uriParts, uri, boost::is_any_of("/"));
+
+   if (uriParts.size() < 4)
+      return false;
+
+   *pRpcMethod = uriParts.back();
+   uriParts.pop_back();
+   *pSessionId = uriParts.back();
+   uriParts.pop_back();
+   *pUsername = uriParts.back();
+   uriParts.pop_back();
+
+   // the next uri segment should be our hardcoded route
+   // if it's not, this is an invalid uri
+   if (uriParts.back() != kRpcSpawnerSessionBaseUri)
+      return false;
+
+   return true;
+}
+
+bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                        json::JsonRpcRequest* pOutRequest = nullptr)
+{
+   // validate RPC request
+   json::JsonRpcRequest jsonRequest;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(),
+                                           pOutRequest ? pOutRequest : &jsonRequest);
+   if (error)
+   {
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return false;
+   }
+
+   return true;
+}
+
+void handleSessionRpc(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // forwards an RPC bound for a spawner session
+   const http::Request& request = pConnection->request();
+
+   if (!validateRpcRequest(pConnection))
+      return;
+
+   // read the session routing information from the request
+   std::string rpcMethod;
+   std::string sessionId;
+   std::string username;
+   if (!getRequestParams(request, &rpcMethod, &sessionId, &username))
+   {
+      pConnection->response().setStatusCode(http::status::BadRequest);
+      pConnection->writeResponse();
+      return;
+   }
+
+   auto onError = [=](const Error& error)
+   {
+      pConnection->writeError(error);
+   };
+
+   // get tcp endpoints for the requested session
+   s_spawnerClient->getSessionEndpoints(sessionId, username,
+    [=](const rstudio::spawner::SessionEndpoints& endpoints)
+    {
+       // adjust URI to match session RPC endpoint
+       boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
+       pSignedRequest->assign(pConnection->request());
+       pSignedRequest->setUri("/rpc/" + rpcMethod);
+       pSignedRequest->addHeader(kRStudioUserIdentityDisplay, username);
+
+       // sign the request to ensure the session accepts it
+       Error error = signRequest(*pSignedRequest);
+       if (error)
+       {
+          LOG_ERROR(error);
+          return;
+       }
+
+       // deliver RPC to session
+       s_spawnerClient->sendRequestToEndpoints(
+                boost::make_shared<rstudio::spawner::SessionEndpoints>(endpoints), pSignedRequest,
+        [=](const http::Response& resp)
+        {
+           pConnection->writeResponse(resp);
+        }, onError);
+    }, onError);
+}
+
+void killSession(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // read params from request
+   std::string sessionId;
+   std::string username;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &username);
+   if (error)
+   {
+      json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   auto onComplete = [=](bool success)
+   {
+      // return whether or not the kill was successful
+      json::JsonRpcResponse response;
+      response.setField("success", success);
+
+      json::setJsonRpcResult("complete", &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   auto onError = [=](const Error& error)
+   {
+      LOG_ERROR(error);
+
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   // get the job for the session
+   s_spawnerClient->getSessionJob(sessionId, username,
+    [=](const rstudio::spawner::impls::JobPtr& pJob)
+    {
+       if (pJob)
+       {
+          s_spawnerClient->commandJob(pJob->id, username,
+                                      rstudio::spawner::JobOperationKill,
+           [=](bool success)
+           {
+              onComplete(success);
+           }, onError);
+       }
+       else
+       {
+          onComplete(false);
+       }
+    }, onError);
+}
+
 } // anonymous namespace
 
 Error launchSession(r_util::SessionLaunchProfile profile,
@@ -144,11 +361,11 @@ Error sendJobSessionRequest(const http::Request& request,
       return error;
 
    spawnerClient()->getJobSessionEndpoints(jobId, username,
-    [username, onResponse, onError, pRequest, jobId](const rstudio::spawner::SessionEndpoints& endpoints)
+    [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
        boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints(
                 new rstudio::spawner::SessionEndpoints(endpoints));
-       spawnerClient()->sendRequestToEndpoints(pEndpoints, pRequest, username, jobId, onResponse, onError);
+       spawnerClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
     }, onError);
 
    return Success();
@@ -188,7 +405,7 @@ Error signRequest(http::Request& request)
       return error;
 
    // stamp signature on the reuqest
-   request.setHeader(kRStudioMessageSignature, signatureHeader);
+   request.setHeader(kRstudioMessageSignature, signatureHeader);
    return Success();
 }
 
@@ -205,59 +422,17 @@ Error initialize()
    if (getServerStringOption(kSpawnerAddress).empty())
       return Success();
 
-   // load Spawner RSA keys
-   // this is only needed when spawner sessions are in use
-   // so session executables can verify signatures for integrity verification
    if (getServerBoolOption(kSpawnerSessionsEnabled))
    {
-      // validate that the rsa public/private keys exist
-      FilePath privateKey("/etc/rstudio/spawner.pem");
-      FilePath publicKey("/etc/rstudio/spawner.pub");
-
-      // if we are in load balancing mode and the keys are not generated
-      // return an error as the admin needs to set up the keys across nodes
-      bool missingKey = !(privateKey.exists() && publicKey.exists());
-      if (load_balancer::isLoadBalanced() && missingKey)
-         return keyFileNotFoundError(privateKey);
-
-      // otherwise generate them automatically if they do not exist
-      if (missingKey)
-      {
-         Error error = generateKeyFiles(publicKey, privateKey);
-         if (error)
-            return error;
-      }
-
-      // ensure the private key is only user-readable
-      FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
-      Error error = getFileMode(privateKey, &fileMode);
-      if (error && (error.code() != boost::system::errc::not_supported))
-         return error;
-
-      if (fileMode != UserReadWriteMode)
-      {
-         return systemError(
-            boost::system::errc::permission_denied,
-            "The config file " + privateKey.absolutePath() + " must have "
-            "user read/write permissions (to protect it's contents). "
-            "Please change its permissions to user read/write as "
-            "follows: sudo chmod 0600 " + privateKey.absolutePath(),
-            ERROR_LOCATION);
-      }
-
-      error = key_file::readSecureKeyFile(publicKey.absolutePath(), &s_publicKey);
+      // load Spawner RSA keys
+      // this is only needed when spawner sessions are in use
+      // so session executables can verify signatures for integrity verification
+      Error error = loadSpawnerKeys();
       if (error)
          return error;
 
-      std::string privateKeyStr;
-      error = key_file::readSecureKeyFile(privateKey.absolutePath(), &privateKeyStr);
-      if (error)
-         return error;
-
-      // protect the private key by putting it into a secure dictionary
-      s_secureDict.reset(new secure_dictionary::SecureDictionary());
-      s_secureDict->allocate();
-      s_secureDict->set(kPrivateKey, privateKeyStr);
+      session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/", boost::bind(&handleSessionRpc, _1));
+      session_rpc::addHandler("/spawner_rpc/kill_session", boost::bind(&killSession, _1));
    }
 
    // initialize global client used by other server modules

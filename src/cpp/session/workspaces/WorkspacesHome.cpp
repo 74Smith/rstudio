@@ -488,9 +488,12 @@ ModelRequestManager& modelRequestManager()
    return instance;
 }
 
-bool isLoadBalanced()
+bool shouldSendDistributedEvent()
 {
-   return FilePath(kLoadBalancerConfig).exists();
+   // do not send distributed event if we are using spawner sessions
+   // since they are not tied directly to the rserver machines
+   return FilePath(kLoadBalancerConfig).exists() &&
+          !options().spawnerSessionsEnabled();
 }
 
 } // anonymous namespace
@@ -526,13 +529,9 @@ void handleEvent(const DistributedEvent& event,
       std::vector<std::string> sessionsToShutdown;
       boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
 
-      if (event.type() == DistEvtShutdownSessions)
-      {
-         error = api::performOperationOnSessions(sessionsToShutdown, api::Shutdown,
-                                                 username, pConnection);
-      }
-      else
-         error = api::performOperationOnSessions(sessionsToShutdown, api::Kill, username);
+      error = api::performOperationOnSessions(sessionsToShutdown,
+                                              DistEvtShutdownSessions ? api::Shutdown : api::Kill,
+                                              username, pConnection);
 
       if (error)
          LOG_ERROR(error);
@@ -593,10 +592,7 @@ void shutdownSessionsRequestHandler(
    // get the username from the request for logging and interacting with the session
    std::string username = request.headerValue(kRStudioUserIdentityDisplay);
 
-   // if we are in a load balanced configuration
-   // send a distributed event to inform workspaces
-   // executables on other nodes to also attempt this action
-   if (isLoadBalanced())
+   if (shouldSendDistributedEvent())
    {
       json::Object data;
       data["sessionIds"] = sessionIds;
@@ -623,13 +619,16 @@ void shutdownSessionsRequestHandler(
    pConnection->writeResponse();
 }
 
-void killSessionsRequestHandler(
-         const core::http::Request& request, core::http::Response* pResponse)
+void killSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
    if (request.queryParams().size() <= 0)
    {
       // if there are no sessions to be killed, return an error
-      pResponse->setError(http::status::BadRequest, "No sessions specified");
+      response.setError(http::status::BadRequest, "No sessions specified");
+      pConnection->writeResponse();
       return;
    }
 
@@ -639,10 +638,7 @@ void killSessionsRequestHandler(
    // get the username from the request for logging and interacting with the session
    std::string username = request.headerValue(kRStudioUserIdentityDisplay);
 
-   // if we are in a load balanced configuration
-   // send a distributed event to inform workspaces
-   // executables on other nodes to also attempt this action
-   if (isLoadBalanced())
+   if (shouldSendDistributedEvent())
    {
       json::Object data;
       data["sessionIds"] = sessionIds;
@@ -656,15 +652,17 @@ void killSessionsRequestHandler(
    boost::split(sessionsToKill, sessionIds, boost::is_any_of(","));
 
    // perform the session(s) kill
-   Error error = api::performOperationOnSessions(sessionsToKill, api::Kill, username);
+   Error error = api::performOperationOnSessions(sessionsToKill, api::Kill, username, pConnection);
    if (error)
    {
-      pResponse->setError(error);
+      response.setError(error);
    }
    else
    {
-      pResponse->setStatusCode(http::status::Ok);
+      response.setStatusCode(http::status::Ok);
    }
+
+   pConnection->writeResponse();
 }
 
 void suspendSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
@@ -689,7 +687,7 @@ void suspendSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pCon
    // if we are in a load balanced configuration
    // send a distributed event to inform workspaces
    // executables on other nodes to also attempt this action
-   if (isLoadBalanced())
+   if (shouldSendDistributedEvent())
    {
       json::Object data;
       data["sessionIds"] = sessionIds;

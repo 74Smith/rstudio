@@ -40,6 +40,12 @@ typedef boost::function<void(const rstudio::spawner::impls::JobPtr&)> GetJobComp
 typedef boost::function<void(const std::vector<rstudio::spawner::impls::JobPtr>&)> GetJobsCompletionHandler;
 typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
+typedef boost::function<void(bool)> ControlJobCompletionHandler;
+
+static const std::string JobOperationKill     = "kill";
+static const std::string JobOperationSuspend  = "suspend";
+static const std::string JobOperationStop     = "stop";
+static const std::string JobOperationResume   = "resume";
 
 class SpawnerClient : public boost::enable_shared_from_this<SpawnerClient>
 {
@@ -78,27 +84,24 @@ public:
       return Success();
    }
 
-   void getSessionEndpoints(const std::string& sessionIdentifier,
-                            const std::string& username,
-                            const GetSessionEndpointsCompletionHandler& onComplete,
-                            const http::ErrorHandler& errorHandler)
+   void getSessionJob(const std::string& sessionIdentifier,
+                      const std::string& username,
+                      const GetJobCompletionHandler& onComplete,
+                      const http::ErrorHandler& errorHandler)
    {
       using namespace rstudio::spawner::impls;
 
       std::vector<std::string> tags { sessionIdentifier };
 
-      // get all jobs associated with the session
-      SharedThis instance = shared_from_this();
       getJobsWithTags(tags, username,
-       [instance, onComplete, errorHandler, sessionIdentifier, username]
-       (const std::vector<JobPtr>& jobs)
+       [=](const std::vector<JobPtr>& jobs)
        {
           std::vector<JobPtr> jobCopies = jobs;
 
           if (jobCopies.size() == 0)
           {
              // no jobs found for the session
-             onComplete(SessionEndpoints());
+             onComplete(JobPtr());
              return;
           }
 
@@ -108,12 +111,32 @@ public:
            {
               return pLeft->submissionTime < pRight->submissionTime;
            });
-          const JobPtr& pJob = jobCopies.front();
 
-          // get the network information (IP address) for the session's job
-          instance->getJobSessionEndpoints(pJob->id, username, onComplete, errorHandler);
+          const JobPtr& pJob = jobCopies.front();
+          onComplete(pJob);
 
         }, errorHandler);
+   }
+
+   void getSessionEndpoints(const std::string& sessionIdentifier,
+                            const std::string& username,
+                            const GetSessionEndpointsCompletionHandler& onComplete,
+                            const http::ErrorHandler& errorHandler)
+   {
+      // get all jobs associated with the session
+      SharedThis instance = shared_from_this();
+
+      getSessionJob(sessionIdentifier, username,
+       [=](const rstudio::spawner::impls::JobPtr& pJob)
+       {
+          if (!pJob)
+          {
+             onComplete(SessionEndpoints());
+             return;
+          }
+
+          instance->getJobSessionEndpoints(pJob->id, username, onComplete, errorHandler);
+       }, errorHandler);
    }
 
    void getJobSessionEndpoints(const std::string& jobId,
@@ -126,8 +149,7 @@ public:
       SharedThis instance = shared_from_this();
 
       getJobNetwork(jobId, username,
-       [=]
-       (const std::vector<std::string>& ipAddresses)
+       [=](const std::vector<std::string>& ipAddresses)
        {
           if (ipAddresses.size() == 0)
           {
@@ -204,9 +226,7 @@ public:
    }
 
    void sendRequestToEndpoints(const boost::shared_ptr<SessionEndpoints>& pEndpoints,
-                               const boost::shared_ptr<http::Request>& pRequest,
-                               const std::string& username,
-                               const std::string& jobId,
+                               const boost::shared_ptr<const http::Request>& pRequest,
                                const http::ResponseHandler& onResponse,
                                const http::ErrorHandler& onError)
    {
@@ -228,12 +248,35 @@ public:
       SharedThis instance = shared_from_this();
 
       pClient->execute(onResponse,
-       [instance, pEndpoints, pRequest, username, jobId, onResponse, onError]
-       (const Error& error)
+       [=](const Error& error)
        {
           // keep trying all other endpoints
-          instance->sendRequestToEndpoints(pEndpoints, pRequest, username, jobId, onResponse, onError);
+          instance->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
        });
+   }
+
+   void commandJob(const std::string& jobId,
+                   const std::string& username,
+                   const std::string& command,
+                   const ControlJobCompletionHandler& onComplete,
+                   const http::ErrorHandler& errorHandler)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/jobs/" + jobId + "/control";
+
+      json::Object payload;
+      payload["operation"] = command;
+
+      http::Request& req = pClient->request();
+      req.setMethod("POST");
+      req.setUri(requestUri);
+      req.setBody(json::write(payload));
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      pClient->execute(boost::bind(&SpawnerClient::handleControlJobResponse, shared_from_this(),
+                                   _1, onComplete),
+                       errorHandler);
    }
 
    void submitJob(const std::string& username,
@@ -453,6 +496,12 @@ private:
       onComplete(jobs);
    }
 
+   void handleControlJobResponse(const http::Response& response,
+                                 const ControlJobCompletionHandler& onComplete)
+   {
+      onComplete(response.statusCode() == http::status::Ok);
+   }
+
    void getSessionPort(const std::string& jobId,
                        const std::string& username,
                        const GetSessionPortCompletionHandler& onComplete,
@@ -488,8 +537,7 @@ private:
           if (!*pComplete)
              errorHandler(error);
        },
-       [=]
-       (const http::Response& resp, const std::string& chunk) mutable
+       [=](const http::Response& resp, const std::string& chunk) mutable
        {
           if (resp.statusCode() != http::status::Ok)
           {
@@ -554,6 +602,7 @@ private:
    }
 
    typedef boost::shared_ptr<SpawnerClient> SharedThis;
+
    enum SocketType
    {
       UnixSocket,

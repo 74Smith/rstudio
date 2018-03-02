@@ -59,6 +59,11 @@ public:
       return monitorSharedSecret_;
    }
 
+   const std::string& rpcSharedSecret() const
+   {
+      return rpcSharedSecret_;
+   }
+
    int limitRpcClientUid() const
    {
       return limitRpcClientUid_;
@@ -106,9 +111,15 @@ public:
       return firstProjectTemplatePath_;
    }
 
+   bool spawnerSessionsEnabled() const
+   {
+      return spawnerSessionsEnabled_ == "1";
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
+   std::string rpcSharedSecret_;
    int limitRpcClientUid_;
    std::string userHomePath_;
    std::string userScratchPath_;
@@ -118,6 +129,8 @@ private:
    std::string allowProjectSharing_;
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
+
+   std::string spawnerSessionsEnabled_;
 };
 
 } // namespace workspaces

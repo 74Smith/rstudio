@@ -18,6 +18,7 @@
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
@@ -54,6 +55,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
    monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
    core::system::unsetenv(kMonitorSharedSecretEnvVar);
 
+   // get socket rpc shared secret
+   // used to verify authenticity of the RPC request
+   // when sending RPC to spawner sessions
+   //
+   // note: env var is unset when loaded by socket_rpc
+   rpcSharedSecret_ = core::system::getenv(kServerRpcSecretEnvVar);
 
    // get the client ipc uid
    limitRpcClientUid_ = -1;
@@ -83,7 +90,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "allowed origin for hosting frame")
          ("server-project-sharing",
           value<std::string>(&allowProjectSharing_)->default_value("1"),
-          "allow project sharing");
+          "allow project sharing")
+         ("spawner-sessions-enabled",
+          value<std::string>(&spawnerSessionsEnabled_)->default_value("0"),
+          "whether or not spawner sessions are being used");
 
    // read any session options that need to be available in workspaces
    options_description session("session") ;

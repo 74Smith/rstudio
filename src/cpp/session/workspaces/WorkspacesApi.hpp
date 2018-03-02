@@ -40,7 +40,7 @@ enum SessionOperationType
 core::Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
                                        SessionOperationType opType,
                                        const std::string& username,
-                                       boost::shared_ptr<core::http::AsyncConnection> connection = boost::shared_ptr<core::http::AsyncConnection>());
+                                       boost::shared_ptr<core::http::AsyncConnection> connection);
 
 core::Error getRecentProjects(core::json::Array* pRecentProjects);
 

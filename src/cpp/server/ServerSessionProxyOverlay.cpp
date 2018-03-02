@@ -377,9 +377,6 @@ bool proxyRequest(
                             pSessionEndpoints, sessionIdentifier,
        [=](const Error& error)
        {
-          LOG_WARNING_MESSAGE("Cached endpoint " + sessionEndpoint.first + ":" +
-                              sessionEndpoint.second + " unavailable");
-
           // could not connect to the cached endpoint
           // involve the spawner APIs and fetch the other available endpoints
           // and attempt to proxy to them

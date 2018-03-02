@@ -252,7 +252,7 @@ void handleSessionRpcError(
 void sendMethodToSession(
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
       const std::string& username,
-      const std::string& pid,
+      const std::string& pidStr,
       const std::string& method,
       const json::Array& params = json::Array())
 {
@@ -264,35 +264,10 @@ void sendMethodToSession(
       pConnection->writeResponse();
    }
 
-   // build rpc call
-   json::Object rpcJson;
-   rpcJson["method"] = method;
-   rpcJson["params"] = params;
-   std::ostringstream ostr;
-   json::write(rpcJson, ostr);
-
-   // get the stream path
-   FilePath streamPath = session::streamPathForPid(username, pid);
-   if (streamPath.empty())
-   {
-      pConnection->response().setError(http::status::NotFound,
-                                       "User Session Not Found");
-      pConnection->writeResponse();
-      return;
-   }
-
-   // send http request asynchronously to the session
-   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
-   http::Request& sessionRequest = pClient->request();
-   sessionRequest.setMethod("POST");
-   sessionRequest.setUri("/rpc/" + method);
-   sessionRequest.setHeader("Accept", "application/json");
-   sessionRequest.setHeader("Connection", "close");
-   sessionRequest.setContentType("application/json");
-   sessionRequest.setBody(ostr.str());
-   pClient->execute(boost::bind(handleSessionRpcResponse, pConnection, _1),
-                    boost::bind(handleSessionRpcError, pConnection, _1));
+   pid_t pid = safe_convert::stringTo(pidStr, -1);
+   session::sendMethodToSession(pConnection, username, method, params, pid,
+                                boost::bind(handleSessionRpcResponse, pConnection, _1),
+                                boost::bind(handleSessionRpcError, pConnection, _1));
 }
 
 void logSessionEvent(int eventId, const http::Request& request)
