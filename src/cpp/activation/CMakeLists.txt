@@ -179,6 +179,26 @@ include_directories(
    ${CMAKE_CURRENT_BINARY_DIR}
 )
 
+if(WIN32)
+
+   list(
+      APPEND RSERVER_ACTIVATION_SOURCE_FILES
+      "${CMAKE_CURRENT_BINARY_DIR}/license-manager.rc")
+
+   configure_file(
+      ${CMAKE_CURRENT_SOURCE_DIR}/license-manager.rc.in
+      ${CMAKE_CURRENT_BINARY_DIR}/license-manager.rc)
+
+   configure_file(
+      ${CMAKE_CURRENT_SOURCE_DIR}/license-manager.exe.manifest
+      ${CMAKE_CURRENT_BINARY_DIR}/license-manager.exe.manifest COPYONLY)
+
+   set(
+      CMAKE_EXE_LINKER_FLAGS
+      "${CMAKE_EXE_LINKER_FLAGS} /subsystem:windows")
+
+endif()
+
 # define executable
 add_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
                                ${RSERVER_ACTIVATION_SOURCE_FILES})
