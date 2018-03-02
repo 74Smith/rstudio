@@ -15,10 +15,6 @@
 
 #include "ActivationContextRemote.hpp"
 
-#ifdef _WIN32
-#include <csignal>
-#endif // _WIN32
-
 #include <boost/bind.hpp>
 
 #include <limelm/TurboFloat.h>
@@ -65,24 +61,6 @@ void leaseCallbackEx(uint32_t status, void* pCtx)
    // pass along status
    pActCtx->leaseCallback(status);
 }
-
-#ifdef _WIN32
-
-BOOL CtrlHandler(DWORD fdwCtrlType)
-{
-   switch (fdwCtrlType)
-   {
-   // WM_CLOSE
-   case CTRL_CLOSE_EVENT:
-      std::raise(SIGTERM);
-      return(TRUE); // handled
-
-   default:
-      return FALSE; // invoke next handler
-   }
-}
-
-#endif // _WIN32
 
 } // anonymous namespace
 
@@ -517,10 +495,6 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    // establish handler for signals
 #if _WIN32
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM);
-
-   // Catch WM_CLOSE and raise SIGTERM
-   SetConsoleCtrlHandler((PHANDLER_ROUTINE) CtrlHandler, TRUE);
-
 #else
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM, SIGHUP);
 #endif
