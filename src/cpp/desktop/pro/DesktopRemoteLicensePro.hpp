@@ -87,6 +87,9 @@ private:
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
+#ifdef Q_OS_WIN
+   HANDLE hReleaseEvent_ = nullptr;
+#endif
 };
 
 } // namespace desktop

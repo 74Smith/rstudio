@@ -83,6 +83,7 @@ void DesktopActivation::showLicenseDialog(bool showQuitButton)
 
 void DesktopActivation::releaseLicense()
 {
+   licenseEngine_.releaseLicense();
 }
 
 void DesktopActivation::emitLicenseLostSignal()

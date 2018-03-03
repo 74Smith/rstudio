@@ -1,7 +1,7 @@
 /*
  * Win32ActivationSystem.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -20,8 +20,11 @@ namespace activation {
 
 int setDeathSignal()
 {
-   // TODO (gary) implement for Win32
-   return -1;
+   // On WIN32, we rely on the license-manager being part of the same
+   // job object as the parent process. This is done transparently via
+   // core::system::initHook() at start of main for desktop.exe. That
+   // in turn invokes initJobObject.
+   return 0;
 }
 
 PLATFORM_STR utf8ToPlatform(const std::string& value,

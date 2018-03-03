@@ -75,16 +75,25 @@ RemoteLicense::~RemoteLicense()
       if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
       {
 #ifdef Q_OS_WIN
-         // terminate is gentler, but on Windows it sends WM_CLOSE and license-manager isn't
-         // a GUI application
-         pLicenseManagerProcess_->kill();
+         // QProcess::terminate doesn't do anything to a Windows console process, and ::kill
+         // terminates the process without giving it a chance to release lease. So, we signal
+         // it via a named event.
+         if (hReleaseEvent_)
+         {
+            ::SetEvent(hReleaseEvent_);
+            ::CloseHandle(hReleaseEvent_);
+         }
+         else
+         {
+            pLicenseManagerProcess_->kill();
+         }
 #else
          pLicenseManagerProcess_->terminate();
 #endif
          pLicenseManagerProcess_->waitForFinished(100/*1/10th second*/);
          if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
          {
-            // We tried to be nice.
+            // We tried to be nice
             pLicenseManagerProcess_->kill();
          }
       }
@@ -145,6 +154,19 @@ core::Error RemoteLicense::runLicenseManager(
            this, &RemoteLicense::onReadyReadStdOut);
    connect(pLicenseManagerProcess_.get(), &QProcess::readyReadStandardError,
            this, &RemoteLicense::onReadyReadStdErr);
+
+#ifdef Q_OS_WIN
+   // On Windows, notify the license-manager to release lease via an Event
+   std::string licenseToken = core::system::generateUuid(false);
+   std::string licenseTokenOpt = "--lease-token=";
+   licenseTokenOpt += licenseToken;
+   argList.push_back(QString::fromStdString(licenseTokenOpt));
+   hReleaseEvent_ = ::CreateEventA(NULL, TRUE, FALSE, licenseToken.c_str());
+   if (!hReleaseEvent_)
+   {
+      LOG_ERROR(LAST_SYSTEM_ERROR());
+   }
+#endif
 
    // Obtaining the response from the initial lease request can take a while if there
    // are network issues, or server is having issues, etc. Check via a timer, and after

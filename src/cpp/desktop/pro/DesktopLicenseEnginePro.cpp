@@ -832,5 +832,10 @@ void LicenseEngine::setProxy(const QString& proxy)
    desktop::optionsPro().setLicenseProxy(licenseManager_.proxy);
 }
 
+void LicenseEngine::releaseLicense()
+{
+   pLicense_.reset();
+}
+
 } // namespace desktop
 } // namespace rstudio
