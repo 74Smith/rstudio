@@ -1,7 +1,7 @@
 /*
  * ActivationOptions.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -51,6 +51,7 @@ public:
    bool userspace() const { return userspace_; }
    OutputFormat outputFormat() const { return outputFormat_; }
    void setOutputFormat(OutputFormat format) { outputFormat_ = format; }
+   std::string leaseToken() const { return leaseToken_; }
 
 private:
    bool quiet_ = false;
@@ -59,6 +60,7 @@ private:
    std::string argument_;
    bool userspace_ = false;
    OutputFormat outputFormat_ = OutputFormat::AUTO;
+   std::string leaseToken_;
 };
 
 } // namespace activation

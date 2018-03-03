@@ -15,6 +15,11 @@
 
 #include "ActivationContextRemote.hpp"
 
+#ifdef _WIN32
+#include <thread>
+#include <csignal>
+#endif
+
 #include <boost/bind.hpp>
 
 #include <limelm/TurboFloat.h>
@@ -493,8 +498,26 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    setDeathSignal();
 
    // establish handler for signals
-#if _WIN32
+#ifdef _WIN32
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM);
+
+   // caller signals when we should release license via a named event; watch for
+   // it to be signaled and raise SIGTERM when it is
+   if (!options().leaseToken().empty())
+   {
+      std::thread releaseSignal([](std::string leaseToken) {
+         HANDLE hReleaseEvent = ::OpenEventA(SYNCHRONIZE, FALSE, leaseToken.c_str());
+         if (hReleaseEvent)
+         {
+            ::WaitForSingleObject(hReleaseEvent, INFINITE);
+            ::CloseHandle(hReleaseEvent);
+            std::raise(SIGTERM);
+         }
+         return 0;
+      }, options().leaseToken());
+      releaseSignal.detach();
+   }
+
 #else
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM, SIGHUP);
 #endif

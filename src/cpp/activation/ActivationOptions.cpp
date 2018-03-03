@@ -1,7 +1,7 @@
 /*
  * ActivationOptions.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -69,7 +69,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "license non-elevated")
       ("output",
        value<OutputFormat>(&outputFormat_)->default_value(OutputFormat::AUTO, "auto"),
-       "output format: auto (default), text, or json");
+       "output format: auto (default), text, or json")
+      ("lease-token",
+       value<std::string>(&leaseToken_)->default_value(""),
+       "name of event to signal lease release");
    optionsDesc.commandLine.add(activation);
    optionsDesc.positionalOptions.add("command", 1);
    optionsDesc.positionalOptions.add("argument", 1);
