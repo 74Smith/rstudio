@@ -157,8 +157,8 @@ core::Error RemoteLicense::runLicenseManager(
 
 #ifdef Q_OS_WIN
    // On Windows, notify the license-manager to release lease via an Event
-   std::string licenseToken = core::system::generateUuid(true);
-   std::string licenseTokenOpt = "--license-token=";
+   std::string licenseToken = core::system::generateUuid(false);
+   std::string licenseTokenOpt = "--lease-token=";
    licenseTokenOpt += licenseToken;
    argList.push_back(QString::fromStdString(licenseTokenOpt));
    hReleaseEvent_ = ::CreateEventA(NULL, TRUE, FALSE, licenseToken.c_str());
