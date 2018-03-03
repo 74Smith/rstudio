@@ -81,6 +81,10 @@ void DesktopActivation::showLicenseDialog(bool showQuitButton)
       licenseEngine_.showLicenseDialog(showQuitButton);
 }
 
+void DesktopActivation::releaseLicense()
+{
+}
+
 void DesktopActivation::emitLicenseLostSignal()
 {
    emit licenseLost(QString::fromStdString(currentLicenseStateMessage()));
