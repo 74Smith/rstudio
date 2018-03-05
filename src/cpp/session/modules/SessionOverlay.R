@@ -24,7 +24,7 @@ if (.rs.isDesktop())
    options(
       "connections-installer" = getOption(
          "connections-installer",
-         "http://drivers.rstudio.org/odbc-installer.tar.gz"
+         "https://drivers.rstudio.org/odbc-installer.tar.gz"
       )
    )
 }
