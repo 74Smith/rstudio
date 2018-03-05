@@ -63,6 +63,10 @@ namespace rstudio {
 namespace server {
 namespace overlay {
 
+namespace {
+
+std::string s_rpcSecret;
+
 bool obtainRootPriv()
 {
    Error error = system::restorePriv();
@@ -119,8 +123,15 @@ bool deleteStaleSessions()
    args.push_back(options().getOverlayOption(kSessionSharedStoragePath));
    args.push_back("--server-multiple-sessions");
    args.push_back(options().getOverlayOption(kServerMultiSession));
+   args.push_back("--spawner-sessions-enabled");
+   args.push_back(options().getOverlayOption(kSpawnerSessionsEnabled));
+
+   system::Options env;
+   env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));
 
    system::ProcessOptions processOptions;
+   processOptions.environment = env;
+
    system::ProcessCallbacks callbacks;
 
    // temporarily raise our privilege level so we can spawn
@@ -136,6 +147,8 @@ bool deleteStaleSessions()
 
    return true;
 }
+
+} // anonymous namespace
 
 Error initialize()
 {
@@ -164,12 +177,11 @@ Error initialize()
                           false)));   
 
    // initialize socket rpc so we can send distributed events
-   std::string rpcSecret;
-   Error error = key_file::readSecureKeyFile("session-rpc-key", &rpcSecret);
+   Error error = key_file::readSecureKeyFile("session-rpc-key", &s_rpcSecret);
    if (error)
       return error;
 
-   error = core::socket_rpc::initializeSecret(rpcSecret);
+   error = core::socket_rpc::initializeSecret(s_rpcSecret);
    if (error)
       return error;
 

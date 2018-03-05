@@ -44,7 +44,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "shared storage path")
       ("server-multiple-sessions",
        value<bool>(&multiSession_),
-       "multi session mode");
+       "multi session mode")
+      ("spawner-sessions-enabled",
+       value<bool>(&spawnerSessions_),
+       "spawner sessions mode");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-session-reaper");

@@ -131,7 +131,7 @@ Error loadSpawnerKeys()
       return systemError(
          boost::system::errc::permission_denied,
          "The config file " + privateKey.absolutePath() + " must have "
-         "user read/write permissions (to protect it's contents). "
+         "user read/write permissions (to protect its contents). "
          "Please change its permissions to user read/write as "
          "follows: sudo chmod 0600 " + privateKey.absolutePath(),
          ERROR_LOCATION);
@@ -327,7 +327,7 @@ void killSession(const std::string& username,
     {
        if (pJob)
        {
-          s_spawnerClient->commandJob(pJob->id, username,
+          s_spawnerClient->commandJob(pJob->id, requestUsername,
                                       rstudio::spawner::JobOperationKill,
            [=](bool success)
            {

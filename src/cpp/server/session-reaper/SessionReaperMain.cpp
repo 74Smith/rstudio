@@ -26,11 +26,15 @@
 #include <core/Error.hpp>
 #include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RUserData.hpp>
+
+#include <server/ServerConstants.hpp>
 
 #include <session/SessionPidToContext.hpp>
 
@@ -106,6 +110,92 @@ bool waitForProcessToExit(pid_t pid)
    return false;
 }
 
+bool killSpawnerSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
+{
+   // build kill rpc request
+   json::Array params;
+   params.push_back(pSession->sessionId());
+   params.push_back(pSession->username());
+
+   core::json::Object rpcJson;
+   rpcJson["method"] = "kill_session";
+   rpcJson["params"] = params;
+
+   // send rpc request
+   json::Value result;
+   Error error = socket_rpc::invokeRpc(FilePath(kRStudioServerLocalStream),
+                                       "/spawner_rpc/kill_session",
+                                       rpcJson,
+                                       &result);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // parse result
+   if (result.type() != json::ObjectType)
+   {
+      LOG_WARNING_MESSAGE("Received invalid RPC response: " + json::write(result));
+      return false;
+   }
+
+   std::string resultStr;
+   error = json::readObject(result.get_obj(), json::kRpcResult, &resultStr);
+   if (error || resultStr != "complete")
+      return false;
+
+   return true;
+}
+
+bool killLocalSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
+{
+   // check to see if the session is still running
+   // by checking the .pid file that matches the session id (muti-session)
+   // or checking the single-session pid file
+   pid_t pid = options().multiSession() ? session::findSessionPid(pSession->sessionId(), pSession->username()) :
+                                          session::readSingleSessionPid(pSession->username());
+
+   // if the session is still running, kill it
+   if (pid > 0 && system::isProcessRunning(pid))
+   {
+      // kill the process's children first
+      Error error = system::terminateChildProcesses(pid, SIGKILL);
+      if (error)
+         LOG_ERROR(error);
+
+      if (::kill(pid, SIGTERM) == -1)
+      {
+         LOG_ERROR(systemError(errno, ERROR_LOCATION));
+      }
+
+      // wait for the session to finish gracefully coming down
+      // if it does not, forcefully kill it
+      if (!waitForProcessToExit(pid))
+      {
+         if (::kill(pid, SIGKILL) == -1)
+         {
+            LOG_ERROR(systemError(errno, ERROR_LOCATION));
+         }
+      }
+
+      // killed the session
+      return true;
+   }
+
+   // did not kill the session
+   return false;
+}
+
+bool killSession(const boost::shared_ptr<GlobalActiveSession>& session)
+{
+   if (options().spawnerSessions())
+      return killSpawnerSession(session);
+
+   return killLocalSession(session);
+}
+
 int main(int argc, char * const argv[])
 {
    try
@@ -133,6 +223,13 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
+      error = socket_rpc::initialize();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+
       // read options
       Options& options = session_reaper::options();
       ProgramStatus status = options.read(argc, argv);
@@ -155,7 +252,7 @@ int main(int argc, char * const argv[])
          std::vector<boost::shared_ptr<GlobalActiveSession> > sessions =
                GlobalActiveSessions(activeSessionsDir).list();
 
-         BOOST_FOREACH(const boost::shared_ptr<GlobalActiveSession> session, sessions)
+         BOOST_FOREACH(const boost::shared_ptr<GlobalActiveSession>& session, sessions)
          {
             std::string userHomeDir = session->userHomeDir();
             std::string sessionId = session->sessionId();
@@ -185,85 +282,51 @@ int main(int argc, char * const argv[])
             ptime killTime = lastUsedTime + hours(sessionTimeoutKillHours);
             ptime now = microsec_clock::universal_time();
 
-            // only perform cleanup if we are able to find the pid file that corresponds
-            // to the session. that will be the case if this session is owned by the currently
-            // executing node in the cluster. if we don't find it, do nothing so the owning
-            // node can perform the cleanup
-            bool performCleanup = true;
+            // do nothing to the session if it's not yet time
+            if (killTime > now)
+               continue;
 
-            if (killTime <= now)
+            // only clean up the session directory if the session is killed
+            bool performCleanup = killSession(session);
+
+            if (!performCleanup)
             {
-               // check to see if the session is still running
-               // by checking the .pid file that matches the session id (muti-session)
-               // or checking the single-session pid file
-               pid_t pid = options.multiSession() ? session::findSessionPid(activeSession->id(), username) :
-                                                    session::readSingleSessionPid(username);
+               // if we should have cleaned up the session by now
+               // but it is some time quite far past when it should have been cleaned up
+               // then the cleaning up of the session process + data was unable to be performed
+               // by the responsbile node, such as if the rserver process was shut down
+               // in this case we will just go ahead and clean up the data ourselves
+               ptime forceCleanupTime = killTime + hours(1);
+               if (now > forceCleanupTime)
+                  performCleanup = true;
+            }
 
-               // if the session is still running, kill it
-               if (pid > 0 && system::isProcessRunning(pid))
+            if (performCleanup)
+            {
+               // acquire a lock to ensure that only one reaper process in an entire cluster reaps
+               // a specific session
+               boost::shared_ptr<FileLock> lock = FileLock::createDefault();
+               std::string lockName = std::string("session-reaper-") + activeSession->id() + ".lock";
+               ScopedFileLock fileLock(lock, globalSessionsDir.childPath(lockName));
+               error = fileLock.error();
+               if (error)
                {
-                  // kill the process's children first
-                  Error error = system::terminateChildProcesses(pid, SIGKILL);
-                  if (error)
-                     LOG_ERROR(error);
-
-                  if (::kill(pid, SIGTERM) == -1)
-                  {
-                     LOG_ERROR(systemError(errno, ERROR_LOCATION));
-                  }
-
-                  // wait for the session to finish gracefully coming down
-                  // if it does not, forcefully kill it
-                  if (!waitForProcessToExit(pid))
-                  {
-                     if (::kill(pid, SIGKILL) == -1)
-                     {
-                        LOG_ERROR(systemError(errno, ERROR_LOCATION));
-                     }
-                  }
-               }
-               else
-                  performCleanup = false;
-
-               if (!performCleanup)
-               {
-                  // if we should have cleaned up the session by now
-                  // but it is some time quite far past when it should have been cleaned up
-                  // then the cleaning up of the session process + data was unable to be performed
-                  // by the responsbile node, such as if the rserver process was shut down
-                  // in this case we will just go ahead and clean up the data ourselves
-                  ptime forceCleanupTime = killTime + hours(1);
-                  if (now > forceCleanupTime)
-                     performCleanup = true;
+                  // if we could not acquire the lock, some other reaper has.
+                  // simply do nothing, as the other reaper will do the cleanup
+                  continue;
                }
 
-               if (performCleanup)
+               // delete the session data
+               Error error = activeSession->destroy();
+               if (error)
                {
-                  // acquire a lock to ensure that only one reaper process in an entire cluster reaps
-                  // a specific session
-                  boost::shared_ptr<FileLock> lock = FileLock::createDefault();
-                  std::string lockName = std::string("session-reaper-") + activeSession->id() + ".lock";
-                  ScopedFileLock fileLock(lock, globalSessionsDir.childPath(lockName));
-                  error = fileLock.error();
-                  if (error)
-                  {
-                     // if we could not acquire the lock, some other reaper has.
-                     // simply do nothing, as the other reaper will do the cleanup
-                     continue;
-                  }
+                  LOG_ERROR(error);
+               }
 
-                  // delete the session data
-                  Error error = activeSession->destroy();
-                  if (error)
-                  {
-                     LOG_ERROR(error);
-                  }
-
-                  error = session->destroy();
-                  if (error)
-                  {
-                     LOG_ERROR(error);
-                  }
+               error = session->destroy();
+               if (error)
+               {
+                  LOG_ERROR(error);
                }
             }
          }
