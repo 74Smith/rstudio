@@ -160,7 +160,7 @@ Error initialize()
       new PeriodicCommand(schedulerInterval,
                           pollProcessSupervisor,
                           false)));
-   session_rpc::addHandler(kAclEndpoint, aclRequestHandler);
+   session_rpc::addHandler(kAclEndpoint, boost::bind(&aclRequestHandler, _2));
 
    return Success();
 }

@@ -566,7 +566,7 @@ Error initialize()
 
    // expose endpoint for session to call
    session_rpc::addHandler(kDistributedEventsEndpoint,
-      eventRequestHandler);
+      boost::bind(&eventRequestHandler, _2));
 
    return Success();
 }

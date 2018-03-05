@@ -32,8 +32,6 @@
 #include <session/SessionPidToContext.hpp>
 #include <session/SessionWorkspaces.hpp>
 
-#include <spawner/SpawnerClient.hpp>
-
 #include "WorkspacesOptions.hpp"
 
 #define kServerTmpDir  "/tmp/rstudio-rserver"
@@ -294,7 +292,7 @@ void handleSpawnerSessionRpcResponse(
    boost::shared_ptr<SessionInfo> sessionInfo,
    SessionOperationType opType)
 {
-   if (opType != Shutdown || opType != Kill)
+   if (opType != Shutdown && opType != Kill)
       return;
 
    // session successfully stopped - clean up session dir
@@ -328,7 +326,7 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
       json::Array params;
       params.push_back("");
 
-      // send abort method asynchronously
+      // send abort method
       boost::shared_ptr<SessionInfo> state;
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));
@@ -348,7 +346,7 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
       params.push_back(sessionId);
       params.push_back(username);
 
-      // send kill method asynchronously
+      // send kill method
       boost::shared_ptr<SessionInfo> state;
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));
@@ -365,7 +363,7 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
       json::Array params;
       params.push_back(true);
 
-      // send suspend method asynchronously
+      // send suspend method
       boost::shared_ptr<SessionInfo> state;
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));

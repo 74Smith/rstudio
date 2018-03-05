@@ -31,6 +31,7 @@
 
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerSessionProxy.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -198,9 +199,34 @@ bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    return true;
 }
 
-void handleSessionRpc(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+bool validateSpawnerRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            const std::string& username,
+                            const std::string& requestUsername)
 {
-   // forwards an RPC bound for a spawner session
+   // ensure that the request username is the same as the actual username
+   // otherwise, ensure that the real user is trusted to be able to send RPC messages
+   // to the target session (via presence of rpc secret key)
+   if (username != requestUsername)
+   {
+      if (!pConnection->request().containsHeader(kServerRpcSecretHeader))
+      {
+         LOG_WARNING_MESSAGE("Spawner RPC " + pConnection->request().uri() +
+                             " received on behalf of a different user, "
+                             "but lacked permission. Actual user: " + username +
+                             ", request user: " + requestUsername);
+
+         pConnection->writeError(systemError(boost::system::errc::permission_denied, ERROR_LOCATION));
+         return false;
+      }
+   }
+
+   return true;
+}
+
+// forwards an RPC bound for a spawner session
+void handleSessionRpc(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
    const http::Request& request = pConnection->request();
 
    if (!validateRpcRequest(pConnection))
@@ -209,13 +235,17 @@ void handleSessionRpc(boost::shared_ptr<core::http::AsyncConnection> pConnection
    // read the session routing information from the request
    std::string rpcMethod;
    std::string sessionId;
-   std::string username;
-   if (!getRequestParams(request, &rpcMethod, &sessionId, &username))
+   std::string requestUsername;
+   if (!getRequestParams(request, &rpcMethod, &sessionId, &requestUsername))
    {
+      LOG_WARNING_MESSAGE("Invalid Spawner Session RPC received: " + request.uri());
       pConnection->response().setStatusCode(http::status::BadRequest);
       pConnection->writeResponse();
       return;
    }
+
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
 
    auto onError = [=](const Error& error)
    {
@@ -223,14 +253,14 @@ void handleSessionRpc(boost::shared_ptr<core::http::AsyncConnection> pConnection
    };
 
    // get tcp endpoints for the requested session
-   s_spawnerClient->getSessionEndpoints(sessionId, username,
+   s_spawnerClient->getSessionEndpoints(sessionId, requestUsername,
     [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
        // adjust URI to match session RPC endpoint
        boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
        pSignedRequest->assign(pConnection->request());
        pSignedRequest->setUri("/rpc/" + rpcMethod);
-       pSignedRequest->addHeader(kRStudioUserIdentityDisplay, username);
+       pSignedRequest->addHeader(kRStudioUserIdentityDisplay, requestUsername);
 
        // sign the request to ensure the session accepts it
        Error error = signRequest(*pSignedRequest);
@@ -250,7 +280,8 @@ void handleSessionRpc(boost::shared_ptr<core::http::AsyncConnection> pConnection
     }, onError);
 }
 
-void killSession(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void killSession(const std::string& username,
+                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    http::Response& response = pConnection->response();
 
@@ -258,16 +289,19 @@ void killSession(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
-   // read params from request
+   // read sessionid from request
    std::string sessionId;
-   std::string username;
-   Error error = json::readParams(jsonRequest.params, &sessionId, &username);
+   std::string requestUsername;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &requestUsername);
    if (error)
    {
       json::setJsonRpcError(error, &response);
       pConnection->writeResponse();
       return;
    }
+
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
 
    auto onComplete = [=](bool success)
    {
@@ -288,7 +322,7 @@ void killSession(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    };
 
    // get the job for the session
-   s_spawnerClient->getSessionJob(sessionId, username,
+   s_spawnerClient->getSessionJob(sessionId, requestUsername,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
        if (pJob)
@@ -321,6 +355,21 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    // behalf of the user that actually owns the session
    profile.config.environment.push_back(std::make_pair(kRStudioSigningKey, s_publicKey));
 
+   // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
+   core::system::unsetenv(&profile.config.environment, kServerRpcSecretEnvVar);
+
+   // create an auth cookie for use by the spawner session to pass back
+   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
+   // because it is only applicable to the spawner session and users should always be able
+   // to continue to log in to their session
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie("user-id", profile.context.username,
+                                                 http::Request(),
+                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0),
+                                                  "/", false);
+   profile.config.environment.push_back(std::make_pair(kRstudioRpcCookieEnvVar,
+                                        authCookie.cookieHeaderValue()));
+
    // write the profile to a string, which will be written to the launcher process via stdin
    std::string profileStr = json::write(r_util::sessionLaunchProfileToJson(profile));
 
@@ -338,9 +387,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.stdin = profileStr;
    job.cluster = getServerStringOption(kSpawnerDefaultCluster);
 
-   // set special r versions path env var so multiple r versions can be resolved
+   // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
    job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
-                                            server::getServerPathOption(kRVersionsPath).absolutePath()));
+                             server::getServerPathOption(kRVersionsPath).absolutePath()));
 
    spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
    return Success();
@@ -431,8 +480,8 @@ Error initialize()
       if (error)
          return error;
 
-      session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/", boost::bind(&handleSessionRpc, _1));
-      session_rpc::addHandler("/spawner_rpc/kill_session", boost::bind(&killSession, _1));
+      session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/", boost::bind(&handleSessionRpc, _1, _2));
+      session_rpc::addHandler("/spawner_rpc/kill_session", boost::bind(&killSession, _1, _2));
    }
 
    // initialize global client used by other server modules
