@@ -214,7 +214,7 @@ void startProxyRetryTimer(int requestType,
    // job must not be finished
 
    // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
-   spawner::spawnerClient()->getJobState(context.username, jobId,
+   spawner::spawnerClient()->getJobState(jobId, context.username,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
        if (!pJob)

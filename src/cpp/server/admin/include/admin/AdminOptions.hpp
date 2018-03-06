@@ -99,6 +99,16 @@ public:
    {
       return monitorLogUseServerTimeZone_;
    }
+
+   bool spawnerSessions() const
+   {
+      return spawnerSessions_;
+   }
+
+   const std::string& rpcSharedSecret() const
+   {
+      return rpcSharedSecret_;
+   }
    
 private:
    std::string monitorDataPath_;
@@ -110,6 +120,8 @@ private:
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;
    bool monitorLogUseServerTimeZone_;
+   bool spawnerSessions_;
+   std::string rpcSharedSecret_;
 };
 
 } // namespace admin

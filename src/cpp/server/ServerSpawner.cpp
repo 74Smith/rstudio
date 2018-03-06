@@ -30,6 +30,7 @@
 #include <core/system/FileMode.hpp>
 
 #include <server/ServerObject.hpp>
+#include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 
@@ -223,6 +224,15 @@ bool validateSpawnerRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pConn
    return true;
 }
 
+void onSpawnerRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                       const Error& error)
+{
+   LOG_ERROR(error);
+
+   json::setJsonRpcError(error, &pConnection->response());
+   pConnection->writeResponse();
+}
+
 // forwards an RPC bound for a spawner session
 void handleSessionRpc(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -247,15 +257,23 @@ void handleSessionRpc(const std::string& username,
    if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
       return;
 
-   auto onError = [=](const Error& error)
-   {
-      pConnection->writeError(error);
-   };
+   http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get tcp endpoints for the requested session
    s_spawnerClient->getSessionEndpoints(sessionId, requestUsername,
     [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
+       if (endpoints.size() == 0)
+       {
+          // could not find the session - is it running?
+          json::JsonRpcResponse response;
+          response.setResult(false);
+
+          json::setJsonRpcResponse(response, &pConnection->response());
+          pConnection->writeResponse();
+          return;
+       }
+
        // adjust URI to match session RPC endpoint
        boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
        pSignedRequest->assign(pConnection->request());
@@ -289,7 +307,7 @@ void killSession(const std::string& username,
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
-   // read sessionid from request
+   // read request params
    std::string sessionId;
    std::string requestUsername;
    Error error = json::readParams(jsonRequest.params, &sessionId, &requestUsername);
@@ -309,17 +327,11 @@ void killSession(const std::string& username,
       json::JsonRpcResponse response;
       response.setField("success", success);
 
-      json::setJsonRpcResult("complete", &pConnection->response());
+      json::setJsonRpcResult(true, &pConnection->response());
       pConnection->writeResponse();
    };
 
-   auto onError = [=](const Error& error)
-   {
-      LOG_ERROR(error);
-
-      json::setJsonRpcError(error, &pConnection->response());
-      pConnection->writeResponse();
-   };
+   http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get the job for the session
    s_spawnerClient->getSessionJob(sessionId, requestUsername,
@@ -338,6 +350,64 @@ void killSession(const std::string& username,
        {
           onComplete(false);
        }
+    }, onError);
+}
+
+void getSessions(const std::string& username,
+                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // read request params
+   std::string status;
+   std::string requestUsername;
+   Error error = json::readParams(jsonRequest.params, &status, &requestUsername);
+   if (error)
+   {
+      json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   auto onComplete = [=](const json::Array& jobsArray)
+   {
+      json::JsonRpcResponse response;
+      response.setField("sessions", jobsArray);
+      response.setResult(true);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
+
+   if (requestUsername == "*")
+   {
+      // a * indicates to get all jobs for all users
+      // in that case, fetch jobs as the server user since
+      // he should be an admin (and has access to all jobs)
+      requestUsername = options().serverUser();
+   }
+
+   s_spawnerClient->getJobs(status, {}, requestUsername,
+    [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
+    {
+       json::Array jobsArray;
+       for (const rstudio::spawner::impls::JobPtr& pJob : jobs)
+       {
+          // only report the job if it's a session
+          if (pJob->name.find("Session") == 0)
+            jobsArray.push_back(pJob->toJson());
+       }
+
+       onComplete(jobsArray);
     }, onError);
 }
 
@@ -482,6 +552,7 @@ Error initialize()
 
       session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/", boost::bind(&handleSessionRpc, _1, _2));
       session_rpc::addHandler("/spawner_rpc/kill_session", boost::bind(&killSession, _1, _2));
+      session_rpc::addHandler("/spawner_rpc/get_sessions", boost::bind(&getSessions, _1, _2));
    }
 
    // initialize global client used by other server modules

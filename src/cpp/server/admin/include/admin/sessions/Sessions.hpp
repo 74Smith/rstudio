@@ -13,6 +13,7 @@
 #include <boost/function.hpp>
 
 #include <core/DateTime.hpp>
+#include <core/http/AsyncConnection.hpp>
 #include <core/system/System.hpp>
 
 namespace rstudio {
@@ -53,9 +54,13 @@ struct SessionInfo
 };
 
 
-
 core::Error getActiveSessions(
    boost::function<void(const std::vector<SessionInfo>&)> onCompleted);
+
+core::Error getActiveSpawnerSessions(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
+   const std::string& rpcKey);
 
 
 } // namesapce sessions

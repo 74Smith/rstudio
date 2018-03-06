@@ -17,6 +17,7 @@
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/Environment.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
@@ -42,6 +43,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
    monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
    core::system::unsetenv(kMonitorSharedSecretEnvVar);
 
+   // get rpc shared secret
+   rpcSharedSecret_ = core::system::getenv(kServerRpcSecretEnvVar);
+   core::system::unsetenv(kServerRpcSecretEnvVar);
+
    // admin options
    options_description admin("admin");
    admin.add_options()
@@ -66,7 +71,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kAdminMonitorLogUseServerTimeZone,
        value<bool>(&monitorLogUseServerTimeZone_)->default_value(
                    false),
-       "use server time zone when displaying monitor log");
+       "use server time zone when displaying monitor log")
+      (kSpawnerSessionsEnabled,
+       value<bool>(&spawnerSessions_),
+       "whether spawner sessions are in use");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

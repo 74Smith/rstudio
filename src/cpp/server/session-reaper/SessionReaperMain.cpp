@@ -141,9 +141,9 @@ bool killSpawnerSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
       return false;
    }
 
-   std::string resultStr;
-   error = json::readObject(result.get_obj(), json::kRpcResult, &resultStr);
-   if (error || resultStr != "complete")
+   bool success;
+   error = json::readObject(result.get_obj(), json::kRpcResult, &success);
+   if (error || !success)
       return false;
 
    return true;

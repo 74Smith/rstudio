@@ -93,7 +93,7 @@ public:
 
       std::vector<std::string> tags { sessionIdentifier };
 
-      getJobsWithTags(tags, username,
+      getJobs("Running", tags, username,
        [=](const std::vector<JobPtr>& jobs)
        {
           std::vector<JobPtr> jobCopies = jobs;
@@ -180,8 +180,8 @@ public:
        }, errorHandler);
    }
 
-   void getJobState(const std::string& username,
-                    const std::string& jobId,
+   void getJobState(const std::string& jobId,
+                    const std::string& username,
                     const GetJobCompletionHandler& onComplete,
                     const http::ErrorHandler& errorHandler)
    {
@@ -199,14 +199,15 @@ public:
                        errorHandler);
    }
 
-   void getJobsWithTags(const std::vector<std::string>& tags,
-                        const std::string& username,
-                        const GetJobsCompletionHandler& onComplete,
-                        const http::ErrorHandler& errorHandler)
+   void getJobs(const std::string& status,
+                const std::vector<std::string>& tags,
+                const std::string& username,
+                const GetJobsCompletionHandler& onComplete,
+                const http::ErrorHandler& errorHandler)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
-      std::string requestUri = "/v1/jobs?status=Running&";
+      std::string requestUri = "/v1/jobs?status=" + status + "&";
       for (const std::string& tag : tags)
       {
          requestUri += "tag=" + tag + "&";

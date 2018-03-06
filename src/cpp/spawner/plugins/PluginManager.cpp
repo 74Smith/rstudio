@@ -1069,7 +1069,7 @@ void PluginManager::removePlugin(const std::string& name)
 void PluginManager::checkAndNotifyIfStopComplete(boost::upgrade_lock<boost::shared_mutex>& upgradeLock)
 {
    BOOST_ASSERT(upgradeLock.owns_lock());
-   checkAndNotifyIfStopComplete(upgradeLock);
+   checkAndNotifyIfStopCompleteImpl(upgradeLock);
 }
 
 void PluginManager::checkAndNotifyIfStopComplete()

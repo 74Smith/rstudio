@@ -43,12 +43,12 @@ class Server : boost::noncopyable
 {
 public:
    Server(const std::string& unixSocketFilePath, bool authEnabled = true,
-          const std::set<std::string>& adminUsers = std::set<std::string>());
+          const std::string& adminGroup = std::string());
    Server(const std::string& address, const std::string& port, bool authEnabled = true,
-          const std::set<std::string>& adminUsers = std::set<std::string>());
+          const std::string& adminGroup = std::string());
    Server(const std::string& address, const std::string& port, const std::string& certFile,
           const std::string& certKeyFile, bool authEnabled = true,
-          const std::set<std::string>& adminUsers = std::set<std::string>());
+          const std::string& adminGroup = std::string());
    virtual ~Server() {}
 
    core::Error init();
@@ -76,9 +76,6 @@ private:
    // or empty string if not available
    std::string getRequestUser(const core::http::Request& request) const;
 
-   // removes query string portion of the uri
-   std::string removeQueryString(const std::string& uri) const;
-
 private:
    enum ServerType { UnixServerType, TCPServerType, SSLServerType };
 
@@ -89,7 +86,7 @@ private:
    std::string certFile_;
    std::string certKeyFile_;
    bool authEnabled_;
-   std::set<std::string> adminUsers_;
+   std::string adminGroup_;
 
    // monotonically increasing request id
    // a uint64 allows un unexhaustable unique identifier

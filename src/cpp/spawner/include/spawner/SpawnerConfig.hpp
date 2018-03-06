@@ -62,7 +62,7 @@ public:
    const std::string& certFile() const;
    const std::string& certKeyFile() const;
    const std::string& serverUser() const;
-   const std::set<std::string>& adminUsers() const;
+   const std::string& adminGroup() const;
    bool authEnabled() const;
    int threadPoolSize() const;
    unsigned int requestTimeoutSeconds() const;
