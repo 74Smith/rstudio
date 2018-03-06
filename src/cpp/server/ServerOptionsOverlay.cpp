@@ -249,7 +249,7 @@ void Options::addOverlayOptions(
       (kSpawnerSessionsCallbackAddress,
        value<std::string>(&overlayOptions_[kSpawnerSessionsCallbackAddress])
                                    ->default_value(""),
-       "callback address for spawner sessions to communicate with rserver");
+       "callback address (hostname, IP, or http url) for spawner sessions to communicate with rserver");
 
    pRSession->add_options()
        (kRSessionExecCommand,

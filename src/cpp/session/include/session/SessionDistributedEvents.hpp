@@ -37,16 +37,30 @@ inline Error emitDistributedEvent(const std::string& targetType,
                                   const std::string& target,
                                   const DistributedEvent& distEvt)
 {
-   std::string tcpAddress = options().getOverlayOption(kRServerTcpAddress);
+   std::string serverAddress = options().getOverlayOption(kRServerAddress);
 
-   if (tcpAddress.empty())
+   if (serverAddress.empty())
    {
       return distributed_events::emitDistributedEvent(targetType, target, distEvt);
    }
    else
    {
-      std::string port = options().getOverlayOption(kRServerTcpPort);
-      return distributed_events::emitDistributedEvent(targetType, target, distEvt, tcpAddress, port);
+      std::string protocol, host, port, path, queryString;
+      bool isUrl = http::util::parseUrl(serverAddress, &protocol, &host, &port, &path, &queryString);
+
+      if (!isUrl)
+      {
+         // not a url - we assume this is just a hostname or IP address
+         std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
+         return distributed_events::emitDistributedEvent(
+                  targetType, target, distEvt, serverAddress, tcpPort, false);
+      }
+      else
+      {
+         // valid url - combine url path with requested endpoint
+         return distributed_events::emitDistributedEvent(
+                  targetType, target, distEvt, host, port, protocol == "https", path);
+      }
    }
 }
 

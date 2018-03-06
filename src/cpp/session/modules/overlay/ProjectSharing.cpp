@@ -68,16 +68,28 @@ Error invokeServerRpc(const std::string& endpoint,
                       const json::Object& request,
                       json::Value* pResult)
 {
-   std::string tcpAddress = options().getOverlayOption(kRServerTcpAddress);
+   std::string serverAddress = options().getOverlayOption(kRServerAddress);
 
-   if (tcpAddress.empty())
+   if (serverAddress.empty())
    {
       return socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath), endpoint, request, pResult);
    }
    else
    {
-      std::string port = options().getOverlayOption(kRServerTcpPort);
-      return socket_rpc::invokeRpc(tcpAddress, port, endpoint, request, pResult);
+      std::string protocol, host, port, path, queryString;
+      bool isUrl = http::util::parseUrl(serverAddress, &protocol, &host, &port, &path, &queryString);
+
+      if (!isUrl)
+      {
+         // not a valid url - we assume this is just a hostname or IP address
+         std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
+         return socket_rpc::invokeRpc(serverAddress, tcpPort, false, endpoint, request, pResult);
+      }
+      else
+      {
+         // valid url - combine url path with requested endpoint
+         return socket_rpc::invokeRpc(host, port, protocol == "https", path + endpoint, request, pResult);
+      }
    }
 }
 

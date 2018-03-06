@@ -125,6 +125,14 @@ int main(int argc, char** argv)
       rstudio::spawner::util::enableDebugLogging(true);
    }
 
+   // ensure that we can dump if something goes wrong
+   error = rstudio::core::system::enableCoreDumps();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
    // ensure rsandbox is installed
    if (!FilePath(kSandboxPath).exists())
    {

@@ -197,7 +197,7 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    profile.config.args.push_back(std::make_pair("--" kWwwPortSessionOption, "0"));
 
    // callback address so rsessions can connect to rserver for RPC
-   profile.config.args.push_back(std::make_pair("--" kRServerTcpAddress, options().rserverAddress()));
+   profile.config.args.push_back(std::make_pair("--" kRServerAddress, options().rserverAddress()));
    profile.config.args.push_back(std::make_pair("--" kRServerTcpPort, options().rserverPort()));
 
    // replace this executable with the session itself

@@ -176,7 +176,7 @@ std::vector<std::string> getSpawnerLauncherArgs()
    args.push_back("--" kLauncherStdinMode);
 
    // callback address for sessions to communicate back to rserver over tcp
-   args.push_back("--" kRServerTcpAddress);
+   args.push_back("--" kRServerAddress);
    args.push_back(server::options().getOverlayOption(kSpawnerSessionsCallbackAddress));
    args.push_back("--" kRServerTcpPort);
    args.push_back(server::options().wwwPort());

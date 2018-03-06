@@ -61,8 +61,8 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kSpawnerSessionOption])
                           ->default_value("0"),
          "spawner session mode")
-      (kRServerTcpAddress,
-       value<std::string>(&overlayOptions_[kRServerTcpAddress])
+      (kRServerAddress,
+       value<std::string>(&overlayOptions_[kRServerAddress])
                           ->default_value(""),
        "rserver address to connect to for RPCs (used in spawner mode)")
       (kRServerTcpPort,
@@ -97,10 +97,10 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
    }
 
    if (getBoolOverlayOption(kSpawnerSessionOption) &&
-         (getOverlayOption(kRServerTcpAddress).empty() ||
+         (getOverlayOption(kRServerAddress).empty() ||
           getOverlayOption(kRServerTcpPort).empty()))
    {
-      *pErrMsg = "Server TCP address and Port must be specified in Spawner mode in order "
+      *pErrMsg = "Server address and port must be specified in Spawner mode in order "
                  "to connect back for RPC requests";
       return false;
    }

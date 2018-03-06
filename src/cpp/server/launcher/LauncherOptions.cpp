@@ -75,7 +75,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kLauncherStdinMode,
        bool_switch(&stdinMode_)->default_value(false),
        "read from stdin instead of socket")
-      (kRServerTcpAddress,
+      (kRServerAddress,
        value<std::string>(&rserverAddress_)->default_value(""),
        "rserver callback address")
       (kRServerTcpPort,

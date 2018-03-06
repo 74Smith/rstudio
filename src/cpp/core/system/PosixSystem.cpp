@@ -1508,6 +1508,17 @@ Error restrictCoreDumps()
    return Success();
 }
 
+Error enableCoreDumps()
+{
+#ifndef __APPLE__
+   int res = ::prctl(PR_SET_DUMPABLE, 1);
+   if (res == -1)
+      return systemError(errno, ERROR_LOCATION);
+#endif
+
+   return Success();
+}
+
 void printCoreDumpable(const std::string& context)
 {
    std::ostringstream ostr;

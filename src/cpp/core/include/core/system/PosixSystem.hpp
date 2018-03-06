@@ -120,6 +120,7 @@ core::Error ipAddresses(std::vector<IpAddress>* pAddresses, bool includeIPv6 = f
 
 // core dump restriction
 core::Error restrictCoreDumps();
+core::Error enableCoreDumps();
 void printCoreDumpable(const std::string& context);
 
 // launching child processes

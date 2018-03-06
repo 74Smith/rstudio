@@ -150,6 +150,13 @@ boost::posix_time::ptime parseAtomDate(const std::string& date);
 std::string httpDate(const boost::posix_time::ptime& datetime = 
                            boost::posix_time::second_clock::universal_time());
 
+bool parseUrl(const std::string& url,
+              std::string* pProtocol,
+              std::string* pHost,
+              std::string* pPort,
+              std::string* pPath,
+              std::string* pQueryString);
+
 bool isValidDate(const std::string& httpDate);
 
 

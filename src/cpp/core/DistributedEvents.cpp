@@ -141,7 +141,9 @@ Error emitDistributedEvent(const std::string& targetType,
                            const std::string& target,
                            const DistributedEvent& distEvt,
                            const std::string& tcpAddress,
-                           const std::string& port)
+                           const std::string& port,
+                           bool ssl,
+                           const std::string& baseUri)
 {
    // construct the event to broadcast
    json::Object event;
@@ -149,8 +151,8 @@ Error emitDistributedEvent(const std::string& targetType,
 
    // and broadcast it!
    json::Value result;
-   return socket_rpc::invokeRpc(tcpAddress, port,
-                                kDistributedEventsEndpoint, event, &result);
+   return socket_rpc::invokeRpc(tcpAddress, port, ssl,
+                                baseUri + kDistributedEventsEndpoint, event, &result);
 }
 
 Error initializeAsync(DistributedEventAsyncHandler eventHandler)

@@ -26,7 +26,7 @@
 #define kNfs4Domain                          "nfs4-domain"
 #define kTimeoutSessionKillOption            "session-timeout-kill-hours"
 #define kSpawnerSessionOption                "spawner-session"
-#define kRServerTcpAddress                   "rserver-tcp-address"
+#define kRServerAddress                      "rserver-address"
 #define kRServerTcpPort                      "rserver-tcp-port"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
