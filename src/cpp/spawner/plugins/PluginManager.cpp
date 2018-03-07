@@ -1098,7 +1098,7 @@ PluginManager::insertCallbackInfo(uint64_t requestId, ResponseCallback callback,
 
    if (timeRequest)
    {
-      // if this request should be time, construct timers for each plugin/cluster
+      // if this request should be timed, construct timers for each plugin/cluster
       // this prevents missed responses from causing us to hold callbacks forever
       BOOST_FOREACH(const std::string& cluster, clusters)
       {
