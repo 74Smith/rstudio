@@ -42,6 +42,14 @@ core::Error signRequest(core::http::Request& request);
 
 boost::shared_ptr<rstudio::spawner::SpawnerClient> spawnerClient();
 
+bool getCachedSessionEndpoint(const std::string& sessionId,
+                              const std::string& username,
+                              rstudio::spawner::SessionEndpoint* pOutEndpoint);
+
+void cacheSessionEndpoint(const std::string& sessionId,
+                          const std::string& username,
+                          const rstudio::spawner::SessionEndpoint& endpoint);
+
 core::Error initialize();
 
 } // namespace spawner

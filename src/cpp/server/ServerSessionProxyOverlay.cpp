@@ -38,50 +38,6 @@ namespace overlay {
 
 namespace {
 
-typedef std::map<std::string, rstudio::spawner::SessionEndpoint> EndpointCache;
-typedef std::queue<std::string> KeyQueue;
-EndpointCache s_endpointCache;
-KeyQueue s_keyQueue;
-boost::mutex s_mutex;
-
-bool getCachedSessionEndpoint(const std::string& sessionId,
-                              const std::string& username,
-                              rstudio::spawner::SessionEndpoint* pOutEndpoint)
-{
-   EndpointCache::iterator iter;
-   LOCK_MUTEX(s_mutex)
-   {
-     iter = s_endpointCache.find(sessionId + "." + username);
-     if (iter == s_endpointCache.end())
-        return false;
-   }
-   END_LOCK_MUTEX
-
-   *pOutEndpoint = iter->second;
-   return true;
-}
-
-void cacheSessionEndpoint(const std::string& sessionId,
-                          const std::string& username,
-                          const rstudio::spawner::SessionEndpoint& endpoint)
-{
-   LOCK_MUTEX(s_mutex)
-   {
-      if (s_endpointCache.size() >= 1000)
-      {
-         // the cache has reached maximum size
-         // remove the oldest key from the cache
-         std::string expiredKey = s_keyQueue.front();
-         s_keyQueue.pop();
-
-         s_endpointCache.erase(expiredKey);
-      }
-
-      s_endpointCache[sessionId + "." + username] = endpoint;
-   }
-   END_LOCK_MUTEX
-}
-
 void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
                                 const r_util::SessionContext& context,
                                 const http::Response& response,
@@ -90,7 +46,7 @@ void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& 
 {
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the spawner APIs to get the address information
-   cacheSessionEndpoint(sessionId, context.username, endpoint);
+   spawner::cacheSessionEndpoint(sessionId, context.username, endpoint);
 
    // now that the endpoint is cached, actually handle the response
    // if there was a launch pending then remove it
@@ -293,6 +249,8 @@ void proxyToSpawnerSession(int requestType,
                  if (!json::parse(response.body(), &val))
                  {
                     LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
+
+                    sessionManager().removePendingLaunch(context);
                     errorHandler(systemError(json::errc::ParamTypeMismatch,
                                              "Invalid launch response", ERROR_LOCATION));
                     return;
@@ -301,6 +259,8 @@ void proxyToSpawnerSession(int requestType,
                  if (val.type() != json::ObjectType)
                  {
                     LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
+
+                    sessionManager().removePendingLaunch(context);
                     errorHandler(systemError(json::errc::ParamTypeMismatch,
                                              "Invalid launch response", ERROR_LOCATION));
                     return;
@@ -313,6 +273,8 @@ void proxyToSpawnerSession(int requestType,
                  if (error)
                  {
                     LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
+
+                    sessionManager().removePendingLaunch(context);
                     errorHandler(systemError(json::errc::ParamTypeMismatch,
                                              "Invalid launch response", ERROR_LOCATION));
                     return;
@@ -321,7 +283,16 @@ void proxyToSpawnerSession(int requestType,
                  // continue polling for job's endpoints on a timer
                  startProxyRetryTimer(requestType, pRequest, context, ptrConnection,
                                       sessionIdentifier, errorHandler, numTries, job->id);
-              }, errorHandler);
+              },
+              [=](const Error& error)
+              {
+                 // we want to ensure that we remove the pending launch if there was a failure
+                 // normally this is taken care of by the default error handlers in the main proxy
+                 // but this is not done for events requests, though in the spawner case an event
+                 // request could trigger a relaunch of the session (such as if the spawner crashes)
+                 sessionManager().removePendingLaunch(context);
+                 errorHandler(error);
+              });
           }
           else
           {
@@ -368,7 +339,7 @@ bool proxyRequest(
    std::string sessionIdentifier = project + context.scope.id();
 
    rstudio::spawner::SessionEndpoint sessionEndpoint;
-   if (getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
+   if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
       boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
                new rstudio::spawner::SessionEndpoints{sessionEndpoint});
@@ -414,7 +385,7 @@ bool proxyLocalhostRequest(
    std::string sessionIdentifier = project + context.scope.id();
 
    rstudio::spawner::SessionEndpoint sessionEndpoint;
-   if (getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
+   if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
       // set the host
       request.setHost(sessionEndpoint.first + ":" + port);

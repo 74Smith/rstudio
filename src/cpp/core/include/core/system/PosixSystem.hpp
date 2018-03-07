@@ -199,6 +199,9 @@ Error getChildProcesses(std::vector<rstudio::core::system::ProcessInfo> *pOutPro
 Error getChildProcesses(pid_t pid,
                         std::vector<rstudio::core::system::ProcessInfo> *pOutProcesses);
 
+// kill a process with a specific sign
+Error killProcess(pid_t pid, int signal);
+
 // no-signal version specified in System.hpp
 // but on posix we can send any signal we want
 // so we provide this function here

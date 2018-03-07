@@ -55,9 +55,18 @@ namespace spawner {
 
 namespace {
 
+// cache variables
+typedef std::map<std::string, rstudio::spawner::SessionEndpoint> EndpointCache;
+typedef std::queue<std::string> KeyQueue;
+EndpointCache s_endpointCache;
+KeyQueue s_keyQueue;
+boost::mutex s_mutex;
+
+// key variables
 std::string s_publicKey;
 boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 
+// client variable
 boost::shared_ptr<rstudio::spawner::SpawnerClient> s_spawnerClient;
 
 Error keyFileNotFoundError(const FilePath& keyFile)
@@ -233,6 +242,44 @@ void onSpawnerRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnectio
    pConnection->writeResponse();
 }
 
+void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                         const rstudio::spawner::SessionEndpoints& endpoints,
+                         const std::string& rpcMethod,
+                         const std::string& requestUsername,
+                         const http::ResponseHandler& onResponse,
+                         const http::ErrorHandler& onError)
+{
+   if (endpoints.size() == 0)
+   {
+      // could not find the session - is it running?
+      json::JsonRpcResponse response;
+      response.setResult(false);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+
+   // adjust URI to match session RPC endpoint
+   boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
+   pSignedRequest->assign(pConnection->request());
+   pSignedRequest->setUri("/rpc/" + rpcMethod);
+   pSignedRequest->addHeader(kRStudioUserIdentityDisplay, requestUsername);
+
+   // sign the request to ensure the session accepts it
+   Error error = signRequest(*pSignedRequest);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // deliver RPC to session
+   s_spawnerClient->sendRequestToEndpoints(
+            boost::make_shared<rstudio::spawner::SessionEndpoints>(endpoints),
+            pSignedRequest, onResponse, onError);
+}
+
 // forwards an RPC bound for a spawner session
 void handleSessionRpc(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -257,45 +304,33 @@ void handleSessionRpc(const std::string& username,
    if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
       return;
 
+   http::ResponseHandler onResponse = [=](const http::Response& response)
+   {
+      pConnection->writeResponse(response);
+   };
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get tcp endpoints for the requested session
-   s_spawnerClient->getSessionEndpoints(sessionId, requestUsername,
-    [=](const rstudio::spawner::SessionEndpoints& endpoints)
-    {
-       if (endpoints.size() == 0)
+   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   if (getCachedSessionEndpoint(sessionId, requestUsername, &sessionEndpoint))
+   {
+      forwardRpcToSession(pConnection, {sessionEndpoint}, rpcMethod, requestUsername, onResponse,
+       [=](const Error& error)
        {
-          // could not find the session - is it running?
-          json::JsonRpcResponse response;
-          response.setResult(false);
-
-          json::setJsonRpcResponse(response, &pConnection->response());
-          pConnection->writeResponse();
-          return;
-       }
-
-       // adjust URI to match session RPC endpoint
-       boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
-       pSignedRequest->assign(pConnection->request());
-       pSignedRequest->setUri("/rpc/" + rpcMethod);
-       pSignedRequest->addHeader(kRStudioUserIdentityDisplay, requestUsername);
-
-       // sign the request to ensure the session accepts it
-       Error error = signRequest(*pSignedRequest);
-       if (error)
-       {
-          LOG_ERROR(error);
-          return;
-       }
-
-       // deliver RPC to session
-       s_spawnerClient->sendRequestToEndpoints(
-                boost::make_shared<rstudio::spawner::SessionEndpoints>(endpoints), pSignedRequest,
-        [=](const http::Response& resp)
-        {
-           pConnection->writeResponse(resp);
-        }, onError);
-    }, onError);
+          // cached endpoint no longer works - try to get latest endpoints
+          s_spawnerClient->getSessionEndpoints(
+                   sessionId, requestUsername,
+                   boost::bind(forwardRpcToSession, pConnection, _1, rpcMethod, requestUsername, onResponse, onError),
+                   onError);
+       });
+   }
+   else
+   {
+      s_spawnerClient->getSessionEndpoints(
+               sessionId, requestUsername,
+               boost::bind(forwardRpcToSession, pConnection, _1,rpcMethod, requestUsername, onResponse, onError),
+               onError);
+   }
 }
 
 void killSession(const std::string& username,
@@ -531,6 +566,44 @@ Error signRequest(http::Request& request)
 boost::shared_ptr<rstudio::spawner::SpawnerClient> spawnerClient()
 {
    return s_spawnerClient;
+}
+
+bool getCachedSessionEndpoint(const std::string& sessionId,
+                              const std::string& username,
+                              rstudio::spawner::SessionEndpoint* pOutEndpoint)
+{
+   EndpointCache::iterator iter;
+   LOCK_MUTEX(s_mutex)
+   {
+     iter = s_endpointCache.find(sessionId + "." + username);
+     if (iter == s_endpointCache.end())
+        return false;
+   }
+   END_LOCK_MUTEX
+
+   *pOutEndpoint = iter->second;
+   return true;
+}
+
+void cacheSessionEndpoint(const std::string& sessionId,
+                          const std::string& username,
+                          const rstudio::spawner::SessionEndpoint& endpoint)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      if (s_endpointCache.size() >= 1000)
+      {
+         // the cache has reached maximum size
+         // remove the oldest key from the cache
+         std::string expiredKey = s_keyQueue.front();
+         s_keyQueue.pop();
+
+         s_endpointCache.erase(expiredKey);
+      }
+
+      s_endpointCache[sessionId + "." + username] = endpoint;
+   }
+   END_LOCK_MUTEX
 }
 
 Error initialize()

@@ -717,7 +717,12 @@ void abort()
 
 Error terminateProcess(PidType pid)
 {
-   if (::kill(pid, SIGTERM))
+   return killProcess(pid, SIGTERM);
+}
+
+Error killProcess(PidType pid, int signal)
+{
+   if (::kill(pid, signal))
       return systemError(errno, ERROR_LOCATION);
    else
       return Success();
@@ -1361,6 +1366,7 @@ bool isProcessRunning(pid_t pid)
 {
    // the posix standard way of checking if a process
    // is running is to send the 0 signal to it
+   // requires root privilege if process is owned by another user
    int result = kill(pid, 0);
    return result == 0;
 }
