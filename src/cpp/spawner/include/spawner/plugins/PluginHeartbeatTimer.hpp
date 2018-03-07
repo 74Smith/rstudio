@@ -27,7 +27,7 @@ namespace spawner {
 namespace plugins {
 
 // constants
-#define DEFAULT_HEARTBEAT_INTERVAL_SECONDS 30
+#define DEFAULT_HEARTBEAT_INTERVAL_SECONDS 5
 #define DEFAULT_MAX_MISSED_HEARTBEATS 3
 
 class PluginHeartbeatTimer : public boost::enable_shared_from_this<PluginHeartbeatTimer>
