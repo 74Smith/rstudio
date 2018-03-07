@@ -18,13 +18,3 @@
 
 
 })
-
-if (.rs.isDesktop())
-{
-   options(
-      "connections-installer" = getOption(
-         "connections-installer",
-         "https://drivers.rstudio.org/odbc-installer.tar.gz"
-      )
-   )
-}
