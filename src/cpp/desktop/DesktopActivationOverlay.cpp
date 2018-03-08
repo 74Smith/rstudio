@@ -88,7 +88,7 @@ void DesktopActivation::releaseLicense()
 
 QString DesktopActivation::editionName() const
 {
-   return QString(tr("RStudio"));
+   return QString(tr("RStudio Pro"));
 }
 
 void DesktopActivation::emitLicenseLostSignal()
