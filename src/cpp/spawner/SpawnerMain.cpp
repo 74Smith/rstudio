@@ -131,7 +131,7 @@ int main (int argc, char * const argv[])
    {
       // give up root privilige if requested
       std::string runAsUser = config.serverUser();
-      if (runAsUser != "root")
+      if (!runAsUser.empty())
       {
          // drop root priv
          Error error = temporarilyDropPriv(runAsUser);

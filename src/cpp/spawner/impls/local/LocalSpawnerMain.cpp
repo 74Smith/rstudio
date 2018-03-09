@@ -153,7 +153,7 @@ int main(int argc, char** argv)
    // give up root privilige if requested
    // we wait until after init of api because it requires root privilege
    std::string runAsUser = options.serverUser();
-   if (runAsUser != "root")
+   if (!runAsUser.empty())
    {
       // drop root priv
       Error error = temporarilyDropPriv(runAsUser);

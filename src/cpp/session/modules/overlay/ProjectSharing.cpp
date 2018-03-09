@@ -28,6 +28,7 @@
 #include <core/system/PosixGroup.hpp>
 
 #include <core/http/LocalStreamBlockingClient.hpp>
+#include <core/http/URL.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionScopes.hpp>
@@ -76,10 +77,9 @@ Error invokeServerRpc(const std::string& endpoint,
    }
    else
    {
-      std::string protocol, host, port, path, queryString;
-      bool isUrl = http::util::parseUrl(serverAddress, &protocol, &host, &port, &path, &queryString);
+      http::URL url(serverAddress);
 
-      if (!isUrl)
+      if (!url.isValid())
       {
          // not a valid url - we assume this is just a hostname or IP address
          std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
@@ -88,7 +88,7 @@ Error invokeServerRpc(const std::string& endpoint,
       else
       {
          // valid url - combine url path with requested endpoint
-         return socket_rpc::invokeRpc(host, port, protocol == "https", path + endpoint, request, pResult);
+         return socket_rpc::invokeRpc(url.hostname(), url.portStr(), url.protocol() == "https", url.path() + endpoint, request, pResult);
       }
    }
 }

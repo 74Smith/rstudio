@@ -18,6 +18,7 @@
 
 #include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
+#include <core/http/URL.hpp>
 
 #include <session/SessionScopes.hpp>
 #include <session/SessionDistributedEvents.hpp>
@@ -45,10 +46,9 @@ inline Error emitDistributedEvent(const std::string& targetType,
    }
    else
    {
-      std::string protocol, host, port, path, queryString;
-      bool isUrl = http::util::parseUrl(serverAddress, &protocol, &host, &port, &path, &queryString);
+      http::URL url(serverAddress);
 
-      if (!isUrl)
+      if (!url.isValid())
       {
          // not a url - we assume this is just a hostname or IP address
          std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
@@ -59,7 +59,7 @@ inline Error emitDistributedEvent(const std::string& targetType,
       {
          // valid url - combine url path with requested endpoint
          return distributed_events::emitDistributedEvent(
-                  targetType, target, distEvt, host, port, protocol == "https", path);
+                  targetType, target, distEvt, url.hostname(), url.portStr(), url.protocol() == "https", url.path());
       }
    }
 }
