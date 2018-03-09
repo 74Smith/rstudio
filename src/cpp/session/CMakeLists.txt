@@ -583,29 +583,36 @@ if (NOT RSTUDIO_SESSION_WIN64)
 
 endif()
 
-# # install 64-bit gcc runtime for session win64
-# # not needed with static build / link of gcc
-# if(RSTUDIO_SESSION_WIN64)
-#    get_filename_component(GCC_PATH ${CMAKE_C_COMPILER} PATH CACHE)
-#    install(PROGRAMS ${GCC_PATH}/libgcc_s_sjlj-1.dll
-#                     ${GCC_PATH}/libstdc++-6.dll
-#                     ${GCC_PATH}/libwinpthread-1.dll
-#            DESTINATION ${RSTUDIO_INSTALL_BIN})
-# endif()
+# install 64-bit MSVC runtime for session win64
+if(RSTUDIO_SESSION_WIN64)
+   include(InstallRequiredSystemLibraries)
+   install(FILES ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${RSTUDIO_INSTALL_BIN})
+endif()
 
 # add overlay if it exists
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeOverlay.txt")
    include(CMakeOverlay.txt)
 endif()
 
-# if doing a package build on MacOS, reroute the OpenSSL libraries to our
-# bundled copies
-if(APPLE AND RSTUDIO_PACKAGE_BUILD)
-   find_package(OpenSSL REQUIRED QUIET)
-   foreach(lib ${OPENSSL_CRYPTO_LIBRARY} ${OPENSSL_SSL_LIBRARY})
-      get_filename_component(LIB_DIR ${lib} PATH)
-      execute_process(COMMAND readlink ${lib} OUTPUT_VARIABLE LIB_FILE OUTPUT_STRIP_TRAILING_WHITESPACE)
-      add_custom_command (TARGET rsession POST_BUILD
-         COMMAND install_name_tool -change ${LIB_DIR}/${LIB_FILE} @executable_path/../Frameworks/${LIB_FILE} ${CMAKE_CURRENT_BINARY_DIR}/rsession)
-   endforeach()
+if(APPLE)
+
+   # if doing a package build on MacOS, reroute the OpenSSL libraries to our
+   # bundled copies
+   if (RSTUDIO_PACKAGE_BUILD)
+      find_package(OpenSSL REQUIRED QUIET)
+      foreach(lib ${OPENSSL_CRYPTO_LIBRARY} ${OPENSSL_SSL_LIBRARY})
+         get_filename_component(LIB_DIR ${lib} PATH)
+         execute_process(COMMAND readlink ${lib} OUTPUT_VARIABLE LIB_FILE OUTPUT_STRIP_TRAILING_WHITESPACE)
+         add_custom_command (TARGET rsession POST_BUILD
+            COMMAND install_name_tool -change ${LIB_DIR}/${LIB_FILE} @executable_path/../Frameworks/${LIB_FILE} ${CMAKE_CURRENT_BINARY_DIR}/rsession)
+      endforeach()
+
+      # also rewrite where rsession looks for libR.dylib
+      # (so we don't accidentally load the wrong version of R at launch)
+      get_filename_component(LIBR_HOME_REALPATH "${LIBR_HOME}" REALPATH)
+      add_custom_command(TARGET rsession POST_BUILD
+         COMMAND install_name_tool -change "${LIBR_HOME_REALPATH}/lib/libR.dylib" "@executable_path/libR.dylib" "${CMAKE_CURRENT_BINARY_DIR}/rsession")
+
+   endif()
+
 endif()

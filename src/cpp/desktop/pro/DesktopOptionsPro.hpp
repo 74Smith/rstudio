@@ -17,10 +17,12 @@
 #define DESKTOP_OPTIONS_PRO_HPP
 
 #include <boost/noncopyable.hpp>
+#include <boost/optional.hpp>
 
 #include <QSettings>
 
 #include <core/activation/LicenseManager.hpp>
+#include <core/ProgramStatus.hpp>
 
 #if defined(__APPLE__)
 #define FORMAT QSettings::NativeFormat
@@ -34,16 +36,36 @@ namespace desktop {
 class OptionsPro;
 OptionsPro& optionsPro();
 
+// OptionsPro handles Pro-specific desktop settings.
+//
+// Settings may come from a config file in /etc/rstudio/rdesktop.conf (Posix) or
+// %programdata%\RStudio\RDesktop.conf (Windows). If present, these have priority and
+// are read-only for normal users. Typical use would be for admin to push these files
+// to systems to preconfigure things for end-users.
+//
+// Otherwise, settings are stored via the Qt settings API, and may be modified by users.
+// These are in  ~/.config/RStudio/desktopPro.ini (Linux), the macOS defaults system under
+// the com.rstudio.desktopPro domain, or %appdata%\RStudio\desktopPro.ini  for Windows.
+//
+// Some settings are stored externally via license-manager (e.g. license server), and this
+// class is only used to see if there's a config-file entry for it.
+//
+// Note that desktop also has separate open-source settings, see DesktopOptions.hpp.
+//
 class OptionsPro : boost::noncopyable
 {
 public:
-   void initFromCommandLine(const QStringList& arguments);
-
-   void setLicenseServerRetrySeconds(int seconds);
-   int getLicenseServerRetrySeconds() const;
+   core::ProgramStatus read(const QStringList& arguments);
 
    void setLicenseProxy(const std::string& proxy);
    std::string getLicenseProxy() const;
+   bool adminLicenseProxy() const; // did value come from admin config file?
+
+   // not persisted, no default: only returns a value if specified in conf file or command-line
+   boost::optional<std::string> getLicenseServer() const;
+
+   // not persisted, default true: only changed with conf file or command-line
+   bool getAutodetectLicenseServer() const;
 
 private:
    OptionsPro() : settings_(
@@ -54,7 +76,18 @@ private:
    }
    friend OptionsPro& optionsPro();
 
+   // User read/write settings
    QSettings settings_;
+
+   // general settings
+   bool runDiagnostics_ = false;
+   bool disableRendererAccessibility_ = false;
+   bool disableWebSecurity_ = false;
+
+   // Settings from conf file (if present, overrides the QSettings)
+   boost::optional<std::string> licenseProxy_;
+   boost::optional<std::string> licenseServer_;
+   bool autoDetectLicenseServer_ = true;
 };
 
 } // namespace desktop

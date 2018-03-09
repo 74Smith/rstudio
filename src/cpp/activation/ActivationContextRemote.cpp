@@ -15,6 +15,11 @@
 
 #include "ActivationContextRemote.hpp"
 
+#ifdef _WIN32
+#include <thread>
+#include <csignal>
+#endif
+
 #include <boost/bind.hpp>
 
 #include <limelm/TurboFloat.h>
@@ -31,6 +36,24 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace activation {
 namespace {
+
+
+// clean up memory used by turbofloat
+void cleanupTFMemory()
+{
+   // REVIEW: TF_Cleanup frequently hangs on Win32, and occasionally crashes on Linux.
+   // We're about to exit program in all current uses so not worried about memory leaks.
+   //
+   // Supposed to be fixed in TurboFloat 4.1 release:
+   // https://wyday.com/forum/viewtopic.php?f=3&t=27776&p=45661&hilit=tf_cleanup+tf_cleanup+crashes#p45661
+#ifdef NEVER_DEFINE
+   HRESULT hr = ::TF_Cleanup();
+   if (hr != TF_OK)
+   {
+      reportError("cleaning up licensing memory", hr);
+   }
+#endif // NEVER_DEFINE
+}
 
 // callback used during normal acquire-and-hold lease operations
 void leaseCallbackEx(uint32_t status, void* pCtx) 
@@ -475,8 +498,26 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    setDeathSignal();
 
    // establish handler for signals
-#if _WIN32
+#ifdef _WIN32
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM);
+
+   // caller signals when we should release license via a named event; watch for
+   // it to be signaled and raise SIGTERM when it is
+   if (!options().leaseToken().empty())
+   {
+      std::thread releaseSignal([](std::string leaseToken) {
+         HANDLE hReleaseEvent = ::OpenEventA(SYNCHRONIZE, FALSE, leaseToken.c_str());
+         if (hReleaseEvent)
+         {
+            ::WaitForSingleObject(hReleaseEvent, INFINITE);
+            ::CloseHandle(hReleaseEvent);
+            std::raise(SIGTERM);
+         }
+         return 0;
+      }, options().leaseToken());
+      releaseSignal.detach();
+   }
+
 #else
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM, SIGHUP);
 #endif
@@ -489,11 +530,7 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    service_.run();
 
    // clean up memory used by turbofloat
-   hr = ::TF_Cleanup();
-   if (hr != TF_OK)
-   {
-      reportError("cleaning up licensing memory", hr);
-   }
+   cleanupTFMemory();
 
    return EXIT_SUCCESS;
 }
@@ -502,7 +539,7 @@ int ActivationContextRemote::status()
 {
    // Note: status command is text-only, it does not output JSON
 
-   HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
+   HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx,
          static_cast<void*>(this));
    if (hr != TF_OK)
    {
@@ -534,11 +571,7 @@ int ActivationContextRemote::status()
    }
 
    // clean up memory used by turbofloat
-   hr = ::TF_Cleanup();
-   if (hr != TF_OK)
-   {
-      reportError("cleaning up licensing memory", hr);
-   }
+   cleanupTFMemory();
 
    return EXIT_SUCCESS;
 }

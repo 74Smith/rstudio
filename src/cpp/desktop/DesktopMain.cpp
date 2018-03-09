@@ -37,6 +37,7 @@
 #include "DesktopSessionLauncher.hpp"
 #include "DesktopProgressActivator.hpp"
 #include "DesktopNetworkProxyFactory.hpp"
+#include "DesktopActivationOverlay.hpp"
 
 QProcess* pRSessionProcess;
 QString sharedSecret;
@@ -297,7 +298,7 @@ int main(int argc, char* argv[])
          // get filename from command line arguments
          if (pApp->arguments().size() > 1)
          {
-            QString arg = pApp->arguments().last();
+            QString arg = pApp->arguments().at(1);
             if (arg != QString::fromUtf8(kRunDiagnosticsOption))
                filename = verifyAndNormalizeFilename(arg);
          }
@@ -403,6 +404,7 @@ int main(int argc, char* argv[])
 
       int result = pApp->exec();
 
+      desktop::activation().releaseLicense();
       options.cleanUpScratchTempDir();
 
       return result;

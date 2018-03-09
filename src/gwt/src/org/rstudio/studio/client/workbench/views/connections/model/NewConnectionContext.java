@@ -26,49 +26,6 @@ public class NewConnectionContext extends JavaScriptObject
    {
    }
 
-   public static class NewConnectionInfo extends JavaScriptObject
-   {
-      protected NewConnectionInfo()
-      {
-      }
-
-      public final native String getPackage() /*-{
-         return this["package"];
-      }-*/;
-
-      public final native String getVersion() /*-{
-         return this["version"];
-      }-*/;
-
-      public final native String getName() /*-{
-         return this["name"];
-      }-*/;
-
-      public final native String getSource() /*-{
-         return this["source"];
-      }-*/;
-
-      public final native String getType() /*-{
-         return this["type"];
-      }-*/;
-
-      public final native String getHelp() /*-{
-         return this["help"];
-      }-*/;
-
-      public final native String getSnippet() /*-{
-         return this["snippet"];
-      }-*/;
-
-      public final native String iconData() /*-{
-         return this["iconData"];
-      }-*/;
-
-      public final native boolean getLicensed() /*-{
-         return this["licensed"];
-      }-*/;
-   }
-
    public final native int getConnectionsLength() /*-{
       return this.connectionsList.length;
    }-*/;

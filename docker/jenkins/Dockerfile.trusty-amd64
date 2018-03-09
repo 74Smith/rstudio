@@ -27,8 +27,11 @@ RUN apt-get update && \
     fakeroot \
     git-core \
     gnupg \
+    libattr1-dev \
+    libacl1-dev \
     libapparmor1 \
     libbz2-dev \
+    libcap-dev \
     libfuse2 \
     libgtk-3-0 \
     libgl1-mesa-dev \
@@ -78,7 +81,7 @@ RUN /bin/bash /tmp/install-dependencies
 # install Qt SDK
 COPY dependencies/linux/install-qt-sdk /tmp/
 RUN mkdir -p /opt/RStudio-QtSDK && \
-    export QT_SDK_DIR=/opt/RStudio-QtSDK/Qt5.10.0 && \
+    export QT_SDK_DIR=/opt/RStudio-QtSDK/Qt5.10.1 && \
     /tmp/install-qt-sdk
 
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting

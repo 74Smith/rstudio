@@ -118,5 +118,10 @@ bool Options::allowOverlay() const
    return false;
 }
 
+bool Options::supportsDriversLicensing() const
+{
+   return !allowOverlay();
+}
+
 } // namespace session
 } // namespace rstudio

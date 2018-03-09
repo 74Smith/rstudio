@@ -66,6 +66,8 @@ public:
    QString getProxy() const;
    void setProxy(const QString& proxy);
 
+   void releaseLicense();
+
    // Query license-manager for the saved license server. Returns an empty string if no
    // license server is set.
    core::Error getSavedLicenseServer(

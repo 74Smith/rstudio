@@ -1,7 +1,7 @@
 /*
  * Util.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -90,9 +90,8 @@ void parseFields(const std::string& fields,
 
       if ( fieldDecode != FieldDecodeNone )
       {
-         bool queryString = (fieldDecode == FieldDecodeQueryString);
-         name = util::urlDecode(name, queryString);
-         value = util::urlDecode(value, queryString) ;
+         name = util::urlDecode(name);
+         value = util::urlDecode(value) ;
       }
 
       if ( !name.empty() )
@@ -221,8 +220,8 @@ std::string urlEncode(const std::string& in, bool queryStringSpaces)
 {
    std::string encodedURL ;
       
-   int inputLength = in.length();
-   for (int i=0; i<inputLength; i++)
+   size_t inputLength = in.length();
+   for (size_t i=0; i<inputLength; i++)
    {
       char ch = in[i];
       
@@ -252,7 +251,7 @@ std::string urlEncode(const std::string& in, bool queryStringSpaces)
    return encodedURL;
 }
    
-std::string urlDecode(const std::string& in, bool fromQueryString)
+std::string urlDecode(const std::string& in)
 {
    std::string out;
    out.reserve(in.size());
@@ -281,7 +280,7 @@ std::string urlDecode(const std::string& in, bool fromQueryString)
          return out;
       }
     }
-    else if (fromQueryString && (in[i] == '+'))
+    else if (in[i] == '+')
     {
       out += ' ';
     }

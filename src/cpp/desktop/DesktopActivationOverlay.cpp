@@ -81,6 +81,16 @@ void DesktopActivation::showLicenseDialog(bool showQuitButton)
       licenseEngine_.showLicenseDialog(showQuitButton);
 }
 
+void DesktopActivation::releaseLicense()
+{
+   licenseEngine_.releaseLicense();
+}
+
+QString DesktopActivation::editionName() const
+{
+   return QString(tr("RStudio Pro"));
+}
+
 void DesktopActivation::emitLicenseLostSignal()
 {
    emit licenseLost(QString::fromStdString(currentLicenseStateMessage()));

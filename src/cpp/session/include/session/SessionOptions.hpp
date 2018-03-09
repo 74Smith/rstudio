@@ -64,6 +64,11 @@ public:
    {
       return runTests_;
    }
+
+   std::string runScript() const
+   {
+      return runScript_;
+   }
    
    bool verifyInstallation() const
    {
@@ -368,10 +373,7 @@ public:
       return allowOverlay() || allowPublish_;
    }
 
-   bool supportsDriversLicensing() const
-   {
-      return !allowOverlay();
-   }
+   bool supportsDriversLicensing() const;
 
    bool allowPresentationCommands() const
    {
@@ -551,6 +553,7 @@ private:
 private:
    // tests
    bool runTests_;
+   std::string runScript_;
    
    // verify
    bool verifyInstallation_;

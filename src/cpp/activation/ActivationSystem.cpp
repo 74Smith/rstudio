@@ -1,7 +1,7 @@
 /*
  * ActivationSystem.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,6 +16,7 @@
 #include "ActivationSystem.hpp"
 
 #include "ActivationVerifyConfig.hpp"
+#include <core/system/System.hpp>
 
 #include <limelm/TurboActivate.h>
 
@@ -29,7 +30,7 @@ uint32_t licensingMode()
 
 bool effectiveUserHasSufficientPriv()
 {
-   return verifyConfig().userspace() || effectiveUserIsRoot();
+   return verifyConfig().userspace() || core::system::effectiveUserIsRoot();
 }
 
 } // namespace activation
