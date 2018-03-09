@@ -534,6 +534,26 @@ Error closeFileDescriptorsFrom(int fdStart)
    return Success();
 }
 
+void closeFileDescriptorsFrom_safe(int fdStart)
+{
+   // safe function is best effort - swallow all errors
+   // this is necessary when invoked in a signal handler or
+   // during a fork in multithreaded processes to prevent hangs
+
+   // get limit
+   struct rlimit rl;
+   if (::getrlimit(RLIMIT_NOFILE, &rl) < 0)
+      return;
+
+   if (rl.rlim_max == RLIM_INFINITY)
+      rl.rlim_max = 1024; // default on linux
+
+   // close file descriptors
+   for (int i=fdStart; i< (int)rl.rlim_max; i++)
+   {
+      ::close(i);
+   }
+}
 
 } // anonymous namespace
 
@@ -547,13 +567,21 @@ Error closeNonStdFileDescriptors()
    return closeFileDescriptorsFrom(STDERR_FILENO+1);
 }
 
+namespace signal_safe {
+
+void closeNonStdFileDescriptors()
+{
+   return closeFileDescriptorsFrom_safe(STDERR_FILENO+1);
+}
+
+} // namespace signal_safe
+
 void closeStdFileDescriptors()
 {
    ::close(STDIN_FILENO);
    ::close(STDOUT_FILENO);
    ::close(STDERR_FILENO);
 }
-
 
 void attachStdFileDescriptorsToDevNull()
 {
