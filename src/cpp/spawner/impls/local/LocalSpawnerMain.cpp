@@ -105,16 +105,6 @@ int main(int argc, char** argv)
       return EXIT_FAILURE;
    }
 
-   // give up root privilige if requested
-   std::string runAsUser = options.serverUser();
-   if (runAsUser != "root")
-   {
-      // drop root priv
-      Error error = temporarilyDropPriv(runAsUser);
-      if (error)
-         return exitFailure(error, ERROR_LOCATION);
-   }
-
    // initialize debug logging if requested
    if (options.enableDebugLogging())
    {
@@ -160,6 +150,25 @@ int main(int argc, char** argv)
    if (error)
       return exitFailure(error, ERROR_LOCATION);
 
+   // give up root privilige if requested
+   // we wait until after init of api because it requires root privilege
+   std::string runAsUser = options.serverUser();
+   if (!runAsUser.empty())
+   {
+      // drop root priv
+      Error error = temporarilyDropPriv(runAsUser);
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
+   }
+
+   // ensure that we can dump if something goes wrong
+   error = rstudio::core::system::enableCoreDumps();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
    // start communication with Job Spawner framework
    error = comms->start();
    if (error)
@@ -179,7 +188,7 @@ int main(int argc, char** argv)
    error = restorePriv();
    if (error)
       LOG_ERROR(error);
-   supervisor.terminateAll();
+   supervisor.terminateAll(true);
 
    return EXIT_SUCCESS;
 }

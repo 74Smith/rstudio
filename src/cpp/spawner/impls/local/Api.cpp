@@ -38,6 +38,29 @@ using namespace core;
 using namespace core::system;
 using namespace plugins;
 
+namespace {
+
+bool isJobRunning(const JobPtr& pJob)
+{
+   std::vector<ProcessInfo> infos;
+   std::string processName = "sh";
+   Error error = core::system::processInfo(processName, &infos,
+    [=](const ProcessInfo& process)
+    {
+       return (process.pid == pJob->pid.get());
+    });
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return infos.size() == 1;
+}
+
+} // anonymous namespace
+
 Api::Api(const FilePath& scratchPath,
          bool saveUnspecifiedOutput,
          const boost::posix_time::time_duration& jobExpirationTime,
@@ -140,15 +163,33 @@ Error Api::bootstrap()
    {
       if (pJob->status == impls::Job::Status::Running)
       {
-         // check to make sure this job's process is still running - if not, change its state to Finished
-         if (pJob->pid != boost::none && !core::system::isProcessRunning(pJob->pid.get()))
+         if (pJob->pid != boost::none)
          {
-            util::debugLog([&]() { return "Marking no longer running job finished: " + pJob->id; });
-            pJob->status = impls::Job::Status::Finished;
+            // check to make sure this job's process is still running
+            if (!isJobRunning(pJob))
+            {
+               // changed state to Finished since process is complete
+               util::debugLog([&]() { return "Marking no longer running job finished: " + pJob->id; });
+               pJob->status = impls::Job::Status::Finished;
+            }
+            else
+            {
+               // job is still running - kill it
+               // we have to do this because we cannot reattach to the process
+               // without much ptrace hacking effort and we have presumably already lost output
+               error = process_spawning::killProcess(pJob->pid.get(), pJob->user, SIGKILL);
+               if (error)
+               {
+                  LOG_ERROR(error);
+                  continue;
+               }
+
+               pJob->status = impls::Job::Status::Killed;
+            }
          }
       }
 
-      saveJob(pJob->lock(), pJob, false);
+      saveJob(pJob->lock(), pJob, true);
    }
 
    // prune any jobs that may have expired while the program was not running

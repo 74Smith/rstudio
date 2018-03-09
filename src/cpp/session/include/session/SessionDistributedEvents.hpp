@@ -18,10 +18,12 @@
 
 #include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
+#include <core/http/URL.hpp>
 
 #include <session/SessionScopes.hpp>
 #include <session/SessionDistributedEvents.hpp>
 #include <session/SessionOptions.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
 
@@ -29,6 +31,40 @@ namespace rstudio {
 namespace session {
 
 using namespace core;
+
+namespace {
+
+inline Error emitDistributedEvent(const std::string& targetType,
+                                  const std::string& target,
+                                  const DistributedEvent& distEvt)
+{
+   std::string serverAddress = options().getOverlayOption(kRServerAddress);
+
+   if (serverAddress.empty())
+   {
+      return distributed_events::emitDistributedEvent(targetType, target, distEvt);
+   }
+   else
+   {
+      http::URL url(serverAddress);
+
+      if (!url.isValid())
+      {
+         // not a url - we assume this is just a hostname or IP address
+         std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
+         return distributed_events::emitDistributedEvent(
+                  targetType, target, distEvt, serverAddress, tcpPort, false);
+      }
+      else
+      {
+         // valid url - combine url path with requested endpoint
+         return distributed_events::emitDistributedEvent(
+                  targetType, target, distEvt, url.hostname(), url.portStr(), url.protocol() == "https", url.path());
+      }
+   }
+}
+
+} // anonymous namespace
 
 // emit a distributed event to all sessions associated with the current project
 inline Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
@@ -42,14 +78,14 @@ inline Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
             module_context::createAliasedPath(
                projects::projectContext().directory())).asString();
 
-   return distributed_events::emitDistributedEvent(kDistEvtTargetProject, projectId, distEvt);
+   return emitDistributedEvent(kDistEvtTargetProject, projectId, distEvt);
 }
 
 // emit a distributed event to a specific session ID
 inline Error emitDistributedSessionEvent(const std::string &sessionId,
                                          const DistributedEvent &distEvt)
 {
-   return distributed_events::emitDistributedEvent(kDistEvtTargetSession, sessionId, distEvt);
+   return emitDistributedEvent(kDistEvtTargetSession, sessionId, distEvt);
 }
 
 } // namespace session

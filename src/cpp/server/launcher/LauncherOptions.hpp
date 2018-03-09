@@ -99,6 +99,16 @@ public:
       return stdinMode_;
    }
 
+   std::string rserverAddress() const
+   {
+      return rserverAddress_;
+   }
+
+   std::string rserverPort() const
+   {
+      return rserverPort_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -109,6 +119,8 @@ private:
    std::string sharedStoragePath_;
    bool projectSharingEnabled_;
    bool stdinMode_;
+   std::string rserverAddress_;
+   std::string rserverPort_;
 };
 
 } // namespace launcher

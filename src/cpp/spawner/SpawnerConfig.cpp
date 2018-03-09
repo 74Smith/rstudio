@@ -73,7 +73,7 @@ private:
    std::string certFile_;
    std::string certKeyFile_;
    std::string serverUser_;
-   std::set<std::string> adminUsers_;
+   std::string adminGroup_;
    bool authEnabled_;
    int threadPoolSize_;
    unsigned int requestTimeoutSeconds_;
@@ -98,9 +98,9 @@ private:
       serverSettings_.addConfigParam<std::string>(
                kConfigServerUser, &serverUser_,
                "user that the Job Spawner server will run as (unprivileged)", "rstudio-server");
-      serverSettings_.addConfigParam<std::set<std::string> >(kConfigAdminUsers, &adminUsers_,
-                                                  "administrator accounts that can control all user jobs",
-                                                  std::set<std::string>());
+      serverSettings_.addConfigParam<std::string>(kConfigAdminGroup, &adminGroup_,
+                                                  "administrator group that can control all user jobs",
+                                                  std::string());
       serverSettings_.addConfigParam<bool>(kConfigAuthEnabled, &authEnabled_,
                                            "whether or not authorization is enabled",
                                            true);
@@ -446,9 +446,9 @@ const std::string& Config::serverUser() const
    return pImpl_->serverUser_;
 }
 
-const std::set<std::string>& Config::adminUsers() const
+const std::string& Config::adminGroup() const
 {
-   return pImpl_->adminUsers_;
+   return pImpl_->adminGroup_;
 }
 
 bool Config::authEnabled() const

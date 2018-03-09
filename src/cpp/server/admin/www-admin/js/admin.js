@@ -24,13 +24,14 @@ function withConfirmation(action, onConfirm) {
  }
  
 
-function doSessionImpersonate(username, pid, fnCompleted) {
+function doSessionImpersonate(username, pid, sessionId, fnCompleted) {
    withConfirmation("login as the user and assume control " +
                      "of their session?", function(ok) {
       if (ok) {
         window.location.href = "../auth-login-as-user?username=" +
                                encodeURIComponent(username) + "&pid=" +
-                               encodeURIComponent(pid);
+                               encodeURIComponent(pid) + "&sessionId=" +
+                               encodeURIComponent(sessionId);
       }
    });
 }

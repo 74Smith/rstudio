@@ -196,6 +196,10 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
    profile.config.args.push_back(std::make_pair("--" kWwwPortSessionOption, "0"));
 
+   // callback address so rsessions can connect to rserver for RPC
+   profile.config.args.push_back(std::make_pair("--" kRServerAddress, options().rserverAddress()));
+   profile.config.args.push_back(std::make_pair("--" kRServerTcpPort, options().rserverPort()));
+
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
    // since the role of this Launcher process in the Job Spawning pipeline is simply

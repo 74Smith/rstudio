@@ -64,6 +64,12 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--" kServerProjectSharing,
                  getServerStringOption(kServerProjectSharing))
       );
+
+      // spawner sessions enabled
+      pProfile->config.args.push_back(
+         std::make_pair("--" kSpawnerSessionsEnabled,
+                 getServerStringOption(kSpawnerSessionsEnabled))
+      );
    }
 
    // for both rworkspaces and rsession set an environment variable indicating

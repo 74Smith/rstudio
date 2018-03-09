@@ -98,6 +98,7 @@
 #define kSpawnerUseSsl                       "spawner-use-ssl"
 #define kSpawnerSessionsEnabled              "spawner-sessions-enabled"
 #define kSpawnerDefaultCluster               "spawner-default-cluster"
+#define kSpawnerSessionsCallbackAddress      "spawner-sessions-callback-address"
 
 namespace rstudio {
 namespace core {

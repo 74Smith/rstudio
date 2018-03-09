@@ -44,6 +44,8 @@
 
 #include <server/ServerSessionManager.hpp>
 
+#include <session/SessionOptionsOverlay.hpp>
+
 #include "ServerPAMAuth.hpp"
 #include "ServerSpawner.hpp"
 
@@ -173,6 +175,12 @@ std::vector<std::string> getSpawnerLauncherArgs()
    // on the host picked by the spawner
    args.push_back("--" kLauncherStdinMode);
 
+   // callback address for sessions to communicate back to rserver over tcp
+   args.push_back("--" kRServerAddress);
+   args.push_back(server::options().getOverlayOption(kSpawnerSessionsCallbackAddress));
+   args.push_back("--" kRServerTcpPort);
+   args.push_back(server::options().wwwPort());
+
    return args;
 }
 
@@ -189,7 +197,7 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   return spawner::launchSession(ioService, launchProfile, getSpawnerLauncherArgs(),
+   return spawner::launchSession(launchProfile, getSpawnerLauncherArgs(),
                                  request, onLaunch ? onLaunch : handleLaunchResponse,
                                  onError ? onError : handleLaunchError);
 }

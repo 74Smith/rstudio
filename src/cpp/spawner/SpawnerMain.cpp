@@ -131,7 +131,7 @@ int main (int argc, char * const argv[])
    {
       // give up root privilige if requested
       std::string runAsUser = config.serverUser();
-      if (runAsUser != "root")
+      if (!runAsUser.empty())
       {
          // drop root priv
          Error error = temporarilyDropPriv(runAsUser);
@@ -152,6 +152,14 @@ int main (int argc, char * const argv[])
                                         config.scratchPath())));
 
       spawner::util::enableDebugLogging(true);
+   }
+
+   // ensure that we can dump if something goes wrong
+   error = core::system::enableCoreDumps();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
    }
 
    // create and start plugin manager

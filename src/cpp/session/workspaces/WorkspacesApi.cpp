@@ -21,6 +21,7 @@
 #include <core/Error.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/r_util/RActiveSessions.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/FileMonitor.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -178,9 +179,9 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
    }
    std::string systemUsername = user.username;
 
-   std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions = r_util::ActiveSessions(options().userScratchPath()).
-                                                                                              list(options().userHomePath(),
-                                                                                                   options().allowProjectSharing());
+   std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
+         r_util::ActiveSessions(options().userScratchPath()).list(options().userHomePath(),
+                                                                  options().allowProjectSharing());
 
    BOOST_FOREACH(const boost::shared_ptr<r_util::ActiveSession>& session, sessions)
    {
@@ -280,7 +281,26 @@ void handleSessionRpcResponse(
    }
    else
    {
-      LOG_WARNING_MESSAGE(std::string("Could not clean up session directory after aborting session: process ") + sessionInfo->pidStr + " still running");
+      LOG_WARNING_MESSAGE(std::string("Could not clean up session directory after aborting session: process ") +
+                          sessionInfo->pidStr + " still running");
+   }
+}
+
+void handleSpawnerSessionRpcResponse(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const http::Response& response,
+   boost::shared_ptr<SessionInfo> sessionInfo,
+   SessionOperationType opType)
+{
+   if (opType != Shutdown && opType != Kill)
+      return;
+
+   // session successfully stopped - clean up session dir
+   if (sessionInfo)
+   {
+      Error error = destroySession(sessionInfo->session);
+      if (error)
+         LOG_ERROR(error);
    }
 }
 
@@ -294,11 +314,181 @@ void handleSessionRpcError(
    LOG_ERROR(error);
 }
 
+Error doSpawnerSessionOperation(const std::string& sessionId,
+                                const SessionInfo* pInfoPtr,
+                                SessionOperationType opType,
+                                const std::string& username,
+                                boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{   
+   if (opType == Shutdown)
+   {
+      // no next-project param
+      json::Array params;
+      params.push_back("");
+
+      // send abort method
+      boost::shared_ptr<SessionInfo> state;
+      if (pInfoPtr)
+         state.reset(new SessionInfo(*pInfoPtr));
+
+      sendMethodToSpawnerSession(pConnection,
+                                 sessionId,
+                                 username,
+                                 "abort",
+                                 params,
+                                 options().rpcSharedSecret(),
+                                 boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+                                 boost::bind(handleSessionRpcError, pConnection, _1));
+   }
+   else if (opType == Kill)
+   {
+      json::Array params;
+      params.push_back(sessionId);
+      params.push_back(username);
+
+      // send kill method
+      boost::shared_ptr<SessionInfo> state;
+      if (pInfoPtr)
+         state.reset(new SessionInfo(*pInfoPtr));
+
+      sendMethodToLocalServer(pConnection,
+                              "spawner_rpc/kill_session",
+                              params,
+                              options().rpcSharedSecret(),
+                              boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+                              boost::bind(handleSessionRpcError, pConnection, _1));
+   }
+   else if (opType == Suspend)
+   {
+      json::Array params;
+      params.push_back(true);
+
+      // send suspend method
+      boost::shared_ptr<SessionInfo> state;
+      if (pInfoPtr)
+         state.reset(new SessionInfo(*pInfoPtr));
+
+      sendMethodToSpawnerSession(pConnection,
+                                 sessionId,
+                                 username,
+                                 "suspend_session",
+                                 params,
+                                 options().rpcSharedSecret(),
+                                 boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+                                 boost::bind(handleSessionRpcError, pConnection, _1));
+   }
+
+   return Success();
+}
+
+Error doSessionOperation(const std::string& sessionId,
+                         const SessionInfo* pInfoPtr,
+                         SessionOperationType opType,
+                         const std::string& username,
+                         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // attempt to find the session's pid
+   pid_t pid = -1;
+
+   if (!pInfoPtr)
+   {
+      core::system::user::User user;
+      Error error = core::system::user::userFromUsername(username, &user);
+      if (error)
+      {
+         // if we can't get the user details, we can't reliably fetch their pid info
+         LOG_ERROR(error);
+         return error;
+      }
+      std::string systemUsername = user.username;
+
+      pid = findSessionPid(sessionId, systemUsername);
+   }
+   else if (pInfoPtr->pid)
+      pid = pInfoPtr->pid.get();
+
+   if (pid > 0)
+   {
+      // the session has a pid/is running, so perform the requested operation
+      if (opType == Shutdown)
+      {
+         // no next-project param
+         json::Array params;
+         params.push_back("");
+
+         // send abort method asynchronously
+         boost::shared_ptr<SessionInfo> state;
+         if (pInfoPtr)
+            state.reset(new SessionInfo(*pInfoPtr));
+
+         sendMethodToSession(pConnection,
+                             username,
+                             "abort",
+                             params,
+                             pid,
+                             boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
+                             boost::bind(handleSessionRpcError, pConnection, _1));
+      }
+      else if (opType == Kill)
+      {
+         // kill all of the session's child processes
+         Error error = system::terminateChildProcesses(pid, SIGKILL);
+         if (error)
+            return error;
+
+         // then kill the session itself
+         if (::kill(pid, SIGKILL) == -1)
+            return systemError(errno, ERROR_LOCATION);
+
+         // now that the process is killed, delete its info
+         if (pInfoPtr)
+         {
+            error = destroySession(pInfoPtr->session);
+            if (error)
+               return error;
+         }
+      }
+      else if (opType == Suspend)
+      {
+         json::Array params;
+         params.push_back(true);
+
+         // send suspend method asynchronously
+         boost::shared_ptr<SessionInfo> state;
+         if (pInfoPtr)
+            state.reset(new SessionInfo(*pInfoPtr));
+
+         sendMethodToSession(pConnection,
+                             username,
+                             "suspend_session",
+                             params,
+                             pid,
+                             boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
+                             boost::bind(handleSessionRpcError, pConnection, _1));
+      }
+   }
+   else if (pInfoPtr)
+   {
+      if (opType == Kill || opType == Shutdown)
+      {
+         // the session has no pid/is not running, so simply delete its info
+         Error error = destroySession(pInfoPtr->session);
+         if (error)
+            return error;
+      }
+   }
+
+   return Success();
+}
+
 Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
                                  SessionOperationType opType,
                                  const std::string& username,
                                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   bool spawnerSessions = options().spawnerSessionsEnabled();
+   auto opFunc = spawnerSessions ? doSpawnerSessionOperation : doSessionOperation;
+
    std::vector<SessionInfo> sessions;
    Error error = getActiveSessionObjects(username, sessions);
    if (error)
@@ -306,11 +496,11 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
 
    BOOST_FOREACH(const std::string& sessionId, sessionIds)
    {
-      const SessionInfo* currentInfoPtr = NULL;
+      const SessionInfo* currentInfoPtr = nullptr;
 
       // get the active session object for this particular session id
-      // if there is not one, currentInfoPtr will remain null and we
-      // will not attempt to tear down the session data
+      // this can be null if it is not found, in which case the
+      // session data can not be cleaned up (but the process can)
       BOOST_FOREACH(const SessionInfo& info, sessions)
       {
          if (info.session->id() == sessionId)
@@ -320,102 +510,10 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
          }
       }
 
-      pid_t pid = -1;
-
-      if (!currentInfoPtr)
-      {
-         // attempt to find the session's pid
-         core::system::user::User user;
-         Error error = core::system::user::userFromUsername(username, &user);
-         if (error)
-         {
-            // if we can't get the user details, we can't reliably fetch their pid info
-            LOG_ERROR(error);
-            return error;
-         }
-         std::string systemUsername = user.username;
-
-         pid = findSessionPid(sessionId, systemUsername);
-      }
-      else if (currentInfoPtr->pid)
-         pid = currentInfoPtr->pid.get();
-
-      if (pid > 0)
-      {
-         // the session has a pid/is running, so perform the requested operation
-         if (opType == Shutdown)
-         {
-            // no next-project param
-            json::Array params;
-            params.push_back("");
-
-            // send abort method asynchronously
-            boost::shared_ptr<SessionInfo> state;
-            if (currentInfoPtr)
-               state.reset(new SessionInfo(*currentInfoPtr));
-
-            sendMethodToSession(pConnection,
-                                username,
-                                "abort",
-                                params,
-                                pid,
-                                boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
-                                boost::bind(handleSessionRpcError, pConnection, _1));
-         }
-         else if (opType == Kill)
-         {
-            // kill all of the session's child processes
-            Error error = system::terminateChildProcesses(pid, SIGKILL);
-            if (error)
-            {
-               LOG_ERROR(error);
-               continue;
-            }
-
-            // then kill the session itself
-            if (::kill(pid, SIGKILL) == -1)
-            {
-               LOG_ERROR(systemError(errno, ERROR_LOCATION));
-               continue;
-            }
-
-            // now that the process is killed, delete its info
-            if (currentInfoPtr)
-            {
-               error = destroySession(currentInfoPtr->session);
-               if (error)
-                  LOG_ERROR(error);
-            }
-         }
-         else if (opType == Suspend)
-         {
-            json::Array params;
-            params.push_back(true);
-
-            // send suspend method asynchronously
-            boost::shared_ptr<SessionInfo> state;
-            if (currentInfoPtr)
-               state.reset(new SessionInfo(*currentInfoPtr));
-
-            sendMethodToSession(pConnection,
-                                username,
-                                "suspend_session",
-                                params,
-                                pid,
-                                boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
-                                boost::bind(handleSessionRpcError, pConnection, _1));
-         }
-      }
-      else if (currentInfoPtr)
-      {
-         if (opType == Kill || opType == Shutdown)
-         {
-            // the session has no pid/is not running, so simply delete its info
-            Error error = destroySession(currentInfoPtr->session);
-            if (error)
-               LOG_ERROR(error);
-         }
-      }
+      // do not return error - actual session operation is best effort
+      error = opFunc(sessionId, currentInfoPtr, opType, username, pConnection);
+      if (error)
+         LOG_ERROR(error);
    }
 
    return Success();

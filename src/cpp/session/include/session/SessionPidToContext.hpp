@@ -29,11 +29,13 @@
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionLocalStreams.hpp>
 
-#define kSessionTmpDir "/tmp/rstudio-rsession"
+#define kRStudioServerLocalStream     "/tmp/rstudio-rserver/rserver.socket"
+#define kSessionTmpDir                "/tmp/rstudio-rsession"
 
 namespace rstudio {
 namespace session {
@@ -190,6 +192,64 @@ inline core::FilePath streamPathForPid(const std::string& username,
    }
 }
 
+namespace {
+
+inline void sendMethodToSession(
+   const core::FilePath& streamPath,
+   const std::string& baseUri,
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const std::string& method,
+   const core::json::Array& params,
+   core::http::ResponseHandler responseHandler,
+   core::http::ErrorHandler errorHandler,
+   const std::string& rpcSecret = std::string())
+{
+   // build rpc call
+   core::json::Object rpcJson;
+   rpcJson["method"] = method;
+   rpcJson["params"] = params;
+   std::ostringstream ostr;
+   core::json::write(rpcJson, ostr);
+
+   // send http request asynchronously to the session
+   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
+    new core::http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
+   core::http::Request& sessionRequest = pClient->request();
+   sessionRequest.setMethod("POST");
+   sessionRequest.setUri(baseUri + method);
+   sessionRequest.setHeader("Accept", "application/json");
+   sessionRequest.setHeader("Connection", "close");
+
+   if (!rpcSecret.empty())
+      sessionRequest.setHeader(kServerRpcSecretHeader, rpcSecret);
+
+   sessionRequest.setContentType("application/json");
+   sessionRequest.setBody(ostr.str());
+
+   pClient->execute(responseHandler, errorHandler);
+}
+
+} // anonymous namespace
+
+inline void sendMethodToLocalServer(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const std::string& method,
+   const core::json::Array& params,
+   const std::string& rpcSecret,
+   core::http::ResponseHandler responseHandler,
+   core::http::ErrorHandler errorHandler)
+{
+   // note: requieres RPC secret because any user
+   // can connect to rserver socket
+
+   // get the stream path for rserver
+   core::FilePath streamPath = core::FilePath(kRStudioServerLocalStream);
+
+   std::string url = "/";
+   sendMethodToSession(streamPath, url, pConnection, method, params,
+                       responseHandler, errorHandler, rpcSecret);
+}
+
 inline void sendMethodToSession(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const std::string& username,
@@ -199,14 +259,7 @@ inline void sendMethodToSession(
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler)
 {
-   // build rpc call
-   core::json::Object rpcJson;
-   rpcJson["method"] = method;
-   rpcJson["params"] = params;
-   std::ostringstream ostr;
-   core::json::write(rpcJson, ostr);
-
-   // get the stream path
+   // get the session's stream path
    std::string pidStr = core::safe_convert::numberToString<pid_t>(pid);
    core::FilePath streamPath = streamPathForPid(username, pidStr);
    if (streamPath.empty())
@@ -214,20 +267,35 @@ inline void sendMethodToSession(
       return;
    }
 
-   // send http request asynchronously to the session
-   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-    new core::http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
-   core::http::Request& sessionRequest = pClient->request();
-   sessionRequest.setMethod("POST");
-   sessionRequest.setUri("/rpc/" + method);
-   sessionRequest.setHeader("Accept", "application/json");
-   sessionRequest.setHeader("Connection", "close");
-   sessionRequest.setContentType("application/json");
-   sessionRequest.setBody(ostr.str());
-
-   pClient->execute(responseHandler, errorHandler);
+   sendMethodToSession(streamPath, "/rpc/", pConnection, method, params,
+                       responseHandler, errorHandler);
 }
 
+inline void sendMethodToSpawnerSession(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const std::string& sessionId,
+   const std::string& username,
+   const std::string& method,
+   const core::json::Array& params,
+   const std::string& rpcSecret,
+   core::http::ResponseHandler responseHandler,
+   core::http::ErrorHandler errorHandler)
+{
+   // get the stream path for rserver
+   // all spawner rpcs are routed through the server process
+   // so that the proper request signing can be done
+   //
+   // note: we use the rserver.socket here instead of the rpc socket
+   // because in spawner mode, the rpc socket does not exist
+   // this is because sessions must connect back via TCP since
+   // sessions exist on different nodes than the server process
+   // and nginx proxies http requests to the main socket
+   core::FilePath streamPath = core::FilePath(kRStudioServerLocalStream);
+
+   std::string url = "/spawner_session_rpc/" + username + "/" + sessionId + "/";
+   sendMethodToSession(streamPath, url, pConnection, method, params,
+                       responseHandler, errorHandler, rpcSecret);
+}
 
 } // namespace session
 } // namespace rstudio

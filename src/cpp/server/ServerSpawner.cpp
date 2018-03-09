@@ -13,6 +13,9 @@
  *
  */
 
+#include <boost/algorithm/string.hpp>
+
+#include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
@@ -22,17 +25,26 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/SecureDictionary.hpp>
 #include <core/SecureKeyFile.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/FileMode.hpp>
 
+#include <server/ServerObject.hpp>
+#include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerSessionProxy.hpp>
 
 #include <session/SessionConstants.hpp>
 
+#include <impls/Job.hpp>
+
 #include "load_balancer/LoadBalancer.hpp"
+#include "ServerSessionRpc.hpp"
+
 #include "ServerSpawner.hpp"
 
 #define kPrivateKey "pk"
+#define kRpcSpawnerSessionBaseUri "spawner_session_rpc"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -43,11 +55,19 @@ namespace spawner {
 
 namespace {
 
-typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
-typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
+// cache variables
+typedef std::map<std::string, rstudio::spawner::SessionEndpoint> EndpointCache;
+typedef std::queue<std::string> KeyQueue;
+EndpointCache s_endpointCache;
+KeyQueue s_keyQueue;
+boost::mutex s_mutex;
 
+// key variables
 std::string s_publicKey;
 boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
+
+// client variable
+boost::shared_ptr<rstudio::spawner::SpawnerClient> s_spawnerClient;
 
 Error keyFileNotFoundError(const FilePath& keyFile)
 {
@@ -70,294 +90,6 @@ std::string getPrivateKey()
    return s_secureDict->get(kPrivateKey);
 }
 
-std::string createSpawnerAuthCookie(const std::string& username, const http::Request& request)
-{
-   http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id", username, request,
-                                                 boost::posix_time::time_duration(1, 0, 0, 0),
-                                                 "/", false);
-
-   return authCookie.cookieHeaderValue();
-}
-
-boost::shared_ptr<http::IAsyncClient> spawnerClient(boost::asio::io_service& ioService)
-{
-   boost::shared_ptr<http::IAsyncClient> pClient;
-   std::string addr = getServerStringOption(kSpawnerAddress);
-
-   FilePath socketPath(addr);
-   if (socketPath.exists())
-   {
-      // the address is a file - connect via unix domain socket
-      pClient.reset(new http::LocalStreamAsyncClient(ioService, socketPath));
-   }
-   else
-   {
-      std::string port = getServerStringOption(kSpawnerPort);
-      bool useSsl = getServerBoolOption(kSpawnerUseSsl);
-
-      if (!useSsl)
-         pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
-      else
-         pClient.reset(new http::TcpIpAsyncClientSsl(ioService, addr, port, true));
-   }
-
-   return pClient;
-}
-
-void handleGetJobNetworkResponse(const http::Response& response,
-                                 const GetJobNetworkCompletionHandler& onComplete)
-{
-   json::Value val;
-   if (!json::parse(response.body(), &val))
-   {
-      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
-                        response.statusMessage() + " " + response.body());
-      onComplete(std::vector<std::string>());
-      return;
-   }
-
-   if (val.type() != json::ObjectType)
-   {
-      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
-                        response.statusMessage() + " " + response.body());
-      onComplete(std::vector<std::string>());
-      return;
-   }
-
-   const json::Object& responseJson = val.get_obj();
-
-   auto iter = responseJson.find("ipAddresses");
-   if (iter == responseJson.end())
-   {
-      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
-                        response.statusMessage() + " " + response.body());
-      onComplete(std::vector<std::string>());
-      return;
-   }
-
-   const json::Value& ipVal = iter->second;
-   if (ipVal.type() != json::ArrayType)
-   {
-      LOG_ERROR_MESSAGE("Spawner job network endpoint ipAddresses field is not an array: " +
-                        json::write(ipVal));
-      onComplete(std::vector<std::string>());
-      return;
-   }
-
-   std::vector<std::string> ipAddresses;
-
-   const json::Array& ipVals = ipVal.get_array();
-   for (const json::Value& ipAddr : ipVals)
-   {
-      if (ipAddr.type() == json::StringType)
-         ipAddresses.push_back(ipAddr.get_str());
-   }
-
-   // sort the IP addresses to ensure IPv4 comes first (prefer IPv4)
-   std::sort(ipAddresses.begin(), ipAddresses.end(), [](const std::string& ip1, const std::string& ip2)
-   {
-      boost::system::error_code err;
-      boost::asio::ip::address addr = boost::asio::ip::address::from_string(ip1, err);
-      if (err)
-         return false; // put invalid IPs at the back (shouldn't happen)
-
-      boost::asio::ip::address addr2 = boost::asio::ip::address::from_string(ip2, err);
-      if (err)
-         return true; // put invalid IPs at the back
-
-      if (addr.is_v4() && addr2.is_v6())
-         return true;
-      else if (addr.is_v6() && addr.is_v4())
-         return false;
-      else // they are both ipv4 or ipv6
-         return ip1 < ip2;
-   });
-
-   onComplete(ipAddresses);
-}
-
-// gets IP addresses / host info for a running job
-void getJobNetwork(boost::asio::io_service& ioService,
-                   const std::string& jobId,
-                   const std::string& username,
-                   const GetJobNetworkCompletionHandler& onComplete,
-                   const http::ErrorHandler& errorHandler)
-{
-   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
-
-   std::string requestUri = "/v1/jobs/" + jobId + "/network";
-
-   http::Request& req = pClient->request();
-   req.setMethod("GET");
-   req.setUri(requestUri);
-   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
-
-   pClient->execute(boost::bind(handleGetJobNetworkResponse, _1, onComplete), errorHandler);
-}
-
-void handleGetJobResponse(const http::Response& response,
-                          const GetJobCompletionHandler& onComplete)
-{
-   json::Value val;
-   if (!json::parse(response.body(), &val))
-   {
-      LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
-                        response.statusMessage() + " " + response.body());
-      onComplete(rstudio::spawner::impls::JobPtr());
-      return;
-   }
-
-   if (val.type() != json::ObjectType)
-   {
-      LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
-                        response.statusMessage() + " " + response.body());
-      onComplete(rstudio::spawner::impls::JobPtr());
-      return;
-   }
-
-   const json::Object& jobObj = val.get_obj();
-   rstudio::spawner::impls::JobPtr job;
-
-   Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid job: " +
-                        response.statusMessage() + " " + response.body());
-      LOG_ERROR(error);
-      onComplete(rstudio::spawner::impls::JobPtr());
-      return;
-   }
-
-   onComplete(job);
-}
-
-void handleGetJobsResponse(const http::Response& response,
-                           const GetJobsCompletionHandler& onComplete)
-{
-   json::Value val;
-   if (!json::parse(response.body(), &val))
-   {
-      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
-                        response.statusMessage() + " " + response.body());
-      onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
-      return;
-   }
-
-   if (val.type() != json::ArrayType)
-   {
-      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
-                        response.statusMessage() + " " + response.body());
-      onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
-      return;
-   }
-
-   std::vector<rstudio::spawner::impls::JobPtr> jobs;
-
-   const json::Array& jobsArray = val.get_array();
-   for (const json::Value& jobVal : jobsArray)
-   {
-      if (jobVal.type() != json::ObjectType)
-      {
-         LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +
-                           json::write(jobVal));
-         continue;
-      }
-
-      const json::Object& jobObj = jobVal.get_obj();
-      rstudio::spawner::impls::JobPtr job;
-
-      Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +
-                           json::write(jobVal));
-         LOG_ERROR(error);
-         continue;
-      }
-
-      jobs.push_back(job);
-   }
-
-   onComplete(jobs);
-}
-
-void cleanupClient(boost::shared_ptr<http::IAsyncClient> pClient)
-{
-   pClient->close();
-}
-
-boost::regex s_portRegex("port ([\\d]+)");
-void getSessionPort(boost::asio::io_service& ioService,
-                    const std::string& jobId,
-                    const std::string& username,
-                    const GetSessionPortCompletionHandler& onComplete,
-                    const http::ErrorHandler& errorHandler)
-{
-   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
-
-   std::string requestUri = "/v1/jobs/" + jobId + "/output";
-
-   http::Request& req = pClient->request();
-   req.setMethod("GET");
-   req.setUri(requestUri);
-   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
-
-   // create tracking variables on the heap so they can be accessed from the lambda
-   boost::shared_ptr<std::string> pOutput(new std::string());
-   boost::shared_ptr<bool> pComplete(new bool(false));
-
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       // if this response handler is called, we did not receive a chunked encoding response
-       // this means that something went wrong, so log an error
-       LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
-                         response.statusMessage() + ": " + response.body());
-       onComplete("");
-    },
-    [=](const Error& error)
-    {
-       // only consider this an error if we were unable to extract the port information
-       if (!*pComplete)
-          errorHandler(error);
-    },
-    [=](const http::Response& resp, const std::string& chunk) mutable
-    {
-       if (resp.statusCode() != http::status::Ok)
-       {
-         LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned invalid status: " +
-                           resp.statusMessage());
-         cleanupClient(pClient);
-         onComplete("");
-         return;
-       }
-
-       if (chunk.empty())
-       {
-          LOG_ERROR_MESSAGE("Output stream for job " + jobId + " completed, but did not contain a port");
-          cleanupClient(pClient);
-          onComplete("");
-          return;
-       }
-       else
-       {
-          (*pOutput) += chunk;
-
-          boost::smatch matches ;
-          if (boost::regex_search(*pOutput, matches, s_portRegex))
-          {
-             std::string port = matches[1];
-
-             *pComplete = true;
-             cleanupClient(pClient);
-             onComplete(port);
-             return;
-          }
-       }
-    });
-}
-
 Error generateKeyFiles(const FilePath& publicKeyPath,
                        const FilePath& privateKeyPath)
 {
@@ -378,208 +110,397 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
    return Success();
 }
 
-void sendRequestToEndpoints(boost::asio::io_service& ioService,
-                            const boost::shared_ptr<SessionEndpoints>& pEndpoints,
-                            const boost::shared_ptr<http::Request>& pRequest,
-                            const std::string& username,
-                            const std::string& jobId,
-                            const http::ResponseHandler& onResponse,
-                            const http::ErrorHandler& onError)
+Error loadSpawnerKeys()
 {
-   if (pEndpoints->size() == 0)
+   // validate that the rsa public/private keys exist
+   FilePath privateKey("/etc/rstudio/spawner.pem");
+   FilePath publicKey("/etc/rstudio/spawner.pub");
+
+   // if we are in load balancing mode and the keys are not generated
+   // return an error as the admin needs to set up the keys across nodes
+   bool missingKey = !(privateKey.exists() && publicKey.exists());
+   if (load_balancer::isLoadBalanced() && missingKey)
+      return keyFileNotFoundError(privateKey);
+
+   // otherwise generate them automatically if they do not exist
+   if (missingKey)
    {
-      onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+      Error error = generateKeyFiles(publicKey, privateKey);
+      if (error)
+         return error;
+   }
+
+   // ensure the private key is only user-readable
+   FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
+   Error error = getFileMode(privateKey, &fileMode);
+   if (error && (error.code() != boost::system::errc::not_supported))
+      return error;
+
+   if (fileMode != UserReadWriteMode)
+   {
+      return systemError(
+         boost::system::errc::permission_denied,
+         "The config file " + privateKey.absolutePath() + " must have "
+         "user read/write permissions (to protect its contents). "
+         "Please change its permissions to user read/write as "
+         "follows: sudo chmod 0600 " + privateKey.absolutePath(),
+         ERROR_LOCATION);
+   }
+
+   error = key_file::readSecureKeyFile(publicKey.absolutePath(), &s_publicKey);
+   if (error)
+      return error;
+
+   std::string privateKeyStr;
+   error = key_file::readSecureKeyFile(privateKey.absolutePath(), &privateKeyStr);
+   if (error)
+      return error;
+
+   // protect the private key by putting it into a secure dictionary
+   s_secureDict.reset(new secure_dictionary::SecureDictionary());
+   s_secureDict->allocate();
+   s_secureDict->set(kPrivateKey, privateKeyStr);
+
+   return Success();
+}
+
+bool getRequestParams(const http::Request& request,
+                      std::string* pRpcMethod,
+                      std::string* pSessionId,
+                      std::string* pUsername)
+{
+   const std::string& uri = request.uri();
+
+   std::vector<std::string> uriParts;
+   boost::split(uriParts, uri, boost::is_any_of("/"));
+
+   if (uriParts.size() < 4)
+      return false;
+
+   *pRpcMethod = uriParts.back();
+   uriParts.pop_back();
+   *pSessionId = uriParts.back();
+   uriParts.pop_back();
+   *pUsername = uriParts.back();
+   uriParts.pop_back();
+
+   // the next uri segment should be our hardcoded route
+   // if it's not, this is an invalid uri
+   if (uriParts.back() != kRpcSpawnerSessionBaseUri)
+      return false;
+
+   return true;
+}
+
+bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                        json::JsonRpcRequest* pOutRequest = nullptr)
+{
+   // validate RPC request
+   json::JsonRpcRequest jsonRequest;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(),
+                                           pOutRequest ? pOutRequest : &jsonRequest);
+   if (error)
+   {
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return false;
+   }
+
+   return true;
+}
+
+bool validateSpawnerRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            const std::string& username,
+                            const std::string& requestUsername)
+{
+   // ensure that the request username is the same as the actual username
+   // otherwise, ensure that the real user is trusted to be able to send RPC messages
+   // to the target session (via presence of rpc secret key)
+   if (username != requestUsername)
+   {
+      if (!pConnection->request().containsHeader(kServerRpcSecretHeader))
+      {
+         LOG_WARNING_MESSAGE("Spawner RPC " + pConnection->request().uri() +
+                             " received on behalf of a different user, "
+                             "but lacked permission. Actual user: " + username +
+                             ", request user: " + requestUsername);
+
+         pConnection->writeError(systemError(boost::system::errc::permission_denied, ERROR_LOCATION));
+         return false;
+      }
+   }
+
+   return true;
+}
+
+void onSpawnerRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                       const Error& error)
+{
+   LOG_ERROR(error);
+
+   json::setJsonRpcError(error, &pConnection->response());
+   pConnection->writeResponse();
+}
+
+void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                         const rstudio::spawner::SessionEndpoints& endpoints,
+                         const std::string& rpcMethod,
+                         const std::string& requestUsername,
+                         const http::ResponseHandler& onResponse,
+                         const http::ErrorHandler& onError)
+{
+   if (endpoints.size() == 0)
+   {
+      // could not find the session - is it running?
+      json::JsonRpcResponse response;
+      response.setResult(false);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
       return;
    }
 
-   SessionEndpoint endpoint = pEndpoints->back();
-   pEndpoints->pop_back();
+   // adjust URI to match session RPC endpoint
+   boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
+   pSignedRequest->assign(pConnection->request());
+   pSignedRequest->setUri("/rpc/" + rpcMethod);
+   pSignedRequest->addHeader(kRStudioUserIdentityDisplay, requestUsername);
 
-   // create async client
-   boost::shared_ptr<http::IAsyncClient> pClient(
-            new http::TcpIpAsyncClient(ioService, endpoint.first, endpoint.second));
+   // sign the request to ensure the session accepts it
+   Error error = signRequest(*pSignedRequest);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
 
-   pClient->request().assign(*pRequest);
+   // deliver RPC to session
+   s_spawnerClient->sendRequestToEndpoints(
+            boost::make_shared<rstudio::spawner::SessionEndpoints>(endpoints),
+            pSignedRequest, onResponse, onError);
+}
 
-   pClient->execute(onResponse,
-    [&ioService, pEndpoints, pRequest, username, jobId, onResponse, onError] (const Error& error)
+// forwards an RPC bound for a spawner session
+void handleSessionRpc(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   const http::Request& request = pConnection->request();
+
+   if (!validateRpcRequest(pConnection))
+      return;
+
+   // read the session routing information from the request
+   std::string rpcMethod;
+   std::string sessionId;
+   std::string requestUsername;
+   if (!getRequestParams(request, &rpcMethod, &sessionId, &requestUsername))
+   {
+      LOG_WARNING_MESSAGE("Invalid Spawner Session RPC received: " + request.uri());
+      pConnection->response().setStatusCode(http::status::BadRequest);
+      pConnection->writeResponse();
+      return;
+   }
+
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   http::ResponseHandler onResponse = [=](const http::Response& response)
+   {
+      pConnection->writeResponse(response);
+   };
+   http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
+
+   // get tcp endpoints for the requested session
+   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   if (getCachedSessionEndpoint(sessionId, requestUsername, &sessionEndpoint))
+   {
+      forwardRpcToSession(pConnection, {sessionEndpoint}, rpcMethod, requestUsername, onResponse,
+       [=](const Error& error)
+       {
+          // cached endpoint no longer works - try to get latest endpoints
+          s_spawnerClient->getSessionEndpoints(
+                   sessionId, requestUsername,
+                   boost::bind(forwardRpcToSession, pConnection, _1, rpcMethod, requestUsername, onResponse, onError),
+                   onError);
+       });
+   }
+   else
+   {
+      s_spawnerClient->getSessionEndpoints(
+               sessionId, requestUsername,
+               boost::bind(forwardRpcToSession, pConnection, _1,rpcMethod, requestUsername, onResponse, onError),
+               onError);
+   }
+}
+
+void killSession(const std::string& username,
+                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // read request params
+   std::string sessionId;
+   std::string requestUsername;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &requestUsername);
+   if (error)
+   {
+      json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   auto onComplete = [=](bool success)
+   {
+      // return whether or not the kill was successful
+      json::JsonRpcResponse response;
+      response.setField("success", success);
+
+      json::setJsonRpcResult(true, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
+
+   // get the job for the session
+   s_spawnerClient->getSessionJob(sessionId, requestUsername,
+    [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
-       // keep trying all other endpoints
-       sendRequestToEndpoints(ioService, pEndpoints, pRequest, username, jobId, onResponse, onError);
-    });
+       if (pJob)
+       {
+          s_spawnerClient->commandJob(pJob->id, requestUsername,
+                                      rstudio::spawner::JobOperationKill,
+           [=](bool success)
+           {
+              onComplete(success);
+           }, onError);
+       }
+       else
+       {
+          onComplete(false);
+       }
+    }, onError);
+}
+
+void getSessions(const std::string& username,
+                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // read request params
+   std::string status;
+   std::string requestUsername;
+   Error error = json::readParams(jsonRequest.params, &status, &requestUsername);
+   if (error)
+   {
+      json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   auto onComplete = [=](const json::Array& jobsArray)
+   {
+      json::JsonRpcResponse response;
+      response.setField("sessions", jobsArray);
+      response.setResult(true);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
+
+   if (requestUsername == "*")
+   {
+      // a * indicates to get all jobs for all users
+      // in that case, fetch jobs as the server user since
+      // he should be an admin (and has access to all jobs)
+      requestUsername = options().serverUser();
+   }
+
+   s_spawnerClient->getJobs(status, {}, requestUsername,
+    [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
+    {
+       json::Array jobsArray;
+       for (const rstudio::spawner::impls::JobPtr& pJob : jobs)
+       {
+          // only report the job if it's a session
+          if (pJob->name.find("Session") == 0)
+            jobsArray.push_back(pJob->toJson());
+       }
+
+       onComplete(jobsArray);
+    }, onError);
 }
 
 } // anonymous namespace
 
-Error launchSession(boost::asio::io_service& ioService,
-                    r_util::SessionLaunchProfile profile,
+Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,
                     const http::Request& request,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
-
    // add the public key to the launcher executable environment
    // this will be forwarded to rsession when it is launched, which will allow it
    // to verify incoming connections/messages to ensure they are from rserver and are on
    // behalf of the user that actually owns the session
    profile.config.environment.push_back(std::make_pair(kRStudioSigningKey, s_publicKey));
 
+   // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
+   core::system::unsetenv(&profile.config.environment, kServerRpcSecretEnvVar);
+
+   // create an auth cookie for use by the spawner session to pass back
+   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
+   // because it is only applicable to the spawner session and users should always be able
+   // to continue to log in to their session
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie("user-id", profile.context.username,
+                                                 http::Request(),
+                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0),
+                                                  "/", false);
+   profile.config.environment.push_back(std::make_pair(kRstudioRpcCookieEnvVar,
+                                        authCookie.cookieHeaderValue()));
+
    // write the profile to a string, which will be written to the launcher process via stdin
    std::string profileStr = json::write(r_util::sessionLaunchProfileToJson(profile));
 
    std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+   std::string shortSessionId = profile.context.scope.id();
    std::string sessionIdentifier = project + profile.context.scope.id();
 
    // set up job
    rstudio::spawner::impls::Job job;
    job.name = "Session " + sessionIdentifier;
-   job.tags = {sessionIdentifier, project};
+   job.tags = {sessionIdentifier, project, shortSessionId};
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;
    job.stdin = profileStr;
    job.cluster = getServerStringOption(kSpawnerDefaultCluster);
 
-   // set special r versions path env var so multiple r versions can be resolved
+   // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
    job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
-                                            server::getServerPathOption(kRVersionsPath).absolutePath()));
+                             server::getServerPathOption(kRVersionsPath).absolutePath()));
 
-   // set up spawner http request
-   http::Request& req = pClient->request();
-   req.setMethod("POST");
-   req.setUri("/v1/jobs");
-   req.setBody(json::write(job.toJson()));
-   req.setHeader("Cookie", createSpawnerAuthCookie(profile.context.username, request));
-
-   // launch the session
-   pClient->execute(responseHandler, errorHandler);
+   spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
    return Success();
 }
 
-void getSessionEndpoints(boost::asio::io_service& ioService,
-                         const std::string& sessionIdentifier,
-                         const std::string& username,
-                         const GetSessionEndpointsCompletionHandler& onComplete,
-                         const http::ErrorHandler& errorHandler)
-{
-   using namespace rstudio::spawner::impls;
-
-   std::vector<std::string> tags { sessionIdentifier };
-
-   // get all jobs associated with the session
-   getJobsWithTags(ioService, tags, username,
-    [&ioService, onComplete, errorHandler, sessionIdentifier, username](const std::vector<JobPtr>& jobs)
-    {
-       std::vector<JobPtr> jobCopies = jobs;
-
-       if (jobCopies.size() == 0)
-       {
-          // no jobs found for the session
-          onComplete(SessionEndpoints());
-          return;
-       }
-
-       // get the latest job
-       std::sort(jobCopies.begin(), jobCopies.end(),
-        [](const JobPtr& pLeft, const JobPtr& pRight) -> bool
-        {
-           return pLeft->submissionTime < pRight->submissionTime;
-        });
-       const JobPtr& pJob = jobCopies.front();
-
-       // get the network information (IP address) for the session's job
-       getJobSessionEndpoints(ioService, pJob->id, username, onComplete, errorHandler);
-
-    }, errorHandler);
-}
-
-void getJobSessionEndpoints(boost::asio::io_service& ioService,
-                            const std::string& jobId,
-                            const std::string& username,
-                            const GetSessionEndpointsCompletionHandler& onComplete,
-                            const http::ErrorHandler& errorHandler)
-{
-   using namespace rstudio::spawner::impls;
-
-   getJobNetwork(ioService, jobId, username,
-    [jobId, &ioService, onComplete, username, errorHandler](const std::vector<std::string>& ipAddresses)
-    {
-       if (ipAddresses.size() == 0)
-       {
-          LOG_ERROR_MESSAGE("Job spawner returned no IP addresses for job id " + jobId);
-          onComplete(SessionEndpoints());
-          return;
-       }
-
-       // get the port that the session has bound to
-       getSessionPort(ioService, jobId, username,
-       [=](const std::string& port)
-       {
-          if (port.empty())
-          {
-             LOG_ERROR_MESSAGE("Job spawner returned no port for job id " + jobId);
-             onComplete(SessionEndpoints());
-             return;
-          }
-
-          SessionEndpoints endpoints;
-          for (const std::string& ipAddress : ipAddresses)
-          {
-             endpoints.push_back(std::make_pair(ipAddress, port));
-          }
-
-          onComplete(endpoints);
-       }, errorHandler);
-    }, errorHandler);
-}
-
-void getJobState(boost::asio::io_service& ioService,
-                 const std::string& username,
-                 const std::string& jobId,
-                 const GetJobCompletionHandler& onComplete,
-                 const http::ErrorHandler& errorHandler)
-{
-   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
-
-   std::string requestUri = "/v1/jobs/" + jobId;
-
-   http::Request& req = pClient->request();
-   req.setMethod("GET");
-   req.setUri(requestUri);
-   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
-
-   pClient->execute(boost::bind(handleGetJobResponse, _1, onComplete), errorHandler);
-}
-
-void getJobsWithTags(boost::asio::io_service& ioService,
-                     const std::vector<std::string>& tags,
-                     const std::string& username,
-                     const GetJobsCompletionHandler& onComplete,
-                     const http::ErrorHandler& errorHandler)
-{
-   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
-
-   std::string requestUri = "/v1/jobs?status=Running&";
-   for (const std::string& tag : tags)
-   {
-      requestUri += "tag=" + tag + "&";
-   }
-
-   // strip off trailing &
-   boost::trim_right_if(requestUri, boost::is_any_of("&"));
-
-   http::Request& req = pClient->request();
-   req.setMethod("GET");
-   req.setUri(requestUri);
-   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
-
-   pClient->execute(boost::bind(handleGetJobsResponse, _1, onComplete), errorHandler);
-}
-
-Error sendJobSessionRequest(boost::asio::io_service& ioService,
-                            const http::Request& request,
+Error sendJobSessionRequest(const http::Request& request,
                             const std::string& username,
                             const std::string& jobId,
                             const http::ResponseHandler& onResponse,
@@ -593,11 +514,12 @@ Error sendJobSessionRequest(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   getJobSessionEndpoints(ioService, jobId, username,
-    [&ioService, username, onResponse, onError, pRequest, jobId](const SessionEndpoints& endpoints)
+   spawnerClient()->getJobSessionEndpoints(jobId, username,
+    [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
-       boost::shared_ptr<SessionEndpoints> pEndpoints(new SessionEndpoints(endpoints));
-       sendRequestToEndpoints(ioService, pEndpoints, pRequest, username, jobId, onResponse, onError);
+       boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints(
+                new rstudio::spawner::SessionEndpoints(endpoints));
+       spawnerClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
     }, onError);
 
    return Success();
@@ -637,8 +559,51 @@ Error signRequest(http::Request& request)
       return error;
 
    // stamp signature on the reuqest
-   request.setHeader(kRStudioMessageSignature, signatureHeader);
+   request.setHeader(kRstudioMessageSignature, signatureHeader);
    return Success();
+}
+
+boost::shared_ptr<rstudio::spawner::SpawnerClient> spawnerClient()
+{
+   return s_spawnerClient;
+}
+
+bool getCachedSessionEndpoint(const std::string& sessionId,
+                              const std::string& username,
+                              rstudio::spawner::SessionEndpoint* pOutEndpoint)
+{
+   EndpointCache::iterator iter;
+   LOCK_MUTEX(s_mutex)
+   {
+     iter = s_endpointCache.find(sessionId + "." + username);
+     if (iter == s_endpointCache.end())
+        return false;
+   }
+   END_LOCK_MUTEX
+
+   *pOutEndpoint = iter->second;
+   return true;
+}
+
+void cacheSessionEndpoint(const std::string& sessionId,
+                          const std::string& username,
+                          const rstudio::spawner::SessionEndpoint& endpoint)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      if (s_endpointCache.size() >= 1000)
+      {
+         // the cache has reached maximum size
+         // remove the oldest key from the cache
+         std::string expiredKey = s_keyQueue.front();
+         s_keyQueue.pop();
+
+         s_endpointCache.erase(expiredKey);
+      }
+
+      s_endpointCache[sessionId + "." + username] = endpoint;
+   }
+   END_LOCK_MUTEX
 }
 
 Error initialize()
@@ -649,56 +614,38 @@ Error initialize()
    if (getServerStringOption(kSpawnerAddress).empty())
       return Success();
 
-   // validate that the rsa public/private keys exist
-   FilePath privateKey("/etc/rstudio/spawner.pem");
-   FilePath publicKey("/etc/rstudio/spawner.pub");
-
-   // if we are in load balancing mode and the keys are not generated
-   // return an error as the admin needs to set up the keys across nodes
-   bool missingKey = !(privateKey.exists() && publicKey.exists());
-   if (load_balancer::isLoadBalanced() && missingKey)
-      return keyFileNotFoundError(privateKey);
-
-   // otherwise generate them automatically if they do not exist
-   if (missingKey)
+   if (getServerBoolOption(kSpawnerSessionsEnabled))
    {
-      Error error = generateKeyFiles(publicKey, privateKey);
+      // load Spawner RSA keys
+      // this is only needed when spawner sessions are in use
+      // so session executables can verify signatures for integrity verification
+      Error error = loadSpawnerKeys();
       if (error)
          return error;
+
+      session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/", boost::bind(&handleSessionRpc, _1, _2));
+      session_rpc::addHandler("/spawner_rpc/kill_session", boost::bind(&killSession, _1, _2));
+      session_rpc::addHandler("/spawner_rpc/get_sessions", boost::bind(&getSessions, _1, _2));
    }
 
-   // ensure the private key is only user-readable
-   FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
-   Error error = getFileMode(privateKey, &fileMode);
-   if (error && (error.code() != boost::system::errc::not_supported))
-      return error;
-
-   if (fileMode != UserReadWriteMode)
+   // initialize global client used by other server modules
+   const std::string& port = getServerStringOption(kSpawnerPort);
+   if (port.empty())
    {
-      return systemError(
-         boost::system::errc::permission_denied,
-         "The config file " + privateKey.absolutePath() + " must have "
-         "user read/write permissions (to protect it's contents). "
-         "Please change its permissions to user read/write as "
-         "follows: sudo chmod 0600 " + privateKey.absolutePath(),
-         ERROR_LOCATION);
+      s_spawnerClient.reset(
+               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
+                                                   getServerStringOption(kSpawnerAddress)));
+   }
+   else
+   {
+      s_spawnerClient.reset(
+               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
+                                                   getServerStringOption(kSpawnerAddress),
+                                                   port,
+                                                   getServerBoolOption(kSpawnerUseSsl)));
    }
 
-   error = key_file::readSecureKeyFile(publicKey.absolutePath(), &s_publicKey);
-   if (error)
-      return error;
-
-   std::string privateKeyStr;
-   error = key_file::readSecureKeyFile(privateKey.absolutePath(), &privateKeyStr);
-   if (error)
-      return error;
-
-   // protect the private key by putting it into a secure dictionary
-   s_secureDict.reset(new secure_dictionary::SecureDictionary());
-   s_secureDict->allocate();
-   s_secureDict->set(kPrivateKey, privateKeyStr);
-
-   return Success();
+   return s_spawnerClient->initialize();
 }
 
 } // namespace spawner

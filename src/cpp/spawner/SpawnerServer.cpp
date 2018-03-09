@@ -23,6 +23,7 @@
 #include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <spawner/SpawnerApi.hpp>
@@ -35,6 +36,41 @@ using namespace rstudio::core ;
 
 namespace rstudio {
 namespace spawner {
+
+namespace {
+
+bool isAdmin(const std::string& user, const std::string& group)
+{
+   bool belongs;
+
+   core::system::user::User userObj;
+   Error error = core::system::user::userFromUsername(user, &userObj);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   error = core::system::userBelongsToGroup(userObj, group, &belongs);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return belongs;
+}
+
+std::string removeQueryString(const std::string& uri)
+{
+   size_t queryPos = uri.find('?');
+   if (queryPos != std::string::npos)
+   {
+      return uri.substr(0, queryPos);
+   }
+
+   return uri;
+}
 
 // regex statically initialized because init is expensive
 boost::regex s_versionRegex("(\\/v([\\d]+))(\\/?[\\S]*)");
@@ -70,7 +106,9 @@ void writeUnauthorizedError(const boost::shared_ptr<http::AsyncConnection>& pCon
 // normally you might want to use a locking scheme for creating a singleton
 // however, this is not a problem since we are gauranteed to call this
 // in a single-threaded execution context in main
-static Server* s_instance = NULL;
+static Server* s_instance = nullptr;
+
+} // anonymous namespace
 
 Server& server()
 {
@@ -85,20 +123,20 @@ Server& server()
       if (config.enableSsl())
       {
          s_instance = new Server(address, config.port(), config.certFile(), config.certKeyFile(),
-                                 config.authEnabled(), config.adminUsers());
+                                 config.authEnabled(), config.adminGroup());
       }
       else
-         s_instance = new Server(address, config.port(), config.authEnabled(), config.adminUsers());
+         s_instance = new Server(address, config.port(), config.authEnabled(), config.adminGroup());
    }
    else
-      s_instance = new Server(address, config.authEnabled(), config.adminUsers());
+      s_instance = new Server(address, config.authEnabled(), config.adminGroup());
 
    return *s_instance;
 }
 
 Server::Server(const std::string& ipAddr, const std::string& port, bool authEnabled,
-               const std::set<std::string>& adminUsers)
-   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), adminUsers_(adminUsers),
+               const std::string& adminGroup)
+   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), adminGroup_(adminGroup),
      nextRequestId_(1), totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
@@ -108,9 +146,9 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
 
 Server::Server(const std::string& address, const std::string& port, const std::string& certFile,
                const std::string& certKeyFile, bool authEnabled,
-               const std::set<std::string>& adminUsers)
+               const std::string& adminGroup)
    : ipAddress_(address), port_(port), certFile_(certFile), certKeyFile_(certKeyFile),
-     authEnabled_(authEnabled), adminUsers_(adminUsers), nextRequestId_(1), totalRequests_(0),
+     authEnabled_(authEnabled), adminGroup_(adminGroup), nextRequestId_(1), totalRequests_(0),
      connectionCount_(0)
 {
    httpServer_.reset(new http::SslAsyncServer("RStudio Job Spawner", std::string()));
@@ -118,8 +156,8 @@ Server::Server(const std::string& address, const std::string& port, const std::s
    LOG_DEBUG_MESSAGE("Created SslAsyncServer");
 }
 
-Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::set<std::string>& adminUsers)
-   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), adminUsers_(adminUsers),
+Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::string& adminGroup)
+   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), adminGroup_(adminGroup),
      nextRequestId_(1), totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
@@ -270,17 +308,6 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    func(context);
 }
 
-std::string Server::removeQueryString(const std::string& uri) const
-{
-   size_t queryPos = uri.find('?');
-   if (queryPos != std::string::npos)
-   {
-      return uri.substr(0, queryPos);
-   }
-
-   return uri;
-}
-
 std::string Server::getRequestUser(const http::Request& request) const
 {
    // attempt to read bearer token first
@@ -305,8 +332,10 @@ std::string Server::getRequestUser(const http::Request& request) const
    }
 
    if (user.empty())
+   {
       util::debugLog([]() { return "Could not read secure cookie username for request"; });
-   else if (adminUsers_.count(user) == 1)
+   }
+   else if (isAdmin(user, adminGroup_))
    {
       util::debugLog([&]() { return "Received request from admin user " + user +
                                     " - setting user identity to *";});

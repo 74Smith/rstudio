@@ -185,6 +185,7 @@ include_directories(
    ${MONITOR_SOURCE_DIR}/include
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
+   ${SPAWNER_SOURCE_DIR}/include
    ${SPAWNER_IMPLS_SOURCE_DIR}/include
 )
 

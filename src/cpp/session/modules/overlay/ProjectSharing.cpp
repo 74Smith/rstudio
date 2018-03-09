@@ -28,6 +28,7 @@
 #include <core/system/PosixGroup.hpp>
 
 #include <core/http/LocalStreamBlockingClient.hpp>
+#include <core/http/URL.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionScopes.hpp>
@@ -63,6 +64,34 @@ namespace {
 std::string s_aclSharedSecret;
 
 static bool s_accessRevoked = false;
+
+Error invokeServerRpc(const std::string& endpoint,
+                      const json::Object& request,
+                      json::Value* pResult)
+{
+   std::string serverAddress = options().getOverlayOption(kRServerAddress);
+
+   if (serverAddress.empty())
+   {
+      return socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath), endpoint, request, pResult);
+   }
+   else
+   {
+      http::URL url(serverAddress);
+
+      if (!url.isValid())
+      {
+         // not a valid url - we assume this is just a hostname or IP address
+         std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
+         return socket_rpc::invokeRpc(serverAddress, tcpPort, false, endpoint, request, pResult);
+      }
+      else
+      {
+         // valid url - combine url path with requested endpoint
+         return socket_rpc::invokeRpc(url.hostname(), url.portStr(), url.protocol() == "https", url.path() + endpoint, request, pResult);
+      }
+   }
+}
 
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
@@ -308,7 +337,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // invoke the RPC
    json::Value aclResult;
-   error = socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath), kAclEndpoint, aclSpec, &aclResult);
+   error = invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
    if (error)
    {
       LOG_ERROR(error);
@@ -520,10 +549,9 @@ void onPermissionsChanged(const core::FilePath file)
 
    // invoke the RPC
    json::Value aclResult;
-   Error error = socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
-                                       kAclEndpoint,
-                                       aclSpec,
-                                       &aclResult);
+   Error error = invokeServerRpc(kAclEndpoint,
+                                 aclSpec,
+                                 &aclResult);
    if (error)
    {
       LOG_ERROR(error);

@@ -86,7 +86,7 @@ private:
       entryJson["5"] = formatMB(row.memory);
       entryJson["6"] = formatPercent(row.memoryPercent);
       if (isSuperuser_)
-         entryJson["7"] = actionsHTML(row.username, row.pid);
+         entryJson["7"] = actionsHTML(row.username, row.pid, row.sessionId);
 
       // row highlight for high cpu usage
       if (row.cpuPercent > 50)
@@ -146,7 +146,8 @@ private:
    }
 
    std::string actionsHTML(const std::string& username,
-                           PidType pid) const
+                           PidType pid,
+                           const std::string& sessionId) const
    {
       const char * const kButtonSpacer = "&nbsp;";
       std::ostringstream ostr;
@@ -154,13 +155,15 @@ private:
                          "Suspend the session",
                          "Suspend",
                          username,
-                         pid)
+                         pid,
+                         sessionId)
            << kButtonSpacer << kButtonSpacer
            << makeButton("icon-ban-circle",
                          "Forcibly terminate the session",
                          "Terminate",
                          username,
-                         pid);
+                         pid,
+                         sessionId);
 
       if (canLoginAsUser_)
       {
@@ -170,7 +173,8 @@ private:
                               "Login as user and assume control of session",
                               "Impersonate",
                               username,
-                              pid);
+                              pid,
+                              sessionId);
       }
 
       return ostr.str();
@@ -180,14 +184,15 @@ private:
                           const std::string& title,
                           const std::string& action,
                           const std::string& username,
-                          PidType pid) const
+                          PidType pid,
+                          const std::string& sessionId) const
    {
       std::string reloadDataTable = "function() "
             "{$('.sessions-data-table').dataTable().fnClearTable(true);}";
 
       boost::format fmt(
                "<a class='btn btn-mini' title='%1%'"
-               "   onclick=\"doSession%2%('%3%', '%4%', %6%); return false;\">"
+               "   onclick=\"doSession%2%('%3%', '%4%', '%7%', %6%); return false;\">"
                "     <i class='%5% admin-button-icon'></i>"
                "</a>");
 
@@ -197,7 +202,8 @@ private:
                         string_utils::jsLiteralEscape(username) %
                         pid %
                         icon %
-                        reloadDataTable);
+                        reloadDataTable %
+                        sessionId);
    }
 
 private:
@@ -228,8 +234,20 @@ void sessionsDataSourceHandler(
    bool isSuperuser = isRequestFromSuperuser(pConnection->request());
    bool canLogin = canLoginAsUser(pConnection->request());
 
-   Error error = getActiveSessions(boost::bind(onActiveSessionsCompleted,
-                                    _1, isSuperuser, canLogin, pConnection));
+   Error error;
+   if (rstudio::admin::options().spawnerSessions())
+   {
+      error = getActiveSpawnerSessions(pConnection,
+                                       boost::bind(onActiveSessionsCompleted,
+                                                   _1, isSuperuser, canLogin, pConnection),
+                                       rstudio::admin::options().rpcSharedSecret());
+   }
+   else
+   {
+      error = getActiveSessions(boost::bind(onActiveSessionsCompleted,
+                                           _1, isSuperuser, canLogin, pConnection));
+   }
+
    if (error)
       pConnection->writeError(error);
 }
@@ -252,7 +270,8 @@ void handleSessionRpcError(
 void sendMethodToSession(
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
       const std::string& username,
-      const std::string& pid,
+      const std::string& pidStr,
+      const std::string& sessionId,
       const std::string& method,
       const json::Array& params = json::Array())
 {
@@ -264,35 +283,24 @@ void sendMethodToSession(
       pConnection->writeResponse();
    }
 
-   // build rpc call
-   json::Object rpcJson;
-   rpcJson["method"] = method;
-   rpcJson["params"] = params;
-   std::ostringstream ostr;
-   json::write(rpcJson, ostr);
-
-   // get the stream path
-   FilePath streamPath = session::streamPathForPid(username, pid);
-   if (streamPath.empty())
+   if (!rstudio::admin::options().spawnerSessions())
    {
-      pConnection->response().setError(http::status::NotFound,
-                                       "User Session Not Found");
-      pConnection->writeResponse();
-      return;
+      pid_t pid = safe_convert::stringTo(pidStr, -1);
+      session::sendMethodToSession(pConnection, username, method, params, pid,
+                                   boost::bind(handleSessionRpcResponse, pConnection, _1),
+                                   boost::bind(handleSessionRpcError, pConnection, _1));
    }
-
-   // send http request asynchronously to the session
-   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
-   http::Request& sessionRequest = pClient->request();
-   sessionRequest.setMethod("POST");
-   sessionRequest.setUri("/rpc/" + method);
-   sessionRequest.setHeader("Accept", "application/json");
-   sessionRequest.setHeader("Connection", "close");
-   sessionRequest.setContentType("application/json");
-   sessionRequest.setBody(ostr.str());
-   pClient->execute(boost::bind(handleSessionRpcResponse, pConnection, _1),
-                    boost::bind(handleSessionRpcError, pConnection, _1));
+   else
+   {
+      session::sendMethodToSpawnerSession(pConnection,
+                                          sessionId,
+                                          username,
+                                          method,
+                                          params,
+                                          rstudio::admin::options().rpcSharedSecret(),
+                                          boost::bind(handleSessionRpcResponse, pConnection, _1),
+                                          boost::bind(handleSessionRpcError, pConnection, _1));
+   }
 }
 
 void logSessionEvent(int eventId, const http::Request& request)
@@ -321,6 +329,7 @@ void suspendSessionHandler(
    sendMethodToSession(pConnection,
                        pConnection->request().queryParamValue("username"),
                        pConnection->request().queryParamValue("pid"),
+                       pConnection->request().queryParamValue("sessionId"),
                        "suspend_session",
                        paramsJson);
 }
@@ -339,6 +348,7 @@ void terminateSessionHandler(
    sendMethodToSession(pConnection,
                        pConnection->request().queryParamValue("username"),
                        pConnection->request().queryParamValue("pid"),
+                       pConnection->request().queryParamValue("sessionId"),
                        "abort",
                        params);
 }

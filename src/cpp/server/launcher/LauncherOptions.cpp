@@ -26,6 +26,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/launcher/LauncherConstants.hpp>
 
+#include <session/SessionOptionsOverlay.hpp>
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -72,7 +74,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "allow project sharing")
       (kLauncherStdinMode,
        bool_switch(&stdinMode_)->default_value(false),
-       "read from stdin instead of socket");
+       "read from stdin instead of socket")
+      (kRServerAddress,
+       value<std::string>(&rserverAddress_)->default_value(""),
+       "rserver callback address")
+      (kRServerTcpPort,
+       value<std::string>(&rserverPort_)->default_value(""),
+       "rserver callback port");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

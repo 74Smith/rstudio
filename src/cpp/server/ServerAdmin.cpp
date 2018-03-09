@@ -11,6 +11,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -191,20 +192,36 @@ void handleLoginAsUser(const std::string& username,
                            username, // note impersonating user
                            loginAsUsername));
 
-   // determiene the path for this pid
    std::string path;
-   if (!pid.empty())
+   if (!getServerBoolOption(kSpawnerSessionsEnabled))
    {
-      // determine the context for this pid
-      r_util::SessionContext context = session::sessionContextForPid(loginAsUsername,
-                                                                     pid);
+      // determiene the path for this pid
+      if (!pid.empty())
+      {
+         // determine the context for this pid
+         r_util::SessionContext context = session::sessionContextForPid(loginAsUsername,
+                                                                        pid);
 
-      // determine the url path for the context's scope
-      path = r_util::urlPathForSessionScope(context.scope);
+         // determine the url path for the context's scope
+         path = r_util::urlPathForSessionScope(context.scope);
+      }
+      else
+      {
+         path = "/";
+      }
    }
    else
    {
-      path = "/";
+      // build the path based on the session
+      std::string sessionId = request.queryParamValue("sessionId");
+      if (!sessionId.empty())
+      {
+         path = "/s/" + sessionId + "/";
+      }
+      else
+      {
+         path = "/";
+      }
    }
 
    // redirect to the application
@@ -258,13 +275,17 @@ Error initialize()
       args.push_back(options().wwwFrameOrigin());
       args.push_back("--" kAdminMonitorLogUseServerTimeZone);
       args.push_back(options().getOverlayOption(kAdminMonitorLogUseServerTimeZone));
+      args.push_back("--" kSpawnerSessionsEnabled);
+      args.push_back(options().getOverlayOption(kSpawnerSessionsEnabled));
 
       // environment
       core::system::Options environment;
       environment.push_back(std::make_pair(
                                  kMonitorSharedSecretEnvVar,
                                  server::options().monitorSharedSecret()));
-
+      environment.push_back(std::make_pair(
+                                 kServerRpcSecretEnvVar,
+                                 socket_rpc::secret()));
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,

@@ -57,10 +57,16 @@ public:
       return multiSession_;
    }
 
+   bool spawnerSessions() const
+   {
+      return spawnerSessions_;
+   }
+
 private:
    std::string globalSessionsDir_;
    std::string sharedStoragePath_;
    bool multiSession_;
+   bool spawnerSessions_;
 };
 
 } // namespace launcher

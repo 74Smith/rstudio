@@ -133,14 +133,7 @@ bool isMessageSigned(const http::Request& request)
       return false;
    }
 
-   // replace the GMT string within the date to the proper time zone formatting
-   // this allows our internal string utilities to properly detect the time zone
-   // (boost does not allow time zone names for input strings)
-   std::string gmtDate = date;
-   boost::replace_all(gmtDate, "GMT", "+00:00");
-
-   boost::posix_time::ptime requestTime;
-   core::date_time::parseUtcTimeFromFormatString(gmtDate, "%a, %d %b %Y %H:%M:%S %ZP", &requestTime);
+   boost::posix_time::ptime requestTime = http::util::parseHttpDate(date);
 
    // check to ensure the request date is not more than 60 seconds apart from now
    // 60 seconds provides good security while still allowing for a bit of clock skew

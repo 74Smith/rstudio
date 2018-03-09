@@ -28,7 +28,7 @@ namespace spawner {
 #define kCertFile                      "certificate-file"
 #define kCertKeyFile                   "certificate-key-file"
 #define kConfigServerUser              "server-user"
-#define kConfigAdminUsers              "admin-users"
+#define kConfigAdminGroup              "admin-group"
 #define kConfigAuthEnabled             "authorization-enabled"
 #define kConfigThreadPoolSize          "thread-pool-size"
 #define kConfigRequestTimeoutSeconds   "request-timeout-seconds"
