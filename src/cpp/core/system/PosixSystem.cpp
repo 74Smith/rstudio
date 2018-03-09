@@ -534,7 +534,23 @@ Error closeFileDescriptorsFrom(int fdStart)
    return Success();
 }
 
-void closeFileDescriptorsFrom_safe(int fdStart)
+} // anonymous namespace
+
+Error closeAllFileDescriptors()
+{
+   return closeFileDescriptorsFrom(0);
+}
+
+Error closeNonStdFileDescriptors()
+{
+   return closeFileDescriptorsFrom(STDERR_FILENO+1);
+}
+
+namespace signal_safe {
+
+namespace {
+
+void closeFileDescriptorsFromSafe(int fdStart)
 {
    // safe function is best effort - swallow all errors
    // this is necessary when invoked in a signal handler or
@@ -557,21 +573,9 @@ void closeFileDescriptorsFrom_safe(int fdStart)
 
 } // anonymous namespace
 
-Error closeAllFileDescriptors()
-{
-   return closeFileDescriptorsFrom(0);
-}
-
-Error closeNonStdFileDescriptors()
-{
-   return closeFileDescriptorsFrom(STDERR_FILENO+1);
-}
-
-namespace signal_safe {
-
 void closeNonStdFileDescriptors()
 {
-   return closeFileDescriptorsFrom_safe(STDERR_FILENO+1);
+   return closeFileDescriptorsFromSafe(STDERR_FILENO+1);
 }
 
 } // namespace signal_safe
