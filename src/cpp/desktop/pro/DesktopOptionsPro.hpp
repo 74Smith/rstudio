@@ -83,6 +83,7 @@ private:
    bool runDiagnostics_ = false;
    bool disableRendererAccessibility_ = false;
    bool disableWebSecurity_ = false;
+   bool noSandbox_ = false;
 
    // Settings from conf file (if present, overrides the QSettings)
    boost::optional<std::string> licenseProxy_;
