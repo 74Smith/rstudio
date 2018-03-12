@@ -887,7 +887,11 @@ Besides the limits on package installation and CRAN repository editing described
 
 `allow-shell`
 
-:    Allow access to the Tools -> Shell dialog (note that it's still possible to execute shell commands using the `system` function).
+:    Enable integrated terminal feature (note that it's still possible to execute shell commands using the `system` function).
+
+`allow-terminal-websockets`
+
+:    Allow integrated terminal feature to use WebSockets for better responsiveness.
 
 `allow-file-downloads`
 
