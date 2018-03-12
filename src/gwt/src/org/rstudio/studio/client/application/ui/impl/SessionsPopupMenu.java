@@ -447,7 +447,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       SafeHtmlUtil.appendSpan(sb, RES.styles().icon(), "");
       SafeHtmlBuilder msgSb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendSpan(msgSb, RES.styles().progress(),
-                              "Retreiving active sessions...");
+                              "Retrieving active sessions...");
       SafeHtmlUtil.appendDiv(sb, RES.styles().name(), msgSb.toSafeHtml());
       SafeHtmlUtil.appendSpan(sb, RES.styles().icon(), "");
       return sb.toSafeHtml().asString();
