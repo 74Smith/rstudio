@@ -67,7 +67,10 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
          "disable accessibility features in rendered")
       ("disable-web-security",
          bool_switch(&disableWebSecurity_)->default_value(false),
-         "disable web security for development builds to enable source maps");
+         "disable web security for development builds to enable source maps")
+      ("no-sandbox",
+         bool_switch(&noSandbox_)->default_value(false),
+         "disable QtWebEngine sandbox");
 
    // licensing options
 
