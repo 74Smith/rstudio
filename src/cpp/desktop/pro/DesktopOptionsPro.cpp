@@ -61,16 +61,7 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
    diagnostic.add_options()
       ("run-diagnostics",
          bool_switch(&runDiagnostics_)->default_value(false),
-         "generate diagnostics and exit")
-      ("disable-renderer-accessibility",
-         bool_switch(&disableRendererAccessibility_)->default_value(false),
-         "disable accessibility features in rendered")
-      ("disable-web-security",
-         bool_switch(&disableWebSecurity_)->default_value(false),
-         "disable web security for development builds to enable source maps")
-      ("no-sandbox",
-         bool_switch(&noSandbox_)->default_value(false),
-         "disable QtWebEngine sandbox");
+         "generate diagnostics and exit");
 
    // licensing options
 
@@ -122,7 +113,8 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
 
    // read options
    bool help = false;
-   ProgramStatus status = program_options::read(optionsDesc, argc, &argv[0], &help);
+   std::vector<std::string> ignored;
+   ProgramStatus status = program_options::read(optionsDesc, argc, &argv[0], &ignored, &help);
 
    // cleanup the raw heap allocations
    std::for_each(argv.begin(), argv.end(), [](char *c) { delete[] c; });
