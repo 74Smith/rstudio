@@ -61,6 +61,8 @@ public:
    core::activation::LicenseMode getLicenseMode() const;
    QString getLicenseKey() const;
    QString getLicenseServer() const;
+   QString getLicensee() const;
+   QString getLicenseFile() const;
 
    bool proxySetByAdmin() const;
    QString getProxy() const;
@@ -172,6 +174,8 @@ private:
    std::shared_ptr<LicenseCommand> pLicenseInvoker_;
    std::unique_ptr<License> pLicense_;
    QString licenseKey_;
+   QString licenseFile_;
+   QString licensee_;
    QWidget* pMainWindow_ = nullptr;
    bool proxySetByAdmin_ = false;
 };

@@ -88,12 +88,18 @@ void LicenseDialog::updateDisplay()
    switch (mode)
    {
    case core::activation::LICENSE_LOCAL:
-   case core::activation::LICENSE_LOCAL_FILE:
       subtabName = QStringLiteral("keyPage");
       ui->licenseKeyStatusLabel->setText(
                QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
       ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
-      ui->deactivateButton->setVisible(mode != core::activation::LICENSE_LOCAL_FILE);
+      break;
+
+   case core::activation::LICENSE_LOCAL_FILE:
+      subtabName = QStringLiteral("filePage");
+      ui->licenseFileKeyStatusLabel->setText(
+               QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
+      ui->licenseFileLicenseeLineEdit->setText(desktop::activation().getLicenseEngine().getLicensee());
+      ui->licenseFileKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
       break;
 
    case core::activation::LICENSE_REMOTE:
