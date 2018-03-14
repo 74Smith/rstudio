@@ -115,7 +115,7 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    if (!searchDir.isDirectory())
       return FilePath();
    
-   // list the children of the search dir
+   // list the children of the search dir 
    std::vector<FilePath> children;
    Error error = searchDir.children(&children);
 
