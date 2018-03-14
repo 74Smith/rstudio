@@ -180,22 +180,50 @@ void LicenseDialog::currentTabChanged(int index)
 
    if (currentTabName == "diagnosticsTab")
    {
-      core::Error error = licenseInvoker_.runLicenseCommand(
-            this,
-            QStringLiteral("status"),
-            QStringList(),
-            tr("RStudio Pro"),
-            tr("Loading license diagnostics."),
-            [this] (const std::string& result) {
-               ui->diagnosticsText->setPlainText(QString::fromStdString(result));
-            },
-            [this] {
-               ui->diagnosticsText->setPlainText(tr("Cancelled"));
-            });
-      if (error)
+      auto mode = desktop::activation().getLicenseEngine().getLicenseMode();
+      switch (mode)
       {
-         LOG_ERROR(error);
-         licenseInvoker_.abort();
+      // for floating license modes, don't use "status" command as it will acquire an
+      // additional lease
+      case core::activation::LICENSE_REMOTE:
+      case core::activation::LICENSE_REMOTE_AUTO:
+      case core::activation::LICENSE_REMOTE_ENV:
+         {
+            QString licenseServer =
+                  QString::fromStdString(desktop::activation().getLicenseEngine().getLicenseManager().licenseServer);
+            if (desktop::activation().allowProductUsage())
+            {
+               ui->diagnosticsText->setPlainText(tr("Floating license lease from [%1]").arg(licenseServer));
+            }
+            else
+            {
+               ui->diagnosticsText->setPlainText(tr("Unable to obtain floating license lease from [%1]")
+                                                 .arg(licenseServer));
+            }
+         }
+         break;
+
+      default:
+         {
+            core::Error error = licenseInvoker_.runLicenseCommand(
+               this,
+               QStringLiteral("status"),
+               QStringList(),
+               tr("RStudio Pro"),
+               tr("Loading license diagnostics."),
+               [this] (const std::string& result) {
+                  ui->diagnosticsText->setPlainText(QString::fromStdString(result));
+               },
+               [this] {
+                  ui->diagnosticsText->setPlainText(tr("Cancelled"));
+               });
+            if (error)
+            {
+               LOG_ERROR(error);
+               licenseInvoker_.abort();
+            }
+         }
+         break;
       }
    }
    else if (currentTabName == "proxyTab")
