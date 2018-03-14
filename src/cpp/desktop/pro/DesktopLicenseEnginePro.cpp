@@ -15,6 +15,8 @@
 
 #include "DesktopLicenseEnginePro.hpp"
 
+#include <QApplication>
+
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
 
@@ -150,7 +152,18 @@ void LicenseEngine::initializeLicenseSystem()
             {
             case core::activation::LicError::OK:
             case core::activation::LicError::TRIAL_EXPIRED:
+            case core::activation::LicError::VM:
                licenseManager_.userspace_ = true;
+
+               if (code == core::activation::LicError::VM)
+               {
+                  // surface the message for this error, which instructs users to contact
+                  // customer support to arrange an offline activation for trial in
+                  // disconnected VM; afterwards we'll continue with license detection so
+                  // don't close after that message
+                  qApp->setQuitOnLastWindowClosed(false);
+                  LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
+               }
                checkForLicenseKey();
                break;
 
