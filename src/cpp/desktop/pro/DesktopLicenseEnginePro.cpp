@@ -175,7 +175,6 @@ void LicenseEngine::initializeLicenseSystem()
 
 void LicenseEngine::checkForLicenseKey()
 {
-   // TODO (gary) also detect if we're using LICENSE_LOCAL_FILE
    QString title = tr("RStudio Pro");
    QStringList args;
    QString msg = tr("Checking for license key.");
@@ -195,7 +194,30 @@ void LicenseEngine::checkForLicenseKey()
                   boost::algorithm::trim(key);
                   if (!key.empty())
                   {
-                     licenseManager_.mode = core::activation::LICENSE_LOCAL;
+                     // license-file mode checks
+                     std::string licenseFile;
+                     (void)json::readObject(json, "license-file", &licenseFile);
+                     boost::algorithm::trim(licenseFile);
+                     if (!licenseFile.empty())
+                     {
+                        std::string licensee;
+                        (void)json::readObject(json, "licensee", &licensee);
+                        boost::algorithm::trim(licensee);
+                        if (licensee.empty())
+                        {
+                           // hmm, having a license-file without a licensee is suspicious;
+                           // let's skip on to look for a different license type
+                           checkServerAdminConfig();
+                           return;
+                        }
+                        licenseManager_.mode = core::activation::LICENSE_LOCAL_FILE;
+                        licenseFile_ = QString::fromStdString(licenseFile);
+                        licensee_ = QString::fromStdString(licensee);
+                     }
+                     else
+                     {
+                        licenseManager_.mode = core::activation::LICENSE_LOCAL;
+                     }
                      licenseKey_ = QString::fromStdString(key);
                      checkLicenseStatus();
                      return;
@@ -382,6 +404,16 @@ core::activation::LicenseMode LicenseEngine::getLicenseMode() const
 QString LicenseEngine::getLicenseServer() const
 {
    return QString::fromStdString(licenseManager_.licenseServer);
+}
+
+QString LicenseEngine::getLicensee() const
+{
+   return licensee_;
+}
+
+QString LicenseEngine::getLicenseFile() const
+{
+   return licenseFile_;
 }
 
 QString LicenseEngine::getLicenseKey() const
