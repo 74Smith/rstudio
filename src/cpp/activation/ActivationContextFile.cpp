@@ -102,7 +102,7 @@ FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
    licenseFile = findLicenseFile(adminVerifyConfigPath(false).parent());
    if (licenseFile.exists())
       return licenseFile;
-
+  
    // nothing found
    return FilePath();
 }
@@ -114,7 +114,7 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    // ensure we're a directory
    if (!searchDir.isDirectory())
       return FilePath();
-
+   
    // list the children of the search dir
    std::vector<FilePath> children;
    Error error = searchDir.children(&children);
@@ -122,7 +122,7 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    // if an error occurred, we just treat the directory as empty
    if (error)
       return FilePath();
-
+      
    // enumerate children and check for one with the appropriate extension
    FilePath candidate;
    for (auto &it : children)
@@ -171,7 +171,7 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
    }
 
    // fill in the buffer from the string data
-   ::memcpy(buffer, value.c_str(), value.size());
+   ::memcpy(buffer, value.c_str(), value.size());   
 
    return LF_OK;
 }
@@ -179,7 +179,7 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
 std::string ActivationContextFile::getProductKey()
 {
    // get product key from license file (if it's a key file)
-   boost::shared_ptr<LicenseFileKey> pKey =
+   boost::shared_ptr<LicenseFileKey> pKey = 
       boost::dynamic_pointer_cast<LicenseFileKey>(pLicenseData_);
    if (pKey)
       return pKey->productKey();
@@ -224,7 +224,7 @@ int ActivationContextFile::status()
    HRESULT hr = licenseStatus();
    if (hr != LF_OK)
    {
-      // most license file issues go through this codepath; output the error
+      // most license file issues go through this codepath; output the error 
       // and the location of the file we saw it in
       core::activation::LicenseError error = getLicenseError(hr);
       std::stringstream msg;
@@ -404,7 +404,7 @@ int ActivationContextFile::activateFile(const std::string& path)
    }
 
    // form the destination path and perform the copy
-   FilePath destFile = licenseDir.complete(licenseFile.stem() +
+   FilePath destFile = licenseDir.complete(licenseFile.stem() + 
          LICENSE_FILE_EXT);
    Error error = licenseFile.copy(destFile);
    if (error)
@@ -422,7 +422,7 @@ int ActivationContextFile::activateFile(const std::string& path)
    // necessary depending on configuration, so don't fail hard if we can't
    error = core::system::changeFileMode(
             destFile, core::system::UserReadWriteGroupEveryoneReadMode);
-   if (error)
+   if (error) 
    {
       std::stringstream msg;
       msg << "Warning: could not make the installed license file "
@@ -437,7 +437,7 @@ int ActivationContextFile::activateFile(const std::string& path)
    return reportStatus();
 }
 
-int ActivationContextFile::dispatchCommand(const std::string& command,
+int ActivationContextFile::dispatchCommand(const std::string& command, 
                                            const std::string& argument)
 {
    if (command == "status")
@@ -579,7 +579,7 @@ std::string ActivationContextFile::trialType()
 
 bool ActivationContextFile::hasTrial()
 {
-   return pLicenseData_ &&
+   return pLicenseData_ && 
           pLicenseData_->licenseType() == LicenseType::LicenseTypeTrial;
 }
 
