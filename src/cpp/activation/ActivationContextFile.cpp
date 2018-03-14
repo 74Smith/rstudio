@@ -1,7 +1,7 @@
 /*
  * ActivationContextFile.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -99,7 +99,7 @@ FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
       return licenseFile;
 
    // check admin-level verify config
-   licenseFile = findLicenseFile(FilePath(LICENSE_MANAGER_VERIFY_CONFIG).parent());
+   licenseFile = findLicenseFile(adminVerifyConfigPath(false).parent());
    if (licenseFile.exists())
       return licenseFile;
   
@@ -155,6 +155,13 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
    else if (pLicenseData_)
    {
       value = utf8ToPlatform(pLicenseData_->feature(platformToUtf8(name)));
+   }
+
+   // per TA_GetFeatureValue docs, if bufSize is zero, caller is requesting
+   // size of required buffer including terminating \0
+   if (bufSize == 0)
+   {
+      return value.size() + 1;
    }
 
    // if the buffer's too small to hold the value, return the required buffer size

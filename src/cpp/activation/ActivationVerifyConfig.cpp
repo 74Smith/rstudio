@@ -14,11 +14,10 @@
  */
 
 #include "ActivationVerifyConfig.hpp"
+#include "ActivationSystem.hpp"
 
-#include <core/activation/LicenseError.hpp>
 #include <core/system/System.hpp>
 #include <core/json/Json.hpp>
-#include <tuple>
 
 #include "limelm-config.h"
 
@@ -28,19 +27,6 @@ namespace rstudio {
 namespace activation {
 
 namespace {
-
-FilePath adminVerifyConfigPath(bool create)
-{
-#ifdef WIN32
-   FilePath settingsPath = core::system::systemSettingsPath(LICENSE_MANAGER_VERIFY_CONFIG, create);
-   if (settingsPath.empty())
-      return settingsPath;
-   else
-      return settingsPath.complete("verify");
-#else
-   return FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
-#endif
-}
 
 // for indexing tuple returned by following function
 enum VCInfo { kPath, kIsUserspace };
@@ -98,8 +84,13 @@ core::Error VerifyConfig::init(bool initialize, bool userspaceInit)
       // don't try to write settings if we don't have sufficient priv
       if (userspace_ || core::system::effectiveUserIsRoot())
       {
-         // make sure parent folder exists
-         adminVerifyConfigPath(true);
+         // Create parent folder (if needed) for non-userspace config. This is especially
+         // important on Windows desktop, where the creator of that folder ends up with
+         // read/write permission for folder's contents; we prefer regular users have
+         // only read permission, to match the Posix model. So want this to be done now
+         // when we know it's running as administrator.
+         if (!userspace_)
+            adminVerifyConfigPath(true);
 
          // initialize command; write determined userspace mode
          settings_.beginUpdate();

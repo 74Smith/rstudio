@@ -16,6 +16,7 @@
 #ifndef ACTIVATION_SYSTEM_HPP
 #define ACTIVATION_SYSTEM_HPP
 
+#include <core/FilePath.hpp>
 #include <core/StringUtils.hpp>
 #include <core/activation/LicenseError.hpp>
 
@@ -47,6 +48,10 @@ PLATFORM_STR utf8ToPlatform(const std::string& value,
                             const std::string& context = std::string());
 
 std::string platformToUtf8(const PLATFORM_STR& value);
+
+// Get LICENSE_MANAGER_VERIFY_CONFIG interpreted for current platform
+// If create==true, creates the parent folder of the VERIFY file
+core::FilePath adminVerifyConfigPath(bool create);
 
 } // namespace activation
 } // namespace rstudio
