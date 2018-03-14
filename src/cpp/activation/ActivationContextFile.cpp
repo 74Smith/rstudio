@@ -1,7 +1,7 @@
 /*
  * ActivationContextFile.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -99,10 +99,10 @@ FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
       return licenseFile;
 
    // check admin-level verify config
-   licenseFile = findLicenseFile(FilePath(LICENSE_MANAGER_VERIFY_CONFIG).parent());
+   licenseFile = findLicenseFile(adminVerifyConfigPath(false).parent());
    if (licenseFile.exists())
       return licenseFile;
-  
+
    // nothing found
    return FilePath();
 }
@@ -114,15 +114,15 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    // ensure we're a directory
    if (!searchDir.isDirectory())
       return FilePath();
-   
-   // list the children of the search dir 
+
+   // list the children of the search dir
    std::vector<FilePath> children;
    Error error = searchDir.children(&children);
 
    // if an error occurred, we just treat the directory as empty
    if (error)
       return FilePath();
-      
+
    // enumerate children and check for one with the appropriate extension
    FilePath candidate;
    for (auto &it : children)
@@ -157,6 +157,13 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
       value = utf8ToPlatform(pLicenseData_->feature(platformToUtf8(name)));
    }
 
+   // per TA_GetFeatureValue docs, if bufSize is zero, caller is requesting
+   // size of required buffer including terminating \0
+   if (bufSize == 0)
+   {
+      return value.size() + 1;
+   }
+
    // if the buffer's too small to hold the value, return the required buffer size
    if (static_cast<size_t>(bufSize) < value.size())
    {
@@ -164,7 +171,7 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
    }
 
    // fill in the buffer from the string data
-   ::memcpy(buffer, value.c_str(), value.size());   
+   ::memcpy(buffer, value.c_str(), value.size());
 
    return LF_OK;
 }
@@ -172,7 +179,7 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
 std::string ActivationContextFile::getProductKey()
 {
    // get product key from license file (if it's a key file)
-   boost::shared_ptr<LicenseFileKey> pKey = 
+   boost::shared_ptr<LicenseFileKey> pKey =
       boost::dynamic_pointer_cast<LicenseFileKey>(pLicenseData_);
    if (pKey)
       return pKey->productKey();
@@ -217,7 +224,7 @@ int ActivationContextFile::status()
    HRESULT hr = licenseStatus();
    if (hr != LF_OK)
    {
-      // most license file issues go through this codepath; output the error 
+      // most license file issues go through this codepath; output the error
       // and the location of the file we saw it in
       core::activation::LicenseError error = getLicenseError(hr);
       std::stringstream msg;
@@ -397,7 +404,7 @@ int ActivationContextFile::activateFile(const std::string& path)
    }
 
    // form the destination path and perform the copy
-   FilePath destFile = licenseDir.complete(licenseFile.stem() + 
+   FilePath destFile = licenseDir.complete(licenseFile.stem() +
          LICENSE_FILE_EXT);
    Error error = licenseFile.copy(destFile);
    if (error)
@@ -415,7 +422,7 @@ int ActivationContextFile::activateFile(const std::string& path)
    // necessary depending on configuration, so don't fail hard if we can't
    error = core::system::changeFileMode(
             destFile, core::system::UserReadWriteGroupEveryoneReadMode);
-   if (error) 
+   if (error)
    {
       std::stringstream msg;
       msg << "Warning: could not make the installed license file "
@@ -430,7 +437,7 @@ int ActivationContextFile::activateFile(const std::string& path)
    return reportStatus();
 }
 
-int ActivationContextFile::dispatchCommand(const std::string& command, 
+int ActivationContextFile::dispatchCommand(const std::string& command,
                                            const std::string& argument)
 {
    if (command == "status")
@@ -572,7 +579,7 @@ std::string ActivationContextFile::trialType()
 
 bool ActivationContextFile::hasTrial()
 {
-   return pLicenseData_ && 
+   return pLicenseData_ &&
           pLicenseData_->licenseType() == LicenseType::LicenseTypeTrial;
 }
 

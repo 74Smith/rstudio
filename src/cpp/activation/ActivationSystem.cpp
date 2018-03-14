@@ -20,6 +20,8 @@
 
 #include <limelm/TurboActivate.h>
 
+#include "limelm-config.h"
+
 namespace rstudio {
 namespace activation {
 
@@ -31,6 +33,30 @@ uint32_t licensingMode()
 bool effectiveUserHasSufficientPriv()
 {
    return verifyConfig().userspace() || core::system::effectiveUserIsRoot();
+}
+
+core::FilePath adminVerifyConfigPath(bool create)
+{
+#ifdef WIN32
+   core::FilePath settingsPath = core::system::systemSettingsPath(LICENSE_MANAGER_VERIFY_CONFIG, create);
+   if (settingsPath.empty())
+      return settingsPath;
+   else
+      return settingsPath.complete("verify");
+#else
+   core::FilePath settingsPath = core::FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
+   if (create)
+   {
+      core::FilePath parentPath = settingsPath.parent();
+      core::Error error = parentPath.ensureDirectory();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return core::FilePath();
+      }
+   }
+   return settingsPath;
+#endif
 }
 
 } // namespace activation
