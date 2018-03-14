@@ -265,7 +265,7 @@ void LicenseEngine::checkServerAdminConfig()
          [this](const std::string& savedServer) {
 
             boost::optional<std::string> optLicenseServer = desktop::optionsPro().getLicenseServer();
-            if (optLicenseServer)
+            if (optLicenseServer && licenseManager_.userspace_)
             {
                std::string licenseServer = *optLicenseServer;
                QString errMsg = tr("Unable to save license server set by administrator.");
@@ -852,8 +852,18 @@ QWidget* LicenseEngine::getMainWindow()
 
 void LicenseEngine::showLicenseDialog(bool showQuitButton)
 {
-   LicenseDialog dialog(pMainWindow_, showQuitButton);
-   dialog.exec();
+   if (licenseManager_.userspace_)
+   {
+      LicenseDialog dialog(pMainWindow_, showQuitButton);
+      dialog.exec();
+   }
+   else
+   {
+     showWarning(pMainWindow_,
+                 tr("RStudio Pro"),
+                 tr("The RStudio license settings cannot be modified by this user."),
+                 tr("Contact system administrator for assistance."));
+   }
 }
 
 const core::activation::LicenseManager& LicenseEngine::getLicenseManager()

@@ -129,11 +129,17 @@ int main(int argc, char * const argv[])
       // value in case someone tries to use it down the road.
       options.setUserspace(verifyConfig().userspace());
 
-      // commands other than verify require priv unless we are in user-only mode
-      // (they don't technically require priv, however we enforce this so that
+      // most commands require priv unless we are in user-only mode
+      // (most don't technically require priv, however we enforce this so that
       // end users on the server can't call activation functions)
       if (options.command() != "verify" &&
           options.command() != "acquire-lease" &&
+#ifdef LICENSE_MANAGER_DESKTOP_BUILD
+          // more permissive command usage on desktop builds; enables per-system licensing as
+          // administrator but use by non-administrators
+          options.command() != "status-offline" &&
+          options.command() != "status-remote" &&
+#endif
           !effectiveUserHasSufficientPriv())
       {
          std::stringstream msg;
