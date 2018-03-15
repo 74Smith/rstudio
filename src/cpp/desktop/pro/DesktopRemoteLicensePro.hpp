@@ -87,6 +87,7 @@ private:
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
+   bool closing_ = false;
 #ifdef Q_OS_WIN
    HANDLE hReleaseEvent_ = nullptr;
 #endif

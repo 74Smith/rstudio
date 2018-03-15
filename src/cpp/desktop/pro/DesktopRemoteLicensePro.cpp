@@ -67,6 +67,7 @@ private:
 
 RemoteLicense::~RemoteLicense()
 {
+   closing_ = true;
    checkInitialLicenseTimer_.stop();
    recheckLicenseTimer_.stop();
    if (pLicenseManagerProcess_)
@@ -186,6 +187,7 @@ void RemoteLicense::onCheckLicense()
    if (!activation().allowProductUsage())
    {
       checkInitialLicenseTimer_.stop();
+      recheckLicenseTimer_.stop();
       activation().emitLicenseLostSignal();
    }
 }
@@ -199,6 +201,15 @@ void RemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus /*
    {
       cb_.onExit(exitCode);
       cb_ = core::system::ProcessCallbacks();
+   }
+
+   if (!closing_)
+   {
+      // if license-manager exited without us telling it to we need user to restart
+      // RStudio to try and acquire a new lease (this should only happen if
+      // license-manager has crashed or been killed by something else)
+      activation().emitLaunchError(
+               tr("There was a problem with the floating license and RStudio must exit."));
    }
 }
 
