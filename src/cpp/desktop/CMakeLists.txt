@@ -269,6 +269,7 @@ list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
 set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopActivateDialogPro.cpp
    pro/DesktopExtendTrialDialogPro.cpp
+   pro/DesktopLeaseDialogPro.cpp
    pro/DesktopLicensePro.cpp
    pro/DesktopLicenseCommandPro.cpp
    pro/DesktopLicenseDialogPro.cpp
@@ -299,6 +300,7 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    DesktopInputDialog.ui
    pro/DesktopActivateDialogPro.ui
    pro/DesktopExtendTrialDialogPro.ui
+   pro/DesktopLeaseDialogPro.ui
    pro/DesktopLicenseDialogPro.ui
    pro/DesktopLicenseServerDialogPro.ui
    pro/DesktopOfflineActivationDialogPro.ui
