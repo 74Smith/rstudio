@@ -22,11 +22,10 @@
 #include <QTimer>
 #include <QElapsedTimer>
 
-#include <boost/scoped_ptr.hpp>
-
 #include <core/system/Process.hpp>
 
 #include "pro/DesktopLicensePro.hpp"
+#include "pro/DesktopLeaseDialogPro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -62,13 +61,23 @@ public:
 
    void acquireLicense() override;
 
+   // Release license, if any, and close the license-manager process
+   void releaseLicense();
+
 public Q_SLOTS:
+   // callbacks from license-manager process
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onReadyReadStdOut();
    void onReadyReadStdErr();
-   void onCheckLicense();
+
+   // make initial request for a lease
    void onCheckForInitialLeaseResponse();
-   void onWaitingDialogFinished(int result);
+
+   // keep trying to get the initial lease
+   void onKeepCheckingForLease();
+
+   // see if we still have a lease
+   void onCheckLicense();
 
 Q_SIGNALS:
    void checkForInitialLeaseResponse();
@@ -80,13 +89,19 @@ private:
       const core::system::ProcessOptions& options,
       const core::system::ProcessCallbacks& cb);
 
+   void reacquireLease();
+   void showWaitDialog();
+   bool haveWaitDialog() const;
+   void dismissWaitDialog();
+
 private:
    std::unique_ptr<QProcess> pLicenseManagerProcess_;
    QTimer checkInitialLicenseTimer_;
    QTimer recheckLicenseTimer_;
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
-   boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
+   bool closing_ = false;
+   std::unique_ptr<LeaseDialog> pLeaseWaitDialog_;
 #ifdef Q_OS_WIN
    HANDLE hReleaseEvent_ = nullptr;
 #endif

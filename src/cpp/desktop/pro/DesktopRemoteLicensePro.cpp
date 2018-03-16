@@ -33,10 +33,14 @@ namespace desktop {
 
 namespace {
 
-// how often to test floating license status
+// how often license-manager will retry after failed lease-acquisition attempt
+#define kRetryLeaseSeconds "10"
+
+// how often to test floating license status (this is low-cost; the actual floating
+// licensing logic is happening in a separate process every kRetryLeaseSeconds)
 int checkLicenseIntervalMS()
 {
-   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 10 /*seconds*/);
+   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 5 /*seconds*/);
 }
 
 class ProcessOps : boost::noncopyable, public core::system::ProcessOperations
@@ -67,37 +71,7 @@ private:
 
 RemoteLicense::~RemoteLicense()
 {
-   checkInitialLicenseTimer_.stop();
-   recheckLicenseTimer_.stop();
-   if (pLicenseManagerProcess_)
-   {
-      // shut down the license-manager so our lease is released
-      if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
-      {
-#ifdef Q_OS_WIN
-         // QProcess::terminate doesn't do anything to a Windows console process, and ::kill
-         // terminates the process without giving it a chance to release lease. So, we signal
-         // it via a named event.
-         if (hReleaseEvent_)
-         {
-            ::SetEvent(hReleaseEvent_);
-            ::CloseHandle(hReleaseEvent_);
-         }
-         else
-         {
-            pLicenseManagerProcess_->kill();
-         }
-#else
-         pLicenseManagerProcess_->terminate();
-#endif
-         pLicenseManagerProcess_->waitForFinished(100/*1/10th second*/);
-         if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
-         {
-            // We tried to be nice
-            pLicenseManagerProcess_->kill();
-         }
-      }
-   }
+   releaseLicense();
 }
 
 void RemoteLicense::acquireLicense()
@@ -106,7 +80,7 @@ void RemoteLicense::acquireLicense()
    // perform the startup.
    core::activation::acquireLicense(
       activation().getLicenseEngine().getLicenseManager(),
-      "0", // retrySeconds
+      kRetryLeaseSeconds,
       boost::bind(&RemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
 }
 
@@ -186,7 +160,8 @@ void RemoteLicense::onCheckLicense()
    if (!activation().allowProductUsage())
    {
       checkInitialLicenseTimer_.stop();
-      activation().emitLicenseLostSignal();
+      recheckLicenseTimer_.stop();
+      reacquireLease();
    }
 }
 
@@ -199,6 +174,15 @@ void RemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus /*
    {
       cb_.onExit(exitCode);
       cb_ = core::system::ProcessCallbacks();
+   }
+
+   if (!closing_)
+   {
+      // if license-manager exited without us telling it to we need user to restart
+      // RStudio to try and acquire a new lease (this should only happen if
+      // license-manager has crashed or been killed by something else)
+      activation().emitLaunchError(
+               tr("There was a problem with the floating license and RStudio must exit."));
    }
 }
 
@@ -227,65 +211,122 @@ void RemoteLicense::onCheckForInitialLeaseResponse()
    if (core::activation::leaseResponse())
    {
       checkInitialLicenseTimer_.stop();
-      if (pWaitingMsgBox_ && pWaitingMsgBox_->isVisible())
-      {
-         pWaitingMsgBox_->close();
-         pWaitingMsgBox_.reset();
-      }
+      disconnect(&checkInitialLicenseTimer_, &QTimer::timeout,
+           this, &RemoteLicense::onCheckForInitialLeaseResponse);
 
       if (activation().allowProductUsage())
       {
+         dismissWaitDialog();
          if (!activation().getLicenseEngine().getMainWindow())
          {
             activation().emitLaunchFirstSession();
          }
 
          // schedule periodic tests of license state (to catch losing the lease)
-         connect(&recheckLicenseTimer_, SIGNAL(timeout()), this, SLOT(onCheckLicense()));
+         connect(&recheckLicenseTimer_, &QTimer::timeout, this, &RemoteLicense::onCheckLicense);
          recheckLicenseTimer_.start(checkLicenseIntervalMS());
       }
       else
       {
-         QMessageBox noLicenseMsg(safeMessageBoxIcon(QMessageBox::Critical),
-               tr("RStudio Pro"), tr("Unable to obtain a license lease."), QMessageBox::Close);
-         noLicenseMsg.exec();
-         desktop::activation().showLicenseDialog(true/*showQuitButton*/);
+         // Show dialog; gives user option to wait while automatic retries happen, quit,
+         // or show the license management dialog
+         reacquireLease();
       }
    }
-   else if (!pWaitingMsgBox_ && startLeaseAcquisitionTimer_.hasExpired(1000 /*ms*/))
+   else if (!haveWaitDialog() && startLeaseAcquisitionTimer_.hasExpired(1000 /*ms*/))
    {
-      if (!activation().getLicenseEngine().getMainWindow())
-         qApp->setQuitOnLastWindowClosed(false);
-      pWaitingMsgBox_.reset(new QMessageBox());
-      pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));
-      pWaitingMsgBox_->setWindowTitle(tr("RStudio Pro"));
-      pWaitingMsgBox_->setText(tr("Trying to obtain a license from license server."));
-      pWaitingMsgBox_->setInformativeText(tr("Please wait..."));
-      pWaitingMsgBox_->setStandardButtons(QMessageBox::Cancel);
-      connect(pWaitingMsgBox_.get(), &QDialog::finished,
-                              this, &RemoteLicense::onWaitingDialogFinished);
-      pWaitingMsgBox_->show();
+      showWaitDialog();
    }
 }
 
-void RemoteLicense::onWaitingDialogFinished(int result)
+void RemoteLicense::onKeepCheckingForLease()
 {
-   if (core::activation::leaseResponse())
+   if (activation().allowProductUsage())
    {
-      // closed because we got a response, not by user action
-      return;
-   }
-   switch (result)
-   {
-   case QMessageBox::Rejected:
-   default:
-      if (!core::activation::leaseResponse())
+      checkInitialLicenseTimer_.stop();
+      disconnect(&checkInitialLicenseTimer_, &QTimer::timeout,
+           this, &RemoteLicense::onCheckForInitialLeaseResponse);
+
+      dismissWaitDialog();
+
+      if (!activation().getLicenseEngine().getMainWindow())
       {
-         pLicenseManagerProcess_->terminate();
+         activation().emitLaunchFirstSession();
       }
-      qApp->exit(EXIT_FAILURE);
-      break;
+
+      // schedule periodic tests of license state (to catch losing the lease)
+      connect(&recheckLicenseTimer_, &QTimer::timeout, this, &RemoteLicense::onCheckLicense);
+      recheckLicenseTimer_.start(checkLicenseIntervalMS());
    }
+}
+
+void RemoteLicense::releaseLicense()
+{
+   closing_ = true;
+   checkInitialLicenseTimer_.stop();
+   recheckLicenseTimer_.stop();
+   if (pLicenseManagerProcess_)
+   {
+      // shut down the license-manager so our lease is released
+      if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
+      {
+#ifdef Q_OS_WIN
+         // QProcess::terminate doesn't do anything to a Windows console process, and ::kill
+         // terminates the process without giving it a chance to release lease. So, we signal
+         // it via a named event.
+         if (hReleaseEvent_)
+         {
+            ::SetEvent(hReleaseEvent_);
+            ::CloseHandle(hReleaseEvent_);
+         }
+         else
+         {
+            pLicenseManagerProcess_->kill();
+         }
+#else
+         pLicenseManagerProcess_->terminate();
+#endif
+         pLicenseManagerProcess_->waitForFinished(100/*1/10th second*/);
+         if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
+         {
+            // We tried to be nice
+            pLicenseManagerProcess_->kill();
+         }
+      }
+   }
+}
+
+void RemoteLicense::showWaitDialog()
+{
+   if (!activation().getLicenseEngine().getMainWindow())
+      qApp->setQuitOnLastWindowClosed(false);
+   pLeaseWaitDialog_.reset(new LeaseDialog(this, activation().getLicenseEngine().getMainWindow()));
+   pLeaseWaitDialog_->setModal(true);
+   pLeaseWaitDialog_->show();
+}
+
+bool RemoteLicense::haveWaitDialog() const
+{
+   return pLeaseWaitDialog_ != nullptr;
+}
+
+void RemoteLicense::dismissWaitDialog()
+{
+   if (pLeaseWaitDialog_)
+   {
+      pLeaseWaitDialog_->done(LeaseDialog::Accepted);
+      pLeaseWaitDialog_.reset();
+   }
+}
+
+void RemoteLicense::reacquireLease()
+{
+   showWaitDialog();
+
+   // keep checking for a lease to be acquired
+   connect(&checkInitialLicenseTimer_, &QTimer::timeout,
+           this, &RemoteLicense::onKeepCheckingForLease);
+   checkInitialLicenseTimer_.start(0 /*fire when idle*/);
 }
 
 } // namespace desktop
