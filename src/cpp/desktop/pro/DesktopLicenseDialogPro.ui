@@ -146,7 +146,7 @@
                   </size>
                  </property>
                  <property name="text">
-                  <string>Extend evaluation...</string>
+                  <string>Manage evaluation...</string>
                  </property>
                  <property name="autoDefault">
                   <bool>false</bool>

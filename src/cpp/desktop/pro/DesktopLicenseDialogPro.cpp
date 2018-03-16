@@ -21,6 +21,7 @@
 #include "pro/DesktopActivateDialogPro.hpp"
 #include "pro/DesktopExtendTrialDialogPro.hpp"
 #include "pro/DesktopLicenseServerDialogPro.hpp"
+#include "pro/DesktopUtilsPro.hpp"
 #include "pro/DesktopProxyDialogPro.hpp"
 #include "pro/DesktopOfflineDeactivationDialogPro.hpp"
 
@@ -38,8 +39,7 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    // Dialog emits a signal when it is done, either emitDetectLicense or
    // emitLaunchError, and we don't want the closure of the license dialog to
    // cause Qt to exit the main loop if we don't yet have a main window.
-   if (!activation().getLicenseEngine().getMainWindow())
-      qApp->setQuitOnLastWindowClosed(false);
+   preventAppQuitOnLastWindowClosed();
 
    updateDisplay();
 

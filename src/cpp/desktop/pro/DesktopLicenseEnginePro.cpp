@@ -157,12 +157,15 @@ void LicenseEngine::initializeLicenseSystem()
 
                if (code == core::activation::LicError::VM)
                {
-                  // surface the message for this error, which instructs users to contact
-                  // customer support to arrange an offline activation for trial in
-                  // disconnected VM; afterwards we'll continue with license detection so
-                  // don't close after that message
-                  qApp->setQuitOnLastWindowClosed(false);
-                  LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
+                  preventAppQuitOnLastWindowClosed();
+                  showWarning(
+                        getMainWindow(),
+                        title,
+                        tr("RStudio Pro is running inside a virtual machine. Evaluation "
+                           "inside a virtual machine requires either internet access or "
+                           "an offline evaluation key."),
+                        tr("Please contact RStudio customer support to arrange for evaluation "
+                           "or activation of RStudio Pro on this virtual machine."));
                }
                checkForLicenseKey();
                break;
@@ -831,6 +834,12 @@ core::Error LicenseEngine::extendTrial(
                         "configured any required proxies.\n\nIf this computer cannot be "
                         "connected to the Internet, please use the \"Offline Evaluation Extension\" "
                         "button, instead."));
+               break;
+            case core::activation::LicError::MUST_USE_TRIAL:
+               showError(
+                     pParentWidget, title,
+                     tr("Evaluation Extension Failed"),
+                     tr("Please try again. If it continues to fail please contact RStudio support."));
                break;
             default:
                LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);

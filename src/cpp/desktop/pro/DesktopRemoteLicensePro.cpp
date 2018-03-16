@@ -298,8 +298,7 @@ void RemoteLicense::releaseLicense()
 
 void RemoteLicense::showWaitDialog()
 {
-   if (!activation().getLicenseEngine().getMainWindow())
-      qApp->setQuitOnLastWindowClosed(false);
+   preventAppQuitOnLastWindowClosed();
    pLeaseWaitDialog_.reset(new LeaseDialog(this, activation().getLicenseEngine().getMainWindow()));
    pLeaseWaitDialog_->setModal(true);
    pLeaseWaitDialog_->show();

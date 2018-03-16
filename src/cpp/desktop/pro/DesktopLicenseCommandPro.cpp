@@ -259,11 +259,7 @@ void LicenseCommand::onLicenseManagerExited(int exitCode, QProcess::ExitStatus e
 
 void LicenseCommand::onStalled()
 {
-   // During startup, we don't have the main window yet, so prevent dismissing this
-   // messagebox from terminating the app so caller can decide if app should
-   // close or not after cancelling a licensing operation.
-   if (!activation().getLicenseEngine().getMainWindow())
-      qApp->setQuitOnLastWindowClosed(false);
+   preventAppQuitOnLastWindowClosed();
 
    pWaitingMsgBox_.reset(new QMessageBox(pParentWidget_));
    pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));
