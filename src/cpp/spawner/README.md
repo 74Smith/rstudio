@@ -49,6 +49,9 @@ Config Option | Description | Required (Y/N) | Default Value
 --- | --- | --- | ---
 address | IPv4 or IPv6 address, or path to Unix domain socket | **Y** | 
 port | Port number (0-65535) | **Y** (when using IP Address) |
+enable-ssl | Toggle usage of SSL encryption for connections | **N** | 0
+certificate-file | Certificate chain file of public certificates to present to incoming connections | **Y** | (Only required when SSL is enabled)
+certificate-key-file | Certificate private key file used for encryption | **Y** | (Only required when SSL is enabled)
 server-user | User to run the executable as. The Spawner should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
 authorization-enabled | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled) | **N** | 1
 admin-users | Comma-separated list of users that are able to see/control all jobs in the system of other users. | **N** | Empty

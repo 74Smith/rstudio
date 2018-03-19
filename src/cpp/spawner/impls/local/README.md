@@ -14,6 +14,7 @@ enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled
 scratch-path | Scratch directory where the spawner and its plugins write temporary state | **N** | /var/lib/rstudio-spawner
 job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
 save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1
+rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox
 
 ## Plugin Specific Job Configuration
 
