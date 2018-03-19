@@ -47,6 +47,7 @@ public:
                             std::ostream& osWarnings);
 
    core::FilePath scratchPath() { return core::FilePath(scratchPath_); }
+   std::string rsandboxPath() { return rsandboxPath_; }
    unsigned int jobExpiryHours() { return jobExpiryHours_; }
    bool saveUnspecifiedOutput() { return saveUnspecifiedOutput_; }
    std::string serverUser() { return serverUser_; }
@@ -55,6 +56,7 @@ public:
 
 private:
    std::string scratchPath_;
+   std::string rsandboxPath_;
    unsigned int jobExpiryHours_;
    bool saveUnspecifiedOutput_;
    std::string serverUser_;

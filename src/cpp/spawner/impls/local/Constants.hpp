@@ -16,6 +16,6 @@
 #ifndef SPAWNER_IMPLS_LOCAL_CONSTANTS_HPP
 #define SPAWNER_IMPLS_LOCAL_CONSTANTS_HPP
 
-#define kSandboxPath "/usr/lib/rstudio-server/bin/rsandbox"
+#define kDefaultSandboxPath "/usr/lib/rstudio-server/bin/rsandbox"
 
 #endif // SPAWNER_IMPLS_LOCAL_CONSTANTS_HPP
