@@ -19,6 +19,7 @@
 
 #include <spawner/ConfigConstants.hpp>
 
+#include "Constants.hpp"
 #include "Options.hpp"
 
 namespace rstudio {
@@ -43,6 +44,9 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kConfigScratchPath,
        value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-spawner"),
        "scratch path where logs and job state data are stored")
+      ("rsandbox-path",
+       value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
+       "path to rsandbox executable")
       ("job-expiry-hours",
        value<unsigned int>(&jobExpiryHours_)->default_value(24),
        "amount of hours before completed jobs are removed from the system")
@@ -98,6 +102,13 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
                        "it is recommended to set them to rwxr-xr-x";
          return ProgramStatus(true, error.code().value());
       }
+   }
+
+   // ensure rsandbox is installed
+   if (!FilePath(rsandboxPath_).exists())
+   {
+      osWarnings << "Required executable rsandbox not found at: " << rsandboxPath_;
+      return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
    }
 
    return status;
