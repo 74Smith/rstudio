@@ -28,6 +28,7 @@
 #include "Api.hpp"
 #include "Constants.hpp"
 #include "Options.hpp"
+#include "ProcessSpawning.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -115,13 +116,6 @@ int main(int argc, char** argv)
       rstudio::spawner::util::enableDebugLogging(true);
    }
 
-   // ensure rsandbox is installed
-   if (!FilePath(kSandboxPath).exists())
-   {
-      return exitFailure(std::string() + "Sandbox executable not found at: " + kSandboxPath +
-                         " - it must be installed to use the local spawner", ERROR_LOCATION);
-   }
-
    boost::shared_ptr<impls::FrameworkCommunicator> comms(
             new impls::FrameworkCommunicator(options.threadPoolSize(), onFrameworkError));
 
@@ -168,6 +162,9 @@ int main(int argc, char** argv)
       LOG_ERROR(error);
       return EXIT_FAILURE;
    }
+
+   // initialize rsandbox path to be used by process spawning operations
+   rstudio::spawner::impls::local::process_spawning::setRsandboxPath(options.rsandboxPath());
 
    // start communication with Job Spawner framework
    error = comms->start();

@@ -22,6 +22,8 @@
 #include <core/system/Environment.hpp>
 #include <core/system/ShellUtils.hpp>
 
+#include <spawner/Util.hpp>
+
 #include "Constants.hpp"
 #include "ProcessSpawning.hpp"
 
@@ -37,7 +39,7 @@ using namespace core::system;
 namespace {
 
 bool s_unprivilegedMode = false;
-std::string s_sandboxPath = kSandboxPath;
+std::string s_sandboxPath = kDefaultSandboxPath;
 
 std::string createSandboxLaunchProfile(const std::string& username,
                                        const std::string& password = std::string(),
@@ -98,16 +100,16 @@ std::vector<std::string> buildSandboxArgs(const std::string& command,
       sandboxArgs.push_back(pamProfile);
    }
 
-   std::string mountOpts;
    for(const Mount& mount : mounts)
    {
-      mountOpts += "--mount " + mount.source + ":" + mount.target;
-      if (mount.readOnly)
-         mountOpts += ":ro ";
-   }
+      sandboxArgs.push_back("--mount");
 
-   if (!mountOpts.empty())
-      sandboxArgs.push_back(mountOpts);
+      std::string mountStr = mount.source + ":" + mount.target;
+      if (mount.readOnly)
+         mountStr += ":ro";
+
+      sandboxArgs.push_back(mountStr);
+   }
 
    if (s_unprivilegedMode)
       sandboxArgs.push_back("--unprivileged");
@@ -128,6 +130,19 @@ std::vector<std::string> buildSandboxArgs(const std::string& command,
    return buildSandboxArgs(command, args, username, empty, empty, empty, empty, std::vector<Mount>());
 }
 
+void logProcessSpawn(const std::vector<std::string>& sandboxArgs,
+                     const std::string& launchProfile)
+{
+   util::debugLog([&]()
+   {
+      std::string argsStr = boost::algorithm::join(sandboxArgs, " ");
+      return std::string() +
+             "Launching rsandbox.\n" +
+             "Args: " + argsStr + "\n" +
+             "Launch profile: " + launchProfile;
+   });
+}
+
 } // anonymous namespace
 
 Error runCommand(const std::string& command, const std::vector<std::string>& args,
@@ -139,12 +154,14 @@ Error runCommand(const std::string& command, const std::vector<std::string>& arg
    // create a launch profile, which is required by rsandbox to supply various options
    std::string launchProfile = createSandboxLaunchProfile(username);
 
+
    // spawn a synchronous rsandbox child process
    ProcessOptions options;
    options.threadSafe = true;
    core::system::SyncChildProcess child(s_sandboxPath, sandboxArgs, options);
 
    // run the child and write the launch profile to stdin
+   logProcessSpawn(sandboxArgs, launchProfile);
    Error error = child.run(launchProfile, pResult);
    if (error)
       return error;
@@ -205,6 +222,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
 
    // spawn an asynchronous rsandbox child process
    boost::shared_ptr<AsioAsyncChildProcess> child;
+   logProcessSpawn(sandboxArgs, launchProfile);
    Error error = supervisor.runProgram(s_sandboxPath, sandboxArgs, options, callbacks, &child);
    if (error)
       return error;
