@@ -1,7 +1,7 @@
 /*
  * TextEditingTarget.java
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -3182,6 +3182,8 @@ public class TextEditingTarget implements
          doCommentUncomment("<!--", "-->");
       else if (DocumentMode.isSelectionInMarkdownMode(docDisplay_))
          doCommentUncomment("<!--", "-->");
+      else if (DocumentMode.isSelectionInPythonMode(docDisplay_))
+         doCommentUncomment("#", null);
    }
    
    /**
@@ -3480,8 +3482,11 @@ public class TextEditingTarget implements
    @Handler
    void onReflowComment()
    {
-      if (DocumentMode.isSelectionInRMode(docDisplay_))
+      if (DocumentMode.isSelectionInRMode(docDisplay_) ||
+          DocumentMode.isSelectionInPythonMode(docDisplay_))
+      {
          doReflowComment("(#)");
+      }
       else if (DocumentMode.isSelectionInCppMode(docDisplay_))
       {
          String currentLine = docDisplay_.getLine(
@@ -4470,7 +4475,7 @@ public class TextEditingTarget implements
       globalDisplay_.promptForText(
          "Insert Section", 
          "Section label:", 
-         "", 
+         MessageDisplay.INPUT_OPTIONAL_TEXT, 
          new OperationWithInput<String>() {
             @Override
             public void execute(String label)
@@ -4490,7 +4495,9 @@ public class TextEditingTarget implements
                   label = label.substring(0, maxLabelLength-1);
                
                // prefix 
-               String prefix = "# " + label + " ";
+               String prefix = "# ";
+               if (!label.isEmpty())
+                  prefix = prefix + label + " ";
                
                // fill to maxLength (bit ensure at least 4 fill characters
                // so the section parser is sure to pick it up)
