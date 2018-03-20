@@ -41,7 +41,7 @@ public:
 
    // gets the api ready to receive requests from the communicator
    // caller must ensure communicator is started afterwards
-   core::Error init();
+   virtual core::Error init();
 
    uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
 
