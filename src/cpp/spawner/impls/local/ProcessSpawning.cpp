@@ -41,6 +41,12 @@ namespace {
 bool s_unprivilegedMode = false;
 std::string s_sandboxPath = kDefaultSandboxPath;
 
+std::string literalQuote(const std::string& arg)
+{
+   boost::regex pattern("'");
+   return "'" + boost::regex_replace(arg, pattern, "'\\\\''") + "'";
+}
+
 std::string createSandboxLaunchProfile(const std::string& username,
                                        const std::string& password = std::string(),
                                        const std::string& stdin = std::string())
@@ -57,8 +63,9 @@ std::string createSandboxLaunchProfile(const std::string& username,
    return json::write(profileJson);
 }
 
-std::vector<std::string> buildSandboxArgs(const std::string& command,
-                                          const std::vector<std::string>& args,
+std::vector<std::string> buildSandboxArgs(bool isShellCommand,
+                                          const std::string& command,
+                                          std::vector<std::string> args,
                                           const std::string& username,
                                           const std::string& stdoutFile,
                                           const std::string& stderrFile,
@@ -69,8 +76,17 @@ std::vector<std::string> buildSandboxArgs(const std::string& command,
    // run the command through the shell
    std::string sandboxCommand = "/bin/sh";
 
+   // if this is not a shell command, we need to properly quote the arguments ourselves
+   // since all commands are run through the shell
+   if (!isShellCommand)
+   {
+      for (std::string& arg : args)
+         arg = literalQuote(arg);
+   }
+
    // rebuild the args since bash expects one quoted argument to be supplied
    std::string argsStr = boost::algorithm::join(args, " ");
+
    std::string shellCommand = command + " " + argsStr;
 
    // redirect stdout/stderr streams
@@ -100,7 +116,7 @@ std::vector<std::string> buildSandboxArgs(const std::string& command,
       sandboxArgs.push_back(pamProfile);
    }
 
-   for(const Mount& mount : mounts)
+   for (const Mount& mount : mounts)
    {
       sandboxArgs.push_back("--mount");
 
@@ -127,7 +143,7 @@ std::vector<std::string> buildSandboxArgs(const std::string& command,
                                           const std::string& username)
 {
    std::string empty;
-   return buildSandboxArgs(command, args, username, empty, empty, empty, empty, std::vector<Mount>());
+   return buildSandboxArgs(true, command, args, username, empty, empty, empty, empty, std::vector<Mount>());
 }
 
 void logProcessSpawn(const std::vector<std::string>& sandboxArgs,
@@ -176,8 +192,8 @@ Error runCommand(const std::string& command, const std::string& username,
 }
 
 Error runCommandAsync(AsioProcessSupervisor& supervisor,
-                      const std::string& command, const std::vector<std::string>& args,
-                      const std::string& stdin,
+                      bool isShellCommand, const std::string& command,
+                      const std::vector<std::string>& args, const std::string& stdin,
                       const std::vector<std::pair<std::string, std::string> >& environment,
                       const std::string& username, const std::string& stdoutFile,
                       const std::string& stderrFile, const std::string& workingDirectory,
@@ -186,7 +202,8 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    // format the command and arguments how rsandbox expects them
-   std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username, stdoutFile, stderrFile,
+   std::vector<std::string> sandboxArgs = buildSandboxArgs(isShellCommand, command, args,
+                                                           username, stdoutFile, stderrFile,
                                                            workingDirectory, pamProfile, mounts);
 
    // create a launch profile, which is required by rsandbox to supply various options
@@ -245,7 +262,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    std::string empty;
-   return runCommandAsync(supervisor, command, std::vector<std::string>(), empty, Options(), username,
+   return runCommandAsync(supervisor, true, command, std::vector<std::string>(), empty, Options(), username,
                           empty, empty, empty, empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 
