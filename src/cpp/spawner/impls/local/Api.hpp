@@ -16,7 +16,6 @@
 #ifndef SPAWNER_IMPLS_LOCAL_API_HPP
 #define SPAWNER_IMPLS_LOCAL_API_HPP
 
-#include <atomic>
 #include <map>
 
 #include <boost/enable_shared_from_this.hpp>
@@ -24,6 +23,7 @@
 #include <core/FilePath.hpp>
 #include <core/system/PosixProcess.hpp>
 
+#include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
@@ -42,7 +42,8 @@ namespace local {
 
 using namespace plugins;
 
-class Api : public boost::enable_shared_from_this<Api>
+class Api : public ApiBase,
+            public boost::enable_shared_from_this<Api>
 {
 public:
    Api(const core::FilePath& scratchPath,
@@ -58,15 +59,51 @@ public:
 
    size_t numJobs() const;
 
-   // request handler impls - public for easy test accessibility
-   void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
-   void submitJob(boost::shared_ptr<SubmitJobRequest> request);
-   void getJobState(boost::shared_ptr<JobStateRequest> request);
-   void getJobStatus(boost::shared_ptr<JobStatusRequest> request);
-   void controlJob(boost::shared_ptr<JobControlRequest> request);
-   void getJobOutput(boost::shared_ptr<JobOutputRequest> request);
-   void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
-   void getJobNetwork(boost::shared_ptr<JobNetworkRequest> request);
+protected:
+   // request handler impls
+   virtual void getClusterInfo(uint64_t requestId);
+
+   virtual void submitJob(uint64_t requestId,
+                          JobPtr pJob);
+
+   virtual void getJobState(uint64_t requestId,
+                            const std::string& user,
+                            const std::string& jobId,
+                            const boost::posix_time::ptime& startTime,
+                            const boost::posix_time::ptime& endTime,
+                            const boost::optional<std::string>& optionalStatus,
+                            const boost::optional<std::vector<std::string> >& optionalTags);
+
+   virtual void startJobStatusStream(uint64_t requestId,
+                                     const std::string& username,
+                                     const std::string& jobId);
+
+   virtual void cancelJobStatusStream(uint64_t requestId,
+                                      const std::string& jobId);
+
+   virtual void controlJob(uint64_t requestId,
+                           const std::string& username,
+                           const std::string& jobId,
+                           int operation);
+
+   virtual void startJobOutputStream(uint64_t requestId,
+                                     const std::string& username,
+                                     const std::string& jobId,
+                                     int outputType);
+
+   virtual void cancelJobOutputStream(uint64_t requestId,
+                                      const std::string& jobId);
+
+   virtual void startJobResourceUtilizationStream(uint64_t requestId,
+                                                  const std::string& username,
+                                                  const std::string& jobId);
+
+   virtual void cancelJobResourceUtilizationStream(uint64_t requestId,
+                                                   const std::string& jobId);
+
+   virtual void getJobNetwork(uint64_t requestId,
+                              const std::string& username,
+                              const std::string& jobId);
 
 private:
    FileUtils fileUtils_;
@@ -74,8 +111,6 @@ private:
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
-
-   std::atomic<uint64_t> responseId_;
 
    boost::shared_ptr<JobStatusNotifier> notifier_;
 
@@ -128,7 +163,6 @@ private:
                                     const boost::system::error_code& ec);
    void onPruneTimer(const boost::system::error_code& ec);
 
-   uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
    std::string generateId() const;
 
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);

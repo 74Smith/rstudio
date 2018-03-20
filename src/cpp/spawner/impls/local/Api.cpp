@@ -67,25 +67,20 @@ Api::Api(const FilePath& scratchPath,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          boost::shared_ptr<IFrameworkCommunicator> comms,
          core::system::AsioProcessSupervisor& supervisor) :
+   ApiBase(comms),
    fileUtils_(scratchPath, saveUnspecifiedOutput),
    jobExpirationTime_(jobExpirationTime), jobPruneCheckTime_(jobPruneCheckTime),
-   comms_(comms), supervisor_(supervisor), responseId_(0)
+   comms_(comms), supervisor_(supervisor)
 {
 }
 
 Error Api::init()
 {
-   comms_->registerRequestHandler((ClusterInfoRequestHandler)boost::bind(&Api::getClusterInfo, this, _1));
-   comms_->registerRequestHandler((SubmitJobRequestHandler)boost::bind(&Api::submitJob, this, _1));
-   comms_->registerRequestHandler((JobStateRequestHandler)boost::bind(&Api::getJobState, this, _1));
-   comms_->registerRequestHandler((JobStatusRequestHandler)boost::bind(&Api::getJobStatus, this, _1));
-   comms_->registerRequestHandler((JobControlRequestHandler)boost::bind(&Api::controlJob, this, _1));
-   comms_->registerRequestHandler((JobOutputRequestHandler)boost::bind(&Api::getJobOutput, this, _1));
-   comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
-                                  boost::bind(&Api::getJobResourceUtilization, this, _1));
-   comms_->registerRequestHandler((JobNetworkRequestHandler)boost::bind(&Api::getJobNetwork, this, _1));
+   Error error = ApiBase::init();
+   if (error)
+      return error;
 
-   Error error = populateHost();
+   error = populateHost();
    if (error)
       return error;
 
@@ -298,34 +293,19 @@ void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobL
    pJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
 }
 
-void Api::getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
+void Api::getClusterInfo(uint64_t requestId)
 {
    json::Array configParams;
    configParams.push_back(JobConfig("pamProfile", "string").toJson());
    configParams.push_back(JobConfig("encryptedPassword", "string").toJson());
 
-   ClusterInfoResponse response(request->requestId, nextResponseId(), false, json::Array(),
+   ClusterInfoResponse response(requestId, nextResponseId(), false, json::Array(),
                                 configParams, json::Array());
    comms_->sendResponse(response);
 }
 
-void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
+void Api::submitJob(uint64_t requestId, JobPtr pJob)
 {
-   uint64_t requestId = request->requestId;
-   const json::Object& jobJson = request->job;
-
-   // parse the job
-   JobPtr pJob;
-   Error error = Job::fromJson(jobJson, &pJob);
-
-   if (error)
-   {
-      std::string errorMessage = "Invalid job object: " + error.getProperty("description");
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest, errorMessage));
-      return;
-   }
-
    // assign a unique id to the job
    pJob->id = generateId();
 
@@ -335,34 +315,56 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // set the host that the job will be running on
    pJob->host = hostname_;
 
-   // get username to run the job as
-   std::string username = request->username;
+   // read necessary job fields to spawn the process
+   bool isShellCommand = !pJob->command.empty();
+   std::string command = isShellCommand ? pJob->command : pJob->exe;
+   const std::vector<std::string>& jobArgs = pJob->args;
+   const std::string& stdin = pJob->stdin;
+   const std::vector<std::pair<std::string, std::string> >& environment = pJob->environment;
+   const std::string& workingDirectory = pJob->workingDirectory;
+   const std::vector<Mount>& mounts = pJob->mounts;
 
-   // if auth is turned off or the request was sent by a super user, request username will be "*"
-   // in that case, we need to turn to the json payload to determine what user to launch the process as
-   if (username == "*")
-      username = pJob->user;
-   else
-   {
-      // force the username on the job to be that of the submitting user
-      // otherwise, users could tag jobs as whoever they want
-      pJob->user = username;
-   }
+   boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
+   FilePath stdoutFile = outputPaths[0];
+   FilePath stderrFile = outputPaths[1];
 
-   if (username.empty())
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest, "Username must not be empty"));
-      return;
-   }
+   // extract additional (optional) config options
+   std::string pamProfile;
+   pJob->getJobConfig("pamProfile", &pamProfile);
 
-   // guard against the user specifying the super-user - this should only be used on the requests
-   // from the framework for indicating special permissions - it is not usable on the actual job object
-   if (username == "*")
+   std::string decryptedPassword;
+   std::string encryptedPassword;
+   if (pJob->getJobConfig("encryptedPassword", &encryptedPassword) &&!pamProfile.empty())
    {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest, "Username invalid - wildcard not supported"));
-      return;
+      // ensure that an initialization vector was supplied with the
+      // request for additional security - the IV will prevent same passwords
+      // from being detected if someone is eavesdropping on these requests
+      std::string iv;
+      if (!pJob->getJobConfig("initializationVector", &iv))
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest, "initializationVector required"));
+         return;
+      }
+
+      if (iv.length() < 8)
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest, "initializationVector too small "
+                                            "- must be at least 8 bytes"));
+         return;
+      }
+
+      // attempt to decrypt the password to forward on to rsandbox
+      Error error = crypto::decryptBase64EncodedString(encryptedPassword, http::secure_cookie::getKey(),
+                                                       iv, &decryptedPassword);
+      if (error)
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest, "Password or initializationVector"
+                                            " format is invalid"));
+         return;
+      }
    }
 
    // build process callbacks
@@ -409,57 +411,6 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       spawner::util::debugLog([=]() {return output;});
    };
 
-   bool isShellCommand = !pJob->command.empty();
-   std::string command = isShellCommand ? pJob->command : pJob->exe;
-   const std::vector<std::string>& jobArgs = pJob->args;
-   const std::string& stdin = pJob->stdin;
-   const std::vector<std::pair<std::string, std::string> >& environment = pJob->environment;
-   const std::string& workingDirectory = pJob->workingDirectory;
-   const std::vector<Mount>& mounts = pJob->mounts;
-
-   boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
-   FilePath stdoutFile = outputPaths[0];
-   FilePath stderrFile = outputPaths[1];
-
-   // extract additional config options
-   std::string pamProfile;
-   pJob->getJobConfig("pamProfile", &pamProfile);
-
-   std::string decryptedPassword;
-   std::string encryptedPassword;
-   if (pJob->getJobConfig("encryptedPassword", &encryptedPassword) &&!pamProfile.empty())
-   {
-      // ensure that an initialization vector was supplied with the
-      // request for additional security - the IV will prevent same passwords
-      // from being detected if someone is eavesdropping on these requests
-      std::string iv;
-      if (!pJob->getJobConfig("initializationVector", &iv))
-      {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest, "initializationVector required"));
-         return;
-      }
-
-      if (iv.length() < 8)
-      {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest, "initializationVector too small "
-                                            "- must be at least 8 bytes"));
-         return;
-      }
-
-      // attempt to decrypt the password to forward on to rsandbox
-      Error error = crypto::decryptBase64EncodedString(encryptedPassword, http::secure_cookie::getKey(),
-                                                       iv, &decryptedPassword);
-      if (error)
-      {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest, "Password or initializationVector"
-                                            " format is invalid"));
-         return;
-      }
-   }
-
    // lock the job here to ensure that we are able to save its initial state
    // before updates are made (such as if the job exits) - also capture the update time
    // to ensure that the running job status is overwritten properly if it exits immediately
@@ -467,11 +418,11 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time();
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
-                                             stdin, environment, username,
-                                             stdoutFile.absolutePath(), stderrFile.absolutePath(),
-                                             workingDirectory, pamProfile, decryptedPassword,
-                                             mounts, callbacks, &child);
+   Error error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
+                                                   stdin, environment, pJob->user,
+                                                   stdoutFile.absolutePath(), stderrFile.absolutePath(),
+                                                   workingDirectory, pamProfile, decryptedPassword,
+                                                   mounts, callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);
@@ -493,64 +444,22 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    lock.unlock();
 
    // send job state to client
-   json::Object outJobJson = pJob->toJson();
+   json::Object outJobJson  = pJob->toJson();
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 }
 
-void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
+void Api::getJobState(uint64_t requestId,
+                      const std::string& user,
+                      const std::string& jobId,
+                      const boost::posix_time::ptime& startTime,
+                      const boost::posix_time::ptime& endTime,
+                      const boost::optional<std::string>& optionalStatus,
+                      const boost::optional<std::vector<std::string> >& optionalTags)
 {  
-   // parse date ranges
-   const boost::optional<std::string>& optionalStartTime = request->startTime;
-   const boost::optional<std::string>& optionalEndTime = request->endTime;
-
-   boost::posix_time::ptime startTime;
-   boost::posix_time::ptime endTime;
-
-   if (optionalStartTime)
-   {
-      if (!date_time::parseUtcTimeFromFormatString(optionalStartTime.get(),
-                                                   "%Y-%m-%dT%H:%M:%S%F",
-                                                   &startTime))
-      {
-         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest,
-                                            "Invalid start time"));
-         return;
-      }
-   }
-
-   if (optionalEndTime)
-   {
-      if (!date_time::parseUtcTimeFromFormatString(optionalEndTime.get(),
-                                                   "%Y-%m-%dT%H:%M:%S%F",
-                                                   &endTime))
-      {
-         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest,
-                                            "Invalid end time"));
-         return;
-      }
-   }
-
-   // get optional status filter
-   const boost::optional<std::string>& optionalStatus = request->status;
-
-   // check username
-   const std::string& user = request->username;
-   bool superUser = user == "*";
-
-   // determine which job the user wants an update for
-   // this can either be a single job or all jobs (*)
-   const std::string& jobId = request->jobId;
-   bool allJobs = jobId == "*";
-
-   util::debugLog([&]{return "Received getJobState request for " + user +
-                             ": jobID: " + jobId +
-                             " startTime: " + (optionalStartTime ? optionalStartTime.get() : "none") +
-                             " endTime: " + (optionalEndTime ? optionalEndTime.get() : "none") +
-                             " status: " + (optionalStatus ? optionalStatus.get() : "none");});
-
    std::vector<JobPtr> jobs;
+
+   bool superUser = user == "*";
+   bool allJobs = jobId == "*";
 
    if (allJobs)
    {
@@ -561,8 +470,6 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
       boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
       JobMap mapCopy = jobs_;
       lock.unlock();
-
-      const boost::optional<std::vector<std::string> >& optionalTags = request->tags;
 
       for (JobMap::const_iterator iter = mapCopy.begin(); iter != mapCopy.end(); ++iter)
       {
@@ -609,7 +516,7 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
    {
       // check to make sure the requested job exists and that the user has access to it
       JobPtr pJob;
-      if (!authUserForJob(request->requestId, user, jobId, &pJob))
+      if (!authUserForJob(requestId, user, jobId, &pJob))
          return;
 
       jobs.push_back(pJob);
@@ -623,41 +530,28 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
       jobsJson.push_back(job->toJson());
    }
 
-   comms_->sendResponse(JobStateResponse(request->requestId, nextResponseId(), jobsJson));
+   comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));
 }
 
-void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
+void Api::startJobStatusStream(uint64_t requestId,
+                               const std::string& username,
+                               const std::string& jobId)
 {
-   const std::string& username = request->username;
-   const std::string& jobId = request->jobId;
-   bool cancel = request->cancel;
-
-   util::debugLog([&]{return "Received getJobStatus request for " + username +
-                             ": jobID: " + jobId + " cancel: " + (cancel ? "true" : "false");});
-
-   // remove this request from the stream
-   if (cancel)
-   {
-      util::debugLog([&]{return "Removing request id " + safe_convert::numberToString(request->requestId) +
-                                " from job status stream";});
-
-      jobStatusStream_->removeRequestId(request->requestId);
-
-      return;
-   }
-
    // check to make sure the requested job exists and that the user has access to it
    if (jobId != "*")
    {
       JobPtr pJob;
-      if (!authUserForJob(request->requestId, username, jobId, &pJob))
+      if (!authUserForJob(requestId, username, jobId, &pJob))
          return;
    }
 
-   util::debugLog([&]{return "Adding request id " + safe_convert::numberToString(request->requestId) +
-                             " to job status stream for job " + jobId;});
+   jobStatusStream_->addRequestId(requestId, username, jobId);
+}
 
-   jobStatusStream_->addRequestId(request->requestId, username, jobId);
+void Api::cancelJobStatusStream(uint64_t requestId,
+                                const std::string& jobId)
+{
+   jobStatusStream_->removeRequestId(requestId);
 }
 
 void Api::onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
@@ -678,19 +572,14 @@ void Api::onJobStatusData(const std::vector<plugins::StreamSequence>& sequences,
    comms_->sendResponse(response);
 }
 
-void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
+void Api::controlJob(uint64_t requestId,
+                     const std::string& username,
+                     const std::string& jobId,
+                     int operation)
 {
-   // read request parameters
-   const std::string& username = request->username;
-   const std::string& jobId = request->jobId;
-   int operation = request->operation;
-
-   util::debugLog([&]{return "Received controlJob request for " + username +
-                             ": jobID: " + jobId + " operation " + safe_convert::numberToString(operation);});
-
    // verify user can access job
    JobPtr pJob;
-   if (!authUserForJob(request->requestId, username, jobId, &pJob))
+   if (!authUserForJob(requestId, username, jobId, &pJob))
       return;
 
    // lock the state of the job while we attempt to change its state
@@ -699,7 +588,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
    // ensure the job has a pid
    if (!pJob->pid)
    {
-      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::JobControlFailure,
                                          "Job pid unknown"));
       return;
@@ -716,7 +605,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
       {
          if (pJob->status != Job::Status::Running)
          {
-            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                                ResponseError::InvalidJobState,
                                                "Job must be running to suspend it"));
             return;
@@ -732,7 +621,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
       {
          if (pJob->status != Job::Status::Running)
          {
-            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                                ResponseError::InvalidJobState,
                                                "Job must be running to stop it"));
             return;
@@ -747,7 +636,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
       {
          if (pJob->status != Job::Status::Running && pJob->status != Job::Status::Suspended)
          {
-            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                                ResponseError::InvalidJobState,
                                                "Job must be running or suspended to kill it"));
             return;
@@ -763,7 +652,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
       {
          if (pJob->status != Job::Status::Suspended)
          {
-            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                                ResponseError::InvalidJobState,
                                                "Job must be suspended to resume it"));
             return;
@@ -778,7 +667,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
       default:
       {
          // unsupported operation
-         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Operation not supported"));
          return;
@@ -788,13 +677,13 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
    if (error)
    {
       LOG_ERROR(error);
-      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::JobControlFailure,
                                          "Failed to change job state"));
       return;
    }
 
-   comms_->sendResponse(JobControlResponse(request->requestId, nextResponseId(),
+   comms_->sendResponse(JobControlResponse(requestId, nextResponseId(),
                                            "Job command completed successfully", true));
 }
 
@@ -878,40 +767,21 @@ bool Api::authUserForJob(uint64_t requestId, const std::string& username,
    return true;
 }
 
-void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
+void Api::startJobOutputStream(uint64_t requestId,
+                               const std::string& username,
+                               const std::string& jobId,
+                               int outputType)
 {
-   const std::string& username = request->username;
-   const std::string& jobId = request->jobId;
-   int outputType = request->outputType;
-   bool cancel = request->cancel;
-
-   util::debugLog([&]{return "Received getJobOutput request for " + username +
-                             ": jobID: " + jobId + " outputType: " + safe_convert::numberToString(outputType) +
-                             " cancel: " + (cancel ? "true" : "false");});
-
-   // stop the existing output stream (if any)
-   if (cancel)
-   {
-      cancelStream<OutputStream>(request->requestId, jobId, outputStreamsMutex_, outputStreams_);
-
-      // destroy pending job status stream handle for this particular stream (if any)
-      // which will cause this destroyed stream to stop listening for status updates
-      boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-      outputStreamHandles_.erase(getStreamKey<OutputStream>(request->requestId, jobId));
-
-      return;
-   }
-
    // check to make sure the requested job exists and that the user has access to it
    JobPtr pJob;
-   if (!authUserForJob(request->requestId, username, jobId, &pJob))
+   if (!authUserForJob(requestId, username, jobId, &pJob))
       return;
 
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // user has access to check this job's output
    // get the file paths of the job's output, specifying an empty path if it should be filtered out
-   // based on outputType parameter in the request
+   // based on outputType parameter
    boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
    FilePath stdout = (outputType == JobOutputType::Stdout || outputType == JobOutputType::Both) ?
             outputPaths.at(0) : FilePath();
@@ -927,28 +797,26 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
             new OutputStream(supervisor_, streamingMode, pJob->user, stdout, stderr,
                              boost::bind(&Api::onOutputDataCallback,
                                          boost::weak_ptr<Api>(shared_from_this()),
-                                         request->requestId, jobId, _1, _2),
+                                         requestId, jobId, _1, _2),
                              boost::bind(&Api::onOutputErrorCallback,
                                          boost::weak_ptr<Api>(shared_from_this()),
-                                         request->requestId)));
+                                         requestId)));
 
    // attempt to start the stream
    Error error = stream->init();
    if (error)
    {
       LOG_ERROR(error);
-      sendJobOutputNotFoundError(request->requestId);
+      sendJobOutputNotFoundError(requestId);
       return;
    }
 
    // successfully created and initialized stream - save it
    boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-   outputStreams_.insert({getStreamKey<OutputStream>(request->requestId, jobId), stream});
+   outputStreams_.insert({getStreamKey<OutputStream>(requestId, jobId), stream});
 
    if (streamingMode)
    {
-      uint64_t requestId = request->requestId;
-
       // listen for job status changes for this job
       // if the job transitions to a terminal state, stop the stream
       boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle =
@@ -982,8 +850,19 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
       });
 
       // save the job status stream handle to be canceled when the main stream is canceled
-      outputStreamHandles_.insert({getStreamKey<OutputStream>(request->requestId, jobId), handle});
+      outputStreamHandles_.insert({getStreamKey<OutputStream>(requestId, jobId), handle});
    }
+}
+
+void Api::cancelJobOutputStream(uint64_t requestId,
+                                const std::string& jobId)
+{
+   cancelStream<OutputStream>(requestId, jobId, outputStreamsMutex_, outputStreams_);
+
+   // destroy pending job status stream handle for this particular stream (if any)
+   // which will cause this destroyed stream to stop listening for status updates
+   boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+   outputStreamHandles_.erase(getStreamKey<OutputStream>(requestId, jobId));
 }
 
 void Api::sendJobOutputNotFoundError(uint64_t requestId)
@@ -1031,26 +910,13 @@ void Api::onOutputErrorCallback(boost::weak_ptr<Api> weak, uint64_t requestId)
    }
 }
 
-void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
+void Api::startJobResourceUtilizationStream(uint64_t requestId,
+                                            const std::string& username,
+                                            const std::string& jobId)
 {
-   const std::string& username = request->username;
-   const std::string& jobId = request->jobId;
-   bool cancel = request->cancel;
-
-   util::debugLog([&]{return "Received getJobResourceUtilization request for " + username +
-                             ": jobID: " + jobId + " cancel: " + (cancel ? "true" : "false");});
-
-   // stop the existing resource stream (if any)
-   if (cancel)
-   {
-      cancelStream<ResourceUtilizationStream>(request->requestId, jobId,
-                                              resourceStreamsMutex_, resourceStreams_);
-      return;
-   }
-
    // check to make sure the requested job exists and that the user has access to it
    JobPtr pJob;
-   if (!authUserForJob(request->requestId, username, jobId, &pJob))
+   if (!authUserForJob(requestId, username, jobId, &pJob))
       return;
 
    // user has access to check this jobs' resource utilization
@@ -1074,7 +940,7 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
          util::debugLog([&]() { return "Not creating stream for job " + jobId +
                                 " - job is not running"; });
 
-         sendJobNotRunningError(request->requestId);
+         sendJobNotRunningError(requestId);
 
          return;
       }
@@ -1082,10 +948,10 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
       util::debugLog([&]() { return "Creating stream for job " + jobId; });
 
       boost::shared_ptr<ResourceUtilizationStream> stream(
-               new ResourceUtilizationStream(pJob->pid.get(), request->requestId, comms_->ioService(),
+               new ResourceUtilizationStream(pJob->pid.get(), requestId, comms_->ioService(),
                                              boost::bind(&Api::onResourceDataCallback,
                                                          boost::weak_ptr<Api>(shared_from_this()),
-                                                         request->requestId, jobId, _1, _2, _3)));
+                                                         requestId, jobId, _1, _2, _3)));
 
       // attempt to start the stream
       Error error = stream->init();
@@ -1096,23 +962,30 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
 
          LOG_ERROR(error);
 
-         sendJobNotRunningError(request->requestId);
+         sendJobNotRunningError(requestId);
 
          return;
       }
 
       // successfully created and initialized stream - save it
-      std::string mapkey = getStreamKey<ResourceUtilizationStream>(request->requestId, jobId);
+      std::string mapkey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
       resourceStreams_.insert({mapkey, stream});
    }
    else
    {
       // add request to existing stream
-      util::debugLog([&]() { return "Attaching request " + safe_convert::numberToString(request->requestId) +
+      util::debugLog([&]() { return "Attaching request " + safe_convert::numberToString(requestId) +
                              " to existing resource utilization stream"; });
 
-      streamIter->second->addRequestId(request->requestId);
+      streamIter->second->addRequestId(requestId);
    }
+}
+
+void Api::cancelJobResourceUtilizationStream(uint64_t requestId,
+                                             const std::string& jobId)
+{
+   cancelStream<ResourceUtilizationStream>(requestId, jobId,
+                                           resourceStreamsMutex_, resourceStreams_);
 }
 
 void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
@@ -1148,12 +1021,13 @@ void Api::onResourceData(uint64_t requestId, const std::string& jobId,
    }
 }
 
-void Api::getJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
+void Api::getJobNetwork(uint64_t requestId,
+                        const std::string& username,
+                        const std::string& jobId)
 {
-   util::debugLog([&]{return "Received getJobNetwork request for " + request->username +
-                             ": jobID: " + safe_convert::numberToString(request->jobId);});
-
-   JobNetworkResponse response(request->requestId, nextResponseId(), hostname_, ipAddresses_);
+   // simply return the cached network info for every job
+   // since the local spawner has only one node, the node executing this code!
+   JobNetworkResponse response(requestId, nextResponseId(), hostname_, ipAddresses_);
    comms_->sendResponse(response);
 }
 
