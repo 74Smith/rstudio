@@ -164,8 +164,9 @@ void LicenseEngine::initializeLicenseSystem()
                         tr("RStudio Pro is running inside a virtual machine. Evaluation "
                            "inside a virtual machine requires either internet access or "
                            "an offline evaluation key."),
-                        tr("Please contact RStudio customer support to arrange for evaluation "
-                           "or activation of RStudio Pro on this virtual machine."));
+                        tr("If this VM can be connected to the internet, please do so and then Quit "
+                           "and restart RStudio. Otherwise, click the \"Begin Evaluation\" button "
+                           "in the Manage RStudio License dialog to request an offline evaluation key."));
                }
                checkForLicenseKey();
                break;

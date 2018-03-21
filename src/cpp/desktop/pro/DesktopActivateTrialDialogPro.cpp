@@ -19,9 +19,16 @@
 namespace rstudio {
 namespace desktop {
 
-ActivateTrialDialog::ActivateTrialDialog(QWidget *parent) :
+ActivateTrialDialog::ActivateTrialDialog(
+      QWidget *parent,
+      std::function<void()> onActivated,
+      std::function<void()> onError,
+      std::function<void()> onCancel) :
    QDialog(parent),
-   ui(new Ui::ActivateTrialDialog)
+   ui(new Ui::ActivateTrialDialog),
+   onActivated_(onActivated),
+   onError_(onError),
+   onCancel_(onCancel)
 {
    ui->setupUi(this);
 }

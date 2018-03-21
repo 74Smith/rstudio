@@ -19,6 +19,7 @@
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
 #include "pro/DesktopActivateDialogPro.hpp"
+#include "pro/DesktopActivateTrialDialogPro.hpp"
 #include "pro/DesktopExtendTrialDialogPro.hpp"
 #include "pro/DesktopLicenseServerDialogPro.hpp"
 #include "pro/DesktopUtilsPro.hpp"
@@ -146,7 +147,7 @@ void LicenseDialog::updateDisplay()
 
    default:
       LOG_ERROR_MESSAGE("Unexpected license mode");
-      subtabName = QStringLiteral("trialPage");
+        subtabName = QStringLiteral("trialPage");
       break;
    }
    for (int i = 0; i < ui->licenseStackedWidget->count(); i++)
@@ -456,6 +457,20 @@ void LicenseDialog::deactivateOffline()
 
 void LicenseDialog::activateTrial()
 {
+   ActivateTrialDialog dialog(
+         parentWidget(),
+         [this]() { // onActivated
+            showInfo(parentWidget(), tr("RStudio Pro"), tr("RStudio Pro successfully activated (offline)."), QString());
+            // TODO (gary)
+            //onSet_();
+         },
+         [this]() { // onError
+            //onError_();
+         },
+         []() { // onCancel
+         });
+   close();
+   dialog.exec();
    // TODO (gary)
 }
 

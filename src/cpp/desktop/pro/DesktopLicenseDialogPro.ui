@@ -20,7 +20,7 @@
    </size>
   </property>
   <property name="windowTitle">
-   <string>RStudio License</string>
+   <string>Manage RStudio License</string>
   </property>
   <property name="modal">
    <bool>true</bool>

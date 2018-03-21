@@ -29,11 +29,19 @@ class ActivateTrialDialog : public QDialog
    Q_OBJECT
 
 public:
-   explicit ActivateTrialDialog(QWidget *parent = 0);
-   ~ActivateTrialDialog();
+   ActivateTrialDialog(
+         QWidget *parent,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   ~ActivateTrialDialog() override;
 
 private:
    Ui::ActivateTrialDialog *ui;
+   std::function<void()> onActivated_;
+   std::function<void()> onError_;
+   std::function<void()> onCancel_;
 };
 
 } // desktop
