@@ -9,8 +9,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>549</width>
-    <height>381</height>
+    <width>563</width>
+    <height>392</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -146,7 +146,29 @@
                   </size>
                  </property>
                  <property name="text">
-                  <string>Manage evaluation...</string>
+                  <string>Extend evaluation...</string>
+                 </property>
+                 <property name="autoDefault">
+                  <bool>false</bool>
+                 </property>
+                </widget>
+               </item>
+               <item alignment="Qt::AlignHCenter">
+                <widget class="QPushButton" name="activateTrialButton">
+                 <property name="minimumSize">
+                  <size>
+                   <width>16</width>
+                   <height>0</height>
+                  </size>
+                 </property>
+                 <property name="maximumSize">
+                  <size>
+                   <width>210</width>
+                   <height>16777215</height>
+                  </size>
+                 </property>
+                 <property name="text">
+                  <string>Begin evaluation...</string>
                  </property>
                  <property name="autoDefault">
                   <bool>false</bool>

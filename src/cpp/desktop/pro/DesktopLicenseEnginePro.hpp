@@ -68,6 +68,9 @@ public:
    QString getProxy() const;
    void setProxy(const QString& proxy);
 
+   int getDaysLeft() const;
+   bool getHasNoTrial() const;
+
    void releaseLicense();
 
    // Query license-manager for the saved license server. Returns an empty string if no
@@ -178,6 +181,10 @@ private:
    QString licensee_;
    QWidget* pMainWindow_ = nullptr;
    bool proxySetByAdmin_ = false;
+   int daysLeft_ = 0;
+
+   // if true, there is no trial (expired or otherwise)
+   bool hasNoTrial_ = false;
 };
 
 } // namespace desktop

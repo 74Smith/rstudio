@@ -1,5 +1,5 @@
 /*
- * DesktopManageTrialDialogPro.cpp
+ * DesktopActivateTrialDialog:wPro.hpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -12,24 +12,31 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+#ifndef DESKTOP_ACTIVATE_TRIAL_DIALOG_PRO_HPP
+#define DESKTOP_ACTIVATE_TRIAL_DIALOG_PRO_HPP
 
-#include "DesktopManageTrialDialogPro.hpp"
-#include "ui_DesktopManageTrialDialogPro.h"
+#include <QDialog>
+
+namespace Ui {
+class ActivateTrialDialog;
+}
 
 namespace rstudio {
 namespace desktop {
 
-ManageTrialDialog::ManageTrialDialog(QWidget *parent) :
-   QDialog(parent),
-   ui(new Ui::ManageTrialDialog)
+class ActivateTrialDialog : public QDialog
 {
-   ui->setupUi(this);
-}
+   Q_OBJECT
 
-ManageTrialDialog::~ManageTrialDialog()
-{
-   delete ui;
-}
+public:
+   explicit ActivateTrialDialog(QWidget *parent = 0);
+   ~ActivateTrialDialog();
+
+private:
+   Ui::ActivateTrialDialog *ui;
+};
 
 } // desktop
 } // rstudio
+
+#endif // DESKTOP_ACTIVATE_TRIAL_DIALOG_PRO_HPP

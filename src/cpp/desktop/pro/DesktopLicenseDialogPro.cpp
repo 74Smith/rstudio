@@ -61,6 +61,8 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::refreshLicenseActivation);
    connect(ui->editProxyButton, &QPushButton::clicked,
            this, &LicenseDialog::editProxy);
+   connect(ui->activateTrialButton, &QPushButton::clicked,
+           this, &LicenseDialog::activateTrial);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -137,6 +139,8 @@ void LicenseDialog::updateDisplay()
    case core::activation::LICENSE_TRIAL:
       ui->trialStatusLabel->setText(
                QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
+      ui->extendTrialButton->setVisible(!desktop::activation().getLicenseEngine().getHasNoTrial());
+      ui->activateTrialButton->setVisible(desktop::activation().getLicenseEngine().getHasNoTrial());
       subtabName = QStringLiteral("trialPage");
       break;
 
@@ -448,6 +452,11 @@ void LicenseDialog::deactivateOffline()
          });
 
    dialog.exec();
+}
+
+void LicenseDialog::activateTrial()
+{
+   // TODO (gary)
 }
 
 } // desktop

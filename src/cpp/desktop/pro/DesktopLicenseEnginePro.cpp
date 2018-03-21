@@ -204,6 +204,22 @@ void LicenseEngine::checkForLicenseKey()
             {
             case core::activation::LicError::OK:
                {
+                  // may be absent, ignore errors
+                  (void)json::readObject(json, "days-left", &daysLeft_);
+
+                  // license-manager doesn't always emit has-trial=true, but if it emits
+                  // has-trial=false we want to know
+                  bool hasTrial = false;
+                  Error error = json::readObject(json, "has-trial", &hasTrial);
+                  if (error)
+                  {
+                     // ignore lack of "has-trial"
+                  }
+                  else
+                  {
+                     hasNoTrial_ = !hasTrial;
+                  }
+
                   // product-key won't be there if there isn't a key, so ignore error return
                   std::string key;
                   (void)json::readObject(json, "product-key", &key);
@@ -838,8 +854,10 @@ core::Error LicenseEngine::extendTrial(
             case core::activation::LicError::MUST_USE_TRIAL:
                showError(
                      pParentWidget, title,
-                     tr("Evaluation Extension Failed"),
-                     tr("Please try again. If it continues to fail please contact RStudio support."));
+                     tr("Unable to extend the evaluation"),
+                     tr("Please try again. If it continues to fail, click the "
+                        "\"Offline Evaluation Extension\" button and follow those instructions "
+                        "to request an offline evaluation extension from RStudio support."));
                break;
             default:
                LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
@@ -894,6 +912,16 @@ void LicenseEngine::setProxy(const QString& proxy)
 {
    licenseManager_.proxy = proxy.toUtf8().constData();
    desktop::optionsPro().setLicenseProxy(licenseManager_.proxy);
+}
+
+int LicenseEngine::getDaysLeft() const
+{
+   return daysLeft_;
+}
+
+bool LicenseEngine::getHasNoTrial() const
+{
+   return hasNoTrial_;
 }
 
 void LicenseEngine::releaseLicense()
