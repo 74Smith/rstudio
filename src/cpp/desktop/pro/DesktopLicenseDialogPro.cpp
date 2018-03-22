@@ -464,18 +464,15 @@ void LicenseDialog::activateTrial()
          this,
          [this]() { // onActivated
             showInfo(this, desktop::activation().editionName(),
-                     tr("%1 successfully activated (offline).").arg(desktop::activation().editionName()),
+                     tr("%1 evaluation successfully "
+                        "activated (offline).").arg(desktop::activation().editionName()),
                      QString());
-            // TODO (gary)
-            //onSet_();
          },
          [this]() { // onError
-            //onError_();
          },
          []() { // onCancel
          });
    dialog.exec();
-   // TODO (gary)
 }
 
 } // desktop

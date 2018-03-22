@@ -142,6 +142,21 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Generate an offline trial activation request
+   core::Error activateOfflineTrialRequest(
+         QWidget* pParentWidget,
+         std::function<void(const QString& requestText)> onGenerated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform offline activation
+   core::Error activateOfflineTrial(
+         QWidget* pParentWidget,
+         const std::string& activationFile,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);

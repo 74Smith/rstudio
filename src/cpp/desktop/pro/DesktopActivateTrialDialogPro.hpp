@@ -37,6 +37,16 @@ public:
 
    ~ActivateTrialDialog() override;
 
+public Q_SLOTS:
+   void reject() override;
+   void generate();
+   void activate();
+
+Q_SIGNALS:
+
+private:
+   void save(const QString& requestText);
+
 private:
    Ui::ActivateTrialDialog *ui;
    std::function<void()> onActivated_;

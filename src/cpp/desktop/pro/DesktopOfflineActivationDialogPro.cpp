@@ -109,7 +109,7 @@ void OfflineActivationDialog::activate()
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, desktop::activation().editionName(), tr("Failed to perform offline activation."),
+      showError(this, desktop::activation().editionName(), tr("Failed to activate offline."),
                 QString::fromStdString(error.summary()));
    }
 }
