@@ -23,6 +23,7 @@ import org.rstudio.core.client.dom.PostMessageEvent;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
+import org.rstudio.studio.client.application.model.TutorialApiCallContext;
 import org.rstudio.studio.client.common.FilePathUtils;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.common.codetools.RCompletionType;
@@ -167,17 +168,17 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             quitSession: $entry(function() {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::quitSession()();
             }),
-            createProjFromGit: $entry(function(repoUrl, projDir, parentDir) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createProjFromGit(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(repoUrl, projDir, parentDir);
+            createProjFromGit: $entry(function(repoUrl, projDir, parentDir, callerID) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createProjFromGit(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(repoUrl, projDir, parentDir, callerID);
             }),
-            createNewProj: $entry(function(projDir, parentDir, createRepo) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createNewProj(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(projDir, parentDir, createRepo);
+            createNewProj: $entry(function(projDir, parentDir, createRepo, callerID) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createNewProj(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(projDir, parentDir, createRepo, callerID);
             }),
-            openProj: $entry(function(projFile) {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::openProj(Ljava/lang/String;)(projFile);
+            openProj: $entry(function(projFile, callerID) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::openProj(Ljava/lang/String;Ljava/lang/String;)(projFile, callerID);
             }),
-            getState: $entry(function() {
-               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::getState()();
+            getState: $entry(function(callerID) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::getState(Ljava/lang/String;)(callerID)
             })
          };
       
@@ -231,13 +232,13 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       else if (message.getMethod().equals("quitSession"))
          quitSession();
       else if (message.getMethod().equals("createProjFromGit"))
-         createProjFromGit(params.get(0), params.get(1), params.get(2));
+         createProjFromGit(params.get(0), params.get(1), params.get(2), params.get(3));
       else if (message.getMethod().equals("createNewProj"))
-         createNewProj(params.get(0), params.get(1), params.get(2));
+         createNewProj(params.get(0), params.get(1), params.get(2), params.get(3));
       else if (message.getMethod().equals("openProj"))
-         openProj(params.get(0));
+         openProj(params.get(0), params.get(1));
       else if (message.getMethod().equals("getState"))
-         getState();
+         getState(params.get(0));
    }
    
    private void consoleInput(String code)
@@ -319,49 +320,50 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       commands_.forceQuitSession().execute();
    }
    
-   private void createProjFromGit(String repoUrl, String projDir, String parentDir)
+   private void createProjFromGit(String repoUrl, String projDir, String parentDir, String callerID)
    {
       eventBus_.fireEvent(new NewProjectFromVcsEvent(
-            "createProjFromGit",
             VCSConstants.GIT_ID,
             repoUrl,
             projDir,
             parentDir,
-            "" /*username*/));
+            "" /*username*/,
+            new TutorialApiCallContext("createProjFromGit", callerID)));
    }
    
-   private void createNewProj(String projDir, String parentDir, String createRepo)
+   private void createNewProj(String projDir, String parentDir, String createRepo, String callerID)
    {
       eventBus_.fireEvent(new NewProjectFolderEvent(
-            "createNewProj",
             projDir,
             parentDir,
-            Boolean.parseBoolean(createRepo.trim())));
+            Boolean.parseBoolean(createRepo.trim()),
+            new TutorialApiCallContext("createNewProj", callerID)));
    }
    
-   private void openProj(final String projFolder)
+   private void openProj(final String projFolder, String callerID)
    {
       appServer_.findProjectInFolder(projFolder, new SimpleRequestCallback<String>() {
 
          @Override
          public void onResponseReceived(String foundProjFile)
          {
-            final String api = "openProj";
+            TutorialApiCallContext callContext = new TutorialApiCallContext("openProj", callerID);
             if (StringUtil.isNullOrEmpty(foundProjFile))
             {
                eventBus_.fireEvent(new ApplicationTutorialEvent(
-                     ApplicationTutorialEvent.API_ERROR, api,
-                     "Unable to find .Rproj file in [" + projFolder + "]"));
+                     ApplicationTutorialEvent.API_ERROR,
+                     "Unable to find .Rproj file in [" + projFolder + "]",
+                     callContext));
             }
             else
             {
-               eventBus_.fireEvent(new SwitchToProjectEvent(foundProjFile, true, api));
+               eventBus_.fireEvent(new SwitchToProjectEvent(foundProjFile, true, callContext));
             }
          }
       });
    }
    
-   private void getState()
+   private void getState(String callerID)
    {
       gitServer_.gitListRemotes(new ServerRequestCallback<JsArray<RemotesInfo>>()
       {
@@ -369,7 +371,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          public void onResponseReceived(JsArray<RemotesInfo> remotes)
          {
             SessionInfo sessionInfo = session_.getSessionInfo();
-            eventBus_.fireEvent(new AppStateTutorialEventPro(sessionInfo.getActiveProjectFile(), remotes));
+            eventBus_.fireEvent(new AppStateTutorialEventPro(sessionInfo.getActiveProjectFile(),
+                                                             remotes, callerID));
          }
 
          @Override
@@ -377,8 +380,9 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          {
             Debug.logError(error);
             eventBus_.fireEvent(new ApplicationTutorialEvent(
-                  ApplicationTutorialEvent.API_ERROR, "getState",
-                  error.getMessage()));
+                  ApplicationTutorialEvent.API_ERROR,
+                  error.getMessage(),
+                  new TutorialApiCallContext("getState", callerID)));
          }
       });
    }
