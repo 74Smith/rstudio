@@ -20,6 +20,7 @@ file(GLOB_RECURSE SPAWNER_IMPLS_HEADER_FILES "include" "*.h*")
 
 # source files
 set (SPAWNER_IMPLS_SOURCE_FILES
+   ApiBase.cpp
    FrameworkCommunicator.cpp
    Job.cpp
 )
@@ -57,3 +58,4 @@ endif()
 
 # cluster impl directories
 add_subdirectory(local)
+add_subdirectory(kubernetes)

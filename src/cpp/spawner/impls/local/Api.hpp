@@ -159,7 +159,18 @@ private:
    void pruneExpiredJobs();
    static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
                                     const boost::system::error_code& ec);
-   void onPruneTimer(const boost::system::error_code& ec);
+   void onPruneTimer();
+
+   void startProcessWatchTimer(const JobPtr& pJob,
+                               int count = 0);
+   static void onProcessWatchTimerCallback(const boost::weak_ptr<Api>& weak,
+                                           const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                                           int count,
+                                           const boost::system::error_code& ec,
+                                           const boost::weak_ptr<Job>& pWeakJob);
+   void onProcessWatchTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                            int count,
+                            const JobPtr& pJob);
 
    std::string generateId() const;
 

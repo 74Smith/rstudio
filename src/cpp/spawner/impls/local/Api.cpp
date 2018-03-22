@@ -14,6 +14,7 @@
  */
 
 #include <boost/asio.hpp>
+#include <boost/make_shared.hpp>
 
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
@@ -42,21 +43,15 @@ namespace {
 
 bool isJobRunning(const JobPtr& pJob)
 {
-   std::vector<ProcessInfo> infos;
-   std::string processName = "sh";
-   Error error = core::system::processInfo(processName, &infos,
-    [=](const ProcessInfo& process)
-    {
-       return (process.pid == pJob->pid.get());
-    });
-
+   ProcessInfo info;
+   Error error = core::system::processInfo(pJob->pid.get(), &info);
    if (error)
    {
       LOG_ERROR(error);
       return false;
    }
 
-   return infos.size() == 1;
+   return info.exe == "sh";
 }
 
 } // anonymous namespace
@@ -203,21 +198,20 @@ void Api::restartPruneTimer()
 
 void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost::system::error_code& ec)
 {
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
    // attempt to upgrade the weak pointer to a shared pointer
    // if that fails, the instance that requested the callback has been freed, so do nothing
    if (boost::shared_ptr<Api> impl = instance.lock())
    {
-      impl->onPruneTimer(ec);
+      impl->onPruneTimer();
    }
 }
 
-void Api::onPruneTimer(const boost::system::error_code& ec)
+void Api::onPruneTimer()
 {
-   if (ec == boost::asio::error::operation_aborted)
-      return;
-
    pruneExpiredJobs();
-
    restartPruneTimer();
 }
 
@@ -291,6 +285,82 @@ void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobL
    BOOST_ASSERT(jobLock.owns_lock());
 
    pJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
+}
+
+void Api::startProcessWatchTimer(const JobPtr& pJob,
+                                 int count)
+{
+   // define a maximum amount of tries for this operation
+   // if we reach the maximum, something is wrong
+   if (count > 100)
+   {
+      std::string message = "Job " + pJob->id +
+            " did not transition to running state within a reasonable time." +
+            " Canceling timer.";
+      LOG_ERROR_MESSAGE(message);
+      return;
+   }
+
+   // calculate expiry time using exponential back-off, capping at 5 seconds
+   boost::posix_time::milliseconds expiryTime(::fmin(::pow(2, count) * 100, 5000));
+
+   boost::shared_ptr<boost::asio::deadline_timer> pTimer =
+         boost::make_shared<boost::asio::deadline_timer>(comms_->ioService());
+   pTimer->expires_from_now(expiryTime);
+   pTimer->async_wait(boost::bind(&Api::onProcessWatchTimerCallback,
+                                  boost::weak_ptr<Api>(shared_from_this()),
+                                  pTimer,
+                                  count,
+                                  boost::asio::placeholders::error,
+                                  boost::weak_ptr<Job>(pJob)));
+}
+
+void Api::onProcessWatchTimerCallback(const boost::weak_ptr<Api>& weak,
+                                      const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                                      int count,
+                                      const boost::system::error_code& ec,
+                                      const boost::weak_ptr<Job>& pWeakJob)
+{
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   // attempt to upgrade the weak ptr to shared ptr to ensure
+   // API object is still alive
+   if (boost::shared_ptr<Api> instance = weak.lock())
+   {
+      // only invoke the timer callback if the job object still exists
+      // this should never be the case, but we do this for safety
+      if (JobPtr pJob = pWeakJob.lock())
+         instance->onProcessWatchTimer(pTimer, count, pJob);
+   }
+}
+
+void Api::onProcessWatchTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                              int count,
+                              const JobPtr& pJob)
+{
+   // lock the job while we access and potentially modify it
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // fetch process info for the job's pid
+   ProcessInfo info;
+   Error error = core::system::processInfo(pJob->pid.get(), &info);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // the process has started running when the executable is no longer rsandbox
+   if (info.exe != "rsandbox")
+   {
+      notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
+      return;
+   }
+
+   // if the process is still not running, reschedule this timer on an increasingly long
+   // interval (exponential back-off)
+   startProcessWatchTimer(pJob, ++count);
 }
 
 void Api::getClusterInfo(uint64_t requestId)
@@ -439,7 +509,14 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    saveJob(lock, pJob, false);
 
    // notify listeners that this new job has been started
-   notifier_->updateJobStatus(lock, pJob, Job::Status::Running, true, invocationTime);
+   notifier_->updateJobStatus(lock, pJob, Job::Status::Pending, true, invocationTime);
+
+   // start timer to poll created process to determine when it has actually started
+   // this is necessary because the desired process executes sometime in the future after
+   // rsandbox is launched - rsandbox executes a lot of logic, including PAM initialization
+   // which is very expensive, so we cannot say the process is running until the executable
+   // has been changed from rsandbox to the desired target
+   startProcessWatchTimer(pJob);
 
    lock.unlock();
 
@@ -802,13 +879,22 @@ void Api::startJobOutputStream(uint64_t requestId,
                                          boost::weak_ptr<Api>(shared_from_this()),
                                          requestId)));
 
-   // attempt to start the stream
-   Error error = stream->init();
-   if (error)
+   // if the job is not pending, start the stream
+   // otherwise, start it later when the job is no longer pending
+   boost::shared_ptr<bool> pStreamStarted = boost::make_shared<bool>(false);
+
+   if (pJob->status != Job::Status::Pending)
    {
-      LOG_ERROR(error);
-      sendJobOutputNotFoundError(requestId);
-      return;
+      // attempt to start the stream
+      Error error = stream->init();
+      if (error)
+      {
+         LOG_ERROR(error);
+         sendJobOutputNotFoundError(requestId);
+         return;
+      }
+
+      *pStreamStarted = true;
    }
 
    // successfully created and initialized stream - save it
@@ -818,14 +904,39 @@ void Api::startJobOutputStream(uint64_t requestId,
    if (streamingMode)
    {
       // listen for job status changes for this job
-      // if the job transitions to a terminal state, stop the stream
       boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle =
-            notifier_->subscribeToJob(jobId, [this, requestId, jobId] (JobPtr job)
+            notifier_->subscribeToJob(jobId, [this, requestId, jobId, pStreamStarted] (JobPtr job)
       {
          boost::unique_lock<boost::mutex> jobLock = job->lock();
 
-         if (job->status == Job::Status::Finished ||
-             job->status == Job::Status::Killed)
+         // the stream has not yet been started and the job just started running
+         // start the stream. this ensures that the stream is not stopped/started
+         // if a job enters a non-terminal, non-running state like pause
+         if (job->status == Job::Status::Running && !(*pStreamStarted))
+         {
+            std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
+
+            boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+
+            const auto iter = outputStreams_.find(streamKey);
+            if (iter == outputStreams_.end())
+               return; // stream was already freed - do nothing
+
+            boost::shared_ptr<OutputStream> stream = iter->second;
+            Error error = stream->init();
+            if (error)
+            {
+               LOG_ERROR(error);
+               sendJobOutputNotFoundError(requestId);
+               return;
+            }
+
+            *pStreamStarted = true;
+         }
+
+         // if the job transitioned to a terminal state, stop the stream
+         else if (job->status == Job::Status::Finished ||
+                  job->status == Job::Status::Killed)
          {
             std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
 
