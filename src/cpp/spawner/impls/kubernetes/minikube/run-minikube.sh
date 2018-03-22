@@ -1,0 +1,117 @@
+#!/bin/bash
+
+installKubectl() 
+{
+   curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl && \
+   chmod +x ./kubectl && \
+   sudo mv ./kubectl /usr/local/bin/kubectl
+}
+
+installMinikube()
+{
+   curl -Lo minikube https://storage.googleapis.com/minikube/releases/v0.24.1/minikube-linux-amd64 && \
+   chmod +x minikube && \
+   sudo mv minikube /usr/local/bin/
+}
+
+# check to see if minikube/kubectl are installed and install them if not
+if hash kubectl 2>/dev/null; then
+   echo "kubectl already installed"
+else
+   echo "Installing kubectl..."
+   if installKubectl; then
+      echo "kubectl successfully installed"
+   else
+      echo "Failed to install kubectl"
+      exit 1
+   fi
+fi
+
+if hash minikube 2>/dev/null; then
+   echo "minikube already installed"
+else
+   echo "Installing minikube..."
+   if installMinikube; then
+      echo "minikube successfully installed"
+   else
+      echo "Failed to install minikube"
+      exit 1
+   fi
+fi
+
+# ensure token file exists to provision kubernetes users
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOKEN_FILE_NAME="kubernetes_tokens.csv"
+LOCAL_TOKEN_FILE="$SCRIPT_DIR/$TOKEN_FILE_NAME"
+VM_TOKEN_FILE="/hosthome/$(whoami)/kubernetes_tokens.csv"
+
+if [ ! -f $LOCAL_TOKEN_FILE ]; then
+   echo "Token file does not exist: $LOCAL_TOKEN_FILE"
+   exit 1
+fi
+
+# copy token file to home directory as minikube only mounts the home dirs into its VM
+cp $LOCAL_TOKEN_FILE ~/
+
+# start minikube
+minikube start --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE"
+
+echo "Started minikube with token file: $LOCAL_TOKEN_FILE"
+
+# create service account with necessary impersonation permissions
+kubectl create namespace rstudio
+
+kubectl create serviceaccount job-spawner --namespace rstudio
+
+kubectl create clusterrole job-spawner-api \
+   --verb=impersonate \
+   --resource=users,groups,serviceaccounts
+
+kubectl create rolebinding job-spawner-impersonation \
+   --clusterrole=job-spawner-api \
+   --group=system:serviceaccounts:rstudio \
+   --namespace=rstudio
+
+kubectl create rolebinding job-spawner-admin \
+   --clusterrole=cluster-admin \
+   --group=system:serviceaccounts:rstudio \
+   --namespace=rstudio
+
+# create rstudio-users role
+kubectl create role rstudio-users \
+   --verb=get,list,watch,create \
+   --resource=jobs,jobs/status \
+   --namespace=rstudio
+
+kubectl create role rstudio-users-pods \
+   --verb=get,list \
+   --resource=pods,pods/log \
+   --namespace=rstudio
+
+kubectl create rolebinding rstudio-user \
+   --role=rstudio-users \
+   --group=rstudio-users \
+   --namespace=rstudio
+
+kubectl create rolebinding rstudio-user-pods \
+   --role=rstudio-users-pods \
+   --group=rstudio-users \
+   --namespace=rstudio 
+
+kubectl create rolebinding rstudio-api-user \
+   --role=view \
+   --group=rstudio-users
+
+# set up necessary permissions to run the kubernetes dashboard
+kubectl create rolebinding kube-system \
+   --clusterrole=cluster-admin \
+   --group=system:serviceaccounts:kube-system \
+   --namespace=kube-system
+
+# get the auth token for the service account
+KUBERNETES_AUTH_SECRET=$(kubectl get serviceaccount job-spawner --namespace=rstudio -o jsonpath='{.secrets[0].name}')
+export KUBERNETES_AUTH_TOKEN=$(kubectl get secret $KUBERNETES_AUTH_SECRET --namespace=rstudio -o jsonpath='{.data.token}' \
+                               | base64 -d)
+
+echo "Auth token: $KUBERNETES_AUTH_TOKEN"
+echo "API address: $(minikube ip):8443/api/v1/namespaces/rstudio"
