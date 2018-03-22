@@ -75,7 +75,7 @@ void LicenseEngine::detectLicense()
    desktop::configureProxy(&licenseManager_, &proxySetByAdmin_);
    licenseKey_.clear();
 
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QStringList args;
    QString msg = tr("Detecting RStudio license system.");
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
@@ -139,7 +139,7 @@ void LicenseEngine::detectLicense()
 void LicenseEngine::initializeLicenseSystem()
 {
    // "license-manager initialize --userspace"
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();{}
    QString msg = tr("Initializing RStudio license system.");
    QStringList args;
    args.push_back(QStringLiteral("--userspace"));
@@ -161,12 +161,13 @@ void LicenseEngine::initializeLicenseSystem()
                   showWarning(
                         getMainWindow(),
                         title,
-                        tr("RStudio Pro is running inside a virtual machine. Evaluation "
+                        tr("%1 is running inside a virtual machine. Evaluation "
                            "inside a virtual machine requires either internet access or "
-                           "an offline evaluation key."),
+                           "an offline evaluation key.").arg(desktop::activation().editionName()),
                         tr("If this VM can be connected to the internet, please do so and then Quit "
-                           "and restart RStudio. Otherwise, click the \"Begin Evaluation\" button "
-                           "in the Manage RStudio License dialog to request an offline evaluation key."));
+                           "and restart %1. Otherwise, click the \"Begin Evaluation\" button "
+                           "in the Manage RStudio License dialog to request an offline "
+                           "evaluation key.").arg(desktop::activation().editionName()));
                }
                checkForLicenseKey();
                break;
@@ -192,7 +193,7 @@ void LicenseEngine::initializeLicenseSystem()
 
 void LicenseEngine::checkForLicenseKey()
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QStringList args;
    QString msg = tr("Checking for license key.");
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
@@ -460,7 +461,7 @@ Error LicenseEngine::getSavedLicenseServer(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QStringList args;
    QString msg = tr("Loading current license-server setting.");
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
@@ -511,7 +512,7 @@ Error LicenseEngine::setLicenseServer(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Saving license server setting.");
    QStringList args;
 
@@ -547,7 +548,7 @@ Error LicenseEngine::activateLicenseKey(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Activating license key");
 
    QStringList args;
@@ -631,7 +632,7 @@ Error LicenseEngine::deactivateLicenseKey(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Deactivating license key");
 
    QStringList args;
@@ -664,7 +665,7 @@ Error LicenseEngine::clearLicenseServer(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Clearing license server");
 
    QStringList args;
@@ -698,7 +699,7 @@ core::Error LicenseEngine::activateOfflineRequest(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Generating Offline Activation Request");
 
    QStringList args;
@@ -746,7 +747,7 @@ core::Error LicenseEngine::activateOffline(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Performing Offline Activation");
 
    QStringList args;
@@ -780,7 +781,7 @@ core::Error LicenseEngine::deactivateOffline(
          std::function<void()> onError,
          std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Performing Offline Deactivation");
 
    QStringList args;
@@ -827,7 +828,7 @@ core::Error LicenseEngine::extendTrial(
          std::function<void()> onError,
          std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Extending Evaluation");
 
    QStringList args;
@@ -888,7 +889,7 @@ void LicenseEngine::showLicenseDialog(bool showQuitButton)
    else
    {
      showWarning(pMainWindow_,
-                 tr("RStudio Pro"),
+                 desktop::activation().editionName(),
                  tr("The RStudio license settings cannot be modified by this user."),
                  tr("Contact system administrator for assistance."));
    }

@@ -63,7 +63,9 @@ void ExtendTrialDialog::accept()
          this,
          key.toUtf8().constData(),
          [this] () { // onExtended
-            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro evaluation successfully extended."), QString());
+            showInfo(this, desktop::activation().editionName(),
+                     tr("%1 evaluation successfully extended.").arg(desktop::activation().editionName()),
+                     QString());
             close();
             onExtended_();
          },
@@ -91,7 +93,7 @@ void ExtendTrialDialog::textEdited(const QString& text)
 
 void ExtendTrialDialog::offlineTrialExtension()
 {
-   showInfo(this, tr("RStudio Pro"), tr("Not Implemented"), QString());
+   showInfo(this, desktop::activation().editionName(), tr("Not Implemented"), QString());
 }
 
 } // desktop

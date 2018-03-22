@@ -21,6 +21,12 @@
     <layout class="QVBoxLayout" name="verticalLayout">
      <item>
       <widget class="QLabel" name="topLabel">
+       <property name="minimumSize">
+        <size>
+         <width>614</width>
+         <height>0</height>
+        </size>
+       </property>
        <property name="text">
         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Offline evaluation activation&lt;/span&gt; requires exchanging text files with a device able to send and receive e-mail with RStudio customer support.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>

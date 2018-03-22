@@ -79,7 +79,7 @@ void OfflineActivationDialog::generate()
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, tr("RStudio Pro"), tr("Failed to generate offline activation."),
+      showError(this, desktop::activation().editionName(), tr("Failed to generate offline activation."),
                 QString::fromStdString(error.summary()));
    }
 }
@@ -109,7 +109,7 @@ void OfflineActivationDialog::activate()
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, tr("RStudio Pro"), tr("Failed to perform offline activation."),
+      showError(this, desktop::activation().editionName(), tr("Failed to perform offline activation."),
                 QString::fromStdString(error.summary()));
    }
 }
@@ -140,7 +140,7 @@ void OfflineActivationDialog::save(const QString& requestText)
    {
       LOG_ERROR(error);
       ui->savedFileLabel->setText(QString());
-      showError(this, tr("RStudio Pro"), tr("Unable to create offline request file."),
+      showError(this, desktop::activation().editionName(), tr("Unable to create offline request file."),
                 QString::fromStdString(error.summary()));
       return;
    }
