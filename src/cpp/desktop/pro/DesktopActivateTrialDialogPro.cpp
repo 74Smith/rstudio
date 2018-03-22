@@ -75,7 +75,7 @@ void ActivateTrialDialog::generate()
 void ActivateTrialDialog::activate()
 {
    std::string loadPath =
-         core::system::userHomePath().complete("rstudio-evaluation-activate").absolutePathNative();
+         core::system::userHomePath().complete("TrialResponse.txt").absolutePathNative();
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Open Offline Evaluation Activation File"),
             QString::fromStdString(loadPath));
@@ -114,7 +114,7 @@ void ActivateTrialDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("offline-evaluation-activate").absolutePathNative();
+   std::string savePath = core::system::userHomePath().complete("TrialRequest").absolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Evaluation Request File"),

@@ -467,8 +467,12 @@ void LicenseDialog::activateTrial()
                      tr("%1 evaluation successfully "
                         "activated (offline).").arg(desktop::activation().editionName()),
                      QString());
+            accept();
+            desktop::activation().emitDetectLicense();
          },
          [this]() { // onError
+            accept();
+            desktop::activation().emitDetectLicense();
          },
          []() { // onCancel
          });
