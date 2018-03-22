@@ -106,16 +106,6 @@ int main(int argc, char** argv)
       return EXIT_FAILURE;
    }
 
-   // initialize debug logging if requested
-   if (options.enableDebugLogging())
-   {
-      addLogWriter(boost::shared_ptr<LogWriter>(
-                      new FileLogWriter("rstudio-local-spawner",
-                                        kLogLevelDebug,
-                                        options.scratchPath())));
-      rstudio::spawner::util::enableDebugLogging(true);
-   }
-
    boost::shared_ptr<impls::FrameworkCommunicator> comms(
             new impls::FrameworkCommunicator(options.threadPoolSize(), onFrameworkError));
 
@@ -131,6 +121,26 @@ int main(int argc, char** argv)
    if (error)
       LOG_ERROR(error);
 
+   // give up root privilige if requested
+   std::string runAsUser = options.serverUser();
+   if (!runAsUser.empty())
+   {
+      // drop root priv
+      Error error = temporarilyDropPriv(runAsUser);
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
+   }
+
+   // initialize debug logging if requested
+   if (options.enableDebugLogging())
+   {
+      addLogWriter(boost::shared_ptr<LogWriter>(
+                      new FileLogWriter("rstudio-local-spawner",
+                                        kLogLevelDebug,
+                                        options.scratchPath())));
+      rstudio::spawner::util::enableDebugLogging(true);
+   }
+
    // create a process supervisor to use for launching jobs
    rstudio::core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
@@ -143,17 +153,6 @@ int main(int argc, char** argv)
    error = api->init();
    if (error)
       return exitFailure(error, ERROR_LOCATION);
-
-   // give up root privilige if requested
-   // we wait until after init of api because it requires root privilege
-   std::string runAsUser = options.serverUser();
-   if (!runAsUser.empty())
-   {
-      // drop root priv
-      Error error = temporarilyDropPriv(runAsUser);
-      if (error)
-         return exitFailure(error, ERROR_LOCATION);
-   }
 
    // ensure that we can dump if something goes wrong
    error = rstudio::core::system::enableCoreDumps();

@@ -53,8 +53,6 @@ public:
        boost::shared_ptr<IFrameworkCommunicator> comms,
        core::system::AsioProcessSupervisor& supervisor);
 
-   // gets the api ready to receive requests from the communicator
-   // caller must ensure communicator is started afterwards
    virtual core::Error init();
 
    size_t numJobs() const;
