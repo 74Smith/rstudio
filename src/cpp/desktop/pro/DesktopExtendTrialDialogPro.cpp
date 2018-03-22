@@ -20,6 +20,7 @@
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
 #include "pro/DesktopOfflineActivationDialogPro.hpp"
+#include "pro/DesktopExtendOfflineTrialDialogPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -93,7 +94,22 @@ void ExtendTrialDialog::textEdited(const QString& text)
 
 void ExtendTrialDialog::offlineTrialExtension()
 {
-   showInfo(this, desktop::activation().editionName(), tr("Not Implemented"), QString());
+   ExtendOfflineTrialDialog dialog(
+         parentWidget(),
+         [this]() { // onExtended
+            showInfo(parentWidget(), desktop::activation().editionName(),
+                     tr("%1 evaluation successfully "
+                        "activated (offline).").arg(desktop::activation().editionName()),
+                     QString());
+            onExtended_();
+         },
+         [this]() { // onError
+            onError_();
+         },
+         []() { // onCancel
+         });
+   close();
+   dialog.exec();
 }
 
 } // desktop

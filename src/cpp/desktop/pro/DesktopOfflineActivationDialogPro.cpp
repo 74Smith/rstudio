@@ -34,7 +34,6 @@ OfflineActivationDialog::OfflineActivationDialog(
    onActivated_(onActivated),
    onError_(onError),
    onCancel_(onCancel)
-
 {
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
