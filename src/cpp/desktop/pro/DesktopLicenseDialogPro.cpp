@@ -35,7 +35,6 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    showQuitButton_(showQuitButton)
 {
    ui->setupUi(this);
-   setWindowModality(Qt::WindowModal);
 
    // Dialog emits a signal when it is done, either emitDetectLicense or
    // emitLaunchError, and we don't want the closure of the license dialog to
