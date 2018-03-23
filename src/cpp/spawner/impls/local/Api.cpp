@@ -342,6 +342,13 @@ void Api::onProcessWatchTimer(const boost::shared_ptr<boost::asio::deadline_time
    // lock the job while we access and potentially modify it
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
+   // bail out if the job either finished already or was killed
+   if (pJob->status == Job::Status::Finished ||
+       pJob->status == Job::Status::Killed)
+   {
+      return;
+   }
+
    // fetch process info for the job's pid
    ProcessInfo info;
    Error error = core::system::processInfo(pJob->pid.get(), &info);
