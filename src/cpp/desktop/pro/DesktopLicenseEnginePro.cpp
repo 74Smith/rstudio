@@ -1013,7 +1013,7 @@ core::Error LicenseEngine::extendOfflineTrialRequest(
 core::Error LicenseEngine::extendOfflineTrialFile(
       QWidget* pParentWidget,
       const std::string& activationFile,
-      std::function<void()> onActivated,
+      std::function<void()> onExtended,
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
@@ -1024,12 +1024,47 @@ core::Error LicenseEngine::extendOfflineTrialFile(
    args.push_back(QString::fromStdString(activationFile));
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("extend-evaluation-offline"), args, title, msg,
-         [this, pParentWidget, onActivated, onError, onCancel, title, msg](
+         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
             switch (code)
             {
             case core::activation::LicError::OK:
-               onActivated();
+               onExtended();
+               break;
+
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+core::Error LicenseEngine::extendOfflineTrialKey(
+      QWidget* pParentWidget,
+      const std::string& key,
+      std::function<void()> onExtended,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Extending Offline Evaluation With a Key");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(key));
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("extend-evaluation-offline"), args, title, msg,
+         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onExtended();
                break;
 
             default:

@@ -21,6 +21,7 @@
 #include "DesktopUtils.hpp"
 #include "pro/DesktopOfflineActivationDialogPro.hpp"
 #include "pro/DesktopExtendOfflineTrialDialogPro.hpp"
+#include "pro/DesktopExtendOfflineUnverifiedTrialDialogPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -98,6 +99,22 @@ void ExtendTrialDialog::offlineTrialExtension()
    {
       // use an offline extension key (physical machine, offline, with a previous
       // unverified trial)
+      ExtendOfflineUnverifiedTrialDialog dialog(
+               parentWidget(),
+               [this]() { // onExtended
+         showInfo(parentWidget(), desktop::activation().editionName(),
+                  tr("%1 evaluation successfully "
+                     "extended (offline).").arg(desktop::activation().editionName()),
+                  QString());
+         onExtended_();
+      },
+      [this]() { // onError
+         onError_();
+      },
+      []() { // onCancel
+      });
+      close();
+      dialog.exec();
    }
    else
    {

@@ -173,6 +173,14 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Perform offline extension of an unverified trial
+   core::Error extendOfflineTrialKey(
+         QWidget* pParentWidget,
+         const std::string& key,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);
