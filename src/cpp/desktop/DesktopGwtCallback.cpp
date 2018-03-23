@@ -225,6 +225,7 @@ QString GwtCallback::getOpenFileName(const QString& caption,
 
    dialog.setFileMode(mode);
    dialog.setLabelText(QFileDialog::Accept, label);
+   dialog.setResolveSymlinks(false);
 
    QString result;
    if (dialog.exec() == QDialog::Accepted)
@@ -534,6 +535,8 @@ void GwtCallback::showFile(QString path)
    desktop::openUrl(QUrl::fromLocalFile(path));
 }
 
+#ifndef Q_OS_MAC
+
 void GwtCallback::showWordDoc(QString path)
 {
 #ifdef Q_OS_WIN32
@@ -551,6 +554,8 @@ void GwtCallback::showWordDoc(QString path)
    showFile(path);
 #endif
 }
+
+#endif
 
 void GwtCallback::showPptPresentation(QString path)
 {
