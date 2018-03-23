@@ -20,6 +20,8 @@
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
 #include "pro/DesktopOfflineActivationDialogPro.hpp"
+#include "pro/DesktopExtendOfflineTrialDialogPro.hpp"
+#include "pro/DesktopExtendOfflineUnverifiedTrialDialogPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -63,7 +65,9 @@ void ExtendTrialDialog::accept()
          this,
          key.toUtf8().constData(),
          [this] () { // onExtended
-            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro evaluation successfully extended."), QString());
+            showInfo(this, desktop::activation().editionName(),
+                     tr("%1 evaluation successfully extended.").arg(desktop::activation().editionName()),
+                     QString());
             close();
             onExtended_();
          },
@@ -91,7 +95,47 @@ void ExtendTrialDialog::textEdited(const QString& text)
 
 void ExtendTrialDialog::offlineTrialExtension()
 {
-   showInfo(this, tr("RStudio Pro"), tr("Not Implemented"), QString());
+   if (desktop::activation().getLicenseEngine().getUnverifiedTrial())
+   {
+      // use an offline extension key (physical machine, offline, with a previous
+      // unverified trial)
+      ExtendOfflineUnverifiedTrialDialog dialog(
+               parentWidget(),
+               [this]() { // onExtended
+         showInfo(parentWidget(), desktop::activation().editionName(),
+                  tr("%1 evaluation successfully "
+                     "extended (offline).").arg(desktop::activation().editionName()),
+                  QString());
+         onExtended_();
+      },
+      [this]() { // onError
+         onError_();
+      },
+      []() { // onCancel
+      });
+      close();
+      dialog.exec();
+   }
+   else
+   {
+      // generate request for a verified offline extension key
+      ExtendOfflineTrialDialog dialog(
+               parentWidget(),
+               [this]() { // onExtended
+         showInfo(parentWidget(), desktop::activation().editionName(),
+                  tr("%1 evaluation successfully "
+                     "activated (offline).").arg(desktop::activation().editionName()),
+                  QString());
+         onExtended_();
+      },
+      [this]() { // onError
+         onError_();
+      },
+      []() { // onCancel
+      });
+      close();
+      dialog.exec();
+   }
 }
 
 } // desktop

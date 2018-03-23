@@ -15,6 +15,8 @@
 
 #include "DesktopUtilsPro.hpp"
 
+#include <QApplication>
+
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/system/Environment.hpp>
@@ -74,6 +76,12 @@ void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSe
       *pSetByAdmin = false;
    }
    pLicenseManager->proxy = desktop::optionsPro().getLicenseProxy();
+}
+
+void preventAppQuitOnLastWindowClosed()
+{
+   if (!activation().getLicenseEngine().getMainWindow())
+      qApp->setQuitOnLastWindowClosed(false);
 }
 
 } // namespace desktop

@@ -44,6 +44,13 @@ core::FilePath findLicenseManagerPath(const core::FilePath& installPath, bool de
 // by the administrator (e.g. via an environment variable) sets pSetByAdmin to true.
 void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSetByAdmin);
 
+// Qt will quit the application after the last window is closed; normally, we want that
+// to only apply to the main window.
+//
+// If a messagebox or dialog might be shown before the main window, call this before showing it.
+// If the main window is already showing, then this is a no-op.
+void preventAppQuitOnLastWindowClosed();
+
 } // namespace desktop
 } // namespace rstudio
 

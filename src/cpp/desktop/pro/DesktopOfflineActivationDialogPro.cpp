@@ -34,7 +34,6 @@ OfflineActivationDialog::OfflineActivationDialog(
    onActivated_(onActivated),
    onError_(onError),
    onCancel_(onCancel)
-
 {
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
@@ -79,14 +78,14 @@ void OfflineActivationDialog::generate()
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, tr("RStudio Pro"), tr("Failed to generate offline activation."),
+      showError(this, desktop::activation().editionName(), tr("Failed to generate offline activation."),
                 QString::fromStdString(error.summary()));
    }
 }
 
 void OfflineActivationDialog::activate()
 {
-   std::string loadPath = core::system::userHomePath().complete("rstudio-activate").absolutePathNative();
+   std::string loadPath = core::system::userHomePath().complete("ActivateResponse.txt").absolutePathNative();
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Open Offline Activation File"),
             QString::fromStdString(loadPath));
@@ -109,7 +108,7 @@ void OfflineActivationDialog::activate()
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, tr("RStudio Pro"), tr("Failed to perform offline activation."),
+      showError(this, desktop::activation().editionName(), tr("Failed to activate offline."),
                 QString::fromStdString(error.summary()));
    }
 }
@@ -125,7 +124,7 @@ void OfflineActivationDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("offline-activate").absolutePathNative();
+   std::string savePath = core::system::userHomePath().complete("ActivateRequest").absolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Request File"),
@@ -140,7 +139,7 @@ void OfflineActivationDialog::save(const QString& requestText)
    {
       LOG_ERROR(error);
       ui->savedFileLabel->setText(QString());
-      showError(this, tr("RStudio Pro"), tr("Unable to create offline request file."),
+      showError(this, desktop::activation().editionName(), tr("Unable to create offline request file."),
                 QString::fromStdString(error.summary()));
       return;
    }

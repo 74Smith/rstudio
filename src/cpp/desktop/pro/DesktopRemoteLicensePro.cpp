@@ -182,7 +182,8 @@ void RemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus /*
       // RStudio to try and acquire a new lease (this should only happen if
       // license-manager has crashed or been killed by something else)
       activation().emitLaunchError(
-               tr("There was a problem with the floating license and RStudio must exit."));
+               tr("There was a problem with the floating license "
+                  "and %1 must exit.").arg(desktop::activation().editionName()));
    }
 }
 
@@ -298,8 +299,7 @@ void RemoteLicense::releaseLicense()
 
 void RemoteLicense::showWaitDialog()
 {
-   if (!activation().getLicenseEngine().getMainWindow())
-      qApp->setQuitOnLastWindowClosed(false);
+   preventAppQuitOnLastWindowClosed();
    pLeaseWaitDialog_.reset(new LeaseDialog(this, activation().getLicenseEngine().getMainWindow()));
    pLeaseWaitDialog_->setModal(true);
    pLeaseWaitDialog_->show();
