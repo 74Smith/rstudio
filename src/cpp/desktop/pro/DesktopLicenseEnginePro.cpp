@@ -863,12 +863,14 @@ core::Error LicenseEngine::extendTrial(
                         "button, instead."));
                break;
             case core::activation::LicError::MUST_USE_TRIAL:
+            case core::activation::LicError::ALREADY_VERIFIED_TRIAL:
                showError(
                      pParentWidget, title,
                      tr("Unable to extend the evaluation"),
-                     tr("Please try again. If it continues to fail, click the "
-                        "\"Offline Evaluation Extension\" button and follow those instructions "
-                        "to request an offline evaluation extension from RStudio support."));
+                     tr("Please check you have entered the key correctly and try again. If it "
+                        "continues to fail, click the \"Offline Evaluation Extension\" button "
+                        "and follow those instructions to request an offline evaluation extension "
+                        "from RStudio support."));
                break;
             default:
                LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
