@@ -31,6 +31,8 @@ LeaseDialog::LeaseDialog(RemoteLicense* pRemoteLicense, QWidget *parent) :
    pRemoteLicense_(pRemoteLicense)
 {
    ui->setupUi(this);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
 
    QPushButton* pQuitButton = new QPushButton(tr("Quit"));
    pQuitButton->setDefault(true);
