@@ -35,6 +35,8 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    showQuitButton_(showQuitButton)
 {
    ui->setupUi(this);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
 
    // Dialog emits a signal when it is done, either emitDetectLicense or
    // emitLaunchError, and we don't want the closure of the license dialog to

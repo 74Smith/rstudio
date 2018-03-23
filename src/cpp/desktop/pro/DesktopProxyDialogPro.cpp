@@ -34,6 +34,8 @@ ProxyDialog::ProxyDialog(
    onCancel_(onCancel)
 {
    ui->setupUi(this);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
    setWindowModality(Qt::WindowModal);
    ui->proxyLineEdit->setText(desktop::activation().getLicenseEngine().getProxy());
 }

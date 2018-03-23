@@ -34,6 +34,8 @@ LicenseServerDialog::LicenseServerDialog(
    onCancel_(onCancel)
 {
    ui->setupUi(this);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
    setWindowModality(Qt::WindowModal);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
    originalServer_ = desktop::activation().getLicenseEngine().getLicenseServer().trimmed();
