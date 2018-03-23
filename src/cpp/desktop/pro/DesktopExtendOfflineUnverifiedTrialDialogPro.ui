@@ -43,7 +43,7 @@
         </size>
        </property>
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Contact RStudio support and request an &lt;span style=&quot; font-weight:600;&quot;&gt;Offline Evaluation Extension Key&lt;/span&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Contact &lt;a href=&quot;mailto:support@rstudio.com?subject=RStudio Offline Evaluation Extension Key Request&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;support@rstudio.com&lt;/span&gt;&lt;/a&gt; and request an &lt;span style=&quot; font-weight:600;&quot;&gt;Offline Evaluation Extension Key&lt;/span&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
