@@ -94,22 +94,31 @@ void ExtendTrialDialog::textEdited(const QString& text)
 
 void ExtendTrialDialog::offlineTrialExtension()
 {
-   ExtendOfflineTrialDialog dialog(
-         parentWidget(),
-         [this]() { // onExtended
-            showInfo(parentWidget(), desktop::activation().editionName(),
-                     tr("%1 evaluation successfully "
-                        "activated (offline).").arg(desktop::activation().editionName()),
-                     QString());
-            onExtended_();
-         },
-         [this]() { // onError
-            onError_();
-         },
-         []() { // onCancel
-         });
-   close();
-   dialog.exec();
+   if (desktop::activation().getLicenseEngine().getUnverifiedTrial())
+   {
+      // use an offline extension key (physical machine, offline, with a previous
+      // unverified trial)
+   }
+   else
+   {
+      // generate request for a verified offline extension key
+      ExtendOfflineTrialDialog dialog(
+               parentWidget(),
+               [this]() { // onExtended
+         showInfo(parentWidget(), desktop::activation().editionName(),
+                  tr("%1 evaluation successfully "
+                     "activated (offline).").arg(desktop::activation().editionName()),
+                  QString());
+         onExtended_();
+      },
+      [this]() { // onError
+         onError_();
+      },
+      []() { // onCancel
+      });
+      close();
+      dialog.exec();
+   }
 }
 
 } // desktop

@@ -70,6 +70,7 @@ public:
 
    int getDaysLeft() const;
    bool getHasNoTrial() const;
+   bool getUnverifiedTrial() const;
 
    void releaseLicense();
 
@@ -157,6 +158,21 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Generate an offline trial extension request
+   core::Error extendOfflineTrialRequest(
+         QWidget* pParentWidget,
+         std::function<void(const QString& requestText)> onGenerated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform offline extension
+   core::Error extendOfflineTrialFile(
+         QWidget* pParentWidget,
+         const std::string& activationFile,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);
@@ -200,6 +216,8 @@ private:
 
    // if true, there is no trial (expired or otherwise)
    bool hasNoTrial_ = false;
+
+   bool unverifiedTrial_ = false;
 };
 
 } // namespace desktop

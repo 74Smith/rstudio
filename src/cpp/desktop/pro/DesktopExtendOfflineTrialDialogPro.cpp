@@ -51,7 +51,7 @@ ExtendOfflineTrialDialog::~ExtendOfflineTrialDialog()
 
 void ExtendOfflineTrialDialog::generate()
 {
-   core::Error error = desktop::activation().getLicenseEngine().activateOfflineTrialRequest(
+   core::Error error = desktop::activation().getLicenseEngine().extendOfflineTrialRequest(
       this,
       [this](const QString& requestText) {
          save(requestText);
@@ -82,7 +82,7 @@ void ExtendOfflineTrialDialog::activateFile()
    if (fileName.length() == 0)
       return;
 
-   core::Error error = desktop::activation().getLicenseEngine().activateOfflineTrial(
+   core::Error error = desktop::activation().getLicenseEngine().extendOfflineTrialFile(
          this, fileName.toUtf8().constData(),
          [this]() {
             close();
@@ -98,7 +98,8 @@ void ExtendOfflineTrialDialog::activateFile()
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, desktop::activation().editionName(), tr("Failed to activate offline evaluation."),
+      showError(this, desktop::activation().editionName(),
+                tr("Failed to activate offline evaluation."),
                 QString::fromStdString(error.summary()));
    }
 }

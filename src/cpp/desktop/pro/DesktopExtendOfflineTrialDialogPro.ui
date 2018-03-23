@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>634</width>
-    <height>363</height>
+    <width>650</width>
+    <height>398</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -31,7 +31,7 @@
         </size>
        </property>
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Offline evaluation activation&lt;/span&gt; requires exchanging text files with a device able to send and receive e-mail with RStudio customer support.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Offline evaluation extension&lt;/span&gt; requires exchanging text files with a device able to send and receive e-mail with RStudio customer support.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
@@ -54,7 +54,7 @@
      <item>
       <widget class="QLabel" name="stepOneLabel">
        <property name="text">
-        <string>(Step One) Click &lt;b&gt;Generate Request&lt;/b&gt; to create a request file.</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step One) Click &lt;span style=&quot; font-weight:600;&quot;&gt;Generate Request&lt;/span&gt; to create an offline evaluation extension request file.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="wordWrap">
         <bool>true</bool>
@@ -89,7 +89,7 @@
      <item>
       <widget class="QLabel" name="stepTwoLabel">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Two): Transfer saved request file to connected computer and e-mail to RStudio customer support (&lt;a href=&quot;mailto:support@rstudio.com&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;support@rstudio.com&lt;/span&gt;&lt;/a&gt;), requesting an offline evaluation key.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Two): Transfer saved request file to connected computer and e-mail to RStudio customer support (&lt;a href=&quot;mailto:support@rstudio.com&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;support@rstudio.com&lt;/span&gt;&lt;/a&gt;), requesting an offline evaluation extension file.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
@@ -132,7 +132,7 @@
      <item>
       <widget class="QLabel" name="stepThreeLabel">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Three): Save the approval file received from RStudio customer support and copy it to this computer. Then click &lt;span style=&quot; font-weight:600;&quot;&gt;Begin Evaluation&lt;/span&gt; and select that file to complete the process.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Three): Save the approval file received from RStudio customer support and copy it to this computer. Then click &lt;span style=&quot; font-weight:600;&quot;&gt;Extend Evaluation&lt;/span&gt; and select that file to complete the process.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
@@ -147,7 +147,7 @@
        <item row="0" column="1">
         <widget class="QPushButton" name="activateButton">
          <property name="text">
-          <string>Begin Evaluation...</string>
+          <string>Extend Evaluation...</string>
          </property>
          <property name="autoDefault">
           <bool>false</bool>

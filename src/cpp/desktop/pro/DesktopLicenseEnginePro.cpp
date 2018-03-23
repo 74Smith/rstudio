@@ -222,6 +222,15 @@ void LicenseEngine::checkForLicenseKey()
                      hasNoTrial_ = !hasTrial;
                   }
 
+                  if (!hasNoTrial_)
+                  {
+                     // try to determine if we have an unverified trial, as this determines
+                     // techniques available to extend the trial
+                     std::string trialType;
+                     (void)json::readObject(json, "trial-type", &trialType);
+                     unverifiedTrial_ = (trialType == "Unverified" || trialType == "unverified");
+                  }
+
                   // product-key won't be there if there isn't a key, so ignore error return
                   std::string key;
                   (void)json::readObject(json, "product-key", &key);
@@ -955,6 +964,87 @@ core::Error LicenseEngine::activateOfflineTrial(
          });
 }
 
+core::Error LicenseEngine::extendOfflineTrialRequest(
+      QWidget* pParentWidget,
+      std::function<void(const QString& requestText)> onGenerated,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Generating Offline Evaluation Extension Request");
+
+   QStringList args;
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("extend-evaluation-request"), args, title, msg,
+         [this, pParentWidget, onGenerated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               {
+                  std::string request;
+                  Error error = core::json::readObject(json, "request", &request);
+                  if (error)
+                  {
+                     showError(pParentWidget, title,
+                               tr("Unable to generate offline evaluation extension request."),
+                               tr("Request not received."));
+                     return;
+                  }
+                  onGenerated(QString::fromStdString(request));
+               }
+               break;
+
+            default:
+               showError(pParentWidget, title,
+                         tr("Unable to generate offline evaluation extension request."),
+                         tr("Please try again and contact RStudio support if it continues to fail."));
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+core::Error LicenseEngine::extendOfflineTrialFile(
+      QWidget* pParentWidget,
+      const std::string& activationFile,
+      std::function<void()> onActivated,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Extending Offline Evaluation");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(activationFile));
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("extend-evaluation-offline"), args, title, msg,
+         [this, pParentWidget, onActivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onActivated();
+               break;
+
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
 QWidget* LicenseEngine::getMainWindow()
 {
    return pMainWindow_;
@@ -1005,6 +1095,11 @@ int LicenseEngine::getDaysLeft() const
 bool LicenseEngine::getHasNoTrial() const
 {
    return hasNoTrial_;
+}
+
+bool LicenseEngine::getUnverifiedTrial() const
+{
+   return unverifiedTrial_;
 }
 
 void LicenseEngine::releaseLicense()
