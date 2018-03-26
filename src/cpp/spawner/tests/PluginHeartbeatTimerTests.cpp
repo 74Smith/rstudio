@@ -53,7 +53,8 @@ context("PluginHeartbeatTimerTests")
       timer->start();
 
       boost::unique_lock<boost::mutex> lock(mutex);
-      condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+      condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                       [&](){return invocations >= 3;});
       timer->stop();
       lock.unlock();
 
@@ -68,7 +69,6 @@ context("PluginHeartbeatTimerTests")
 
       int invocations = 0;
       boost::mutex mutex;
-      boost::condition_variable condition;
 
       auto onSendHeartbeat = [&]()
       {
@@ -86,14 +86,17 @@ context("PluginHeartbeatTimerTests")
 
       for (int i = 0; i < 5; ++i)
       {
-         boost::unique_lock<boost::mutex> lock(mutex);
-         condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(1));
+         boost::this_thread::sleep(boost::posix_time::seconds(1));
          timer->sentHeartbeat();
       }
 
       timer->stop();
 
-      CHECK(invocations == 0);
+      LOCK_MUTEX(mutex)
+      {
+         CHECK(invocations == 0);
+      }
+      END_LOCK_MUTEX
    }
 
    test_that("PluginHeartbeatTimer correctly invokes missed heartbeat callback")
@@ -102,7 +105,6 @@ context("PluginHeartbeatTimerTests")
 
       int invocations = 0;
       boost::mutex mutex;
-      boost::condition_variable condition;
 
       auto onMissedHeartbeats = [&]()
       {
@@ -118,13 +120,14 @@ context("PluginHeartbeatTimerTests")
                                         3, onMissedHeartbeats));
 
       timer->start();
-
-      boost::unique_lock<boost::mutex> lock(mutex);
-      condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+      boost::this_thread::sleep(boost::posix_time::seconds(5));
       timer->stop();
-      lock.unlock();
 
-      CHECK(invocations == 1);
+      LOCK_MUTEX(mutex)
+      {
+         CHECK(invocations == 1);
+      }
+      END_LOCK_MUTEX
    }
 
    test_that("PluginHeartbeatTimer does not invoke missed heartbeat callback when heartbeats are received")
@@ -133,7 +136,6 @@ context("PluginHeartbeatTimerTests")
 
       int invocations = 0;
       boost::mutex mutex;
-      boost::condition_variable condition;
 
       auto onMissedHeartbeats = [&]()
       {
@@ -152,14 +154,17 @@ context("PluginHeartbeatTimerTests")
 
       for (int i = 0; i < 5; ++i)
       {
-         boost::unique_lock<boost::mutex> lock(mutex);
-         condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(1));
+         boost::this_thread::sleep(boost::posix_time::seconds(1));
          timer->receivedHeartbeat();
       }
 
       timer->stop();
 
-      CHECK(invocations == 0);
+      LOCK_MUTEX(mutex)
+      {
+         CHECK(invocations == 0);
+      }
+      END_LOCK_MUTEX
    }
 
    test_that("PluginHeartbeatTimer does not invoke missed heartbeat callback when it is set to none")
@@ -168,7 +173,6 @@ context("PluginHeartbeatTimerTests")
 
       int invocations = 0;
       boost::mutex mutex;
-      boost::condition_variable condition;
 
       auto onMissedHeartbeats = [&]()
       {
@@ -184,13 +188,14 @@ context("PluginHeartbeatTimerTests")
                                         boost::none, onMissedHeartbeats));
 
       timer->start();
-
-      boost::unique_lock<boost::mutex> lock(mutex);
-      condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
-
+      boost::this_thread::sleep(boost::posix_time::seconds(1));
       timer->stop();
 
-      CHECK(invocations == 0);
+      LOCK_MUTEX(mutex)
+      {
+         CHECK(invocations == 0);
+      }
+      END_LOCK_MUTEX
    }
 }
 

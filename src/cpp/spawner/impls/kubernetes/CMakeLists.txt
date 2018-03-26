@@ -67,3 +67,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       rstudio-spawner-impls-lib
    )
 endif()
+
+# subdir for utilities
+add_subdirectory(utils)

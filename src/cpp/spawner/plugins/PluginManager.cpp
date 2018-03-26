@@ -166,7 +166,8 @@ void PluginManager::stop()
    {
       bool timedOut =
          !stopCondition_.timed_wait<boost::unique_lock<boost::shared_mutex>, boost::posix_time::seconds>
-            (lock, boost::posix_time::seconds(30));
+            (lock, boost::posix_time::seconds(30),
+             [this](){return plugins_.empty();});
 
       if (timedOut)
          LOG_ERROR_MESSAGE("Timed out waiting for all plugins to exit gracefully");

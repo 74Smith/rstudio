@@ -131,7 +131,7 @@ int main(int argc, char** argv)
    // wait for exit signal
    boost::unique_lock<boost::mutex> lock(s_mutex);
    if (!s_exit)
-      s_cond.wait(lock);
+      s_cond.wait(lock, [&]{return s_exit;});
 
    // stop communicator before exiting process
    LOG_INFO_MESSAGE("Stopping plugin...");
