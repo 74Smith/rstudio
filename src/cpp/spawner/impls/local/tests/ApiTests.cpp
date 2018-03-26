@@ -255,7 +255,7 @@ context("LocalSpawnerApiTests")
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
 
-      api->submitJob(jobRequest);
+      api->handleSubmitJob(jobRequest);
 
       boost::this_thread::sleep(seconds(1));
 
@@ -396,13 +396,13 @@ context("LocalSpawnerApiTests")
          Error error = Job::fromJson(jobArray.at(0).get_obj(), &job);
          CHECK_FALSE(error);
 
-         CHECK(job->status == Job::Status::Running);
+         CHECK(job->status == Job::Status::Pending);
 
          jobId = job->id;
       };
 
       // submit job - this will populate the id via callback specified above
-      api->submitJob(jobRequest);
+      api->handleSubmitJob(jobRequest);
 
       // ensure process has time to exit
       boost::this_thread::sleep(seconds(2));
@@ -431,7 +431,7 @@ context("LocalSpawnerApiTests")
 
       // query for the job specified by the returned job id
       boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, jobId));
-      api->getJobState(jobStateRequest);
+      api->handleGetJobState(jobStateRequest);
 
       comms->waitForExit();
 
@@ -468,9 +468,9 @@ context("LocalSpawnerApiTests")
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
       boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(2, s_testUser, job2.toJson()));
       boost::shared_ptr<SubmitJobRequest> jobRequest3(new SubmitJobRequest(3, s_testUser2, job3.toJson()));
-      api->submitJob(jobRequest);
-      api->submitJob(jobRequest2);
-      api->submitJob(jobRequest3);
+      api->handleSubmitJob(jobRequest);
+      api->handleSubmitJob(jobRequest2);
+      api->handleSubmitJob(jobRequest3);
 
       // ensure processes have time to exit
       boost::this_thread::sleep(seconds(2));
@@ -483,7 +483,7 @@ context("LocalSpawnerApiTests")
 
       // query for the all jobs for s_testUser
       boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(4, s_testUser, "*"));
-      api->getJobState(jobStateRequest2);
+      api->handleGetJobState(jobStateRequest2);
 
       // query for all jobs for all users
       communicator->onResponse = [&](const PluginResponse& response)
@@ -491,7 +491,7 @@ context("LocalSpawnerApiTests")
          checkJobSize(response, 3);
       };
       boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(5, "*", "*"));
-      api->getJobState(jobStateRequest);
+      api->handleGetJobState(jobStateRequest);
 
       comms->waitForExit();
 
@@ -546,7 +546,7 @@ context("LocalSpawnerApiTests")
       std::string startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
       std::string endTime = date_time::format(now - minutes(40), "%Y-%m-%dT%H:%M:%S%F");
       boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, "*", boost::none, startTime, endTime));
-      api->getJobState(jobStateRequest);
+      api->handleGetJobState(jobStateRequest);
 
       // attempt to get jobs that should only include the oldest of the two
       communicator->onResponse = [&](const PluginResponse& response)
@@ -556,7 +556,7 @@ context("LocalSpawnerApiTests")
       startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
       endTime = date_time::format(now - minutes(25), "%Y-%m-%dT%H:%M:%S%F");
       boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(2, s_testUser, "*", boost::none, startTime, endTime));
-      api->getJobState(jobStateRequest2);
+      api->handleGetJobState(jobStateRequest2);
 
       // attempt to get jobs that should include both jobs
       communicator->onResponse = [&](const PluginResponse& response)
@@ -566,7 +566,7 @@ context("LocalSpawnerApiTests")
 
       endTime = date_time::format(now, "%Y-%m-%dT%H:%M:%S%F");
       boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(3, s_testUser, "*", boost::none, boost::none, endTime));
-      api->getJobState(jobStateRequest3);
+      api->handleGetJobState(jobStateRequest3);
 
       // attempt to get jobs that should only include the newest job
       communicator->onResponse = [&](const PluginResponse& response)
@@ -576,7 +576,7 @@ context("LocalSpawnerApiTests")
       startTime = date_time::format(now - minutes(10), "%Y-%m-%dT%H:%M:%S%F");
       endTime = date_time::format(now - minutes(3), "%Y-%m-%dT%H:%M:%S%F");
       boost::shared_ptr<JobStateRequest> jobStateRequest4(new JobStateRequest(1, s_testUser, "*", boost::none, startTime, endTime));
-      api->getJobState(jobStateRequest4);
+      api->handleGetJobState(jobStateRequest4);
 
       comms->waitForExit();
 
@@ -604,50 +604,85 @@ context("LocalSpawnerApiTests")
       job2.command = "python";
       job2.args = {"-c", "\"import time\nstart = time.time()\nwhile time.time() - start < 10:\n   i=100^3\n   time.sleep(1)\""};
 
-
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
-      boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(2, s_testUser, job2.toJson()));
-
       std::string jobId1;
       std::string jobId2;
 
+      boost::mutex mutex;
+      boost::condition_variable cond;
+      int runningJobs = 0;
+
       communicator->onResponse = [&](const PluginResponse& response)
       {
-         CHECK(response.messageType() == ResponseType::JobStateResponse);
+         CHECK((response.messageType() == ResponseType::JobStateResponse ||
+                response.messageType() == ResponseType::JobStatusResponse));
 
-         if (response.messageType() != ResponseType::JobStateResponse)
-            return;
+         if (response.messageType() == ResponseType::JobStateResponse)
+         {
+            const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
 
-         const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
+            JobPtr job;
+            Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+            CHECK_FALSE(error);
 
-         JobPtr job;
-         Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
-         CHECK_FALSE(error);
+            if (jobId1.empty())
+               jobId1 = job->id;
+            else
+               jobId2 = job->id;
+         }
+         else if (response.messageType() == ResponseType::JobStatusResponse)
+         {
+            std::string status;
+            CHECK_FALSE(json::readObject(response.data, "status", &status));
 
-         if (jobId1.empty())
-            jobId1 = job->id;
-         else
-            jobId2 = job->id;
+            // wait for job to start running
+            if (status == Job::Status::Running)
+            {
+               boost::unique_lock<boost::mutex> lock(mutex);
+               runningJobs++;
+               if (runningJobs == 2)
+                  cond.notify_all();
+            }
+         }
       };
 
+      // stream job status
+      boost::shared_ptr<JobStatusRequest> statusRequest(new JobStatusRequest(1, s_testUser, "*"));
+      api->handleGetJobStatus(statusRequest);
+
       // submit jobs / populate job ids
-      api->submitJob(jobRequest);
-      api->submitJob(jobRequest2);
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(2, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(3, s_testUser, job2.toJson()));
+      api->handleSubmitJob(jobRequest);
+      api->handleSubmitJob(jobRequest2);
+
+      // wait for jobs to start
+      boost::unique_lock<boost::mutex> lock(mutex);
+      if (runningJobs != 2)
+      {
+         bool timedOut = !cond.timed_wait(lock, seconds(5));
+         CHECK(!timedOut);
+         CHECK(runningJobs == 2);
+      }
+
+      // cancel job status request
+      boost::shared_ptr<JobStatusRequest> cancelStatusRequest(new JobStatusRequest(1, s_testUser, "*", true));
+      api->handleGetJobStatus(cancelStatusRequest);
 
       // open three job resource util streams - 2 for the first request, 1 for the second
       std::vector<double> cpuPercents1;
       std::vector<double> cpuPercents2;
       bool stream1Complete = false;
       bool stream2Complete = false;
-      boost::condition_variable cond;
-      boost::mutex mutex;
 
       communicator->onResponse = [&](const PluginResponse& response)
       {
          CHECK(response.messageType() == ResponseType::JobResourceUtilizationResponse);
 
          if (response.messageType() != ResponseType::JobResourceUtilizationResponse)
+         {
+            std::cout << json::write(response.data) << std::endl;
             return;
+         }
 
          const JobResourceUtilizationResponse& resourceResponse = dynamic_cast<const JobResourceUtilizationResponse&>(response);
 
@@ -655,7 +690,7 @@ context("LocalSpawnerApiTests")
 
          if (resourceResponse.sequences.size() == 1)
          {
-            CHECK(resourceResponse.sequences.at(0).requestId == 5);
+            CHECK(resourceResponse.sequences.at(0).requestId == 6);
 
             CHECK_FALSE(json::readObject(resourceResponse.data, "complete", &stream2Complete));
             if (!stream2Complete)
@@ -670,8 +705,8 @@ context("LocalSpawnerApiTests")
             int reqId1 = resourceResponse.sequences.at(0).requestId;
             int reqId2 = resourceResponse.sequences.at(1).requestId;
 
-            CHECK((reqId1 == 3 || reqId1 == 4));
-            CHECK((reqId2 == 3 || reqId2 == 4));
+            CHECK((reqId1 == 4 || reqId1 == 5));
+            CHECK((reqId2 == 4 || reqId2 == 5));
             CHECK(reqId1 != reqId2);
 
             CHECK_FALSE(json::readObject(resourceResponse.data, "complete", &stream1Complete));
@@ -690,15 +725,14 @@ context("LocalSpawnerApiTests")
          }
       };
 
-      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest(new JobResourceUtilizationRequest(3, s_testUser, jobId1));
-      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest2(new JobResourceUtilizationRequest(4, "*", jobId1));
-      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest3(new JobResourceUtilizationRequest(5, s_testUser, jobId2));
+      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest(new JobResourceUtilizationRequest(4, s_testUser, jobId1));
+      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest2(new JobResourceUtilizationRequest(5, "*", jobId1));
+      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest3(new JobResourceUtilizationRequest(6, s_testUser, jobId2));
 
-      api->getJobResourceUtilization(resourceRequest);
-      api->getJobResourceUtilization(resourceRequest2);
-      api->getJobResourceUtilization(resourceRequest3);
+      api->handleGetJobResourceUtilization(resourceRequest);
+      api->handleGetJobResourceUtilization(resourceRequest2);
+      api->handleGetJobResourceUtilization(resourceRequest3);
 
-      boost::unique_lock<boost::mutex> lock(mutex);
       bool timedOut = !cond.timed_wait<seconds>(lock, seconds(20));
 
       CHECK(!timedOut);
@@ -757,10 +791,7 @@ context("LocalSpawnerApiTests")
       };
 
       // submit jobs / populate job ids
-      api->submitJob(jobRequest);
-
-      // sleep for a second to make sure the job has had enough time to start
-      boost::this_thread::sleep(seconds(1));
+      api->handleSubmitJob(jobRequest);
 
       // open two output streams - one for stdout, one for stderr
       std::string stdout;
@@ -808,8 +839,8 @@ context("LocalSpawnerApiTests")
       boost::shared_ptr<JobOutputRequest> outputRequest2(
                new JobOutputRequest(3, s_testUser, jobId, JobOutputType::Stderr));
 
-      api->getJobOutput(outputRequest);
-      api->getJobOutput(outputRequest2);
+      api->handleGetJobOutput(outputRequest);
+      api->handleGetJobOutput(outputRequest2);
 
       boost::unique_lock<boost::mutex> lock(mutex);
       bool timedOut = !cond.timed_wait<seconds>(lock, seconds(15));
@@ -828,8 +859,8 @@ context("LocalSpawnerApiTests")
       boost::shared_ptr<JobOutputRequest> cleanupOutputRequest2(
                new JobOutputRequest(3, s_testUser, jobId, true));
 
-      api->getJobOutput(cleanupOutputRequest);
-      api->getJobOutput(cleanupOutputRequest2);
+      api->handleGetJobOutput(cleanupOutputRequest);
+      api->handleGetJobOutput(cleanupOutputRequest2);
 
       comms->waitForExit();
 
@@ -874,7 +905,7 @@ context("LocalSpawnerApiTests")
       };
 
       // submit jobs / populate job ids
-      api->submitJob(jobRequest);
+      api->handleSubmitJob(jobRequest);
 
       // sleep for a second to make sure the job has had enough time to start
       boost::this_thread::sleep(seconds(1));
@@ -887,7 +918,7 @@ context("LocalSpawnerApiTests")
 
       // query for the job specified by the returned job id
       boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(2, s_testUser, jobId));
-      api->getJobState(jobStateRequest);
+      api->handleGetJobState(jobStateRequest);
 
       // suspend the job
       communicator->onResponse = [&](const PluginResponse& response)
@@ -896,7 +927,7 @@ context("LocalSpawnerApiTests")
       };
       boost::shared_ptr<JobControlRequest> controlRequest(new JobControlRequest(
                                                              3, s_testUser, jobId, JobOperation::Suspend));
-      api->controlJob(controlRequest);
+      api->handleControlJob(controlRequest);
 
       // ensure suspended
       communicator->onResponse = [&](const PluginResponse& response)
@@ -904,7 +935,7 @@ context("LocalSpawnerApiTests")
          checkJobStatus(response, jobId, impls::Job::Status::Suspended);
       };
       boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(4, s_testUser, jobId));
-      api->getJobState(jobStateRequest2);
+      api->handleGetJobState(jobStateRequest2);
 
       // kill the job
       communicator->onResponse = [&](const PluginResponse& response)
@@ -913,7 +944,7 @@ context("LocalSpawnerApiTests")
       };
       boost::shared_ptr<JobControlRequest> controlRequest2(new JobControlRequest(
                                                              5, s_testUser, jobId, JobOperation::Kill));
-      api->controlJob(controlRequest2);
+      api->handleControlJob(controlRequest2);
 
       // ensure killed
       communicator->onResponse = [&](const PluginResponse& response)
@@ -921,7 +952,7 @@ context("LocalSpawnerApiTests")
          checkJobStatus(response, jobId, impls::Job::Status::Killed);
       };
       boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(5, s_testUser, jobId));
-      api->getJobState(jobStateRequest3);
+      api->handleGetJobState(jobStateRequest3);
 
       comms->waitForExit();
 
@@ -962,17 +993,20 @@ context("LocalSpawnerApiTests")
             std::string status;
             CHECK_FALSE(json::readObject(response.data, "status", &status));
 
-            CHECK(status == Job::Status::Running);
-
-            boost::unique_lock<boost::mutex> lock(mutex);
-            gotJobStatus = true;
-            cond.notify_all();
+            // wait for job to start running or suspend
+            if (status == Job::Status::Running ||
+                status == Job::Status::Suspended)
+            {
+               boost::unique_lock<boost::mutex> lock(mutex);
+               gotJobStatus = true;
+               cond.notify_all();
+            }
          }
       };
 
       // start streaming job statuses
       boost::shared_ptr<JobStatusRequest> statusRequest(new JobStatusRequest(1, s_testUser, "*"));
-      api->getJobStatus(statusRequest);
+      api->handleGetJobStatus(statusRequest);
 
       // submit job / populate job ids
       Job job;
@@ -984,9 +1018,9 @@ context("LocalSpawnerApiTests")
                   "   sys.stderr.flush()\n   time.sleep(1)\""};
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(2, s_testUser, job.toJson()));
-      api->submitJob(jobRequest);
+      api->handleSubmitJob(jobRequest);
 
-      // wait a bit to make sure the job has had enough time to start
+      // wait for job to start
       boost::unique_lock<boost::mutex> lock(mutex);
       if (!gotJobStatus)
       {
@@ -1017,7 +1051,7 @@ context("LocalSpawnerApiTests")
       };
       boost::shared_ptr<JobControlRequest> controlRequest(new JobControlRequest(
                                                              3, s_testUser, jobId, JobOperation::Suspend));
-      api->controlJob(controlRequest);
+      api->handleControlJob(controlRequest);
 
       // wait until we get the suspended job status
       lock.lock();

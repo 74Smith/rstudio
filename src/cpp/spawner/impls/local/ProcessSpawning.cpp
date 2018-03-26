@@ -90,11 +90,24 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    std::string shellCommand = command + " " + argsStr;
 
    // redirect stdout/stderr streams
+   bool redirectStdOut = false, redirectStdErr = false, redirectStdErrToStdOut = false;
+
    if (!stdoutFile.empty())
-      shellCommand += " > " + shell_utils::escape(stdoutFile);
+      redirectStdOut = true;
 
    if (!stderrFile.empty())
-      shellCommand += " 2> " + shell_utils::escape(stderrFile);
+   {
+      redirectStdErr = true;
+      redirectStdErrToStdOut = (stderrFile == stdoutFile);
+   }
+
+   if (redirectStdOut)
+      shellCommand += " > " + shell_utils::escape(stdoutFile);
+
+   if (redirectStdErrToStdOut)
+      shellCommand += " 2>&1";
+   else if (redirectStdErr)
+       shellCommand += " 2> " + shell_utils::escape(stderrFile);
 
    // construct all sandbox options
    std::vector<std::string> sandboxArgs;

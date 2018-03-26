@@ -136,6 +136,13 @@ void proxyToSpawnerSession(int requestType,
                                 sessionIdentifier, endpoint),
     [=](const Error& error)
     {
+      // if this was an events request, just fail out silently
+      // otherwise, we would attempt to relaunch the session
+      // this is generally the correct behavior, but get_events is a long poll,
+      // so when a session exits (legitimately) this error callback will be invoked
+      if (requestType == RequestType::Events)
+         return;
+
        // try all endpoints before invoking error handler
        if (pSessionEndpoints->size() != 0)
          proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
