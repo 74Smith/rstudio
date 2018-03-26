@@ -149,7 +149,8 @@ context("ServerTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received a response and not an error
       CHECK(success);
@@ -182,7 +183,8 @@ context("ServerTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received a response and not an error
       CHECK(success);
@@ -260,7 +262,8 @@ context("ServerTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status
       CHECK(success);
@@ -294,7 +297,8 @@ context("ServerTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status
       CHECK(success);
@@ -342,7 +346,8 @@ context("ServerTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status
       CHECK(success);

@@ -170,7 +170,8 @@ Error Plugin::bootstrap()
    if (!bootstrapComplete_)
    {
       success = bootstrapSignal_.timed_wait<boost::posix_time::seconds>(
-               lock, boost::posix_time::seconds(BOOTSTRAP_TIMEOUT_SECONDS));
+               lock, boost::posix_time::seconds(BOOTSTRAP_TIMEOUT_SECONDS),
+               [this](){return bootstrapComplete_.load();});
    }
 
    if (!success)

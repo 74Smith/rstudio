@@ -111,7 +111,8 @@ context("PluginManagerTests")
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
-      bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+      bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10),
+                                                                 [&](){return failureInvoked;});
 
       CHECK(!timedOut);
       CHECK(failureInvoked);
@@ -159,7 +160,8 @@ context("PluginManagerTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (!errorInvoked)
       {
-         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10),
+                                                                    [&](){return errorInvoked;});
          CHECK(!timedOut);
       }
       lock.unlock();
@@ -272,7 +274,8 @@ context("PluginManagerTests")
       }
 
       boost::unique_lock<boost::mutex> lock(mutex);
-      bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+      bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10),
+                                                                 [&](){return invocations == 10;});
       lock.unlock();
 
       CHECK_FALSE(timedOut);
@@ -345,7 +348,8 @@ context("PluginManagerTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (!invoked)
       {
-         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10),
+                                                                    [&](){return invoked;});
          CHECK_FALSE(timedOut);
       }
 
@@ -373,7 +377,6 @@ context("PluginManagerTests")
 
       boost::mutex mutex;
       boost::condition_variable cv;
-      bool invoked = false;
       bool errorOccurred = false;
 
       boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
@@ -394,7 +397,8 @@ context("PluginManagerTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (!errorOccurred)
       {
-         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                                    [&](){return errorOccurred;});
          CHECK_FALSE(timedOut);
       }
 
@@ -419,7 +423,6 @@ context("PluginManagerTests")
 
       boost::mutex mutex;
       boost::condition_variable cv;
-      bool invoked = false;
       bool errorOccurred = false;
 
       boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
@@ -440,7 +443,8 @@ context("PluginManagerTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (!errorOccurred)
       {
-         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                                    [&](){return errorOccurred;});
          CHECK(timedOut);
       }
 
@@ -518,7 +522,8 @@ context("PluginManagerTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (responses.size() != 3)
       {
-         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10),
+                                                                    [&](){return responses.size() == 3;});
          CHECK_FALSE(timedOut);
       }
 
@@ -634,7 +639,8 @@ context("PluginManagerTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (responses.size() != 3)
       {
-         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10),
+                                                                    [&](){return responses.size() == 3;});
          CHECK_FALSE(timedOut);
       }
 
@@ -720,7 +726,8 @@ context("PluginManagerTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (responses.size() != 3)
       {
-         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10),
+                                                                    [&](){return responses.size() == 3;});
          CHECK_FALSE(timedOut);
       }
 

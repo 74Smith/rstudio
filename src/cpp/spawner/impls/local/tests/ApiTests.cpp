@@ -659,7 +659,7 @@ context("LocalSpawnerApiTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (runningJobs != 2)
       {
-         bool timedOut = !cond.timed_wait(lock, seconds(5));
+         bool timedOut = !cond.timed_wait(lock, seconds(5), [&]{return runningJobs == 2;});
          CHECK(!timedOut);
          CHECK(runningJobs == 2);
       }
@@ -843,7 +843,7 @@ context("LocalSpawnerApiTests")
       api->handleGetJobOutput(outputRequest2);
 
       boost::unique_lock<boost::mutex> lock(mutex);
-      bool timedOut = !cond.timed_wait<seconds>(lock, seconds(15));
+      bool timedOut = !cond.timed_wait<seconds>(lock, seconds(15), [&]{return streamsComplete == 2;});
       CHECK(!timedOut);
       CHECK(streamsComplete == 2);
 
@@ -1024,7 +1024,7 @@ context("LocalSpawnerApiTests")
       boost::unique_lock<boost::mutex> lock(mutex);
       if (!gotJobStatus)
       {
-         bool timedOut = !cond.timed_wait(lock, seconds(5));
+         bool timedOut = !cond.timed_wait(lock, seconds(5), [&]{return gotJobStatus;});
          CHECK(!timedOut);
          CHECK(gotJobStatus);
       }

@@ -198,7 +198,7 @@ int main (int argc, char * const argv[])
    boost::unique_lock<boost::mutex> lock(s_mutex);
    if (!s_stop)
    {
-      s_cond.wait(lock);
+      s_cond.wait(lock, [&]{return s_stop;});
    }
 
    // make sure all http threads gracefully exit

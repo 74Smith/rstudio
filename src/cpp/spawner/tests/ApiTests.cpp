@@ -164,7 +164,8 @@ context("ApiTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status
       CHECK(success);
@@ -201,7 +202,8 @@ context("ApiTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status
       CHECK(success);
@@ -254,7 +256,8 @@ context("ApiTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status
       CHECK(success);
@@ -331,7 +334,8 @@ context("ApiTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status - FORBIDDEN
       CHECK(success);
@@ -401,7 +405,8 @@ context("ApiTests")
 
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
-      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
 
       // verify that we received the correct status
       CHECK(success);
@@ -557,7 +562,8 @@ context("ApiTests")
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
       if (chunks.size() != 5)
-         CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+         CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                                  [&](){return chunks.size() == 5;}));
       lock.unlock();
 
       // verify that we received the correct status
@@ -656,7 +662,8 @@ context("ApiTests")
       // wait for response
       boost::unique_lock<boost::mutex> lock(s_mutex);
       if (chunks.size() != 2)
-         CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+         CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                                  [&](){return chunks.size() == 2;}));
       lock.unlock();
 
       // verify that we received the correct status

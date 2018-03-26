@@ -150,7 +150,8 @@ context("PluginTests")
 
       // don't send any heartbeats by simply waiting
       boost::unique_lock<boost::mutex> lock(mutex);
-      bool timedOut = !condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+      bool timedOut = !condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                                        [&](){return callbackInvoked;});
 
       CHECK(!timedOut);
       CHECK(callbackInvoked);
@@ -194,7 +195,8 @@ context("PluginTests")
       REQUIRE_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
-      bool timedOut = !condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+      bool timedOut = !condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                                        [&](){return callbackInvoked;});
 
       CHECK(timedOut);
       CHECK(!callbackInvoked);
