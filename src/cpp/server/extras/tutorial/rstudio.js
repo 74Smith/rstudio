@@ -66,14 +66,14 @@ var RStudio = (function () {
       _invoke("executeR", [code]);
    }
    
-   function openFile(file, location) {
-      _invoke("openFile", [file, location]);
+   function openFile(file, location, callerID) {
+      _invoke("openFile", [file, location, callerID]);
    }
    
    function helpTopic(topic) {
       _invoke("helpTopic", [topic]);
    }
-   
+
    function helpDoc(doc) {
       _invoke("helpDoc", [doc]);
    }
@@ -86,20 +86,20 @@ var RStudio = (function () {
       _invoke("quitSession", [allowCancel]);
    }
    
-   function createProjFromGit(repoUrl, projDir, parentDir) {
-      _invoke("createProjFromGit", [repoUrl, projDir, parentDir]);
+   function createProjFromGit(repoUrl, projDir, parentDir, callerID) {
+      _invoke("createProjFromGit", [repoUrl, projDir, parentDir, callerID]);
    }
 
-   function createNewProj(projDir, parentDir, createRepo) {
-      _invoke("createNewProj", [projDir, parentDir, createRepo ? "true" : "false"]);
+   function createNewProj(projDir, parentDir, createRepo, callerID) {
+      _invoke("createNewProj", [projDir, parentDir, createRepo ? "true" : "false", callerID]);
    }
 
-   function openProj(projFile) {
-      _invoke("openProj", [projFile]);
+   function openProj(projFile, callerID) {
+      _invoke("openProj", [projFile, callerID]);
    }
 
-   function getState() {
-      _invoke("getState", []);
+   function getState(callerID) {
+      _invoke("getState", [callerID]);
    }
 
    function _invoke(method, params) {

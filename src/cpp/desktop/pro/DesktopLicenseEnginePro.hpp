@@ -68,6 +68,10 @@ public:
    QString getProxy() const;
    void setProxy(const QString& proxy);
 
+   int getDaysLeft() const;
+   bool getHasNoTrial() const;
+   bool getUnverifiedTrial() const;
+
    void releaseLicense();
 
    // Query license-manager for the saved license server. Returns an empty string if no
@@ -139,6 +143,44 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Generate an offline trial activation request
+   core::Error activateOfflineTrialRequest(
+         QWidget* pParentWidget,
+         std::function<void(const QString& requestText)> onGenerated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform offline activation
+   core::Error activateOfflineTrial(
+         QWidget* pParentWidget,
+         const std::string& activationFile,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Generate an offline trial extension request
+   core::Error extendOfflineTrialRequest(
+         QWidget* pParentWidget,
+         std::function<void(const QString& requestText)> onGenerated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform offline extension
+   core::Error extendOfflineTrialFile(
+         QWidget* pParentWidget,
+         const std::string& activationFile,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Perform offline extension of an unverified trial
+   core::Error extendOfflineTrialKey(
+         QWidget* pParentWidget,
+         const std::string& key,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);
@@ -178,6 +220,12 @@ private:
    QString licensee_;
    QWidget* pMainWindow_ = nullptr;
    bool proxySetByAdmin_ = false;
+   int daysLeft_ = 0;
+
+   // if true, there is no trial (expired or otherwise)
+   bool hasNoTrial_ = false;
+
+   bool unverifiedTrial_ = false;
 };
 
 } // namespace desktop

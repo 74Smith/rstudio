@@ -36,6 +36,8 @@ OfflineDeactivationDialog::OfflineDeactivationDialog(
 
 {
    ui->setupUi(this);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
    setWindowModality(Qt::WindowModal);
 
    ui->buttonBox->button(QDialogButtonBox::Close)->setAutoDefault(false);
@@ -71,7 +73,7 @@ void OfflineDeactivationDialog::deactivate()
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, tr("RStudio Pro"), tr("Failed to generate offline deactivation."),
+      showError(this, desktop::activation().editionName(), tr("Failed to generate offline deactivation."),
                 QString::fromStdString(error.summary()));
       onError_();
    }
@@ -102,7 +104,7 @@ core::FilePath OfflineDeactivationDialog::save(const QString& requestText)
    if (error)
    {
       LOG_ERROR(error);
-      showError(this, tr("RStudio Pro"), tr("Unable to create offline request file."),
+      showError(this, desktop::activation().editionName(), tr("Unable to create offline request file."),
                 QString::fromStdString(error.summary()));
       return core::FilePath();
    }

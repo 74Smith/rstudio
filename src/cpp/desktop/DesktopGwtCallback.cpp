@@ -225,6 +225,7 @@ QString GwtCallback::getOpenFileName(const QString& caption,
 
    dialog.setFileMode(mode);
    dialog.setLabelText(QFileDialog::Accept, label);
+   dialog.setResolveSymlinks(false);
 
    QString result;
    if (dialog.exec() == QDialog::Accepted)
@@ -504,11 +505,6 @@ QString GwtCallback::fixedWidthFont()
    return options().fixedWidthFont();
 }
 
-QString GwtCallback::getUriForPath(QString path)
-{
-   return QUrl::fromLocalFile(resolveAliasedPath(path)).toString();
-}
-
 void GwtCallback::onWorkbenchInitialized(QString scratchPath)
 {
    workbenchInitialized();
@@ -539,6 +535,8 @@ void GwtCallback::showFile(QString path)
    desktop::openUrl(QUrl::fromLocalFile(path));
 }
 
+#ifndef Q_OS_MAC
+
 void GwtCallback::showWordDoc(QString path)
 {
 #ifdef Q_OS_WIN32
@@ -556,6 +554,8 @@ void GwtCallback::showWordDoc(QString path)
    showFile(path);
 #endif
 }
+
+#endif
 
 void GwtCallback::showPptPresentation(QString path)
 {
@@ -1362,9 +1362,10 @@ void GwtCallback::installRtools(QString version, QString installerPath)
 }
 #endif
 
-std::string GwtCallback::getDisplayDpi()
+QString GwtCallback::getDisplayDpi()
 {
-   return safe_convert::numberToString(getDpi());
+   return QString::fromStdString(
+            safe_convert::numberToString(getDpi()));
 }
 
 } // namespace desktop

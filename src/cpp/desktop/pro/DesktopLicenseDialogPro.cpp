@@ -19,8 +19,10 @@
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
 #include "pro/DesktopActivateDialogPro.hpp"
+#include "pro/DesktopActivateTrialDialogPro.hpp"
 #include "pro/DesktopExtendTrialDialogPro.hpp"
 #include "pro/DesktopLicenseServerDialogPro.hpp"
+#include "pro/DesktopUtilsPro.hpp"
 #include "pro/DesktopProxyDialogPro.hpp"
 #include "pro/DesktopOfflineDeactivationDialogPro.hpp"
 
@@ -33,13 +35,13 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    showQuitButton_(showQuitButton)
 {
    ui->setupUi(this);
-   setWindowModality(Qt::WindowModal);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
 
    // Dialog emits a signal when it is done, either emitDetectLicense or
    // emitLaunchError, and we don't want the closure of the license dialog to
    // cause Qt to exit the main loop if we don't yet have a main window.
-   if (!activation().getLicenseEngine().getMainWindow())
-      qApp->setQuitOnLastWindowClosed(false);
+   preventAppQuitOnLastWindowClosed();
 
    updateDisplay();
 
@@ -61,6 +63,8 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::refreshLicenseActivation);
    connect(ui->editProxyButton, &QPushButton::clicked,
            this, &LicenseDialog::editProxy);
+   connect(ui->activateTrialButton, &QPushButton::clicked,
+           this, &LicenseDialog::activateTrial);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -137,12 +141,14 @@ void LicenseDialog::updateDisplay()
    case core::activation::LICENSE_TRIAL:
       ui->trialStatusLabel->setText(
                QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
+      ui->extendTrialButton->setVisible(!desktop::activation().getLicenseEngine().getHasNoTrial());
+      ui->activateTrialButton->setVisible(desktop::activation().getLicenseEngine().getHasNoTrial());
       subtabName = QStringLiteral("trialPage");
       break;
 
    default:
       LOG_ERROR_MESSAGE("Unexpected license mode");
-      subtabName = QStringLiteral("trialPage");
+        subtabName = QStringLiteral("trialPage");
       break;
    }
    for (int i = 0; i < ui->licenseStackedWidget->count(); i++)
@@ -209,7 +215,7 @@ void LicenseDialog::currentTabChanged(int index)
                this,
                QStringLiteral("status"),
                QStringList(),
-               tr("RStudio Pro"),
+               desktop::activation().editionName(),
                tr("Loading license diagnostics."),
                [this] (const std::string& result) {
                   ui->diagnosticsText->setPlainText(QString::fromStdString(result));
@@ -323,7 +329,8 @@ void LicenseDialog::clearServer()
           this,
           tr("Clear RStudio License Server"),
           tr("Are you sure you want to clear your license server setting?"),
-          tr("You may need to reconfigure a license server or enter a license key to continue using RStudio Pro."),
+          tr("You may need to reconfigure a license server or enter a license key to "
+             "continue using %1.").arg(desktop::activation().editionName()),
           false))
    {
       core::Error error = desktop::activation().getLicenseEngine().clearLicenseServer(
@@ -390,7 +397,7 @@ void LicenseDialog::refreshLicenseActivation()
                   [this] () { // onSet
                      showInfo(this,
                               tr("Request Completed"),
-                              tr("RStudio Pro successfully reactivated."),
+                              tr("%1 successfully reactivated.").arg(desktop::activation().editionName()),
                               QString());
                      accept();
                      desktop::activation().emitDetectLicense();
@@ -436,8 +443,10 @@ void LicenseDialog::deactivateOffline()
          this,
          [this](const core::FilePath& saveFile) { // onDeactivated
             showInfo(this,
-                     tr("RStudio Pro"),
-                     tr("RStudio deactivated offline: make sure to submit the contents of the generated file via RStudio deactivation tool to free the license for reuse."),
+                     desktop::activation().editionName(),
+                     tr("%1 deactivated offline: make sure to submit the contents of the "
+                        "generated file via RStudio deactivation tool to free the license "
+                        "for reuse.").arg(desktop::activation().editionName()),
                      QString::fromStdString(saveFile.absolutePathNative()));
             accept();
             desktop::activation().emitDetectLicense();
@@ -447,6 +456,27 @@ void LicenseDialog::deactivateOffline()
          []() { // onCancel
          });
 
+   dialog.exec();
+}
+
+void LicenseDialog::activateTrial()
+{
+   ActivateTrialDialog dialog(
+         this,
+         [this]() { // onActivated
+            showInfo(this, desktop::activation().editionName(),
+                     tr("%1 evaluation successfully "
+                        "activated (offline).").arg(desktop::activation().editionName()),
+                     QString());
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         [this]() { // onError
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         []() { // onCancel
+         });
    dialog.exec();
 }
 

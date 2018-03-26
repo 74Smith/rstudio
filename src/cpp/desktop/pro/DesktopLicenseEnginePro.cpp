@@ -75,7 +75,7 @@ void LicenseEngine::detectLicense()
    desktop::configureProxy(&licenseManager_, &proxySetByAdmin_);
    licenseKey_.clear();
 
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QStringList args;
    QString msg = tr("Detecting RStudio license system.");
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
@@ -139,7 +139,7 @@ void LicenseEngine::detectLicense()
 void LicenseEngine::initializeLicenseSystem()
 {
    // "license-manager initialize --userspace"
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();{}
    QString msg = tr("Initializing RStudio license system.");
    QStringList args;
    args.push_back(QStringLiteral("--userspace"));
@@ -157,12 +157,17 @@ void LicenseEngine::initializeLicenseSystem()
 
                if (code == core::activation::LicError::VM)
                {
-                  // surface the message for this error, which instructs users to contact
-                  // customer support to arrange an offline activation for trial in
-                  // disconnected VM; afterwards we'll continue with license detection so
-                  // don't close after that message
-                  qApp->setQuitOnLastWindowClosed(false);
-                  LicenseCommand::showDetailedErrorMsgBox(getMainWindow(), json, title, msg);
+                  preventAppQuitOnLastWindowClosed();
+                  showWarning(
+                        getMainWindow(),
+                        title,
+                        tr("%1 is running inside a virtual machine. Evaluation "
+                           "inside a virtual machine requires either internet access or "
+                           "an offline evaluation key.").arg(desktop::activation().editionName()),
+                        tr("If this VM can be connected to the internet, please do so and then Quit "
+                           "and restart %1. Otherwise, click the \"Begin Evaluation\" button "
+                           "in the Manage RStudio License dialog to request an offline "
+                           "evaluation key.").arg(desktop::activation().editionName()));
                }
                checkForLicenseKey();
                break;
@@ -188,7 +193,7 @@ void LicenseEngine::initializeLicenseSystem()
 
 void LicenseEngine::checkForLicenseKey()
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QStringList args;
    QString msg = tr("Checking for license key.");
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
@@ -201,6 +206,31 @@ void LicenseEngine::checkForLicenseKey()
             {
             case core::activation::LicError::OK:
                {
+                  // may be absent, ignore errors
+                  (void)json::readObject(json, "days-left", &daysLeft_);
+
+                  // license-manager doesn't always emit has-trial=true, but if it emits
+                  // has-trial=false we want to know
+                  bool hasTrial = false;
+                  Error error = json::readObject(json, "has-trial", &hasTrial);
+                  if (error)
+                  {
+                     // ignore lack of "has-trial"
+                  }
+                  else
+                  {
+                     hasNoTrial_ = !hasTrial;
+                  }
+
+                  if (!hasNoTrial_)
+                  {
+                     // try to determine if we have an unverified trial, as this determines
+                     // techniques available to extend the trial
+                     std::string trialType;
+                     (void)json::readObject(json, "trial-type", &trialType);
+                     unverifiedTrial_ = (trialType == "Unverified" || trialType == "unverified");
+                  }
+
                   // product-key won't be there if there isn't a key, so ignore error return
                   std::string key;
                   (void)json::readObject(json, "product-key", &key);
@@ -440,7 +470,7 @@ Error LicenseEngine::getSavedLicenseServer(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QStringList args;
    QString msg = tr("Loading current license-server setting.");
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
@@ -491,7 +521,7 @@ Error LicenseEngine::setLicenseServer(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Saving license server setting.");
    QStringList args;
 
@@ -527,7 +557,7 @@ Error LicenseEngine::activateLicenseKey(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Activating license key");
 
    QStringList args;
@@ -611,7 +641,7 @@ Error LicenseEngine::deactivateLicenseKey(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Deactivating license key");
 
    QStringList args;
@@ -644,7 +674,7 @@ Error LicenseEngine::clearLicenseServer(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Clearing license server");
 
    QStringList args;
@@ -678,7 +708,7 @@ core::Error LicenseEngine::activateOfflineRequest(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Generating Offline Activation Request");
 
    QStringList args;
@@ -726,8 +756,8 @@ core::Error LicenseEngine::activateOffline(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
-   QString msg = tr("Performing Offline Activation");
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Activating Offline");
 
    QStringList args;
    args.push_back(QString::fromStdString(activationFile));
@@ -760,8 +790,8 @@ core::Error LicenseEngine::deactivateOffline(
          std::function<void()> onError,
          std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
-   QString msg = tr("Performing Offline Deactivation");
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Deactivating Offline");
 
    QStringList args;
    return pLicenseInvoker_->runLicenseJSONCommand(
@@ -807,7 +837,7 @@ core::Error LicenseEngine::extendTrial(
          std::function<void()> onError,
          std::function<void()> onCancel)
 {
-   QString title = tr("RStudio Pro");
+   QString title = desktop::activation().editionName();
    QString msg = tr("Extending Evaluation");
 
    QStringList args;
@@ -832,6 +862,213 @@ core::Error LicenseEngine::extendTrial(
                         "connected to the Internet, please use the \"Offline Evaluation Extension\" "
                         "button, instead."));
                break;
+            case core::activation::LicError::MUST_USE_TRIAL:
+            case core::activation::LicError::ALREADY_VERIFIED_TRIAL:
+               showError(
+                     pParentWidget, title,
+                     tr("Unable to extend the evaluation"),
+                     tr("Please check you have entered the key correctly and try again. If it "
+                        "continues to fail, click the \"Offline Evaluation Extension\" button "
+                        "and follow those instructions to request an offline evaluation extension "
+                        "from RStudio support."));
+               break;
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+core::Error LicenseEngine::activateOfflineTrialRequest(
+      QWidget* pParentWidget,
+      std::function<void(const QString& requestText)> onGenerated,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Generating Offline Evaluation Request");
+
+   QStringList args;
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("begin-evaluation-request"), args, title, msg,
+         [this, pParentWidget, onGenerated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               {
+                  std::string request;
+                  Error error = core::json::readObject(json, "request", &request);
+                  if (error)
+                  {
+                     showError(pParentWidget, title,
+                               tr("Unable to generate offline evaluation request."),
+                               tr("Request not received."));
+                     return;
+                  }
+                  onGenerated(QString::fromStdString(request));
+               }
+               break;
+
+            default:
+               showError(pParentWidget, title,
+                         tr("Unable to generate offline evaluation request."),
+                         tr("Please try again and contact RStudio support if it continues to fail."));
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+core::Error LicenseEngine::activateOfflineTrial(
+      QWidget* pParentWidget,
+      const std::string& activationFile,
+      std::function<void()> onActivated,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Activating Offline Evaluation");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(activationFile));
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("begin-evaluation-offline"), args, title, msg,
+         [this, pParentWidget, onActivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onActivated();
+               break;
+
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+core::Error LicenseEngine::extendOfflineTrialRequest(
+      QWidget* pParentWidget,
+      std::function<void(const QString& requestText)> onGenerated,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Generating Offline Evaluation Extension Request");
+
+   QStringList args;
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("extend-evaluation-request"), args, title, msg,
+         [this, pParentWidget, onGenerated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               {
+                  std::string request;
+                  Error error = core::json::readObject(json, "request", &request);
+                  if (error)
+                  {
+                     showError(pParentWidget, title,
+                               tr("Unable to generate offline evaluation extension request."),
+                               tr("Request not received."));
+                     return;
+                  }
+                  onGenerated(QString::fromStdString(request));
+               }
+               break;
+
+            default:
+               showError(pParentWidget, title,
+                         tr("Unable to generate offline evaluation extension request."),
+                         tr("Please try again and contact RStudio support if it continues to fail."));
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+core::Error LicenseEngine::extendOfflineTrialFile(
+      QWidget* pParentWidget,
+      const std::string& activationFile,
+      std::function<void()> onExtended,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Extending Offline Evaluation");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(activationFile));
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("extend-evaluation-offline"), args, title, msg,
+         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onExtended();
+               break;
+
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+core::Error LicenseEngine::extendOfflineTrialKey(
+      QWidget* pParentWidget,
+      const std::string& key,
+      std::function<void()> onExtended,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Extending Offline Evaluation With a Key");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(key));
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("extend-evaluation-offline"), args, title, msg,
+         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onExtended();
+               break;
+
             default:
                LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                break;
@@ -860,7 +1097,7 @@ void LicenseEngine::showLicenseDialog(bool showQuitButton)
    else
    {
      showWarning(pMainWindow_,
-                 tr("RStudio Pro"),
+                 desktop::activation().editionName(),
                  tr("The RStudio license settings cannot be modified by this user."),
                  tr("Contact system administrator for assistance."));
    }
@@ -885,6 +1122,21 @@ void LicenseEngine::setProxy(const QString& proxy)
 {
    licenseManager_.proxy = proxy.toUtf8().constData();
    desktop::optionsPro().setLicenseProxy(licenseManager_.proxy);
+}
+
+int LicenseEngine::getDaysLeft() const
+{
+   return daysLeft_;
+}
+
+bool LicenseEngine::getHasNoTrial() const
+{
+   return hasNoTrial_;
+}
+
+bool LicenseEngine::getUnverifiedTrial() const
+{
+   return unverifiedTrial_;
 }
 
 void LicenseEngine::releaseLicense()

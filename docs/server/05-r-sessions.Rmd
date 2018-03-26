@@ -168,7 +168,9 @@ Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e.
 
 ### Session Timeout
 
-To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` option. For example:
+To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` option. Idle time is the amount of time since a session has run any R commands, including commands typed by the user in the console and the execution of any R scripts.
+
+For example:
 
 ```ini
 session-timeout-minutes=360
@@ -189,7 +191,9 @@ session-timeout-minutes=0
 
 ### Session Timeout Kill
 
-To configure the amount of time to wait before killing and destroying sessions you can use the `session-timeout-kill-hours` option. This allows you to specify when a session should automatically be cleaned up when it has not been interacted with, allowing you to automatically reclaim temporary disk space used by the sessions, and to stop their processes and children.
+To configure the amount of time to wait before killing and destroying sessions you can use the `session-timeout-kill-hours` option. This allows you to specify when a session should automatically be cleaned up when it has not been interacted with, allowing you to reclaim temporary disk space used by the sessions and to stop their processes and children. This setting can also be used in conjunction with `session-timeout-minutes`, allowing already suspended sessions to be cleaned up.
+
+NOTE: A session is considered to have not been interacted with if it has not received input from the user, even if the session is in the process of running a computation. This means that sessions can be destroyed while important computations are executing. The user whose session is cleaned will also lose all unsaved code and data. This setting should only be used to ensure that any sessions that users have forgotten about are destroyed, reclaiming valuable disk space.
 
 For example:
 
@@ -197,9 +201,8 @@ For example:
 session-timeout-kill-hours=48
 ```
 
-The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can be idle before being killed. 
+The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can go without user interaction before being killed. 
 
-NOTE: A session is considered to have not been interacted with if it has not received input from the user, even if the session is in the process of running a computation. This means that sessions can be destroyed while important computations are executing. The user whose session is cleaned will also lose all unsaved code and data.
 
 #### Interaction with session-timeout-minutes
 

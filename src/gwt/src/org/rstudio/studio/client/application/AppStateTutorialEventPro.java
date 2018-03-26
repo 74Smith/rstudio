@@ -38,7 +38,8 @@ public class AppStateTutorialEventPro extends CrossWindowEvent<Handler>
    {
       public String message;
       public String project;
-      JsArray<RemotesInfo> remotes;
+      public JsArray<RemotesInfo> remotes;
+      public String callerID;
    }
 
    public AppStateTutorialEventPro()
@@ -51,12 +52,13 @@ public class AppStateTutorialEventPro extends CrossWindowEvent<Handler>
       data_ = data;
    }
 
-   public AppStateTutorialEventPro(String project, JsArray<RemotesInfo> remotes)
+   public AppStateTutorialEventPro(String project, JsArray<RemotesInfo> remotes, String callerID)
    {
       data_ = new Data();
       data_.message = "getState";
       data_.project = project;
       data_.remotes = remotes;
+      data_.callerID = callerID;
    }
 
    @Override

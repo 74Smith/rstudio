@@ -19,6 +19,7 @@
 
 #include "DesktopActivationOverlay.hpp"
 #include "pro/DesktopRemoteLicensePro.hpp"
+#include "pro/DesktopUtilsPro.hpp"
 #include "ui_DesktopLeaseDialogPro.h"
 
 namespace rstudio {
@@ -30,6 +31,8 @@ LeaseDialog::LeaseDialog(RemoteLicense* pRemoteLicense, QWidget *parent) :
    pRemoteLicense_(pRemoteLicense)
 {
    ui->setupUi(this);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
 
    QPushButton* pQuitButton = new QPushButton(tr("Quit"));
    pQuitButton->setDefault(true);
@@ -60,9 +63,7 @@ void LeaseDialog::quit()
 
 void LeaseDialog::showLicenseDialog()
 {
-   if (!activation().getLicenseEngine().getMainWindow())
-      qApp->setQuitOnLastWindowClosed(false);
-
+   preventAppQuitOnLastWindowClosed();
    pRemoteLicense_->releaseLicense();
    accept();
    desktop::activation().showLicenseDialog(true);

@@ -36,6 +36,8 @@ ActivateDialog::ActivateDialog(
    onCancel_(onCancel)
 {
    ui->setupUi(this);
+   setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
+   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
    setWindowModality(Qt::WindowModal);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Activate"));
@@ -63,7 +65,9 @@ void ActivateDialog::accept()
          this,
          key.toUtf8().constData(),
          [this] () { // onSet
-            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro successfully activated."), QString());
+            showInfo(this, desktop::activation().editionName(),
+                     tr("%1 successfully activated.").arg(desktop::activation().editionName()),
+                     QString());
             close();
             onSet_();
          },
@@ -96,7 +100,9 @@ void ActivateDialog::offlineActivation()
          parentWidget(),
          key,
          [this]() { // onActivated
-            showInfo(parentWidget(), tr("RStudio Pro"), tr("RStudio Pro successfully activated (offline)."), QString());
+            showInfo(parentWidget(), desktop::activation().editionName(),
+                     tr("%1 successfully activated (offline).").arg(desktop::activation().editionName()),
+                     QString());
             onSet_();
          },
          [this]() { // onError

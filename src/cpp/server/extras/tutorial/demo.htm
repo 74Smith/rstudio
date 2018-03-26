@@ -131,18 +131,19 @@ http://localhost:8080/demo.htm
    
    <p>
    <button onclick="rstudio.saveAllSourceDocs();">Save All Documents</button>
-   <button onclick="rstudio.quitSession()";>Quit Session</button>
-   <button onclick="rstudio.getState()";>Get State</button>
-   
+   <button onclick="rstudio.quitSession();">Quit Session</button>
+   <button onclick="getState();">Get State</button>
+   Include CallerID: <input id="includeCallerID" type="checkbox"/>
+   CallerID: <input id="callerID" type="text"/>
    Last Callback: <span id="callback">[none]</span>
    </p>
    
    <p>
-   Proj Dir: <input id="projDir" type="text">
-   Parent Dir: <input id="parentDir" type="text">
+   Proj Dir: <input id="projDir" type="text"/>
+   Parent Dir: <input id="parentDir" type="text"/>
    </p>
    <p>
-   Repo Url: <input id="gitUrl" type="text">
+   Repo Url: <input id="gitUrl" type="text"/>
    <button onclick="createProjFromGit();">Create Project from Repo</button>
    </p>
    <p>
@@ -208,19 +209,43 @@ function createProjFromGit() {
    var repoUrl = document.getElementById("gitUrl");
    var projDir = document.getElementById("projDir");
    var parentDir = document.getElementById("parentDir");
-   rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value);
+   var includeCallerID = document.getElementById("includeCallerID");
+   var callerID = document.getElementById("callerID");
+   if (includeCallerID.checked)
+      rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value, callerID.value);
+   else
+      rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value);
 }
 
 function createNewProj() {
    var projDir = document.getElementById("projDir");
    var parentDir = document.getElementById("parentDir");
    var createRepo = document.getElementById("createRepo");
-   rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked);
+   var includeCallerID = document.getElementById("includeCallerID");
+   var callerID = document.getElementById("callerID");
+   if (includeCallerID.checked)
+      rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked, callerID.value);
+   else
+      rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked);
 }
 
 function openProj() {
    var projFile = document.getElementById("openProj");
-   rstudio.openProj(projFile.value);
+   var includeCallerID = document.getElementById("includeCallerID");
+   var callerID = document.getElementById("callerID");
+   if (includeCallerID.checked)
+      rstudio.openProj(projFile.value, callerID.value);
+   else
+      rstudio.openProj(projFile.value);
+}
+
+function getState() {
+   var includeCallerID = document.getElementById("includeCallerID");
+   var callerID = document.getElementById("callerID");
+   if (includeCallerID.checked)
+      rstudio.getState(callerID.value);
+   else
+      rstudio.getState();
 }
 
 </script>

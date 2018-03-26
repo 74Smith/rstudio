@@ -47,6 +47,7 @@ WebPage::WebPage(QUrl baseUrl, QWidget *parent, bool allowExternalNavigate) :
       navigated_(false),
       allowExternalNav_(allowExternalNavigate)
 {
+   settings()->setAttribute(QWebEngineSettings::PluginsEnabled, true);
    settings()->setAttribute(QWebEngineSettings::FullScreenSupportEnabled, true);
    settings()->setAttribute(QWebEngineSettings::JavascriptCanOpenWindows, true);
    settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
@@ -271,19 +272,19 @@ bool WebPage::acceptNavigationRequest(const QUrl &url, NavigationType navType, b
          navigated_ = true;
          return true;
       }
+      else if (boost::algorithm::ends_with(host, ".youtube.com") ||
+               boost::algorithm::ends_with(host, ".vimeo.com")   ||
+               boost::algorithm::ends_with(host, ".c9.ms"))
+      {
+         navigated_ = true;
+         return true;
+      }
       else if (navType == QWebEnginePage::NavigationTypeLinkClicked)
       {
          // when not allowing external navigation, open an external browser
          // to view the URL
          desktop::openUrl(url);
          navigated_ = true;
-      }
-      else if (boost::algorithm::ends_with(host, ".youtube.com") ||
-            boost::algorithm::ends_with(host, ".vimeo.com")   ||
-            boost::algorithm::ends_with(host, ".c9.ms"))
-      {
-         navigated_ = true;
-         return true;
       }
 
       if (!navigated_)
@@ -410,23 +411,7 @@ void WebPage::setShinyDialogUrl(const QString &shinyDialogUrl)
 
 void WebPage::triggerAction(WebAction action, bool checked)
 {
-   // swallow copy events when the selection is empty
-   if (action == QWebEnginePage::Copy || action == QWebEnginePage::Cut)
-   {
-      runJavaScript(
-               QStringLiteral("window.desktopHooks.isSelectionEmpty()"),
-               [&](const QVariant& emptySelection)
-      {
-         if (emptySelection.toBool())
-            return;
-
-         QWebEnginePage::triggerAction(action, checked);
-      });
-   }
-   else
-   {
-      QWebEnginePage::triggerAction(action, checked);
-   }
+   QWebEnginePage::triggerAction(action, checked);
 }
 
 } // namespace desktop
