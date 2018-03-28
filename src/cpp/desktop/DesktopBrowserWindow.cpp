@@ -44,8 +44,7 @@ BrowserWindow::BrowserWindow(bool showToolbar,
 
    // set zoom factor
    double zoomLevel = options().zoomLevel();
-   if (zoomLevel != pView_->dpiAwareZoomFactor())
-      pView_->setDpiAwareZoomFactor(options().zoomLevel());
+   pView_->setZoomFactor(zoomLevel);
 
    // Kind of a hack to new up a toolbar and not attach it to anything.
    // Once it is clear what secondary browser windows look like we can
@@ -66,7 +65,7 @@ void BrowserWindow::closeEvent(QCloseEvent *event)
       // if we don't know where we were opened from, check window.opener
       // (note that this could also be empty)
       QString cmd = QString::fromUtf8("if (window.opener && "
-         "window.opener.unregisterDesktopChildWindow))"
+         "window.opener.unregisterDesktopChildWindow)"
          "   window.opener.unregisterDesktopChildWindow('");
       cmd.append(name_);
       cmd.append(QString::fromUtf8("');"));
