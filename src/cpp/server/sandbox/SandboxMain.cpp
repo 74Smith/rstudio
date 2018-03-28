@@ -260,17 +260,19 @@ int main(int argc, char * const argv[])
                                           it->second);
          }
       }
-      for (char **env = ::environ; *env != 0; env++) {
-         system::Option *envVar = new system::Option();
-         if(!rstudio::core::system::parseEnvVar(*env, envVar)) {
-            rstudio::core::system::exitFailure(rstudio::core::Error(), ERROR_LOCATION);
-         }
-         std::string checkEnv = envVar->first;
-         std::string curEnv = rstudio::core::system::getenv(checkEnv);
-         if(curEnv != std::string()) {
-            rstudio::core::system::setenv(&profile.config.environment,
-                    envVar->first,
-                    envVar->second);
+
+      // append global environment where not overridden
+      rstudio::core::system::Options globalEnv;
+      rstudio::core::system::environment(&globalEnv);
+      for (rstudio::core::system::Options::const_iterator it = globalEnv.begin();
+              it != globalEnv.end();
+              it++) {
+         if(rstudio::core::system::getenv(
+                 profile.config.environment,
+                 it->first) == std::string()) {
+             rstudio::core::system::setenv(&profile.config.environment,
+             it->first,
+             it->second);
          }
       }
 
@@ -329,9 +331,8 @@ int main(int argc, char * const argv[])
          //
          //  rstudio::core::system::setProcessLimits
          //
-         // NOTE: Inherit environment from session.
 
-         rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
+         // Unroll environment config
          rstudio::core::system::ProcessArgs *environment;
          std::vector<std::string> env;
          for(rstudio::core::system::Options::const_iterator it = profile.config.environment.begin();
@@ -340,6 +341,8 @@ int main(int argc, char * const argv[])
              env.push_back(it->first + "=" + it->second);
          }
          environment = new rstudio::core::system::ProcessArgs(env);
+
+         rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
          int res = ::execvpe(options.command().c_str(), processArgs.args(), environment->args());
          if (res == -1) {
             Error error = systemError(errno, ERROR_LOCATION);
