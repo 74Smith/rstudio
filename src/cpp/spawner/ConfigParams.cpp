@@ -15,9 +15,9 @@
 
 #include <boost/algorithm/string.hpp>
 #include <boost/foreach.hpp>
-#include <boost/lexical_cast.hpp>
 
 #include <core/Error.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <spawner/ConfigParams.hpp>
 
@@ -26,7 +26,7 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace spawner {
 
-core::Error ConfigParam::set(const std::string& value)
+Error ConfigParam::set(const std::string& value)
 {
    if (!storeFunc_(value, storeTo_))
    {
@@ -40,7 +40,8 @@ core::Error ConfigParam::set(const std::string& value)
    return Success();
 }
 
-core::Error ConfigParams::set(const std::string& key, const std::string& value)
+Error ConfigParams::set(const std::string& key,
+                        const std::string& value)
 {
    std::map<std::string, ConfigParam>::iterator iter = params_.find(key);
    if (iter == params_.end())
@@ -67,8 +68,11 @@ std::set<std::string> ConfigParams::unsetRequiredParams() const
    return unsetParams;
 }
 
-core::Error ConfigParams::addConfigParam(const std::string& key, const std::string& desc, bool required,
-                                         void* outParam, ConfigStoreFunc storeFunc)
+Error ConfigParams::addConfigParam(const std::string& key,
+                                   const std::string& desc,
+                                   bool required,
+                                   void* outParam,
+                                   ConfigStoreFunc storeFunc)
 {
    ConfigParam param(key, desc, required, outParam, storeFunc);
    params_.insert(std::make_pair(key, param));
@@ -76,69 +80,59 @@ core::Error ConfigParams::addConfigParam(const std::string& key, const std::stri
 }
 
 // config store and convert impls
-bool configStoreInteger(const std::string& value, void* destination)
+bool configStoreInteger(const std::string& value,
+                        void* destination)
 {
-   try
-   {
-      int val = boost::lexical_cast<int>(value);
-      *static_cast<int*>(destination) = val;
-      return true;
-   }
-   catch (boost::bad_lexical_cast&)
-   {
+   boost::optional<int> val = safe_convert::stringTo<int>(value);
+   if (!val)
       return false;
-   }
+
+   *static_cast<int*>(destination) = val.get();
+   return true;
 }
 
-bool configStoreUnsignedInteger(const std::string& value, void* destination)
+bool configStoreUnsignedInteger(const std::string& value,
+                                void* destination)
 {
-   try
-   {
-      unsigned int val = boost::lexical_cast<unsigned int>(value);
-      *static_cast<unsigned int*>(destination) = val;
-      return true;
-   }
-   catch (boost::bad_lexical_cast&)
-   {
+   boost::optional<unsigned int> val = safe_convert::stringTo<unsigned int>(value);
+   if (!val)
       return false;
-   }
+
+   *static_cast<unsigned int*>(destination) = val.get();
+   return true;
 }
 
-bool configStoreDouble(const std::string& value, void* destination)
+bool configStoreDouble(const std::string& value,
+                       void* destination)
 {
-   try
-   {
-      double val = boost::lexical_cast<double>(value);
-      *static_cast<double*>(destination) = val;
-      return true;
-   }
-   catch (boost::bad_lexical_cast&)
-   {
+   boost::optional<double> val = safe_convert::stringTo<double>(value);
+   if (!val)
       return false;
-   }
+
+   *static_cast<double*>(destination) = val.get();
+   return true;
 }
 
-bool configStoreBool(const std::string& value, void* destination)
+bool configStoreBool(const std::string& value,
+                     void* destination)
 {
-   try
-   {
-      bool val = boost::lexical_cast<bool>(value);
-      *static_cast<bool*>(destination) = val;
-      return true;
-   }
-   catch (boost::bad_lexical_cast&)
-   {
+   boost::optional<bool> val = safe_convert::stringTo<bool>(value);
+   if (!val)
       return false;
-   }
+
+   *static_cast<bool*>(destination) = val.get();
+   return true;
 }
 
-bool configStoreString(const std::string& value, void* destination)
+bool configStoreString(const std::string& value,
+                       void* destination)
 {
    *static_cast<std::string*>(destination) = value;
    return true;
 }
 
-bool configStoreStringSet(const std::string& value, void* destination)
+bool configStoreStringSet(const std::string& value,
+                          void* destination)
 {
    std::vector<std::string> values;
    boost::algorithm::split(values, value, boost::is_any_of(","));
