@@ -21,6 +21,9 @@
 #include <boost/enable_shared_from_this.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/http/AsyncClient.hpp>
+#include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
@@ -36,11 +39,13 @@ namespace kubernetes {
 
 using namespace plugins;
 
-class Api : //public ApiBase,
+class Api : public ApiBase,
             public boost::enable_shared_from_this<Api>
 {
 public:
-   Api(const core::FilePath& scratchPath,
+   Api(const std::string& apiUrl,
+       const std::string& authToken,
+       const core::FilePath& scratchPath,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
        boost::shared_ptr<IFrameworkCommunicator> comms);
@@ -48,13 +53,14 @@ public:
    virtual core::Error init();
 
 protected:
-   /*
+
    // request handler impls
    virtual void getClusterInfo(uint64_t requestId);
 
    virtual void submitJob(uint64_t requestId,
                           JobPtr pJob);
 
+   /*
    virtual void getJobState(uint64_t requestId,
                             const std::string& user,
                             const std::string& jobId,
@@ -96,6 +102,12 @@ protected:
                               */
 
 private:
+   std::string apiUrl_;
+   std::string protocol_;
+   std::string host_;
+   std::string port_;
+   std::string apiBaseUri_;
+   std::string authToken_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
@@ -106,7 +118,11 @@ private:
    void pruneExpiredJobs();
    static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
                                     const boost::system::error_code& ec);
-   void onPruneTimer(const boost::system::error_code& ec);
+   void onPruneTimer();
+
+   core::Error parseUrl();
+   std::string createApiUri(const std::string& relativeUri);
+   boost::shared_ptr<core::http::IAsyncClient> createKubernetesClient();
 };
 
 } // namespace kubernetes

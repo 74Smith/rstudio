@@ -541,10 +541,10 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    // has been changed from rsandbox to the desired target
    startProcessWatchTimer(pJob);
 
+   json::Object outJobJson  = pJob->toJson();
    lock.unlock();
 
    // send job state to client
-   json::Object outJobJson  = pJob->toJson();
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 }
 

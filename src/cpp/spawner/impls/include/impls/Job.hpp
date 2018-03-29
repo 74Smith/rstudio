@@ -118,6 +118,14 @@ struct ResourceLimit
 
    std::string type;
    std::string value;
+
+   struct Type
+   {
+      static constexpr const char* CpuCount = "cpuCount";
+      static constexpr const char* CpuTime = "cpuTime";
+      static constexpr const char* Memory = "memory";
+      static constexpr const char* MemorySwap = "memorySwap";
+   };
 };
 
 struct Job;

@@ -48,9 +48,11 @@ public:
 
    core::FilePath scratchPath() { return core::FilePath(scratchPath_); }
    unsigned int jobExpiryHours() { return jobExpiryHours_; }
-   std::string serverUser() { return serverUser_; }
+   const std::string& serverUser() { return serverUser_; }
    bool enableDebugLogging() { return enableDebugLogging_; }
    unsigned int threadPoolSize() { return threadPoolSize_; }
+   const std::string& apiUrl() { return apiUrl_; }
+   const std::string& authToken() { return authToken_; }
 
 private:
    std::string scratchPath_;
@@ -58,6 +60,8 @@ private:
    std::string serverUser_;
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
+   std::string apiUrl_;
+   std::string authToken_;
 };
 
 } // namespace local

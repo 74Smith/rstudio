@@ -56,7 +56,13 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kConfigThreadPoolSize,
        value<unsigned int>(&threadPoolSize_)->default_value(
           std::max<unsigned int>(4, boost::thread::hardware_concurrency())),
-       "total number of threads to use for thread pool");
+       "total number of threads to use for thread pool")
+      ("api-url",
+       value<std::string>(&apiUrl_),
+       "URL of the Kubernetes API")
+      ("auth-token",
+       value<std::string>(&authToken_),
+       "auth token to use for authenticating with Kubernetes");
 
    // define program options
    FilePath defaultConfigPath("/etc/rstudio/spawner.kubernetes.conf");
