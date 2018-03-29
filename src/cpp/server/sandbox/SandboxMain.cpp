@@ -261,6 +261,21 @@ int main(int argc, char * const argv[])
          }
       }
 
+      // append global environment where not overridden
+      rstudio::core::system::Options globalEnv;
+      rstudio::core::system::environment(&globalEnv);
+      for (rstudio::core::system::Options::const_iterator it = globalEnv.begin();
+              it != globalEnv.end();
+              it++) {
+         if(rstudio::core::system::getenv(
+                 profile.config.environment,
+                 it->first) == std::string()) {
+             rstudio::core::system::setenv(&profile.config.environment,
+             it->first,
+             it->second);
+         }
+      }
+
       // A bit of process dancing so THIS process ends up being the one
       // running our sandboxed command and still receiving the STDIN contained
       // in the profile that we _just_ received on STDIN.
@@ -278,7 +293,7 @@ int main(int argc, char * const argv[])
       if (error) {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
-      
+
       error = rstudio::core::system::posixCall<pid_t>(::fork, ERROR_LOCATION, &pid);
       if (error) {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
@@ -286,7 +301,7 @@ int main(int argc, char * const argv[])
 
       // After forking, both processes permanently drop privs and configure their death.
       onAfterFork(options.username());
-      
+
       if (pid==0) {
          // Child. Write STDIN for our parent to STDOUT.
 
@@ -295,10 +310,10 @@ int main(int argc, char * const argv[])
                             ERROR_LOCATION);
          std::cout << profile.config.stdInput;
          std::cout.flush();
-         
+
       } else {
          // Parent.
-         
+
          // STDIN comes from the STDOUT of our child.
          rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeWrite]), ERROR_LOCATION);
          rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[kPipeRead], STDIN_FILENO),
@@ -316,10 +331,19 @@ int main(int argc, char * const argv[])
          //
          //  rstudio::core::system::setProcessLimits
          //
-         // NOTE: Inherit environment from session.
+
+         // Unroll environment config
+         rstudio::core::system::ProcessArgs *environment;
+         std::vector<std::string> env;
+         for(rstudio::core::system::Options::const_iterator it = profile.config.environment.begin();
+                 it != profile.config.environment.end();
+                 it++) {
+             env.push_back(it->first + "=" + it->second);
+         }
+         environment = new rstudio::core::system::ProcessArgs(env);
 
          rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
-         int res = ::execvp(options.command().c_str(), processArgs.args());
+         int res = ::execvpe(options.command().c_str(), processArgs.args(), environment->args());
          if (res == -1) {
             Error error = systemError(errno, ERROR_LOCATION);
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
