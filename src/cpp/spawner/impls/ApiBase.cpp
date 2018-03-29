@@ -244,6 +244,83 @@ void ApiBase::handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
    getJobNetwork(requestId, username, jobId);
 }
 
+void ApiBase::getClusterInfo(uint64_t requestId)
+{
+   LOG_ERROR_MESSAGE("getClusterInfo not implemented");
+}
+
+void ApiBase::submitJob(uint64_t requestId,
+                        JobPtr pJob)
+{
+   LOG_ERROR_MESSAGE("submitJob not implemented");
+}
+
+void ApiBase::getJobState(uint64_t requestId,
+                          const std::string& user,
+                          const std::string& jobId,
+                          const boost::posix_time::ptime& startTime,
+                          const boost::posix_time::ptime& endTime,
+                          const boost::optional<std::string>& optionalStatus,
+                          const boost::optional<std::vector<std::string> >& optionalTags)
+{
+   LOG_ERROR_MESSAGE("getJobState not implemented");
+}
+
+void ApiBase::startJobStatusStream(uint64_t requestId,
+                                   const std::string& username,
+                                   const std::string& jobId)
+{
+   LOG_ERROR_MESSAGE("startJobStatusStream not implemented");
+}
+
+void ApiBase::cancelJobStatusStream(uint64_t requestId,
+                                    const std::string& jobId)
+{
+   LOG_ERROR_MESSAGE("cancelJobStatusStream not implemented");
+}
+
+void ApiBase::controlJob(uint64_t requestId,
+                         const std::string& username,
+                         const std::string& jobId,
+                         int operation)
+{
+   LOG_ERROR_MESSAGE("controlJob not implemented");
+}
+
+void ApiBase::startJobOutputStream(uint64_t requestId,
+                                   const std::string& username,
+                                   const std::string& jobId,
+                                   int outputType)
+{
+   LOG_ERROR_MESSAGE("startJobOutputStream not implemented");
+}
+
+void ApiBase::cancelJobOutputStream(uint64_t requestId,
+                                    const std::string& jobId)
+{
+   LOG_ERROR_MESSAGE("cancelJobOutputStream not implemented");
+}
+
+void ApiBase::startJobResourceUtilizationStream(uint64_t requestId,
+                                                const std::string& username,
+                                                const std::string& jobId)
+{
+   LOG_ERROR_MESSAGE("startJobResourceUtilizationStream not implemented");
+}
+
+void ApiBase::cancelJobResourceUtilizationStream(uint64_t requestId,
+                                                const std::string& jobId)
+{
+   LOG_ERROR_MESSAGE("cancelJobResourceUtilizationStream not implemented");
+}
+
+void ApiBase::getJobNetwork(uint64_t requestId,
+                            const std::string& username,
+                            const std::string& jobId)
+{
+   LOG_ERROR_MESSAGE("getJobNetwork not implemented");
+}
+
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio

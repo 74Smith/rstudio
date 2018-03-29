@@ -23,15 +23,51 @@ namespace impls {
 
 using namespace core;
 
+namespace {
+
+class MountSerializerVisitor : public boost::static_visitor<>
+{
+public:
+   MountSerializerVisitor(json::Object& obj) : obj_(obj) {}
+
+   void operator()(const HostMount& mount) const
+   {
+      obj_["hostMount"] = mount.toJson();
+   }
+
+   void operator()(const NfsMount& mount) const
+   {
+      obj_["nfsMount"] = mount.toJson();
+   }
+
+private:
+   json::Object& obj_;
+};
+
+} // anonymous namespace
+
+Error parseError(const std::string& objectName,
+                 const json::Object& object,
+                 const core::Error& error)
+{
+   Error err = error;
+
+   if (error)
+   {
+      std::string description = err.getProperty("description");
+      description += " on object " + objectName + ": " + json::write(object);
+      err.addOrUpdateProperty("description", description);
+   }
+
+   return err;
+}
+
 Error ExposedPort::fromJson(const core::json::Object &json, ExposedPort* pOut)
 {
    Error error = json::readObject(json,
                                   "targetPort", &pOut->targetPort,
                                   "publishedPort", &pOut->publishedPort);
-   if (error)
-      return error;
-
-   return Success();
+   return parseError("expostedPort", json, error);
 }
 
 core::json::Object ExposedPort::toJson() const
@@ -45,15 +81,50 @@ core::json::Object ExposedPort::toJson() const
 Error Mount::fromJson(const json::Object &json, Mount *pOut)
 {
    Error error = json::readObject(json,
-                                  "source", &pOut->source,
-                                  "target", &pOut->target);
+                                  "mountPath", &pOut->mountPath);
 
    if (error)
       return error;
+
+   json::Object hostMountObj;
+   error = json::getOptionalParam(json, "hostMount", json::Object(), &hostMountObj);
+   if (error)
+      return parseError("mount", json, error);
+
+   json::Object nfsMountObj;
+   error = json::getOptionalParam(json, "nfsMount", json::Object(), &nfsMountObj);
+   if (error)
+      return parseError("mount", json, error);
+
+   if (!hostMountObj.empty())
+   {
+      HostMount hostMount;
+      error = HostMount::fromJson(hostMountObj, &hostMount);
+      if (error)
+         return error;
+
+      pOut->mount = hostMount;
+   }
+   else if (!nfsMountObj.empty())
+   {
+      NfsMount nfsMount;
+      error = NfsMount::fromJson(nfsMountObj, &nfsMount);
+      if (error)
+         return error;
+
+      pOut->mount = nfsMount;
+   }
+   else
+   {
+      Error paramError = Error(json::errc::ParamMissing, ERROR_LOCATION);
+      paramError.addProperty("description",
+                             "One of hostMount or nfsMount required");
+      return parseError("mount", json, paramError);
+   }
 
    error = json::getOptionalParam(json, "readOnly", false, &pOut->readOnly);
    if (error)
-      return error;
+      return parseError("mount", json, error);
 
    return Success();
 }
@@ -61,9 +132,41 @@ Error Mount::fromJson(const json::Object &json, Mount *pOut)
 core::json::Object Mount::toJson() const
 {
    json::Object object;
-   object["source"] = source;
-   object["target"] = target;
+   object["mountPath"] = mountPath;
    object["readOnly"] = readOnly;
+
+   boost::apply_visitor(MountSerializerVisitor(object), mount);
+
+   return object;
+}
+
+Error HostMount::fromJson(const json::Object &json, HostMount *pOut)
+{
+   Error error = json::readObject(json,
+                                  "path", &pOut->path);
+   return parseError("hostMount", json, error);
+}
+
+core::json::Object HostMount::toJson() const
+{
+   json::Object object;
+   object["path"] = path;
+   return object;
+}
+
+Error NfsMount::fromJson(const json::Object &json, NfsMount *pOut)
+{
+   Error error = json::readObject(json,
+                                  "host", &pOut->host,
+                                  "path", &pOut->path);
+   return parseError("nfsMount", json, error);
+}
+
+core::json::Object NfsMount::toJson() const
+{
+   json::Object object;
+   object["host"] = host;
+   object["path"] = path;
    return object;
 }
 
@@ -73,10 +176,7 @@ Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
                                   "name", &pOut->name,
                                   "valueType", &pOut->valueType,
                                   "value", &pOut->value);
-   if (error)
-      return error;
-
-   return Success();
+   return parseError("jobConfig", json, error);
 }
 
 core::json::Object JobConfig::toJson() const
@@ -92,10 +192,7 @@ Error ResourceLimit::fromJson(const json::Object &json, ResourceLimit *pOut)
    Error error = json::readObject(json,
                                   "type", &pOut->type,
                                   "value", &pOut->value);
-   if (error)
-      return error;
-
-   return Success();
+   return parseError("resourceLimit", json, error);
 }
 
 core::json::Object ResourceLimit::toJson() const
@@ -147,7 +244,12 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
       return error;
 
    if (job->command.empty() && job->exe.empty())
-      return Error(json::errc::ParamMissing, ERROR_LOCATION);
+   {
+      Error paramError = Error(json::errc::ParamMissing, ERROR_LOCATION);
+      paramError.addProperty("description",
+                             "Must specify one of command or exe");
+      return paramError;
+   }
 
    error = json::getOptionalParam(jobJson, "stdoutFile", std::string(), &job->stdoutFile);
    if (error)

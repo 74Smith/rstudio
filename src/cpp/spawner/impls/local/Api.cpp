@@ -54,6 +54,23 @@ bool isJobRunning(const JobPtr& pJob)
    return info.exe == "sh";
 }
 
+class MountValidationVisitor : public boost::static_visitor<Error>
+{
+public:
+   Error operator()(const HostMount& mount) const
+   {
+      return Success();
+   }
+
+   Error operator()(const NfsMount& mount) const
+   {
+      Error paramError(json::errc::ParamInvalid, ERROR_LOCATION);
+      paramError.addProperty("description",
+                             "NfsMount type not supported");
+      return paramError;
+   }
+};
+
 } // anonymous namespace
 
 Api::Api(const FilePath& scratchPath,
@@ -261,23 +278,6 @@ void Api::pruneExpiredJobs()
    }
 }
 
-std::string Api::generateId() const
-{
-   // generate random bytes
-   std::vector<unsigned char> random;
-   crypto::random(16, &random);
-
-   // turn them into a base-64 encoded string
-   std::string id;
-   crypto::base64Encode(random, &id);
-
-   // since job ids make up part of job filenames, change the base-64 '/' character
-   // to something that is more filesystem friendly
-   boost::replace_all(id, "/", "-");
-
-   return id;
-}
-
 void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
 {
    // assert that job lock is held - the job lock MUST be acquired before calling this method
@@ -384,7 +384,7 @@ void Api::getClusterInfo(uint64_t requestId)
 void Api::submitJob(uint64_t requestId, JobPtr pJob)
 {
    // assign a unique id to the job
-   pJob->id = generateId();
+   pJob->id = spawner::util::generateId();
 
    // set the submission time of the job
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
@@ -401,6 +401,22 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    const std::string& workingDirectory = pJob->workingDirectory;
    const std::vector<Mount>& mounts = pJob->mounts;
 
+   // validate mounts
+   for (const Mount& mount : mounts)
+   {
+      Error error = boost::apply_visitor(MountValidationVisitor(), mount.mount);
+      if (error)
+      {
+         std::string json = json::write(mount.toJson());
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Invalid mount: " + json + " - " +
+                                            error.getProperty("description")));
+         return;
+      }
+   }
+
+   // get job output paths
    boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
    FilePath stdoutFile = outputPaths[0];
    FilePath stderrFile = outputPaths[1];

@@ -43,20 +43,50 @@ struct ExposedPort
    int publishedPort;
 };
 
+struct HostMount
+{
+   HostMount() {}
+   HostMount(const std::string& path) :
+      path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               HostMount* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string path;
+};
+
+struct NfsMount
+{
+   NfsMount() {}
+   NfsMount(const std::string& host, const std::string& path) :
+      host(host), path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               NfsMount *pOut);
+
+   core::json::Object toJson() const;
+
+   std::string host;
+   std::string path;
+};
+
 struct Mount
 {
-   Mount(const std::string& source = std::string(),
-         const std::string& target = std::string(), bool readOnly = false) :
-      source(source), target(target), readOnly(readOnly) {}
+   Mount() : readOnly(false) {}
+   Mount(const std::string& mountPath,
+         bool readOnly = false) :
+      mountPath(mountPath), readOnly(readOnly) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                Mount* pOut);
 
    core::json::Object toJson() const;
 
-   std::string source;
-   std::string target;
+   std::string mountPath;
    bool readOnly;
+   boost::variant<HostMount, NfsMount> mount;
 };
 
 struct JobConfig
@@ -147,7 +177,6 @@ public:
 private:
    boost::mutex mutex_;
 };
-
 
 
 } // namespace impls

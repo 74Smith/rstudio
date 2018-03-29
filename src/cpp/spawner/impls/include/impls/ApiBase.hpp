@@ -60,11 +60,11 @@ public:
    virtual void handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request);
 
 protected:
-   // pure virtual base overloads which perform actual implementation
-   virtual void getClusterInfo(uint64_t requestId) = 0;
+   // virtual base overloads which perform actual implementation
+   virtual void getClusterInfo(uint64_t requestId);
 
    virtual void submitJob(uint64_t requestId,
-                          JobPtr pJob) = 0;
+                          JobPtr pJob);
 
    virtual void getJobState(uint64_t requestId,
                             const std::string& user,
@@ -72,38 +72,38 @@ protected:
                             const boost::posix_time::ptime& startTime,
                             const boost::posix_time::ptime& endTime,
                             const boost::optional<std::string>& optionalStatus,
-                            const boost::optional<std::vector<std::string> >& optionalTags) = 0;
+                            const boost::optional<std::vector<std::string> >& optionalTags);
 
    virtual void startJobStatusStream(uint64_t requestId,
                                      const std::string& username,
-                                     const std::string& jobId) = 0;
+                                     const std::string& jobId);
 
    virtual void cancelJobStatusStream(uint64_t requestId,
-                                      const std::string& jobId) = 0;
+                                      const std::string& jobId);
 
    virtual void controlJob(uint64_t requestId,
                            const std::string& username,
                            const std::string& jobId,
-                           int operation) = 0;
+                           int operation);
 
    virtual void startJobOutputStream(uint64_t requestId,
                                      const std::string& username,
                                      const std::string& jobId,
-                                     int outputType) = 0;
+                                     int outputType);
 
    virtual void cancelJobOutputStream(uint64_t requestId,
-                                      const std::string& jobId) = 0;
+                                      const std::string& jobId);
 
    virtual void startJobResourceUtilizationStream(uint64_t requestId,
                                                   const std::string& username,
-                                                  const std::string& jobId) = 0;
+                                                  const std::string& jobId);
 
    virtual void cancelJobResourceUtilizationStream(uint64_t requestId,
-                                                   const std::string& jobId) = 0;
+                                                   const std::string& jobId);
 
    virtual void getJobNetwork(uint64_t requestId,
                               const std::string& username,
-                              const std::string& jobId) = 0;
+                              const std::string& jobId);
 
 
 private:

@@ -483,16 +483,35 @@ definitions:
         description: "The reason the job is in the status it is in, if available."
   Mount:
     type: "object"
+    required: ["mountPath"]
     properties:
       readOnly:
         type: "boolean"
         description: "Whether or not the mount point is read-only."
-      source:
+      mountPath:
         type: "string"
-        description: "Path on the host to mount."
-      target:
+        description: "Destination path where the mount should be mounted to"
+      hostMount:
+        $ref: "#/definitions/HostMount"
+      nfsMount:
+        $ref: "#/definitions/NfsMount"
+  HostMount:
+    type: "object"
+    required: ["path"]
+    properties:
+      path:
         type: "string"
-        description: "Path on the container where the source path should be mounted."
+        description: "The source path of the mount"
+  NfsMount:
+    type: "object"
+    required: ["host", "path"]
+    properties:
+      host:
+        type: "string"
+        description: "Host name or IP address of the NFS server"
+      path:
+        type: "string"
+        description: "NFS path to mount"
   NetworkInfo:
     type: "object"
     properties:

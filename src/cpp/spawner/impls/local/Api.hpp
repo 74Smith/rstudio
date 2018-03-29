@@ -172,8 +172,6 @@ private:
                             int count,
                             const JobPtr& pJob);
 
-   std::string generateId() const;
-
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
 
    // error helpers
