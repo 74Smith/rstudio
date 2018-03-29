@@ -87,13 +87,21 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
          value<bool>(&autoDetectLicenseServer_)->default_value(true),
          "auto detect floating license server");
 
+   std::vector<std::string> fileIgnored;
+   options_description files("files");
+   files.add_options()
+      ("file",
+       value<std::vector<std::string>>(&fileIgnored)->default_value(std::vector<std::string>(), ""),
+       "file(s) to open");
+
    FilePath defaultConfigPath = getProConfigPath();
    std::string configFile = defaultConfigPath.exists() ?
                                  defaultConfigPath.absolutePath() : "";
    program_options::OptionsDescription optionsDesc("rstudio-pro", configFile);
 
-   optionsDesc.commandLine.add(diagnostic).add(license);
+   optionsDesc.commandLine.add(diagnostic).add(license).add(files);
    optionsDesc.configFile.add(diagnostic).add(license);
+   optionsDesc.positionalOptions.add("file", -1);
 
    // convert from array of QStrings to ye-olde C argc/argv
    std::vector<char *> argv;
