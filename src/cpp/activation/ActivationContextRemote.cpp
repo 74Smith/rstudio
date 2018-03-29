@@ -440,9 +440,9 @@ void ActivationContextRemote::signalHandler(
 int ActivationContextRemote::saveServer(const std::string& server)
 {
    std::vector<std::string> host = core::algorithm::split(server, ":");
-   short port = LICENSE_MANAGER_DEFAULT_PORT;
+   unsigned short port = LICENSE_MANAGER_DEFAULT_PORT;
    if (host.size() > 1)
-      port = safe_convert::stringTo<short>(host[1], port);
+      port = safe_convert::stringTo<unsigned short>(host[1], port);
    PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
    HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
    if (hr != TF_OK)
