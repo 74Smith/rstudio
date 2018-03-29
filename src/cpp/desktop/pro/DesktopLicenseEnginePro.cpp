@@ -53,7 +53,16 @@ bool LicenseEngine::locateLicenseManager(
    ProgramStatus status = desktop::optionsPro().read(arguments);
    if (status.exit())
    {
-      emitLaunchError();
+      if (status.exitCode() == EXIT_FAILURE)
+      {
+         emitLaunchError(tr("Error reading command-line arguments: %1 exiting")
+                             .arg(activation().editionName()));
+      }
+      else
+      {
+         // silent exit, e.g. after --help
+         emitLaunchError();
+      }
       return false;
    }
 
