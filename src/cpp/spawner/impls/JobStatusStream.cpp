@@ -16,12 +16,11 @@
 #include <core/SafeConvert.hpp>
 
 #include <spawner/Util.hpp>
-#include "JobStatusStream.hpp"
+#include <impls/JobStatusStream.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
 using namespace core;
 using namespace plugins;
@@ -190,7 +189,6 @@ bool JobStatusStream::getSequence(uint64_t requestId, StreamSequence* pSequence)
    return true;
 }
 
-} // namespace local
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio

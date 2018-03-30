@@ -1,0 +1,37 @@
+/*
+ * KubernetesJob.hpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_HPP
+#define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_HPP
+
+#include <core/Error.hpp>
+#include <core/json/Json.hpp>
+
+#include <impls/Job.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace kubernetes {
+
+void jobToKubernetesJobObject(JobPtr pJob, core::json::Object* pKubernetesJobObj);
+core::Error KubernetesJobObjectToJob(const core::json::Object& kubernetesJob, JobPtr* ppOutJob);
+
+} // namespace kubernetes
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
+#endif // RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_HPP

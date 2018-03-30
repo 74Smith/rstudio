@@ -26,12 +26,12 @@
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
+#include <impls/JobStatusNotifier.hpp>
+#include <impls/JobStatusStream.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
 #include "Constants.hpp"
 #include "FileUtils.hpp"
-#include "JobStatusNotifier.hpp"
-#include "JobStatusStream.hpp"
 #include "OutputStream.hpp"
 #include "ResourceUtilizationStream.hpp"
 
@@ -110,7 +110,7 @@ private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
 
-   boost::shared_ptr<JobStatusNotifier> notifier_;
+   JobStatusNotifierPtr notifier_;
 
    // mutex is mutable because we have some const operations that acquire the lock in shared mode
    // this technically means the mutex is not const, but we deem this an acceptable semantic
@@ -127,7 +127,7 @@ private:
 
    typedef std::map<std::string, boost::shared_ptr<OutputStream> > OutputStreamMap;
    OutputStreamMap outputStreams_;
-   std::map<std::string, boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> > outputStreamHandles_;
+   std::map<std::string, JobStatusNotifier::SubscriptionHandle> outputStreamHandles_;
    boost::shared_mutex outputStreamsMutex_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;

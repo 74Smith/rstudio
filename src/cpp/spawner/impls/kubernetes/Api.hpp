@@ -24,13 +24,18 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/json/Json.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
+#include <impls/JobStatusNotifier.hpp>
+#include <impls/JobStatusStream.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
 #include "Constants.hpp"
+#include "KubernetesApi.hpp"
+#include "KubernetesJobStatusWatcher.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -102,17 +107,28 @@ protected:
                               */
 
 private:
-   std::string apiUrl_;
-   std::string protocol_;
-   std::string host_;
-   std::string port_;
-   std::string apiBaseUri_;
-   std::string authToken_;
+   KubernetesApiPtr kubernetesApi_;
+   KubernetesJobStatusWatcherPtr kubernetesJobStatusWatcher_;
+
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
+
+   JobStatusNotifierPtr notifier_;
+   boost::shared_ptr<JobStatusStream> jobStatusStream_;
+
+   // mutex is mutable because we have some const operations that acquire the lock in shared mode
+   // this technically means the mutex is not const, but we deem this an acceptable semantic
+   mutable boost::shared_mutex jobsMutex_;
+
+   typedef std::map<std::string, JobPtr> JobMap;
+   JobMap jobs_;
+
+   typedef boost::shared_ptr<Api> SharedThis;
+
+   void saveJob(JobPtr pJob);
 
    void restartPruneTimer();
    void pruneExpiredJobs();
@@ -120,9 +136,12 @@ private:
                                     const boost::system::error_code& ec);
    void onPruneTimer();
 
-   core::Error parseUrl();
-   std::string createApiUri(const std::string& relativeUri);
-   boost::shared_ptr<core::http::IAsyncClient> createKubernetesClient();
+   static void onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
+                                       const std::vector<plugins::StreamSequence>& sequences,
+                                       core::json::Object& object);
+
+   void onJobStatusData(const std::vector<plugins::StreamSequence>& sequences,
+                        core::json::Object& object);
 };
 
 } // namespace kubernetes

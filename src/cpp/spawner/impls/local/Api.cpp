@@ -505,7 +505,7 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
          // work off a weak ptr for the notifier so it can actually be freed when the api is destructed
          // otherwise, using the shared ptr directly would prevent the notifier from being freed as a strong
          // reference would be contained by any child jobs
-         if (boost::shared_ptr<JobStatusNotifier> instance = notifier.lock())
+         if (JobStatusNotifierPtr instance = notifier.lock())
             notifier_->updateJobStatus(lock, pJob, Job::Status::Finished);
       }
       else
@@ -945,7 +945,7 @@ void Api::startJobOutputStream(uint64_t requestId,
    if (streamingMode)
    {
       // listen for job status changes for this job
-      boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle =
+      JobStatusNotifier::SubscriptionHandle handle =
             notifier_->subscribeToJob(jobId, [this, requestId, jobId, pStreamStarted] (JobPtr job)
       {
          boost::unique_lock<boost::mutex> jobLock = job->lock();

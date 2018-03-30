@@ -13,14 +13,13 @@
  *
  */
 
-#include "JobStatusNotifier.hpp"
+#include <impls/JobStatusNotifier.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
-JobStatusNotifier::SubscriptionHandle::~SubscriptionHandle()
+JobStatusNotifier::Subscription::~Subscription()
 {
    // attempt to lock the instance to prevent its desruction
    // if it is already dead, then do nothing
@@ -53,18 +52,18 @@ JobStatusNotifier::SubscriptionHandle::~SubscriptionHandle()
    }
 }
 
-boost::shared_ptr<JobStatusNotifier::SubscriptionHandle>
+boost::shared_ptr<JobStatusNotifier::Subscription>
 JobStatusNotifier::subscribeToAll(const JobStatusNotificationFunc& func)
 {
    boost::signals2::connection con = subscribeAllSignal_.connect(func);
 
-   boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle(
-            new JobStatusNotifier::SubscriptionHandle(me(), std::string(), con));
+   JobStatusNotifier::SubscriptionHandle handle(
+            new JobStatusNotifier::Subscription(me(), std::string(), con));
 
    return handle;
 }
 
-boost::shared_ptr<JobStatusNotifier::SubscriptionHandle>
+JobStatusNotifier::SubscriptionHandle
 JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotificationFunc& func)
 {
    boost::signals2::connection con;
@@ -92,8 +91,8 @@ JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotif
       con = signal.connect(func);
    }
 
-   boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle(
-            new JobStatusNotifier::SubscriptionHandle(me(), std::string(), con));
+   JobStatusNotifier::SubscriptionHandle handle(
+            new JobStatusNotifier::Subscription(me(), std::string(), con));
 
    return handle;
 }
@@ -132,7 +131,7 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
    lock.unlock();
    if (iter == jobSignalMap_.end())
    {
-      // re-acquire the job lock before exiting so the lock is still held once controller
+      // re-acquire the job lock before exiting so the lock is still held once control
       // returns to the caller
       jobLock.lock();
       return;
@@ -145,8 +144,6 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
    jobLock.lock();
 }
 
-
-} // namespace local
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio

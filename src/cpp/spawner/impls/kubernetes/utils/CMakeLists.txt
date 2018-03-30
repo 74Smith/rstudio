@@ -30,6 +30,7 @@ include_directories(
 # define executables
 add_executable(sendstdin SendStdin.cpp)
 add_executable(readlogs ReadLogs.cpp)
+add_executable(podwatch PodWatch.cpp)
 
 # link dependencies
 target_link_libraries(sendstdin
@@ -37,5 +38,9 @@ target_link_libraries(sendstdin
 )
 
 target_link_libraries(readlogs
+   rstudio-core
+)
+
+target_link_libraries(podwatch
    rstudio-core
 )

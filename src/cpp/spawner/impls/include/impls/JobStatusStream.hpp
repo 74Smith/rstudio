@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
-#define SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
+#ifndef SPAWNER_IMPLS_JOB_STATUS_STREAM_HPP
+#define SPAWNER_IMPLS_JOB_STATUS_STREAM_HPP
 
 #include <atomic>
 #include <map>
@@ -33,7 +33,6 @@
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
 typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
                              core::json::Object& object)> OnJobStatusStreamDataFunc;
@@ -65,7 +64,7 @@ private:
    RequestJobIdMap jobListenersReverseLookup_;
    SubscribeAllUsersMap subscribeAllUsers_;
 
-   boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle_;
+   JobStatusNotifier::SubscriptionHandle handle_;
 
    boost::shared_mutex mutex_;
 
@@ -76,9 +75,8 @@ private:
    bool getSequence(uint64_t requestId, plugins::StreamSequence* pSequence);
 };
 
-} // namespace local
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio
 
-#endif // SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
+#endif // SPAWNER_IMPLS_JOB_STATUS_STREAM_HPP

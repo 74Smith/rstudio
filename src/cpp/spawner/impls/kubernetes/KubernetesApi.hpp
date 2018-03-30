@@ -1,0 +1,69 @@
+/*
+ * KubernetesApi.hpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef RSTUDIO_SPAWNER_IMPLS_KUBERNETES_API_HPP
+#define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_API_HPP
+
+#include <boost/asio.hpp>
+#include <boost/function.hpp>
+
+#include <core/Error.hpp>
+#include <core/http/AsyncClient.hpp>
+#include <core/json/Json.hpp>
+
+#include <impls/Job.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace kubernetes {
+
+typedef boost::function<void(const core::json::Object& job)> CreateJobHandler;
+
+class KubernetesApi : public boost::enable_shared_from_this<KubernetesApi>
+{
+public:
+   KubernetesApi(boost::asio::io_service& ioService,
+                 const std::string& baseUrl,
+                 const std::string& authToken);
+
+   core::Error initialize();
+
+   void createJob(const core::json::Object& kubernetesJob,
+                  const CreateJobHandler& onJobCreated,
+                  const core::http::ErrorHandler& onError);
+
+private:
+   boost::asio::io_service& ioService_;
+   std::string baseUrl_;
+   std::string authToken_;
+   std::string protocol_;
+   std::string host_;
+   std::string port_;
+   std::string apiBaseUri_;
+
+   core::Error parseUrl();
+   std::string createApiUri(const std::string& relativeUri);
+   boost::shared_ptr<core::http::IAsyncClient> createKubernetesClient();
+};
+
+typedef boost::shared_ptr<KubernetesApi> KubernetesApiPtr;
+
+} // namespace kubernetes
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
+#endif // RSTUDIO_SPAWNER_IMPLS_KUBERNETES_API_STREAM_HPP

@@ -23,6 +23,8 @@ set (SPAWNER_IMPLS_SOURCE_FILES
    ApiBase.cpp
    FrameworkCommunicator.cpp
    Job.cpp
+   JobStatusNotifier.cpp
+   JobStatusStream.cpp
 )
 
 # include directories
