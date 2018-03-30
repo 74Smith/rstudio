@@ -421,6 +421,13 @@
                </property>
               </widget>
              </item>
+             <item row="3" column="1">
+              <widget class="QPushButton" name="retryLicenseServerButton">
+               <property name="text">
+                <string>Connect to License Server...</string>
+               </property>
+              </widget>
+             </item>
             </layout>
            </item>
            <item row="1" column="0">
