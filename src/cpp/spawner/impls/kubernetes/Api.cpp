@@ -148,10 +148,10 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
    // build job labels
    json::Object jobLabels;
    const std::vector<std::string>& tags = pJob->tags;
-   for (size_t i = 1; i <= tags.size(); ++i)
+   for (size_t i = 0; i < tags.size(); ++i)
    {
       std::string tagName = "USER_TAG_" + safe_convert::numberToString(i);
-      jobLabels[tagName] = hexEncode(tags.at(i-1));
+      jobLabels[tagName] = hexEncode(tags.at(i));
    }
    jobLabels["user"] = hexEncode(pJob->user);
    jobLabels["name"] = hexEncode(pJob->name);
@@ -179,6 +179,7 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
 
       volumeMount["mountPath"] = mount.mountPath;
       volumeMount["name"] = "mount" + safe_convert::numberToString(i);
+      volumeMount["readOnly"] = mount.readOnly;
 
       volume["name"] = volumeMount["name"];
       boost::apply_visitor(MountVisitor(volume), mount.mount);
@@ -195,11 +196,23 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
    container["name"] = jobName + "-container";
    container["image"] = pJob->containerImage;
 
-   std::string command = !pJob->command.empty() ? pJob->command : pJob->exe;
+   bool shellCommand = !pJob->command.empty();
+   std::string command = shellCommand ? pJob->command : pJob->exe;
    if (!command.empty())
    {
       json::Array commandArray;
-      commandArray.push_back(command);
+
+      if (shellCommand)
+      {
+         // shell command - wrap in /bin/sh
+         commandArray.push_back("/bin/sh");
+      }
+      else
+      {
+         // exe - simply forward it as it was received
+         commandArray.push_back(command);
+      }
+
       container["command"] = commandArray;
    }
 
@@ -210,8 +223,24 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
    // build container args
    const std::vector<std::string>& jobArgs = pJob->args;
    json::Array argsArray;
-   for (const std::string& arg : jobArgs)
-      argsArray.push_back(arg);
+   if (shellCommand)
+   {
+      // shell command - pass as shell arguemtns
+      argsArray.push_back("-c");
+
+      std::string shellCommand = command;
+      std::string commandArgs = boost::algorithm::join(jobArgs, " ");
+      if (!commandArgs.empty())
+         shellCommand += " " + commandArgs;
+
+      argsArray.push_back(shellCommand);
+   }
+   else
+   {
+      // exe - forward args as is
+      for (const std::string& arg : jobArgs)
+         argsArray.push_back(arg);
+   }
    container["args"] = argsArray;
 
    // build container environment
