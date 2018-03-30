@@ -428,9 +428,9 @@ void LicenseDialog::editProxy()
             // proxy edits take effect immediately (i.e. used on next license-manager command),
             // so no need to dismiss license dialog and redetect license state
          },
-         [this]() { // on Error
+         []() { // on Error
          },
-         [this]() { // onCancel
+         []() { // onCancel
          });
 
    dialog.exec();

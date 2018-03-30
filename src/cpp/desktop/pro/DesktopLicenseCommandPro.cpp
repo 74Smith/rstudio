@@ -165,14 +165,13 @@ core::Error LicenseCommand::runLicenseJSONCommand(
       const QString& msg,
       int showDialogDelayMs,
       std::function<void(const core::json::Object& json,
-                         core::activation::LicError code,
-                         const QString& errorMsg)> onDone,
+                         core::activation::LicError code)> onDone,
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
    return runLicenseCommand(
       pParentWidget, command, args, title, msg, showDialogDelayMs,
-      [this, pParentWidget, title, msg, onDone, onError](const std::string& result) {
+      [pParentWidget, title, msg, onDone, onError](const std::string& result) {
          json::Object statusJson;
          Error error = parseJsonResponse(result, &statusJson);
          if (error)
@@ -193,18 +192,8 @@ core::Error LicenseCommand::runLicenseJSONCommand(
             return;
          }
 
-         QString errorMessage;
          auto code = static_cast<core::activation::LicError>(licResult);
-         switch (code)
-         {
-         case core::activation::LicError::OK:
-            break;
-         default:
-            // extract the detailed error message, if any
-            errorMessage = extractDetailedError(statusJson);
-            break;
-         }
-         onDone(statusJson, code, errorMessage);
+         onDone(statusJson, code);
       },
       [onCancel]() {
          onCancel();
@@ -218,8 +207,7 @@ core::Error LicenseCommand::runLicenseJSONCommand(
       const QString& title,
       const QString& msg,
       std::function<void(const core::json::Object& json,
-                         core::activation::LicError code,
-                         const QString& errorMsg)> onDone,
+                         core::activation::LicError code)> onDone,
       std::function<void()> onError,
       std::function<void()> onCancel)
 {

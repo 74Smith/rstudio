@@ -50,9 +50,13 @@ public:
 
 private:
    Error writeToStdin(const std::string& input, bool eof) override {
+      Q_UNUSED(input);
+      Q_UNUSED(eof);
       return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
    }
    Error ptySetSize(int cols, int rows) override {
+      Q_UNUSED(cols);
+      Q_UNUSED(rows);
       return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
    }
    Error ptyInterrupt() override {

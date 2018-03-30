@@ -60,6 +60,7 @@ OfflineActivationDialog::~OfflineActivationDialog()
 
 void OfflineActivationDialog::keyTextEdited(const QString& text)
 {
+   Q_UNUSED(text);
    ui->generateButton->setEnabled(ui->licenseKeyLineEdit->text().trimmed().length() > 0);
 }
 
