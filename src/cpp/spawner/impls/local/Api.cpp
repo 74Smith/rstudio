@@ -54,6 +54,24 @@ bool isJobRunning(const JobPtr& pJob)
    return info.exe == "sh";
 }
 
+// generate a random uid that is filesystem/path friendly
+std::string generateId()
+{
+   // generate random bytes
+   std::vector<unsigned char> random;
+   core::system::crypto::random(16, &random);
+
+   // turn them into a base-64 encoded string
+   std::string id;
+   core::system::crypto::base64Encode(random, &id);
+
+   // since job ids make up part of job filenames, change the base-64 '/' character
+   // to something that is more filesystem friendly
+   boost::replace_all(id, "/", "-");
+
+   return id;
+}
+
 class MountValidationVisitor : public boost::static_visitor<Error>
 {
 public:
@@ -384,7 +402,7 @@ void Api::getClusterInfo(uint64_t requestId)
 void Api::submitJob(uint64_t requestId, JobPtr pJob)
 {
    // assign a unique id to the job
-   pJob->id = spawner::util::generateId();
+   pJob->id = generateId();
 
    // set the submission time of the job
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();

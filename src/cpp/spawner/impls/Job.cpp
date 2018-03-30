@@ -243,11 +243,15 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    if (error)
       return error;
 
-   if (job->command.empty() && job->exe.empty())
+   error = json::getOptionalParam(jobJson, "containerImage", std::string(), &job->containerImage);
+   if (error)
+      return error;
+
+   if (job->command.empty() && job->exe.empty() && job->containerImage.empty())
    {
       Error paramError = Error(json::errc::ParamMissing, ERROR_LOCATION);
       paramError.addProperty("description",
-                             "Must specify one of command or exe");
+                             "Must specify one of command, exe, or containerImage");
       return paramError;
    }
 
@@ -321,10 +325,6 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    }
 
    error = json::getOptionalParam(jobJson, "workingDirectory", std::string(), &job->workingDirectory);
-   if (error)
-      return error;
-
-   error = json::getOptionalParam(jobJson, "containerImage", std::string(), &job->containerImage);
    if (error)
       return error;
 

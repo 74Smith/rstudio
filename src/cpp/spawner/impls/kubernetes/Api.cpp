@@ -13,6 +13,7 @@
  *
  */
 
+#include <boost/algorithm/hex.hpp>
 #include <boost/asio.hpp>
 
 #include <core/Algorithm.hpp>
@@ -21,6 +22,7 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
+#include <core/system/Crypto.hpp>
 
 #include <spawner/Util.hpp>
 
@@ -61,12 +63,73 @@ private:
    json::Object& volume_;
 };
 
+// encoding into dns acceptable format
+// needed for most string identifiers in the kubernetes api
+// we choose hex because it is only alphanumeric
+std::string hexEncode(const std::string& str)
+{
+   std::string hexStr = boost::algorithm::hex(str);
+
+   // kubernetes requires the letters be lowercase
+   boost::algorithm::to_lower(hexStr);
+
+   return hexStr;
+}
+
+Error hexDecode(const std::string& str, std::string* pStr)
+{
+   try
+   {
+      *pStr = boost::algorithm::unhex(str);
+      return Success();
+   }
+   catch (boost::algorithm::hex_decode_error& err)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Could not hex decode string " + str + " - " + err.what(),
+                         ERROR_LOCATION);
+   }
+}
+
+std::string generateId()
+{
+   // generate random bytes
+   std::vector<unsigned char> random;
+   core::system::crypto::random(16, &random);
+
+   // turn them into a base64 encoded string
+   std::string id;
+   core::system::crypto::base64Encode(random, &id);
+
+   // convert the base64 string into hex encoding
+   return hexEncode(id);
+}
+
+Error decodeId(const std::string& encodedId, std::string* pStr)
+{
+   // hex-decode the string into its original base64 string
+   std::string base64;
+   Error error = hexDecode(encodedId, &base64);
+   if (error)
+      return error;
+
+   // base64 decode the base64 string
+   std::vector<unsigned char> decoded;
+   error = core::system::crypto::base64Decode(base64, &decoded);
+   if (error)
+      return error;
+
+   *pStr = std::string(decoded.begin(), decoded.end());
+   return Success();
+}
+
 void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
 {
    // jobs are keyed by name in kubernetes
    // in the spawner, jobs are keyed by a unique id
    // simply pass the unique id as the job name to kubernetes
-   std::string jobName = spawner::util::generateId();
+   std::string jobName = generateId();
+   pJob->id = jobName;
 
    json::Object& kubeJob = *pKubernetesJobObj;
    kubeJob["apiVersion"] = "batch/v1";
@@ -88,10 +151,10 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
    for (size_t i = 1; i <= tags.size(); ++i)
    {
       std::string tagName = "USER_TAG_" + safe_convert::numberToString(i);
-      jobLabels[tagName] = tags.at(i);
+      jobLabels[tagName] = hexEncode(tags.at(i-1));
    }
-   jobLabels["user"] = pJob->user;
-   jobLabels["name"] = pJob->name;
+   jobLabels["user"] = hexEncode(pJob->user);
+   jobLabels["name"] = hexEncode(pJob->name);
 
    jobTemplateMetadata["labels"] = jobLabels;
    jobTemplateMetadata["name"] = jobName;
@@ -133,9 +196,12 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
    container["image"] = pJob->containerImage;
 
    std::string command = !pJob->command.empty() ? pJob->command : pJob->exe;
-   json::Array commandArray;
-   commandArray.push_back(command);
-   container["command"] = commandArray;
+   if (!command.empty())
+   {
+      json::Array commandArray;
+      commandArray.push_back(command);
+      container["command"] = commandArray;
+   }
 
    container["stdin"] = !pJob->stdin.empty();
    container["stdinOnce"] = true;
@@ -196,6 +262,8 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
    jobTemplate["spec"] = jobTemplateSpec;
    jobSpec["template"] = jobTemplate;
    kubeJob["spec"] = jobSpec;
+
+   util::debugLog([=](){ return "Constructed kubernetes job: " + json::write(kubeJob); });
 }
 
 } // anonymous namespace
@@ -299,6 +367,7 @@ boost::shared_ptr<http::IAsyncClient> Api::createKubernetesClient()
 
    pClient->request().setHeader("Content-Type", "application/json");
    pClient->request().setHeader("Authorization", "Bearer " + authToken_);
+   pClient->request().setHost(host_ + ":" + port_);
 
    return pClient;
 }
@@ -340,6 +409,9 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    pClient->execute(
     [=](const http::Response& response)
     {
+       util::debugLog([&](){ return "Received post job response: " +
+                             response.statusMessage() + " - " + response.body(); });
+
        if (response.statusCode() != http::status::Created)
        {
           comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),

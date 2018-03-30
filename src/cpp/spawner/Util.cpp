@@ -53,23 +53,6 @@ void debugLog(const boost::shared_ptr<ConnectionContext>& context, boost::functi
    LOG_DEBUG_MESSAGE(logStr);
 }
 
-std::string generateId()
-{
-   // generate random bytes
-   std::vector<unsigned char> random;
-   core::system::crypto::random(16, &random);
-
-   // turn them into a base-64 encoded string
-   std::string id;
-   core::system::crypto::base64Encode(random, &id);
-
-   // since job ids make up part of job filenames, change the base-64 '/' character
-   // to something that is more filesystem friendly
-   boost::replace_all(id, "/", "-");
-
-   return id;
-}
-
 } // namespace util
 } // namespace spawner
 } // namespace rstudio
