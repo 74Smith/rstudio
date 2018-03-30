@@ -89,9 +89,7 @@ void LicenseEngine::detectLicense()
    QString msg = tr("Detecting RStudio license system.");
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
          getMainWindow(), QStringLiteral("get-verify"), args, title, msg,
-         [this, title, msg](const json::Object& json,
-                            core::activation::LicError code,
-                            const QString& errorMsg) {
+         [this, title, msg](const json::Object& json, core::activation::LicError code) {
             switch(code)
             {
             case core::activation::LicError::OK:
@@ -154,9 +152,7 @@ void LicenseEngine::initializeLicenseSystem()
    args.push_back(QStringLiteral("--userspace"));
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
          getMainWindow(), QStringLiteral("initialize"), args, title, msg,
-            [this, title, msg](const json::Object& json,
-                               core::activation::LicError code,
-                               const QString& errorMsg) {
+            [this, title, msg](const json::Object& json, core::activation::LicError code) {
             switch(code)
             {
             case core::activation::LicError::OK:
@@ -208,9 +204,7 @@ void LicenseEngine::checkForLicenseKey()
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
          getMainWindow(),
          QStringLiteral("status-offline"), args, title, msg,
-         [this, title, msg](const json::Object& json,
-                            core::activation::LicError code,
-                            const QString& errorMsg) {
+         [this, title, msg](const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -429,7 +423,6 @@ std::string LicenseEngine::licenseStatus()
    case core::activation::LICENSE_REMOTE_ENV:
    case core::activation::LICENSE_REMOTE_AUTO:
       return std::string("Floating License Server (") + licenseManager_.licenseServer + ")";
-      break;
 
    default:
       break;
@@ -485,9 +478,7 @@ Error LicenseEngine::getSavedLicenseServer(
    Error error = pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("status-remote"), args, title, msg,
          [this, title, msg, onGotServer, onError, onCancel](
-                     const json::Object& json,
-                     core::activation::LicError code,
-                     const QString& errorMsg) {
+                     const json::Object& json, core::activation::LicError code) {
             std::string server;
             switch (code)
             {
@@ -538,7 +529,7 @@ Error LicenseEngine::setLicenseServer(
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("license-server"), args, title, msg,
          [onSet, onError, onCancel, title, msg, pParentWidget](
-            const json::Object& json, core::activation::LicError code, const QString& errMsg) {
+            const json::Object& json, core::activation::LicError code) {
 
             switch (code)
             {
@@ -574,8 +565,8 @@ Error LicenseEngine::activateLicenseKey(
 
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("activate"), args, title, msg, 0/*showDialogDelayMs*/,
-         [this, pParentWidget, onSet, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onSet, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
 
             switch (code)
             {
@@ -614,7 +605,6 @@ Error LicenseEngine::activateLicenseKey(
                      return;
                   }
                }
-               break;
             case core::activation::LicError::INET:
                showError(
                      pParentWidget, title,
@@ -657,8 +647,8 @@ Error LicenseEngine::deactivateLicenseKey(
 
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("deactivate"), args, title, msg, 0/*showDialogDelayMs*/,
-         [this, pParentWidget, onDeactivated, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onDeactivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -690,8 +680,8 @@ Error LicenseEngine::clearLicenseServer(
 
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("clear-license-server"), args, title, msg,
-         [this, pParentWidget, onServerCleared, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onServerCleared, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -724,8 +714,8 @@ core::Error LicenseEngine::activateOfflineRequest(
    args.push_back(key);
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("activate-offline-request"), args, title, msg,
-         [this, pParentWidget, onGenerated, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onGenerated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -772,8 +762,8 @@ core::Error LicenseEngine::activateOffline(
    args.push_back(QString::fromStdString(activationFile));
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("activate-offline"), args, title, msg,
-         [this, pParentWidget, onActivated, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onActivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -805,8 +795,8 @@ core::Error LicenseEngine::deactivateOffline(
    QStringList args;
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("deactivate-offline"), args, title, msg,
-         [this, pParentWidget, onDeactivated, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onDeactivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -854,8 +844,8 @@ core::Error LicenseEngine::extendTrial(
 
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("extend-evaluation"), args, title, msg, 0/*showDialogDelayMs*/,
-         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onExtended, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
 
             switch (code)
             {
@@ -906,8 +896,8 @@ core::Error LicenseEngine::activateOfflineTrialRequest(
    QStringList args;
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("begin-evaluation-request"), args, title, msg,
-         [this, pParentWidget, onGenerated, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onGenerated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -954,8 +944,8 @@ core::Error LicenseEngine::activateOfflineTrial(
    args.push_back(QString::fromStdString(activationFile));
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("begin-evaluation-offline"), args, title, msg,
-         [this, pParentWidget, onActivated, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onActivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -987,8 +977,8 @@ core::Error LicenseEngine::extendOfflineTrialRequest(
    QStringList args;
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("extend-evaluation-request"), args, title, msg,
-         [this, pParentWidget, onGenerated, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onGenerated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -1035,8 +1025,8 @@ core::Error LicenseEngine::extendOfflineTrialFile(
    args.push_back(QString::fromStdString(activationFile));
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("extend-evaluation-offline"), args, title, msg,
-         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onExtended, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:
@@ -1070,8 +1060,8 @@ core::Error LicenseEngine::extendOfflineTrialKey(
    args.push_back(QString::fromStdString(key));
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("extend-evaluation-offline"), args, title, msg,
-         [this, pParentWidget, onExtended, onError, onCancel, title, msg](
-            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+         [pParentWidget, onExtended, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
             switch (code)
             {
             case core::activation::LicError::OK:

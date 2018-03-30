@@ -92,8 +92,7 @@ public:
          const QString& message,
          int showDialogDelayMs,
          std::function<void(const core::json::Object& json,
-                            core::activation::LicError code,
-                            const QString& errorMsg)> onDone,
+                            core::activation::LicError code)> onDone,
          std::function<void()> onError,
          std::function<void()> onCancel);
 
@@ -105,8 +104,7 @@ public:
          const QString& title,
          const QString& message,
          std::function<void(const core::json::Object& json,
-                            core::activation::LicError code,
-                            const QString& errorMsg)> onDone,
+                            core::activation::LicError code)> onDone,
          std::function<void()> onError,
          std::function<void()> onCancel);
 
