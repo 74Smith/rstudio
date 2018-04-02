@@ -60,7 +60,8 @@ void onExit(int /*exitStatus*/,
 void acquireLicense(const FilePath& licenseManagerPath,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram,
-                    thread::ThreadsafeValue<LicenseState>* pLicenseState)
+                    thread::ThreadsafeValue<LicenseState>* pLicenseState,
+                    bool verbose)
 {
    core::system::ProcessOptions options;
    options.workingDir = licenseManagerPath.parent();
@@ -77,7 +78,10 @@ void acquireLicense(const FilePath& licenseManagerPath,
 
    // instruct the license manager to acquire a lease on a floating license
    std::vector<std::string> params;
-   params.push_back("acquire-lease");
+   if (verbose)
+      params.push_back("acquire-lease-verbose");
+   else
+      params.push_back("acquire-lease");
    if (!retrySeconds.empty())
       params.push_back(retrySeconds);
 

@@ -266,10 +266,13 @@ LicenseState parseLicenseState(const std::string& output)
    }
 }
 
-bool allowProductUsage(int gracePeriodDays)
+bool allowProductUsage(int gracePeriodDays, LicError* pLicError)
 {
    // get current license state
    LicenseState state = s_licenseState.get();
+
+   if (pLicError)
+      *pLicError = state.lastResponseCode;
 
    // check for expired status
    if (state.status == LicenseExpired)

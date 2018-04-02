@@ -405,9 +405,9 @@ void LicenseEngine::emitLaunchError()
    desktop::activation().emitLaunchError();
 }
 
-bool LicenseEngine::allowProductUsage()
+bool LicenseEngine::allowProductUsage(core::activation::LicError* pLicError)
 {
-   return core::activation::allowProductUsage(kGracePeriodDays);
+   return core::activation::allowProductUsage(kGracePeriodDays, pLicError);
 }
 
 std::string LicenseEngine::currentLicenseStateMessage()

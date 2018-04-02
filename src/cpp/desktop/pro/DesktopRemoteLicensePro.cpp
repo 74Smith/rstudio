@@ -34,13 +34,13 @@ namespace desktop {
 namespace {
 
 // how often license-manager will retry after failed lease-acquisition attempt
-#define kRetryLeaseSeconds "10"
+#define kRetryLeaseSeconds "5"
 
 // how often to test floating license status (this is low-cost; the actual floating
 // licensing logic is happening in a separate process every kRetryLeaseSeconds)
 int checkLicenseIntervalMS()
 {
-   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 2 /*seconds*/);
+   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 1 /*seconds*/);
 }
 
 class ProcessOps : boost::noncopyable, public core::system::ProcessOperations
@@ -161,7 +161,8 @@ core::Error RemoteLicense::runLicenseManager(
 
 void RemoteLicense::onCheckLicense()
 {
-   if (!activation().allowProductUsage())
+   activation::LicError code = activation::LicError::OK;
+   if (!activation().allowProductUsage(&code))
    {
       checkInitialLicenseTimer_.stop();
       recheckLicenseTimer_.stop();
@@ -219,7 +220,8 @@ void RemoteLicense::onCheckForInitialLeaseResponse()
       disconnect(&checkInitialLicenseTimer_, &QTimer::timeout,
            this, &RemoteLicense::onCheckForInitialLeaseResponse);
 
-      if (activation().allowProductUsage())
+      activation::LicError code = activation::LicError::OK;
+      if (activation().allowProductUsage(&code))
       {
          dismissWaitDialog();
          if (!activation().getLicenseEngine().getMainWindow())
@@ -242,11 +244,16 @@ void RemoteLicense::onCheckForInitialLeaseResponse()
    {
       showWaitDialog();
    }
+   else if (haveWaitDialog())
+   {
+      pLeaseWaitDialog_->updateStatus(activation::LicError::INET_TIMEOUT);
+   }
 }
 
 void RemoteLicense::onKeepCheckingForLease()
 {
-   if (activation().allowProductUsage())
+   activation::LicError code = activation::LicError::OK;
+   if (activation().allowProductUsage(&code))
    {
       checkInitialLicenseTimer_.stop();
       disconnect(&checkInitialLicenseTimer_, &QTimer::timeout,
@@ -262,6 +269,10 @@ void RemoteLicense::onKeepCheckingForLease()
       // schedule periodic tests of license state (to catch losing the lease)
       connect(&recheckLicenseTimer_, &QTimer::timeout, this, &RemoteLicense::onCheckLicense);
       recheckLicenseTimer_.start(checkLicenseIntervalMS());
+   }
+   else if(haveWaitDialog())
+   {
+      pLeaseWaitDialog_->updateStatus(code);
    }
 }
 

@@ -42,9 +42,9 @@ DesktopActivation& activation()
 
 DesktopActivation::DesktopActivation() = default;
 
-bool DesktopActivation::allowProductUsage()
+bool DesktopActivation::allowProductUsage(activation::LicError* pLicError)
 {
-   return licenseEngine_.allowProductUsage();
+   return licenseEngine_.allowProductUsage(pLicError);
 }
 
 std::string DesktopActivation::currentLicenseStateMessage()

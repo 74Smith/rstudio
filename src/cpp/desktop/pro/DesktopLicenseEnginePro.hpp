@@ -48,7 +48,7 @@ public:
          const core::FilePath& installPath,
          bool devMode);
 
-   bool allowProductUsage();
+   bool allowProductUsage(core::activation::LicError* pLicError);
    std::string currentLicenseStateMessage();
    std::string licenseStatus();
    core::FilePath licenseManagerPath() const;
