@@ -95,34 +95,86 @@ void KubernetesApi::createJob(const json::Object& kubernetesJob,
    pClient->execute(
     [=](const http::Response& response)
     {
-      util::debugLog([&](){ return "Received post job response: " +
-                            response.statusMessage() + " - " + response.body(); });
+       util::debugLog([&](){ return "Received post job response: " +
+                             response.statusMessage() + " - " + response.body(); });
 
-      if (response.statusCode() != http::status::Created)
-      {
-         onError(systemError(boost::system::errc::protocol_error,
-                             "createJob: " + response.statusMessage() + " - " + response.body(),
-                             ERROR_LOCATION));
-         return;
-      }
+       if (response.statusCode() != http::status::Created)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "createJob: " + response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
 
-      json::Value value;
-      json::parse(response.body(), &value);
+       json::Value value;
+       json::parse(response.body(), &value);
 
-      if (value.type() != json::ObjectType)
-      {
-         onError(systemError(boost::system::errc::protocol_error,
-                             "createJob: returned invalid body: " + response.body(),
-                             ERROR_LOCATION));
-         return;
-      }
+       if (value.type() != json::ObjectType)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "createJob: returned invalid body: " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
 
-      onJobCreated(value.get_obj());
+       onJobCreated(value.get_obj());
     },
     [=](const Error& error)
     {
        onError(error);
     });
+}
+
+KubernetesApi::StreamHandleImpl::StreamHandleImpl(const boost::shared_ptr<http::IAsyncClient>& pClient) :
+   pClient_(pClient)
+{
+}
+
+KubernetesApi::StreamHandleImpl::~StreamHandleImpl()
+{
+   // gracefully close the connection when the stream handle has been disposed
+   pClient_->close();
+}
+
+KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler& onWatchUpdateHandler,
+                                                     const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
+   pClient->request().setMethod("GET");
+   pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods?watch=true"));
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       onError(systemError(boost::system::errc::protocol_error,
+                           "watchPods: received non-streaming response: " +
+                              response.statusMessage() + " - " + response.body(),
+                            ERROR_LOCATION));
+       return;
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    },
+    [=](const http::Response& response, const std::string& chunk)
+    {
+       util::debugLog([&]() { return "Received watchPods chunk: " + chunk; });
+
+       json::Value value;
+       if (!json::parse(chunk, &value) ||
+           value.type() != json::ObjectType)
+       {
+          pClient->close();
+
+          onError(systemError(boost::system::errc::protocol_error,
+                              "watchpods: received non-json object chunk: " + chunk,
+                              ERROR_LOCATION));
+          return;
+       }
+
+       onWatchUpdateHandler(value.get_obj());
+    });
+
+   return boost::make_shared<StreamHandleImpl>(pClient);
 }
 
 } // namespace kubernetes

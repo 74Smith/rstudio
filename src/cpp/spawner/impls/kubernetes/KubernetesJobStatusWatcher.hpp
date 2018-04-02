@@ -25,7 +25,7 @@ namespace spawner {
 namespace impls {
 namespace kubernetes {
 
-class KubernetesJobStatusWatcher
+class KubernetesJobStatusWatcher : public boost::enable_shared_from_this<KubernetesJobStatusWatcher>
 {
 public:
    KubernetesJobStatusWatcher(const KubernetesApiPtr& api,
@@ -39,6 +39,21 @@ private:
 
    KubernetesApiPtr api_;
    JobStatusNotifierPtr notifier_;
+   unsigned int numFailures_;
+   KubernetesApi::StreamHandle streamHandle_;
+
+   static void onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                                   const core::json::Object& podUpdate);
+   void onPodUpdate(const core::json::Object& podUpdate);
+
+   static void onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                               const core::Error& error);
+   void onError(const core::Error& error);
+
+   static void onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                                    const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                                    const boost::system::error_code& ec);
+   void onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer);
 };
 
 typedef boost::shared_ptr<KubernetesJobStatusWatcher> KubernetesJobStatusWatcherPtr;

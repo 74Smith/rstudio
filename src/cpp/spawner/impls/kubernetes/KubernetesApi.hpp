@@ -31,6 +31,7 @@ namespace impls {
 namespace kubernetes {
 
 typedef boost::function<void(const core::json::Object& job)> CreateJobHandler;
+typedef boost::function<void(const core::json::Object& obj)> OnWatchUpdateHandler;
 
 class KubernetesApi : public boost::enable_shared_from_this<KubernetesApi>
 {
@@ -41,9 +42,24 @@ public:
 
    core::Error initialize();
 
+   boost::asio::io_service& ioService() { return ioService_; }
+
    void createJob(const core::json::Object& kubernetesJob,
                   const CreateJobHandler& onJobCreated,
                   const core::http::ErrorHandler& onError);
+
+   class StreamHandleImpl
+   {
+   public:
+      StreamHandleImpl(const boost::shared_ptr<core::http::IAsyncClient>& pClient);
+      virtual ~StreamHandleImpl();
+   private:
+      boost::shared_ptr<core::http::IAsyncClient> pClient_;
+   };
+   typedef boost::shared_ptr<StreamHandleImpl> StreamHandle;
+
+   StreamHandle watchPods(const OnWatchUpdateHandler& onWatchUpdateHandler,
+                          const core::http::ErrorHandler& onError);
 
 private:
    boost::asio::io_service& ioService_;
