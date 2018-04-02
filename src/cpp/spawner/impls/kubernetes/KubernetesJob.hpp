@@ -27,7 +27,7 @@ namespace impls {
 namespace kubernetes {
 
 void jobToKubernetesJobObject(JobPtr pJob, core::json::Object* pKubernetesJobObj);
-core::Error KubernetesJobObjectToJob(const core::json::Object& kubernetesJob, JobPtr* ppOutJob);
+core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob, JobPtr* ppOutJob);
 
 } // namespace kubernetes
 } // namespace impls

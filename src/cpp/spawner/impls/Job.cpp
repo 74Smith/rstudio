@@ -67,7 +67,11 @@ Error ExposedPort::fromJson(const core::json::Object &json, ExposedPort* pOut)
    Error error = json::readObject(json,
                                   "targetPort", &pOut->targetPort,
                                   "publishedPort", &pOut->publishedPort);
-   return parseError("expostedPort", json, error);
+   if (error)
+      return parseError("exposedPort", json, error);
+
+   error = json::getOptionalParam(json, "protocol", std::string("TCP"), &pOut->protocol);
+   return parseError("exposedPort", json, error);
 }
 
 core::json::Object ExposedPort::toJson() const
@@ -75,6 +79,7 @@ core::json::Object ExposedPort::toJson() const
    json::Object object;
    object["targetPort"] = targetPort;
    object["publishedPort"] = publishedPort;
+   object["protocol"] = protocol;
    return object;
 }
 
@@ -564,6 +569,11 @@ Job::lock()
 {
    return boost::unique_lock<boost::mutex>(mutex_);
 }
+
+constexpr const char* ResourceLimit::Type::CpuCount;
+constexpr const char* ResourceLimit::Type::CpuTime;
+constexpr const char* ResourceLimit::Type::Memory;
+constexpr const char* ResourceLimit::Type::MemorySwap;
 
 constexpr const char* Job::Status::Pending;
 constexpr const char* Job::Status::Running;

@@ -16,6 +16,8 @@
 #include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
 
+#include <core/DateTime.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 
@@ -117,6 +119,17 @@ Error decodeId(const std::string& encodedId, std::string* pStr)
    return Success();
 }
 
+Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
+                            boost::posix_time::ptime* pOutTime)
+{
+   if (!date_time::parseUtcTimeFromFormatString(kubernetesTimeStr,
+                                                "%Y-%m-%dT%H:%M:%SZ",
+                                                pOutTime))
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+
+   return Success();
+}
+
 } // anonymous namespace
 
 void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
@@ -149,6 +162,7 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
       std::string tagName = "USER_TAG_" + safe_convert::numberToString(i);
       jobLabels[tagName] = hexEncode(tags.at(i));
    }
+   jobLabels["stdin"] = hexEncode(pJob->stdin);
    jobLabels["user"] = hexEncode(pJob->user);
    jobLabels["name"] = hexEncode(pJob->name);
 
@@ -289,6 +303,372 @@ void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
    kubeJob["spec"] = jobSpec;
 
    util::debugLog([=](){ return "Constructed kubernetes job: " + json::write(kubeJob); });
+}
+
+Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
+                               JobPtr* ppJob)
+{
+   JobPtr pJob = boost::make_shared<Job>();
+
+   json::Object jobMetadata;
+   Error error = json::readObject(kubernetesJobObj, "metadata", &jobMetadata);
+   if (error)
+      return error;
+
+   std::string creationTime;
+   error = json::readObject(jobMetadata,
+                            "name", &pJob->id,
+                            "creationTimestamp", &creationTime);
+   if (error)
+      return error;
+
+   error = kubernetesTimeToPTime(creationTime, &pJob->submissionTime);
+   if (error)
+      return error;
+
+   json::Object jobSpec;
+   error = json::readObject(kubernetesJobObj, "spec", &jobSpec);
+   if (error)
+      return error;
+
+   json::Object jobTemplate;
+   error = json::readObject(jobSpec, "template", &jobTemplate);
+   if (error)
+      return error;
+
+   json::Object jobTemplateMetadata;
+   error = json::readObject(jobTemplate, "metadata", &jobTemplateMetadata);
+   if (error)
+      return error;
+
+   json::Object jobLabels;
+   error = json::readObject(jobTemplateMetadata, "labels", &jobLabels);
+   if (error)
+      return error;
+
+   for (const std::pair<std::string, json::Value>& pair : jobLabels)
+   {
+      if (pair.second.type() != json::StringType)
+         continue;
+
+      if (pair.first.find("USER_TAG") == 0)
+      {
+         std::string label;
+         error = hexDecode(pair.second.get_str(), &label);
+         if (error)
+            return error;
+         pJob->tags.push_back(label);
+      }
+      else if (pair.first == "user")
+      {
+         error = hexDecode(pair.second.get_str(), &pJob->user);
+         if (error)
+            return error;
+      }
+      else if (pair.first == "name")
+      {
+         error = hexDecode(pair.second.get_str(), &pJob->name);
+         if (error)
+            return error;
+      }
+      else if (pair.first == "stdin")
+      {
+         error = hexDecode(pair.second.get_str(), &pJob->stdin);
+         if (error)
+            return error;
+      }
+   }
+
+   json::Object jobTemplateSpec;
+   error = json::readObject(jobTemplate, "spec", &jobTemplateSpec);
+   if (error)
+      return error;
+
+   json::Array jobVolumes;
+   error = json::getOptionalParam(jobTemplateSpec, "volumes", json::Array(), &jobVolumes);
+   if (error)
+      return error;
+
+   std::map<std::string, Mount> mounts;
+   for (const json::Value& val : jobVolumes)
+   {
+      if (val.type() != json::ObjectType)
+         continue;
+
+      json::Object volume = val.get_obj();
+
+      std::string name;
+      error = json::readObject(volume, "name", &name);
+      if (error)
+         return error;
+
+      json::Object hostPath;
+      error = json::getOptionalParam(volume, "hostPath", json::Object(), &hostPath);
+      if (error)
+         return error;
+
+      json::Object nfs;
+      error = json::getOptionalParam(volume, "nfs", json::Object(), &nfs);
+      if (error)
+         return error;
+
+      if (!hostPath.empty())
+      {
+         Mount mount;
+         HostMount hMount;
+
+         error = json::readObject(hostPath, "path", &hMount.path);
+         if (error)
+            return error;
+
+         mount.mount = hMount;
+         mounts[name] = mount;
+      }
+      else if (!nfs.empty())
+      {
+         Mount mount;
+         NfsMount nfsMount;
+
+         error = json::readObject(nfs,
+                                  "path", &nfsMount.path,
+                                  "server", &nfsMount.host);
+         if (error)
+            return error;
+
+         mount.mount = nfsMount;
+         mounts[name] = mount;
+      }
+   }
+
+   json::Array containers;
+   error = json::readObject(jobTemplateSpec, "containers", &containers);
+   if (error)
+      return error;
+
+   if (containers.size() > 0)
+   {
+      const json::Value& val = containers.at(0);
+      if (val.type() == json::ObjectType)
+      {
+         const json::Object& container = val.get_obj();
+
+         json::Array commandArray, args;
+         error = json::readObject(container,
+                                  "image", &pJob->containerImage);
+         if (error)
+            return error;
+
+         error = json::getOptionalParam(container, "workingDir", std::string(), &pJob->workingDirectory);
+         if (error)
+            return error;
+
+         error = json::getOptionalParam(container, "command", json::Array(), &commandArray);
+         if (error)
+            return error;
+
+         error = json::getOptionalParam(container, "args", json::Array(), &args);
+         if (error)
+            return error;
+
+         if (commandArray.size() > 0)
+         {
+            const json::Value& commandVal = commandArray.at(0);
+            if (commandVal.type() == json::StringType)
+            {
+               const std::string& command = commandVal.get_str();
+
+               std::vector<std::string> jobArgs;
+               for (const json::Value& arg : args)
+               {
+                  if (arg.type() == json::StringType)
+                     jobArgs.push_back(arg.get_str());
+               }
+
+               // convert the job type to command if it's a shell command
+               // since we support command (indicating a shell command)
+               // and exe (indicating a specific exe to run)
+               if (command == "/bin/sh" &&
+                   jobArgs.size() == 2 &&
+                   jobArgs.at(0) == "-c")
+               {
+                  pJob->command = jobArgs.at(1);
+               }
+               else
+               {
+                  pJob->exe = command;
+                  pJob->args = jobArgs;
+               }
+            }
+         }
+
+         json::Array volumeMounts;
+         error = json::getOptionalParam(container, "volumeMounts", json::Array(), &volumeMounts);
+         if (error)
+            return error;
+
+         for (const json::Value& val : volumeMounts)
+         {
+            if (val.type() != json::ObjectType)
+               continue;
+
+            const json::Object& volumeMount = val.get_obj();
+
+            std::string name, mountPath;
+            error = json::readObject(volumeMount,
+                                     "name", &name,
+                                     "mountPath", &mountPath);
+            if (error)
+               return error;
+
+            auto iter = mounts.find(name);
+            if (iter == mounts.end())
+               continue;
+
+            bool readOnly = false;
+            error = json::getOptionalParam(volumeMount, "readOnly", false, &readOnly);
+            if (error)
+               return error;
+
+            Mount& mount = iter->second;
+            mount.mountPath = mountPath;
+            mount.readOnly = readOnly;
+         }
+
+         json::Array ports;
+         error = json::getOptionalParam(container, "ports", json::Array(), &ports);
+         if (error)
+            return error;
+
+         for (const json::Value& val : ports)
+         {
+            if (val.type() != json::ObjectType)
+               continue;
+
+            const json::Object& port = val.get_obj();
+
+            int hostPort, containerPort;
+            std::string protocol;
+            error = json::readObject(port,
+                                     "hostPort", &hostPort,
+                                     "containerPort", &containerPort,
+                                     "protocol", &protocol);
+            if (error)
+               return error;
+
+            pJob->exposedPorts.emplace_back(hostPort, containerPort, protocol);
+         }
+
+         for (const std::pair<std::string, Mount>& pair : mounts)
+            pJob->mounts.push_back(pair.second);
+
+         json::Array env;
+         error = json::getOptionalParam(container, "env", json::Array(), &env);
+         if (error)
+            return error;
+
+         for (const json::Value& val : env)
+         {
+            if (val.type() != json::ObjectType)
+               continue;
+
+            const json::Object& envObj = val.get_obj();
+
+            std::string name, value;
+            error = json::readObject(envObj,
+                                     "name", &name,
+                                     "value", &value);
+
+            if (error)
+               return error;
+
+            pJob->environment.emplace_back(name, value);
+         }
+
+         json::Object resources;
+         error = json::getOptionalParam(container, "resources", json::Object(), &resources);
+         if (error)
+            return error;
+
+         json::Object limits;
+         error = json::getOptionalParam(resources, "limits", json::Object(), &limits);
+         if (error)
+            return error;
+
+         std::string cpu, memory;
+         error = json::getOptionalParam(limits, "cpu", std::string(), &cpu);
+         if (error)
+            return error;
+         error = json::getOptionalParam(limits, "memory", std::string(), &memory);
+         if (error)
+            return error;
+
+         if (!cpu.empty())
+         {
+            pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount, cpu);
+         }
+
+         if (!memory.empty())
+         {
+            pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory, memory);
+         }
+      }
+   }
+
+   json::Object status;
+   error = json::getOptionalParam(kubernetesJobObj, "status", json::Object(), &status);
+   if (error)
+      return error;
+
+   if (!status.empty())
+   {
+      json::Array conditions;
+      error = json::getOptionalParam(status, "conditions", json::Array(), &conditions);
+      if (error)
+         return error;
+
+      if (conditions.size() > 0)
+      {
+         boost::posix_time::ptime latestTransitionTime;
+
+         for (const json::Value& val : conditions)
+         {
+            if (val.type() != json::ObjectType)
+               continue;
+
+            const json::Object& condition = val.get_obj();
+
+            std::string lastTransitionTime;
+            error = json::readObject(condition, "lastTransitionTime", &lastTransitionTime);
+            if (error)
+               return error;
+
+            boost::posix_time::ptime transitionTime;
+            error = kubernetesTimeToPTime(lastTransitionTime, &transitionTime);
+            if (error)
+               return error;
+
+            if (latestTransitionTime.is_not_a_date_time() ||
+                transitionTime > latestTransitionTime)
+               latestTransitionTime = transitionTime;
+         }
+
+         pJob->lastUpdateTime = latestTransitionTime;
+      }
+      else
+      {
+         std::string startTime;
+         error = json::readObject(status, "startTime", &startTime);
+         if (error)
+            return error;
+
+         error = kubernetesTimeToPTime(startTime, &pJob->lastUpdateTime);
+         if (error)
+            return error;
+      }
+   }
+
+   *ppJob = pJob;
+   return Success();
 }
 
 } // namespace kubernetes

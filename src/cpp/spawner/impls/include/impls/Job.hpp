@@ -31,8 +31,8 @@ namespace impls {
 
 struct ExposedPort
 {
-   ExposedPort(int targetPort = 0, int publishedPort = 0) :
-      targetPort(targetPort), publishedPort(publishedPort) {}
+   ExposedPort(int targetPort = 0, int publishedPort = 0, const std::string& protocol = "TCP") :
+      targetPort(targetPort), publishedPort(publishedPort), protocol(protocol) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                ExposedPort* pOut);
@@ -41,6 +41,7 @@ struct ExposedPort
 
    int targetPort;
    int publishedPort;
+   std::string protocol;
 };
 
 struct HostMount
@@ -76,8 +77,9 @@ struct Mount
 {
    Mount() : readOnly(false) {}
    Mount(const std::string& mountPath,
-         bool readOnly = false) :
-      mountPath(mountPath), readOnly(readOnly) {}
+         bool readOnly,
+         const boost::variant<HostMount, NfsMount>& mount) :
+      mountPath(mountPath), readOnly(readOnly), mount(mount) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                Mount* pOut);
