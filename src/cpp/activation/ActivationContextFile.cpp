@@ -303,7 +303,7 @@ int ActivationContextFile::verify()
    return result().emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
-int ActivationContextFile::acquireLease()
+int ActivationContextFile::acquireLease(bool /*verbose*/)
 {
    // "acquire a lease" from the license file; this mimics the behavior of a
    // license server so that it is isn't necessary to change license modes if
@@ -448,9 +448,9 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    {
       return verify();
    }
-   else if (command == "acquire-lease")
+   else if (command == "acquire-lease" || command == "acquire-lease-verbose")
    {
-      return acquireLease();
+      return acquireLease(command == "acquire-lease-verbose");
    }
    else if (command == "activate-file")
    {

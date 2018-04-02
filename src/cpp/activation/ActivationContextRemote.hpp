@@ -1,7 +1,7 @@
 /*
  * ActivationContextRemote.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -38,7 +38,7 @@ public:
    ~ActivationContextRemote() override;
    int saveServer(const std::string& address);
    void setProxy(const std::string& proxy) override;
-   int acquireLease(unsigned retrySeconds);
+   int acquireLease(unsigned retrySeconds, bool verbose);
    int dispatchCommand(const std::string& command, const std::string& argument) override;
    bool hasSavedServer();
 
@@ -49,7 +49,7 @@ public:
 
 private:
    void signalHandler(const boost::system::error_code error, int signal);
-   void notifyExpired();
+   void notifyExpired(core::activation::LicError resultCode);
    void notifyActivated();
    void retryLeaseAcquisition(const boost::system::error_code& error);
    void setRetryTimer(bool reset);
@@ -77,6 +77,7 @@ private:
    unsigned retries_;
    boost::asio::io_service service_;
    boost::asio::deadline_timer timer_;
+   bool verbose_ = false;
 };
 
 } // namespace rstudio

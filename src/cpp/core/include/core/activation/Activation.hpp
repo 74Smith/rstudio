@@ -34,7 +34,8 @@ typedef boost::function<core::Error(
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
 // Does current license state allow product usage (local or remote modes)?
-bool allowProductUsage(int gracePeriodDays);
+// Optionally returns result code of last license-state report.
+bool allowProductUsage(int gracePeriodDays, LicError* pLicError = nullptr);
 
 // To whom does the current license belong (if known)?
 std::string licensee();

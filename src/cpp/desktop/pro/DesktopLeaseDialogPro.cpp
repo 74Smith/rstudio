@@ -42,6 +42,7 @@ LeaseDialog::LeaseDialog(RemoteLicense* pRemoteLicense, QWidget *parent) :
    QPushButton* pManageLicenseButton = new QPushButton(tr("License Settings..."));
    ui->buttonBox->addButton(pManageLicenseButton, QDialogButtonBox::ActionRole);
    connect(pManageLicenseButton, &QPushButton::clicked, this, &LeaseDialog::showLicenseDialog);
+   leaseAcquisitionElapsedTimer_.restart();
 }
 
 LeaseDialog::~LeaseDialog()
@@ -67,6 +68,35 @@ void LeaseDialog::showLicenseDialog()
    pRemoteLicense_->releaseLicense();
    accept();
    desktop::activation().showLicenseDialog(true);
+}
+
+void LeaseDialog::updateStatus(core::activation::LicError code)
+{
+   QString lastResult;
+   switch (code)
+   {
+   case core::activation::LicError::INET:
+   case core::activation::LicError::INET_DELAYED:
+   case core::activation::LicError::INET_TIMEOUT:
+      lastResult = tr("Unable to connect to license server. Retrying...");
+      break;
+
+   case core::activation::LicError::NO_FREE_LEASES:
+      lastResult = tr("No available license leases. Waiting for one to become available...");
+      break;
+
+   default:
+      lastResult = QString(tr("Still trying (result = %1)...").arg(static_cast<int>(code)));
+      break;
+   }
+
+   qint64 elapsedTime = leaseAcquisitionElapsedTimer_.elapsed();
+   qint64 seconds = elapsedTime / 1000;
+
+   QString msg = QString(tr("Elapsed wait time (seconds):  %1").arg(seconds));
+
+   ui->labelMiddle->setText(lastResult);
+   ui->labelBottom->setText(msg);
 }
 
 } // desktop

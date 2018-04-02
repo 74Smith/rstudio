@@ -19,7 +19,7 @@
 #include <QObject>
 
 #include <core/FilePath.hpp>
-
+#include <core/activation/LicenseError.hpp>
 #include "pro/DesktopLicenseEnginePro.hpp"
 
 namespace rstudio {
@@ -43,7 +43,7 @@ public:
    void getInitialLicense(const QStringList& arguments,
                           const core::FilePath& installPath,
                           bool devMode);
-   bool allowProductUsage();
+   bool allowProductUsage(core::activation::LicError* pLicError = nullptr);
 
    // Description of license state if expired or within certain time window before expiring,
    // otherwise empty string
