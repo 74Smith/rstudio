@@ -42,9 +42,9 @@ DesktopActivation& activation()
 
 DesktopActivation::DesktopActivation() = default;
 
-bool DesktopActivation::allowProductUsage(activation::LicError* pLicError)
+bool DesktopActivation::allowProductUsage()
 {
-   return licenseEngine_.allowProductUsage(pLicError);
+   return allowProductUsage(nullptr);
 }
 
 std::string DesktopActivation::currentLicenseStateMessage()
@@ -123,6 +123,11 @@ void DesktopActivation::emitDetectLicense()
 LicenseEngine& DesktopActivation::getLicenseEngine()
 {
    return licenseEngine_;
+}
+
+bool DesktopActivation::allowProductUsage(activation::LicError* pLicError)
+{
+   return licenseEngine_.allowProductUsage(pLicError);
 }
 
 } // namespace desktop

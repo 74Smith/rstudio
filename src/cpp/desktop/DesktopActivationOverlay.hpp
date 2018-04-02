@@ -43,7 +43,7 @@ public:
    void getInitialLicense(const QStringList& arguments,
                           const core::FilePath& installPath,
                           bool devMode);
-   bool allowProductUsage(core::activation::LicError* pLicError = nullptr);
+   bool allowProductUsage();
 
    // Description of license state if expired or within certain time window before expiring,
    // otherwise empty string
@@ -90,6 +90,7 @@ public:
 
 public:
    LicenseEngine& getLicenseEngine();
+   bool allowProductUsage(core::activation::LicError* pLicError);
 
 private:
    LicenseEngine licenseEngine_;
