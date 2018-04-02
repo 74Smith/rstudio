@@ -1,7 +1,7 @@
 /*
  * LicenseState.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,8 +16,9 @@
 #ifndef CORE_LICENSE_STATE_HPP
 #define CORE_LICENSE_STATE_HPP
 
+#include <core/activation/LicenseError.hpp>
+
 #include <ctime>
-#include <string>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace rstudio {
@@ -35,45 +36,53 @@ struct LicenseState
 {
    // default state is unactivated
    LicenseState()
-      : status(LicenseExpired), daysLeft(0), leaseResponse(false)
+      : status(LicenseExpired),
+        daysLeft(0),
+        lastResponseCode(LicError::OK),
+        leaseResponse(false)
    {
    }
 
    // some creation helpers
 
-   static LicenseState evaluation(int daysLeft, 
-         const std::string& licensee = "")
+   static LicenseState evaluation(int daysLeft, const std::string& licensee, LicError code)
    {
       LicenseState state;
       state.status = LicenseEvaluation;
       state.daysLeft = daysLeft;
       state.licensee = licensee;
+      state.lastResponseCode = code;
       return state;
    }
 
-   static LicenseState activated(boost::posix_time::ptime expiration,
-         const std::string& licensee = "")
+   static LicenseState activated(
+         boost::posix_time::ptime expiration,
+         const std::string& licensee,
+         LicError code)
    {
       LicenseState state;
       state.status = LicenseActivated;
       state.expiration = expiration;
       state.licensee = licensee;
+      state.lastResponseCode = code;
       return state;
    }
 
-   static LicenseState expired(const std::string& licensee)
+   static LicenseState expired(const std::string& licensee, LicError code)
    {
-      return expired(boost::posix_time::ptime(), licensee);
+      return expired(boost::posix_time::ptime(), licensee, code);
    }
 
    static LicenseState expired(boost::posix_time::ptime expiration =
                                                 boost::posix_time::ptime(),
-                               const std::string& licensee = "")
+                               const std::string& licensee = "",
+                               LicError code = LicError::OK)
    {
       LicenseState state;
       state.status = LicenseExpired;
       state.expiration = expiration;
       state.licensee = licensee;
+      state.lastResponseCode = code;
       return state;
    }
 
@@ -87,12 +96,15 @@ struct LicenseState
    // for LicenseExpired there might be an expiration time (which we can
    // use to provide a grace period)
    boost::posix_time::ptime expiration;
-   
-   // set to true after a lease-request has completed, whether or not successfully
-   bool leaseResponse;
 
    // the entity to whom the license belongs, if known
    std::string licensee;
+
+   // result code from last response, if any
+   LicError lastResponseCode = LicError::OK;
+
+   // set to true after a lease-request has completed, whether or not successfully
+   bool leaseResponse = false;
 };
 
 } // namespace activation

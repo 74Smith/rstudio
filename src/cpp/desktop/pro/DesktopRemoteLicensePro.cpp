@@ -40,7 +40,7 @@ namespace {
 // licensing logic is happening in a separate process every kRetryLeaseSeconds)
 int checkLicenseIntervalMS()
 {
-   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 5 /*seconds*/);
+   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 2 /*seconds*/);
 }
 
 class ProcessOps : boost::noncopyable, public core::system::ProcessOperations
