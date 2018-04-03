@@ -770,6 +770,16 @@ core::Error LicenseEngine::activateOffline(
                onActivated();
                break;
 
+            case core::activation::LicError::PKEY:
+               showError(pParentWidget, title,
+                         tr("Unable to activate with the selected file."),
+                         tr("Please check that the file contains the text obtained "
+                            "from the offline activation tool, that you have "
+                            "not previously used that file to activate, and you are "
+                            "using the file no later than two weeks after it was."
+                            "created."));
+               break;
+
             default:
                LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                break;
