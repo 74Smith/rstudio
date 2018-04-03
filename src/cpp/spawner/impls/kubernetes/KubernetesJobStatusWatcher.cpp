@@ -136,22 +136,49 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    JobPtr pJob = jobRepository_->getJobById(jobName);
    if (!pJob)
    {
-      LOG_ERROR_MESSAGE("Job repo did not contain job mentioned by pod watch: " + jobName);
+      LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by pod watch: " + jobName);
+
+      SharedThis instance = shared_from_this();
+
+      api_->getJob(jobName,
+       [=](const json::Object& job)
+       {
+          JobPtr pJob;
+          Error error = kubernetesJobObjectToJob(job, &pJob);
+          if (error)
+          {
+             LOG_ERROR(error);
+             return;
+          }
+
+          // store the fetched job in the repo
+          instance->jobRepository_->insertJob(pJob);
+
+          // reprocess this pod info
+          instance->onPodUpdate(podUpdate);
+       },
+       [=](const Error& error)
+       {
+          LOG_ERROR(error);
+       });
+
       return;
    }
 
    // read pod status
    std::string phase;
-   json::Array conditions, containerStatuses;
+   json::Array conditions;
    error = json::readObject(status,
                             "phase", &phase,
-                            "conditions", &conditions,
-                            "containerStatuses", &containerStatuses);
+                            "conditions", &conditions);
    if (error)
    {
       LOG_ERROR(error);
       return;
    }
+
+   json::Array containerStatuses;
+   error = json::getOptionalParam(status, "containerStatuses", json::Array(), &containerStatuses);
 
    boost::posix_time::ptime lastUpdateTime;
 
@@ -240,7 +267,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
       {
          std::string finishedAt;
          int code;
-         error = json::readObject(running,
+         error = json::readObject(terminated,
                                   "finishedAt", &finishedAt,
                                   "exitCode", &code);
          if (error)

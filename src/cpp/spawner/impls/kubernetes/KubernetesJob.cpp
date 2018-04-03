@@ -352,31 +352,50 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       if (pair.second.type() != json::StringType)
          continue;
 
+      // attempt to hex decode the labels
+      // if hex decoding fails, simply take the value
+      // this can happen if we are loading a job that was not submitted by
+      // this plugin (for example, someone posted a job via API directly)
       if (pair.first.find("USER_TAG") == 0)
       {
          std::string label;
          error = hexDecode(pair.second.get_str(), &label);
          if (error)
-            return error;
-         pJob->tags.push_back(label);
+         {
+            LOG_ERROR(error);
+            pJob->tags.push_back(pair.second.get_str());
+         }
+         else
+         {
+            pJob->tags.push_back(label);
+         }
       }
       else if (pair.first == "user")
       {
          error = hexDecode(pair.second.get_str(), &pJob->user);
          if (error)
-            return error;
+         {
+            LOG_ERROR(error);
+            pJob->user = pair.second.get_str();
+         }
       }
       else if (pair.first == "name")
       {
          error = hexDecode(pair.second.get_str(), &pJob->name);
          if (error)
-            return error;
+         {
+            LOG_ERROR(error);
+            pJob->name = pair.second.get_str();
+         }
       }
       else if (pair.first == "stdin")
       {
          error = hexDecode(pair.second.get_str(), &pJob->stdin);
          if (error)
-            return error;
+         {
+            LOG_ERROR(error);
+            pJob->stdin = pair.second.get_str();
+         }
       }
    }
 
@@ -550,9 +569,12 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             int hostPort, containerPort;
             std::string protocol;
             error = json::readObject(port,
-                                     "hostPort", &hostPort,
                                      "containerPort", &containerPort,
                                      "protocol", &protocol);
+            if (error)
+               return error;
+
+            error = json::getOptionalParam(port, "hostPort", containerPort, &hostPort);
             if (error)
                return error;
 

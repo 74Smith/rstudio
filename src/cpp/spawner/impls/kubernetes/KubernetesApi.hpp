@@ -30,6 +30,7 @@ namespace spawner {
 namespace impls {
 namespace kubernetes {
 
+typedef boost::function<void(const core::json::Object& job)> GetJobHandler;
 typedef boost::function<void(const core::json::Object& job)> CreateJobHandler;
 typedef boost::function<void(const core::json::Object& obj)> OnWatchUpdateHandler;
 
@@ -43,6 +44,10 @@ public:
    core::Error initialize();
 
    boost::asio::io_service& ioService() { return ioService_; }
+
+   void getJob(const std::string& jobName,
+               const GetJobHandler& onGetJob,
+               const core::http::ErrorHandler& onError);
 
    void createJob(const core::json::Object& kubernetesJob,
                   const CreateJobHandler& onJobCreated,

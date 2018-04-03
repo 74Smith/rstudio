@@ -84,6 +84,46 @@ std::string KubernetesApi::createApiUri(const std::string& relativeUri)
    return url.path();
 }
 
+void KubernetesApi::getJob(const std::string& jobName,
+                           const GetJobHandler& onGetJob,
+                           const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
+   pClient->request().setMethod("GET");
+   pClient->request().setUri(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName));
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       util::debugLog([&](){ return "Received get job response: " +
+                             response.statusMessage() + " - " + response.body(); });
+
+       if (response.statusCode() != http::status::Ok)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "getJob: " + response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       json::Value value;
+       json::parse(response.body(), &value);
+
+       if (value.type() != json::ObjectType)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "getJob: returned invalid body: " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       onGetJob(value.get_obj());
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
 void KubernetesApi::createJob(const json::Object& kubernetesJob,
                               const CreateJobHandler& onJobCreated,
                               const http::ErrorHandler& onError)
