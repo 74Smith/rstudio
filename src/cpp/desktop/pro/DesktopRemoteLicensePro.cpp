@@ -86,6 +86,9 @@ void RemoteLicense::acquireLicense()
       activation().getLicenseEngine().getLicenseManager(),
       kRetryLeaseSeconds,
       boost::bind(&RemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
+
+   // hide warning bar (this is never used to report floating license status)
+   activation().emitUpdateLicenseWarningBarSignal(QString());
 }
 
 // adapter from Qt Process Handling to core::activation::RunProgramFunction
