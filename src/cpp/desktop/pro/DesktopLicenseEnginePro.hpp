@@ -36,6 +36,18 @@ class LicenseEngine : public QObject
    Q_OBJECT
 
 public Q_SLOTS:
+   // Kick off license-system initialization and detection; when this completes it will
+   // do one of the following:
+   //
+   // * show the Manage License dialog (i.e. no license or trial was detected)
+   //
+   // * show an error message dialog then quit (something seriously broken)
+   //
+   // * launch the first session (if there isn't already a main window)
+   //
+   // * resume normal operation of the application (i.e. a license was detected and we
+   //   already have a main window)
+   //
    void detectLicense();
 
 public:
