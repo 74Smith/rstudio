@@ -18,6 +18,7 @@
 
 #include <impls/JobStatusNotifier.hpp>
 
+#include "JobRepository.hpp"
 #include "KubernetesApi.hpp"
 
 namespace rstudio {
@@ -28,7 +29,8 @@ namespace kubernetes {
 class KubernetesJobStatusWatcher : public boost::enable_shared_from_this<KubernetesJobStatusWatcher>
 {
 public:
-   KubernetesJobStatusWatcher(const KubernetesApiPtr& api,
+   KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
+                              const KubernetesApiPtr& api,
                               const JobStatusNotifierPtr& notifier);
 
    core::Error initialize();
@@ -37,6 +39,7 @@ public:
 private:
    typedef boost::shared_ptr<KubernetesJobStatusWatcher> SharedThis;
 
+   JobRepositoryPtr jobRepository_;
    KubernetesApiPtr api_;
    JobStatusNotifierPtr notifier_;
    unsigned int numFailures_;

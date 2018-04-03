@@ -70,11 +70,13 @@ public:
    PluginManager(unsigned int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  unsigned int requestTimeoutSeconds = DEFAULT_REQUEST_TIMEOUT_SECONDS,
+                 unsigned int heartbeatIntervalSeconds = DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
                  boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 
    PluginManager(unsigned int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  unsigned int requestTimeoutSeconds,
+                 unsigned int heartbeatIntervalSeconds,
                  boost::function<void(void)> onTotalFailure,
                  PluginFactory factory);
 
@@ -191,6 +193,7 @@ private:
 
    // controls how many seconds to wait before a request times out
    const int REQUEST_TIMEOUT_SECONDS;
+   const unsigned int heartbeatIntervalSeconds_;
 
    std::atomic_bool stopping_;
    boost::function<void(void)> onTotalFailure_;

@@ -107,7 +107,9 @@ int main(int argc, char** argv)
    }
 
    boost::shared_ptr<impls::FrameworkCommunicator> comms(
-            new impls::FrameworkCommunicator(options.threadPoolSize(), onFrameworkError));
+            new impls::FrameworkCommunicator(options.heartbeatIntervalSeconds(),
+                                             options.threadPoolSize(),
+                                             onFrameworkError));
 
    // register signal handlers
    boost::asio::signal_set signalSet(comms->ioService());

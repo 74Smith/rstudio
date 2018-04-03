@@ -18,6 +18,7 @@
 #include <core/system/FileMode.hpp>
 
 #include <spawner/ConfigConstants.hpp>
+#include <spawner/plugins/Plugin.hpp>
 
 #include "Constants.hpp"
 #include "Options.hpp"
@@ -62,7 +63,10 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kConfigThreadPoolSize,
        value<unsigned int>(&threadPoolSize_)->default_value(
           std::max<unsigned int>(4, boost::thread::hardware_concurrency())),
-       "total number of threads to use for thread pool");
+       "total number of threads to use for thread pool")
+      (kConfigHeartbeatIntervalSeconds,
+       value<unsigned int>(&heartbeatIntervalSeconds_)->default_value(DEFAULT_HEARTBEAT_INTERVAL_SECONDS),
+       "number of seconds inbetween a heartbeat - 0 to disable");
 
    // define program options
    FilePath defaultConfigPath("/etc/rstudio/spawner.local.conf");

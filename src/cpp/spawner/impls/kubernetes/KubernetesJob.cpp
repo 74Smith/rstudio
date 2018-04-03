@@ -119,6 +119,8 @@ Error decodeId(const std::string& encodedId, std::string* pStr)
    return Success();
 }
 
+} // anonymous namespace
+
 Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
                             boost::posix_time::ptime* pOutTime)
 {
@@ -130,9 +132,8 @@ Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
    return Success();
 }
 
-} // anonymous namespace
-
-void jobToKubernetesJobObject(JobPtr pJob, json::Object* pKubernetesJobObj)
+void jobToKubernetesJobObject(JobPtr pJob,
+                              json::Object* pKubernetesJobObj)
 {
    // jobs are keyed by name in kubernetes
    // in the spawner, jobs are keyed by a unique id

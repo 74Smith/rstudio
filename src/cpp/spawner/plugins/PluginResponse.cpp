@@ -152,8 +152,7 @@ Job::Job(const json::Object& json)
    Error error = json::readObject(json,
                                   "id", &jobId,
                                   "name", &jobName,
-                                  "status", &status,
-                                  "exitCode", &exitCode);
+                                  "status", &status);
    if (error)
    {
       LOG_ERROR(error);

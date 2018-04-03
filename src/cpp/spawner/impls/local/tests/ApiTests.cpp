@@ -425,7 +425,7 @@ context("LocalSpawnerApiTests")
          CHECK_FALSE(error);
 
          CHECK(jobId == job->id);
-         CHECK(job->exitCode == 0);
+         CHECK(job->exitCode.get() == 0);
          CHECK(job->status == impls::Job::Status::Finished);
       };
 

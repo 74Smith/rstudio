@@ -35,6 +35,7 @@
 
 #include <spawner/ConfigConstants.hpp>
 #include <spawner/ConfigParams.hpp>
+#include <spawner/plugins/Plugin.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/Util.hpp>
 
@@ -77,6 +78,7 @@ private:
    bool authEnabled_;
    int threadPoolSize_;
    unsigned int requestTimeoutSeconds_;
+   unsigned int heartbeatIntervalSeconds_;
    bool enableDebugLogging_;
    std::string scratchPath_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
@@ -110,6 +112,9 @@ private:
       serverSettings_.addConfigParam<unsigned int>(
                kConfigRequestTimeoutSeconds, &requestTimeoutSeconds_,
                "how many seconds to wait before a request automatically times out", 120);
+      serverSettings_.addConfigParam<unsigned int>(
+               kConfigHeartbeatIntervalSeconds, &heartbeatIntervalSeconds_,
+               "how many seconds to wait before a heartbeat is sent", DEFAULT_HEARTBEAT_INTERVAL_SECONDS);
       serverSettings_.addConfigParam<bool>(kConfigEnableDebugLogging, &enableDebugLogging_,
                                            "enable debug (verbose) logging", false);
       serverSettings_.addConfigParam<std::string>(kConfigScratchPath, &scratchPath_,
@@ -464,6 +469,11 @@ int Config::threadPoolSize() const
 unsigned int Config::requestTimeoutSeconds() const
 {
    return pImpl_->requestTimeoutSeconds_;
+}
+
+unsigned int Config::heartbeatIntervalSeconds() const
+{
+   return pImpl_->heartbeatIntervalSeconds_;
 }
 
 bool Config::enableDebugLogging() const

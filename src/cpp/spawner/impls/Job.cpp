@@ -224,9 +224,15 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    if (error)
       return error;
 
-   error = json::getOptionalParam(jobJson, "exitCode", -1, &job->exitCode);
-   if (error)
-      return error;
+   if (jobJson.count("exitCode") != 0)
+   {
+      int exitCode;
+      error = json::getOptionalParam(jobJson, "exitCode", -1, &exitCode);
+      if (error)
+         return error;
+
+      job->exitCode = exitCode;
+   }
 
    error = json::getOptionalParam(jobJson, "status", std::string(), &job->status);
    if (error)
@@ -455,7 +461,9 @@ core::json::Object Job::toJson() const
    if (pid != boost::none)
       object["pid"] = pid.get();
 
-   object["exitCode"] = exitCode;
+   if (exitCode != boost::none)
+      object["exitCode"] = exitCode.get();
+
    object["command"] = command;
    object["exe"] = exe;
    object["stdoutFile"] = stdoutFile;

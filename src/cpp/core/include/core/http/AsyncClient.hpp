@@ -532,7 +532,9 @@ private:
       BOOST_FOREACH(const std::string& chunk, chunks)
       {
          if (chunkHandler_)
+         {
             chunkHandler_(response_, chunk);
+         }
          else
          {
             // no chunk handler supplied, so caller expects to receive all chunks

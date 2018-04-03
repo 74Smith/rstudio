@@ -70,6 +70,8 @@ private:
    std::string port_;
    std::string apiBaseUri_;
 
+   std::string chunkData_;
+
    core::Error parseUrl();
    std::string createApiUri(const std::string& relativeUri);
    boost::shared_ptr<core::http::IAsyncClient> createKubernetesClient();

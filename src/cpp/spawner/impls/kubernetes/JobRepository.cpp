@@ -1,0 +1,47 @@
+/*
+ * JobRepository.cpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "JobRepository.hpp"
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace kubernetes {
+
+JobPtr JobRepository::getJobById(const std::string& jobId) const
+{
+   boost::shared_lock<boost::shared_mutex> readLock(jobsMutex_);
+
+   auto iter = jobs_.find(jobId);
+   if (iter == jobs_.end())
+      return JobPtr();
+
+   return iter->second;
+}
+
+bool JobRepository::insertJob(JobPtr job)
+{
+   boost::unique_lock<boost::shared_mutex> writeLock(jobsMutex_);
+
+   auto result  = jobs_.insert({job->id, job});
+   return result.second;
+}
+
+
+
+} // namespace kubernetes
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio

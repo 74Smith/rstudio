@@ -36,6 +36,10 @@ PluginHeartbeatTimer::PluginHeartbeatTimer(rstudio_boost::asio::io_service &ioSe
 
 void PluginHeartbeatTimer::start()
 {
+   // do not heartbeat if disabled
+   if (heartbeatIntervalSeconds_ == 0)
+      return;
+
    sendHeartbeatTimer_.reset(
             new boost::asio::deadline_timer(ioService_,
                                             boost::posix_time::seconds(heartbeatIntervalSeconds_)));
@@ -61,6 +65,9 @@ void PluginHeartbeatTimer::stop()
    boost::unique_lock<boost::mutex> lock(mutex_);
 
    stopped_ = true;
+
+   if (heartbeatIntervalSeconds_ == 0)
+      return;
 
    sendHeartbeatTimer_->cancel();
 
@@ -149,6 +156,9 @@ void PluginHeartbeatTimer::receivedHeartbeat()
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
 
+   if (heartbeatIntervalSeconds_ == 0)
+      return;
+
    missedHeartbeats_ = 0;
 
    // reset timer
@@ -163,6 +173,9 @@ void PluginHeartbeatTimer::receivedHeartbeat()
 void PluginHeartbeatTimer::sentHeartbeat()
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
+
+   if (heartbeatIntervalSeconds_ == 0)
+      return;
 
    // reset timer
    if (sendHeartbeatTimer_->expires_from_now(boost::posix_time::seconds(heartbeatIntervalSeconds_)) > 0)

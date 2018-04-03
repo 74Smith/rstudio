@@ -34,6 +34,7 @@
 #include <spawner/plugins/PluginRequest.hpp>
 
 #include "Constants.hpp"
+#include "JobRepository.hpp"
 #include "KubernetesApi.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 
@@ -119,16 +120,9 @@ private:
    JobStatusNotifierPtr notifier_;
    boost::shared_ptr<JobStatusStream> jobStatusStream_;
 
-   // mutex is mutable because we have some const operations that acquire the lock in shared mode
-   // this technically means the mutex is not const, but we deem this an acceptable semantic
-   mutable boost::shared_mutex jobsMutex_;
-
-   typedef std::map<std::string, JobPtr> JobMap;
-   JobMap jobs_;
+   JobRepositoryPtr jobRepository_;
 
    typedef boost::shared_ptr<Api> SharedThis;
-
-   void saveJob(JobPtr pJob);
 
    void restartPruneTimer();
    void pruneExpiredJobs();

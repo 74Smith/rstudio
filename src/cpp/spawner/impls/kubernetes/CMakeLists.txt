@@ -21,6 +21,7 @@ file(GLOB_RECURSE KUBERNETES_SPAWNER_HEADER_FILES "*.h*")
 # source files
 set (KUBERNETES_SPAWNER_SOURCE_FILES
    Api.cpp
+   JobRepository.cpp
    KubernetesApi.cpp
    KubernetesJob.cpp
    KubernetesJobStatusWatcher.cpp

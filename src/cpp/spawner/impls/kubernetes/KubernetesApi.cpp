@@ -158,20 +158,34 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
     [=](const http::Response& response, const std::string& chunk)
     {
        util::debugLog([&]() { return "Received watchPods chunk: " + chunk; });
+       chunkData_ += chunk;
 
-       json::Value value;
-       if (!json::parse(chunk, &value) ||
-           value.type() != json::ObjectType)
+       // each chunk can potentially contain multiple objects, but each object
+       // is delimited by a newline character - separate the chunks into objects
+       while (true)
        {
-          pClient->close();
+          size_t pos = chunkData_.find('\n');
+          if (pos == std::string::npos)
+            break;
 
-          onError(systemError(boost::system::errc::protocol_error,
-                              "watchpods: received non-json object chunk: " + chunk,
-                              ERROR_LOCATION));
-          return;
+          std::string jsonObj = chunkData_.substr(0, pos);
+          chunkData_ = chunkData_.substr(pos + 1);
+          util::debugLog([&]() { return "Received watchPods object: " + jsonObj; });
+
+          json::Value value;
+          if (!json::parse(jsonObj, &value) ||
+              value.type() != json::ObjectType)
+          {
+             pClient->close();
+
+             onError(systemError(boost::system::errc::protocol_error,
+                                 "watchpods: received non-json object chunk: " + chunk,
+                                 ERROR_LOCATION));
+             return;
+          }
+
+          onWatchUpdateHandler(value.get_obj());
        }
-
-       onWatchUpdateHandler(value.get_obj());
     });
 
    return boost::make_shared<StreamHandleImpl>(pClient);

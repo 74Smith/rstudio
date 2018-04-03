@@ -58,6 +58,10 @@ Error Api::init()
    if (error)
       return error;
 
+   // initialize job repository
+   jobRepository_.reset(new JobRepository());
+
+   // initialize kubernetes api
    error = kubernetesApi_->initialize();
    if (error)
       return error;
@@ -67,7 +71,8 @@ Error Api::init()
    notifier_.reset(new JobStatusNotifier(JobPersistenceFunc()));
 
    // create kubernetes job status watcher
-   kubernetesJobStatusWatcher_.reset(new KubernetesJobStatusWatcher(kubernetesApi_, notifier_));
+   kubernetesJobStatusWatcher_.reset(
+            new KubernetesJobStatusWatcher(jobRepository_, kubernetesApi_, notifier_));
    error = kubernetesJobStatusWatcher_->initialize();
    if (error)
       return error;
@@ -115,13 +120,6 @@ void Api::pruneExpiredJobs()
 {
 }
 
-void Api::saveJob(JobPtr pJob)
-{
-   // store job in memory
-   boost::unique_lock<boost::shared_mutex> lock(jobsMutex_);
-   jobs_.insert({pJob->id, pJob});
-}
-
 void Api::getClusterInfo(uint64_t requestId)
 {
    json::Array configParams;
@@ -159,7 +157,7 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
        // update job status for the newly created job
        boost::unique_lock<boost::mutex> jobLock = pJob->lock();
        instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Pending, false);
-       instance->saveJob(pJob);
+       instance->jobRepository_->insertJob(pJob);
 
        // send the current job status back to the client
        json::Object outJobJson = pJob->toJson();

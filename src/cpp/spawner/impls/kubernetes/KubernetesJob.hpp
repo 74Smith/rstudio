@@ -26,8 +26,14 @@ namespace spawner {
 namespace impls {
 namespace kubernetes {
 
-void jobToKubernetesJobObject(JobPtr pJob, core::json::Object* pKubernetesJobObj);
-core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob, JobPtr* ppOutJob);
+core::Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
+                                  boost::posix_time::ptime* pOutTime);
+
+void jobToKubernetesJobObject(JobPtr pJob,
+                              core::json::Object* pKubernetesJobObj);
+
+core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob,
+                                     JobPtr* ppOutJob);
 
 } // namespace kubernetes
 } // namespace impls

@@ -13,6 +13,11 @@
  *
  */
 
+#include <boost/date_time.hpp>
+
+#include <core/json/JsonRpc.hpp>
+
+#include "KubernetesJob.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 
 namespace rstudio {
@@ -22,9 +27,29 @@ namespace kubernetes {
 
 using namespace rstudio::core;
 
-KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesApiPtr& api,
+namespace {
+
+std::string kubernetesPhaseToJobStatus(const std::string phase)
+{
+   // phase can be one of Pending, Running, Succeeded, Failed, Unknown
+   if (phase == "Pending" || phase == "Unknown")
+      return Job::Status::Pending;
+
+   if (phase == "Running")
+      return Job::Status::Running;
+
+   if (phase == "Succeeded" || phase == "Failed")
+      return Job::Status::Finished;
+
+   return Job::Status::Pending;
+}
+
+} // anonymous namespace
+
+KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
+                                                       const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier) :
-   api_(api), notifier_(notifier), numFailures_(0)
+   jobRepository_(jobRepository), api_(api), notifier_(notifier), numFailures_(0)
 {
 }
 
@@ -51,6 +76,211 @@ void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<Kuber
 void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate)
 {
    numFailures_ = 0;
+
+   // parse the pod watch object
+   std::string type;
+   json::Object podObject;
+   Error error = json::readObject(podUpdate,
+                                  "type", &type,
+                                  "object", &podObject);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string kind;
+   error = json::readObject(podObject, "kind", &kind);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (kind != "Pod")
+   {
+      LOG_WARNING_MESSAGE("Received non pod object while watching pods: " + kind +
+                          ", json: " + json::write(podUpdate));
+      return;
+   }
+
+   json::Object metadata, status;
+   error = json::readObject(podObject,
+                            "metadata", &metadata,
+                            "status", &status);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // read pod metadata to determine which job it belongs to
+   json::Object labels;
+   error = json::readObject(metadata, "labels", &labels);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string jobName;
+   error = json::readObject(labels, "job-name", &jobName);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // get the in-memory job object for this job
+   // we SHOULD have it, but if we don't for some reason, fetch it
+   JobPtr pJob = jobRepository_->getJobById(jobName);
+   if (!pJob)
+   {
+      LOG_ERROR_MESSAGE("Job repo did not contain job mentioned by pod watch: " + jobName);
+      return;
+   }
+
+   // read pod status
+   std::string phase;
+   json::Array conditions, containerStatuses;
+   error = json::readObject(status,
+                            "phase", &phase,
+                            "conditions", &conditions,
+                            "containerStatuses", &containerStatuses);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   boost::posix_time::ptime lastUpdateTime;
+
+   for (const json::Value& val : conditions)
+   {
+      if (val.type() != json::ObjectType)
+         continue;
+
+      const json::Object& condition = val.get_obj();
+
+      std::string lastTransitionTime;
+      error = json::readObject(condition, "lastTransitionTime", &lastTransitionTime);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      boost::posix_time::ptime lastTransitionPtime;
+      error = kubernetesTimeToPTime(lastTransitionTime, &lastTransitionPtime);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      if (lastUpdateTime.is_not_a_date_time() ||
+          lastTransitionPtime > lastUpdateTime)
+         lastUpdateTime = lastTransitionPtime;
+   }
+
+   boost::optional<int> exitCode;
+   for (const json::Value& val : containerStatuses)
+   {
+      if (val.type() != json::ObjectType)
+         continue;
+
+      const json::Object& containerStatus = val.get_obj();
+
+      json::Object state;
+      error = json::readObject(containerStatus, "state", &state);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      json::Object running, terminated;
+      error = json::getOptionalParam(state, "running", json::Object(), &running);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      error = json::getOptionalParam(state, "terminated", json::Object(), &terminated);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      if (!running.empty())
+      {
+         std::string startedAt;
+         error = json::readObject(running, "startedAt", &startedAt);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         boost::posix_time::ptime startedPtime;
+         error = kubernetesTimeToPTime(startedAt, &startedPtime);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         if (lastUpdateTime.is_not_a_date_time() ||
+             startedPtime > lastUpdateTime)
+            lastUpdateTime = startedPtime;
+      }
+      else if (!terminated.empty())
+      {
+         std::string finishedAt;
+         int code;
+         error = json::readObject(running,
+                                  "finishedAt", &finishedAt,
+                                  "exitCode", &code);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         exitCode = code;
+
+         boost::posix_time::ptime finishedPtime;
+         error = kubernetesTimeToPTime(finishedAt, &finishedPtime);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         if (lastUpdateTime.is_not_a_date_time() ||
+             finishedPtime > lastUpdateTime)
+            lastUpdateTime = finishedPtime;
+      }
+   }
+
+   // update job details if the update time is newer
+   // than our currently cached version of the job
+   if (lastUpdateTime > pJob->lastUpdateTime)
+   {
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+      pJob->status = kubernetesPhaseToJobStatus(phase);
+      pJob->exitCode = exitCode;
+
+      error = json::getOptionalParam(status, "hostIP", std::string(), &pJob->host);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+   }
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,

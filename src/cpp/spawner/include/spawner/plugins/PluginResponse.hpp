@@ -133,7 +133,6 @@ struct Job
    std::string jobId;
    std::string jobName;
    std::string status;
-   int exitCode;
 
    bool valid;
 };

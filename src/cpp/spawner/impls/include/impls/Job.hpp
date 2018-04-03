@@ -136,7 +136,7 @@ typedef boost::shared_ptr<Job> JobPtr;
 struct Job
 {
 public:
-   Job() : pid(-1), exitCode(-1) {}
+   Job() {}
 
    static core::Error fromJson(const core::json::Object& jobJson,
                                JobPtr* pOut);
@@ -158,7 +158,7 @@ public:
    std::vector<ResourceLimit> resourceLimits;
    std::string status;
    boost::optional<pid_t> pid;
-   int exitCode;
+   boost::optional<int> exitCode;
    std::string command;
    std::string exe;
    std::vector<std::string> args;
