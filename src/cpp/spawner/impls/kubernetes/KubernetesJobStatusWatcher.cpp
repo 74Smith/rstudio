@@ -296,8 +296,8 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
       }
    }
 
-   // update job details if the update time is newer
-   // than our currently cached version of the job
+   // update job details since we are gauranteed to get the latest snapshot
+   // of the job's pod
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
    pJob->exitCode = exitCode;
 
@@ -309,6 +309,8 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    }
 
    // notify listeners that the job has been updated
+   // pass in the last update time gathered from the json payload from Kubernetes
+   // as that is the true update time
    notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), false, lastUpdateTime);
 }
 
