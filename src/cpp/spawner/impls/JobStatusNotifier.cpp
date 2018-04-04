@@ -111,37 +111,42 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
 
    // update job fields
    job->lastUpdateTime = invocationTime;
+   std::string previousStatus = job->status;
    job->status = jobStatus;
 
    if (persist && persistenceFunc_)
       persistenceFunc_(jobLock, job);
 
-   // copy job id for signal lookup
-   jobId = job->id;
-
-   // release job mutex so listeners can modify/read the job safely
-   jobLock.unlock();
-
-   // notify all "subscribe all" listeners
-   subscribeAllSignal_(job);
-
-   // get signal for this job
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   JobSignalMap::iterator iter = jobSignalMap_.find(jobId);
-   lock.unlock();
-   if (iter == jobSignalMap_.end())
+   // only notify if the status has changed
+   if (previousStatus != jobStatus)
    {
-      // re-acquire the job lock before exiting so the lock is still held once control
-      // returns to the caller
+      // copy job id for signal lookup
+      jobId = job->id;
+
+      // release job mutex so listeners can modify/read the job safely
+      jobLock.unlock();
+
+      // notify all "subscribe all" listeners
+      subscribeAllSignal_(job);
+
+      // get signal for this job
+      boost::unique_lock<boost::mutex> lock(mutex_);
+      JobSignalMap::iterator iter = jobSignalMap_.find(jobId);
+      lock.unlock();
+      if (iter == jobSignalMap_.end())
+      {
+         // re-acquire the job lock before exiting so the lock is still held once control
+         // returns to the caller
+         jobLock.lock();
+         return;
+      }
+      JobStatusSignal& signal = iter->second;
+
+      // notify all listeners for this job
+      signal(job);
+
       jobLock.lock();
-      return;
    }
-   JobStatusSignal& signal = iter->second;
-
-   // notify all listeners for this job
-   signal(job);
-
-   jobLock.lock();
 }
 
 } // namespace impls

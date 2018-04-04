@@ -75,6 +75,7 @@ protected:
                             const boost::optional<std::string>& optionalStatus,
                             const boost::optional<std::vector<std::string> >& optionalTags);
 
+   */
    virtual void startJobStatusStream(uint64_t requestId,
                                      const std::string& username,
                                      const std::string& jobId);
@@ -82,6 +83,7 @@ protected:
    virtual void cancelJobStatusStream(uint64_t requestId,
                                       const std::string& jobId);
 
+   /*
    virtual void controlJob(uint64_t requestId,
                            const std::string& username,
                            const std::string& jobId,
@@ -105,7 +107,7 @@ protected:
    virtual void getJobNetwork(uint64_t requestId,
                               const std::string& username,
                               const std::string& jobId);
-                              */
+   */
 
 private:
    KubernetesApiPtr kubernetesApi_;
@@ -131,6 +133,9 @@ private:
    static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
                                     const boost::system::error_code& ec);
    void onPruneTimer();
+
+   bool authUserForJob(uint64_t requestId, const std::string& username,
+                       const std::string& jobId, JobPtr* ppJob);
 
    static void onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
                                        const std::vector<plugins::StreamSequence>& sequences,

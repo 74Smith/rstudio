@@ -29,7 +29,7 @@ using namespace rstudio::core;
 
 namespace {
 
-std::string kubernetesPhaseToJobStatus(const std::string phase)
+const char* kubernetesPhaseToJobStatus(const std::string phase)
 {
    // phase can be one of Pending, Running, Succeeded, Failed, Unknown
    if (phase == "Pending" || phase == "Unknown")
@@ -167,14 +167,18 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
 
    // read pod status
    std::string phase;
-   json::Array conditions;
-   error = json::readObject(status,
-                            "phase", &phase,
-                            "conditions", &conditions);
+   error = json::readObject(status, "phase", &phase);
    if (error)
    {
       LOG_ERROR(error);
       return;
+   }
+
+   json::Array conditions;
+   error = json::getOptionalParam(status, "conditions", json::Array(), &conditions);
+   if (error)
+   {
+      LOG_ERROR(error);
    }
 
    json::Array containerStatuses;
@@ -297,8 +301,6 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    if (lastUpdateTime > pJob->lastUpdateTime)
    {
       boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-
-      pJob->status = kubernetesPhaseToJobStatus(phase);
       pJob->exitCode = exitCode;
 
       error = json::getOptionalParam(status, "hostIP", std::string(), &pJob->host);
@@ -307,6 +309,9 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
          LOG_ERROR(error);
          return;
       }
+
+      // notify listeners that the job has been updated
+      notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), false);
    }
 }
 

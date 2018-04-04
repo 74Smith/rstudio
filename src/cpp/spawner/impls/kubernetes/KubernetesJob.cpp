@@ -150,7 +150,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
    kubeJob["metadata"] = jobMetadata;
 
    json::Object jobSpec;
-   jobSpec["backoffLimit"] = 1; // do not rerun failed jobs
+   jobSpec["backoffLimit"] = 0; // do not rerun failed jobs
 
    json::Object jobTemplate;
    json::Object jobTemplateMetadata;

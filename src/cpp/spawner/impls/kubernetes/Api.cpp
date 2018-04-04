@@ -205,6 +205,23 @@ void Api::pruneExpiredJobs()
    }
 }
 
+bool Api::authUserForJob(uint64_t requestId, const std::string& username,
+                         const std::string& jobId, JobPtr* ppJob)
+{
+   JobPtr pJob = jobRepository_->getJobById(jobId);
+
+   if (!pJob || !pJob->userCanAccess(username))
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::JobNotFound,
+                                         "Job not found"));
+      return false;
+   }
+
+   *ppJob = pJob;
+   return true;
+}
+
 void Api::getClusterInfo(uint64_t requestId)
 {
    json::Array configParams;
@@ -271,6 +288,27 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
                                                     ResponseError::UnknownError,
                                                     "Kubernetes API failure"));
     });
+}
+
+void Api::startJobStatusStream(uint64_t requestId,
+                               const std::string& username,
+                               const std::string& jobId)
+{
+   // check to make sure the requested job exists and that the user has access to it
+   if (jobId != "*")
+   {
+      JobPtr pJob;
+      if (!authUserForJob(requestId, username, jobId, &pJob))
+         return;
+   }
+
+   jobStatusStream_->addRequestId(requestId, username, jobId);
+}
+
+void Api::cancelJobStatusStream(uint64_t requestId,
+                                const std::string& jobId)
+{
+   jobStatusStream_->removeRequestId(requestId);
 }
 
 void Api::onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
