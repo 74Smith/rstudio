@@ -298,21 +298,18 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
 
    // update job details if the update time is newer
    // than our currently cached version of the job
-   if (lastUpdateTime > pJob->lastUpdateTime)
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   pJob->exitCode = exitCode;
+
+   error = json::getOptionalParam(status, "hostIP", std::string(), &pJob->host);
+   if (error)
    {
-      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-      pJob->exitCode = exitCode;
-
-      error = json::getOptionalParam(status, "hostIP", std::string(), &pJob->host);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
-
-      // notify listeners that the job has been updated
-      notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), false);
+      LOG_ERROR(error);
+      return;
    }
+
+   // notify listeners that the job has been updated
+   notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), false, lastUpdateTime);
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,

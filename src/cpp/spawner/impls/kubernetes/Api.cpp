@@ -290,6 +290,83 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
     });
 }
 
+void Api::getJobState(uint64_t requestId,
+                      const std::string& user,
+                      const std::string& jobId,
+                      const boost::posix_time::ptime& startTime,
+                      const boost::posix_time::ptime& endTime,
+                      const boost::optional<std::string>& optionalStatus,
+                      const boost::optional<std::vector<std::string> >& optionalTags)
+{
+   std::vector<JobPtr> filteredJobs;
+
+   bool superUser = user == "*";
+   bool allJobs = jobId == "*";
+
+   if (allJobs)
+   {
+      std::vector<JobPtr> jobs = jobRepository_->jobs();
+
+      for (const JobPtr pJob : jobs)
+      {
+         if (superUser || pJob->user == user)
+         {
+            // filter out jobs based on time range
+            if (startTime != boost::posix_time::not_a_date_time &&
+                pJob->submissionTime < startTime)
+            {
+               continue;
+            }
+
+            if (endTime != boost::posix_time::not_a_date_time &&
+                pJob->submissionTime > endTime)
+            {
+               continue;
+            }
+
+            // filter out job if it does not match all requested tags
+            if (optionalTags)
+            {
+               if (!pJob->matchesTags(optionalTags.get()))
+               {
+                  continue;
+               }
+            }
+
+            // filter out jobs that don't match required status
+            if (optionalStatus)
+            {
+               if (!boost::iequals(pJob->status, optionalStatus.get()))
+               {
+                  continue;
+               }
+            }
+
+            filteredJobs.push_back(pJob);
+         }
+      }
+   }
+   else
+   {
+      // check to make sure the requested job exists and that the user has access to it
+      JobPtr pJob;
+      if (!authUserForJob(requestId, user, jobId, &pJob))
+         return;
+
+      filteredJobs.push_back(pJob);
+   }
+
+   // convert jobs to json array and send response
+   json::Array jobsJson;
+   for (const JobPtr& pJob : filteredJobs)
+   {
+      boost::unique_lock<boost::mutex> lock = pJob->lock();
+      jobsJson.push_back(pJob->toJson());
+   }
+
+   comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));
+}
+
 void Api::startJobStatusStream(uint64_t requestId,
                                const std::string& username,
                                const std::string& jobId)

@@ -66,7 +66,7 @@ protected:
    virtual void submitJob(uint64_t requestId,
                           JobPtr pJob);
 
-   /*
+
    virtual void getJobState(uint64_t requestId,
                             const std::string& user,
                             const std::string& jobId,
@@ -75,7 +75,6 @@ protected:
                             const boost::optional<std::string>& optionalStatus,
                             const boost::optional<std::vector<std::string> >& optionalTags);
 
-   */
    virtual void startJobStatusStream(uint64_t requestId,
                                      const std::string& username,
                                      const std::string& jobId);
