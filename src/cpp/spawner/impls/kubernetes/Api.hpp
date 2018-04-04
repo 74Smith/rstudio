@@ -124,6 +124,8 @@ private:
 
    typedef boost::shared_ptr<Api> SharedThis;
 
+   core::Error bootstrap();
+
    void restartPruneTimer();
    void pruneExpiredJobs();
    static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,

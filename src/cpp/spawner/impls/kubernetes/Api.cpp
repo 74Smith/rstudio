@@ -66,16 +66,14 @@ Error Api::init()
    if (error)
       return error;
 
+   // bootstrap jobs - pull kubernetes jobs into memory for quick caching
+   error = bootstrap();
+   if (error)
+      return error;
+
    // create job status notifier with no persistence
    // no job state is cached to disk since Kubernetes API is the source of truth
    notifier_.reset(new JobStatusNotifier(JobPersistenceFunc()));
-
-   // create kubernetes job status watcher
-   kubernetesJobStatusWatcher_.reset(
-            new KubernetesJobStatusWatcher(jobRepository_, kubernetesApi_, notifier_));
-   error = kubernetesJobStatusWatcher_->initialize();
-   if (error)
-      return error;
 
    // create job status stream
    jobStatusStream_.reset(new JobStatusStream(notifier_,
@@ -84,9 +82,50 @@ Error Api::init()
                                                           _1, _2)));
    jobStatusStream_->initialize();
 
+   // create kubernetes job status watcher to monitor for job updates
+   // coming from the kubernetes api
+   kubernetesJobStatusWatcher_.reset(
+            new KubernetesJobStatusWatcher(jobRepository_, kubernetesApi_, notifier_));
+   error = kubernetesJobStatusWatcher_->initialize();
+   if (error)
+      return error;
+
    restartPruneTimer();
 
    return Success();
+}
+
+Error Api::bootstrap()
+{
+   // synchronously pull down all jobs from kubernetes
+   // we do this synchronously because we want to prevent
+   // additional initialization if this fails
+   Error error = Success();
+
+   kubernetesApi_->getJobsSync(
+    [&error, this](const json::Array& jobs)
+    {
+       for (const json::Value& val : jobs)
+       {
+          const json::Object& job = val.get_obj();
+          JobPtr pJob;
+
+          error = kubernetesJobObjectToJob(job, &pJob);
+          if (!error)
+          {
+             jobRepository_->insertJob(pJob);
+          }
+       }
+    },
+    [&](const Error& err)
+    {
+       error = err;
+    });
+
+   // prune any jobs that may have expired while the program was not running
+   pruneExpiredJobs();
+
+   return error;
 }
 
 void Api::restartPruneTimer()
@@ -118,6 +157,52 @@ void Api::onPruneTimer()
 
 void Api::pruneExpiredJobs()
 {
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+
+   std::vector<JobPtr> jobs = jobRepository_->jobs();
+   std::vector<JobPtr> pruneJobs ;
+
+   // determine which jobs to prune
+   for (const JobPtr& pJob : jobs)
+   {
+      // lock the job to ensure it is not updated while we are reading
+      // its last update time
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+      if (pJob->status == Job::Status::Running)
+         continue;
+
+      if ((now - pJob->lastUpdateTime) > jobExpirationTime_)
+         pruneJobs.push_back(pJob);
+   }
+
+   LOG_INFO_MESSAGE("Pruning " + safe_convert::numberToString(pruneJobs.size()) + " jobs");
+
+   // prune the expired jobs
+   SharedThis instance = shared_from_this();
+   for (const JobPtr& pJob : pruneJobs)
+   {
+      kubernetesApi_->deleteJobPods(pJob->id,
+       [=]()
+       {
+          instance->kubernetesApi_->deleteJob(pJob->id,
+           [=]()
+           {
+              util::debugLog([&]() { return "Pruned job " + pJob->id; });
+              instance->jobRepository_->removeJob(pJob);
+           },
+           [=](const Error& error)
+           {
+              LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
+              LOG_ERROR(error);
+           });
+       },
+       [=](const Error& error)
+       {
+          LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
+          LOG_ERROR(error);
+       });
+   }
 }
 
 void Api::getClusterInfo(uint64_t requestId)

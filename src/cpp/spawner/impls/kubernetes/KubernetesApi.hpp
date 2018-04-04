@@ -30,8 +30,10 @@ namespace spawner {
 namespace impls {
 namespace kubernetes {
 
-typedef boost::function<void(const core::json::Object& job)> GetJobHandler;
-typedef boost::function<void(const core::json::Object& job)> CreateJobHandler;
+typedef boost::function<void(const core::json::Object&)> GetResourceHandler;
+typedef boost::function<void(const core::json::Array&)> GetCollectionHandler;
+typedef boost::function<void(const core::json::Object&)> CreateResourceHandler;
+typedef boost::function<void()> DeleteHandler;
 typedef boost::function<void(const core::json::Object& obj)> OnWatchUpdateHandler;
 
 class KubernetesApi : public boost::enable_shared_from_this<KubernetesApi>
@@ -46,12 +48,34 @@ public:
    boost::asio::io_service& ioService() { return ioService_; }
 
    void getJob(const std::string& jobName,
-               const GetJobHandler& onGetJob,
+               const GetResourceHandler& onGetJob,
                const core::http::ErrorHandler& onError);
 
+   void getJobs(const GetCollectionHandler& onGetJobs,
+                const core::http::ErrorHandler& onError);
+
+   void getJobsSync(const GetCollectionHandler& onGetJobs,
+                    const core::http::ErrorHandler& onError);
+
    void createJob(const core::json::Object& kubernetesJob,
-                  const CreateJobHandler& onJobCreated,
+                  const CreateResourceHandler& onJobCreated,
                   const core::http::ErrorHandler& onError);
+
+   void deleteJob(const std::string& jobName,
+                  const DeleteHandler& onJobDeleted,
+                  const core::http::ErrorHandler& onError);
+
+   void deletePod(const std::string& podName,
+                  const DeleteHandler& onPodDeleted,
+                  const core::http::ErrorHandler& onError);
+
+   void getJobPods(const std::string& jobName,
+                   const GetCollectionHandler onGetPods,
+                   const core::http::ErrorHandler& onError);
+
+   void deleteJobPods(const std::string& jobName,
+                      const DeleteHandler& onPodsDeleted,
+                      const core::http::ErrorHandler& onError);
 
    class StreamHandleImpl
    {
@@ -67,6 +91,8 @@ public:
                           const core::http::ErrorHandler& onError);
 
 private:
+   typedef boost::shared_ptr<KubernetesApi> SharedThis;
+
    boost::asio::io_service& ioService_;
    std::string baseUrl_;
    std::string authToken_;
@@ -79,7 +105,16 @@ private:
 
    core::Error parseUrl();
    std::string createApiUri(const std::string& relativeUri);
-   boost::shared_ptr<core::http::IAsyncClient> createKubernetesClient();
+
+   boost::shared_ptr<core::http::IAsyncClient>
+   createKubernetesClient();
+
+   boost::shared_ptr<core::http::IAsyncClient>
+   createKubernetesClient(boost::asio::io_service& ioService);
+
+   void getJobsImpl(boost::asio::io_service& ioService,
+                    const GetCollectionHandler& onGetJobs,
+                    const core::http::ErrorHandler& onError);
 };
 
 typedef boost::shared_ptr<KubernetesApi> KubernetesApiPtr;

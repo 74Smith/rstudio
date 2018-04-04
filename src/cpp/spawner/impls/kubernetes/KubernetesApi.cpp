@@ -54,17 +54,18 @@ Error KubernetesApi::initialize()
    return parseUrl();
 }
 
-boost::shared_ptr<http::IAsyncClient> KubernetesApi::createKubernetesClient()
+boost::shared_ptr<http::IAsyncClient> KubernetesApi::
+createKubernetesClient(boost::asio::io_service& ioService)
 {
    boost::shared_ptr<http::IAsyncClient> pClient;
 
    if (protocol_ == "https")
    {
-      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService_, host_, port_, true);
+      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService, host_, port_, true);
    }
    else
    {
-      pClient = boost::make_shared<http::TcpIpAsyncClient>(ioService_, host_, port_);
+      pClient = boost::make_shared<http::TcpIpAsyncClient>(ioService, host_, port_);
    }
 
    pClient->request().setHeader("Content-Type", "application/json");
@@ -72,6 +73,12 @@ boost::shared_ptr<http::IAsyncClient> KubernetesApi::createKubernetesClient()
    pClient->request().setHost(host_ + ":" + port_);
 
    return pClient;
+}
+
+boost::shared_ptr<http::IAsyncClient> KubernetesApi::
+createKubernetesClient()
+{
+   return createKubernetesClient(ioService_);
 }
 
 std::string KubernetesApi::createApiUri(const std::string& relativeUri)
@@ -85,7 +92,7 @@ std::string KubernetesApi::createApiUri(const std::string& relativeUri)
 }
 
 void KubernetesApi::getJob(const std::string& jobName,
-                           const GetJobHandler& onGetJob,
+                           const GetResourceHandler& onGetJob,
                            const http::ErrorHandler& onError)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
@@ -124,8 +131,87 @@ void KubernetesApi::getJob(const std::string& jobName,
     });
 }
 
+void KubernetesApi::getJobsImpl(boost::asio::io_service& ioService,
+                                const GetCollectionHandler& onGetJobs,
+                                const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
+   pClient->request().setMethod("GET");
+   pClient->request().setUri(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"));
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       util::debugLog([&](){ return "Received get jobs response: " +
+                             response.statusMessage() + " - " + response.body(); });
+
+       if (response.statusCode() != http::status::Ok)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "getJobs: " + response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       json::Value value;
+       json::parse(response.body(), &value);
+
+       if (value.type() != json::ObjectType)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "getJobs: returned invalid body: " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       const json::Object& jobList = value.get_obj();
+
+       json::Array items;
+       Error error = json::readObject(jobList, "items", &items);
+       if (error)
+       {
+          onError(error);
+          return;
+       }
+
+       for (const json::Value& val : items)
+       {
+          if (val.type() != json::ObjectType)
+          {
+             onError(systemError(boost::system::errc::protocol_error,
+                                 "getJobs: returned invalid body: " + response.body(),
+                                 ERROR_LOCATION));
+             return;
+          }
+       }
+
+       onGetJobs(items);
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
+void KubernetesApi::getJobs(const GetCollectionHandler& onGetJobs,
+                            const http::ErrorHandler& onError)
+{
+   getJobsImpl(ioService_, onGetJobs, onError);
+}
+
+void KubernetesApi::getJobsSync(const GetCollectionHandler& onGetJobs,
+                                const http::ErrorHandler& onError)
+{
+   boost::asio::io_service syncService;
+   getJobsImpl(syncService, onGetJobs, onError);
+
+   boost::system::error_code ec;
+   syncService.run(ec);
+   if (ec)
+      onError(Error(ec, ERROR_LOCATION));
+}
+
 void KubernetesApi::createJob(const json::Object& kubernetesJob,
-                              const CreateJobHandler& onJobCreated,
+                              const CreateResourceHandler& onJobCreated,
                               const http::ErrorHandler& onError)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
@@ -158,6 +244,179 @@ void KubernetesApi::createJob(const json::Object& kubernetesJob,
        }
 
        onJobCreated(value.get_obj());
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
+void KubernetesApi::deleteJob(const std::string& jobName,
+                              const DeleteHandler& onJobDeleted,
+                              const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
+   pClient->request().setMethod("DELETE");
+   pClient->request().setUri(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName));
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       util::debugLog([&](){ return "Received delete job response: " +
+                             response.statusMessage() + " - " + response.body(); });
+
+       if (response.statusCode() != http::status::Ok &&
+           response.statusCode() != http::status::NotFound)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "deleteJob: " + response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       onJobDeleted();
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
+void KubernetesApi::deletePod(const std::string& podName,
+                              const DeleteHandler& onPodDeleted,
+                              const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
+   pClient->request().setMethod("DELETE");
+   pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods/" + podName + "?gracePeriodSeconds=0"));
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       util::debugLog([&](){ return "Received delete pod response: " +
+                             response.statusMessage() + " - " + response.body(); });
+
+       if (response.statusCode() != http::status::Ok &&
+           response.statusCode() != http::status::NotFound)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "deletePod: " + response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       onPodDeleted();
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
+void KubernetesApi::getJobPods(const std::string& jobName,
+                               const GetCollectionHandler onGetPods,
+                               const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
+   pClient->request().setMethod("GET");
+   pClient->request().setUri(
+            createApiUri("api/v1/namespaces/rstudio/pods?labelSelector=job-name=" + jobName));
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       util::debugLog([&](){ return "Received get job pods response: " +
+                             response.statusMessage() + " - " + response.body(); });
+
+       if (response.statusCode() != http::status::Ok)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "getJobPods: " + response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       json::Value value;
+       json::parse(response.body(), &value);
+
+       if (value.type() != json::ObjectType)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "getJobPods: returned invalid body: " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       const json::Object& podList = value.get_obj();
+
+       json::Array items;
+       Error error = json::readObject(podList, "items", &items);
+       if (error)
+       {
+          onError(error);
+          return;
+       }
+
+       for (const json::Value& val : items)
+       {
+          if (val.type() != json::ObjectType)
+          {
+             onError(systemError(boost::system::errc::protocol_error,
+                                 "getJobPods: returned invalid body: " + response.body(),
+                                 ERROR_LOCATION));
+             return;
+          }
+       }
+
+       onGetPods(items);
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
+void KubernetesApi::deleteJobPods(const std::string& jobName,
+                                  const DeleteHandler& onPodsDeleted,
+                                  const http::ErrorHandler& onError)
+{
+   SharedThis instance = shared_from_this();
+
+   getJobPods(jobName,
+    [=](const json::Array& pods)
+    {
+       boost::shared_ptr<std::atomic_bool> pError = boost::make_shared<std::atomic_bool>(false);
+       boost::shared_ptr<std::atomic_uint> pNumComplete = boost::make_shared<std::atomic_uint>(0);
+       unsigned int numPods = pods.size();
+
+       for (const json::Value& val : pods)
+       {
+          const json::Object& pod = val.get_obj();
+
+          json::Object metadata;
+          Error error = json::readObject(pod, "metadata", &metadata);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          std::string podName;
+          error = json::readObject(metadata, "name", &podName);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          instance->deletePod(podName,
+           [=]()
+           {
+              if (pNumComplete->fetch_add(1) + 1 == numPods)
+                 onPodsDeleted();
+           },
+           [=](const Error& error)
+           {
+              onError(error);
+           });
+       }
     },
     [=](const Error& error)
     {

@@ -39,7 +39,25 @@ bool JobRepository::insertJob(JobPtr job)
    return result.second;
 }
 
+std::vector<JobPtr> JobRepository::jobs() const
+{
+   std::vector<JobPtr> jobs;
 
+   boost::shared_lock<boost::shared_mutex> readLock(jobsMutex_);
+
+   for (const std::pair<std::string, JobPtr>& pair : jobs_)
+   {
+      jobs.push_back(pair.second);
+   }
+
+   return jobs;
+}
+
+void JobRepository::removeJob(JobPtr job)
+{
+   boost::unique_lock<boost::shared_mutex> writeLock(jobsMutex_);
+   jobs_.erase(job->id);
+}
 
 } // namespace kubernetes
 } // namespace impls

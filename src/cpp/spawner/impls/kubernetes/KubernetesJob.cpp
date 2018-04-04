@@ -660,10 +660,15 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
             const json::Object& condition = val.get_obj();
 
-            std::string lastTransitionTime;
-            error = json::readObject(condition, "lastTransitionTime", &lastTransitionTime);
+            std::string type, lastTransitionTime;
+            error = json::readObject(condition,
+                                     "type", &type,
+                                     "lastTransitionTime", &lastTransitionTime);
             if (error)
                return error;
+
+            if (type == "Failed" || type == "Complete")
+               pJob->status = Job::Status::Finished;
 
             boost::posix_time::ptime transitionTime;
             error = kubernetesTimeToPTime(lastTransitionTime, &transitionTime);
@@ -679,6 +684,14 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       }
       else
       {
+         int active;
+         error = json::getOptionalParam(status, "active", 0, &active);
+         if (error)
+            return error;
+
+         if (active > 0)
+            pJob->status = Job::Status::Running;
+
          std::string startTime;
          error = json::readObject(status, "startTime", &startTime);
          if (error)
@@ -689,6 +702,9 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             return error;
       }
    }
+
+   if (pJob->status.empty())
+      pJob->status = Job::Status::Pending;
 
    *ppJob = pJob;
    return Success();
