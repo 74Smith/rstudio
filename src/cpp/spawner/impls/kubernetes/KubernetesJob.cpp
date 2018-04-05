@@ -132,6 +132,21 @@ Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
    return Success();
 }
 
+const char* kubernetesPhaseToJobStatus(const std::string phase)
+{
+   // phase can be one of Pending, Running, Succeeded, Failed, Unknown
+   if (phase == "Pending" || phase == "Unknown")
+      return Job::Status::Pending;
+
+   if (phase == "Running")
+      return Job::Status::Running;
+
+   if (phase == "Succeeded" || phase == "Failed")
+      return Job::Status::Finished;
+
+   return Job::Status::Pending;
+}
+
 void jobToKubernetesJobObject(JobPtr pJob,
                               json::Object* pKubernetesJobObj)
 {
@@ -155,19 +170,21 @@ void jobToKubernetesJobObject(JobPtr pJob,
    json::Object jobTemplate;
    json::Object jobTemplateMetadata;
 
-   // build job labels
-   json::Object jobLabels;
+   // build job annotations - allows us to store whatever data
+   // with whatever size we want on a kubernetes job object
+   json::Object jobAnnotations;
    const std::vector<std::string>& tags = pJob->tags;
    for (size_t i = 0; i < tags.size(); ++i)
    {
       std::string tagName = "USER_TAG_" + safe_convert::numberToString(i);
-      jobLabels[tagName] = hexEncode(tags.at(i));
+      jobAnnotations[tagName] = tags.at(i);
    }
-   jobLabels["stdin"] = hexEncode(pJob->stdin);
-   jobLabels["user"] = hexEncode(pJob->user);
-   jobLabels["name"] = hexEncode(pJob->name);
 
-   jobTemplateMetadata["labels"] = jobLabels;
+   jobAnnotations["stdin"] = pJob->stdin;
+   jobAnnotations["user"] = pJob->user;
+   jobAnnotations["name"] = pJob->name;
+
+   jobTemplateMetadata["annotations"] = jobAnnotations;
    jobTemplateMetadata["name"] = jobName;
 
    jobTemplate["metadata"] = jobTemplateMetadata;
@@ -342,60 +359,31 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   json::Object jobLabels;
-   error = json::readObject(jobTemplateMetadata, "labels", &jobLabels);
+   json::Object jobAnnotations;
+   error = json::readObject(jobTemplateMetadata, "annotations", &jobAnnotations);
    if (error)
       return error;
 
-   for (const std::pair<std::string, json::Value>& pair : jobLabels)
+   for (const std::pair<std::string, json::Value>& pair : jobAnnotations)
    {
       if (pair.second.type() != json::StringType)
          continue;
 
-      // attempt to hex decode the labels
-      // if hex decoding fails, simply take the value
-      // this can happen if we are loading a job that was not submitted by
-      // this plugin (for example, someone posted a job via API directly)
       if (pair.first.find("USER_TAG") == 0)
       {
-         std::string label;
-         error = hexDecode(pair.second.get_str(), &label);
-         if (error)
-         {
-            LOG_ERROR(error);
-            pJob->tags.push_back(pair.second.get_str());
-         }
-         else
-         {
-            pJob->tags.push_back(label);
-         }
+         pJob->tags.push_back(pair.second.get_str());
       }
       else if (pair.first == "user")
       {
-         error = hexDecode(pair.second.get_str(), &pJob->user);
-         if (error)
-         {
-            LOG_ERROR(error);
-            pJob->user = pair.second.get_str();
-         }
+         pJob->user = pair.second.get_str();
       }
       else if (pair.first == "name")
       {
-         error = hexDecode(pair.second.get_str(), &pJob->name);
-         if (error)
-         {
-            LOG_ERROR(error);
-            pJob->name = pair.second.get_str();
-         }
+         pJob->name = pair.second.get_str();
       }
       else if (pair.first == "stdin")
       {
-         error = hexDecode(pair.second.get_str(), &pJob->stdin);
-         if (error)
-         {
-            LOG_ERROR(error);
-            pJob->stdin = pair.second.get_str();
-         }
+         pJob->stdin = pair.second.get_str();
       }
    }
 

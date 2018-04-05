@@ -26,6 +26,7 @@ set (KUBERNETES_SPAWNER_SOURCE_FILES
    KubernetesJob.cpp
    KubernetesJobStatusWatcher.cpp
    Options.cpp
+   WebsocketClient.cpp
 )
 
 # include directories
@@ -35,6 +36,7 @@ include_directories(
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
    ${SPAWNER_SOURCE_DIR}/include
+   ${EXT_SOURCE_DIR}
 )
 
 # define executable

@@ -25,6 +25,8 @@
 
 #include <impls/Job.hpp>
 
+#include "WebsocketClient.hpp"
+
 namespace rstudio {
 namespace spawner {
 namespace impls {
@@ -33,6 +35,7 @@ namespace kubernetes {
 typedef boost::function<void(const core::json::Object&)> GetResourceHandler;
 typedef boost::function<void(const core::json::Array&)> GetCollectionHandler;
 typedef boost::function<void(const core::json::Object&)> CreateResourceHandler;
+typedef boost::function<void()> ActionCompleteHandler;
 typedef boost::function<void()> DeleteHandler;
 typedef boost::function<void(const core::json::Object& obj)> OnWatchUpdateHandler;
 
@@ -77,6 +80,16 @@ public:
                       const DeleteHandler& onPodsDeleted,
                       const core::http::ErrorHandler& onError);
 
+   void writeStdinToPod(const std::string& podName,
+                        const std::string& stdin,
+                        const ActionCompleteHandler& onComplete,
+                        const core::http::ErrorHandler& onError);
+
+   void writeStdinToJob(const std::string& jobName,
+                        const std::string& stdin,
+                        const ActionCompleteHandler& onComplete,
+                        const core::http::ErrorHandler& onError);
+
    class StreamHandleImpl
    {
    public:
@@ -105,12 +118,15 @@ private:
 
    core::Error parseUrl();
    std::string createApiUri(const std::string& relativeUri);
+   std::string createApiUrl(const std::string& relativeUri);
 
    boost::shared_ptr<core::http::IAsyncClient>
    createKubernetesClient();
 
    boost::shared_ptr<core::http::IAsyncClient>
    createKubernetesClient(boost::asio::io_service& ioService);
+
+   boost::shared_ptr<IWebsocketClient> createWsClient(const std::string& url);
 
    void getJobsImpl(boost::asio::io_service& ioService,
                     const GetCollectionHandler& onGetJobs,

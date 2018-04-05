@@ -271,14 +271,29 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
 
        JobStatusNotifier::SubscriptionHandle handle;
        handle = instance->notifier_->subscribeToJob(pJob->id,
-        [=](JobPtr pUpdatedJob)
+        [=](JobPtr pUpdatedJob) mutable
         {
            boost::unique_lock<boost::mutex> jobLock = pUpdatedJob->lock();
 
            if (pUpdatedJob->status == Job::Status::Running)
            {
               // write stdin
+              instance->kubernetesApi_->writeStdinToJob(pUpdatedJob->id, pUpdatedJob->stdin,
+               [=]()
+               {
+                  util::debugLog([&]() { return "Wrote stdin to job: " + pUpdatedJob->id; });
+               },
+               [=](const Error& error)
+               {
+                  LOG_ERROR_MESSAGE("Could not write stdin for job: " + pUpdatedJob->id);
+                  LOG_ERROR(error);
+               });
            }
+
+           // stop streaming this job's status
+           // this callback should only be invoked once when the job transitions from
+           // pending to running or finished
+           handle.reset();
         });
     },
     [=](const Error& error)

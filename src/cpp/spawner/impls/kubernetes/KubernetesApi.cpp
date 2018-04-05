@@ -91,6 +91,16 @@ std::string KubernetesApi::createApiUri(const std::string& relativeUri)
    return url.path();
 }
 
+std::string KubernetesApi::createApiUrl(const std::string& relativeUri)
+{
+   http::URL url(http::URL::complete(baseUrl_, relativeUri));
+
+   if (!url.isValid())
+      return relativeUri;
+
+   return url.absoluteURL();
+}
+
 void KubernetesApi::getJob(const std::string& jobName,
                            const GetResourceHandler& onGetJob,
                            const http::ErrorHandler& onError)
@@ -416,6 +426,125 @@ void KubernetesApi::deleteJobPods(const std::string& jobName,
            {
               onError(error);
            });
+       }
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
+boost::shared_ptr<IWebsocketClient> KubernetesApi::createWsClient(const std::string& url)
+{
+   bool ssl = (protocol_ == "https");
+   http::Headers headers = {{"Authorization", "Bearer " + authToken_}};
+
+   if (ssl)
+   {
+     return boost::make_shared<WsClientSsl>(ioService_, url, headers);
+   }
+   else
+   {
+      return boost::make_shared<WsClient>(ioService_, url, headers);
+   }
+}
+
+void KubernetesApi::writeStdinToPod(const std::string& podName,
+                                    const std::string& stdin,
+                                    const ActionCompleteHandler& onComplete,
+                                    const http::ErrorHandler& onError)
+{
+   std::string url = createApiUrl("api/v1/namespaces/rstudio/pods/" + podName + "/attach?stdin=true");
+
+   boost::shared_ptr<IWebsocketClient> pWsClient = createWsClient(url);
+
+   pWsClient->execute(
+    [=](const std::string& message)
+    {
+       std::string input;
+       input.push_back('\0'); // indicates we are sending stdin
+       input += stdin;
+       input.push_back('\n');
+
+       Error error = pWsClient->write(input);
+       if (error)
+       {
+          onError(error);
+          return;
+       }
+
+       pWsClient->close();
+       onComplete();
+    },
+    [=](){},
+    [=](const Error& error)
+    {
+       LOG_ERROR_MESSAGE("Could not write stdin for pod: " + podName);
+       onError(error);
+    });
+}
+
+void KubernetesApi::writeStdinToJob(const std::string& jobName,
+                                    const std::string& stdin,
+                                    const ActionCompleteHandler& onComplete,
+                                    const http::ErrorHandler& onError)
+{
+   SharedThis instance = shared_from_this();
+
+   getJobPods(jobName,
+    [=](const json::Array& pods)
+    {
+       for (const json::Value& val : pods)
+       {
+          const json::Object& pod = val.get_obj();
+
+          json::Object metadata;
+          Error error = json::readObject(pod, "metadata", &metadata);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          std::string podName;
+          error = json::readObject(metadata, "name", &podName);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          json::Object status;
+          error = json::readObject(pod, "status", &status);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          std::string phase;
+          error = json::readObject(status, "phase", &phase);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          if (phase == "Running")
+          {
+             // send stdin to the running pod - there SHOULD only be one pod, period,
+             // but if for some reason there are multiple we will just try to send
+             // to the first one running
+             instance->writeStdinToPod(podName, stdin,
+              [=]()
+              {
+              },
+              [=](const Error& error)
+              {
+                 onError(error);
+              });
+             return;
+          }
        }
     },
     [=](const Error& error)

@@ -27,25 +27,6 @@ namespace kubernetes {
 
 using namespace rstudio::core;
 
-namespace {
-
-const char* kubernetesPhaseToJobStatus(const std::string phase)
-{
-   // phase can be one of Pending, Running, Succeeded, Failed, Unknown
-   if (phase == "Pending" || phase == "Unknown")
-      return Job::Status::Pending;
-
-   if (phase == "Running")
-      return Job::Status::Running;
-
-   if (phase == "Succeeded" || phase == "Failed")
-      return Job::Status::Finished;
-
-   return Job::Status::Pending;
-}
-
-} // anonymous namespace
-
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier) :

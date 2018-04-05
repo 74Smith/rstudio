@@ -29,6 +29,8 @@ namespace kubernetes {
 core::Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
                                   boost::posix_time::ptime* pOutTime);
 
+const char* kubernetesPhaseToJobStatus(const std::string phase);
+
 void jobToKubernetesJobObject(JobPtr pJob,
                               core::json::Object* pKubernetesJobObj);
 
