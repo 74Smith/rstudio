@@ -201,22 +201,14 @@ private:
    // can handle using the specified configuration
    core::Error validate()
    {
-      // ensure that if the specified address is an IP and not a socket path
+      // ensure that if the specified address is an IP/host and not a socket path
       // that the port was also specified
-      if (http::util::isIpAddress(address_) && port_.empty())
+      if (http::util::isNetworkAddress(address_) && port_.empty())
       {
          std::set<std::string> missingFields;
          missingFields.insert("port");
 
          return missingRequiredFieldsError("Server", missingFields);
-      }
-
-      // ensure that SSL mode is only used over TCP/IP
-      if (!http::util::isIpAddress(address_) && enableSsl_)
-      {
-         return systemError(boost::system::errc::invalid_argument,
-                            "Cannot run server with SSL unless using TCP/IP",
-                            ERROR_LOCATION);
       }
 
       if (enableSsl_)
