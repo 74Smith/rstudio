@@ -26,6 +26,26 @@ JobStatusNotifier::Subscription::~Subscription()
    if (boost::shared_ptr<JobStatusNotifier> parent = parent_.lock())
    {
       connection_.disconnect();
+
+      // if this is a subscribe-all connection, we don't need to free anything
+      // so simply return
+      if (jobId_.empty())
+         return;
+
+      boost::unique_lock<boost::mutex> lock(parent->mutex_);
+
+      // find the signal belonging to the job in the map of subscriptions
+      JobSignalMap::iterator iter = parent->jobSignalMap_.find(jobId_);
+      if (iter == parent->jobSignalMap_.end())
+         return;
+
+      // remove the "subscribe to job" signal for this job if no one is subscribed
+      // we do this to make sure the map doesn't balloon in size over time
+      JobStatusSignal& signal = iter->second;
+      if (signal.empty())
+      {
+         parent->jobSignalMap_.erase(iter);
+      }
    }
 }
 
