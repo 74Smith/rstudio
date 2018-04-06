@@ -40,6 +40,7 @@ public:
    {
    public:
       virtual ~Subscription();
+
    private:
       Subscription(const boost::weak_ptr<JobStatusNotifier>& parent,
                    const std::string& jobId,
@@ -56,7 +57,7 @@ public:
 
    SubscriptionHandle subscribeToAll(const JobStatusNotificationFunc& func);
    SubscriptionHandle subscribeToJob(const std::string& jobId,
-                                                        const JobStatusNotificationFunc& func);
+                                     const JobStatusNotificationFunc& func);
 
    void updateJobStatus(
          boost::unique_lock<boost::mutex>& jobLock,

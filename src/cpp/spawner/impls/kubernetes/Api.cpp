@@ -222,6 +222,19 @@ bool Api::authUserForJob(uint64_t requestId, const std::string& username,
    return true;
 }
 
+void Api::saveJobSubscriptionHandle(const std::string& key,
+                                    const JobStatusNotifier::SubscriptionHandle& subscription)
+{
+   boost::unique_lock<boost::mutex> lock(subscriptionMutex_);
+   subscriptionHandles_[key] = subscription;
+}
+
+void Api::removeJobSubscriptionHandle(const std::string& key)
+{
+   boost::unique_lock<boost::mutex> lock(subscriptionMutex_);
+   subscriptionHandles_.erase(key);
+}
+
 void Api::getClusterInfo(uint64_t requestId)
 {
    json::Array configParams;
@@ -269,9 +282,9 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
        if (pJob->stdin.empty())
           return;
 
-       JobStatusNotifier::SubscriptionHandle handle;
-       handle = instance->notifier_->subscribeToJob(pJob->id,
-        [=](JobPtr pUpdatedJob) mutable
+       std::string subscriptionKey = "CREATE." + pJob->id;
+       JobStatusNotifier::SubscriptionHandle subscription = instance->notifier_->subscribeToJob(pJob->id,
+        [=](JobPtr pUpdatedJob)
         {
            boost::unique_lock<boost::mutex> jobLock = pUpdatedJob->lock();
 
@@ -290,11 +303,12 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
                });
            }
 
-           // stop streaming this job's status
-           // this callback should only be invoked once when the job transitions from
-           // pending to running or finished
-           handle.reset();
+           // stop listening to the job subscription as we no longer care about its status updates
+           instance->removeJobSubscriptionHandle(subscriptionKey);
         });
+
+       // save the subscription handle to keep it alive
+       saveJobSubscriptionHandle(subscriptionKey, subscription);
     },
     [=](const Error& error)
     {

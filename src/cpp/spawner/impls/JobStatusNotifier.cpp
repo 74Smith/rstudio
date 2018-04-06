@@ -25,30 +25,7 @@ JobStatusNotifier::Subscription::~Subscription()
    // if it is already dead, then do nothing
    if (boost::shared_ptr<JobStatusNotifier> parent = parent_.lock())
    {
-      if (jobId_.empty())
-      {
-         // remove the "subscribe all" subscription
-         parent->subscribeAllSignal_.disconnect(connection_);
-      }
-      else
-      {
-         boost::unique_lock<boost::mutex> lock(parent->mutex_);
-
-         // find the signal belonging to the job in the map of subscriptions
-         JobSignalMap::iterator iter = parent->jobSignalMap_.find(jobId_);
-         if (iter == parent->jobSignalMap_.end())
-            return;
-
-         // remove the "subscribe to job" subscription
-         JobStatusSignal& signal = iter->second;
-         signal.disconnect(connection_);
-
-         if (signal.empty())
-         {
-            // no more connections to the signal - remove the entry from the map
-            parent->jobSignalMap_.erase(iter);
-         }
-      }
+      connection_.disconnect();
    }
 }
 
@@ -92,7 +69,7 @@ JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotif
    }
 
    JobStatusNotifier::SubscriptionHandle handle(
-            new JobStatusNotifier::Subscription(me(), std::string(), con));
+            new JobStatusNotifier::Subscription(me(), jobId, con));
 
    return handle;
 }

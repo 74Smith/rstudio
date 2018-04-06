@@ -123,6 +123,13 @@ private:
 
    JobRepositoryPtr jobRepository_;
 
+   boost::mutex subscriptionMutex_;
+   std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;
+
+   void saveJobSubscriptionHandle(const std::string& key,
+                                  const JobStatusNotifier::SubscriptionHandle& subscription);
+   void removeJobSubscriptionHandle(const std::string& key);
+
    typedef boost::shared_ptr<Api> SharedThis;
 
    core::Error bootstrap();
