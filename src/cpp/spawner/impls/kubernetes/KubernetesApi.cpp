@@ -101,23 +101,25 @@ std::string KubernetesApi::createApiUrl(const std::string& relativeUri)
    return url.absoluteURL();
 }
 
-void KubernetesApi::getJob(const std::string& jobName,
-                           const GetResourceHandler& onGetJob,
-                           const http::ErrorHandler& onError)
+void KubernetesApi::getResourceImpl(boost::asio::io_service& ioService,
+                                    const std::string& url,
+                                    const GetResourceHandler& onGetResource,
+                                    const http::ErrorHandler& onError)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
    pClient->request().setMethod("GET");
-   pClient->request().setUri(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName));
+   pClient->request().setUri(url);
    pClient->execute(
     [=](const http::Response& response)
     {
-       util::debugLog([&](){ return "Received get job response: " +
+       util::debugLog([&](){ return "Received get resource response from " + url + ": " +
                              response.statusMessage() + " - " + response.body(); });
 
        if (response.statusCode() != http::status::Ok)
        {
           onError(systemError(boost::system::errc::protocol_error,
-                              "getJob: " + response.statusMessage() + " - " + response.body(),
+                              "Error retrieving resource at " + url + ": " +
+                                 response.statusMessage() + " - " + response.body(),
                               ERROR_LOCATION));
           return;
        }
@@ -128,12 +130,13 @@ void KubernetesApi::getJob(const std::string& jobName,
        if (value.type() != json::ObjectType)
        {
           onError(systemError(boost::system::errc::protocol_error,
-                              "getJob: returned invalid body: " + response.body(),
+                              "Invalid body returned from get resource at " + url + ": " +
+                                 response.body(),
                               ERROR_LOCATION));
           return;
        }
 
-       onGetJob(value.get_obj());
+       onGetResource(value.get_obj());
     },
     [=](const Error& error)
     {
@@ -141,23 +144,41 @@ void KubernetesApi::getJob(const std::string& jobName,
     });
 }
 
-void KubernetesApi::getJobsImpl(boost::asio::io_service& ioService,
-                                const GetCollectionHandler& onGetJobs,
+void KubernetesApi::getResource(const std::string& url,
+                                const GetResourceHandler& onGetResource,
                                 const http::ErrorHandler& onError)
+{
+   getResourceImpl(ioService_, url, onGetResource, onError);
+}
+
+void KubernetesApi::getResourceSync(const std::string& url,
+                                    const GetResourceHandler& onGetResource,
+                                    const http::ErrorHandler& onError)
+{
+   Error error = syncCall(&KubernetesApi::getResourceImpl, url, onGetResource, onError);
+   if (error)
+      onError(error);
+}
+
+void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
+                                      const std::string& url,
+                                      const GetCollectionHandler& onGetCollection,
+                                      const http::ErrorHandler& onError)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
    pClient->request().setMethod("GET");
-   pClient->request().setUri(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"));
+   pClient->request().setUri(url);
    pClient->execute(
     [=](const http::Response& response)
     {
-       util::debugLog([&](){ return "Received get jobs response: " +
+       util::debugLog([&](){ return "Received get collection response from " + url + ": " +
                              response.statusMessage() + " - " + response.body(); });
 
        if (response.statusCode() != http::status::Ok)
        {
           onError(systemError(boost::system::errc::protocol_error,
-                              "getJobs: " + response.statusMessage() + " - " + response.body(),
+                              "Error retrieving collection at " + url + ": " +
+                                 response.statusMessage() + " - " + response.body(),
                               ERROR_LOCATION));
           return;
        }
@@ -168,15 +189,15 @@ void KubernetesApi::getJobsImpl(boost::asio::io_service& ioService,
        if (value.type() != json::ObjectType)
        {
           onError(systemError(boost::system::errc::protocol_error,
-                              "getJobs: returned invalid body: " + response.body(),
+                              "Invalid body returned from get collection at " + url + ": " +
+                                 response.body(),
                               ERROR_LOCATION));
           return;
        }
 
-       const json::Object& jobList = value.get_obj();
-
+       const json::Object& list = value.get_obj();
        json::Array items;
-       Error error = json::readObject(jobList, "items", &items);
+       Error error = json::readObject(list, "items", &items);
        if (error)
        {
           onError(error);
@@ -188,13 +209,14 @@ void KubernetesApi::getJobsImpl(boost::asio::io_service& ioService,
           if (val.type() != json::ObjectType)
           {
              onError(systemError(boost::system::errc::protocol_error,
-                                 "getJobs: returned invalid body: " + response.body(),
+                                 "Invalid body returned from get resource at " + url + ": " +
+                                    response.body(),
                                  ERROR_LOCATION));
              return;
           }
        }
 
-       onGetJobs(items);
+       onGetCollection(items);
     },
     [=](const Error& error)
     {
@@ -202,313 +224,242 @@ void KubernetesApi::getJobsImpl(boost::asio::io_service& ioService,
     });
 }
 
+void KubernetesApi::getCollection(const std::string& url,
+                                  const GetCollectionHandler& onGetCollection,
+                                  const http::ErrorHandler& onError)
+{
+   getCollectionImpl(ioService_, url, onGetCollection, onError);
+}
+
+void KubernetesApi::getCollectionSync(const std::string& url,
+                                      const GetCollectionHandler& onGetCollection,
+                                      const http::ErrorHandler& onError)
+{
+   Error error = syncCall(&KubernetesApi::getCollectionImpl, url, onGetCollection, onError);
+   if (error)
+      onError(error);
+}
+
+void KubernetesApi::createResourceImpl(boost::asio::io_service& ioService,
+                                       const std::string& url,
+                                       const json::Object& resource,
+                                       const CreateResourceHandler& onResourceCreated,
+                                       const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
+   pClient->request().setMethod("POST");
+   pClient->request().setBody(json::write(resource));
+   pClient->request().setUri(url);
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       util::debugLog([&](){ return "Received post resource response from " + url + ": " +
+                             response.statusMessage() + " - " + response.body(); });
+
+       if (response.statusCode() != http::status::Created)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "Invalid status returned from create resource at " + url + ": "
+                                 + response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       json::Value value;
+       json::parse(response.body(), &value);
+
+       if (value.type() != json::ObjectType)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "Invalid body returned from create resource at " + url +
+                                 ": " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       onResourceCreated(value.get_obj());
+    },
+    [=](const Error& error)
+    {
+       onError(error);
+    });
+}
+
+void KubernetesApi::createResource(const std::string& url,
+                                   const json::Object& resource,
+                                   const CreateResourceHandler& onResourceCreated,
+                                   const http::ErrorHandler& onError)
+{
+   createResourceImpl(ioService_, url, resource, onResourceCreated, onError);
+}
+
+void KubernetesApi::createResourceSync(const std::string& url,
+                                       const json::Object& resource,
+                                       const CreateResourceHandler& onResourceCreated,
+                                       const http::ErrorHandler& onError)
+{
+   Error error = syncCall(&KubernetesApi::createResourceImpl, url, resource, onResourceCreated, onError);
+   if (error)
+      onError(error);
+}
+
+void KubernetesApi::deleteResourceImpl(boost::asio::io_service& ioService,
+                                       const std::string& url,
+                                       const DeleteHandler& onResourceDeleted,
+                                       const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
+   pClient->request().setMethod("DELETE");
+   pClient->request().setUri(url);
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       util::debugLog([&](){ return "Received delete resource response from " + url + ": " +
+                             response.statusMessage() + " - " + response.body(); });
+
+       if (response.statusCode() != http::status::Ok &&
+           response.statusCode() != http::status::NotFound)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "Invalid status retruned for delete resource from " + url + ": " +
+                                 response.statusMessage() + " - " + response.body(),
+                              ERROR_LOCATION));
+          return;
+       }
+
+       onResourceDeleted();
+    }, onError);
+}
+
+void KubernetesApi::deleteResource(const std::string& url,
+                                   const DeleteHandler& onResourceDeleted,
+                                   const http::ErrorHandler& onError)
+{
+   deleteResourceImpl(ioService_, url, onResourceDeleted, onError);
+}
+
+void KubernetesApi::deleteResourceSync(const std::string& url,
+                                       const DeleteHandler& onResourceDeleted,
+                                       const http::ErrorHandler& onError)
+{
+   syncCall(&KubernetesApi::deleteResourceImpl, url, onResourceDeleted, onError);
+}
+
+void KubernetesApi::getJob(const std::string& jobName,
+                           const GetResourceHandler& onGetJob,
+                           const http::ErrorHandler& onError)
+{
+   getResource(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName),
+               onGetJob,
+               onError);
+}
+
 void KubernetesApi::getJobs(const GetCollectionHandler& onGetJobs,
                             const http::ErrorHandler& onError)
 {
-   getJobsImpl(ioService_, onGetJobs, onError);
+   getCollection(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"),
+                 onGetJobs,
+                 onError);
 }
 
 void KubernetesApi::getJobsSync(const GetCollectionHandler& onGetJobs,
                                 const http::ErrorHandler& onError)
 {
-   boost::asio::io_service syncService;
-   getJobsImpl(syncService, onGetJobs, onError);
-
-   boost::system::error_code ec;
-   syncService.run(ec);
-   if (ec)
-      onError(Error(ec, ERROR_LOCATION));
+   getCollectionSync(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"),
+                     onGetJobs,
+                     onError);
 }
 
 void KubernetesApi::createJob(const json::Object& kubernetesJob,
                               const CreateResourceHandler& onJobCreated,
                               const http::ErrorHandler& onError)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
-   pClient->request().setMethod("POST");
-   pClient->request().setBody(json::write(kubernetesJob));
-   pClient->request().setUri(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"));
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       util::debugLog([&](){ return "Received post job response: " +
-                             response.statusMessage() + " - " + response.body(); });
-
-       if (response.statusCode() != http::status::Created)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "createJob: " + response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       json::Value value;
-       json::parse(response.body(), &value);
-
-       if (value.type() != json::ObjectType)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "createJob: returned invalid body: " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       onJobCreated(value.get_obj());
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+   createResource(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"),
+                  kubernetesJob,
+                  onJobCreated,
+                  onError);
 }
 
-void KubernetesApi::getServiceForJobImpl(boost::asio::io_service& ioService,
-                                         const std::string& jobName,
-                                         const GetResourceHandler& onGetService,
-                                         const http::ErrorHandler& onError)
+void KubernetesApi::getJobServiceImpl(boost::asio::io_service& ioService,
+                                      const std::string& jobName,
+                                      const GetResourceHandler& onGetService,
+                                      const http::ErrorHandler& onError)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
-   pClient->request().setMethod("GET");
-   pClient->request().setUri(
-            createApiUri("api/v1/namespaces/rstudio/services?labelSelector=job-name=" + jobName));
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       util::debugLog([&](){ return "Received get service response: " +
-                             response.statusMessage() + " - " + response.body(); });
+   auto getServiceFromCollection = [=](const json::Array& collection)
+   {
+      json::Object service;
+      if (collection.size() > 0)
+      {
+         service = collection.at(0).get_obj();
+      }
+      return service;
+   };
 
-       if (response.statusCode() != http::status::Ok)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "getService: " + response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
+   getCollectionImpl(ioService,
+                     createApiUri("api/v1/namespaces/rstudio/services?labelSelector=job-name=" + jobName),
+                     [=](const json::Array& collection){onGetService(getServiceFromCollection(collection));},
+                     onError);
 
-       json::Value value;
-       json::parse(response.body(), &value);
-
-       if (value.type() != json::ObjectType)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "getService: returned invalid body: " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       const json::Object& serviceList = value.get_obj();
-
-       json::Array items;
-       Error error = json::readObject(serviceList, "items", &items);
-       if (error)
-       {
-          onError(error);
-          return;
-       }
-
-       json::Object service;
-       for (const json::Value& val : items)
-       {
-          if (val.type() != json::ObjectType)
-          {
-             onError(systemError(boost::system::errc::protocol_error,
-                                 "getService: returned invalid body: " + response.body(),
-                                 ERROR_LOCATION));
-             return;
-          }
-
-          // should only be zero or one service per job
-          service = val.get_obj();
-       }
-
-       onGetService(service);
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
 }
 
-void KubernetesApi::getServiceForJob(const std::string& jobName,
-                                     const GetResourceHandler& onGetService,
-                                     const http::ErrorHandler& onError)
+void KubernetesApi::getJobService(const std::string& jobName,
+                                  const GetResourceHandler& onGetService,
+                                  const http::ErrorHandler& onError)
 {
-   getServiceForJobImpl(ioService_, jobName, onGetService, onError);
+   getJobServiceImpl(ioService_, jobName, onGetService, onError);
 }
 
-void KubernetesApi::getServiceForJobSync(const std::string& jobName,
-                                         const GetResourceHandler& onGetService,
-                                         const http::ErrorHandler& onError)
+void KubernetesApi::getJobServiceSync(const std::string& jobName,
+                                      const GetResourceHandler& onGetService,
+                                      const http::ErrorHandler& onError)
 {
-   boost::asio::io_service syncService;
-   getServiceForJobImpl(syncService, jobName, onGetService, onError);
-
-   boost::system::error_code ec;
-   syncService.run(ec);
-   if (ec)
-      onError(Error(ec, ERROR_LOCATION));
+   syncCall(&KubernetesApi::getJobServiceImpl, jobName, onGetService, onError);
 }
 
 void KubernetesApi::createService(const json::Object& kubernetesService,
                                   const CreateResourceHandler& onServiceCreated,
                                   const http::ErrorHandler& onError)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
-   pClient->request().setMethod("POST");
-   pClient->request().setBody(json::write(kubernetesService));
-   pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/services"));
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       util::debugLog([&](){ return "Received post service response: " +
-                             response.statusMessage() + " - " + response.body(); });
-
-       if (response.statusCode() != http::status::Created)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "createService: " + response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       json::Value value;
-       json::parse(response.body(), &value);
-
-       if (value.type() != json::ObjectType)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "createService: returned invalid body: " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       onServiceCreated(value.get_obj());
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+   createResource(createApiUri("api/v1/namespaces/rstudio/services"),
+                  kubernetesService,
+                  onServiceCreated,
+                  onError);
 }
 
 void KubernetesApi::deleteJob(const std::string& jobName,
                               const DeleteHandler& onJobDeleted,
                               const http::ErrorHandler& onError)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
-   pClient->request().setMethod("DELETE");
-   pClient->request().setUri(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName));
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       util::debugLog([&](){ return "Received delete job response: " +
-                             response.statusMessage() + " - " + response.body(); });
-
-       if (response.statusCode() != http::status::Ok &&
-           response.statusCode() != http::status::NotFound)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "deleteJob: " + response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       onJobDeleted();
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+   deleteResource(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName),
+                  onJobDeleted,
+                  onError);
 }
 
 void KubernetesApi::deletePod(const std::string& podName,
                               const DeleteHandler& onPodDeleted,
                               const http::ErrorHandler& onError)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
-   pClient->request().setMethod("DELETE");
-   pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods/" + podName + "?gracePeriodSeconds=0"));
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       util::debugLog([&](){ return "Received delete pod response: " +
-                             response.statusMessage() + " - " + response.body(); });
+   deleteResource(createApiUri("api/v1/namespaces/rstudio/pods/" + podName + "?gracePeriodSeconds=0"),
+                  onPodDeleted,
+                  onError);
+}
 
-       if (response.statusCode() != http::status::Ok &&
-           response.statusCode() != http::status::NotFound)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "deletePod: " + response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       onPodDeleted();
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+void KubernetesApi::deleteService(const std::string& serviceName,
+                                  const DeleteHandler& onServiceDeleted,
+                                  const http::ErrorHandler& onError)
+{
+   deleteResource(createApiUri("api/v1/namespaces/rstudio/services/" + serviceName + "?gracePeriodSeconds=0"),
+                  onServiceDeleted,
+                  onError);
 }
 
 void KubernetesApi::getJobPods(const std::string& jobName,
                                const GetCollectionHandler onGetPods,
                                const http::ErrorHandler& onError)
 {
-   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
-   pClient->request().setMethod("GET");
-   pClient->request().setUri(
-            createApiUri("api/v1/namespaces/rstudio/pods?labelSelector=job-name=" + jobName));
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       util::debugLog([&](){ return "Received get job pods response: " +
-                             response.statusMessage() + " - " + response.body(); });
-
-       if (response.statusCode() != http::status::Ok)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "getJobPods: " + response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       json::Value value;
-       json::parse(response.body(), &value);
-
-       if (value.type() != json::ObjectType)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "getJobPods: returned invalid body: " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
-
-       const json::Object& podList = value.get_obj();
-
-       json::Array items;
-       Error error = json::readObject(podList, "items", &items);
-       if (error)
-       {
-          onError(error);
-          return;
-       }
-
-       for (const json::Value& val : items)
-       {
-          if (val.type() != json::ObjectType)
-          {
-             onError(systemError(boost::system::errc::protocol_error,
-                                 "getJobPods: returned invalid body: " + response.body(),
-                                 ERROR_LOCATION));
-             return;
-          }
-       }
-
-       onGetPods(items);
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+   getCollection(createApiUri("api/v1/namespaces/rstudio/pods?labelSelector=job-name=" + jobName),
+                 onGetPods,
+                 onError);
 }
 
 void KubernetesApi::deleteJobPods(const std::string& jobName,
@@ -549,17 +500,41 @@ void KubernetesApi::deleteJobPods(const std::string& jobName,
            {
               if (pNumComplete->fetch_add(1) + 1 == numPods)
                  onPodsDeleted();
-           },
-           [=](const Error& error)
-           {
-              onError(error);
-           });
+           }, onError);
        }
-    },
-    [=](const Error& error)
+    }, onError);
+}
+
+void KubernetesApi::deleteJobService(const std::string& jobName,
+                                     const DeleteHandler& onServiceDeleted,
+                                     const http::ErrorHandler& onError)
+{
+   SharedThis instance = shared_from_this();
+
+   getJobService(jobName,
+    [=](const json::Object& service)
     {
-       onError(error);
-    });
+       if (service.empty())
+          return; // no service
+
+       json::Object metadata;
+       Error error = json::readObject(service, "metadata", &metadata);
+       if (error)
+       {
+          onError(error);
+          return;
+       }
+
+       std::string serviceName;
+       error = json::readObject(metadata, "name", &serviceName);
+       if (error)
+       {
+          onError(error);
+          return;
+       }
+
+       instance->deleteService(serviceName, onServiceDeleted, onError);
+    }, onError);
 }
 
 boost::shared_ptr<IWebsocketClient> KubernetesApi::createWsClient(const std::string& url)
@@ -663,22 +638,12 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
              // send stdin to the running pod - there SHOULD only be one pod, period,
              // but if for some reason there are multiple we will just try to send
              // to the first one running
-             instance->writeStdinToPod(podName, stdin,
-              [=]()
-              {
-              },
-              [=](const Error& error)
-              {
-                 onError(error);
-              });
+             instance->writeStdinToPod(podName, stdin, onComplete, onError);
              return;
           }
        }
     },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+    onError);
 }
 
 KubernetesApi::StreamHandleImpl::StreamHandleImpl(const boost::shared_ptr<http::IAsyncClient>& pClient) :
@@ -698,6 +663,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
    pClient->request().setMethod("GET");
    pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods?watch=true"));
+   boost::weak_ptr<http::IAsyncClient> weak(pClient);
    pClient->execute(
     [=](const http::Response& response)
     {
@@ -732,7 +698,11 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
           if (!json::parse(jsonObj, &value) ||
               value.type() != json::ObjectType)
           {
-             pClient->close();
+             // capture weak reference of the client here, otherwise
+             // the client would hold a strong reference to itself (within its callbacks)
+             // and never be freed
+             if (boost::shared_ptr<http::IAsyncClient> client = weak.lock())
+                client->close();
 
              onError(systemError(boost::system::errc::protocol_error,
                                  "watchpods: received non-json object chunk: " + chunk,

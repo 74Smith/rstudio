@@ -64,13 +64,13 @@ public:
                   const CreateResourceHandler& onJobCreated,
                   const core::http::ErrorHandler& onError);
 
-   void getServiceForJob(const std::string& jobName,
-                         const GetResourceHandler& onGetService,
-                         const core::http::ErrorHandler& onError);
+   void getJobService(const std::string& jobName,
+                      const GetResourceHandler& onGetService,
+                      const core::http::ErrorHandler& onError);
 
-   void getServiceForJobSync(const std::string& jobName,
-                             const GetResourceHandler& onGetService,
-                             const core::http::ErrorHandler& onError);
+   void getJobServiceSync(const std::string& jobName,
+                          const GetResourceHandler& onGetService,
+                          const core::http::ErrorHandler& onError);
 
    void createService(const core::json::Object& kubernetesService,
                       const CreateResourceHandler& onServiceCreated,
@@ -84,6 +84,10 @@ public:
                   const DeleteHandler& onPodDeleted,
                   const core::http::ErrorHandler& onError);
 
+   void deleteService(const std::string& serviceName,
+                      const DeleteHandler& onServiceDeleted,
+                      const core::http::ErrorHandler& onError);
+
    void getJobPods(const std::string& jobName,
                    const GetCollectionHandler onGetPods,
                    const core::http::ErrorHandler& onError);
@@ -91,6 +95,10 @@ public:
    void deleteJobPods(const std::string& jobName,
                       const DeleteHandler& onPodsDeleted,
                       const core::http::ErrorHandler& onError);
+
+   void deleteJobService(const std::string& jobName,
+                         const DeleteHandler& onServiceDeleted,
+                         const core::http::ErrorHandler& onError);
 
    void writeStdinToPod(const std::string& podName,
                         const std::string& stdin,
@@ -144,10 +152,83 @@ private:
                     const GetCollectionHandler& onGetJobs,
                     const core::http::ErrorHandler& onError);
 
-   void getServiceForJobImpl(boost::asio::io_service& ioService,
-                             const std::string& jobName,
-                             const GetResourceHandler& onGetService,
-                             const core::http::ErrorHandler& onError);
+   void getJobServiceImpl(boost::asio::io_service& ioService,
+                          const std::string& jobName,
+                          const GetResourceHandler& onGetService,
+                          const core::http::ErrorHandler& onError);
+
+   void getResourceImpl(boost::asio::io_service& ioService,
+                        const std::string& url,
+                        const GetResourceHandler& onGetResource,
+                        const core::http::ErrorHandler& onError);
+
+   void getResourceSync(const std::string& url,
+                        const GetResourceHandler& onGetResource,
+                        const core::http::ErrorHandler& onError);
+
+   void getResource(const std::string& url,
+                    const GetResourceHandler& onGetResource,
+                    const core::http::ErrorHandler& onError);
+
+   void getCollectionImpl(boost::asio::io_service& ioService,
+                          const std::string& url,
+                          const GetCollectionHandler& onGetCollection,
+                          const core::http::ErrorHandler& onError);
+
+   void getCollection(const std::string& url,
+                      const GetCollectionHandler& onGetCollection,
+                      const core::http::ErrorHandler& onError);
+
+   void getCollectionSync(const std::string& url,
+                          const GetCollectionHandler& onGetCollection,
+                          const core::http::ErrorHandler& onError);
+
+   void createResourceImpl(boost::asio::io_service& ioService,
+                           const std::string& url,
+                           const core::json::Object& resource,
+                           const CreateResourceHandler& onResourceCreated,
+                           const core::http::ErrorHandler& onError);
+
+   void createResource(const std::string& url,
+                       const core::json::Object& resource,
+                       const CreateResourceHandler& onResourceCreated,
+                       const core::http::ErrorHandler& onError);
+
+   void createResourceSync(const std::string& url,
+                          const core::json::Object& resource,
+                          const CreateResourceHandler& onResourceCreated,
+                          const core::http::ErrorHandler& onError);
+
+   void deleteResourceImpl(boost::asio::io_service& ioService,
+                           const std::string& url,
+                           const DeleteHandler& onResourceDeleted,
+                           const core::http::ErrorHandler& onError);
+
+   void deleteResource(const std::string& url,
+                       const DeleteHandler& onResourceDeleted,
+                       const core::http::ErrorHandler& onError);
+
+   void deleteResourceSync(const std::string& url,
+                           const DeleteHandler& onResourceDeleted,
+                           const core::http::ErrorHandler& onError);
+
+   template <typename T, typename R, typename ...Args>
+   core::Error syncCall(R (T::*func)(boost::asio::io_service&, Args...), Args &&... args)
+   {
+      // create io_service that will only be run from the current thread
+      boost::asio::io_service syncService;
+
+      // invoke the method on this instance
+      (this->*func)(syncService, std::forward<Args>(args)...);
+
+      // run io_service to let io process
+      boost::system::error_code ec;
+      syncService.run(ec);
+      if (ec)
+         return core::Error(ec, ERROR_LOCATION);
+
+      return core::Success();
+   }
 };
 
 typedef boost::shared_ptr<KubernetesApi> KubernetesApiPtr;

@@ -117,7 +117,7 @@ Error Api::bootstrap()
           }
 
           // fill in any details from exposed service for the job (if any)
-          kubernetesApi_->getServiceForJobSync(pJob->id,
+          kubernetesApi_->getJobServiceSync(pJob->id,
            [&error, &pJob, this](const json::Object& service)
            {
               if (!service.empty())
@@ -194,26 +194,29 @@ void Api::pruneExpiredJobs()
    SharedThis instance = shared_from_this();
    for (const JobPtr& pJob : pruneJobs)
    {
+      auto pruneError = [pJob](const Error& error)
+      {
+         LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
+         LOG_ERROR(error);
+      };
+
       kubernetesApi_->deleteJobPods(pJob->id,
        [=]()
        {
-          instance->kubernetesApi_->deleteJob(pJob->id,
+          instance->kubernetesApi_->deleteJobService(pJob->id,
            [=]()
            {
-              util::debugLog([&]() { return "Pruned job " + pJob->id; });
-              instance->jobRepository_->removeJob(pJob);
+              instance->kubernetesApi_->deleteJob(pJob->id,
+               [=]()
+               {
+                  util::debugLog([&]() { return "Pruned job " + pJob->id; });
+                  instance->jobRepository_->removeJob(pJob);
+               },
+               pruneError);
            },
-           [=](const Error& error)
-           {
-              LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
-              LOG_ERROR(error);
-           });
+           pruneError);
        },
-       [=](const Error& error)
-       {
-          LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
-          LOG_ERROR(error);
-       });
+       pruneError);
    }
 }
 
