@@ -147,6 +147,101 @@ const char* kubernetesPhaseToJobStatus(const std::string phase)
    return Job::Status::Pending;
 }
 
+void jobToKubernetesServiceObject(JobPtr pJob,
+                                  json::Object* pKubernetesServiceObj)
+{
+   std::string serviceName = "service-" + generateId();
+
+   json::Object& kubeService = *pKubernetesServiceObj;
+   kubeService["apiVersion"] = "v1";
+   kubeService["kind"] = "Service";
+
+   json::Object serviceMetadata;
+   serviceMetadata["name"] = serviceName;
+
+   json::Object serviceLabels;
+   serviceLabels["job-name"] = pJob->id;
+   serviceMetadata["labels"] = serviceLabels;
+
+   kubeService["metadata"] = serviceMetadata;
+
+   json::Object serviceSpec;
+
+   // build exposed ports
+   json::Array ports;
+   for (const ExposedPort& exposedPort : pJob->exposedPorts)
+   {
+      if (!exposedPort.publishedPort)
+      {
+         json::Object port;
+         port["protocol"] = exposedPort.protocol;
+         port["port"] = exposedPort.targetPort;
+         port["targetPort"] = exposedPort.targetPort;
+
+         ports.push_back(port);
+      }
+   }
+   serviceSpec["ports"] = ports;
+
+   json::Object selector;
+   selector["job-name"] = pJob->id;
+   serviceSpec["selector"] = selector;
+
+   serviceSpec["clusterIP"] = std::string(); // filled in by kubernetes
+   serviceSpec["type"] = "NodePort";
+
+   kubeService["spec"] = serviceSpec;
+}
+
+Error fillJobWithKubernetesServiceData(JobPtr pJob,
+                                       const json::Object& kubernetesService)
+{
+   json::Object spec;
+   Error error = json::readObject(kubernetesService, "spec", &spec);
+   if (error)
+      return error;
+
+   json::Array ports;
+   error = json::readObject(spec, "ports", &ports);
+   if (error)
+      return error;
+
+   for (const json::Value& val : ports)
+   {
+      if (val.type() != json::ObjectType)
+         continue;
+
+      const json::Object& port = val.get_obj();
+      int targetPort, nodePort;
+      std::string protocol;
+      error = json::readObject(port,
+                               "targetPort", &targetPort,
+                               "nodePort", &nodePort,
+                               "protocol", &protocol);
+      if (error)
+         return error;
+
+      bool existingPort = false;
+      for (ExposedPort& exposedPort : pJob->exposedPorts)
+      {
+         if (exposedPort.targetPort == targetPort &&
+             !exposedPort.publishedPort)
+         {
+            existingPort = true;
+            exposedPort.publishedPort = nodePort;
+            break;
+         }
+      }
+
+      if (!existingPort)
+      {
+         pJob->exposedPorts.emplace_back(targetPort, nodePort, protocol);
+      }
+   }
+
+   return Success();
+}
+
 void jobToKubernetesJobObject(JobPtr pJob,
                               json::Object* pKubernetesJobObj)
 {
@@ -287,9 +382,14 @@ void jobToKubernetesJobObject(JobPtr pJob,
    json::Array portsArray;
    for (const ExposedPort& port : exposedPorts)
    {
+      // do not directly expose any ports that have no static mapping
+      // this will have to be done later via creation of a service
+      if (!port.publishedPort)
+         continue;
+
       json::Object portObj;
       portObj["containerPort"] = port.targetPort;
-      portObj["hostPort"] = port.publishedPort;
+      portObj["hostPort"] = port.publishedPort.get();
       portsArray.push_back(portObj);
    }
    container["ports"] = portsArray;

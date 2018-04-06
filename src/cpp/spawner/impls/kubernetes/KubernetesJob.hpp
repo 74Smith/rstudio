@@ -31,11 +31,17 @@ core::Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
 
 const char* kubernetesPhaseToJobStatus(const std::string phase);
 
+void jobToKubernetesServiceObject(JobPtr pJob,
+                                  core::json::Object* pKubernetesServiceObj);
+
 void jobToKubernetesJobObject(JobPtr pJob,
                               core::json::Object* pKubernetesJobObj);
 
 core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob,
                                      JobPtr* ppOutJob);
+
+core::Error fillJobWithKubernetesServiceData(JobPtr pJob,
+                                             const core::json::Object& kubernetesService);
 
 } // namespace kubernetes
 } // namespace impls

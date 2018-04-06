@@ -64,6 +64,18 @@ public:
                   const CreateResourceHandler& onJobCreated,
                   const core::http::ErrorHandler& onError);
 
+   void getServiceForJob(const std::string& jobName,
+                         const GetResourceHandler& onGetService,
+                         const core::http::ErrorHandler& onError);
+
+   void getServiceForJobSync(const std::string& jobName,
+                             const GetResourceHandler& onGetService,
+                             const core::http::ErrorHandler& onError);
+
+   void createService(const core::json::Object& kubernetesService,
+                      const CreateResourceHandler& onServiceCreated,
+                      const core::http::ErrorHandler& onError);
+
    void deleteJob(const std::string& jobName,
                   const DeleteHandler& onJobDeleted,
                   const core::http::ErrorHandler& onError);
@@ -131,6 +143,11 @@ private:
    void getJobsImpl(boost::asio::io_service& ioService,
                     const GetCollectionHandler& onGetJobs,
                     const core::http::ErrorHandler& onError);
+
+   void getServiceForJobImpl(boost::asio::io_service& ioService,
+                             const std::string& jobName,
+                             const GetResourceHandler& onGetService,
+                             const core::http::ErrorHandler& onError);
 };
 
 typedef boost::shared_ptr<KubernetesApi> KubernetesApiPtr;

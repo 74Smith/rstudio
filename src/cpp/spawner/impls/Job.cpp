@@ -65,12 +65,20 @@ Error parseError(const std::string& objectName,
 Error ExposedPort::fromJson(const core::json::Object &json, ExposedPort* pOut)
 {
    Error error = json::readObject(json,
-                                  "targetPort", &pOut->targetPort,
-                                  "publishedPort", &pOut->publishedPort);
+                                  "targetPort", &pOut->targetPort);
    if (error)
       return parseError("exposedPort", json, error);
 
    error = json::getOptionalParam(json, "protocol", std::string("TCP"), &pOut->protocol);
+   if (error)
+      return parseError("exposedPort", json, error);
+
+   int publishedPort;
+   error = json::getOptionalParam(json, "publishedPort", 0, &publishedPort);
+
+   if (publishedPort != 0)
+      pOut->publishedPort = publishedPort;
+
    return parseError("exposedPort", json, error);
 }
 
@@ -78,7 +86,10 @@ core::json::Object ExposedPort::toJson() const
 {
    json::Object object;
    object["targetPort"] = targetPort;
-   object["publishedPort"] = publishedPort;
+
+   if (publishedPort)
+      object["publishedPort"] = publishedPort.get();
+
    object["protocol"] = protocol;
    return object;
 }

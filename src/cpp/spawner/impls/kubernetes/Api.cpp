@@ -115,6 +115,18 @@ Error Api::bootstrap()
           {
              jobRepository_->insertJob(pJob);
           }
+
+          // fill in any details from exposed service for the job (if any)
+          kubernetesApi_->getServiceForJobSync(pJob->id,
+           [&error, &pJob, this](const json::Object& service)
+           {
+              if (!service.empty())
+                 error = fillJobWithKubernetesServiceData(pJob, service);
+           },
+           [&](const Error& err)
+           {
+              error = err;
+           });
        }
     },
     [&](const Error& err)
@@ -267,7 +279,7 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    // post job to kubernetes api
    SharedThis instance = shared_from_this();
    kubernetesApi_->createJob(kubernetesJob,
-    [=](const json::Object& response)
+    [=](const json::Object&)
     {
        // update job status for the newly created job
        boost::unique_lock<boost::mutex> jobLock = pJob->lock();
@@ -278,8 +290,19 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
        json::Object outJobJson = pJob->toJson();
        instance->comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 
-       // if we need to send stdin, send it to the container once it starts
-       if (pJob->stdin.empty())
+       // determine which ports need to be exposed via a service, if any
+       std::vector<ExposedPort> servicePorts;
+       for (const ExposedPort& exposedPort : pJob->exposedPorts)
+       {
+          if (!exposedPort.publishedPort)
+          {
+             // this port should be randomly generated, thus needs a kubernetes service
+             servicePorts.push_back(exposedPort);
+          }
+       }
+
+       // if we need to send stdin or expose a service, do so once the container starts
+       if (pJob->stdin.empty() && servicePorts.empty())
           return;
 
        std::string subscriptionKey = "CREATE." + pJob->id;
@@ -290,17 +313,47 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
 
            if (pUpdatedJob->status == Job::Status::Running)
            {
-              // write stdin
-              instance->kubernetesApi_->writeStdinToJob(pUpdatedJob->id, pUpdatedJob->stdin,
-               [=]()
-               {
-                  util::debugLog([&]() { return "Wrote stdin to job: " + pUpdatedJob->id; });
-               },
-               [=](const Error& error)
-               {
-                  LOG_ERROR_MESSAGE("Could not write stdin for job: " + pUpdatedJob->id);
-                  LOG_ERROR(error);
-               });
+              if (!pUpdatedJob->stdin.empty())
+              {
+                 // write stdin
+                 instance->kubernetesApi_->writeStdinToJob(pUpdatedJob->id, pUpdatedJob->stdin,
+                  [=]()
+                  {
+                     util::debugLog([&]() { return "Wrote stdin to job: " + pUpdatedJob->id; });
+                  },
+                  [=](const Error& error)
+                  {
+                     LOG_ERROR_MESSAGE("Could not write stdin for job: " + pUpdatedJob->id);
+                     LOG_ERROR(error);
+                 });
+              }
+
+              if (!servicePorts.empty())
+              {
+                 json::Object kubernetesService;
+                 jobToKubernetesServiceObject(pUpdatedJob, &kubernetesService);
+
+                 instance->kubernetesApi_->createService(kubernetesService,
+                  [=](const json::Object& response)
+                  {
+                     // update job service port numbers with service data returned from kubernetes
+                     Error error = fillJobWithKubernetesServiceData(pUpdatedJob, response);
+                     if (error)
+                     {
+                        LOG_ERROR(error);
+                        return;
+                     }
+
+                     util::debugLog([&]() { return "Successfully created service for job: " +
+                                            pUpdatedJob->id; });
+
+                  },
+                  [=](const Error& error)
+                  {
+                     LOG_ERROR_MESSAGE("Could not create kubernetes service for job: " + pUpdatedJob->id);
+                     LOG_ERROR(error);
+                  });
+              }
            }
 
            // stop listening to the job subscription as we no longer care about its status updates

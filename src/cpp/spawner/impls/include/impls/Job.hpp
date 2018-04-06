@@ -31,7 +31,7 @@ namespace impls {
 
 struct ExposedPort
 {
-   ExposedPort(int targetPort = 0, int publishedPort = 0, const std::string& protocol = "TCP") :
+   ExposedPort(int targetPort = 0, boost::optional<int> publishedPort = boost::none, const std::string& protocol = "TCP") :
       targetPort(targetPort), publishedPort(publishedPort), protocol(protocol) {}
 
    static core::Error fromJson(const core::json::Object& json,
@@ -40,7 +40,7 @@ struct ExposedPort
    core::json::Object toJson() const;
 
    int targetPort;
-   int publishedPort;
+   boost::optional<int> publishedPort;
    std::string protocol;
 };
 
