@@ -684,6 +684,11 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
     [=](const http::Response& response, const std::string& chunk)
     {
        util::debugLog([&]() { return "Received watchPods chunk: " + chunk; });
+
+       // acquire lock - this callback can run on multiple threads and accesses a member variable
+       // this lock ensures that the state of the member is consistent across threads
+       // this most likely should not be needed, but it IS possible we'd run into problems without it
+       boost::unique_lock<boost::mutex> lock(mutex_);
        chunkData_ += chunk;
 
        // each chunk can potentially contain multiple objects, but each object

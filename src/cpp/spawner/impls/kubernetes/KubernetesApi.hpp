@@ -134,6 +134,7 @@ private:
    std::string port_;
    std::string apiBaseUri_;
 
+   boost::mutex mutex_;
    std::string chunkData_;
 
    core::Error parseUrl();
