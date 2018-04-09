@@ -853,7 +853,7 @@ void Api::logStreamFree(const std::string& jobId)
 }
 
 template <>
-void Api::logStreamFree<ResourceUtilizationStream>(const std::string& jobId)
+void Api::logStreamFree<LocalResourceUtilizationStream>(const std::string& jobId)
 {
    util::debugLog([&]() { return "Final subscriber of resource utilization stream for job " + jobId +
                                  " has disconnected - freeing stream"; });
@@ -1099,11 +1099,11 @@ void Api::startJobResourceUtilizationStream(uint64_t requestId,
 
       util::debugLog([&]() { return "Creating stream for job " + jobId; });
 
-      boost::shared_ptr<ResourceUtilizationStream> stream(
-               new ResourceUtilizationStream(pJob->pid.get(), requestId, comms_->ioService(),
-                                             boost::bind(&Api::onResourceDataCallback,
-                                                         boost::weak_ptr<Api>(shared_from_this()),
-                                                         requestId, jobId, _1, _2, _3)));
+      boost::shared_ptr<LocalResourceUtilizationStream> stream(
+               new LocalResourceUtilizationStream(pJob->pid.get(), requestId, comms_->ioService(),
+                                                  boost::bind(&Api::onResourceDataCallback,
+                                                              boost::weak_ptr<Api>(shared_from_this()),
+                                                              requestId, jobId, _1, _2, _3)));
 
       // attempt to start the stream
       Error error = stream->init();
@@ -1120,7 +1120,7 @@ void Api::startJobResourceUtilizationStream(uint64_t requestId,
       }
 
       // successfully created and initialized stream - save it
-      std::string mapkey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
+      std::string mapkey = getStreamKey<LocalResourceUtilizationStream>(requestId, jobId);
       resourceStreams_.insert({mapkey, stream});
    }
    else
@@ -1136,8 +1136,8 @@ void Api::startJobResourceUtilizationStream(uint64_t requestId,
 void Api::cancelJobResourceUtilizationStream(uint64_t requestId,
                                              const std::string& jobId)
 {
-   cancelStream<ResourceUtilizationStream>(requestId, jobId,
-                                           resourceStreamsMutex_, resourceStreams_);
+   cancelStream<LocalResourceUtilizationStream>(requestId, jobId,
+                                                resourceStreamsMutex_, resourceStreams_);
 }
 
 void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
@@ -1167,7 +1167,7 @@ void Api::onResourceData(uint64_t requestId, const std::string& jobId,
       util::debugLog([&]() { return "Resource utilization stream for job " + jobId +
                              " has completed (process likely exited) - freeing stream"; });
 
-      std::string mapKey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
+      std::string mapKey = getStreamKey<LocalResourceUtilizationStream>(requestId, jobId);
       boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
       resourceStreams_.erase(mapKey);
    }

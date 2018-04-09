@@ -834,6 +834,17 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    return Success();
 }
 
+Error getPodNameFromPodObject(const json::Object& pod, std::string* pOut)
+{
+   json::Object metadata;
+   Error error = json::readObject(pod, "metadata", &metadata);
+   if (error)
+      return error;
+
+   error = json::readObject(metadata, "name", pOut);
+   return error;
+}
+
 } // namespace kubernetes
 } // namespace impls
 } // namespace spawner

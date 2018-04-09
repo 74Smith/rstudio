@@ -25,6 +25,7 @@ set (KUBERNETES_SPAWNER_SOURCE_FILES
    KubernetesApi.cpp
    KubernetesJob.cpp
    KubernetesJobStatusWatcher.cpp
+   KubernetesResourceUtilizationStream.cpp
    Options.cpp
    WebsocketClient.cpp
 )

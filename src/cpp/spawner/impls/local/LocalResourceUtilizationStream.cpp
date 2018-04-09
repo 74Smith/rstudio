@@ -1,7 +1,7 @@
 /*
- * ResourceUtilizationStream.cpp
+ * LocalResourceUtilizationStream.cpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,7 +16,7 @@
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
-#include "ResourceUtilizationStream.hpp"
+#include "LocalResourceUtilizationStream.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -26,15 +26,15 @@ namespace local {
 using namespace core;
 using namespace plugins;
 
-ResourceUtilizationStream::ResourceUtilizationStream(pid_t pid, uint64_t requestId,
-                                                     boost::asio::io_service& ioService,
-                                                     OnResourceStreamDataFunc onData) :
-   ioService_(ioService), onData_(onData), resourceUtilization_(pid), timer_(ioService)
+LocalResourceUtilizationStream::LocalResourceUtilizationStream(pid_t pid,
+                                                               uint64_t requestId,
+                                                               boost::asio::io_service& ioService,
+                                                               OnResourceStreamDataFunc onData) :
+   ResourceUtilizationStream(requestId, ioService, onData), resourceUtilization_(pid), timer_(ioService)
 {
-   addRequestId(requestId);
 }
 
-Error ResourceUtilizationStream::init()
+Error LocalResourceUtilizationStream::init()
 {
    Error error = resourceUtilization_.init();
    if (error)
@@ -45,25 +45,25 @@ Error ResourceUtilizationStream::init()
    return Success();
 }
 
-void ResourceUtilizationStream::startTimer()
+void LocalResourceUtilizationStream::startTimer()
 {
    timer_.expires_from_now(boost::posix_time::seconds(3));
-   timer_.async_wait(boost::bind(&ResourceUtilizationStream::onTimerCallback,
-                                 boost::weak_ptr<ResourceUtilizationStream>(shared_from_this()),
+   timer_.async_wait(boost::bind(&LocalResourceUtilizationStream::onTimerCallback,
+                                 boost::weak_ptr<LocalResourceUtilizationStream>(shared_from_this()),
                                  boost::asio::placeholders::error));
 }
 
-void ResourceUtilizationStream::onTimerCallback(
-      const boost::weak_ptr<ResourceUtilizationStream>& instance, const boost::system::error_code& ec)
+void LocalResourceUtilizationStream::onTimerCallback(
+      const boost::weak_ptr<LocalResourceUtilizationStream>& instance, const boost::system::error_code& ec)
 {
    // invoke instance method if pointer is still alive
-   if (boost::shared_ptr<ResourceUtilizationStream> stream = instance.lock())
+   if (boost::shared_ptr<LocalResourceUtilizationStream> stream = instance.lock())
    {
       stream->onTimer(ec);
    }
 }
 
-void ResourceUtilizationStream::onTimer(const boost::system::error_code& ec)
+void LocalResourceUtilizationStream::onTimer(const boost::system::error_code& ec)
 {
    if (ec == boost::asio::error::operation_aborted)
       return;
@@ -101,55 +101,9 @@ void ResourceUtilizationStream::onTimer(const boost::system::error_code& ec)
    }
 }
 
-void ResourceUtilizationStream::reportMetrics(const json::Object& metrics, bool complete)
+void LocalResourceUtilizationStream::cleanup()
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   std::vector<StreamSequence> sequences = sequencesVector();
-
-   // advance sequence counts
-   for (auto& pair : sequences_)
-      ++pair.second.seqId;
-
-   lock.unlock();
-
-   // notify listener of latest data
-   ioService_.post(boost::bind(onData_, sequences, metrics, complete));
-}
-
-std::vector<StreamSequence> ResourceUtilizationStream::sequencesVector() const
-{
-   // return a vector of map keys
-   std::vector<StreamSequence> sequences;
-
-   std::transform(sequences_.begin(), sequences_.end(),
-                  std::back_inserter(sequences),
-                  boost::bind(&std::map<uint64_t,StreamSequence>::value_type::second,_1));
-
-   return sequences;
-}
-
-void ResourceUtilizationStream::addRequestId(uint64_t requestId)
-{
-   StreamSequence sequence;
-   sequence.requestId = requestId;
-   sequence.seqId = 1;
-
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   sequences_.insert({requestId, sequence});
-}
-
-bool ResourceUtilizationStream::removeRequestId(uint64_t requestId)
-{
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   sequences_.erase(requestId);
-
-   if (sequences_.empty())
-   {
-      timer_.cancel();
-      return true;
-   }
-
-   return false;
+   timer_.cancel();
 }
 
 } // namespace local

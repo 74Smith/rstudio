@@ -100,6 +100,10 @@ public:
                          const DeleteHandler& onServiceDeleted,
                          const core::http::ErrorHandler& onError);
 
+   void getPodMetrics(const std::string& podName,
+                      const GetResourceHandler& onPodMetrics,
+                      const core::http::ErrorHandler& onError);
+
    void writeStdinToPod(const std::string& podName,
                         const std::string& stdin,
                         const ActionCompleteHandler& onComplete,

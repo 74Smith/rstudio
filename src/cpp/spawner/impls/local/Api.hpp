@@ -33,7 +33,7 @@
 #include "Constants.hpp"
 #include "FileUtils.hpp"
 #include "OutputStream.hpp"
-#include "ResourceUtilizationStream.hpp"
+#include "LocalResourceUtilizationStream.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -121,7 +121,7 @@ private:
 
    boost::shared_ptr<JobStatusStream> jobStatusStream_;
 
-   typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
+   typedef std::map<std::string, boost::shared_ptr<LocalResourceUtilizationStream> > ResourceUtilizationStreamMap;
    ResourceUtilizationStreamMap resourceStreams_;
    boost::shared_mutex resourceStreamsMutex_;
 

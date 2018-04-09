@@ -9,13 +9,21 @@ installKubectl()
 
 installMinikube()
 {
-   curl -Lo minikube https://storage.googleapis.com/minikube/releases/v0.24.1/minikube-linux-amd64 && \
+   curl -Lo minikube https://storage.googleapis.com/minikube/releases/v0.25.2/minikube-linux-amd64 && \
    chmod +x minikube && \
    sudo mv minikube /usr/local/bin/
 }
 
+force=false
+while getopts 'f' flag; do
+  case "${flag}" in
+    f) force=true ;;
+    *) error "Unexpected option ${flag}" ;;
+  esac
+done
+
 # check to see if minikube/kubectl are installed and install them if not
-if hash kubectl 2>/dev/null; then
+if hash kubectl 2>/dev/null &&  [ $force = false ]; then
    echo "kubectl already installed"
 else
    echo "Installing kubectl..."
@@ -27,7 +35,7 @@ else
    fi
 fi
 
-if hash minikube 2>/dev/null; then
+if hash minikube 2>/dev/null && [ $force = false ]; then
    echo "minikube already installed"
 else
    echo "Installing minikube..."
@@ -53,8 +61,11 @@ fi
 # copy token file to home directory as minikube only mounts the home dirs into its VM
 cp $LOCAL_TOKEN_FILE ~/
 
+# copy the metrics-server addons folder to minikube
+cp -Rp metrics-server ~/.minikube/addons/
+
 # start minikube
-minikube start --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE"
+minikube start --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE" --extra-config=apiserver.EnableAggregatorRouting=true
 
 echo "Started minikube with token file: $LOCAL_TOKEN_FILE"
 
@@ -103,7 +114,7 @@ kubectl create rolebinding rstudio-api-user \
    --group=rstudio-users
 
 # set up necessary permissions to run the kubernetes dashboard
-kubectl create rolebinding kube-system \
+kubectl create clusterrolebinding kube-system \
    --clusterrole=cluster-admin \
    --group=system:serviceaccounts:kube-system \
    --namespace=kube-system

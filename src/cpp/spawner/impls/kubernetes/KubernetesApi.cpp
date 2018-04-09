@@ -653,6 +653,15 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
     onError);
 }
 
+void KubernetesApi::getPodMetrics(const std::string& podName,
+                                  const GetResourceHandler& onComplete,
+                                  const http::ErrorHandler& onError)
+{
+   getResource(createApiUri("apis/metrics.k8s.io/v1beta1/namespaces/rstudio/pods" + podName),
+               onComplete,
+               onError);
+}
+
 KubernetesApi::StreamHandleImpl::StreamHandleImpl(const boost::shared_ptr<http::IAsyncClient>& pClient) :
    pClient_(pClient)
 {
