@@ -103,10 +103,11 @@ protected:
    virtual void cancelJobResourceUtilizationStream(uint64_t requestId,
                                                    const std::string& jobId);
 
+   */
+
    virtual void getJobNetwork(uint64_t requestId,
                               const std::string& username,
                               const std::string& jobId);
-   */
 
 private:
    KubernetesApiPtr kubernetesApi_;

@@ -491,6 +491,23 @@ void Api::onJobStatusData(const std::vector<plugins::StreamSequence>& sequences,
    comms_->sendResponse(response);
 }
 
+void Api::getJobNetwork(uint64_t requestId,
+                        const std::string& username,
+                        const std::string& jobId)
+{
+   JobPtr pJob;
+   if (!authUserForJob(requestId, username, jobId, &pJob))
+      return;
+
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // return network information for the job
+   // both host and IP are IP addresses for this kubernetes implementation
+   // as we do not rely on kube dns
+   JobNetworkResponse response(requestId, nextResponseId(), pJob->host, {pJob->host});
+   comms_->sendResponse(response);
+}
+
 } // namespace kubernetes
 } // namespace impls
 } // namespace spawner
