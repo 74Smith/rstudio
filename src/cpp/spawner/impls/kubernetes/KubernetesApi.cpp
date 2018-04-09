@@ -471,9 +471,16 @@ void KubernetesApi::deleteJobPods(const std::string& jobName,
    getJobPods(jobName,
     [=](const json::Array& pods)
     {
+       unsigned int numPods = pods.size();
+
+       if (numPods == 0)
+       {
+          onPodsDeleted();
+          return;
+       }
+
        boost::shared_ptr<std::atomic_bool> pError = boost::make_shared<std::atomic_bool>(false);
        boost::shared_ptr<std::atomic_uint> pNumComplete = boost::make_shared<std::atomic_uint>(0);
-       unsigned int numPods = pods.size();
 
        for (const json::Value& val : pods)
        {
@@ -515,7 +522,7 @@ void KubernetesApi::deleteJobService(const std::string& jobName,
     [=](const json::Object& service)
     {
        if (service.empty())
-          return; // no service
+          onServiceDeleted(); // no service
 
        json::Object metadata;
        Error error = json::readObject(service, "metadata", &metadata);
@@ -673,10 +680,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
                             ERROR_LOCATION));
        return;
     },
-    [=](const Error& error)
-    {
-       onError(error);
-    },
+    onError,
     [=](const http::Response& response, const std::string& chunk)
     {
        util::debugLog([&]() { return "Received watchPods chunk: " + chunk; });
