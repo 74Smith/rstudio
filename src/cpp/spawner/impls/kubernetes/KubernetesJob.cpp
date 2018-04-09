@@ -317,7 +317,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
    json::Array containers;
    json::Object container;
    container["name"] = jobName + "-container";
-   container["image"] = pJob->containerImage;
+   container["image"] = pJob->container.get().image;
 
    bool shellCommand = !pJob->command.empty();
    std::string command = shellCommand ? pJob->command : pJob->exe;
@@ -416,6 +416,15 @@ void jobToKubernetesJobObject(JobPtr pJob,
    containers.push_back(container);
    jobTemplateSpec["containers"] = containers;
 
+   // build security context (container user)
+   json::Object securityContext;
+   if (pJob->container.get().runAsUserId)
+      securityContext["runAsUser"] = pJob->container.get().runAsUserId.get();
+   if (pJob->container.get().runAsGroupId)
+      securityContext["runAsGroup"] = pJob->container.get().runAsGroupId.get();
+   if (!securityContext.empty())
+      jobTemplateSpec["securityContext"] = securityContext;
+
    jobTemplate["spec"] = jobTemplateSpec;
    jobSpec["template"] = jobTemplate;
    kubeJob["spec"] = jobSpec;
@@ -427,6 +436,10 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
                                JobPtr* ppJob)
 {
    JobPtr pJob = boost::make_shared<Job>();
+
+   // construct an empty container for the job
+   // we do this now because the job MUST have a container
+   pJob->container = Container();
 
    json::Object jobMetadata;
    Error error = json::readObject(kubernetesJobObj, "metadata", &jobMetadata);
@@ -548,6 +561,29 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       }
    }
 
+   json::Object securityContext;
+   error = json::getOptionalParam(jobTemplateSpec, "securityContext", json::Object(), &securityContext);
+   if (error)
+      return error;
+
+   if (!securityContext.empty())
+   {
+      int runAsUser;
+      error = json::getOptionalParam(securityContext, "runAsUser", 0, &runAsUser);
+      if (error)
+         return error;
+
+      int runAsGroup;
+      error = json::getOptionalParam(securityContext, "runAsGroup", 0, &runAsGroup);
+      if (error)
+         return error;
+
+      if (runAsUser != 0)
+         pJob->container.get().runAsUserId = runAsUser;
+      if (runAsGroup != 0)
+         pJob->container.get().runAsGroupId = runAsGroup;
+   }
+
    json::Array containers;
    error = json::readObject(jobTemplateSpec, "containers", &containers);
    if (error)
@@ -562,7 +598,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
          json::Array commandArray, args;
          error = json::readObject(container,
-                                  "image", &pJob->containerImage);
+                                  "image", &pJob->container.get().image);
          if (error)
             return error;
 

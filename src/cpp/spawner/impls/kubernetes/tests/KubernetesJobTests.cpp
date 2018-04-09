@@ -88,10 +88,14 @@ context("KubernetesJobTests")
             "               \"creationTimestamp\": null,"
             "               \"labels\": {"
             "                   \"controller-uid\": \"5110c583-342f-11e8-a41a-08002741d899\","
-            "                   \"job-name\": \"495450375a2b394f386e7669564a582b315a676831773d3d\","
-            "                   \"name\": \"54657374204a6f62\","
-            "                   \"user\": \"6b6665696e61756572\","
-            "                   \"USER_TAG_0\": \"54657374206c6162656c2031\""
+            "                   \"job-name\": \"495450375a2b394f386e7669564a582b315a676831773d3d\""
+            "                },"
+            "               \"annotations\": {"
+            "                     \"USER_TAG_0\": \"Echo Server\","
+            "                     \"USER_TAG_1\": \"Engineering\","
+            "                     \"name\": \"Test Job\","
+            "                     \"stdin\": \"\","
+            "                     \"user\": \"kfeinauer\""
             "                }"
             "            },"
             "           \"spec\": {"
@@ -172,13 +176,15 @@ context("KubernetesJobTests")
       REQUIRE(kubeJob.type() == json::ObjectType);
 
       JobPtr pJob;
-      REQUIRE_FALSE(kubernetesJobObjectToJob(kubeJob.get_obj(), &pJob));
+      Error error = kubernetesJobObjectToJob(kubeJob.get_obj(), &pJob);
+      REQUIRE_FALSE(error);
 
       CHECK(pJob->name == "Test Job");
       CHECK(pJob->user == "kfeinauer");
       CHECK(pJob->workingDirectory == "/root");
-      CHECK(pJob->tags.size() == 1);
-      CHECK(pJob->tags.at(0) == "Test label 1");
+      CHECK(pJob->tags.size() == 2);
+      CHECK(pJob->tags.at(0) == "Echo Server");
+      CHECK(pJob->tags.at(1) == "Engineering");
       CHECK(pJob->exposedPorts.size() == 1);
       CHECK(pJob->exposedPorts.at(0).targetPort == 2323);
       CHECK(pJob->exposedPorts.at(0).publishedPort == 5555);
@@ -201,7 +207,7 @@ context("KubernetesJobTests")
       CHECK(pJob->args.size() == 2);
       CHECK(pJob->args.at(0) == "-c");
       CHECK(pJob->args.at(1) == "import time\nwhile True:\n   i=5+5\n   time.sleep(1)");
-      CHECK(pJob->containerImage == "python:2.7");
+      CHECK(pJob->container.get().image == "python:2.7");
       CHECK(pJob->submissionTime == boost::posix_time::ptime(boost::gregorian::date(2018, 3, 30),
                                                              boost::posix_time::time_duration(15, 30, 46)));
       CHECK(pJob->lastUpdateTime == boost::posix_time::ptime(boost::gregorian::date(2018, 3, 30),

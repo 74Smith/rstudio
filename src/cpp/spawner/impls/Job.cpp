@@ -219,6 +219,42 @@ core::json::Object ResourceLimit::toJson() const
    return object;
 }
 
+Error Container::fromJson(const json::Object& json, Container* pOut)
+{
+   Error error = json::readObject(json, "image", &pOut->image);
+   if (error)
+      return parseError("container", json, error);
+
+   int runAsUserId;
+   error = json::getOptionalParam(json, "runAsUserId", 0, &runAsUserId);
+   if (error)
+      return parseError("container", json, error);
+
+   int runAsGroupId;
+   error = json::getOptionalParam(json, "runAsGroupId", 0, &runAsGroupId);
+   if (error)
+      return parseError("container", json, error);
+
+   if (runAsUserId != 0)
+      pOut->runAsUserId = runAsUserId;
+
+   if (runAsGroupId != 0)
+      pOut->runAsGroupId = runAsGroupId;
+
+   return Success();
+}
+
+json::Object Container::toJson() const
+{
+   json::Object container;
+   container["image"] = image;
+   if (runAsUserId)
+      container["runAsUserId"] = runAsUserId.get();
+   if (runAsGroupId)
+      container["runAsGroupId"] = runAsGroupId.get();
+   return container;
+}
+
 Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
 {
    pOut->reset(new Job());
@@ -265,15 +301,27 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    if (error)
       return error;
 
-   error = json::getOptionalParam(jobJson, "containerImage", std::string(), &job->containerImage);
+   json::Object container;
+   error = json::getOptionalParam(jobJson, "container", json::Object(), &container);
    if (error)
       return error;
 
-   if (job->command.empty() && job->exe.empty() && job->containerImage.empty())
+   if (!container.empty())
+   {
+      Container c;
+      error = Container::fromJson(container, &c);
+      if (error)
+         return error;
+
+      job->container = c;
+   }
+
+   if (job->command.empty() && job->exe.empty() &&
+       (!job->container || job->container.get().image.empty()))
    {
       Error paramError = Error(json::errc::ParamMissing, ERROR_LOCATION);
       paramError.addProperty("description",
-                             "Must specify one of command, exe, or containerImage");
+                             "Must specify one of command, exe, or container.image");
       return paramError;
    }
 
@@ -465,7 +513,10 @@ core::json::Object Job::toJson() const
    object["user"] = user;
    object["queues"] = json::toJsonArray(queues);
    object["workingDirectory"] = workingDirectory;
-   object["containerImage"] = containerImage;
+
+   if (container != boost::none)
+      object["container"] = container.get().toJson();
+
    object["host"] = host;
    object["status"] = status;
 

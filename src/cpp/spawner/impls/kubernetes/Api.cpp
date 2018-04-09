@@ -267,11 +267,11 @@ void Api::getClusterInfo(uint64_t requestId)
 void Api::submitJob(uint64_t requestId, JobPtr pJob)
 {
    // perform additional job validation specific to kubernetes
-   if (pJob->containerImage.empty())
+   if (!pJob->container)
    {
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::InvalidRequest,
-                                         "containerImage required"));
+                                         "container required"));
       return;
    }
 

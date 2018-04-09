@@ -130,6 +130,18 @@ struct ResourceLimit
    };
 };
 
+struct Container
+{
+   static core::Error fromJson(const core::json::Object& json,
+                               Container* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string image;
+   boost::optional<int> runAsUserId;
+   boost::optional<int> runAsGroupId;
+};
+
 struct Job;
 typedef boost::shared_ptr<Job> JobPtr;
 
@@ -150,7 +162,7 @@ public:
    std::string user;
    std::vector<std::string> queues;
    std::string workingDirectory;
-   std::string containerImage;
+   boost::optional<Container> container;
    std::string host;
    std::vector<ExposedPort> exposedPorts;
    std::vector<Mount> mounts;
