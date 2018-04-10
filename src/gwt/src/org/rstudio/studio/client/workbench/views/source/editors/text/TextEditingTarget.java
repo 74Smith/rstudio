@@ -443,6 +443,7 @@ public class TextEditingTarget implements
       rmarkdownHelper_ = new TextEditingTargetRMarkdownHelper();
       cppHelper_ = new TextEditingTargetCppHelper(cppCompletionContext_, 
                                                   docDisplay_);
+      jsHelper_ = new TextEditingTargetJSHelper(docDisplay_);
       presentationHelper_ = new TextEditingTargetPresentationHelper(
                                                                   docDisplay_);
       reformatHelper_ = new TextEditingTargetReformatHelper(docDisplay_);
@@ -2059,6 +2060,23 @@ public class TextEditingTarget implements
    public void verifyPythonPrerequisites()
    {
       // TODO: ensure 'reticulate' installed
+   }
+   
+   @Override
+   public void verifyD3Prerequisites()
+   {
+      verifyD3Prequisites(null);
+   }
+   
+   private void verifyD3Prequisites(final Command command) 
+   {
+      dependencyManager_.withR2D3("Previewing D3 scripts", new Command() {
+         @Override
+         public void execute() {
+            if (command != null)
+               command.execute();
+         }
+      });
    }
 
    public void focus()
@@ -4921,6 +4939,13 @@ public class TextEditingTarget implements
       }
       return code.toString();
    }
+   
+   @Handler
+   void onPreviewJS()
+   {
+      previewJS();
+   }
+   
 
    @Handler
    void onSourceActiveDocument()
@@ -5241,6 +5266,23 @@ public class TextEditingTarget implements
             events_.fireEvent(new ShowHelpEvent(previewURL)) ; 
          }
       });
+   }
+   
+   void previewJS()
+   {
+      verifyD3Prequisites(new Command() {
+         @Override
+         public void execute()
+         {
+            saveThenExecute(null, new Command() {
+               @Override
+               public void execute()
+               {
+                  jsHelper_.previewJS(TextEditingTarget.this);
+               }
+            });
+         }
+      }); 
    }
    
    void renderRmd()
@@ -6051,6 +6093,11 @@ public class TextEditingTarget implements
                if (fileType_.isRd())
                {
                   previewRd();
+               }
+               else if (fileType_.isJS())
+               {
+                  if (extendedType_ == SourceDocument.XT_JS_PREVIEWABLE)
+                     previewJS();
                }
                else if (fileType_.canPreviewFromR())
                {
@@ -7001,6 +7048,7 @@ public class TextEditingTarget implements
    private final TextEditingTargetCompilePdfHelper compilePdfHelper_;
    private final TextEditingTargetRMarkdownHelper rmarkdownHelper_;
    private final TextEditingTargetCppHelper cppHelper_;
+   private final TextEditingTargetJSHelper jsHelper_;
    private final TextEditingTargetPresentationHelper presentationHelper_;
    private final TextEditingTargetReformatHelper reformatHelper_;
    private TextEditingTargetIdleMonitor bgIdleMonitor_;
