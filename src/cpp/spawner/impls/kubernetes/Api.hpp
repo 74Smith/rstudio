@@ -31,6 +31,8 @@
 #include <impls/Job.hpp>
 #include <impls/JobStatusNotifier.hpp>
 #include <impls/JobStatusStream.hpp>
+#include <impls/OutputStream.hpp>
+#include <impls/ResourceUtilizationStream.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
 #include "Constants.hpp"
@@ -95,6 +97,7 @@ protected:
 
    virtual void cancelJobOutputStream(uint64_t requestId,
                                       const std::string& jobId);
+   */
 
    virtual void startJobResourceUtilizationStream(uint64_t requestId,
                                                   const std::string& username,
@@ -102,8 +105,6 @@ protected:
 
    virtual void cancelJobResourceUtilizationStream(uint64_t requestId,
                                                    const std::string& jobId);
-
-   */
 
    virtual void getJobNetwork(uint64_t requestId,
                               const std::string& username,
@@ -126,6 +127,10 @@ private:
 
    boost::mutex subscriptionMutex_;
    std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;
+
+   typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
+   ResourceUtilizationStreamMap resourceStreams_;
+   boost::shared_mutex resourceStreamsMutex_;
 
    void saveJobSubscriptionHandle(const std::string& key,
                                   const JobStatusNotifier::SubscriptionHandle& subscription);
@@ -150,6 +155,19 @@ private:
 
    void onJobStatusData(const std::vector<plugins::StreamSequence>& sequences,
                         core::json::Object& object);
+
+   static void onResourceDataCallback(const boost::weak_ptr<Api>& weak,
+                                      uint64_t requestId,
+                                      const std::string& jobId,
+                                      const std::vector<plugins::StreamSequence>& sequences,
+                                      core::json::Object& object, bool complete);
+
+   void onResourceData(uint64_t requestId, const std::string& jobId,
+                       const std::vector<StreamSequence>& sequences,
+                       core::json::Object &object, bool complete);
+
+   template <typename T>
+   std::string getStreamKey(uint64_t requestId, const std::string& jobId);
 };
 
 } // namespace kubernetes

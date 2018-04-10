@@ -105,6 +105,40 @@ protected:
                               const std::string& username,
                               const std::string& jobId);
 
+   template <typename T>
+   void cancelStream(uint64_t requestId,
+                     const std::string& jobId,
+                     const std::string& streamKey,
+                     boost::shared_mutex& streamMutex,
+                     std::map<std::string, boost::shared_ptr<T>>& streamMap)
+   {
+      boost::shared_lock<boost::shared_mutex> lock(streamMutex);
+      const auto iter = streamMap.find(streamKey);
+      lock.unlock();
+
+      if (iter == streamMap.end())
+         return; // no stream active - do nothing
+
+      // remove this request id from the stream
+      // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
+      // so we can free the stream object
+      bool empty = iter->second->removeRequestId(requestId);
+      if (empty)
+      {
+         // no one is subscribed to the stream anymore - free it
+         logStreamFree<T>(jobId);
+
+         boost::unique_lock<boost::shared_mutex> uniqueLock(streamMutex);
+         streamMap.erase(streamKey);
+      }
+   }
+
+   template <typename T>
+   void logStreamFree(const std::string& jobId);
+
+   // error helpers
+   void sendJobNotRunningError(uint64_t requestId);
+   void sendJobOutputNotFoundError(uint64_t requestId);
 
 private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;

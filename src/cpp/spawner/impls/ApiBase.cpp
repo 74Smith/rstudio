@@ -17,6 +17,9 @@
 #include <core/SafeConvert.hpp>
 
 #include <impls/ApiBase.hpp>
+#include <impls/OutputStream.hpp>
+#include <impls/ResourceUtilizationStream.hpp>
+
 #include <spawner/Util.hpp>
 
 namespace rstudio {
@@ -319,6 +322,41 @@ void ApiBase::getJobNetwork(uint64_t requestId,
                             const std::string& jobId)
 {
    LOG_ERROR_MESSAGE("getJobNetwork not implemented");
+}
+
+template <typename T>
+void ApiBase::logStreamFree(const std::string& jobId)
+{
+   util::debugLog([&]() { return "Final subscriber of unknown stream for job " + jobId +
+                                 " has disconnected - freeing stream"; });
+}
+
+template <>
+void ApiBase::logStreamFree<ResourceUtilizationStream>(const std::string& jobId)
+{
+   util::debugLog([&]() { return "Final subscriber of resource utilization stream for job " + jobId +
+                                 " has disconnected - freeing stream"; });
+}
+
+template <>
+void ApiBase::logStreamFree<OutputStream>(const std::string& jobId)
+{
+   util::debugLog([&]() { return "Final subscriber of output stream for job " + jobId +
+                                 " has disconnected - freeing stream"; });
+}
+
+void ApiBase::sendJobNotRunningError(uint64_t requestId)
+{
+   comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                      ResponseError::JobNotRunning,
+                                      "The job is not currently running"));
+}
+
+void ApiBase::sendJobOutputNotFoundError(uint64_t requestId)
+{
+   comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                      ResponseError::JobOutputNotFound,
+                                      "The job output could not be found"));
 }
 
 } // namespace impls

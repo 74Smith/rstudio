@@ -1,7 +1,7 @@
 /*
- * OutputStream.cpp
+ * LocalOutputStream.cpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,7 +18,7 @@
 
 #include <core/SafeConvert.hpp>
 
-#include "OutputStream.hpp"
+#include "LocalOutputStream.hpp"
 #include "ProcessSpawning.hpp"
 
 namespace rstudio {
@@ -29,16 +29,18 @@ namespace local {
 using namespace core;
 using namespace core::system;
 
-OutputStream::OutputStream(AsioProcessSupervisor& supervisor, bool stream,
-                           const std::string& user, const FilePath& stdoutFile, const FilePath& stderrFile,
-                           OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
+LocalOutputStream::LocalOutputStream(AsioProcessSupervisor& supervisor, bool stream,
+                                     const std::string& user, const FilePath& stdoutFile,
+                                     const FilePath& stderrFile,
+                                     OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
+   OutputStream(onData, onError),
    supervisor_(supervisor), stream_(stream), user_(user), stdoutFile_(stdoutFile), stderrFile_(stderrFile),
-   onData_(onData), onError_(onError), nextSeqId_(1), stopping_(false), stdoutExited_(false),
+   stopping_(false), stdoutExited_(false),
    stderrExited_(false), outputWritten_(false)
 {
 }
 
-Error OutputStream::init()
+Error LocalOutputStream::init()
 {
    ProcessOptions options;
    options.threadSafe = true;
@@ -49,15 +51,15 @@ Error OutputStream::init()
    {
       ProcessCallbacks callbacks;
 
-      callbacks.onExit = boost::bind(&OutputStream::onExitCallback,
-                                     boost::weak_ptr<OutputStream>(shared_from_this()),
-                                     OutputProcessType::Mixed, _1);
+      callbacks.onExit = boost::bind(&LocalOutputStream::onExitCallback,
+                                     boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+                                     ProcessOutputType::Mixed, _1);
 
       // specify mixed output since we cannot determine if the data read from tail
       // is standard out or standard err
-      callbacks.onStdout = boost::bind(&OutputStream::reportOutputCallback,
-                                       boost::weak_ptr<OutputStream>(shared_from_this()),
-                                       "mixed", _2);
+      callbacks.onStdout = boost::bind(&LocalOutputStream::reportOutputCallback,
+                                       boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+                                       ProcessOutputType::Mixed, _2);
 
       // launch tail to get the stdout/stderr
       Error error = process_spawning::runCommandAsync(supervisor_,
@@ -72,13 +74,13 @@ Error OutputStream::init()
       {
          // launch tail process to receive standard output data
          ProcessCallbacks stdoutCallbacks;
-         stdoutCallbacks.onExit = boost::bind(&OutputStream::onExitCallback,
-                                              boost::weak_ptr<OutputStream>(shared_from_this()),
-                                              OutputProcessType::Stdout, _1);
+         stdoutCallbacks.onExit = boost::bind(&LocalOutputStream::onExitCallback,
+                                              boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+                                              ProcessOutputType::Stdout, _1);
 
-         stdoutCallbacks.onStdout = boost::bind(&OutputStream::reportOutputCallback,
-                                                boost::weak_ptr<OutputStream>(shared_from_this()),
-                                                "stdout", _2);
+         stdoutCallbacks.onStdout = boost::bind(&LocalOutputStream::reportOutputCallback,
+                                                boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+                                                ProcessOutputType::Stdout, _2);
 
          // launch tail process to get stdout data
          Error error = process_spawning::runCommandAsync(supervisor_,
@@ -92,13 +94,13 @@ Error OutputStream::init()
       {
 
          ProcessCallbacks stderrCallbacks;
-         stderrCallbacks.onExit = boost::bind(&OutputStream::onExitCallback,
-                                              boost::weak_ptr<OutputStream>(shared_from_this()),
-                                              OutputProcessType::Stderr, _1);
+         stderrCallbacks.onExit = boost::bind(&LocalOutputStream::onExitCallback,
+                                              boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+                                              ProcessOutputType::Stderr, _1);
 
-         stderrCallbacks.onStdout = boost::bind(&OutputStream::reportOutputCallback,
-                                                boost::weak_ptr<OutputStream>(shared_from_this()),
-                                                "stderr", _2);
+         stderrCallbacks.onStdout = boost::bind(&LocalOutputStream::reportOutputCallback,
+                                                boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+                                                ProcessOutputType::Stderr, _2);
 
          // launch tail process to receive standard error data
          Error error = process_spawning::runCommandAsync(supervisor_,
@@ -112,38 +114,33 @@ Error OutputStream::init()
    return Success();
 }
 
-void OutputStream::reportOutputCallback(const boost::weak_ptr<OutputStream>& weak,
-                                        const std::string& outputType, const std::string& output)
+void LocalOutputStream::reportOutputCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+                                             ProcessOutputType outputType, const std::string& output)
 {
    // invoke method if instance is still alive
-   if (boost::shared_ptr<OutputStream> instance = weak.lock())
+   if (boost::shared_ptr<LocalOutputStream> instance = weak.lock())
    {
-      instance->reportOutput(outputType, output);
+      instance->emitOutput(outputType, output);
    }
 }
 
-void OutputStream::reportOutput(const std::string& outputType, const std::string& output)
+void LocalOutputStream::emitOutput(ProcessOutputType outputType, const std::string& output)
 {
-   json::Object response;
-   response["outputType"] = outputType;
-   response["output"] = output;
-   response["seqId"] = getNextSeqId();
-
    outputWritten_ = true;
-   onData_(response, false);
+   reportOutput(outputType, output);
 }
 
-void OutputStream::onExitCallback(const boost::weak_ptr<OutputStream>& weak,
-                                  OutputProcessType whichExited, int exitCode)
+void LocalOutputStream::onExitCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+                                       ProcessOutputType whichExited, int exitCode)
 {
    // invoke method if instance is still alive
-   if (boost::shared_ptr<OutputStream> instance = weak.lock())
+   if (boost::shared_ptr<LocalOutputStream> instance = weak.lock())
    {
       instance->onExit(whichExited, exitCode);
    }
 }
 
-void OutputStream::onExit(OutputProcessType whichExited, int exitCode)
+void LocalOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
 
@@ -164,12 +161,12 @@ void OutputStream::onExit(OutputProcessType whichExited, int exitCode)
    // stop the stream if all of our collection processes have exited
    bool bothExited = false;
 
-   if (whichExited == OutputProcessType::Stdout)
+   if (whichExited == ProcessOutputType::Stdout)
    {
       stdoutExited_ = true;
       bothExited = stderrFile_.empty() || stderrExited_;
    }
-   else if (whichExited == OutputProcessType::Stderr)
+   else if (whichExited == ProcessOutputType::Stderr)
    {
       stderrExited_ = true;
       bothExited = stdoutFile_.empty() || stdoutExited_;
@@ -194,28 +191,19 @@ void OutputStream::onExit(OutputProcessType whichExited, int exitCode)
    }
 }
 
-bool OutputStream::removeRequestId(uint64_t requestId)
+void LocalOutputStream::cleanup()
 {
-   // OutputStream is not a multi-stream, meaning it can only have one request associated with it
-   // this is because each stream needs to start from the beginning of the file output, therefore
-   // streams cannot be aggregated (since every request starts at a different period in time)
-   // this method is left here for generic stream canceling capability -
-   // invoking this method simply stops this stream completely
-
    stopChildProcesses();
    completeStream(false);
-
-   // return to indicate that we can be freed
-   return true;
 }
 
-void OutputStream::endStream()
+void LocalOutputStream::endStream()
 {
    stopChildProcesses();
    completeStream(true);
 }
 
-void OutputStream::stopChildProcesses()
+void LocalOutputStream::stopChildProcesses()
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
    stopping_ = true;
@@ -239,21 +227,6 @@ void OutputStream::stopChildProcesses()
       // empty pointer so we do not attempt to stop process more than once
       stderrChild_.reset();
    }
-}
-
-void OutputStream::completeStream(bool sendCancel)
-{
-   // report with an empty object (no output or type)
-   json::Object response;
-   response["seqId"] = getNextSeqId();
-
-   if (sendCancel)
-      onData_(response, true);
-}
-
-uint64_t OutputStream::getNextSeqId()
-{
-   return nextSeqId_.fetch_add(1);
 }
 
 } // namespace local

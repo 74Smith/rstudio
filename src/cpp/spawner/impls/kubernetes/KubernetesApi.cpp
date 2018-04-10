@@ -117,10 +117,13 @@ void KubernetesApi::getResourceImpl(boost::asio::io_service& ioService,
 
        if (response.statusCode() != http::status::Ok)
        {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "Error retrieving resource at " + url + ": " +
-                                 response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
+          Error error = systemError(boost::system::errc::protocol_error,
+                                    "Error retrieving resource at " + url + ": " +
+                                       response.statusMessage() + " - " + response.body(),
+                                     ERROR_LOCATION);
+          error.addProperty("StatusCode", response.statusCode());
+
+          onError(error);
           return;
        }
 
@@ -657,7 +660,7 @@ void KubernetesApi::getPodMetrics(const std::string& podName,
                                   const GetResourceHandler& onComplete,
                                   const http::ErrorHandler& onError)
 {
-   getResource(createApiUri("apis/metrics.k8s.io/v1beta1/namespaces/rstudio/pods" + podName),
+   getResource(createApiUri("apis/metrics.k8s.io/v1beta1/namespaces/rstudio/pods/" + podName),
                onComplete,
                onError);
 }

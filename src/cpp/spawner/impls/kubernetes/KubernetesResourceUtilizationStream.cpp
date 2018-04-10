@@ -135,7 +135,21 @@ void KubernetesResourceUtilizationStream::getMetrics()
            int windowSeconds = getKubernetesWindow(window);
            instance->startTimer(boost::posix_time::seconds(windowSeconds));
 
-        }, boost::bind(&KubernetesResourceUtilizationStream::onError, instance, _1));
+        },
+        [=](const Error& error)
+        {
+            if (error.getProperty("StatusCode") == "404")
+            {
+               // 404 is considered an acceptable error since Kubernetes returns this
+               // before a job's metrics have been collected (even if it's running)
+               // simply retry
+               instance->startTimer(boost::posix_time::seconds(10));
+            }
+            else
+            {
+               instance->onError(error);
+            }
+        });
     }, boost::bind(&KubernetesResourceUtilizationStream::onError, instance, _1));
 }
 
@@ -149,7 +163,7 @@ void KubernetesResourceUtilizationStream::emitResourceUtilization(const std::str
    if (index != std::string::npos)
    {
       // cpu is measured in millicpu, meaning 1/1000 of a full cpu
-      double value = safe_convert::stringTo(cpu.substr(0, index - 1), 0.0);
+      double value = safe_convert::stringTo(cpu.substr(0, index), 0.0);
 
       // divide by 10 (1/1000 * 100 per cent)
       resourceUtil["cpuPercent"] = value / 10.0;

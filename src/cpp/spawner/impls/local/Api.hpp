@@ -32,7 +32,7 @@
 
 #include "Constants.hpp"
 #include "FileUtils.hpp"
-#include "OutputStream.hpp"
+#include "LocalOutputStream.hpp"
 #include "LocalResourceUtilizationStream.hpp"
 
 namespace rstudio {
@@ -121,7 +121,7 @@ private:
 
    boost::shared_ptr<JobStatusStream> jobStatusStream_;
 
-   typedef std::map<std::string, boost::shared_ptr<LocalResourceUtilizationStream> > ResourceUtilizationStreamMap;
+   typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
    ResourceUtilizationStreamMap resourceStreams_;
    boost::shared_mutex resourceStreamsMutex_;
 
@@ -139,13 +139,6 @@ private:
 
    core::Error populateHost();
    core::Error populateIpAddresses();
-
-   template <typename T>
-   void cancelStream(uint64_t requestId, const std::string& jobId,
-                     boost::shared_mutex& streamMutex, std::map<std::string, boost::shared_ptr<T>>& streamMap);
-
-   template <typename T>
-   void logStreamFree(const std::string& jobId);
 
    template <typename T>
    std::string getStreamKey(uint64_t requestId, const std::string& jobId);
@@ -172,11 +165,7 @@ private:
                             int count,
                             const JobPtr& pJob);
 
-   void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
-
-   // error helpers
-   void sendJobNotRunningError(uint64_t requestId);
-   void sendJobOutputNotFoundError(uint64_t requestId);
+   void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);   
 
    // stream data handler endpoints
    static void onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,

@@ -806,33 +806,6 @@ void Api::controlJob(uint64_t requestId,
 }
 
 template <typename T>
-void Api::cancelStream(uint64_t requestId, const std::string& jobId,
-                       boost::shared_mutex& streamMutex, std::map<std::string, boost::shared_ptr<T>>& streamMap)
-{
-   std::string streamKey = getStreamKey<T>(requestId, jobId);
-
-   boost::shared_lock<boost::shared_mutex> lock(streamMutex);
-   const auto iter = streamMap.find(streamKey);
-   lock.unlock();
-
-   if (iter == streamMap.end())
-      return; // no stream active - do nothing
-
-   // remove this request id from the stream
-   // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
-   // so we can free the stream object
-   bool empty = iter->second->removeRequestId(requestId);
-   if (empty)
-   {
-      // no one is subscribed to the stream anymore - free it
-      logStreamFree<T>(jobId);
-
-      boost::unique_lock<boost::shared_mutex> uniqueLock(streamMutex);
-      streamMap.erase(streamKey);
-   }
-}
-
-template <typename T>
 std::string Api::getStreamKey(uint64_t requestId, const std::string& jobId)
 {
    return jobId;
@@ -843,27 +816,6 @@ std::string Api::getStreamKey<OutputStream>(uint64_t requestId, const std::strin
 {
    std::string mapKey = safe_convert::numberToString(requestId) + "." + jobId;
    return mapKey;
-}
-
-template <typename T>
-void Api::logStreamFree(const std::string& jobId)
-{
-   util::debugLog([&]() { return "Final subscriber of unknown stream for job " + jobId +
-                                 " has disconnected - freeing stream"; });
-}
-
-template <>
-void Api::logStreamFree<LocalResourceUtilizationStream>(const std::string& jobId)
-{
-   util::debugLog([&]() { return "Final subscriber of resource utilization stream for job " + jobId +
-                                 " has disconnected - freeing stream"; });
-}
-
-template <>
-void Api::logStreamFree<OutputStream>(const std::string& jobId)
-{
-   util::debugLog([&]() { return "Final subscriber of output stream for job " + jobId +
-                                 " has disconnected - freeing stream"; });
 }
 
 bool Api::authUserForJob(uint64_t requestId, const std::string& username,
@@ -911,14 +863,14 @@ void Api::startJobOutputStream(uint64_t requestId,
    bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
 
    // create a new stream
-   boost::shared_ptr<OutputStream> stream(
-            new OutputStream(supervisor_, streamingMode, pJob->user, stdout, stderr,
-                             boost::bind(&Api::onOutputDataCallback,
-                                         boost::weak_ptr<Api>(shared_from_this()),
-                                         requestId, jobId, _1, _2),
-                             boost::bind(&Api::onOutputErrorCallback,
-                                         boost::weak_ptr<Api>(shared_from_this()),
-                                         requestId)));
+   boost::shared_ptr<LocalOutputStream> stream(
+            new LocalOutputStream(supervisor_, streamingMode, pJob->user, stdout, stderr,
+                                  boost::bind(&Api::onOutputDataCallback,
+                                              boost::weak_ptr<Api>(shared_from_this()),
+                                              requestId, jobId, _1, _2),
+                                  boost::bind(&Api::onOutputErrorCallback,
+                                              boost::weak_ptr<Api>(shared_from_this()),
+                                              requestId)));
 
    // if the job is not pending, start the stream
    // otherwise, start it later when the job is no longer pending
@@ -963,7 +915,9 @@ void Api::startJobOutputStream(uint64_t requestId,
             if (iter == outputStreams_.end())
                return; // stream was already freed - do nothing
 
-            boost::shared_ptr<OutputStream> stream = iter->second;
+            boost::shared_ptr<LocalOutputStream> stream =
+                  boost::static_pointer_cast<LocalOutputStream>(iter->second);
+
             Error error = stream->init();
             if (error)
             {
@@ -992,7 +946,8 @@ void Api::startJobOutputStream(uint64_t requestId,
             if (iter == outputStreams_.end())
                return; // stream was already freed - do nothing
 
-            boost::shared_ptr<OutputStream> stream = iter->second;
+            boost::shared_ptr<LocalOutputStream> stream =
+                  boost::static_pointer_cast<LocalOutputStream>(iter->second);
 
             outputStreams_.erase(iter);
             lock.unlock();
@@ -1009,19 +964,13 @@ void Api::startJobOutputStream(uint64_t requestId,
 void Api::cancelJobOutputStream(uint64_t requestId,
                                 const std::string& jobId)
 {
-   cancelStream<OutputStream>(requestId, jobId, outputStreamsMutex_, outputStreams_);
+   cancelStream<OutputStream>(requestId, jobId, getStreamKey<OutputStream>(requestId, jobId),
+                              outputStreamsMutex_, outputStreams_);
 
    // destroy pending job status stream handle for this particular stream (if any)
    // which will cause this destroyed stream to stop listening for status updates
    boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
    outputStreamHandles_.erase(getStreamKey<OutputStream>(requestId, jobId));
-}
-
-void Api::sendJobOutputNotFoundError(uint64_t requestId)
-{
-   comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                      ResponseError::JobOutputNotFound,
-                                      "The job output could not be found"));
 }
 
 void Api::onOutputDataCallback(boost::weak_ptr<Api> weak, uint64_t requestId, const std::string& jobId,
@@ -1120,7 +1069,7 @@ void Api::startJobResourceUtilizationStream(uint64_t requestId,
       }
 
       // successfully created and initialized stream - save it
-      std::string mapkey = getStreamKey<LocalResourceUtilizationStream>(requestId, jobId);
+      std::string mapkey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
       resourceStreams_.insert({mapkey, stream});
    }
    else
@@ -1136,8 +1085,9 @@ void Api::startJobResourceUtilizationStream(uint64_t requestId,
 void Api::cancelJobResourceUtilizationStream(uint64_t requestId,
                                              const std::string& jobId)
 {
-   cancelStream<LocalResourceUtilizationStream>(requestId, jobId,
-                                                resourceStreamsMutex_, resourceStreams_);
+   cancelStream<ResourceUtilizationStream>(requestId, jobId,
+                                           getStreamKey<ResourceUtilizationStream>(requestId, jobId),
+                                           resourceStreamsMutex_, resourceStreams_);
 }
 
 void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
@@ -1167,7 +1117,7 @@ void Api::onResourceData(uint64_t requestId, const std::string& jobId,
       util::debugLog([&]() { return "Resource utilization stream for job " + jobId +
                              " has completed (process likely exited) - freeing stream"; });
 
-      std::string mapKey = getStreamKey<LocalResourceUtilizationStream>(requestId, jobId);
+      std::string mapKey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
       boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
       resourceStreams_.erase(mapKey);
    }
@@ -1181,13 +1131,6 @@ void Api::getJobNetwork(uint64_t requestId,
    // since the local spawner has only one node, the node executing this code!
    JobNetworkResponse response(requestId, nextResponseId(), hostname_, ipAddresses_);
    comms_->sendResponse(response);
-}
-
-void Api::sendJobNotRunningError(uint64_t requestId)
-{
-   comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                      ResponseError::JobNotRunning,
-                                      "The job is not currently running"));
 }
 
 void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,

@@ -22,9 +22,9 @@ file(GLOB_RECURSE LOCAL_SPAWNER_HEADER_FILES "*.h*")
 set (LOCAL_SPAWNER_SOURCE_FILES
    Api.cpp
    FileUtils.cpp
+   LocalOutputStream.cpp
    LocalResourceUtilizationStream.cpp
    Options.cpp
-   OutputStream.cpp
    ProcessSpawning.cpp
    ResourceUtilization.cpp
 )
