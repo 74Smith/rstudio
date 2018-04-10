@@ -23,7 +23,7 @@ set (KUBERNETES_SPAWNER_SOURCE_FILES
    Api.cpp
    JobRepository.cpp
    KubernetesApi.cpp
-   KubernetesJob.cpp
+   KubernetesObjectHelpers.cpp
    KubernetesJobStatusWatcher.cpp
    KubernetesResourceUtilizationStream.cpp
    Options.cpp

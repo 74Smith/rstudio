@@ -1,5 +1,5 @@
 /*
- * KubernetesJobTests.cpp
+ * KubernetesObjectHelpersTests.cpp
  *
  * Copyright (C) 2018 by RStudio, Inc.
  *
@@ -15,7 +15,7 @@
 
 #include <boost/date_time.hpp>
 
-#include "../KubernetesJob.hpp"
+#include "../KubernetesObjectHelpers.hpp"
 
 #include <tests/TestThat.hpp>
 
@@ -52,7 +52,7 @@ private:
 
 } // anonymous namespace
 
-context("KubernetesJobTests")
+context("KubernetesObjectHelpersTests")
 {
    test_that("Can convert Kubernetes job to Spawner Job")
    {
@@ -212,6 +212,67 @@ context("KubernetesJobTests")
                                                              boost::posix_time::time_duration(15, 30, 46)));
       CHECK(pJob->lastUpdateTime == boost::posix_time::ptime(boost::gregorian::date(2018, 3, 30),
                                                              boost::posix_time::time_duration(15, 30, 46)));
+   }
+
+   test_that("Can parse kubernetes metric windows")
+   {
+      int window = getKubernetesWindow("30m15s");
+      CHECK(window == 1815);
+
+      // check invalid window - seconds must always be specified
+      window = getKubernetesWindow("5m");
+      CHECK(window == 30);
+
+      window = getKubernetesWindow("1m0s");
+      CHECK(window == 60);
+
+      window = getKubernetesWindow("0m30s");
+      CHECK(window == 30);
+
+      window = getKubernetesWindow("15s");
+      CHECK(window == 15);
+   }
+
+   test_that("Can parse kubernetes multiplier values")
+   {
+      double multiplier = getKubernetesMultiplier("");
+      CHECK(multiplier == 0.0);
+
+      multiplier = getKubernetesMultiplier("K");
+      CHECK(multiplier == 1.E3);
+
+      multiplier = getKubernetesMultiplier("M");
+      CHECK(multiplier == 1.E6);
+
+      multiplier = getKubernetesMultiplier("G");
+      CHECK(multiplier == 1.E9);
+
+      multiplier = getKubernetesMultiplier("T");
+      CHECK(multiplier == 1.E12);
+
+      multiplier = getKubernetesMultiplier("P");
+      CHECK(multiplier == 1.E15);
+
+      multiplier = getKubernetesMultiplier("E");
+      CHECK(multiplier == 1.E18);
+
+      multiplier = getKubernetesMultiplier("Ki");
+      CHECK(multiplier == 1024.0);
+
+      multiplier = getKubernetesMultiplier("Mi");
+      CHECK(multiplier == getKubernetesMultiplier("Ki") * 1024.0);
+
+      multiplier = getKubernetesMultiplier("Gi");
+      CHECK(multiplier == getKubernetesMultiplier("Mi") * 1024.0);
+
+      multiplier = getKubernetesMultiplier("Ti");
+      CHECK(multiplier == getKubernetesMultiplier("Gi") * 1024.0);
+
+      multiplier = getKubernetesMultiplier("Pi");
+      CHECK(multiplier == getKubernetesMultiplier("Ti") * 1024.0);
+
+      multiplier = getKubernetesMultiplier("Ei");
+      CHECK(multiplier == getKubernetesMultiplier("Pi") * 1024.0);
    }
 }
 

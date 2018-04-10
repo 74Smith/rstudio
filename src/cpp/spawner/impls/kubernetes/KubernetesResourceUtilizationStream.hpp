@@ -45,7 +45,7 @@ public:
                                        OnResourceStreamDataFunc onData);
 
    virtual ~KubernetesResourceUtilizationStream() {}
-   core::Error init();
+   void init();
 
 protected:
    virtual void cleanup();
@@ -63,7 +63,6 @@ private:
    void onError(const core::Error& error);
 
    void getMetrics();
-   int getWindowSeconds(const std::string& window);
    void emitResourceUtilization(const std::string& cpu, const std::string& memory);
 };
 

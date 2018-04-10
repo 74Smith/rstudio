@@ -17,7 +17,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include "KubernetesJob.hpp"
+#include "KubernetesObjectHelpers.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 
 namespace rstudio {

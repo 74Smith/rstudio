@@ -1,5 +1,5 @@
 /*
- * KubernetesJob.cpp
+ * KubernetesObjectHelpers.cpp
  *
  * Copyright (C) 2018 by RStudio, Inc.
  *
@@ -15,6 +15,7 @@
 
 #include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
+#include <boost/regex.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -23,7 +24,7 @@
 
 #include <spawner/Util.hpp>
 
-#include "KubernetesJob.hpp"
+#include "KubernetesObjectHelpers.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -843,6 +844,40 @@ Error getPodNameFromPodObject(const json::Object& pod, std::string* pOut)
 
    error = json::readObject(metadata, "name", pOut);
    return error;
+}
+
+double getKubernetesMultiplier(const std::string& multiplierStr)
+{
+   static std::map<std::string, double> multipliers =
+   {
+      {"K", 1.E3}, {"M", 1.E6}, {"G", 1.E9}, {"T", 1.E12}, {"P", 1.E15}, {"E", 1.E18},
+      {"Ki", std::pow(2.0, 10.0)}, {"Mi", std::pow(2.0, 20.0)}, {"Gi", std::pow(2.0, 30.0)},
+      {"Ti", std::pow(2.0, 40.0)}, {"Pi", std::pow(2.0, 50.0)}, {"Ei", std::pow(2.0, 60.0)}
+   };
+
+   auto iter = multipliers.find(multiplierStr);
+   if (iter == multipliers.end())
+      return 0.0;
+
+   return iter->second;
+}
+
+int getKubernetesWindow(const std::string& windowStr)
+{
+   static const int DEFAULT_WINDOW_SECONDS = 30;
+
+   // valid window ex: 10m30s
+   boost::regex re("^(?:([\\d]+)[m])?(?:([\\d]+)[s]){1}$");
+   boost::smatch matches ;
+   if (boost::regex_match(windowStr, matches, re))
+   {
+      int minutes = safe_convert::stringTo(matches[1], 0);
+      int seconds = safe_convert::stringTo(matches[2], 0);
+
+      return (minutes * 60) + seconds;
+   }
+
+   return DEFAULT_WINDOW_SECONDS;
 }
 
 } // namespace kubernetes

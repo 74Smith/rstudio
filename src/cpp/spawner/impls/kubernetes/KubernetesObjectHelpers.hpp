@@ -1,5 +1,5 @@
 /*
- * KubernetesJob.hpp
+ * KubernetesObjectHelpers.hpp
  *
  * Copyright (C) 2018 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_HPP
-#define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_HPP
+#ifndef RSTUDIO_SPAWNER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
+#define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
 
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
@@ -45,9 +45,13 @@ core::Error fillJobWithKubernetesServiceData(JobPtr pJob,
 
 core::Error getPodNameFromPodObject(const core::json::Object& pod, std::string* pOut);
 
+double getKubernetesMultiplier(const std::string& multiplierStr);
+
+int getKubernetesWindow(const std::string& windowStr);
+
 } // namespace kubernetes
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio
 
-#endif // RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_HPP
+#endif // RSTUDIO_SPAWNER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP

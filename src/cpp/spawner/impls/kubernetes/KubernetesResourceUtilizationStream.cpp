@@ -19,7 +19,7 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
-#include "KubernetesJob.hpp"
+#include "KubernetesObjectHelpers.hpp"
 #include "KubernetesResourceUtilizationStream.hpp"
 
 namespace rstudio {
@@ -38,11 +38,9 @@ KubernetesResourceUtilizationStream::KubernetesResourceUtilizationStream(const s
 {
 }
 
-Error KubernetesResourceUtilizationStream::init()
+void KubernetesResourceUtilizationStream::init()
 {
    getMetrics();
-
-   return Success();
 }
 
 void KubernetesResourceUtilizationStream::getMetrics()
@@ -134,7 +132,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
            emitResourceUtilization(cpu, memory);
 
            // continuously get metrics on a timer based on the metrics window
-           int windowSeconds = getWindowSeconds(window);
+           int windowSeconds = getKubernetesWindow(window);
            instance->startTimer(boost::posix_time::seconds(windowSeconds));
 
         }, boost::bind(&KubernetesResourceUtilizationStream::onError, instance, _1));
@@ -164,14 +162,30 @@ void KubernetesResourceUtilizationStream::emitResourceUtilization(const std::str
    }
 
    // convert the memory to megabytes
-   // 1000 modifiers: E P G T M K
-   // 1034 mofifiers (powers of 2): Ei Pi Gi Ti Mi Ki
+   boost::regex re("([\\d]+)([EPGTMK])?([i])?$");
+   boost::smatch matches ;
+   if (boost::regex_match(memory, matches, re))
+   {
+      std::string number = matches[1];
+      std::string multiplierStr = matches[2];
+      std::string iSuffix = matches[3];
 
-}
+      double memoryBytes = safe_convert::stringTo<double>(number, 0);
 
-int KubernetesResourceUtilizationStream::getWindowSeconds(const std::string& window)
-{
-   return 30;
+      if (!multiplierStr.empty())
+      {
+         multiplierStr += iSuffix;
+         memoryBytes *= getKubernetesMultiplier(multiplierStr);
+      }
+
+      resourceUtil["virtualMemory"] = memoryBytes / 1024.0 / 1024.0;
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Could not parse Kubernetes memory usage: " + memory);
+   }
+
+   reportMetrics(resourceUtil, false);
 }
 
 void KubernetesResourceUtilizationStream::startTimer(const boost::posix_time::seconds& seconds)
