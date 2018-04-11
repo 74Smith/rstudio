@@ -23,6 +23,11 @@
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
+#include <impls/JobStatusNotifier.hpp>
+#include <impls/JobStatusStream.hpp>
+#include <impls/OutputStream.hpp>
+#include <impls/ResourceUtilizationStream.hpp>
+
 #include <spawner/plugins/PluginRequest.hpp>
 
 namespace rstudio {
@@ -31,7 +36,7 @@ namespace impls {
 
 using namespace plugins;
 
-class ApiBase
+class ApiBase : public boost::enable_shared_from_this<ApiBase>
 {
 public:
     ApiBase(boost::shared_ptr<IFrameworkCommunicator> comms) :
@@ -48,7 +53,7 @@ public:
    // framework message handling functions - called by framework communicator
    // when messages are received
    //
-   // performs validation and data formatting then calls pure virtual base overloads
+   // performs validation and data formatting then calls virtual base overloads
    // to perform the actual implementation
    virtual void handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    virtual void handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request);
@@ -60,6 +65,11 @@ public:
    virtual void handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request);
 
 protected:
+   JobStatusNotifierPtr notifier_;
+   boost::shared_ptr<JobStatusStream> jobStatusStream_;
+
+   virtual JobStatusNotifierPtr createJobStatusNotifier() = 0;
+
    // virtual base overloads which perform actual implementation
    virtual void getClusterInfo(uint64_t requestId);
 
@@ -74,43 +84,36 @@ protected:
                             const boost::optional<std::string>& optionalStatus,
                             const boost::optional<std::vector<std::string> >& optionalTags);
 
-   virtual void startJobStatusStream(uint64_t requestId,
-                                     const std::string& username,
-                                     const std::string& jobId);
+   virtual boost::shared_ptr<ResourceUtilizationStream>
+   createJobResourceUtilizationStream(uint64_t requestId,
+                                      const JobPtr& pJob);
 
-   virtual void cancelJobStatusStream(uint64_t requestId,
-                                      const std::string& jobId);
+   virtual boost::shared_ptr<OutputStream>
+   createJobOutputStream(uint64_t requestId,
+                         int outputStream,
+                         const JobPtr& pJob);
 
    virtual void controlJob(uint64_t requestId,
                            const std::string& username,
                            const std::string& jobId,
                            int operation);
 
-   virtual void startJobOutputStream(uint64_t requestId,
-                                     const std::string& username,
-                                     const std::string& jobId,
-                                     int outputType);
-
-   virtual void cancelJobOutputStream(uint64_t requestId,
-                                      const std::string& jobId);
-
-   virtual void startJobResourceUtilizationStream(uint64_t requestId,
-                                                  const std::string& username,
-                                                  const std::string& jobId);
-
-   virtual void cancelJobResourceUtilizationStream(uint64_t requestId,
-                                                   const std::string& jobId);
-
    virtual void getJobNetwork(uint64_t requestId,
                               const std::string& username,
                               const std::string& jobId);
+
+   virtual bool authUserForJob(uint64_t requestId,
+                               const std::string& username,
+                               const std::string& jobId,
+                               JobPtr* ppJob) = 0;
 
    template <typename T>
    void cancelStream(uint64_t requestId,
                      const std::string& jobId,
                      const std::string& streamKey,
                      boost::shared_mutex& streamMutex,
-                     std::map<std::string, boost::shared_ptr<T>>& streamMap)
+                     std::map<std::string, boost::shared_ptr<T>>& streamMap,
+                     bool complete = false)
    {
       boost::shared_lock<boost::shared_mutex> lock(streamMutex);
       const auto iter = streamMap.find(streamKey);
@@ -122,16 +125,51 @@ protected:
       // remove this request id from the stream
       // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
       // so we can free the stream object
-      bool empty = iter->second->removeRequestId(requestId);
+      bool empty = complete;
+      if (!complete)
+         empty = iter->second->removeRequestId(requestId);
+
       if (empty)
       {
          // no one is subscribed to the stream anymore - free it
-         logStreamFree<T>(jobId);
+         if (!complete)
+            logStreamFree<T>(jobId);
 
          boost::unique_lock<boost::shared_mutex> uniqueLock(streamMutex);
          streamMap.erase(streamKey);
       }
    }
+
+   static void onResourceDataCallback(const boost::weak_ptr<ApiBase>& weak,
+                                      uint64_t requestId,
+                                      const std::string& jobId,
+                                      const std::vector<plugins::StreamSequence>& sequences,
+                                      core::json::Object& object, bool complete);
+
+   void onResourceData(uint64_t requestId, const std::string& jobId,
+                       const std::vector<plugins::StreamSequence>&sequences,
+                       core::json::Object& object, bool complete);
+
+   static void onOutputDataCallback(boost::weak_ptr<ApiBase> weak,
+                                    uint64_t requestId,
+                                    const std::string& jobId,
+                                    core::json::Object& outputObj,
+                                    bool complete);
+
+   void onOutputData(uint64_t requestId,
+                     const std::string& jobId,
+                     core::json::Object& outputObj,
+                     bool complete);
+
+   static void onOutputErrorCallback(boost::weak_ptr<ApiBase> weak,
+                                     uint64_t requestId);
+
+   static void onJobStatusDataCallback(const boost::weak_ptr<ApiBase>& weak,
+                                       const std::vector<plugins::StreamSequence>& sequences,
+                                       core::json::Object& object);
+
+   void onJobStatusData(const std::vector<plugins::StreamSequence>&sequences,
+                        core::json::Object& object);
 
    template <typename T>
    void logStreamFree(const std::string& jobId);
@@ -143,6 +181,25 @@ protected:
 private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    std::atomic<uint64_t> responseId_;
+
+   typedef std::map<std::string, boost::shared_ptr<OutputStream> > OutputStreamMap;
+   OutputStreamMap outputStreams_;
+   std::map<std::string, JobStatusNotifier::SubscriptionHandle> outputStreamHandles_;
+   boost::shared_mutex outputStreamsMutex_;
+
+   typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
+   ResourceUtilizationStreamMap resourceStreams_;
+   boost::shared_mutex resourceStreamsMutex_;
+
+   template <typename T>
+   std::string getStreamKey(uint64_t requestId, const std::string& jobId);
+
+   void startJobStatusStream(uint64_t requestId,
+                            const std::string& username,
+                             const std::string& jobId);
+
+   void cancelJobStatusStream(uint64_t requestId,
+                              const std::string& jobId);
 };
 
 } // namespace impls

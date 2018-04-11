@@ -126,19 +126,16 @@ Error Api::init()
    if (error)
       return error;
 
-   // create job status notifier
-   notifier_.reset(new JobStatusNotifier(boost::bind(&FileUtils::writeJobToFile, &fileUtils_, _1, _2)));
-
-   // create job status stream
-   jobStatusStream_.reset(new JobStatusStream(notifier_,
-                                              boost::bind(&Api::onJobStatusDataCallback,
-                                                          boost::weak_ptr<Api>(shared_from_this()),
-                                                          _1, _2)));
-   jobStatusStream_->initialize();
-
    restartPruneTimer();
 
    return Success();
+}
+
+JobStatusNotifierPtr Api::createJobStatusNotifier()
+{
+   // create job status notifier
+   return boost::make_shared<JobStatusNotifier>(
+            boost::bind(&FileUtils::writeJobToFile, &fileUtils_, _1, _2));
 }
 
 Error Api::populateHost()
@@ -227,8 +224,10 @@ void Api::restartPruneTimer()
 {
    pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
                                                      jobPruneCheckTime_));
-   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimerCallback, boost::weak_ptr<Api>(shared_from_this()),
-                                       boost::asio::placeholders::error));
+   pruneTimer_->async_wait(
+            boost::bind(&Api::onPruneTimerCallback,
+                        boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
+                        boost::asio::placeholders::error));
 }
 
 void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost::system::error_code& ec)
@@ -326,7 +325,7 @@ void Api::startProcessWatchTimer(const JobPtr& pJob,
          boost::make_shared<boost::asio::deadline_timer>(comms_->ioService());
    pTimer->expires_from_now(expiryTime);
    pTimer->async_wait(boost::bind(&Api::onProcessWatchTimerCallback,
-                                  boost::weak_ptr<Api>(shared_from_this()),
+                                  boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
                                   pTimer,
                                   count,
                                   boost::asio::placeholders::error,
@@ -651,45 +650,6 @@ void Api::getJobState(uint64_t requestId,
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));
 }
 
-void Api::startJobStatusStream(uint64_t requestId,
-                               const std::string& username,
-                               const std::string& jobId)
-{
-   // check to make sure the requested job exists and that the user has access to it
-   if (jobId != "*")
-   {
-      JobPtr pJob;
-      if (!authUserForJob(requestId, username, jobId, &pJob))
-         return;
-   }
-
-   jobStatusStream_->addRequestId(requestId, username, jobId);
-}
-
-void Api::cancelJobStatusStream(uint64_t requestId,
-                                const std::string& jobId)
-{
-   jobStatusStream_->removeRequestId(requestId);
-}
-
-void Api::onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
-                                  const std::vector<plugins::StreamSequence>& sequences,
-                                  json::Object& object)
-{
-   // only invoke callback if the instance is still alive
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onJobStatusData(sequences, object);
-   }
-}
-
-void Api::onJobStatusData(const std::vector<plugins::StreamSequence>& sequences, json::Object& object)
-{
-   // create a JobStatus response and send it to the framework
-   JobStatusResponse response(nextResponseId(), sequences, object);
-   comms_->sendResponse(response);
-}
-
 void Api::controlJob(uint64_t requestId,
                      const std::string& username,
                      const std::string& jobId,
@@ -805,19 +765,6 @@ void Api::controlJob(uint64_t requestId,
                                            "Job command completed successfully", true));
 }
 
-template <typename T>
-std::string Api::getStreamKey(uint64_t requestId, const std::string& jobId)
-{
-   return jobId;
-}
-
-template <>
-std::string Api::getStreamKey<OutputStream>(uint64_t requestId, const std::string& jobId)
-{
-   std::string mapKey = safe_convert::numberToString(requestId) + "." + jobId;
-   return mapKey;
-}
-
 bool Api::authUserForJob(uint64_t requestId, const std::string& username,
                          const std::string& jobId, JobPtr* ppJob)
 {
@@ -837,19 +784,13 @@ bool Api::authUserForJob(uint64_t requestId, const std::string& username,
    return true;
 }
 
-void Api::startJobOutputStream(uint64_t requestId,
-                               const std::string& username,
-                               const std::string& jobId,
-                               int outputType)
+boost::shared_ptr<OutputStream>
+Api::createJobOutputStream(uint64_t requestId,
+                           int outputType,
+                           const JobPtr& pJob)
 {
-   // check to make sure the requested job exists and that the user has access to it
-   JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
-      return;
-
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
-   // user has access to check this job's output
    // get the file paths of the job's output, specifying an empty path if it should be filtered out
    // based on outputType parameter
    boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
@@ -863,264 +804,47 @@ void Api::startJobOutputStream(uint64_t requestId,
    bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
 
    // create a new stream
-   boost::shared_ptr<LocalOutputStream> stream(
-            new LocalOutputStream(supervisor_, streamingMode, pJob->user, stdout, stderr,
-                                  boost::bind(&Api::onOutputDataCallback,
-                                              boost::weak_ptr<Api>(shared_from_this()),
-                                              requestId, jobId, _1, _2),
-                                  boost::bind(&Api::onOutputErrorCallback,
-                                              boost::weak_ptr<Api>(shared_from_this()),
-                                              requestId)));
+   boost::shared_ptr<OutputStream> stream(
+            new LocalOutputStream(
+               supervisor_, streamingMode, pJob->user, stdout, stderr,
+               boost::bind(&ApiBase::onOutputDataCallback,
+                           boost::weak_ptr<ApiBase>(shared_from_this()),
+                           requestId, pJob->id, _1, _2),
+               boost::bind(&ApiBase::onOutputErrorCallback,
+                           boost::weak_ptr<ApiBase>(shared_from_this()),
+                           requestId)));
 
-   // if the job is not pending, start the stream
-   // otherwise, start it later when the job is no longer pending
-   boost::shared_ptr<bool> pStreamStarted = boost::make_shared<bool>(false);
-
-   if (pJob->status != Job::Status::Pending)
-   {
-      // attempt to start the stream
-      Error error = stream->init();
-      if (error)
-      {
-         LOG_ERROR(error);
-         sendJobOutputNotFoundError(requestId);
-         return;
-      }
-
-      *pStreamStarted = true;
-   }
-
-   // successfully created and initialized stream - save it
-   boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-   outputStreams_.insert({getStreamKey<OutputStream>(requestId, jobId), stream});
-
-   if (streamingMode)
-   {
-      // listen for job status changes for this job
-      JobStatusNotifier::SubscriptionHandle handle =
-            notifier_->subscribeToJob(jobId, [this, requestId, jobId, pStreamStarted] (JobPtr job)
-      {
-         boost::unique_lock<boost::mutex> jobLock = job->lock();
-
-         // the stream has not yet been started and the job just started running
-         // start the stream. this ensures that the stream is not stopped/started
-         // if a job enters a non-terminal, non-running state like pause
-         if (job->status == Job::Status::Running && !(*pStreamStarted))
-         {
-            std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
-
-            boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-
-            const auto iter = outputStreams_.find(streamKey);
-            if (iter == outputStreams_.end())
-               return; // stream was already freed - do nothing
-
-            boost::shared_ptr<LocalOutputStream> stream =
-                  boost::static_pointer_cast<LocalOutputStream>(iter->second);
-
-            Error error = stream->init();
-            if (error)
-            {
-               LOG_ERROR(error);
-               sendJobOutputNotFoundError(requestId);
-               return;
-            }
-
-            *pStreamStarted = true;
-         }
-
-         // if the job transitioned to a terminal state, stop the stream
-         else if (job->status == Job::Status::Finished ||
-                  job->status == Job::Status::Killed)
-         {
-            std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
-
-            boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-
-            // destroy the job status stream handle so this callback is never invoked again
-            // for this particular output stream for the job
-            outputStreamHandles_.erase(getStreamKey<OutputStream>(requestId, jobId));
-
-            // cancel the output stream itself
-            const auto iter = outputStreams_.find(streamKey);
-            if (iter == outputStreams_.end())
-               return; // stream was already freed - do nothing
-
-            boost::shared_ptr<LocalOutputStream> stream =
-                  boost::static_pointer_cast<LocalOutputStream>(iter->second);
-
-            outputStreams_.erase(iter);
-            lock.unlock();
-
-            stream->endStream();
-         }
-      });
-
-      // save the job status stream handle to be canceled when the main stream is canceled
-      outputStreamHandles_.insert({getStreamKey<OutputStream>(requestId, jobId), handle});
-   }
+   return stream;
 }
 
-void Api::cancelJobOutputStream(uint64_t requestId,
-                                const std::string& jobId)
+boost::shared_ptr<ResourceUtilizationStream>
+Api::createJobResourceUtilizationStream(uint64_t requestId,
+                                        const JobPtr& pJob)
 {
-   cancelStream<OutputStream>(requestId, jobId, getStreamKey<OutputStream>(requestId, jobId),
-                              outputStreamsMutex_, outputStreams_);
+   boost::shared_ptr<ResourceUtilizationStream> stream;
 
-   // destroy pending job status stream handle for this particular stream (if any)
-   // which will cause this destroyed stream to stop listening for status updates
-   boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-   outputStreamHandles_.erase(getStreamKey<OutputStream>(requestId, jobId));
-}
-
-void Api::onOutputDataCallback(boost::weak_ptr<Api> weak, uint64_t requestId, const std::string& jobId,
-                               json::Object& outputObj, bool complete)
-{
-   // only ivoke instance method if instance has not been freed
-   if (boost::shared_ptr<Api> instance = weak.lock())
+   // check to make sure the job is running and has a valid pid before attempting to create the stream
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   if (pJob->status != Job::Status::Running || !pJob->pid)
    {
-      instance->onOutputData(requestId, jobId, outputObj, complete);
+      jobLock.unlock();
+
+      util::debugLog([&]() { return "Not creating stream for job " + pJob->id +
+                             " - job is not running"; });
+
+      sendJobNotRunningError(requestId);
+
+      return stream;
    }
-}
 
-void Api::onOutputData(uint64_t requestId, const std::string& jobId, json::Object& outputObj, bool complete)
-{
-   // create an output response and send it to the framework
-   JobOutputResponse response(requestId, nextResponseId(), outputObj, complete);
-   comms_->sendResponse(response);
+   util::debugLog([&]() { return "Creating stream for job " + pJob->id; });
 
-   // if the stream is complete, remove it from the stream collection
-   if (complete)
-   {
-      util::debugLog([&]() { return "Output stream for job " + jobId +
-                             " has completed - freeing stream"; });
-
-      std::string mapKey = getStreamKey<OutputStream>(requestId, jobId);
-      boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-      outputStreams_.erase(mapKey);
-   }
-}
-
-void Api::onOutputErrorCallback(boost::weak_ptr<Api> weak, uint64_t requestId)
-{
-   // only ivoke instance method if instance has not been freed
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      // error means the output could not be found - let user know
-      instance->sendJobOutputNotFoundError(requestId);
-   }
-}
-
-void Api::startJobResourceUtilizationStream(uint64_t requestId,
-                                            const std::string& username,
-                                            const std::string& jobId)
-{
-   // check to make sure the requested job exists and that the user has access to it
-   JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
-      return;
-
-   // user has access to check this jobs' resource utilization
-   // check to see if a resource stream already exists for this job
-   // if so, just tack this request on the existing stream
-   // otherwise, create a new one entirely
-
-   // grab exclusive access to the stream mutex to ensure that
-   // it is impossible for a new stream to be created twice
-   boost::unique_lock<boost::shared_mutex> uniqueLock(resourceStreamsMutex_);
-   ResourceUtilizationStreamMap::iterator streamIter = resourceStreams_.find(jobId);
-   if (streamIter == resourceStreams_.end())
-   {
-      // check to make sure the job is running and has a valid pid before attempting to create the stream
-      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-      if (pJob->status != Job::Status::Running || !pJob->pid)
-      {
-         jobLock.unlock();
-         uniqueLock.unlock();
-
-         util::debugLog([&]() { return "Not creating stream for job " + jobId +
-                                " - job is not running"; });
-
-         sendJobNotRunningError(requestId);
-
-         return;
-      }
-
-      util::debugLog([&]() { return "Creating stream for job " + jobId; });
-
-      boost::shared_ptr<LocalResourceUtilizationStream> stream(
-               new LocalResourceUtilizationStream(pJob->pid.get(), requestId, comms_->ioService(),
-                                                  boost::bind(&Api::onResourceDataCallback,
-                                                              boost::weak_ptr<Api>(shared_from_this()),
-                                                              requestId, jobId, _1, _2, _3)));
-
-      // attempt to start the stream
-      Error error = stream->init();
-      if (error)
-      {
-         jobLock.unlock();
-         uniqueLock.unlock();
-
-         LOG_ERROR(error);
-
-         sendJobNotRunningError(requestId);
-
-         return;
-      }
-
-      // successfully created and initialized stream - save it
-      std::string mapkey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
-      resourceStreams_.insert({mapkey, stream});
-   }
-   else
-   {
-      // add request to existing stream
-      util::debugLog([&]() { return "Attaching request " + safe_convert::numberToString(requestId) +
-                             " to existing resource utilization stream"; });
-
-      streamIter->second->addRequestId(requestId);
-   }
-}
-
-void Api::cancelJobResourceUtilizationStream(uint64_t requestId,
-                                             const std::string& jobId)
-{
-   cancelStream<ResourceUtilizationStream>(requestId, jobId,
-                                           getStreamKey<ResourceUtilizationStream>(requestId, jobId),
-                                           resourceStreamsMutex_, resourceStreams_);
-}
-
-void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
-                                 uint64_t requestId,
-                                 const std::string& jobId,
-                                 const std::vector<plugins::StreamSequence>& sequences,
-                                 core::json::Object& object, bool complete)
-{
-   // only ivoke instance method if instance has not been freed
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onResourceData(requestId, jobId, sequences, object, complete);
-   }
-}
-
-void Api::onResourceData(uint64_t requestId, const std::string& jobId,
-                         const std::vector<StreamSequence>& sequences,
-                         json::Object &object, bool complete)
-{
-   // create a resource util response and send it to the framework
-   JobResourceUtilizationResponse response(nextResponseId(), complete, sequences, object);
-   comms_->sendResponse(response);
-
-   // if the stream is complete, remove it from the stream collection
-   if (complete)
-   {
-      util::debugLog([&]() { return "Resource utilization stream for job " + jobId +
-                             " has completed (process likely exited) - freeing stream"; });
-
-      std::string mapKey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
-      boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
-      resourceStreams_.erase(mapKey);
-   }
+   stream.reset(new LocalResourceUtilizationStream(
+                   pJob->pid.get(), requestId, comms_->ioService(),
+                   boost::bind(&ApiBase::onResourceDataCallback,
+                               boost::weak_ptr<ApiBase>(shared_from_this()),
+                               requestId, pJob->id, _1, _2, _3)));
+   return stream;
 }
 
 void Api::getJobNetwork(uint64_t requestId,

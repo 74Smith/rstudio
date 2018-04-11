@@ -47,6 +47,8 @@ public:
    OutputStream(OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
    virtual ~OutputStream() {}
 
+   virtual core::Error init() = 0;
+
    bool removeRequestId(uint64_t requestId);
    virtual void endStream() = 0;
 

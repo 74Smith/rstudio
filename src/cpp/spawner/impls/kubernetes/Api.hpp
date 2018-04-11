@@ -47,8 +47,7 @@ namespace kubernetes {
 
 using namespace plugins;
 
-class Api : public ApiBase,
-            public boost::enable_shared_from_this<Api>
+class Api : public ApiBase
 {
 public:
    Api(const std::string& apiUrl,
@@ -58,9 +57,13 @@ public:
        const boost::posix_time::time_duration& jobPruneCheckTime,
        boost::shared_ptr<IFrameworkCommunicator> comms);
 
+   virtual ~Api() {}
    virtual core::Error init();
 
 protected:
+   virtual JobStatusNotifierPtr createJobStatusNotifier();
+   virtual bool authUserForJob(uint64_t requestId, const std::string& username,
+                               const std::string& jobId, JobPtr* ppJob);
 
    // request handler impls
    virtual void getClusterInfo(uint64_t requestId);
@@ -77,13 +80,6 @@ protected:
                             const boost::optional<std::string>& optionalStatus,
                             const boost::optional<std::vector<std::string> >& optionalTags);
 
-   virtual void startJobStatusStream(uint64_t requestId,
-                                     const std::string& username,
-                                     const std::string& jobId);
-
-   virtual void cancelJobStatusStream(uint64_t requestId,
-                                      const std::string& jobId);
-
    /*
    virtual void controlJob(uint64_t requestId,
                            const std::string& username,
@@ -99,12 +95,9 @@ protected:
                                       const std::string& jobId);
    */
 
-   virtual void startJobResourceUtilizationStream(uint64_t requestId,
-                                                  const std::string& username,
-                                                  const std::string& jobId);
-
-   virtual void cancelJobResourceUtilizationStream(uint64_t requestId,
-                                                   const std::string& jobId);
+   virtual boost::shared_ptr<ResourceUtilizationStream>
+   createJobResourceUtilizationStream(uint64_t requestId,
+                                      const JobPtr& pJob);
 
    virtual void getJobNetwork(uint64_t requestId,
                               const std::string& username,
@@ -120,17 +113,10 @@ private:
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
-   JobStatusNotifierPtr notifier_;
-   boost::shared_ptr<JobStatusStream> jobStatusStream_;
-
    JobRepositoryPtr jobRepository_;
 
    boost::mutex subscriptionMutex_;
    std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;
-
-   typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
-   ResourceUtilizationStreamMap resourceStreams_;
-   boost::shared_mutex resourceStreamsMutex_;
 
    void saveJobSubscriptionHandle(const std::string& key,
                                   const JobStatusNotifier::SubscriptionHandle& subscription);
@@ -145,29 +131,6 @@ private:
    static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
                                     const boost::system::error_code& ec);
    void onPruneTimer();
-
-   bool authUserForJob(uint64_t requestId, const std::string& username,
-                       const std::string& jobId, JobPtr* ppJob);
-
-   static void onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
-                                       const std::vector<plugins::StreamSequence>& sequences,
-                                       core::json::Object& object);
-
-   void onJobStatusData(const std::vector<plugins::StreamSequence>& sequences,
-                        core::json::Object& object);
-
-   static void onResourceDataCallback(const boost::weak_ptr<Api>& weak,
-                                      uint64_t requestId,
-                                      const std::string& jobId,
-                                      const std::vector<plugins::StreamSequence>& sequences,
-                                      core::json::Object& object, bool complete);
-
-   void onResourceData(uint64_t requestId, const std::string& jobId,
-                       const std::vector<StreamSequence>& sequences,
-                       core::json::Object &object, bool complete);
-
-   template <typename T>
-   std::string getStreamKey(uint64_t requestId, const std::string& jobId);
 };
 
 } // namespace kubernetes

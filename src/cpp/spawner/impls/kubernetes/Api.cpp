@@ -72,17 +72,6 @@ Error Api::init()
    if (error)
       return error;
 
-   // create job status notifier with no persistence
-   // no job state is cached to disk since Kubernetes API is the source of truth
-   notifier_.reset(new JobStatusNotifier(JobPersistenceFunc()));
-
-   // create job status stream
-   jobStatusStream_.reset(new JobStatusStream(notifier_,
-                                              boost::bind(&Api::onJobStatusDataCallback,
-                                                          boost::weak_ptr<Api>(shared_from_this()),
-                                                          _1, _2)));
-   jobStatusStream_->initialize();
-
    // create kubernetes job status watcher to monitor for job updates
    // coming from the kubernetes api
    kubernetesJobStatusWatcher_.reset(
@@ -94,6 +83,13 @@ Error Api::init()
    restartPruneTimer();
 
    return Success();
+}
+
+JobStatusNotifierPtr Api::createJobStatusNotifier()
+{
+   // create job status notifier with no persistence
+   // no job state is cached to disk since Kubernetes API is the source of truth
+   return boost::make_shared<JobStatusNotifier>(JobPersistenceFunc());
 }
 
 Error Api::bootstrap()
@@ -145,7 +141,8 @@ void Api::restartPruneTimer()
 {
    pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
                                                      jobPruneCheckTime_));
-   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimerCallback, boost::weak_ptr<Api>(shared_from_this()),
+   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimerCallback,
+                                       boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
                                        boost::asio::placeholders::error));
 }
 
@@ -192,7 +189,7 @@ void Api::pruneExpiredJobs()
    LOG_INFO_MESSAGE("Pruning " + safe_convert::numberToString(pruneJobs.size()) + " jobs");
 
    // prune the expired jobs
-   SharedThis instance = shared_from_this();
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    for (const JobPtr& pJob : pruneJobs)
    {
       auto pruneError = [pJob](const Error& error)
@@ -281,7 +278,7 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    jobToKubernetesJobObject(pJob, &kubernetesJob);
 
    // post job to kubernetes api
-   SharedThis instance = shared_from_this();
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    kubernetesApi_->createJob(kubernetesJob,
     [=](const json::Object&)
     {
@@ -453,157 +450,35 @@ void Api::getJobState(uint64_t requestId,
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));
 }
 
-void Api::startJobStatusStream(uint64_t requestId,
-                               const std::string& username,
-                               const std::string& jobId)
+boost::shared_ptr<ResourceUtilizationStream>
+Api::createJobResourceUtilizationStream(uint64_t requestId,
+                                        const JobPtr& pJob)
 {
-   // check to make sure the requested job exists and that the user has access to it
-   if (jobId != "*")
+   boost::shared_ptr<ResourceUtilizationStream> stream;
+
+   // check to make sure the job is running before attempting to create the stream
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   if (pJob->status != Job::Status::Running)
    {
-      JobPtr pJob;
-      if (!authUserForJob(requestId, username, jobId, &pJob))
-         return;
+      jobLock.unlock();
+
+      util::debugLog([&]() { return "Not creating stream for job " + pJob->id +
+                             " - job is not running"; });
+
+      sendJobNotRunningError(requestId);
+
+      return stream;
    }
 
-   jobStatusStream_->addRequestId(requestId, username, jobId);
-}
+   util::debugLog([&]() { return "Creating stream for job " + pJob->id; });
 
-void Api::cancelJobStatusStream(uint64_t requestId,
-                                const std::string& jobId)
-{
-   jobStatusStream_->removeRequestId(requestId);
-}
+   stream.reset(new KubernetesResourceUtilizationStream(
+                   pJob->id, requestId, kubernetesApi_,
+                   boost::bind(&ApiBase::onResourceDataCallback,
+                   boost::weak_ptr<ApiBase>(shared_from_this()),
+                   requestId, pJob->id, _1, _2, _3)));
 
-void Api::onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
-                                  const std::vector<plugins::StreamSequence>& sequences,
-                                  json::Object& object)
-{
-   // only invoke callback if the instance is still alive
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onJobStatusData(sequences, object);
-   }
-}
-
-void Api::onJobStatusData(const std::vector<plugins::StreamSequence>& sequences, json::Object& object)
-{
-   // create a JobStatus response and send it to the framework
-   JobStatusResponse response(nextResponseId(), sequences, object);
-   comms_->sendResponse(response);
-}
-
-void Api::startJobResourceUtilizationStream(uint64_t requestId,
-                                            const std::string& username,
-                                            const std::string& jobId)
-{
-   // check to make sure the requested job exists and that the user has access to it
-   JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
-      return;
-
-   // user has access to check this jobs' resource utilization
-   // check to see if a resource stream already exists for this job
-   // if so, just tack this request on the existing stream
-   // otherwise, create a new one entirely
-
-   // grab exclusive access to the stream mutex to ensure that
-   // it is impossible for a new stream to be created twice
-   boost::unique_lock<boost::shared_mutex> uniqueLock(resourceStreamsMutex_);
-   ResourceUtilizationStreamMap::iterator streamIter = resourceStreams_.find(jobId);
-   if (streamIter == resourceStreams_.end())
-   {
-      // check to make sure the job is running before attempting to create the stream
-      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-      if (pJob->status != Job::Status::Running)
-      {
-         jobLock.unlock();
-         uniqueLock.unlock();
-
-         util::debugLog([&]() { return "Not creating stream for job " + jobId +
-                                " - job is not running"; });
-
-         sendJobNotRunningError(requestId);
-
-         return;
-      }
-
-      util::debugLog([&]() { return "Creating stream for job " + jobId; });
-
-      boost::shared_ptr<KubernetesResourceUtilizationStream> stream(
-               new KubernetesResourceUtilizationStream(jobId, requestId, kubernetesApi_,
-                                                       boost::bind(&Api::onResourceDataCallback,
-                                                                   boost::weak_ptr<Api>(shared_from_this()),
-                                                                   requestId, jobId, _1, _2, _3)));
-
-      // start the stream
-      stream->init();
-
-      // save the stream
-      std::string mapkey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
-      resourceStreams_.insert({mapkey, stream});
-   }
-   else
-   {
-      // add request to existing stream
-      util::debugLog([&]() { return "Attaching request " + safe_convert::numberToString(requestId) +
-                             " to existing resource utilization stream"; });
-
-      streamIter->second->addRequestId(requestId);
-   }
-}
-
-void Api::cancelJobResourceUtilizationStream(uint64_t requestId,
-                                             const std::string& jobId)
-{
-   cancelStream<ResourceUtilizationStream>(requestId, jobId,
-                                           getStreamKey<ResourceUtilizationStream>(requestId, jobId),
-                                           resourceStreamsMutex_, resourceStreams_);
-}
-
-void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
-                                 uint64_t requestId,
-                                 const std::string& jobId,
-                                 const std::vector<plugins::StreamSequence>& sequences,
-                                 core::json::Object& object, bool complete)
-{
-   // only ivoke instance method if instance has not been freed
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onResourceData(requestId, jobId, sequences, object, complete);
-   }
-}
-
-void Api::onResourceData(uint64_t requestId, const std::string& jobId,
-                         const std::vector<StreamSequence>& sequences,
-                         json::Object &object, bool complete)
-{
-   // create a resource util response and send it to the framework
-   JobResourceUtilizationResponse response(nextResponseId(), complete, sequences, object);
-   comms_->sendResponse(response);
-
-   // if the stream is complete, remove it from the stream collection
-   if (complete)
-   {
-      util::debugLog([&]() { return "Resource utilization stream for job " + jobId +
-                             " has completed - freeing stream"; });
-
-      std::string mapKey = getStreamKey<KubernetesResourceUtilizationStream>(requestId, jobId);
-      boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
-      resourceStreams_.erase(mapKey);
-   }
-}
-
-template <typename T>
-std::string Api::getStreamKey(uint64_t requestId, const std::string& jobId)
-{
-   return jobId;
-}
-
-template <>
-std::string Api::getStreamKey<OutputStream>(uint64_t requestId, const std::string& jobId)
-{
-   std::string mapKey = safe_convert::numberToString(requestId) + "." + jobId;
-   return mapKey;
+   return stream;
 }
 
 void Api::getJobNetwork(uint64_t requestId,

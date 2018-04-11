@@ -44,7 +44,8 @@ public:
                                   OnResourceStreamDataFunc onData);
 
    virtual ~LocalResourceUtilizationStream() {}
-   core::Error init();
+
+   virtual core::Error init();
 
 protected:
    virtual void cleanup();

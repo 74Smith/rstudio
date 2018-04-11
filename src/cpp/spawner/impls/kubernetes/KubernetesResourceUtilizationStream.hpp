@@ -45,7 +45,8 @@ public:
                                        OnResourceStreamDataFunc onData);
 
    virtual ~KubernetesResourceUtilizationStream() {}
-   void init();
+
+   virtual core::Error init();
 
 protected:
    virtual void cleanup();

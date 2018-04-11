@@ -38,9 +38,10 @@ KubernetesResourceUtilizationStream::KubernetesResourceUtilizationStream(const s
 {
 }
 
-void KubernetesResourceUtilizationStream::init()
+Error KubernetesResourceUtilizationStream::init()
 {
    getMetrics();
+   return Success();
 }
 
 void KubernetesResourceUtilizationStream::getMetrics()

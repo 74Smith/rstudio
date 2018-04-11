@@ -44,7 +44,7 @@ public:
                      OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
    virtual ~LocalOutputStream() {}
 
-   core::Error init();
+   virtual core::Error init();
    virtual void endStream();
 
 protected:

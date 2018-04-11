@@ -44,6 +44,8 @@ public:
 
    virtual ~ResourceUtilizationStream() {}
 
+   virtual core::Error init() = 0;
+
    void addRequestId(uint64_t requestId);
    bool removeRequestId(uint64_t requestId);
 
