@@ -381,6 +381,7 @@ public class Source implements InsertSourceHandler,
       dynamicCommands_.add(commands.notebookClearAllOutput());
       dynamicCommands_.add(commands.notebookToggleExpansion());
       dynamicCommands_.add(commands.sendToTerminal());
+      dynamicCommands_.add(commands.renameSourceDoc());
       for (AppCommand command : dynamicCommands_)
       {
          command.setVisible(false);
@@ -1253,12 +1254,13 @@ public class Source implements InsertSourceHandler,
          FileTypeRegistry.JS, 
          "", 
          "d3.js",
-         Position.create(0, 0),
+         Position.create(5, 0),
          new CommandWithArg<EditingTarget> () {
            @Override
            public void execute(EditingTarget target)
            {
               target.verifyD3Prerequisites(); 
+              target.setSourceOnSave(true);
            }
          }
       );

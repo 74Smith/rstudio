@@ -1047,6 +1047,12 @@ public class TextEditingTarget implements
    }
    
    @Override
+   public void setSourceOnSave(boolean sourceOnSave)
+   {
+      view_.getSourceOnSave().setValue(sourceOnSave, true);
+   }
+   
+   @Override
    public void highlightDebugLocation(
          SourcePosition startPos,
          SourcePosition endPos,
@@ -2032,7 +2038,16 @@ public class TextEditingTarget implements
 
    public HashSet<AppCommand> getSupportedCommands()
    {
-      return fileType_.getSupportedCommands(commands_);
+      // start with the set of commands supported by the file type
+      HashSet<AppCommand> commands = fileType_.getSupportedCommands(commands_);
+      
+      // if the file has a path, it can also be renamed
+      if (getPath() != null)
+      {
+         commands.add(commands_.renameSourceDoc());
+      }
+      
+      return commands;
    }
    
    @Override
@@ -6554,6 +6569,11 @@ public class TextEditingTarget implements
                public void execute(String string)
                {
                   docDisplay.setSurroundSelectionPref(string);
+               }}));
+      releaseOnDismiss.add(prefs.enableTextDrag().bind(
+            new CommandWithArg<Boolean>() {
+               public void execute(Boolean arg) {
+                  docDisplay.setDragEnabled(arg);
                }}));
       
    }
