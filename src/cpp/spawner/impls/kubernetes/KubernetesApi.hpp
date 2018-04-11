@@ -38,6 +38,7 @@ typedef boost::function<void(const core::json::Object&)> CreateResourceHandler;
 typedef boost::function<void()> ActionCompleteHandler;
 typedef boost::function<void()> DeleteHandler;
 typedef boost::function<void(const core::json::Object& obj)> OnWatchUpdateHandler;
+typedef boost::function<void(const std::string& log)> OnLogOutputHandler;
 
 class KubernetesApi : public boost::enable_shared_from_this<KubernetesApi>
 {
@@ -120,12 +121,16 @@ public:
       StreamHandleImpl(const boost::shared_ptr<core::http::IAsyncClient>& pClient);
       virtual ~StreamHandleImpl();
    private:
-      boost::shared_ptr<core::http::IAsyncClient> pClient_;
+      boost::weak_ptr<core::http::IAsyncClient> pClient_;
    };
    typedef boost::shared_ptr<StreamHandleImpl> StreamHandle;
 
    StreamHandle watchPods(const OnWatchUpdateHandler& onWatchUpdateHandler,
                           const core::http::ErrorHandler& onError);
+
+   StreamHandle watchPodLogs(const std::string& podName,
+                             const OnLogOutputHandler& onLogOutput,
+                             const core::http::ErrorHandler& onError);
 
 private:
    typedef boost::shared_ptr<KubernetesApi> SharedThis;
@@ -139,7 +144,6 @@ private:
    std::string apiBaseUri_;
 
    boost::mutex mutex_;
-   std::string chunkData_;
 
    core::Error parseUrl();
    std::string createApiUri(const std::string& relativeUri);

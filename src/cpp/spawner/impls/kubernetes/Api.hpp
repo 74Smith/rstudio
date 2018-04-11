@@ -85,15 +85,12 @@ protected:
                            const std::string& username,
                            const std::string& jobId,
                            int operation);
-
-   virtual void startJobOutputStream(uint64_t requestId,
-                                     const std::string& username,
-                                     const std::string& jobId,
-                                     int outputType);
-
-   virtual void cancelJobOutputStream(uint64_t requestId,
-                                      const std::string& jobId);
    */
+
+   virtual boost::shared_ptr<OutputStream>
+   createJobOutputStream(uint64_t requestId,
+                         int outputType,
+                         const JobPtr& pJob);
 
    virtual boost::shared_ptr<ResourceUtilizationStream>
    createJobResourceUtilizationStream(uint64_t requestId,

@@ -225,9 +225,19 @@ protected:
 
    void handleError(const Error& error)
    {
+      // check to see if the socket was closed purposefully
+      // if so, we will ignore the error
+      LOCK_MUTEX(socketMutex_)
+      {
+         if (closed_)
+            return;
+      }
+      END_LOCK_MUTEX
+
       // close the socket
       close();
 
+      // invoke error handler
       if (errorHandler_)
          errorHandler_(error);
    }

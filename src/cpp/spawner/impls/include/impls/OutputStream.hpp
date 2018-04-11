@@ -59,7 +59,7 @@ protected:
    std::atomic<uint64_t> nextSeqId_;
 
    void reportOutput(ProcessOutputType outputType, const std::string& output);
-   void completeStream(bool sendCancel);
+   void completeStream();
    uint64_t getNextSeqId();
 
    virtual void cleanup() = 0;

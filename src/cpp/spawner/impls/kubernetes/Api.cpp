@@ -26,6 +26,7 @@
 
 #include "Api.hpp"
 #include "KubernetesObjectHelpers.hpp"
+#include "KubernetesOutputStream.hpp"
 #include "KubernetesResourceUtilizationStream.hpp"
 
 namespace rstudio {
@@ -478,6 +479,22 @@ Api::createJobResourceUtilizationStream(uint64_t requestId,
                    boost::weak_ptr<ApiBase>(shared_from_this()),
                    requestId, pJob->id, _1, _2, _3)));
 
+   return stream;
+}
+
+boost::shared_ptr<OutputStream>
+Api::createJobOutputStream(uint64_t requestId,
+                           int outputType,
+                           const JobPtr& pJob)
+{
+   boost::shared_ptr<OutputStream> stream(
+            new KubernetesOutputStream(pJob->id, kubernetesApi_,
+                                       boost::bind(&ApiBase::onOutputDataCallback,
+                                                   boost::weak_ptr<ApiBase>(shared_from_this()),
+                                                   requestId, pJob->id, _1, _2),
+                                       boost::bind(&ApiBase::onOutputErrorCallback,
+                                                   boost::weak_ptr<ApiBase>(shared_from_this()),
+                                                   requestId, pJob->id)));
    return stream;
 }
 

@@ -66,14 +66,13 @@ bool OutputStream::removeRequestId(uint64_t requestId)
    return true;
 }
 
-void OutputStream::completeStream(bool sendCancel)
+void OutputStream::completeStream()
 {
    // report with an empty object (no output or type)
    json::Object response;
    response["seqId"] = getNextSeqId();
 
-   if (sendCancel)
-      onData_(response, true);
+   onData_(response, true);
 }
 
 uint64_t OutputStream::getNextSeqId()

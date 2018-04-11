@@ -571,13 +571,22 @@ void ApiBase::onOutputData(uint64_t requestId,
    }
 }
 
-void ApiBase::onOutputErrorCallback(boost::weak_ptr<ApiBase> weak, uint64_t requestId)
+void ApiBase::onOutputErrorCallback(boost::weak_ptr<ApiBase> weak,
+                                    uint64_t requestId,
+                                    const std::string& jobId)
 {
    // only ivoke instance method if instance has not been freed
    if (boost::shared_ptr<ApiBase> instance = weak.lock())
    {
       // error means the output could not be found - let user know
       instance->sendJobOutputNotFoundError(requestId);
+
+      util::debugLog([&]() { return "Output stream for job " + jobId +
+                             " encountered an error - freeing stream"; });
+
+      instance->cancelStream<OutputStream>(requestId, jobId,
+                                           instance->getStreamKey<OutputStream>(requestId, jobId),
+                                           instance->outputStreamsMutex_, instance->outputStreams_);
    }
 }
 

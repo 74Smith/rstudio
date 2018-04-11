@@ -812,7 +812,7 @@ Api::createJobOutputStream(uint64_t requestId,
                            requestId, pJob->id, _1, _2),
                boost::bind(&ApiBase::onOutputErrorCallback,
                            boost::weak_ptr<ApiBase>(shared_from_this()),
-                           requestId)));
+                           requestId, pJob->id)));
 
    return stream;
 }

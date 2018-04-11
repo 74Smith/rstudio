@@ -672,8 +672,11 @@ KubernetesApi::StreamHandleImpl::StreamHandleImpl(const boost::shared_ptr<http::
 
 KubernetesApi::StreamHandleImpl::~StreamHandleImpl()
 {
-   // gracefully close the connection when the stream handle has been disposed
-   pClient_->close();
+   if (boost::shared_ptr<http::IAsyncClient> client = pClient_.lock())
+   {
+      // gracefully close the connection when the stream handle has been disposed
+      client->close();
+   }
 }
 
 KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler& onWatchUpdateHandler,
@@ -683,6 +686,9 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
    pClient->request().setMethod("GET");
    pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods?watch=true"));
    boost::weak_ptr<http::IAsyncClient> weak(pClient);
+
+   boost::shared_ptr<std::string> pChunkData = boost::make_shared<std::string>();
+
    pClient->execute(
     [=](const http::Response& response)
     {
@@ -697,22 +703,22 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
     {
        util::debugLog([&]() { return "Received watchPods chunk: " + chunk; });
 
-       // acquire lock - this callback can run on multiple threads and accesses a member variable
-       // this lock ensures that the state of the member is consistent across threads
+       // acquire lock - this callback can run on multiple threads and accesses a non-temporary string
+       // this lock ensures that the state of the string is consistent across threads
        // this most likely should not be needed, but it IS possible we'd run into problems without it
        boost::unique_lock<boost::mutex> lock(mutex_);
-       chunkData_ += chunk;
+       *pChunkData += chunk;
 
        // each chunk can potentially contain multiple objects, but each object
        // is delimited by a newline character - separate the chunks into objects
        while (true)
        {
-          size_t pos = chunkData_.find('\n');
+          size_t pos = pChunkData->find('\n');
           if (pos == std::string::npos)
             break;
 
-          std::string jsonObj = chunkData_.substr(0, pos);
-          chunkData_ = chunkData_.substr(pos + 1);
+          std::string jsonObj = pChunkData->substr(0, pos);
+          *pChunkData = pChunkData->substr(pos + 1);
           util::debugLog([&]() { return "Received watchPods object: " + jsonObj; });
 
           json::Value value;
@@ -733,6 +739,35 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
 
           onWatchUpdateHandler(value.get_obj());
        }
+    });
+
+   return boost::make_shared<StreamHandleImpl>(pClient);
+}
+
+KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podName,
+                                                        const OnLogOutputHandler& onLogOutput,
+                                                        const http::ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
+   pClient->request().setMethod("GET");
+   pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods/" + podName + "/log?follow=true"));
+   boost::weak_ptr<http::IAsyncClient> weak(pClient);
+
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       onError(systemError(boost::system::errc::protocol_error,
+                           "watchPodLogs: received non-streaming response: " +
+                              response.statusMessage() + " - " + response.body(),
+                            ERROR_LOCATION));
+       return;
+    },
+    onError,
+    [=](const http::Response& response, const std::string& chunk)
+    {
+       util::debugLog([&]() { return "Received watchPodLogs chunk: " + chunk; });
+
+       onLogOutput(chunk);
     });
 
    return boost::make_shared<StreamHandleImpl>(pClient);

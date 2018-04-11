@@ -162,7 +162,8 @@ protected:
                      bool complete);
 
    static void onOutputErrorCallback(boost::weak_ptr<ApiBase> weak,
-                                     uint64_t requestId);
+                                     uint64_t requestId,
+                                     const std::string& jobId);
 
    static void onJobStatusDataCallback(const boost::weak_ptr<ApiBase>& weak,
                                        const std::vector<plugins::StreamSequence>& sequences,

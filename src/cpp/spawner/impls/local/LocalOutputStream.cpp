@@ -187,20 +187,19 @@ void LocalOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
          onError_();
       }
       else
-         completeStream(true);
+         completeStream();
    }
 }
 
 void LocalOutputStream::cleanup()
 {
    stopChildProcesses();
-   completeStream(false);
 }
 
 void LocalOutputStream::endStream()
 {
    stopChildProcesses();
-   completeStream(true);
+   completeStream();
 }
 
 void LocalOutputStream::stopChildProcesses()
