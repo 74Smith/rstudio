@@ -23,6 +23,7 @@
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
+#include <impls/JobRepository.hpp>
 #include <impls/JobStatusNotifier.hpp>
 #include <impls/JobStatusStream.hpp>
 #include <impls/OutputStream.hpp>
@@ -70,13 +71,14 @@ protected:
 
    virtual JobStatusNotifierPtr createJobStatusNotifier() = 0;
 
+   JobRepositoryPtr jobRepository_;
+   virtual JobRepositoryPtr createJobRepository() = 0;
+
    // virtual base overloads which perform actual implementation
    virtual void getClusterInfo(uint64_t requestId);
 
    virtual void submitJob(uint64_t requestId,
                           JobPtr pJob);
-
-   virtual std::vector<JobPtr> getJobs() = 0;
 
    virtual boost::shared_ptr<ResourceUtilizationStream>
    createJobResourceUtilizationStream(uint64_t requestId,
@@ -88,18 +90,11 @@ protected:
                          const JobPtr& pJob);
 
    virtual void controlJob(uint64_t requestId,
-                           const std::string& username,
-                           const std::string& jobId,
-                           int operation);
+                           int operation,
+                           const JobPtr& pJob);
 
    virtual void getJobNetwork(uint64_t requestId,
-                              const std::string& username,
-                              const std::string& jobId);
-
-   virtual bool authUserForJob(uint64_t requestId,
-                               const std::string& username,
-                               const std::string& jobId,
-                               JobPtr* ppJob) = 0;
+                              const JobPtr& pJob);
 
    template <typename T>
    void cancelStream(uint64_t requestId,
@@ -195,6 +190,11 @@ private:
 
    void cancelJobStatusStream(uint64_t requestId,
                               const std::string& jobId);
+
+   bool authUserForJob(uint64_t requestId,
+                       const std::string& username,
+                       const std::string& jobId,
+                       JobPtr* ppJob);
 };
 
 } // namespace impls

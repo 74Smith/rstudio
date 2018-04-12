@@ -27,6 +27,7 @@
 #include <core/json/JsonRpc.hpp>
 
 #include <impls/Job.hpp>
+#include <impls/JobRepository.hpp>
 #include <spawner/plugins/PluginResponse.hpp>
 #include "JobStatusNotifier.hpp"
 
@@ -40,13 +41,16 @@ typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
 class JobStatusStream : public boost::enable_shared_from_this<JobStatusStream>
 {
 public:
-   JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData);
+   JobStatusStream(const JobRepositoryPtr& jobRepository,
+                   const boost::shared_ptr<JobStatusNotifier>& notifier,
+                   OnJobStatusStreamDataFunc onData);
 
    void initialize();
    void addRequestId(uint64_t requestId, const std::string& user, const std::string& jobId);
    void removeRequestId(uint64_t requestId);
 
 private:
+   JobRepositoryPtr repository_;
    boost::shared_ptr<JobStatusNotifier> notifier_;
    OnJobStatusStreamDataFunc onData_;
 
@@ -73,6 +77,15 @@ private:
    bool getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
                             uint64_t requestId, std::string* pUser);
    bool getSequence(uint64_t requestId, plugins::StreamSequence* pSequence);
+
+   void sendInitialJobStates(uint64_t requestId);
+   void sendInitialJobState(uint64_t requestId,
+                            const std::string& jobId);
+   void sendInitialJobState(uint64_t requestId,
+                            const JobPtr& pJob);
+
+   void getJobStatusJson(const JobPtr& pJob,
+                         core::json::Object* pJson);
 };
 
 } // namespace impls

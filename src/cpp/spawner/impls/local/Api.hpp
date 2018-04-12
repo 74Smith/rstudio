@@ -54,6 +54,7 @@ public:
 
 protected:
    virtual JobStatusNotifierPtr createJobStatusNotifier();
+   virtual JobRepositoryPtr createJobRepository();
 
    // request handler impls
    virtual void getClusterInfo(uint64_t requestId);
@@ -61,12 +62,9 @@ protected:
    virtual void submitJob(uint64_t requestId,
                           JobPtr pJob);
 
-   virtual std::vector<JobPtr> getJobs();
-
    virtual void controlJob(uint64_t requestId,
-                           const std::string& username,
-                           const std::string& jobId,
-                           int operation);
+                           int operation,
+                           const JobPtr& pJob);
 
    virtual boost::shared_ptr<OutputStream>
    createJobOutputStream(uint64_t requestId,
@@ -78,13 +76,7 @@ protected:
                                       const JobPtr& pJob);
 
    virtual void getJobNetwork(uint64_t requestId,
-                              const std::string& username,
-                              const std::string& jobId);
-
-   virtual bool authUserForJob(uint64_t requestId,
-                               const std::string& username,
-                               const std::string& jobId,
-                               JobPtr* ppJob);
+                              const JobPtr& pJob);
 
 private:
    FileUtils fileUtils_;
@@ -92,13 +84,6 @@ private:
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
-
-   // mutex is mutable because we have some const operations that acquire the lock in shared mode
-   // this technically means the mutex is not const, but we deem this an acceptable semantic
-   mutable boost::shared_mutex jobsMutex_;
-
-   typedef std::map<std::string, JobPtr> JobMap;
-   JobMap jobs_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 

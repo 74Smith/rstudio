@@ -13,12 +13,11 @@
  *
  */
 
-#include "JobRepository.hpp"
+#include <impls/JobRepository.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace kubernetes {
 
 JobPtr JobRepository::getJobById(const std::string& jobId) const
 {
@@ -59,7 +58,13 @@ void JobRepository::removeJob(JobPtr job)
    jobs_.erase(job->id);
 }
 
-} // namespace kubernetes
+size_t JobRepository::numJobs() const
+{
+   boost::shared_lock<boost::shared_mutex> readLock(jobsMutex_);
+
+   return jobs_.size();
+}
+
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio

@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_REPOSITORY_HPP
-#define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_REPOSITORY_HPP
+#ifndef RSTUDIO_SPAWNER_IMPLS_JOB_REPOSITORY_HPP
+#define RSTUDIO_SPAWNER_IMPLS_JOB_REPOSITORY_HPP
 
 #include <boost/thread.hpp>
 
@@ -23,7 +23,6 @@
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace kubernetes {
 
 class JobRepository
 {
@@ -38,6 +37,8 @@ public:
 
    std::vector<JobPtr> jobs() const;
 
+   size_t numJobs() const;
+
    void removeJob(JobPtr job);
 
 private:
@@ -51,9 +52,8 @@ private:
 
 typedef boost::shared_ptr<JobRepository> JobRepositoryPtr;
 
-} // namespace kubernetes
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio
 
-#endif // RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_STATUS_WATCHER_HPP
+#endif // RSTUDIO_SPAWNER_IMPLS_JOB_REPOSITORY_HPP

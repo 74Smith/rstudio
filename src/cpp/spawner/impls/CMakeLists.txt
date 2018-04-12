@@ -23,6 +23,7 @@ set (SPAWNER_IMPLS_SOURCE_FILES
    ApiBase.cpp
    FrameworkCommunicator.cpp
    Job.cpp
+   JobRepository.cpp
    JobStatusNotifier.cpp
    JobStatusStream.cpp
    OutputStream.cpp

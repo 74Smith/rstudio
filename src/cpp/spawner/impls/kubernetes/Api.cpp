@@ -60,9 +60,6 @@ Error Api::init()
    if (error)
       return error;
 
-   // initialize job repository
-   jobRepository_.reset(new JobRepository());
-
    // initialize kubernetes api
    error = kubernetesApi_->initialize();
    if (error)
@@ -84,6 +81,12 @@ Error Api::init()
    restartPruneTimer();
 
    return Success();
+}
+
+JobRepositoryPtr Api::createJobRepository()
+{
+   // initialize job repository
+   return JobRepositoryPtr(new JobRepository());
 }
 
 JobStatusNotifierPtr Api::createJobStatusNotifier()
@@ -207,23 +210,6 @@ void Api::pruneExpiredJobs()
        },
        pruneError);
    }
-}
-
-bool Api::authUserForJob(uint64_t requestId, const std::string& username,
-                         const std::string& jobId, JobPtr* ppJob)
-{
-   JobPtr pJob = jobRepository_->getJobById(jobId);
-
-   if (!pJob || !pJob->userCanAccess(username))
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::JobNotFound,
-                                         "Job not found"));
-      return false;
-   }
-
-   *ppJob = pJob;
-   return true;
 }
 
 void Api::saveJobSubscriptionHandle(const std::string& key,
@@ -364,11 +350,6 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
     });
 }
 
-std::vector<JobPtr> Api::getJobs()
-{
-   return jobRepository_->jobs();
-}
-
 boost::shared_ptr<ResourceUtilizationStream>
 Api::createJobResourceUtilizationStream(uint64_t requestId,
                                         const JobPtr& pJob)
@@ -417,13 +398,8 @@ Api::createJobOutputStream(uint64_t requestId,
 }
 
 void Api::getJobNetwork(uint64_t requestId,
-                        const std::string& username,
-                        const std::string& jobId)
+                        const JobPtr& pJob)
 {
-   JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
-      return;
-
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // return network information for the job
@@ -434,15 +410,9 @@ void Api::getJobNetwork(uint64_t requestId,
 }
 
 void Api::controlJob(uint64_t requestId,
-                     const std::string& username,
-                     const std::string& jobId,
-                     int operation)
+                     int operation,
+                     const JobPtr& pJob)
 {
-   // verify user can access job
-   JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
-      return;
-
    // lock the state of the job while we attempt to change its state
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 

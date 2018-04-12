@@ -17,8 +17,8 @@
 #define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_JOB_STATUS_WATCHER_HPP
 
 #include <impls/JobStatusNotifier.hpp>
+#include <impls/JobRepository.hpp>
 
-#include "JobRepository.hpp"
 #include "KubernetesApi.hpp"
 
 namespace rstudio {

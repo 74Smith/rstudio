@@ -131,6 +131,12 @@ Error Api::init()
    return Success();
 }
 
+JobRepositoryPtr Api::createJobRepository()
+{
+   // initialize job repository
+   return JobRepositoryPtr(new JobRepository());
+}
+
 JobStatusNotifierPtr Api::createJobStatusNotifier()
 {
    // create job status notifier
@@ -252,46 +258,40 @@ void Api::onPruneTimer()
 void Api::pruneExpiredJobs()
 {
    boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
-   std::vector<JobMap::const_iterator> iters;
 
-   boost::upgrade_lock<boost::shared_mutex> upgradeLock(jobsMutex_);
+   std::vector<JobPtr> jobs = jobRepository_->jobs();
+
+   std::vector<JobPtr> pruneJobs;
 
    // build a list of jobs that should be pruned
-   for (JobMap::const_iterator iter = jobs_.begin(); iter != jobs_.end(); ++iter)
+   for (const JobPtr& pJob : jobs)
    {
-      JobPtr job = iter->second;
-
-      if (job->status == impls::Job::Status::Running)
+      if (pJob->status == impls::Job::Status::Running)
          continue;
 
       // make sure the last update time has been initialized
       // all code paths dealing with a job should update this value
-      BOOST_ASSERT(job->lastUpdateTime != boost::posix_time::not_a_date_time);
+      BOOST_ASSERT(pJob->lastUpdateTime != boost::posix_time::not_a_date_time);
 
-      if ((now - job->lastUpdateTime) > jobExpirationTime_)
+      if ((now - pJob->lastUpdateTime) > jobExpirationTime_)
       {
          // mark this job for deletion
-         iters.push_back(iter);
+         pruneJobs.push_back(pJob);
       }
    }
 
-   if (iters.size() == 0)
+   if (pruneJobs.size() == 0)
       return;
 
-   boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
-
    // prune the expired jobs that met the pruning criteria
-   for (const auto& iter : iters)
+   for (const auto& pJob : pruneJobs)
    {
-      JobPtr pJob = iter->second;
-
       util::debugLog([&]() { return "Pruning job " + pJob->id; });
 
       // erase job files
       fileUtils_.deleteJobFiles(pJob->lock(), pJob);
 
-      // erase from memory
-      jobs_.erase(iter);
+      jobRepository_->removeJob(pJob);
    }
 }
 
@@ -565,29 +565,10 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 }
 
-std::vector<JobPtr> Api::getJobs()
-{  
-   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
-   JobMap mapCopy = jobs_;
-   lock.unlock();
-
-   std::vector<JobPtr> jobs;
-   for (const auto& pair : mapCopy)
-      jobs.push_back(pair.second);
-
-   return jobs;
-}
-
 void Api::controlJob(uint64_t requestId,
-                     const std::string& username,
-                     const std::string& jobId,
-                     int operation)
+                     int operation,
+                     const JobPtr& pJob)
 {
-   // verify user can access job
-   JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
-      return;
-
    // lock the state of the job while we attempt to change its state
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
@@ -693,25 +674,6 @@ void Api::controlJob(uint64_t requestId,
                                            "Job command completed successfully", true));
 }
 
-bool Api::authUserForJob(uint64_t requestId, const std::string& username,
-                         const std::string& jobId, JobPtr* ppJob)
-{
-   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
-   JobMap::const_iterator iter = jobs_.find(jobId);
-   lock.unlock();
-
-   if (iter == jobs_.end() || !iter->second->userCanAccess(username))
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::JobNotFound,
-                                         "Job not found"));
-      return false;
-   }
-
-   *ppJob = iter->second;
-   return true;
-}
-
 boost::shared_ptr<OutputStream>
 Api::createJobOutputStream(uint64_t requestId,
                            int outputType,
@@ -776,8 +738,7 @@ Api::createJobResourceUtilizationStream(uint64_t requestId,
 }
 
 void Api::getJobNetwork(uint64_t requestId,
-                        const std::string& username,
-                        const std::string& jobId)
+                        const JobPtr& pJob)
 {
    // simply return the cached network info for every job
    // since the local spawner has only one node, the node executing this code!
@@ -793,9 +754,7 @@ void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
    BOOST_ASSERT(jobLock.owns_lock());
 
    // store job in memory
-   boost::unique_lock<boost::shared_mutex> lock(jobsMutex_);
-   jobs_.insert({pJob->id, pJob});
-   lock.unlock();
+   jobRepository_->insertJob(pJob);
 
    if (persist)
    {
@@ -806,8 +765,7 @@ void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
 
 size_t Api::numJobs() const
 {
-   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
-   return jobs_.size();
+   return jobRepository_->numJobs();
 }
 
 } // namespace local

@@ -27,16 +27,8 @@
 #include <core/json/Json.hpp>
 
 #include <impls/ApiBase.hpp>
-#include <impls/FrameworkCommunicator.hpp>
-#include <impls/Job.hpp>
-#include <impls/JobStatusNotifier.hpp>
-#include <impls/JobStatusStream.hpp>
-#include <impls/OutputStream.hpp>
-#include <impls/ResourceUtilizationStream.hpp>
-#include <spawner/plugins/PluginRequest.hpp>
 
 #include "Constants.hpp"
-#include "JobRepository.hpp"
 #include "KubernetesApi.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 
@@ -62,8 +54,7 @@ public:
 
 protected:
    virtual JobStatusNotifierPtr createJobStatusNotifier();
-   virtual bool authUserForJob(uint64_t requestId, const std::string& username,
-                               const std::string& jobId, JobPtr* ppJob);
+   virtual JobRepositoryPtr createJobRepository();
 
    // request handler impls
    virtual void getClusterInfo(uint64_t requestId);
@@ -71,13 +62,9 @@ protected:
    virtual void submitJob(uint64_t requestId,
                           JobPtr pJob);
 
-
-   virtual std::vector<JobPtr> getJobs();
-
    virtual void controlJob(uint64_t requestId,
-                           const std::string& username,
-                           const std::string& jobId,
-                           int operation);
+                           int operation,
+                           const JobPtr& pJob);
 
    virtual boost::shared_ptr<OutputStream>
    createJobOutputStream(uint64_t requestId,
@@ -89,8 +76,7 @@ protected:
                                       const JobPtr& pJob);
 
    virtual void getJobNetwork(uint64_t requestId,
-                              const std::string& username,
-                              const std::string& jobId);
+                              const JobPtr& pJob);
 
 private:
    KubernetesApiPtr kubernetesApi_;
@@ -101,8 +87,6 @@ private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
-
-   JobRepositoryPtr jobRepository_;
 
    boost::mutex subscriptionMutex_;
    std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;

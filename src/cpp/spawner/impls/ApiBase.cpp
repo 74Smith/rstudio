@@ -50,9 +50,13 @@ Error ApiBase::init()
    // create job status notifier
    notifier_ = createJobStatusNotifier();
 
+   // create job repo for querying state of jobs
+   jobRepository_ = createJobRepository();
+
    // create job status stream
    jobStatusStream_.reset(
-            new JobStatusStream(notifier_,
+            new JobStatusStream(jobRepository_,
+                                notifier_,
                                 boost::bind(&ApiBase::onJobStatusDataCallback,
                                             boost::weak_ptr<ApiBase>(shared_from_this()),
                                             _1, _2)));
@@ -174,7 +178,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
       // since job state requests could be frequent
       // this allows us to perform expensive comparisons on the copy instead of keeping
       // the underlying collection locked, preventing new jobs from being submitted
-      std::vector<JobPtr> jobs = getJobs();
+      std::vector<JobPtr> jobs = jobRepository_->jobs();
 
       for (auto iter = jobs.begin(); iter != jobs.end(); ++iter)
       {
@@ -326,7 +330,12 @@ void ApiBase::handleControlJob(boost::shared_ptr<JobControlRequest> request)
    util::debugLog([&]{return "Received controlJob request for " + username +
                              ": jobID: " + jobId + " operation " + safe_convert::numberToString(operation);});
 
-   controlJob(requestId, username, jobId, operation);
+   // verify user can access job
+   JobPtr pJob;
+   if (!authUserForJob(requestId, username, jobId, &pJob))
+      return;
+
+   controlJob(requestId, operation, pJob);
 }
 
 void ApiBase::handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request)
@@ -546,7 +555,12 @@ void ApiBase::handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
    util::debugLog([&]{return "Received getJobNetwork request for " + username +
                              ": jobID: " + safe_convert::numberToString(jobId);});
 
-   getJobNetwork(requestId, username, jobId);
+   // ensure user can access job
+   JobPtr pJob;
+   if (!authUserForJob(requestId, username, jobId, &pJob))
+      return;
+
+   getJobNetwork(requestId, pJob);
 }
 
 void ApiBase::getClusterInfo(uint64_t requestId)
@@ -558,12 +572,6 @@ void ApiBase::submitJob(uint64_t requestId,
                         JobPtr pJob)
 {
    LOG_ERROR_MESSAGE("submitJob not implemented");
-}
-
-std::vector<JobPtr> ApiBase::getJobs()
-{
-   LOG_ERROR_MESSAGE("getJobs not implemented");
-   return std::vector<JobPtr>();
 }
 
 void ApiBase::startJobStatusStream(uint64_t requestId,
@@ -588,9 +596,8 @@ void ApiBase::cancelJobStatusStream(uint64_t requestId,
 }
 
 void ApiBase::controlJob(uint64_t requestId,
-                         const std::string& username,
-                         const std::string& jobId,
-                         int operation)
+                         int operation,
+                         const JobPtr& pJob)
 {
    LOG_ERROR_MESSAGE("controlJob not implemented");
 }
@@ -666,8 +673,7 @@ ApiBase::createJobResourceUtilizationStream(uint64_t requestId,
 }
 
 void ApiBase::getJobNetwork(uint64_t requestId,
-                            const std::string& username,
-                            const std::string& jobId)
+                            const JobPtr& pJob)
 {
    LOG_ERROR_MESSAGE("getJobNetwork not implemented");
 }
@@ -684,6 +690,25 @@ void ApiBase::sendJobOutputNotFoundError(uint64_t requestId)
    comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                       ResponseError::JobOutputNotFound,
                                       "The job output could not be found"));
+}
+
+bool ApiBase::authUserForJob(uint64_t requestId,
+                             const std::string& username,
+                             const std::string& jobId,
+                             JobPtr* ppJob)
+{
+   JobPtr pJob = jobRepository_->getJobById(jobId);
+
+   if (!pJob || !pJob->userCanAccess(username))
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::JobNotFound,
+                                         "Job not found"));
+      return false;
+   }
+
+   *ppJob = pJob;
+   return true;
 }
 
 } // namespace impls
