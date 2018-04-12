@@ -60,6 +60,7 @@ void WebsocketClient<ssl>::cleanup()
    // free the existing closures
    // this will prevent the closures from keeping a strong reference to this instance
    // and preventing it from being freed
+   onOpen_ = WebsocketOpenHandler();
    onMessage_ = WebsocketMessageHandler();
    onError_ = WebsocketErrorHandler();
    onClose_ = WebsocketCloseHandler();
@@ -81,6 +82,9 @@ template <bool ssl>
 void WebsocketClient<ssl>::onOpen(websocketpp::connection_hdl hdl)
 {
    open_ = true;
+
+   if (onOpen_)
+      onOpen_();
 }
 
 template <bool ssl>
@@ -145,7 +149,8 @@ void WebsocketClient<false>::initTls()
 }
 
 template <bool ssl>
-void WebsocketClient<ssl>::execute(const WebsocketMessageHandler& onMessage,
+void WebsocketClient<ssl>::execute(const WebsocketOpenHandler& onOpen,
+                                   const WebsocketMessageHandler& onMessage,
                                    const WebsocketCloseHandler& onClose,
                                    const WebsocketErrorHandler& onError)
 {
@@ -204,6 +209,7 @@ void WebsocketClient<ssl>::execute(const WebsocketMessageHandler& onMessage,
       connection->append_header(header.name, header.value);
    }
 
+   onOpen_ = onOpen;
    onMessage_ = onMessage;
    onClose_ = onClose;
    onError_ = onError;

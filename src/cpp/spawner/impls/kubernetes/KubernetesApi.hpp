@@ -77,6 +77,10 @@ public:
                       const CreateResourceHandler& onServiceCreated,
                       const core::http::ErrorHandler& onError);
 
+   void fullyDeleteJob(const std::string& jobName,
+                       const DeleteHandler& onJobFullyDeleted,
+                       const core::http::ErrorHandler& onError);
+
    void deleteJob(const std::string& jobName,
                   const DeleteHandler& onJobDeleted,
                   const core::http::ErrorHandler& onError);
@@ -114,6 +118,11 @@ public:
                         const std::string& stdin,
                         const ActionCompleteHandler& onComplete,
                         const core::http::ErrorHandler& onError);
+
+   void execPod(const std::string& podName,
+                const std::string& commandStr,
+                const ActionCompleteHandler& onComplete,
+                const core::http::ErrorHandler& onError);
 
    class StreamHandleImpl
    {

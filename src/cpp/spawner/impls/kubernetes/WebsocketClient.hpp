@@ -32,6 +32,7 @@ namespace spawner {
 namespace impls {
 namespace kubernetes {
 
+typedef boost::function<void(void)> WebsocketOpenHandler;
 typedef boost::function<void(const std::string& message)> WebsocketMessageHandler;
 typedef boost::function<void()> WebsocketCloseHandler;
 typedef boost::function<void(const core::Error&)> WebsocketErrorHandler;
@@ -40,7 +41,8 @@ class IWebsocketClient
 {
 public:
    virtual void close() = 0;
-   virtual void execute(const WebsocketMessageHandler& onMessage,
+   virtual void execute(const WebsocketOpenHandler& onOpen,
+                        const WebsocketMessageHandler& onMessage,
                         const WebsocketCloseHandler& onClose,
                         const WebsocketErrorHandler& onError) = 0;
    virtual core::Error write(const std::string& data) = 0;
@@ -56,7 +58,8 @@ public:
                    const core::http::Headers& requestHeaders);
 
    virtual void close();
-   virtual void execute(const WebsocketMessageHandler& onMessage,
+   virtual void execute(const WebsocketOpenHandler& onOpen,
+                        const WebsocketMessageHandler& onMessage,
                         const WebsocketCloseHandler& onClose,
                         const WebsocketErrorHandler& onError);
    virtual core::Error write(const std::string& data);
@@ -81,6 +84,7 @@ private:
 
    std::atomic_bool open_;
 
+   WebsocketOpenHandler onOpen_;
    WebsocketMessageHandler onMessage_;
    WebsocketCloseHandler onClose_;
    WebsocketErrorHandler onError_;

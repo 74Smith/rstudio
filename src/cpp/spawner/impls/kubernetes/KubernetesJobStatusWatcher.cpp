@@ -290,9 +290,17 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    }
 
    // notify listeners that the job has been updated
-   // pass in the last update time gathered from the json payload from Kubernetes
-   // as that is the true update time
-   notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), false, lastUpdateTime);
+   if (type != "DELETED")
+   {
+      // pass in the last update time gathered from the json payload from Kubernetes
+      // as that is the true update time
+      notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), false, lastUpdateTime);
+   }
+   else
+   {
+      // last update time is now - Kubernetes doesn't update this for deleted resources
+      notifier_->updateJobStatus(jobLock, pJob, Job::Status::Finished, false);
+   }
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,

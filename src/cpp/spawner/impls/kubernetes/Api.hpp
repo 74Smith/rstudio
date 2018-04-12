@@ -80,12 +80,10 @@ protected:
                             const boost::optional<std::string>& optionalStatus,
                             const boost::optional<std::vector<std::string> >& optionalTags);
 
-   /*
    virtual void controlJob(uint64_t requestId,
                            const std::string& username,
                            const std::string& jobId,
                            int operation);
-   */
 
    virtual boost::shared_ptr<OutputStream>
    createJobOutputStream(uint64_t requestId,

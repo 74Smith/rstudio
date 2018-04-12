@@ -371,8 +371,6 @@ void ApiBase::handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request)
    outputStreamHandles_.insert({getStreamKey<OutputStream>(requestId, jobId), handle});
 }
 
-
-
 void ApiBase::handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
 {
    uint64_t requestId = request->requestId;

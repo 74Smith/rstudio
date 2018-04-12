@@ -199,21 +199,11 @@ void Api::pruneExpiredJobs()
          LOG_ERROR(error);
       };
 
-      kubernetesApi_->deleteJobPods(pJob->id,
+      kubernetesApi_->fullyDeleteJob(pJob->id,
        [=]()
        {
-          instance->kubernetesApi_->deleteJobService(pJob->id,
-           [=]()
-           {
-              instance->kubernetesApi_->deleteJob(pJob->id,
-               [=]()
-               {
-                  util::debugLog([&]() { return "Pruned job " + pJob->id; });
-                  instance->jobRepository_->removeJob(pJob);
-               },
-               pruneError);
-           },
-           pruneError);
+          util::debugLog([&]() { return "Pruned job " + pJob->id; });
+          instance->jobRepository_->removeJob(pJob);
        },
        pruneError);
    }
@@ -513,6 +503,162 @@ void Api::getJobNetwork(uint64_t requestId,
    // as we do not rely on kube dns
    JobNetworkResponse response(requestId, nextResponseId(), pJob->host, {pJob->host});
    comms_->sendResponse(response);
+}
+
+void Api::controlJob(uint64_t requestId,
+                     const std::string& username,
+                     const std::string& jobId,
+                     int operation)
+{
+   // verify user can access job
+   JobPtr pJob;
+   if (!authUserForJob(requestId, username, jobId, &pJob))
+      return;
+
+   // lock the state of the job while we attempt to change its state
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+
+   auto onError = [=](const Error& error)
+   {
+      LOG_ERROR(error);
+      instance->comms_->sendResponse(ErrorResponse(requestId, instance->nextResponseId(),
+                                                   ResponseError::JobControlFailure,
+                                                   "Failed to perform operation"));
+   };
+
+   auto onSuccess = [=]()
+   {
+      instance->comms_->sendResponse(JobControlResponse(requestId, instance->nextResponseId(),
+                                                        "Job command completed successfully", true));
+   };
+
+   auto fetchPod = [=](const boost::function<void(const std::string&)> onPodFetched)
+   {
+      kubernetesApi_->getJobPods(pJob->id,
+       [=](const json::Array& pods)
+       {
+          if (pods.size() == 0)
+          {
+             comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                                ResponseError::InvalidJobState,
+                                                "Job has no running pods"));
+             return;
+          }
+
+          const json::Object& pod = pods.front().get_obj();
+
+          std::string podName;
+          Error error = getPodNameFromPodObject(pod, &podName);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          onPodFetched(podName);
+       }, onError);
+   };
+
+   // perform control operation if the job is in the correct state
+   switch (operation)
+   {
+      case JobOperation::Suspend:
+      {
+         if (pJob->status != Job::Status::Running)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to suspend it"));
+            return;
+         }
+
+         fetchPod(
+          [=](const std::string& podName)
+          {
+             kubernetesApi_->execPod(podName, "kill -SIGSTOP -1",
+              [=]()
+              {
+                 // kubernetes provides no way for us to truly know if the job is suspended
+                 // use suspend/resume at your own risk
+                 boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Suspended, false);
+                 onSuccess();
+
+              }, onError);
+          });
+
+         return;
+      }
+      case JobOperation::Resume:
+      {
+         if (pJob->status != Job::Status::Suspended)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be suspended to resume it"));
+            return;
+         }
+
+         fetchPod(
+          [=](const std::string& podName)
+          {
+             kubernetesApi_->execPod(podName, "kill -SIGCONT -1",
+              [=]()
+              {
+                 // kubernetes provides no way for us to truly know if the job is no longer suspended
+                 // use suspend/resume at your own risk
+                 boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running, false);
+                 onSuccess();
+
+              }, onError);
+          });
+
+         return;
+      }
+      case JobOperation::Stop:
+      {
+         if (pJob->status != Job::Status::Running)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to stop it"));
+            return;
+         }
+
+         fetchPod(
+          [=](const std::string& podName)
+          {
+             kubernetesApi_->execPod(podName, "kill -SIGTERM -1", onSuccess, onError);
+          });
+
+         return;
+      }
+      case JobOperation::Kill:
+      {
+         if (pJob->status != Job::Status::Running)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to kill it"));
+            return;
+         }
+
+         kubernetesApi_->fullyDeleteJob(pJob->id, onSuccess, onError);
+
+         return;
+      }
+      default:
+      {
+         // unsupported operation
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Operation not supported"));
+         return;
+      }
+   }
 }
 
 } // namespace kubernetes

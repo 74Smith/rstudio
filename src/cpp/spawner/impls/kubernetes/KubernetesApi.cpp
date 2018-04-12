@@ -429,6 +429,23 @@ void KubernetesApi::createService(const json::Object& kubernetesService,
                   onError);
 }
 
+void KubernetesApi::fullyDeleteJob(const std::string& jobName,
+                                   const DeleteHandler& onJobFullyDeleted,
+                                   const http::ErrorHandler& onError)
+{
+   deleteJob(jobName,
+    [=]()
+    {
+       deleteJobService(jobName,
+        [=]()
+        {
+           deleteJobPods(jobName, onJobFullyDeleted, onError);
+        },
+        onError);
+    },
+    onError);
+}
+
 void KubernetesApi::deleteJob(const std::string& jobName,
                               const DeleteHandler& onJobDeleted,
                               const http::ErrorHandler& onError)
@@ -525,7 +542,10 @@ void KubernetesApi::deleteJobService(const std::string& jobName,
     [=](const json::Object& service)
     {
        if (service.empty())
+       {
           onServiceDeleted(); // no service
+          return;
+       }
 
        json::Object metadata;
        Error error = json::readObject(service, "metadata", &metadata);
@@ -572,6 +592,9 @@ void KubernetesApi::writeStdinToPod(const std::string& podName,
    boost::shared_ptr<IWebsocketClient> pWsClient = createWsClient(url);
 
    pWsClient->execute(
+    [=]()
+    {
+    },
     [=](const std::string& message)
     {
        std::string input;
@@ -583,6 +606,7 @@ void KubernetesApi::writeStdinToPod(const std::string& podName,
        if (error)
        {
           onError(error);
+          pWsClient->close();
           return;
        }
 
@@ -593,6 +617,52 @@ void KubernetesApi::writeStdinToPod(const std::string& podName,
     [=](const Error& error)
     {
        LOG_ERROR_MESSAGE("Could not write stdin for pod: " + podName);
+       onError(error);
+    });
+}
+
+void KubernetesApi::execPod(const std::string& podName,
+                            const std::string& commandStr,
+                            const ActionCompleteHandler& onComplete,
+                            const http::ErrorHandler& onError)
+{
+   std::string commandParam = "command=%2Fbin%2Fbash";
+   std::string url = createApiUrl("api/v1/namespaces/rstudio/pods/" + podName +
+                                  "/exec?" + commandParam + "&stdin=true&stdout=true&stderr=true");
+
+   boost::shared_ptr<IWebsocketClient> pWsClient = createWsClient(url);
+   boost::shared_ptr<bool> pCommandSent = boost::make_shared<bool>(false);
+
+   pWsClient->execute(
+    [=]()
+    {
+    },
+    [=](const std::string& message)
+    {
+       if (!*pCommandSent)
+       {
+          std::string input;
+          input.push_back('\0'); // write to stdin
+          input += (commandStr + "\n");
+
+          Error error = pWsClient->write(input);
+          if (error)
+          {
+             onError(error);
+             pWsClient->close();
+             return;
+          }
+
+          *pCommandSent = true;
+
+          pWsClient->close();
+          onComplete();
+       }
+    },
+    [=](){},
+    [=](const Error& error)
+    {
+       LOG_ERROR_MESSAGE("Could not exec command for pod: " + podName);
        onError(error);
     });
 }

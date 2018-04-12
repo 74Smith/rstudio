@@ -50,6 +50,7 @@ Error KubernetesOutputStream::init()
        {
           LOG_ERROR_MESSAGE("Cannot get job output for job " + jobName_ + ": job has no pods");
           instance->onError_();
+          return;
        }
 
        // simply read logs from first pod (each job should only have one pod)
@@ -61,6 +62,7 @@ Error KubernetesOutputStream::init()
        {
           LOG_ERROR(error);
           instance->onError_();
+          return;
        }
 
        instance->streamHandle_ = instance->api_->watchPodLogs(podName,
