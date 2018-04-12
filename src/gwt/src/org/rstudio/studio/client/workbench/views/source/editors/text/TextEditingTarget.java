@@ -776,8 +776,16 @@ public class TextEditingTarget implements
                public void onDocTabDragStateChanged(
                      DocTabDragStateChangedEvent e)
                {
-                  docDisplay_.setDragEnabled(e.getState() == 
-                        DocTabDragStateChangedEvent.STATE_NONE);
+                  // enable text drag/drop only while we're not dragging tabs
+                  boolean enabled = e.getState() == 
+                        DocTabDragStateChangedEvent.STATE_NONE;
+                  
+                  // disable drag/drop if disabled in preferences
+                  if (enabled)
+                     enabled = prefs.enableTextDrag().getValue();
+                  
+                  // update editor surface
+                  docDisplay_.setDragEnabled(enabled);
                }
             });
       
@@ -4507,6 +4515,22 @@ public class TextEditingTarget implements
    }
 
    @Handler
+   void onInsertChunkD3()
+   {
+      if (notebook_ != null) {
+         Scope setupScope = notebook_.getSetupChunkScope();
+
+         if (setupScope == null)
+         {
+            onInsertChunk("```{r setup}\nlibrary(r2d3)\n```\n\n```{d3 data=}\n\n```\n", 4, 12);
+         }
+         else {
+            onInsertChunk("```{d3 data=}\n\n```\n", 0, 12);
+         }
+      }
+   }
+
+   @Handler
    void onInsertSection()
    {
       globalDisplay_.promptForText(
@@ -4667,7 +4691,12 @@ public class TextEditingTarget implements
                         @Override
                         public void execute()
                         {
-                           events_.fireEvent(new SendToConsoleEvent(code, true));
+                           // compute the language for this chunk
+                           String language = "R";
+                           if (DocumentMode.isPositionInPythonMode(docDisplay_, position))
+                              language = "Python";
+
+                           events_.fireEvent(new SendToConsoleEvent(code, language, true));
                         }
                      });
             }
@@ -4826,7 +4855,13 @@ public class TextEditingTarget implements
             else if (!range.isEmpty())
             {
                String code = scopeHelper_.getSweaveChunkText(chunk);
-               events_.fireEvent(new SendToConsoleEvent(code, true));
+
+               // compute the language for this chunk
+               String language = "R";
+               if (DocumentMode.isPositionInPythonMode(docDisplay_, chunk.getBodyStart()))
+                  language = "Python";
+
+               events_.fireEvent(new SendToConsoleEvent(code, language, true));
             }
             docDisplay_.collapseSelection(true);
          }
