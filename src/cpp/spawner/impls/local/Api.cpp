@@ -565,89 +565,17 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 }
 
-void Api::getJobState(uint64_t requestId,
-                      const std::string& user,
-                      const std::string& jobId,
-                      const boost::posix_time::ptime& startTime,
-                      const boost::posix_time::ptime& endTime,
-                      const boost::optional<std::string>& optionalStatus,
-                      const boost::optional<std::vector<std::string> >& optionalTags)
+std::vector<JobPtr> Api::getJobs()
 {  
+   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
+   JobMap mapCopy = jobs_;
+   lock.unlock();
+
    std::vector<JobPtr> jobs;
+   for (const auto& pair : mapCopy)
+      jobs.push_back(pair.second);
 
-   bool superUser = user == "*";
-   bool allJobs = jobId == "*";
-
-   if (allJobs)
-   {
-      // copy the map to a temporary - this is done for maximum speed
-      // since job state requests could be frequent
-      // this allows us to perform expensive comparisons on the map copy instead of keeping
-      // map locked, preventing new jobs from being submitted
-      boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
-      JobMap mapCopy = jobs_;
-      lock.unlock();
-
-      for (JobMap::const_iterator iter = mapCopy.begin(); iter != mapCopy.end(); ++iter)
-      {
-         const JobPtr& job = iter->second;
-
-         if (superUser || job->user == user)
-         {
-            // filter out jobs based on time range
-            if (startTime != boost::posix_time::not_a_date_time &&
-                job->submissionTime < startTime)
-            {
-               continue;
-            }
-
-            if (endTime != boost::posix_time::not_a_date_time &&
-                job->submissionTime > endTime)
-            {
-               continue;
-            }
-
-            // filter out job if it does not match all requested tags
-            if (optionalTags)
-            {
-               if (!job->matchesTags(optionalTags.get()))
-               {
-                  continue;
-               }
-            }
-
-            // filter out jobs that don't match required status
-            if (optionalStatus)
-            {
-               if (!boost::iequals(job->status, optionalStatus.get()))
-               {
-                  continue;
-               }
-            }
-
-            jobs.push_back(job);
-         }
-      }
-   }
-   else
-   {
-      // check to make sure the requested job exists and that the user has access to it
-      JobPtr pJob;
-      if (!authUserForJob(requestId, user, jobId, &pJob))
-         return;
-
-      jobs.push_back(pJob);
-   }
-
-   // convert jobs to json array and send response
-   json::Array jobsJson;
-   for (const JobPtr& job : jobs)
-   {
-      boost::unique_lock<boost::mutex> lock = job->lock();
-      jobsJson.push_back(job->toJson());
-   }
-
-   comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));
+   return jobs;
 }
 
 void Api::controlJob(uint64_t requestId,

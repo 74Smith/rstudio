@@ -76,13 +76,7 @@ protected:
    virtual void submitJob(uint64_t requestId,
                           JobPtr pJob);
 
-   virtual void getJobState(uint64_t requestId,
-                            const std::string& user,
-                            const std::string& jobId,
-                            const boost::posix_time::ptime& startTime,
-                            const boost::posix_time::ptime& endTime,
-                            const boost::optional<std::string>& optionalStatus,
-                            const boost::optional<std::vector<std::string> >& optionalTags);
+   virtual std::vector<JobPtr> getJobs() = 0;
 
    virtual boost::shared_ptr<ResourceUtilizationStream>
    createJobResourceUtilizationStream(uint64_t requestId,

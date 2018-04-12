@@ -13,6 +13,8 @@
  *
  */
 
+#include <boost/algorithm/string.hpp>
+
 #include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
 
@@ -161,7 +163,79 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
                              " endTime: " + (optionalEndTime ? optionalEndTime.get() : "none") +
                              " status: " + (optionalStatus ? optionalStatus.get() : "none");});
 
-   getJobState(requestId, user, jobId, startTime, endTime, optionalStatus, optionalTags);
+   std::vector<JobPtr> filteredJobs;
+
+   bool superUser = user == "*";
+   bool allJobs = jobId == "*";
+
+   if (allJobs)
+   {
+      // copy job ptrs to a temporary - this is done for maximum speed
+      // since job state requests could be frequent
+      // this allows us to perform expensive comparisons on the copy instead of keeping
+      // the underlying collection locked, preventing new jobs from being submitted
+      std::vector<JobPtr> jobs = getJobs();
+
+      for (auto iter = jobs.begin(); iter != jobs.end(); ++iter)
+      {
+         const JobPtr& job = *iter;
+
+         if (superUser || job->user == user)
+         {
+            // filter out jobs based on time range
+            if (startTime != boost::posix_time::not_a_date_time &&
+                job->submissionTime < startTime)
+            {
+               continue;
+            }
+
+            if (endTime != boost::posix_time::not_a_date_time &&
+                job->submissionTime > endTime)
+            {
+               continue;
+            }
+
+            // filter out job if it does not match all requested tags
+            if (optionalTags)
+            {
+               if (!job->matchesTags(optionalTags.get()))
+               {
+                  continue;
+               }
+            }
+
+            // filter out jobs that don't match required status
+            if (optionalStatus)
+            {
+               if (!boost::iequals(job->status, optionalStatus.get()))
+               {
+                  continue;
+               }
+            }
+
+            filteredJobs.push_back(job);
+         }
+      }
+   }
+   else
+   {
+      // check to make sure the requested job exists and that the user has access to it
+      JobPtr pJob;
+      if (!authUserForJob(requestId, user, jobId, &pJob))
+         return;
+
+      filteredJobs.push_back(pJob);
+   }
+
+   // convert jobs to json array and send response
+   json::Array jobsJson;
+   for (const JobPtr& job : filteredJobs)
+   {
+      boost::unique_lock<boost::mutex> lock = job->lock();
+      jobsJson.push_back(job->toJson());
+   }
+
+   comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));
 }
 
 template <typename T>
@@ -486,15 +560,10 @@ void ApiBase::submitJob(uint64_t requestId,
    LOG_ERROR_MESSAGE("submitJob not implemented");
 }
 
-void ApiBase::getJobState(uint64_t requestId,
-                          const std::string& user,
-                          const std::string& jobId,
-                          const boost::posix_time::ptime& startTime,
-                          const boost::posix_time::ptime& endTime,
-                          const boost::optional<std::string>& optionalStatus,
-                          const boost::optional<std::vector<std::string> >& optionalTags)
+std::vector<JobPtr> ApiBase::getJobs()
 {
-   LOG_ERROR_MESSAGE("getJobState not implemented");
+   LOG_ERROR_MESSAGE("getJobs not implemented");
+   return std::vector<JobPtr>();
 }
 
 void ApiBase::startJobStatusStream(uint64_t requestId,
