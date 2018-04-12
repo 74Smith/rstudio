@@ -13,6 +13,8 @@ thread-pool-size | Size of the thread pools used by the spawner | **N** | Number
 enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
 scratch-path | Scratch directory where the spawner and its plugins write temporary state | **N** | /var/lib/rstudio-spawner
 job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
+api-url | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
+auth-token | **Y** | The auth token for the job-spawner service account. This is used to authenticate with the Kubernetes API. |
 
 ## Plugin Specific Job Configuration
 
@@ -24,6 +26,7 @@ At this time, the Kubernetes plugin does not expose its own specific configurati
 
 In order for the Kubernetes plugin to run correctly, the following assumptions about the Kubernetes cluster must be true:
 
+* The Kubernetes API must be enabled and reachable from the machine running the Job Spawner. It must not be exposed via `kubectl proxy`, as that does not proxy websockets, which are required by the Kubernetes plugin.
 * There must be a namespace named rstudio
 * There must be a service account named job-spawner in the rstudio namespace
 * The service account must have full cluster-admin privileges, provided by a rolebinding
