@@ -178,7 +178,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
       // since job state requests could be frequent
       // this allows us to perform expensive comparisons on the copy instead of keeping
       // the underlying collection locked, preventing new jobs from being submitted
-      std::vector<JobPtr> jobs = jobRepository_->jobs();
+      std::vector<JobPtr> jobs = jobRepository_->jobs(user);
 
       for (auto iter = jobs.begin(); iter != jobs.end(); ++iter)
       {
@@ -225,7 +225,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
    {
       // check to make sure the requested job exists and that the user has access to it
       JobPtr pJob;
-      if (!authUserForJob(requestId, user, jobId, &pJob))
+      if (!getJob(requestId, jobId, user, &pJob))
          return;
 
       filteredJobs.push_back(pJob);
@@ -332,7 +332,7 @@ void ApiBase::handleControlJob(boost::shared_ptr<JobControlRequest> request)
 
    // verify user can access job
    JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
+   if (!getJob(requestId, jobId, username, &pJob))
       return;
 
    controlJob(requestId, operation, pJob);
@@ -361,7 +361,7 @@ void ApiBase::handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request)
 
    // check to make sure the requested job exists and that the user has access to it
    JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
+   if (!getJob(requestId, jobId, username, &pJob))
       return;
 
    boost::shared_ptr<OutputStream> stream = createJobOutputStream(requestId, outputType, pJob);
@@ -475,7 +475,7 @@ void ApiBase::handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtili
 
    // check to make sure the requested job exists and that the user has access to it
    JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
+   if (!getJob(requestId, jobId, username, &pJob))
       return;
 
    // grab exclusive access to the stream mutex to ensure that
@@ -557,7 +557,7 @@ void ApiBase::handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
 
    // ensure user can access job
    JobPtr pJob;
-   if (!authUserForJob(requestId, username, jobId, &pJob))
+   if (!getJob(requestId, jobId, username, &pJob))
       return;
 
    getJobNetwork(requestId, pJob);
@@ -582,7 +582,7 @@ void ApiBase::startJobStatusStream(uint64_t requestId,
    if (jobId != "*")
    {
       JobPtr pJob;
-      if (!authUserForJob(requestId, username, jobId, &pJob))
+      if (!getJob(requestId, jobId, username, &pJob))
          return;
    }
 
@@ -692,22 +692,22 @@ void ApiBase::sendJobOutputNotFoundError(uint64_t requestId)
                                       "The job output could not be found"));
 }
 
-bool ApiBase::authUserForJob(uint64_t requestId,
-                             const std::string& username,
-                             const std::string& jobId,
-                             JobPtr* ppJob)
+bool ApiBase::getJob(uint64_t requestId,
+                     const std::string& jobId,
+                     const std::string& user,
+                     JobPtr* ppJob)
 {
-   JobPtr pJob = jobRepository_->getJobById(jobId);
+   *ppJob = jobRepository_->getJobById(jobId, user);
 
-   if (!pJob || !pJob->userCanAccess(username))
+   if (!*ppJob)
    {
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::JobNotFound,
                                          "Job not found"));
+
       return false;
    }
 
-   *ppJob = pJob;
    return true;
 }
 

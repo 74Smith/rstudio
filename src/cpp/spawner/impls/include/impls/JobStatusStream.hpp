@@ -78,8 +78,10 @@ private:
                             uint64_t requestId, std::string* pUser);
    bool getSequence(uint64_t requestId, plugins::StreamSequence* pSequence);
 
-   void sendInitialJobStates(uint64_t requestId);
+   void sendInitialJobStates(uint64_t requestId,
+                             const std::string& username);
    void sendInitialJobState(uint64_t requestId,
+                            const std::string& username,
                             const std::string& jobId);
    void sendInitialJobState(uint64_t requestId,
                             const JobPtr& pJob);

@@ -30,12 +30,13 @@ public:
    // default constructor
 
    // returns empty ptr if no such job exists
-   JobPtr getJobById(const std::string& jobId) const;
+   JobPtr getJobById(const std::string& jobId,
+                     const std::string& username) const;
 
    // returns false if the job already exists in the repo
    bool insertJob(JobPtr job);
 
-   std::vector<JobPtr> jobs() const;
+   std::vector<JobPtr> jobs(const std::string& username) const;
 
    size_t numJobs() const;
 
@@ -48,6 +49,9 @@ private:
 
    typedef std::map<std::string, JobPtr> JobMap;
    JobMap jobs_;
+
+   bool authUserForJob(const std::string& username,
+                       const JobPtr& pJob) const;
 };
 
 typedef boost::shared_ptr<JobRepository> JobRepositoryPtr;

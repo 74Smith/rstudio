@@ -114,7 +114,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
 
    // get the in-memory job object for this job
    // we SHOULD have it, but if we don't for some reason, fetch it
-   JobPtr pJob = jobRepository_->getJobById(jobName);
+   JobPtr pJob = jobRepository_->getJobById(jobName, "*");
    if (!pJob)
    {
       LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by pod watch: " + jobName);

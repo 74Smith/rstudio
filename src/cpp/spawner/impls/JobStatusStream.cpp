@@ -59,7 +59,7 @@ void JobStatusStream::addRequestId(uint64_t requestId, const std::string& user, 
       subscribeAllListeners_.insert(requestId);
 
       // stream out the initial state of all jobs to this new connection
-      sendInitialJobStates(requestId);
+      sendInitialJobStates(requestId, user);
    }
    else
    {
@@ -84,7 +84,7 @@ void JobStatusStream::addRequestId(uint64_t requestId, const std::string& user, 
       jobListenersReverseLookup_.insert({requestId, jobId});
 
       // stream out the initial state of the requested job to this new connection
-      sendInitialJobState(requestId, jobId);
+      sendInitialJobState(requestId, user, jobId);
    }
 }
 
@@ -169,9 +169,10 @@ void JobStatusStream::getJobStatusJson(const JobPtr& pJob,
    (*pJson)["name"] = pJob->name;
 }
 
-void JobStatusStream::sendInitialJobStates(uint64_t requestId)
+void JobStatusStream::sendInitialJobStates(uint64_t requestId,
+                                           const std::string& user)
 {
-   std::vector<JobPtr> jobs = repository_->jobs();
+   std::vector<JobPtr> jobs = repository_->jobs(user);
 
    for (const JobPtr& pJob : jobs)
    {
@@ -180,11 +181,13 @@ void JobStatusStream::sendInitialJobStates(uint64_t requestId)
 }
 
 void JobStatusStream::sendInitialJobState(uint64_t requestId,
+                                          const std::string& user,
                                           const std::string& jobId)
 {
-   JobPtr pJob = repository_->getJobById(jobId);
+   JobPtr pJob = repository_->getJobById(jobId, user);
 
-   sendInitialJobState(requestId, pJob);
+   if (pJob)
+      sendInitialJobState(requestId, pJob);
 }
 
 void JobStatusStream::sendInitialJobState(uint64_t requestId,
@@ -203,7 +206,8 @@ void JobStatusStream::sendInitialJobState(uint64_t requestId,
 }
 
 bool JobStatusStream::getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
-                                          uint64_t requestId, std::string* pUser)
+                                          uint64_t requestId,
+                                          std::string* pUser)
 {
    // must have a shared lock before invoking this function
    BOOST_ASSERT(lock.owns_lock());

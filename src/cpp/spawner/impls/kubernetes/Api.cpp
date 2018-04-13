@@ -173,7 +173,7 @@ void Api::pruneExpiredJobs()
 {
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
 
-   std::vector<JobPtr> jobs = jobRepository_->jobs();
+   std::vector<JobPtr> jobs = jobRepository_->jobs("*");
    std::vector<JobPtr> pruneJobs ;
 
    // determine which jobs to prune

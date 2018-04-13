@@ -191,10 +191,10 @@ private:
    void cancelJobStatusStream(uint64_t requestId,
                               const std::string& jobId);
 
-   bool authUserForJob(uint64_t requestId,
-                       const std::string& username,
-                       const std::string& jobId,
-                       JobPtr* ppJob);
+   bool getJob(uint64_t requestId,
+               const std::string& jobId,
+               const std::string& user,
+               JobPtr* ppJob);
 };
 
 } // namespace impls

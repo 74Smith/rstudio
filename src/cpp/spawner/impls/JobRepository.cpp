@@ -19,15 +19,23 @@ namespace rstudio {
 namespace spawner {
 namespace impls {
 
-JobPtr JobRepository::getJobById(const std::string& jobId) const
+JobPtr JobRepository::getJobById(const std::string& jobId,
+                                 const std::string& username) const
 {
+   JobPtr outJob;
+
    boost::shared_lock<boost::shared_mutex> readLock(jobsMutex_);
 
    auto iter = jobs_.find(jobId);
    if (iter == jobs_.end())
-      return JobPtr();
+      return outJob;
 
-   return iter->second;
+   const JobPtr& pJob = iter->second;
+
+   if (authUserForJob(username, pJob))
+      outJob = pJob;
+
+   return outJob;
 }
 
 bool JobRepository::insertJob(JobPtr job)
@@ -38,7 +46,7 @@ bool JobRepository::insertJob(JobPtr job)
    return result.second;
 }
 
-std::vector<JobPtr> JobRepository::jobs() const
+std::vector<JobPtr> JobRepository::jobs(const std::string& username) const
 {
    std::vector<JobPtr> jobs;
 
@@ -46,7 +54,10 @@ std::vector<JobPtr> JobRepository::jobs() const
 
    for (const std::pair<std::string, JobPtr>& pair : jobs_)
    {
-      jobs.push_back(pair.second);
+      const JobPtr& pJob = pair.second;
+
+      if (authUserForJob(username, pJob))
+         jobs.push_back(pair.second);
    }
 
    return jobs;
@@ -63,6 +74,12 @@ size_t JobRepository::numJobs() const
    boost::shared_lock<boost::shared_mutex> readLock(jobsMutex_);
 
    return jobs_.size();
+}
+
+bool JobRepository::authUserForJob(const std::string& username,
+                                   const JobPtr& pJob) const
+{
+   return pJob && pJob->userCanAccess(username);
 }
 
 } // namespace impls
