@@ -191,8 +191,10 @@ context("LocalSpawnerApiTests")
 
       // create a second test user
       core::system::ProcessResult result;
+      core::system::ProcessOptions options;
+      options.threadSafe = true;
       REQUIRE_FALSE(core::system::runCommand("useradd local-spawner-test-user",
-                                             core::system::ProcessOptions(), &result));
+                                             options, &result));
       s_testUser2 = "local-spawner-test-user";
 
       // create a directory to store data for the tests
@@ -425,7 +427,7 @@ context("LocalSpawnerApiTests")
          CHECK_FALSE(error);
 
          CHECK(jobId == job->id);
-         CHECK(job->exitCode == 0);
+         CHECK(job->exitCode.get() == 0);
          CHECK(job->status == impls::Job::Status::Finished);
       };
 

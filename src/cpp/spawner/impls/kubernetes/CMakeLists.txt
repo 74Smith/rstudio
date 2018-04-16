@@ -21,7 +21,13 @@ file(GLOB_RECURSE KUBERNETES_SPAWNER_HEADER_FILES "*.h*")
 # source files
 set (KUBERNETES_SPAWNER_SOURCE_FILES
    Api.cpp
+   KubernetesApi.cpp
+   KubernetesObjectHelpers.cpp
+   KubernetesJobStatusWatcher.cpp
+   KubernetesOutputStream.cpp
+   KubernetesResourceUtilizationStream.cpp
    Options.cpp
+   WebsocketClient.cpp
 )
 
 # include directories
@@ -31,6 +37,7 @@ include_directories(
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
    ${SPAWNER_SOURCE_DIR}/include
+   ${EXT_SOURCE_DIR}
 )
 
 # define executable
@@ -38,6 +45,13 @@ add_executable(rstudio-kubernetes-spawner KubernetesSpawnerMain.cpp
    ${KUBERNETES_SPAWNER_SOURCE_FILES}
    ${KUBERNETES_SPAWNER_HEADER_FILES}
 )
+
+# add origin rpath for suse/sles
+if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
+   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+   set_target_properties(rstudio-kubernetes-spawner PROPERTIES
+                         INSTALL_RPATH \$ORIGIN)
+endif()
 
 # link dependencies
 target_link_libraries(rstudio-kubernetes-spawner

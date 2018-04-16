@@ -33,9 +33,10 @@ namespace impls {
 using namespace core;
 using namespace plugins;
 
-FrameworkCommunicator::FrameworkCommunicator(unsigned int numThreads,
+FrameworkCommunicator::FrameworkCommunicator(unsigned int heartbeatIntervalSeconds,
+                                             unsigned int numThreads,
                                              boost::function<void(const core::Error& error)> onError) :
-   numThreads_(numThreads), onError_(onError),
+   heartbeatIntervalSeconds_(heartbeatIntervalSeconds), numThreads_(numThreads), onError_(onError),
    stdinStream_(ioService_, ::dup(STDIN_FILENO)), stdoutStream_(ioService_, ::dup(STDOUT_FILENO)),
    running_(false)
 {
@@ -79,7 +80,7 @@ void FrameworkCommunicator::runServiceThread()
 void FrameworkCommunicator::startHeartbeating()
 {
    heartbeatTimer_.reset(
-            new PluginHeartbeatTimer(ioService_, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
+            new PluginHeartbeatTimer(ioService_, heartbeatIntervalSeconds_,
                                      boost::bind(&FrameworkCommunicator::onSendHeartbeatTimer,
                                                  shared_from_this())));
    heartbeatTimer_->start();

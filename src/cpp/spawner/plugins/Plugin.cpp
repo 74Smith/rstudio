@@ -34,27 +34,6 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
-namespace {
-
-std::vector<std::string> buildProcessArgs(const std::string& pluginName)
-{
-   spawner::Config& config = spawner::config();
-
-   std::vector<std::string> args
-   {
-      kConfigOption kConfigServerUser,
-      config.serverUser(),
-      kConfigOption kConfigEnableDebugLogging,
-      config.enableDebugLogging() ? "1" : "0",
-      kConfigOption kConfigScratchPath,
-      config.scratchPath().childPath(pluginName).absolutePath()
-   };
-
-   return args;
-}
-
-} // anonymous namespace
-
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 
@@ -62,6 +41,15 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
                const PluginCallbacks& callbacks) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
           DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
+          DEFAULT_MAX_MISSED_HEARTBEATS)
+
+{
+}
+
+Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
+               const PluginCallbacks& callbacks, int heartbeatIntervalSeconds) :
+   Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
+          DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, heartbeatIntervalSeconds,
           DEFAULT_MAX_MISSED_HEARTBEATS)
 
 {
@@ -222,10 +210,29 @@ void Plugin::onSendHeartbeatTimer()
    END_LOCK_MUTEX
 }
 
+std::vector<std::string> Plugin::buildProcessArgs()
+{
+   spawner::Config& config = spawner::config();
+
+   std::vector<std::string> args
+   {
+      kConfigOption kConfigServerUser,
+      config.serverUser(),
+      kConfigOption kConfigEnableDebugLogging,
+      config.enableDebugLogging() ? "1" : "0",
+      kConfigOption kConfigScratchPath,
+      config.scratchPath().childPath(cluster_->name()).absolutePath(),
+      kConfigOption kConfigHeartbeatIntervalSeconds,
+      safe_convert::numberToString(heartbeatIntervalSec_)
+   };
+
+   return args;
+}
+
 boost::shared_ptr<IAsioAsyncChildProcess>
 Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string& exePath)
 {
-   std::vector<std::string> args = buildProcessArgs(cluster_->name());
+   std::vector<std::string> args = buildProcessArgs();
 
    ProcessOptions options;
    options.threadSafe = true;

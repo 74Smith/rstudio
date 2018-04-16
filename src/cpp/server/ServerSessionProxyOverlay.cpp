@@ -190,7 +190,7 @@ void startProxyRetryTimer(int requestType,
 
        if (pJob->status == rstudio::spawner::impls::Job::Status::Finished)
        {
-          if (handleInvalidSessionExit(requestType, pJob->exitCode, context, ptrConnection))
+          if (handleInvalidSessionExit(requestType, pJob->exitCode.get(), context, ptrConnection))
              return;
 
           // job finished but it was not a recoverable error

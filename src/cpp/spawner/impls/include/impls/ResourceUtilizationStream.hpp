@@ -1,7 +1,7 @@
 /*
  * ResourceUtilizationStream.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,63 +13,57 @@
  *
  */
 
-#ifndef SPAWNER_IMPLS_LOCAL_RESOURCE_UTIL_STREAM_HPP
-#define SPAWNER_IMPLS_LOCAL_RESOURCE_UTIL_STREAM_HPP
+#ifndef SPAWNER_IMPLS_RESOURCE_UTIL_STREAM_HPP
+#define SPAWNER_IMPLS_RESOURCE_UTIL_STREAM_HPP
 
 #include <map>
 #include <vector>
 
-#include <boost/asio/deadline_timer.hpp>
-#include <boost/enable_shared_from_this.hpp>
+#include <boost/asio.hpp>
 #include <boost/function.hpp>
 #include <boost/thread/mutex.hpp>
 
 #include <core/Error.hpp>
+#include <core/json/Json.hpp>
 
 #include <spawner/plugins/PluginResponse.hpp>
-
-#include "ResourceUtilization.hpp"
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
 typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
                              core::json::Object& object, bool complete)> OnResourceStreamDataFunc;
 
-class ResourceUtilizationStream : public boost::enable_shared_from_this<ResourceUtilizationStream>
+class ResourceUtilizationStream
 {
 public:
-   ResourceUtilizationStream(pid_t pid, uint64_t requestId,
+   ResourceUtilizationStream(uint64_t requestId,
                              boost::asio::io_service& ioService,
                              OnResourceStreamDataFunc onData);
 
-   core::Error init();
+   virtual ~ResourceUtilizationStream() {}
+
+   virtual core::Error init() = 0;
+
    void addRequestId(uint64_t requestId);
    bool removeRequestId(uint64_t requestId);
+
+protected:
+   void reportMetrics(const core::json::Object& metrics, bool complete);
+   virtual void cleanup() = 0;
 
 private:
    boost::asio::io_service& ioService_;
    OnResourceStreamDataFunc onData_;
-   ResourceUtilization resourceUtilization_;
-   boost::asio::deadline_timer timer_;
    std::map<uint64_t, plugins::StreamSequence> sequences_;
-
    boost::mutex mutex_;
-
-   void startTimer();
-   static void onTimerCallback(const boost::weak_ptr<ResourceUtilizationStream>& instance,
-                               const boost::system::error_code& ec);
-   void onTimer(const boost::system::error_code& ec);
-   void reportMetrics(const core::json::Object& metrics, bool complete);
 
    std::vector<plugins::StreamSequence> sequencesVector() const;
 };
 
-} // namespace local
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio
 
-#endif // SPAWNER_IMPLS_LOCAL_RESOURCE_UTIL_STREAM_HPP
+#endif // SPAWNER_IMPLS_RESOURCE_UTIL_STREAM_HPP

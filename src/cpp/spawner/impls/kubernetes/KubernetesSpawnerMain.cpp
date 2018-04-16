@@ -92,7 +92,9 @@ int main(int argc, char** argv)
    }
 
    boost::shared_ptr<impls::FrameworkCommunicator> comms(
-            new impls::FrameworkCommunicator(options.threadPoolSize(), onFrameworkError));
+            new impls::FrameworkCommunicator(options.heartbeatIntervalSeconds(),
+                                             options.threadPoolSize(),
+                                             onFrameworkError));
 
    // register signal handlers
    boost::asio::signal_set signalSet(comms->ioService());
@@ -116,6 +118,8 @@ int main(int argc, char** argv)
 
    // initialize api to process requests from spawner framework
    boost::shared_ptr<impls::kubernetes::Api> api(new impls::kubernetes::Api(
+                                                    options.apiUrl(),
+                                                    options.authToken(),
                                                     options.scratchPath(),
                                                     boost::posix_time::hours(options.jobExpiryHours()),
                                                     boost::posix_time::hours(1), comms));

@@ -67,6 +67,9 @@ public:
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
           const PluginCallbacks& callbacks);
 
+   Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
+                  const PluginCallbacks& callbacks, int heartbeatIntervalSeconds);
+
    // initializes the plugin with timeout overrides and more fine-grained controls
    // primarily used for testing
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
@@ -132,6 +135,7 @@ private:
    // private methods
    core::Error bootstrap();
    void handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo);
+   std::vector<std::string> buildProcessArgs();
    boost::shared_ptr<core::system::IAsioAsyncChildProcess>
       createChildProcess(boost::asio::io_service& ioService, const std::string& exePath);
    void startHeartbeating();

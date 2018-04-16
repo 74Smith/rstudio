@@ -24,16 +24,11 @@
 #include <core/system/PosixProcess.hpp>
 
 #include <impls/ApiBase.hpp>
-#include <impls/FrameworkCommunicator.hpp>
-#include <impls/Job.hpp>
-#include <spawner/plugins/PluginRequest.hpp>
 
 #include "Constants.hpp"
 #include "FileUtils.hpp"
-#include "JobStatusNotifier.hpp"
-#include "JobStatusStream.hpp"
-#include "OutputStream.hpp"
-#include "ResourceUtilizationStream.hpp"
+#include "LocalOutputStream.hpp"
+#include "LocalResourceUtilizationStream.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -42,8 +37,7 @@ namespace local {
 
 using namespace plugins;
 
-class Api : public ApiBase,
-            public boost::enable_shared_from_this<Api>
+class Api : public ApiBase
 {
 public:
    Api(const core::FilePath& scratchPath,
@@ -53,55 +47,36 @@ public:
        boost::shared_ptr<IFrameworkCommunicator> comms,
        core::system::AsioProcessSupervisor& supervisor);
 
+   virtual ~Api() {}
    virtual core::Error init();
 
    size_t numJobs() const;
 
 protected:
+   virtual JobStatusNotifierPtr createJobStatusNotifier();
+   virtual JobRepositoryPtr createJobRepository();
+
    // request handler impls
    virtual void getClusterInfo(uint64_t requestId);
 
    virtual void submitJob(uint64_t requestId,
                           JobPtr pJob);
 
-   virtual void getJobState(uint64_t requestId,
-                            const std::string& user,
-                            const std::string& jobId,
-                            const boost::posix_time::ptime& startTime,
-                            const boost::posix_time::ptime& endTime,
-                            const boost::optional<std::string>& optionalStatus,
-                            const boost::optional<std::vector<std::string> >& optionalTags);
-
-   virtual void startJobStatusStream(uint64_t requestId,
-                                     const std::string& username,
-                                     const std::string& jobId);
-
-   virtual void cancelJobStatusStream(uint64_t requestId,
-                                      const std::string& jobId);
-
    virtual void controlJob(uint64_t requestId,
-                           const std::string& username,
-                           const std::string& jobId,
-                           int operation);
+                           int operation,
+                           const JobPtr& pJob);
 
-   virtual void startJobOutputStream(uint64_t requestId,
-                                     const std::string& username,
-                                     const std::string& jobId,
-                                     int outputType);
+   virtual boost::shared_ptr<OutputStream>
+   createJobOutputStream(uint64_t requestId,
+                         int outputType,
+                         const JobPtr& pJob);
 
-   virtual void cancelJobOutputStream(uint64_t requestId,
-                                      const std::string& jobId);
-
-   virtual void startJobResourceUtilizationStream(uint64_t requestId,
-                                                  const std::string& username,
-                                                  const std::string& jobId);
-
-   virtual void cancelJobResourceUtilizationStream(uint64_t requestId,
-                                                   const std::string& jobId);
+   virtual boost::shared_ptr<ResourceUtilizationStream>
+   createJobResourceUtilizationStream(uint64_t requestId,
+                                      const JobPtr& pJob);
 
    virtual void getJobNetwork(uint64_t requestId,
-                              const std::string& username,
-                              const std::string& jobId);
+                              const JobPtr& pJob);
 
 private:
    FileUtils fileUtils_;
@@ -109,26 +84,6 @@ private:
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
-
-   boost::shared_ptr<JobStatusNotifier> notifier_;
-
-   // mutex is mutable because we have some const operations that acquire the lock in shared mode
-   // this technically means the mutex is not const, but we deem this an acceptable semantic
-   mutable boost::shared_mutex jobsMutex_;
-
-   typedef std::map<std::string, JobPtr> JobMap;
-   JobMap jobs_;
-
-   boost::shared_ptr<JobStatusStream> jobStatusStream_;
-
-   typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
-   ResourceUtilizationStreamMap resourceStreams_;
-   boost::shared_mutex resourceStreamsMutex_;
-
-   typedef std::map<std::string, boost::shared_ptr<OutputStream> > OutputStreamMap;
-   OutputStreamMap outputStreams_;
-   std::map<std::string, boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> > outputStreamHandles_;
-   boost::shared_mutex outputStreamsMutex_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
@@ -140,17 +95,6 @@ private:
    core::Error populateHost();
    core::Error populateIpAddresses();
 
-   template <typename T>
-   void cancelStream(uint64_t requestId, const std::string& jobId,
-                     boost::shared_mutex& streamMutex, std::map<std::string, boost::shared_ptr<T>>& streamMap);
-
-   template <typename T>
-   void logStreamFree(const std::string& jobId);
-
-   template <typename T>
-   std::string getStreamKey(uint64_t requestId, const std::string& jobId);
-
-   bool authUserForJob(uint64_t requestId, const std::string& username, const std::string& jobId, JobPtr* ppJob);
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
    core::Error bootstrap();
@@ -172,33 +116,7 @@ private:
                             int count,
                             const JobPtr& pJob);
 
-   std::string generateId() const;
-
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
-
-   // error helpers
-   void sendJobNotRunningError(uint64_t requestId);
-   void sendJobOutputNotFoundError(uint64_t requestId);
-
-   // stream data handler endpoints
-   static void onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
-                                       const std::vector<plugins::StreamSequence>& sequences,
-                                       core::json::Object& object);
-   void onJobStatusData(const std::vector<plugins::StreamSequence>&sequences,
-                        core::json::Object& object);
-   static void onResourceDataCallback(const boost::weak_ptr<Api>& weak,
-                                      uint64_t requestId,
-                                      const std::string& jobId,
-                                      const std::vector<plugins::StreamSequence>& sequences,
-                                      core::json::Object& object, bool complete);
-   void onResourceData(uint64_t requestId, const std::string& jobId,
-                       const std::vector<plugins::StreamSequence>&sequences,
-                       core::json::Object& object, bool complete);
-   static void onOutputDataCallback(boost::weak_ptr<Api> weak, uint64_t requestId,
-                                    const std::string& jobId, core::json::Object& outputObj, bool complete);
-   void onOutputData(uint64_t requestId, const std::string& jobId,
-                     core::json::Object& outputObj, bool complete);
-   static void onOutputErrorCallback(boost::weak_ptr<Api> weak, uint64_t requestId);
 };
 
 } // namespace local

@@ -280,6 +280,22 @@ paths:
           schema:
             $ref: "#/definitions/ServiceInfo"
 definitions:
+  Container:
+    type: "object"
+    required:
+    - "image"
+    properties:
+      image:
+        type: "string"
+        description: "Container image to use"
+      runAsUserId:
+        type: "integer"
+        format: "int32"
+        description: "The user ID to run as within the container. Defaults to the container specified user"
+      runAsGroupId:
+        type: "integer"
+        format: "int32"
+        description: "The group ID to run as within the container. Defaults to the container specified gid"
   Cluster:
     type: "object"
     required:
@@ -361,9 +377,9 @@ definitions:
       workingDirectory:
         type: "string"
         description: "Starting working directory of the job"
-      containerImage:
-        type: "string"
-        description: "Container image to use. Only applicable to systems that support containers."
+      container:
+        $ref: "#/definitions/Container"
+        description: "Only applicable to systems that support containers."
       host:
         type: "string"
         description: "The host that the job is running on, or the desired host during job submission."
@@ -376,7 +392,7 @@ definitions:
         type: "array"
         items:
           $ref: "#/definitions/Mount"
-        description: "Mount points exposed to a container. Only applicable to container systems like Mesos or Docker Swarm."
+        description: "Mount points"
       config:
         type: "array"
         items:
@@ -483,16 +499,35 @@ definitions:
         description: "The reason the job is in the status it is in, if available."
   Mount:
     type: "object"
+    required: ["mountPath"]
     properties:
       readOnly:
         type: "boolean"
         description: "Whether or not the mount point is read-only."
-      source:
+      mountPath:
         type: "string"
-        description: "Path on the host to mount."
-      target:
+        description: "Destination path where the mount should be mounted to"
+      hostMount:
+        $ref: "#/definitions/HostMount"
+      nfsMount:
+        $ref: "#/definitions/NfsMount"
+  HostMount:
+    type: "object"
+    required: ["path"]
+    properties:
+      path:
         type: "string"
-        description: "Path on the container where the source path should be mounted."
+        description: "The source path of the mount"
+  NfsMount:
+    type: "object"
+    required: ["host", "path"]
+    properties:
+      host:
+        type: "string"
+        description: "Host name or IP address of the NFS server"
+      path:
+        type: "string"
+        description: "NFS path to mount"
   NetworkInfo:
     type: "object"
     properties:

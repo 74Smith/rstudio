@@ -15,6 +15,8 @@
 
 #include <boost/format.hpp>
 
+#include <core/system/Crypto.hpp>
+
 #include <spawner/Routing.hpp>
 #include <spawner/Util.hpp>
 
@@ -33,8 +35,6 @@ void enableDebugLogging(bool enabled)
    s_debug = enabled;
 }
 
-// logs verbose debug statements
-// only builds the logging statement if debug logging is enabled
 void debugLog(boost::function<std::string()> func)
 {
    if (!s_debug) return;
@@ -42,7 +42,6 @@ void debugLog(boost::function<std::string()> func)
    LOG_DEBUG_MESSAGE(func());
 }
 
-// helper debug log to automatically print important connection variables
 void debugLog(const boost::shared_ptr<ConnectionContext>& context, boost::function<std::string()> func)
 {
    if (!s_debug) return;

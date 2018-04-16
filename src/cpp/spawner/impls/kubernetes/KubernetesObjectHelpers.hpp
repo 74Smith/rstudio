@@ -1,0 +1,57 @@
+/*
+ * KubernetesObjectHelpers.hpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef RSTUDIO_SPAWNER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
+#define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
+
+#include <core/Error.hpp>
+#include <core/json/Json.hpp>
+
+#include <impls/Job.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace kubernetes {
+
+core::Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
+                                  boost::posix_time::ptime* pOutTime);
+
+const char* kubernetesPhaseToJobStatus(const std::string phase);
+
+void jobToKubernetesServiceObject(JobPtr pJob,
+                                  core::json::Object* pKubernetesServiceObj);
+
+void jobToKubernetesJobObject(JobPtr pJob,
+                              core::json::Object* pKubernetesJobObj);
+
+core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob,
+                                     JobPtr* ppOutJob);
+
+core::Error fillJobWithKubernetesServiceData(JobPtr pJob,
+                                             const core::json::Object& kubernetesService);
+
+core::Error getPodNameFromPodObject(const core::json::Object& pod, std::string* pOut);
+
+double getKubernetesMultiplier(const std::string& multiplierStr);
+
+int getKubernetesWindow(const std::string& windowStr);
+
+} // namespace kubernetes
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
+#endif // RSTUDIO_SPAWNER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP

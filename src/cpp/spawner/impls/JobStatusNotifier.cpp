@@ -13,58 +13,54 @@
  *
  */
 
-#include "JobStatusNotifier.hpp"
+#include <impls/JobStatusNotifier.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
-JobStatusNotifier::SubscriptionHandle::~SubscriptionHandle()
+JobStatusNotifier::Subscription::~Subscription()
 {
    // attempt to lock the instance to prevent its desruction
    // if it is already dead, then do nothing
    if (boost::shared_ptr<JobStatusNotifier> parent = parent_.lock())
    {
+      connection_.disconnect();
+
+      // if this is a subscribe-all connection, we don't need to free anything
+      // so simply return
       if (jobId_.empty())
+         return;
+
+      boost::unique_lock<boost::mutex> lock(parent->mutex_);
+
+      // find the signal belonging to the job in the map of subscriptions
+      JobSignalMap::iterator iter = parent->jobSignalMap_.find(jobId_);
+      if (iter == parent->jobSignalMap_.end())
+         return;
+
+      // remove the "subscribe to job" signal for this job if no one is subscribed
+      // we do this to make sure the map doesn't balloon in size over time
+      JobStatusSignal& signal = iter->second;
+      if (signal.empty())
       {
-         // remove the "subscribe all" subscription
-         parent->subscribeAllSignal_.disconnect(connection_);
-      }
-      else
-      {
-         boost::unique_lock<boost::mutex> lock(parent->mutex_);
-
-         // find the signal belonging to the job in the map of subscriptions
-         JobSignalMap::iterator iter = parent->jobSignalMap_.find(jobId_);
-         if (iter == parent->jobSignalMap_.end())
-            return;
-
-         // remove the "subscribe to job" subscription
-         JobStatusSignal& signal = iter->second;
-         signal.disconnect(connection_);
-
-         if (signal.empty())
-         {
-            // no more connections to the signal - remove the entry from the map
-            parent->jobSignalMap_.erase(iter);
-         }
+         parent->jobSignalMap_.erase(iter);
       }
    }
 }
 
-boost::shared_ptr<JobStatusNotifier::SubscriptionHandle>
+boost::shared_ptr<JobStatusNotifier::Subscription>
 JobStatusNotifier::subscribeToAll(const JobStatusNotificationFunc& func)
 {
    boost::signals2::connection con = subscribeAllSignal_.connect(func);
 
-   boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle(
-            new JobStatusNotifier::SubscriptionHandle(me(), std::string(), con));
+   JobStatusNotifier::SubscriptionHandle handle(
+            new JobStatusNotifier::Subscription(me(), std::string(), con));
 
    return handle;
 }
 
-boost::shared_ptr<JobStatusNotifier::SubscriptionHandle>
+JobStatusNotifier::SubscriptionHandle
 JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotificationFunc& func)
 {
    boost::signals2::connection con;
@@ -92,8 +88,8 @@ JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotif
       con = signal.connect(func);
    }
 
-   boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle(
-            new JobStatusNotifier::SubscriptionHandle(me(), std::string(), con));
+   JobStatusNotifier::SubscriptionHandle handle(
+            new JobStatusNotifier::Subscription(me(), jobId, con));
 
    return handle;
 }
@@ -112,41 +108,44 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
 
    // update job fields
    job->lastUpdateTime = invocationTime;
+   std::string previousStatus = job->status;
    job->status = jobStatus;
 
    if (persist && persistenceFunc_)
       persistenceFunc_(jobLock, job);
 
-   // copy job id for signal lookup
-   jobId = job->id;
-
-   // release job mutex so listeners can modify/read the job safely
-   jobLock.unlock();
-
-   // notify all "subscribe all" listeners
-   subscribeAllSignal_(job);
-
-   // get signal for this job
-   boost::unique_lock<boost::mutex> lock(mutex_);
-   JobSignalMap::iterator iter = jobSignalMap_.find(jobId);
-   lock.unlock();
-   if (iter == jobSignalMap_.end())
+   // only notify if the status has changed
+   if (previousStatus != jobStatus)
    {
-      // re-acquire the job lock before exiting so the lock is still held once controller
-      // returns to the caller
+      // copy job id for signal lookup
+      jobId = job->id;
+
+      // release job mutex so listeners can modify/read the job safely
+      jobLock.unlock();
+
+      // notify all "subscribe all" listeners
+      subscribeAllSignal_(job);
+
+      // get signal for this job
+      boost::unique_lock<boost::mutex> lock(mutex_);
+      JobSignalMap::iterator iter = jobSignalMap_.find(jobId);
+      lock.unlock();
+      if (iter == jobSignalMap_.end())
+      {
+         // re-acquire the job lock before exiting so the lock is still held once control
+         // returns to the caller
+         jobLock.lock();
+         return;
+      }
+      JobStatusSignal& signal = iter->second;
+
+      // notify all listeners for this job
+      signal(job);
+
       jobLock.lock();
-      return;
    }
-   JobStatusSignal& signal = iter->second;
-
-   // notify all listeners for this job
-   signal(job);
-
-   jobLock.lock();
 }
 
-
-} // namespace local
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio

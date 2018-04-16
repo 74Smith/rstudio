@@ -59,29 +59,32 @@ boost::mutex s_mutex;
 boost::condition_variable s_cond;
 bool s_stop = false;
 
-void shutdown()
+void signalShutdown()
 {
-   LOG_INFO_MESSAGE("Stopping server...");
-
-   spawner::server().stop();
-   spawner::plugins::pluginManager()->stop();
-
    // signal that we are ready to exit
    boost::unique_lock<boost::mutex> lock(s_mutex);
    s_stop = true;
    s_cond.notify_all();
 }
 
+void shutdown()
+{
+   LOG_INFO_MESSAGE("Stopping server...");
+
+   spawner::server().stop();
+   spawner::plugins::pluginManager()->stop();
+}
+
 void onSignal(int signal)
 {
    LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
-   shutdown();
+   signalShutdown();
 }
 
 void onTotalFailure()
 {
    LOG_ERROR_MESSAGE("All plugins have failed");
-   shutdown();
+   signalShutdown();
 }
 
 } // anyonymous namespace
@@ -167,6 +170,7 @@ int main (int argc, char * const argv[])
    s_pluginManager.reset(
             new PluginManager(config.threadPoolSize(), config.clusters(),
                               config.requestTimeoutSeconds(),
+                              config.heartbeatIntervalSeconds(),
                               onTotalFailure));
    error = s_pluginManager->start();
    if (error)
@@ -200,6 +204,7 @@ int main (int argc, char * const argv[])
    {
       s_cond.wait(lock, [&]{return s_stop;});
    }
+   shutdown();
 
    // make sure all http threads gracefully exit
    spawner::server().waitUntilStopped();

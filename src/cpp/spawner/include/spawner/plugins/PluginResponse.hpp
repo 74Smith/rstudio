@@ -49,19 +49,22 @@ struct ResponseType
 
 // ResponseError enum
 // used to specify error codes in responses
-enum class ResponseError : int
+struct ResponseError
 {
-   InvalidResponse = -1,
-   UnknownError = 0,
-   RequestNotSupported = 1,
-   InvalidRequest = 2,
-   JobNotFound = 3,
-   PluginRestarted = 4,
-   Timeout = 5,
-   JobNotRunning = 6,
-   JobOutputNotFound = 7,
-   InvalidJobState = 8,
-   JobControlFailure = 9
+   enum re
+   {
+      InvalidResponse = -1,
+      UnknownError = 0,
+      RequestNotSupported = 1,
+      InvalidRequest = 2,
+      JobNotFound = 3,
+      PluginRestarted = 4,
+      Timeout = 5,
+      JobNotRunning = 6,
+      JobOutputNotFound = 7,
+      InvalidJobState = 8,
+      JobControlFailure = 9
+   };
 };
 
 // PluginResponse
@@ -88,12 +91,12 @@ public:
 struct ErrorResponse : public PluginResponse
 {
    ErrorResponse(uint64_t requestId, uint64_t responseId,
-                 ResponseError errorCode, const std::string& message);
+                 int errorCode, const std::string& message);
    ErrorResponse(const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::ErrorResponse; }
 
-   ResponseError errorCode;
+   int errorCode;
    std::string errorMessage;
 };
 
@@ -130,7 +133,6 @@ struct Job
    std::string jobId;
    std::string jobName;
    std::string status;
-   int exitCode;
 
    bool valid;
 };

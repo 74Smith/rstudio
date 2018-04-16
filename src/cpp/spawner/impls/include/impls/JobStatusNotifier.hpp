@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SPAWNER_IMPLS_LOCAL_JOB_STATUS_NOTIFIER_HPP
-#define SPAWNER_IMPLS_LOCAL_JOB_STATUS_NOTIFIER_HPP
+#ifndef SPAWNER_IMPLS_JOB_STATUS_NOTIFIER_HPP
+#define SPAWNER_IMPLS_JOB_STATUS_NOTIFIER_HPP
 
 #include <map>
 
@@ -27,7 +27,6 @@
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
 typedef boost::function<void(JobPtr)> JobStatusNotificationFunc;
 typedef boost::function<void(const boost::unique_lock<boost::mutex>&, JobPtr)> JobPersistenceFunc;
@@ -37,14 +36,15 @@ class JobStatusNotifier : public boost::enable_shared_from_this<JobStatusNotifie
 public:
    JobStatusNotifier(JobPersistenceFunc func) : persistenceFunc_(func) {}
 
-   class SubscriptionHandle
+   class Subscription
    {
    public:
-      virtual ~SubscriptionHandle();
+      virtual ~Subscription();
+
    private:
-      SubscriptionHandle(const boost::weak_ptr<JobStatusNotifier>& parent,
-                         const std::string& jobId,
-                         const boost::signals2::connection& con) :
+      Subscription(const boost::weak_ptr<JobStatusNotifier>& parent,
+                   const std::string& jobId,
+                   const boost::signals2::connection& con) :
          parent_(parent), jobId_(jobId), connection_(con) {}
       boost::weak_ptr<JobStatusNotifier> parent_;
       std::string jobId_;
@@ -53,9 +53,11 @@ public:
       friend class JobStatusNotifier;
    };
 
-   boost::shared_ptr<SubscriptionHandle> subscribeToAll(const JobStatusNotificationFunc& func);
-   boost::shared_ptr<SubscriptionHandle> subscribeToJob(const std::string& jobId,
-                                                        const JobStatusNotificationFunc& func);
+   typedef boost::shared_ptr<Subscription> SubscriptionHandle;
+
+   SubscriptionHandle subscribeToAll(const JobStatusNotificationFunc& func);
+   SubscriptionHandle subscribeToJob(const std::string& jobId,
+                                     const JobStatusNotificationFunc& func);
 
    void updateJobStatus(
          boost::unique_lock<boost::mutex>& jobLock,
@@ -77,12 +79,13 @@ private:
 
    boost::mutex mutex_;
 
-   friend class SubscriptionHandle;
+   friend class Subscription;
 };
 
-} // namespace local
+typedef boost::shared_ptr<JobStatusNotifier> JobStatusNotifierPtr;
+
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio
 
-#endif // SPAWNER_IMPLS_LOCAL_JOB_STATUS_NOTIFIER_HPP
+#endif // SPAWNER_IMPLS_JOB_STATUS_NOTIFIER_HPP

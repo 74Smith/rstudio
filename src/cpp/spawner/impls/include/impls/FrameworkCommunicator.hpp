@@ -59,7 +59,8 @@ class FrameworkCommunicator : public boost::enable_shared_from_this<FrameworkCom
                               public boost::noncopyable
 {
 public:
-   FrameworkCommunicator(unsigned int numThreads,
+   FrameworkCommunicator(unsigned int heartbeatIntervalSeconds,
+                         unsigned int numThreads,
                          boost::function<void(const core::Error& error)> onError);
 
    virtual ~FrameworkCommunicator() {}
@@ -109,6 +110,7 @@ private:
       boost::shared_ptr<PluginRequest> request;
    };
 
+   unsigned int heartbeatIntervalSeconds_;
    unsigned int numThreads_;
    boost::function<void(const core::Error& error)> onError_;
 
