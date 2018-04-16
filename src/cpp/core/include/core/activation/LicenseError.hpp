@@ -16,6 +16,8 @@
 #ifndef CORE_LICENSE_ERROR_HPP
 #define CORE_LICENSE_ERROR_HPP
 
+#include <string>
+
 #ifndef _WIN32
    typedef int32_t HRESULT;
 #endif

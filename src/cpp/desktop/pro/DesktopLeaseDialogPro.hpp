@@ -16,6 +16,9 @@
 #define DESKTOP_LEASE_DIALOG_PRO_HPP
 
 #include <QDialog>
+#include <QElapsedTimer>
+
+#include <core/activation/LicenseError.hpp>
 
 namespace Ui {
 class LeaseDialog;
@@ -47,9 +50,13 @@ public Q_SLOTS:
    void quit();
    void showLicenseDialog();
 
+public:
+   void updateStatus(core::activation::LicError code);
+
 private:
    Ui::LeaseDialog *ui;
    RemoteLicense* pRemoteLicense_;
+   QElapsedTimer leaseAcquisitionElapsedTimer_;
 };
 
 } // desktop

@@ -18,9 +18,10 @@
 
 #include <QObject>
 #include <QClipboard>
+#include <QKeySequence>
+#include <QJsonArray>
 #include <QJsonObject>
-
-#include "DesktopGwtCallbackOwner.hpp"
+#include <QPrinter>
 
 #ifdef Q_OS_WIN32
 #include "DesktopWordViewer.hpp"
@@ -30,7 +31,7 @@ namespace rstudio {
 namespace desktop {
 
 class MainWindow;
-class BrowserWindow;
+class GwtWindow;
 class Synctex;
 
 enum PendingQuit 
@@ -54,7 +55,7 @@ class GwtCallback : public QObject
    Q_OBJECT
 
 public:
-   GwtCallback(MainWindow* pMainWindow, GwtCallbackOwner* pOwner);
+   GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner);
 
    int collectPendingQuitRequest();
 
@@ -70,17 +71,20 @@ public Q_SLOTS:
                            const QString& label,
                            const QString& dir,
                            const QString& filter,
-                           bool canChooseDirectories);
+                           bool canChooseDirectories,
+                           bool focusOwner);
 
    QString getSaveFileName(const QString& caption,
                            const QString& label,
                            const QString& dir,
                            const QString& defaultExtension,
-                           bool forceDefaultExtension);
+                           bool forceDefaultExtension,
+                           bool focusOwner);
 
    QString getExistingDirectory(const QString& caption,
                                 const QString& label,
-                                const QString& dir);
+                                const QString& dir,
+                                bool focusOwner);
 
    void onClipboardSelectionChanged();
 
@@ -183,6 +187,18 @@ public Q_SLOTS:
    QString getZoomLevels();
    double getZoomLevel();
    void setZoomLevel(double zoomLevel);
+   
+   void zoomIn();
+   void zoomOut();
+   void zoomActualSize();
+   
+   void setBackgroundColor(QJsonArray rgbColor);
+
+   bool getEnableAccessibility();
+   void setEnableAccessibility(bool enable);
+
+   bool getClipboardMonitoring();
+   void setClipboardMonitoring(bool monitoring);
 
    void showLicenseDialog();
    QString getInitMessages();
@@ -233,7 +249,7 @@ private:
    void doAction(const QKeySequence& keys);
    void doAction(QKeySequence::StandardKey key);
    MainWindow* pMainWindow_;
-   GwtCallbackOwner* pOwner_;
+   GwtWindow* pOwner_;
    Synctex* pSynctex_;
    int pendingQuit_;
    QString printText_;

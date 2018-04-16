@@ -44,7 +44,7 @@ DesktopActivation::DesktopActivation() = default;
 
 bool DesktopActivation::allowProductUsage()
 {
-   return licenseEngine_.allowProductUsage();
+   return allowProductUsage(nullptr);
 }
 
 std::string DesktopActivation::currentLicenseStateMessage()
@@ -96,6 +96,11 @@ void DesktopActivation::emitLicenseLostSignal()
    emit licenseLost(QString::fromStdString(currentLicenseStateMessage()));
 }
 
+void DesktopActivation::emitUpdateLicenseWarningBarSignal(QString message)
+{
+   emit updateLicenseWarningBar(message);
+}
+
 void DesktopActivation::emitLaunchFirstSession()
 {
    emit launchFirstSession();
@@ -123,6 +128,11 @@ void DesktopActivation::emitDetectLicense()
 LicenseEngine& DesktopActivation::getLicenseEngine()
 {
    return licenseEngine_;
+}
+
+bool DesktopActivation::allowProductUsage(activation::LicError* pLicError)
+{
+   return licenseEngine_.allowProductUsage(pLicError);
 }
 
 } // namespace desktop

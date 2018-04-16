@@ -90,6 +90,7 @@ void ExtendTrialDialog::reject()
 
 void ExtendTrialDialog::textEdited(const QString& text)
 {
+   Q_UNUSED(text);
    QString key = ui->extensionKeyLineEdit->text().trimmed();
    bool haveText = key.length() > 0;
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);

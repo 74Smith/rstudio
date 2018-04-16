@@ -134,6 +134,7 @@ int main(int argc, char * const argv[])
       // end users on the server can't call activation functions)
       if (options.command() != "verify" &&
           options.command() != "acquire-lease" &&
+          options.command() != "acquire-lease-verbose" &&
 #ifdef LICENSE_MANAGER_DESKTOP_BUILD
           // more permissive command usage on desktop builds; enables per-system licensing as
           // administrator but use by non-administrators
@@ -225,6 +226,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "verify" ||
                options.command() == "acquire-lease" ||
+               options.command() == "acquire-lease-verbose" ||
                options.command() == "activate-file" ||
                options.command() == "status-offline" ||
                options.command() == "status-remote" ||

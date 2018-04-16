@@ -65,6 +65,12 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::editProxy);
    connect(ui->activateTrialButton, &QPushButton::clicked,
            this, &LicenseDialog::activateTrial);
+   connect(ui->retryLicenseServerButton, &QPushButton::clicked,
+           [this]()
+   {
+      accept();
+      desktop::activation().emitDetectLicense();
+   });
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -111,6 +117,11 @@ void LicenseDialog::updateDisplay()
    case core::activation::LICENSE_REMOTE_ENV:
       subtabName = QStringLiteral("serverPage");
       ui->licenseServerLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseServer());
+
+      // if license dialog was launched without an active lease, provide a button to retry
+      // obtaining a lease, otherwise user would have to quit and restart, or make an edit
+      // to the license-server value, in order to retry getting a lease
+      ui->retryLicenseServerButton->setVisible(showQuitButton_);
 
       if (mode == core::activation::LICENSE_REMOTE)
       {
@@ -428,9 +439,9 @@ void LicenseDialog::editProxy()
             // proxy edits take effect immediately (i.e. used on next license-manager command),
             // so no need to dismiss license dialog and redetect license state
          },
-         [this]() { // on Error
+         []() { // on Error
          },
-         [this]() { // onCancel
+         []() { // onCancel
          });
 
    dialog.exec();

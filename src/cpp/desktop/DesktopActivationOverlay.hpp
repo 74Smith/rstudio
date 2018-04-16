@@ -19,7 +19,7 @@
 #include <QObject>
 
 #include <core/FilePath.hpp>
-
+#include <core/activation/LicenseError.hpp>
 #include "pro/DesktopLicenseEnginePro.hpp"
 
 namespace rstudio {
@@ -67,11 +67,15 @@ Q_SIGNALS:
    void launchFirstSession();
    void launchError(QString message);
    void detectLicense();
+   void updateLicenseWarningBar(QString message);
 
 public:
 
    // license has been lost while using the program
    void emitLicenseLostSignal();
+
+   // no longer need to show a license warning bar
+   void emitUpdateLicenseWarningBarSignal(QString message);
 
    // start a session after validating initial license
    void emitLaunchFirstSession();
@@ -90,6 +94,7 @@ public:
 
 public:
    LicenseEngine& getLicenseEngine();
+   bool allowProductUsage(core::activation::LicError* pLicError);
 
 private:
    LicenseEngine licenseEngine_;

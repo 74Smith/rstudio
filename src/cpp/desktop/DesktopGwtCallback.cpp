@@ -14,6 +14,7 @@
  */
 
 #include "DesktopGwtCallback.hpp"
+#include "DesktopGwtWindow.hpp"
 
 #ifdef _WIN32
 #include <shlobj.h>
@@ -57,30 +58,44 @@ namespace desktop {
 
 namespace {
 WindowTracker s_windowTracker;
+
+#ifdef Q_OS_LINUX
 QString s_globalMouseSelection;
 bool s_ignoreNextClipboardSelectionChange;
+#endif
+
 } // end anonymous namespace
 
 extern QString scratchPath;
 
-GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtCallbackOwner* pOwner)
+GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner)
    : pMainWindow_(pMainWindow),
      pOwner_(pOwner),
      pSynctex_(nullptr),
      pendingQuit_(PendingQuitNone)
 {
-    QClipboard* clipboard = QApplication::clipboard();
-
-    // listen for clipboard selection change events (X11 only)
 #ifdef Q_OS_LINUX
-    QObject::connect(
-             clipboard, SIGNAL(selectionChanged()),
-             this, SLOT(onClipboardSelectionChanged()));
-#endif
+   // listen for clipboard selection change events (X11 only); allow override in options or 
+   // via environment variable. clipboard monitoring enables us to support middle-click paste on
+   // Linux, but it causes problems on some systems.
+   if (desktop::options().clipboardMonitoring() &&
+       core::system::getenv("RSTUDIO_NO_CLIPBOARD_MONITORING").empty())
+   {
+      QClipboard* clipboard = QApplication::clipboard();
+      if (clipboard->supportsSelection())
+      {
+         QObject::connect(
+                  clipboard, &QClipboard::selectionChanged,
+                  this, &GwtCallback::onClipboardSelectionChanged,
+                  Qt::DirectConnection);
 
-    // initialize the global selection
-    if (clipboard->supportsSelection())
-        s_globalMouseSelection = clipboard->text(QClipboard::Selection);
+         // initialize the global selection
+         const QMimeData* mimeData = clipboard->mimeData(QClipboard::Selection);
+         if (mimeData->hasText())
+            s_globalMouseSelection = mimeData->text();
+      }
+   }
+#endif
 }
 
 Synctex& GwtCallback::synctex()
@@ -209,14 +224,16 @@ QString GwtCallback::getOpenFileName(const QString& caption,
                                      const QString& label,
                                      const QString& dir,
                                      const QString& filter,
-                                     bool canChooseDirectories)
+                                     bool canChooseDirectories,
+                                     bool focusOwner)
 {
    QString resolvedDir = resolveAliasedPath(dir);
 
+   QWidget* owner = focusOwner ? pOwner_->asWidget() : qApp->focusWidget();
    QFileDialog dialog(
-            pOwner_->asWidget(),
+            owner,
             caption,
-            resolveAliasedPath(dir),
+            resolvedDir,
             filter);
 
    QFileDialog::FileMode mode = (canChooseDirectories)
@@ -226,12 +243,13 @@ QString GwtCallback::getOpenFileName(const QString& caption,
    dialog.setFileMode(mode);
    dialog.setLabelText(QFileDialog::Accept, label);
    dialog.setResolveSymlinks(false);
+   dialog.setWindowModality(Qt::WindowModal);
 
    QString result;
    if (dialog.exec() == QDialog::Accepted)
       result = dialog.selectedFiles().value(0);
 
-   activateAndFocusOwner();
+   desktop::raiseAndActivateWindow(owner);
    return createAliasedPath(result);
 }
 
@@ -245,17 +263,18 @@ QString getSaveFileNameImpl(QWidget* pParent,
                             const QString& dir,
                             QFileDialog::Options options)
 {
-    // initialize dialog
-    QFileDialog dialog(pParent, caption, dir);
-    dialog.setOptions(options);
-    dialog.setLabelText(QFileDialog::Accept, label);
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
+   // initialize dialog
+   QFileDialog dialog(pParent, caption, dir);
+   dialog.setOptions(options);
+   dialog.setLabelText(QFileDialog::Accept, label);
+   dialog.setAcceptMode(QFileDialog::AcceptSave);
+   dialog.setWindowModality(Qt::WindowModal);
 
-    // execute dialog and check for success
-    if (dialog.exec() == QDialog::Accepted)
-        return dialog.selectedFiles().value(0);
+   // execute dialog and check for success
+   if (dialog.exec() == QDialog::Accepted)
+      return dialog.selectedFiles().value(0);
 
-    return QString();
+   return QString();
 }
 
 } // end anonymous namespace
@@ -264,20 +283,22 @@ QString GwtCallback::getSaveFileName(const QString& caption,
                                      const QString& label,
                                      const QString& dir,
                                      const QString& defaultExtension,
-                                     bool forceDefaultExtension)
+                                     bool forceDefaultExtension,
+                                     bool focusOwner)
 {
    QString resolvedDir = resolveAliasedPath(dir);
 
    while (true)
    {
+      QWidget* owner = focusOwner ? pOwner_->asWidget() : qApp->focusWidget();
       QString result = getSaveFileNameImpl(
-                  pOwner_->asWidget(),
+                  owner,
                   caption,
                   label,
                   resolvedDir,
                   standardFileDialogOptions());
 
-      activateAndFocusOwner();
+      desktop::raiseAndActivateWindow(owner);
       if (result.isEmpty())
          return result;
 
@@ -314,47 +335,28 @@ QString GwtCallback::getSaveFileName(const QString& caption,
 
 QString GwtCallback::getExistingDirectory(const QString& caption,
                                           const QString& label,
-                                          const QString& dir)
+                                          const QString& dir,
+                                          bool focusOwner)
 {
-   QString result;
 
-   // TODO: can we remove this code below?
-#ifdef _WIN32
-   if (dir.isNull())
-   {
-      // Bug
-      wchar_t szDir[MAX_PATH];
-      BROWSEINFOW bi;
-      bi.hwndOwner = (HWND)(pOwner_->asWidget()->winId());
-      bi.pidlRoot = nullptr;
-      bi.pszDisplayName = szDir;
-      bi.lpszTitle = L"Select a folder:";
-      bi.ulFlags = BIF_RETURNONLYFSDIRS;
-      bi.lpfn = nullptr;
-      bi.lpfn = 0;
-      bi.iImage = -1;
-      LPITEMIDLIST pidl = SHBrowseForFolderW(&bi);
-      if (!pidl || !SHGetPathFromIDListW(pidl, szDir))
-         result = QString();
-      else
-         result = QString::fromWCharArray(szDir);
-      activateAndFocusOwner();
-      return createAliasedPath(result);
-   }
-#endif
 
+   QWidget* owner = focusOwner ? pOwner_->asWidget() : qApp->focusWidget();
    QFileDialog dialog(
-            pOwner_->asWidget(),
+            owner,
             caption,
             resolveAliasedPath(dir));
 
    dialog.setLabelText(QFileDialog::Accept, label);
    dialog.setFileMode(QFileDialog::Directory);
    dialog.setOption(QFileDialog::ShowDirsOnly, true);
+   dialog.setWindowModality(Qt::WindowModal);
+
+   QString result;
    if (dialog.exec() == QDialog::Accepted)
       result = dialog.selectedFiles().value(0);
 
-   activateAndFocusOwner();
+   desktop::raiseAndActivateWindow(owner);
+
    return createAliasedPath(result);
 }
 
@@ -362,6 +364,7 @@ QString GwtCallback::getExistingDirectory(const QString& caption,
 
 void GwtCallback::onClipboardSelectionChanged()
 {
+#ifdef Q_OS_LINUX
     // for some reason, Qt can get stalled querying the clipboard
     // while a modal is active, so disable any such behavior here
     if (QApplication::activeModalWidget() != nullptr)
@@ -386,7 +389,7 @@ void GwtCallback::onClipboardSelectionChanged()
 
        // when one clicks on an Ace instance, a hidden length-one selection
        // will sneak in here -- explicitly screen those out
-       if (text == QString::fromUtf8("\x01"))
+       if (text == QStringLiteral("\x01"))
        {
           // ignore the next clipboard change (just in case modifying it below triggers
           // this slot recursively)
@@ -401,7 +404,7 @@ void GwtCallback::onClipboardSelectionChanged()
           s_globalMouseSelection = text;
        }
     }
-
+#endif
 }
 
 void GwtCallback::doAction(const QKeySequence& keys)
@@ -469,15 +472,21 @@ QString GwtCallback::getClipboardText()
 
 void GwtCallback::setGlobalMouseSelection(QString selection)
 {
-    QClipboard* clipboard = QApplication::clipboard();
-    if (clipboard->supportsSelection())
-        clipboard->setText(selection, QClipboard::Selection);
-    s_globalMouseSelection = selection;
+#ifdef Q_OS_LINUX
+   QClipboard* clipboard = QApplication::clipboard();
+   if (clipboard->supportsSelection())
+      clipboard->setText(selection, QClipboard::Selection);
+   s_globalMouseSelection = selection;
+#endif
 }
 
 QString GwtCallback::getGlobalMouseSelection()
 {
-    return s_globalMouseSelection;
+#ifdef Q_OS_LINUX
+   return s_globalMouseSelection;
+#else
+   return QString();
+#endif
 }
 
 QJsonObject GwtCallback::getCursorPosition()
@@ -633,9 +642,19 @@ void GwtCallback::openMinimalWindow(QString name,
           (name == QString::fromUtf8("_rstudio_viewer_zoom"));
 
       browser = new BrowserWindow(false, !isViewerZoomWindow, name);
+      
       browser->setAttribute(Qt::WA_DeleteOnClose, true);
       browser->setAttribute(Qt::WA_QuitOnClose, true);
+      
+      // ensure minimal windows can be closed with Ctrl+W (Cmd+W on macOS)
+      QAction* closeWindow = new QAction(browser);
+      closeWindow->setShortcut(Qt::CTRL + Qt::Key_W);
+      connect(closeWindow, &QAction::triggered,
+              browser, &BrowserWindow::close);
+      browser->addAction(closeWindow);
+      
       connect(this, &GwtCallback::destroyed, browser, &BrowserWindow::close);
+      
       if (named)
          s_windowTracker.addWindow(name, browser);
 
@@ -778,11 +797,12 @@ int GwtCallback::showMessageBox(int type,
       pMsgBox->close();
 
    QMessageBox msgBox(pOwner_->asWidget());
-   msgBox.setText(caption);
-   msgBox.setInformativeText(message);
+   msgBox.setWindowTitle(caption);
+   msgBox.setText(message);
    msgBox.setIcon(safeMessageBoxIcon(static_cast<QMessageBox::Icon>(type)));
    msgBox.setWindowFlags(Qt::Dialog | Qt::Sheet);
    msgBox.setWindowModality(Qt::WindowModal);
+   msgBox.setWindowFlag(Qt::WindowContextHelpButtonHint, false);
    msgBox.setTextFormat(Qt::PlainText);
 
    QStringList buttonList = buttons.split(QChar::fromLatin1('|'));
@@ -1221,6 +1241,56 @@ void GwtCallback::setZoomLevel(double zoomLevel)
 {
    options().setZoomLevel(zoomLevel);
    desktopInfo().setZoomLevel(zoomLevel);
+}
+
+void GwtCallback::zoomIn()
+{
+   pOwner_->zoomIn();
+}
+
+void GwtCallback::zoomOut()
+{
+   pOwner_->zoomOut();
+}
+
+void GwtCallback::zoomActualSize()
+{
+   pOwner_->zoomActualSize();
+}
+
+void GwtCallback::setBackgroundColor(QJsonArray rgbColor)
+{
+#if defined(NDEBUG) || !defined(_WIN32)
+   // don't set the background color in win32 debug builds because Chromium can crash on a fatal assert in
+   // debug builds when the background color is changed.
+   // https://bitbucket.org/chromiumembedded/cef/issues/2144
+   int red   = rgbColor.at(0).toInt();
+   int green = rgbColor.at(1).toInt();
+   int blue  = rgbColor.at(2).toInt();
+   
+   QColor color = QColor::fromRgb(red, green, blue);
+   pOwner_->webPage()->setBackgroundColor(color);
+#endif
+}
+
+bool GwtCallback::getEnableAccessibility()
+{
+   return options().enableAccessibility();
+}
+
+void GwtCallback::setEnableAccessibility(bool enable)
+{
+   options().setEnableAccessibility(enable);
+}
+
+bool GwtCallback::getClipboardMonitoring()
+{
+   return options().clipboardMonitoring();
+}
+
+void GwtCallback::setClipboardMonitoring(bool monitoring)
+{
+   options().setClipboardMonitoring(monitoring);
 }
 
 void GwtCallback::showLicenseDialog()

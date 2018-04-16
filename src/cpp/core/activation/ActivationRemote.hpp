@@ -1,7 +1,7 @@
 /*
  * ActivationRemote.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,10 +26,24 @@ namespace rstudio {
 namespace core {
 namespace activation {
 
+// Start license-manager and have it acquire and holding a floating license lease.
+// The license-manager will keep running and periodically attempt to acquire or renew the lease.
+//
+// The status of the lease is stored in pLicenseState and can be checked via the
+// 'allowProductUsage()' api.
+//
+// When a lease is lost and cannot be immediately reacquired (due to inability to reach
+// the license-server, or no available leases), the license-manager will retry every
+// 'retrySeconds'.
+//
+// If verbose is true, the license-manager command "acquire-lease-verbose" will be used
+// instead of "acquire-lease". The difference is that "verbose" mode will report the result
+// of every failed retry attempt, whereas non-verbose mode only reports the initial failure.
 void acquireLicense(const FilePath& licenseManagerPath,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram,
-                    thread::ThreadsafeValue<LicenseState>* pLicenseState);
+                    thread::ThreadsafeValue<LicenseState>* pLicenseState,
+                    bool verbose = false);
 
 } // namespace activation
 } // namespace core

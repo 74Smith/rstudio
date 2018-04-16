@@ -84,6 +84,7 @@ void LicenseServerDialog::reject()
 
 void LicenseServerDialog::textEdited(const QString& text)
 {
+   Q_UNUSED(text);
    QString server = ui->licenseServerLineEdit->text().trimmed();
    bool haveText = server.length() > 0;
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);

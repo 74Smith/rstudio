@@ -189,13 +189,20 @@ LicenseState parseLicenseState(const std::string& output)
    std::string licensee;
    json::readObject(statusJson, "licensee", &licensee);
 
+   // read result code if it exists
+   LicError code = LicError::OK;
+   int licResult;
+   error = json::readObject(statusJson, "result", &licResult);
+   if (!error)
+      code = static_cast<activation::LicError>(licResult);
+
    // read the timestamp
    double ts;
    error = json::readObject(statusJson, "ts", &ts);
    if (error)
    {
       LOG_ERROR(error);
-      return LicenseState::expired(licensee);
+      return LicenseState::expired(licensee, code);
    }
 
    // verify the proximity of the timestamp (must be within 120 seconds)
@@ -204,7 +211,7 @@ LicenseState parseLicenseState(const std::string& output)
    if (proximity > (120 * 1000))
    {
       LOG_ERROR_MESSAGE("Invalid timestamp for license verification");
-      return LicenseState::expired(licensee);
+      return LicenseState::expired(licensee, code);
    }
 
    // read the (optional) expiration field
@@ -220,7 +227,7 @@ LicenseState parseLicenseState(const std::string& output)
    if (error)
    {
       LOG_ERROR(error);
-      return LicenseState::expired(licensee);
+      return LicenseState::expired(licensee, code);
    }
 
    // sort out the rest based on the status
@@ -232,10 +239,10 @@ LicenseState parseLicenseState(const std::string& output)
       if (error)
       {
          LOG_ERROR(error);
-         return LicenseState::expired(licensee);
+         return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::evaluation(daysLeft, licensee);
+      return LicenseState::evaluation(daysLeft, licensee, code);
    }
    else if (status == "activated")
    {
@@ -243,26 +250,29 @@ LicenseState parseLicenseState(const std::string& output)
       if (expiration.is_not_a_date_time())
       {
          LOG_ERROR_MESSAGE("Activated status did not include expiration");
-         return LicenseState::expired(licensee);
+         return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee);
+      return LicenseState::activated(expiration, licensee, code);
    }
    else if (status == "expired")
    {
-      return LicenseState::expired(expiration, licensee);
+      return LicenseState::expired(expiration, licensee, code);
    }
    else
    {
       LOG_WARNING_MESSAGE("Unexpected status field: " + status);
-      return LicenseState::expired(licensee);
+      return LicenseState::expired(licensee, code);
    }
 }
 
-bool allowProductUsage(int gracePeriodDays)
+bool allowProductUsage(int gracePeriodDays, LicError* pLicError)
 {
    // get current license state
    LicenseState state = s_licenseState.get();
+
+   if (pLicError)
+      *pLicError = state.lastResponseCode;
 
    // check for expired status
    if (state.status == LicenseExpired)

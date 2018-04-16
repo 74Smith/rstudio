@@ -71,6 +71,7 @@ void leaseCallbackEx(uint32_t status, void* pCtx)
 
 const char* ActivationContextRemote::s_supportedCommands[] = {
       "acquire-lease",
+      "acquire-lease-verbose",
       "clear-license-server",
       "license-server",
       "status-remote",
@@ -293,7 +294,7 @@ core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT 
    }
 }
 
-void ActivationContextRemote::notifyExpired()
+void ActivationContextRemote::notifyExpired(core::activation::LicError resultCode)
 {
    // remember that we lost the lease
    haveLease_ = false;
@@ -302,6 +303,7 @@ void ActivationContextRemote::notifyExpired()
    json::Object statusJson;
    statusJson["status"] = "expired";
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   statusJson["result"] = static_cast<int>(resultCode);
    result().emitSignedJson(statusJson);
 }
 
@@ -350,6 +352,9 @@ void ActivationContextRemote::retryLeaseAcquisition(
    HRESULT hr = ::TF_RequestLease(handle());
    if (hr != TF_OK)
    {
+      if (verbose_)
+         notifyExpired(getLicenseError(hr).licError);
+
       // failed, try again. 
       setRetryTimer(false /* reset retry counter */);
    }
@@ -385,7 +390,8 @@ void ActivationContextRemote::leaseCallback(uint32_t status)
                  " Not retrying."));
 
           // let the client know that the license has expired
-          notifyExpired();
+          notifyExpired((status == TF_CB_EXPIRED_INET) ? core::activation::LicError::INET :
+                                                         core::activation::LicError::NO_FREE_LEASES);
 
           // begin attempting to re-acquire the lease (no-op if retries are
           // disabled)
@@ -440,9 +446,9 @@ void ActivationContextRemote::signalHandler(
 int ActivationContextRemote::saveServer(const std::string& server)
 {
    std::vector<std::string> host = core::algorithm::split(server, ":");
-   short port = LICENSE_MANAGER_DEFAULT_PORT;
+   unsigned short port = LICENSE_MANAGER_DEFAULT_PORT;
    if (host.size() > 1)
-      port = safe_convert::stringTo<short>(host[1], port);
+      port = safe_convert::stringTo<unsigned short>(host[1], port);
    PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
    HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
    if (hr != TF_OK)
@@ -454,8 +460,12 @@ int ActivationContextRemote::saveServer(const std::string& server)
    return EXIT_SUCCESS;
 }
 
-int ActivationContextRemote::acquireLease(unsigned retrySeconds)
+int ActivationContextRemote::acquireLease(unsigned retrySeconds, bool verbose)
 {
+   // Verbose mode will output notification for every failed retry, not just the first.
+   // Intended for use by desktop so it can give more specific status in the waiting
+   // for lease dialog (mainly whether "no lease available" or "unable to reach license server").
+   verbose_ = verbose;
    HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
          static_cast<void*>(this));
    if (hr != TF_OK)
@@ -479,7 +489,7 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
       reportError("acquiring initial lease on license", hr);
 
       // tell client that license is expired and begin retrying if specified
-      notifyExpired();
+      notifyExpired(getLicenseError(hr).licError);
       setRetryTimer(true /* reset retry counter */);
    }
    else if (hr != TF_OK)
@@ -595,7 +605,7 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    {
       return saveServer("");
    }
-   else if (command == "acquire-lease") 
+   else if (command == "acquire-lease" || command == "acquire-lease-verbose")
    {
       // default behavior is to attempt to acquire the lease every 10 seconds
       // if we don't have it
@@ -608,7 +618,7 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
          retrySeconds = safe_convert::stringTo<unsigned>(
                argument, retrySeconds);
       }
-      return acquireLease(retrySeconds);
+      return acquireLease(retrySeconds, command == "acquire-lease-verbose");
    }
    else if (command == "status")
    {

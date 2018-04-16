@@ -48,8 +48,19 @@ void LocalLicense::acquireLicense()
    connect(&updateLicenseTimer_, &QTimer::timeout,
            this, &LocalLicense::onUpdateLicenseState);
    updateLicenseTimer_.start(localRefreshIntervalMS());
-   if (!activation().getLicenseEngine().getMainWindow()) // no main window yet
+   if (!activation().getLicenseEngine().getMainWindow())
+   {
+      // no main window yet, so create it
       activation().emitLaunchFirstSession();
+   }
+   else
+   {
+      // inform main window that the license state may have changed (e.g. we potentially
+      // went from a state where a warning bar was shown, to not needing the warning bar, or
+      // in rare cases, the message changed)
+      activation().emitUpdateLicenseWarningBarSignal(
+               QString::fromStdString(activation().currentLicenseStateMessage()));
+   }
 }
 
 void LocalLicense::onUpdateLicenseState()

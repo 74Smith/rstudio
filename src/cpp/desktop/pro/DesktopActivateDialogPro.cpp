@@ -88,6 +88,7 @@ void ActivateDialog::reject()
 
 void ActivateDialog::textEdited(const QString& text)
 {
+   Q_UNUSED(text);
    QString key = ui->licenseKeyLineEdit->text().trimmed();
    bool haveText = key.length() > 0;
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);

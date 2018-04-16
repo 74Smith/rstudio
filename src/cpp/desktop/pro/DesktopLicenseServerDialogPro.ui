@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>430</width>
-    <height>111</height>
+    <width>503</width>
+    <height>191</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -20,10 +20,13 @@
    <item>
     <widget class="QLabel" name="label">
      <property name="text">
-      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.rstudio.org/links/license_server&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Learn about RStudio floating license server&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.rstudio.org/links/license_server&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Learn about RStudio floating license server&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Enter license server hostname or IP address. The port defaults to 8989 (enter a different port if instructed by your administrator).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
      </property>
      <property name="textFormat">
       <enum>Qt::RichText</enum>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
      </property>
      <property name="openExternalLinks">
       <bool>true</bool>
@@ -49,9 +52,12 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>250</width>
+         <width>379</width>
          <height>0</height>
         </size>
+       </property>
+       <property name="placeholderText">
+        <string>server-hostname-or-ip[:port]</string>
        </property>
       </widget>
      </item>
