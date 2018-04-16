@@ -79,7 +79,7 @@ GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner)
    // via environment variable. clipboard monitoring enables us to support middle-click paste on
    // Linux, but it causes problems on some systems.
    if (desktop::options().clipboardMonitoring() &&
-       core::system::getenv("RSTUDIO_NO_CLIPBOARD_MONITORING").empty()
+       core::system::getenv("RSTUDIO_NO_CLIPBOARD_MONITORING").empty())
    {
       QClipboard* clipboard = QApplication::clipboard();
       if (clipboard->supportsSelection())
@@ -1260,12 +1260,17 @@ void GwtCallback::zoomActualSize()
 
 void GwtCallback::setBackgroundColor(QJsonArray rgbColor)
 {
+#if defined(NDEBUG) || !defined(_WIN32)
+   // don't set the background color in win32 debug builds because Chromium can crash on a fatal assert in
+   // debug builds when the background color is changed.
+   // https://bitbucket.org/chromiumembedded/cef/issues/2144
    int red   = rgbColor.at(0).toInt();
    int green = rgbColor.at(1).toInt();
    int blue  = rgbColor.at(2).toInt();
    
    QColor color = QColor::fromRgb(red, green, blue);
    pOwner_->webPage()->setBackgroundColor(color);
+#endif
 }
 
 bool GwtCallback::getEnableAccessibility()
