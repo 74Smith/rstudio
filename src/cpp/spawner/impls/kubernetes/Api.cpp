@@ -111,11 +111,17 @@ Error Api::bootstrap()
           const json::Object& job = val.get_obj();
           JobPtr pJob;
 
-          error = kubernetesJobObjectToJob(job, &pJob);
-          if (!error)
+          Error err = kubernetesJobObjectToJob(job, &pJob);
+          if (err)
           {
-             jobRepository_->insertJob(pJob);
+             // if we cannot parse the kubernetes job, simply log the error
+             // if we returned failure for this, an externally placed job that is malformed
+             // by our standards could prevent us from starting
+             LOG_ERROR(err);
+             continue;
           }
+
+          jobRepository_->insertJob(pJob);
 
           // fill in any details from exposed service for the job (if any)
           kubernetesApi_->getJobServiceSync(pJob->id,

@@ -377,6 +377,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
       envObj["value"] = env.second;
       envArray.push_back(envObj);
    }
+   container["env"] = envArray;
 
    // build container ports
    const std::vector<ExposedPort>& exposedPorts = pJob->exposedPorts;
