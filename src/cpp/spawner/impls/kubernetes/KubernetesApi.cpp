@@ -682,7 +682,10 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
           const json::Object& pod = val.get_obj();
 
           json::Object metadata;
-          Error error = json::readObject(pod, "metadata", &metadata);
+          json::Object status;
+          Error error = json::readObject(pod,
+                                         "metadata", &metadata,
+                                         "status", &status);
           if (error)
           {
              onError(error);
@@ -691,14 +694,6 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
 
           std::string podName;
           error = json::readObject(metadata, "name", &podName);
-          if (error)
-          {
-             onError(error);
-             return;
-          }
-
-          json::Object status;
-          error = json::readObject(pod, "status", &status);
           if (error)
           {
              onError(error);
