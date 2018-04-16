@@ -1,7 +1,7 @@
 /*
- * OutputStream.hpp
+ * LocalOutputStream.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -27,42 +27,35 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/system/PosixProcess.hpp>
 
+#include <impls/OutputStream.hpp>
+
 namespace rstudio {
 namespace spawner {
 namespace impls {
 namespace local {
 
-typedef boost::function<void(core::json::Object& object, bool complete)> OnOutputStreamDataFunc;
-typedef boost::function<void()> OnOutputStreamErrorFunc;
-
-class OutputStream : public boost::enable_shared_from_this<OutputStream>
+class LocalOutputStream : public OutputStream,
+                          public boost::enable_shared_from_this<LocalOutputStream>
 {
 public:
-   OutputStream(core::system::AsioProcessSupervisor& supervisor, bool stream,
-                const std::string& user, const core::FilePath& stdoutFile, const core::FilePath& stderrFile,
-                OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
+   LocalOutputStream(core::system::AsioProcessSupervisor& supervisor, bool stream,
+                     const std::string& user, const core::FilePath& stdoutFile,
+                     const core::FilePath& stderrFile,
+                     OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
+   virtual ~LocalOutputStream() {}
 
-   core::Error init();
-   bool removeRequestId(uint64_t requestId);
-   void endStream();
+   virtual core::Error init();
+   virtual void endStream();
+
+protected:
+   virtual void cleanup();
 
 private:
-   enum class OutputProcessType
-   {
-      Stdout,
-      Stderr,
-      Mixed
-   };
-
    core::system::AsioProcessSupervisor& supervisor_;
    bool stream_;
    std::string user_;
    core::FilePath stdoutFile_;
    core::FilePath stderrFile_;
-   OnOutputStreamDataFunc onData_;
-   OnOutputStreamErrorFunc onError_;
-
-   std::atomic<uint64_t> nextSeqId_;
 
    boost::shared_ptr<core::system::AsioAsyncChildProcess> stdoutChild_;
    boost::shared_ptr<core::system::AsioAsyncChildProcess> stderrChild_;
@@ -71,17 +64,16 @@ private:
    bool stopping_;
    bool stdoutExited_;
    bool stderrExited_;
+
    std::atomic<bool> outputWritten_;
 
-   static void reportOutputCallback(const boost::weak_ptr<OutputStream>& weak,
-                                    const std::string& outputType, const std::string& output);
-   void reportOutput(const std::string& outputType, const std::string& output);
-   static void onExitCallback(const boost::weak_ptr<OutputStream>& weak,
-                              OutputProcessType whichExited, int exitCode);
-   void onExit(OutputProcessType whichExited, int exitCode);
+   void emitOutput(ProcessOutputType type, const std::string& output);
+   static void reportOutputCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+                                    ProcessOutputType outputType, const std::string& output);
+   static void onExitCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+                              ProcessOutputType whichExited, int exitCode);
+   void onExit(ProcessOutputType whichExited, int exitCode);
    void stopChildProcesses();
-   void completeStream(bool sendCancel);
-   uint64_t getNextSeqId();
 };
 
 } // namespace local

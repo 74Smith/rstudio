@@ -35,6 +35,7 @@
 
 #include <spawner/ConfigConstants.hpp>
 #include <spawner/ConfigParams.hpp>
+#include <spawner/plugins/Plugin.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/Util.hpp>
 
@@ -77,6 +78,7 @@ private:
    bool authEnabled_;
    int threadPoolSize_;
    unsigned int requestTimeoutSeconds_;
+   unsigned int heartbeatIntervalSeconds_;
    bool enableDebugLogging_;
    std::string scratchPath_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
@@ -110,6 +112,9 @@ private:
       serverSettings_.addConfigParam<unsigned int>(
                kConfigRequestTimeoutSeconds, &requestTimeoutSeconds_,
                "how many seconds to wait before a request automatically times out", 120);
+      serverSettings_.addConfigParam<unsigned int>(
+               kConfigHeartbeatIntervalSeconds, &heartbeatIntervalSeconds_,
+               "how many seconds to wait before a heartbeat is sent", DEFAULT_HEARTBEAT_INTERVAL_SECONDS);
       serverSettings_.addConfigParam<bool>(kConfigEnableDebugLogging, &enableDebugLogging_,
                                            "enable debug (verbose) logging", false);
       serverSettings_.addConfigParam<std::string>(kConfigScratchPath, &scratchPath_,
@@ -196,22 +201,14 @@ private:
    // can handle using the specified configuration
    core::Error validate()
    {
-      // ensure that if the specified address is an IP and not a socket path
+      // ensure that if the specified address is an IP/host and not a socket path
       // that the port was also specified
-      if (http::util::isIpAddress(address_) && port_.empty())
+      if (http::util::isNetworkAddress(address_) && port_.empty())
       {
          std::set<std::string> missingFields;
          missingFields.insert("port");
 
          return missingRequiredFieldsError("Server", missingFields);
-      }
-
-      // ensure that SSL mode is only used over TCP/IP
-      if (!http::util::isIpAddress(address_) && enableSsl_)
-      {
-         return systemError(boost::system::errc::invalid_argument,
-                            "Cannot run server with SSL unless using TCP/IP",
-                            ERROR_LOCATION);
       }
 
       if (enableSsl_)
@@ -464,6 +461,11 @@ int Config::threadPoolSize() const
 unsigned int Config::requestTimeoutSeconds() const
 {
    return pImpl_->requestTimeoutSeconds_;
+}
+
+unsigned int Config::heartbeatIntervalSeconds() const
+{
+   return pImpl_->heartbeatIntervalSeconds_;
 }
 
 bool Config::enableDebugLogging() const

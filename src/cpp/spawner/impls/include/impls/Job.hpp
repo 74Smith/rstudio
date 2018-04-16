@@ -31,8 +31,8 @@ namespace impls {
 
 struct ExposedPort
 {
-   ExposedPort(int targetPort = 0, int publishedPort = 0) :
-      targetPort(targetPort), publishedPort(publishedPort) {}
+   ExposedPort(int targetPort = 0, boost::optional<int> publishedPort = boost::none, const std::string& protocol = "TCP") :
+      targetPort(targetPort), publishedPort(publishedPort), protocol(protocol) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                ExposedPort* pOut);
@@ -40,23 +40,55 @@ struct ExposedPort
    core::json::Object toJson() const;
 
    int targetPort;
-   int publishedPort;
+   boost::optional<int> publishedPort;
+   std::string protocol;
+};
+
+struct HostMount
+{
+   HostMount() {}
+   HostMount(const std::string& path) :
+      path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               HostMount* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string path;
+};
+
+struct NfsMount
+{
+   NfsMount() {}
+   NfsMount(const std::string& host, const std::string& path) :
+      host(host), path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               NfsMount *pOut);
+
+   core::json::Object toJson() const;
+
+   std::string host;
+   std::string path;
 };
 
 struct Mount
 {
-   Mount(const std::string& source = std::string(),
-         const std::string& target = std::string(), bool readOnly = false) :
-      source(source), target(target), readOnly(readOnly) {}
+   Mount() : readOnly(false) {}
+   Mount(const std::string& mountPath,
+         bool readOnly,
+         const boost::variant<HostMount, NfsMount>& mount) :
+      mountPath(mountPath), readOnly(readOnly), mount(mount) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                Mount* pOut);
 
    core::json::Object toJson() const;
 
-   std::string source;
-   std::string target;
+   std::string mountPath;
    bool readOnly;
+   boost::variant<HostMount, NfsMount> mount;
 };
 
 struct JobConfig
@@ -88,6 +120,26 @@ struct ResourceLimit
 
    std::string type;
    std::string value;
+
+   struct Type
+   {
+      static constexpr const char* CpuCount = "cpuCount";
+      static constexpr const char* CpuTime = "cpuTime";
+      static constexpr const char* Memory = "memory";
+      static constexpr const char* MemorySwap = "memorySwap";
+   };
+};
+
+struct Container
+{
+   static core::Error fromJson(const core::json::Object& json,
+                               Container* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string image;
+   boost::optional<int> runAsUserId;
+   boost::optional<int> runAsGroupId;
 };
 
 struct Job;
@@ -96,7 +148,7 @@ typedef boost::shared_ptr<Job> JobPtr;
 struct Job
 {
 public:
-   Job() : pid(-1), exitCode(-1) {}
+   Job() {}
 
    static core::Error fromJson(const core::json::Object& jobJson,
                                JobPtr* pOut);
@@ -110,7 +162,7 @@ public:
    std::string user;
    std::vector<std::string> queues;
    std::string workingDirectory;
-   std::string containerImage;
+   boost::optional<Container> container;
    std::string host;
    std::vector<ExposedPort> exposedPorts;
    std::vector<Mount> mounts;
@@ -118,7 +170,7 @@ public:
    std::vector<ResourceLimit> resourceLimits;
    std::string status;
    boost::optional<pid_t> pid;
-   int exitCode;
+   boost::optional<int> exitCode;
    std::string command;
    std::string exe;
    std::vector<std::string> args;
@@ -147,7 +199,6 @@ public:
 private:
    boost::mutex mutex_;
 };
-
 
 
 } // namespace impls

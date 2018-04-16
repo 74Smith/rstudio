@@ -149,7 +149,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -184,7 +184,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -237,7 +237,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -315,7 +315,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -383,7 +383,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, boost::function<void()>(), factory));
+               new PluginManager(2, clusters, 120, 5, boost::function<void()>(), factory));
 
       pluginManagerRef()->start();
 
@@ -525,7 +525,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, boost::function<void()>(), factory));
+               new PluginManager(2, clusters, 120, 5, boost::function<void()>(), factory));
 
       pluginManagerRef()->start();
 
@@ -627,7 +627,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       pluginManagerRef()->start();

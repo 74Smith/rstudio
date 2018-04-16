@@ -51,6 +51,7 @@ public:
    unsigned int jobExpiryHours() { return jobExpiryHours_; }
    bool saveUnspecifiedOutput() { return saveUnspecifiedOutput_; }
    std::string serverUser() { return serverUser_; }
+   unsigned int heartbeatIntervalSeconds() { return heartbeatIntervalSeconds_; }
    bool enableDebugLogging() { return enableDebugLogging_; }
    unsigned int threadPoolSize() { return threadPoolSize_; }
 
@@ -62,6 +63,7 @@ private:
    std::string serverUser_;
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
+   unsigned int heartbeatIntervalSeconds_;
 };
 
 } // namespace local

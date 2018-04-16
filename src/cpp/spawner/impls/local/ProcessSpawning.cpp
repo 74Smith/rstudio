@@ -41,6 +41,20 @@ namespace {
 bool s_unprivilegedMode = false;
 std::string s_sandboxPath = kDefaultSandboxPath;
 
+class MountArgVisitor : public boost::static_visitor<std::string>
+{
+public:
+   std::string operator()(const HostMount& mount) const
+   {
+      return mount.path;
+   }
+
+   std::string operator()(const NfsMount& mount) const
+   {
+      return std::string();
+   }
+};
+
 std::string literalQuote(const std::string& arg)
 {
    boost::regex pattern("'");
@@ -133,7 +147,8 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    {
       sandboxArgs.push_back("--mount");
 
-      std::string mountStr = mount.source + ":" + mount.target;
+      std::string path = boost::apply_visitor(MountArgVisitor(), mount.mount);
+      std::string mountStr = path + ":" + mount.mountPath;
       if (mount.readOnly)
          mountStr += ":ro";
 

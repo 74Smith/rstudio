@@ -92,35 +92,24 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
 }
 
 ErrorResponse::ErrorResponse(uint64_t requestId, uint64_t responseId,
-                             ResponseError error, const std::string& message) :
+                             int errorCode, const std::string& message) :
    PluginResponse(ResponseType::ErrorResponse, requestId, responseId),
-   errorCode(error), errorMessage(message)
+   errorCode(errorCode), errorMessage(message)
 {
-   data["errorCode"] = static_cast<int>(errorCode);
+   data["errorCode"] = errorCode;
    data["errorMessage"] = errorMessage;
 }
 
 ErrorResponse::ErrorResponse(const json::Object& json) :
    PluginResponse(json)
 {
-   int err = -1;
    Error error = json::readObject(data,
-                                  "errorCode", &err,
+                                  "errorCode", &errorCode,
                                   "errorMessage", &errorMessage);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
-   }
-
-   switch (err)
-   {
-      case static_cast<int>(ResponseError::RequestNotSupported):
-         errorCode = ResponseError::RequestNotSupported;
-      case static_cast<int>(ResponseError::JobNotFound):
-         errorCode = ResponseError::JobNotFound;
-      default:
-         errorCode = ResponseError::UnknownError;
    }
 }
 
@@ -163,8 +152,7 @@ Job::Job(const json::Object& json)
    Error error = json::readObject(json,
                                   "id", &jobId,
                                   "name", &jobName,
-                                  "status", &status,
-                                  "exitCode", &exitCode);
+                                  "status", &status);
    if (error)
    {
       LOG_ERROR(error);

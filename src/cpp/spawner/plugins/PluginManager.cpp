@@ -36,17 +36,21 @@ namespace plugins {
 PluginManager::PluginManager(unsigned int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              unsigned int requestTimeoutSeconds,
+                             unsigned int heartbeatIntervalSeconds,
                              boost::function<void(void)> onTotalFailure) :
-   PluginManager(numThreads, clusters, requestTimeoutSeconds, onTotalFailure, PluginFactory())
+   PluginManager(numThreads, clusters, requestTimeoutSeconds,
+                 heartbeatIntervalSeconds, onTotalFailure, PluginFactory())
 {
 }
 
 PluginManager::PluginManager(unsigned int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              unsigned int requestTimeoutSeconds,
+                             unsigned int heartbeatIntervalSeconds,
                              boost::function<void(void)> onTotalFailure,
                              PluginFactory factory) :
    numThreads_(numThreads), clusters_(clusters), REQUEST_TIMEOUT_SECONDS(requestTimeoutSeconds),
+   heartbeatIntervalSeconds_(heartbeatIntervalSeconds),
    stopping_(false), onTotalFailure_(onTotalFailure), pluginFactory_(factory)
 {
    // store allowed groups for each cluster in a map for easy lookup
@@ -88,7 +92,8 @@ boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cl
    if (pluginFactory_)
       return pluginFactory_(ioService_, cluster, callbacks);
    else
-      return boost::shared_ptr<Plugin>(new Plugin(ioService_, cluster, callbacks));
+      return boost::shared_ptr<Plugin>(
+               new Plugin(ioService_, cluster, callbacks, heartbeatIntervalSeconds_));
 }
 
 Error PluginManager::start()

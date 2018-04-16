@@ -22,13 +22,11 @@ file(GLOB_RECURSE LOCAL_SPAWNER_HEADER_FILES "*.h*")
 set (LOCAL_SPAWNER_SOURCE_FILES
    Api.cpp
    FileUtils.cpp
-   JobStatusNotifier.cpp
-   JobStatusStream.cpp
+   LocalOutputStream.cpp
+   LocalResourceUtilizationStream.cpp
    Options.cpp
-   OutputStream.cpp
    ProcessSpawning.cpp
    ResourceUtilization.cpp
-   ResourceUtilizationStream.cpp
 )
 
 # include directories
@@ -45,6 +43,13 @@ add_executable(rstudio-local-spawner LocalSpawnerMain.cpp
    ${LOCAL_SPAWNER_SOURCE_FILES}
    ${LOCAL_SPAWNER_HEADER_FILES}
 )
+
+# add origin rpath for suse/sles
+if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
+   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+   set_target_properties(rstudio-local-spawner PROPERTIES
+                         INSTALL_RPATH \$ORIGIN)
+endif()
 
 # link dependencies
 target_link_libraries(rstudio-local-spawner

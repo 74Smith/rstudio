@@ -16,19 +16,19 @@
 #include <core/SafeConvert.hpp>
 
 #include <spawner/Util.hpp>
-#include "JobStatusStream.hpp"
+#include <impls/JobStatusStream.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
 using namespace core;
 using namespace plugins;
 
-JobStatusStream::JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier,
+JobStatusStream::JobStatusStream(const JobRepositoryPtr& jobRepo,
+                                 const boost::shared_ptr<JobStatusNotifier>& notifier,
                                  OnJobStatusStreamDataFunc onData) :
-   notifier_(notifier), onData_(onData)
+   repository_(jobRepo), notifier_(notifier), onData_(onData)
 {
 }
 
@@ -57,6 +57,9 @@ void JobStatusStream::addRequestId(uint64_t requestId, const std::string& user, 
    {
       subscribeAllUsers_.insert({requestId, user});
       subscribeAllListeners_.insert(requestId);
+
+      // stream out the initial state of all jobs to this new connection
+      sendInitialJobStates(requestId, user);
    }
    else
    {
@@ -79,6 +82,9 @@ void JobStatusStream::addRequestId(uint64_t requestId, const std::string& user, 
       // this will allow us to determine which jobId is associated with a requestId
       // which is necessary for proper cleanup when a request stream is canceled
       jobListenersReverseLookup_.insert({requestId, jobId});
+
+      // stream out the initial state of the requested job to this new connection
+      sendInitialJobState(requestId, user, jobId);
    }
 }
 
@@ -117,9 +123,7 @@ void JobStatusStream::onJobStatus(JobPtr job)
    std::string jobId = job->id;
 
    json::Object jobObj;
-   jobObj["id"] = jobId;
-   jobObj["status"] = job->status;
-   jobObj["name"] = job->name;
+   getJobStatusJson(job, &jobObj);
 
    jobLock.unlock();
 
@@ -157,8 +161,53 @@ void JobStatusStream::onJobStatus(JobPtr job)
       onData_(sequences, jobObj);
 }
 
+void JobStatusStream::getJobStatusJson(const JobPtr& pJob,
+                                       json::Object* pJson)
+{
+   (*pJson)["id"] = pJob->id;
+   (*pJson)["status"] = pJob->status;
+   (*pJson)["name"] = pJob->name;
+}
+
+void JobStatusStream::sendInitialJobStates(uint64_t requestId,
+                                           const std::string& user)
+{
+   std::vector<JobPtr> jobs = repository_->jobs(user);
+
+   for (const JobPtr& pJob : jobs)
+   {
+      sendInitialJobState(requestId, pJob);
+   }
+}
+
+void JobStatusStream::sendInitialJobState(uint64_t requestId,
+                                          const std::string& user,
+                                          const std::string& jobId)
+{
+   JobPtr pJob = repository_->getJobById(jobId, user);
+
+   if (pJob)
+      sendInitialJobState(requestId, pJob);
+}
+
+void JobStatusStream::sendInitialJobState(uint64_t requestId,
+                                          const JobPtr& pJob)
+{
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   json::Object jobStatus;
+   getJobStatusJson(pJob, &jobStatus);
+
+   jobLock.unlock();
+
+   StreamSequence seq;
+   if (getSequence(requestId, &seq))
+      onData_({seq}, jobStatus);
+}
+
 bool JobStatusStream::getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
-                                          uint64_t requestId, std::string* pUser)
+                                          uint64_t requestId,
+                                          std::string* pUser)
 {
    // must have a shared lock before invoking this function
    BOOST_ASSERT(lock.owns_lock());
@@ -190,7 +239,6 @@ bool JobStatusStream::getSequence(uint64_t requestId, StreamSequence* pSequence)
    return true;
 }
 
-} // namespace local
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio

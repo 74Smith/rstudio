@@ -81,7 +81,7 @@ private:
 
    // initializer list variables
    std::string unixSocketPath_;
-   std::string ipAddress_;
+   std::string address_;
    std::string port_;
    std::string certFile_;
    std::string certKeyFile_;

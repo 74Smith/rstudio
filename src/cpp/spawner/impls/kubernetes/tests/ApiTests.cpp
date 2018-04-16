@@ -24,9 +24,9 @@
 #include <impls/FrameworkCommunicator.hpp>
 #include <spawner/Util.hpp>
 
-#include <tests/TestThat.hpp>
-
 #include "../Api.hpp"
+
+#include <tests/TestThat.hpp>
 
 using namespace rstudio::core;
 using namespace boost::posix_time;

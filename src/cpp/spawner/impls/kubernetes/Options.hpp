@@ -46,11 +46,14 @@ public:
                             char * const argv[],
                             std::ostream& osWarnings);
 
-   core::FilePath scratchPath() { return core::FilePath(scratchPath_); }
-   unsigned int jobExpiryHours() { return jobExpiryHours_; }
-   std::string serverUser() { return serverUser_; }
-   bool enableDebugLogging() { return enableDebugLogging_; }
-   unsigned int threadPoolSize() { return threadPoolSize_; }
+   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
+   unsigned int jobExpiryHours() const { return jobExpiryHours_; }
+   const std::string& serverUser() const { return serverUser_; }
+   bool enableDebugLogging() const { return enableDebugLogging_; }
+   unsigned int threadPoolSize() const { return threadPoolSize_; }
+   unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
+   const std::string& apiUrl() const { return apiUrl_; }
+   const std::string& authToken() const { return authToken_; }
 
 private:
    std::string scratchPath_;
@@ -58,6 +61,9 @@ private:
    std::string serverUser_;
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
+   unsigned int heartbeatIntervalSeconds_;
+   std::string apiUrl_;
+   std::string authToken_;
 };
 
 } // namespace local

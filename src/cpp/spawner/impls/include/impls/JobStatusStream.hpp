@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
-#define SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
+#ifndef SPAWNER_IMPLS_JOB_STATUS_STREAM_HPP
+#define SPAWNER_IMPLS_JOB_STATUS_STREAM_HPP
 
 #include <atomic>
 #include <map>
@@ -27,13 +27,13 @@
 #include <core/json/JsonRpc.hpp>
 
 #include <impls/Job.hpp>
+#include <impls/JobRepository.hpp>
 #include <spawner/plugins/PluginResponse.hpp>
 #include "JobStatusNotifier.hpp"
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
-namespace local {
 
 typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
                              core::json::Object& object)> OnJobStatusStreamDataFunc;
@@ -41,13 +41,16 @@ typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
 class JobStatusStream : public boost::enable_shared_from_this<JobStatusStream>
 {
 public:
-   JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData);
+   JobStatusStream(const JobRepositoryPtr& jobRepository,
+                   const boost::shared_ptr<JobStatusNotifier>& notifier,
+                   OnJobStatusStreamDataFunc onData);
 
    void initialize();
    void addRequestId(uint64_t requestId, const std::string& user, const std::string& jobId);
    void removeRequestId(uint64_t requestId);
 
 private:
+   JobRepositoryPtr repository_;
    boost::shared_ptr<JobStatusNotifier> notifier_;
    OnJobStatusStreamDataFunc onData_;
 
@@ -65,7 +68,7 @@ private:
    RequestJobIdMap jobListenersReverseLookup_;
    SubscribeAllUsersMap subscribeAllUsers_;
 
-   boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle_;
+   JobStatusNotifier::SubscriptionHandle handle_;
 
    boost::shared_mutex mutex_;
 
@@ -74,11 +77,21 @@ private:
    bool getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
                             uint64_t requestId, std::string* pUser);
    bool getSequence(uint64_t requestId, plugins::StreamSequence* pSequence);
+
+   void sendInitialJobStates(uint64_t requestId,
+                             const std::string& username);
+   void sendInitialJobState(uint64_t requestId,
+                            const std::string& username,
+                            const std::string& jobId);
+   void sendInitialJobState(uint64_t requestId,
+                            const JobPtr& pJob);
+
+   void getJobStatusJson(const JobPtr& pJob,
+                         core::json::Object* pJson);
 };
 
-} // namespace local
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio
 
-#endif // SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
+#endif // SPAWNER_IMPLS_JOB_STATUS_STREAM_HPP
