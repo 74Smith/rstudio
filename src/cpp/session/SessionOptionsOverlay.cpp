@@ -1,7 +1,7 @@
 /*
  * SessionOptionsOverlay.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -68,7 +68,11 @@ void Options::addOverlayOptions(
       (kRServerTcpPort,
        value<std::string>(&overlayOptions_[kRServerTcpPort])
                           ->default_value(""),
-       "rserver port to connect to for RPCs (used in spawner mode)");
+       "rserver port to connect to for RPCs (used in spawner mode)")
+      (kCloudFolderEnabled,
+       value<std::string>(&overlayOptions_[kCloudFolderEnabled])
+                          ->default_value("0"),
+       "/cloud folder icon enabled");
 }
 
 bool isLoadBalanced()

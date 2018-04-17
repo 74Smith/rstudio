@@ -1,7 +1,7 @@
 /*
  * TutorialApi.cpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  */
 
@@ -32,6 +32,9 @@ void onSessionInfo(json::Object* pSessionInfo)
          session::options().getOverlayOption(kTutorialApiClientOrigin);
    if (!clientOrigin.empty())
       sessionInfo["tutorial_api_client_origin"] = clientOrigin;
+
+   // When enabled File Pane will display /cloud with a cloud icon and name "Cloud"; for use by rstudio.cloud.
+   sessionInfo["cloud_folder_enabled"] = session::options().getBoolOverlayOption(kCloudFolderEnabled);
 }
 
 } // anonymous namespace
