@@ -20,7 +20,7 @@
    <item>
     <widget class="QLabel" name="label">
      <property name="text">
-      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.rstudio.org/links/license_server&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Learn about RStudio floating license server&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Enter license server hostname or IP address. The port defaults to 8989 (enter a different port if instructed by your administrator).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.rstudio.org/links/license_server&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Learn about RStudio floating license server&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Enter license server hostname or IP address. The port defaults to 9019 (enter a different port if instructed by your administrator).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
      </property>
      <property name="textFormat">
       <enum>Qt::RichText</enum>
