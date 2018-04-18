@@ -24,7 +24,7 @@
 
 #include <core/text/TemplateFilter.hpp>
 
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 

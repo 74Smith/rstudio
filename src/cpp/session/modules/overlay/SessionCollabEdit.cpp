@@ -32,7 +32,7 @@
 #include <session/SessionSourceDatabase.hpp>
 #include <session/SessionDistributedEvents.hpp>
 
-#include <core/DistributedEvents.hpp>
+#include <server_core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/Process.hpp>

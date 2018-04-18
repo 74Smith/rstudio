@@ -21,7 +21,7 @@
 #include <core/FilePath.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/system/PosixSystem.hpp>
 

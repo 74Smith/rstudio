@@ -19,7 +19,7 @@
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/http/SocketProxy.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>

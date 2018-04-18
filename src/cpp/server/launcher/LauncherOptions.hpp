@@ -20,7 +20,7 @@
 
 #include <boost/utility.hpp>
 
-#include <core/SecureDictionary.hpp>
+#include <server_core/SecureDictionary.hpp>
 #include <core/FilePath.hpp>
 
 #include <server/launcher/LauncherConstants.hpp>

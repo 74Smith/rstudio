@@ -18,8 +18,8 @@
 #include "load_balancer/LoadBalancer.hpp"
 #include "ServerDistributedEvents.hpp"
 
-#include <core/DistributedEvents.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/DistributedEvents.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Crypto.hpp>
 

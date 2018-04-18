@@ -47,7 +47,7 @@
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
-#include <core/system/PAMSession.hpp>
+#include <server_core/system/PAMSession.hpp>
 #include <core/system/System.hpp>
 
 #include <core/r_util/RSessionLaunchProfile.hpp>

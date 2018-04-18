@@ -35,6 +35,7 @@ set(WORKSPACES_SOURCE_FILES
 # set include directories
 include_directories(
    ${CORE_SOURCE_DIR}/include
+   ${SERVER_CORE_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
    ${MONITOR_SOURCE_DIR}/include
    ${CMAKE_CURRENT_BINARY_DIR}
@@ -53,6 +54,7 @@ endif()
 # set link dependencies
 target_link_libraries(rworkspaces
    rstudio-core
+   rstudio-server-core
    ${RSTUDIO_CORE_ZLIB}
    rstudio-monitor
 )

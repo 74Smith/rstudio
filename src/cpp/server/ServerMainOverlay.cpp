@@ -22,8 +22,8 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/r_util/RUserData.hpp>
-#include <core/SecureKeyFile.hpp>
-#include <core/SocketRpc.hpp>
+#include <server_core/SecureKeyFile.hpp>
+#include <server_core/SocketRpc.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerProcessSupervisor.hpp>

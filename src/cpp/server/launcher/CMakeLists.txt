@@ -27,6 +27,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/launcher-config.h.in
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${SERVER_CORE_SOURCE_DIR}/include
    ${MONITOR_SOURCE_DIR}/include
    ${PAM_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
@@ -48,6 +49,7 @@ endif()
 # set link dependencies
 target_link_libraries(rserver-launcher
    rstudio-core
+   rstudio-server-core
    rstudio-monitor
    ${PAM_LIBRARIES}
 )

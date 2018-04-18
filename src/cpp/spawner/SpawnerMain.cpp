@@ -19,7 +19,7 @@
 
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
