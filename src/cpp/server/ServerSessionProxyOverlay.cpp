@@ -19,6 +19,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
+#include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -173,7 +174,7 @@ void startProxyRetryTimer(int requestType,
                           boost::shared_ptr<int> numTries,
                           const std::string& jobId)
 {
-   // starts a timer to re-attempted proxying to a sessions' endpoints if preconditions are met
+   // starts a timer to re-attempt proxying to a sessions' endpoints if preconditions are met
    // job must not be finished
 
    // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
@@ -230,96 +231,132 @@ void proxyToSpawnerSession(int requestType,
                            boost::shared_ptr<int> numTries,
                            const std::string& jobId)
 {
+   auto onSessionEndpoints = [=](const rstudio::spawner::SessionEndpoints& endpoints)
+   {
+      ++(*numTries);
+
+      if (endpoints.size() == 0)
+      {
+         if (*numTries == 10)
+         {
+            errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
+            return;
+         }
+
+         if (*numTries == 1)
+         {
+            // no endpoints available for the session - the session has likely not been started
+            // launch the session
+            sessionManager().launchSession(ptrConnection->ioService(), context, *pRequest,
+             [=](const http::Response& response) mutable
+             {
+                // parse the response to get the returned job id
+                json::Value val;
+                if (!json::parse(response.body(), &val))
+                {
+                   LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
+
+                   sessionManager().removePendingLaunch(context);
+                   errorHandler(systemError(json::errc::ParamTypeMismatch,
+                                            "Invalid launch response", ERROR_LOCATION));
+                   return;
+                }
+
+                if (val.type() != json::ObjectType)
+                {
+                   LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
+
+                   sessionManager().removePendingLaunch(context);
+                   errorHandler(systemError(json::errc::ParamTypeMismatch,
+                                            "Invalid launch response", ERROR_LOCATION));
+                   return;
+                }
+
+                const json::Object& jobObj = val.get_obj();
+                rstudio::spawner::impls::JobPtr job;
+
+                Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+                if (error)
+                {
+                   LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
+
+                   sessionManager().removePendingLaunch(context);
+                   errorHandler(systemError(json::errc::ParamTypeMismatch,
+                                            "Invalid launch response", ERROR_LOCATION));
+                   return;
+                }
+
+                // wait for the job to start by streaming its status
+                spawner::spawnerClient()->getJobStatus(job->id, context.username,
+                 [=](const std::string& jobStatus)
+                 {
+                    // we simply check that the job has changed status here, because it
+                    // can either start running or fail. either way, we handle this
+                    // when checking for the job's endpoints
+                    if (jobStatus != rstudio::spawner::impls::Job::Status::Pending)
+                    {
+                       // continue checking for job's endpoints on a timer
+                       startProxyRetryTimer(requestType, pRequest, context, ptrConnection,
+                                            sessionIdentifier, errorHandler, numTries, job->id);
+
+                       // cancel the stream
+                       return false;
+                    }
+
+                    // keep streaming as we have not gotten a job status transition yet
+                    return true;
+                 }, errorHandler);
+             },
+             [=](const Error& error)
+             {
+                // we want to ensure that we remove the pending launch if there was a failure
+                // normally this is taken care of by the default error handlers in the main proxy
+                // but this is not done for events requests, though in the spawner case an event
+                // request could trigger a relaunch of the session (such as if the spawner crashes)
+                sessionManager().removePendingLaunch(context);
+                errorHandler(error);
+             });
+         }
+         else
+         {
+            // continue polling for job's endpoints on a timer
+            startProxyRetryTimer(requestType, pRequest, context, ptrConnection,
+                                 sessionIdentifier, errorHandler, numTries, jobId);
+         }
+      }
+      else
+      {
+         boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
+                  new rstudio::spawner::SessionEndpoints());
+         *pSessionEndpoints = endpoints;
+
+         // attempt to proxy to the session endpoints (one at a time)
+         // failing out if all of them fail
+         proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
+                               sessionIdentifier, errorHandler);
+      }
+   };
+
+   bool containerMode = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+
    // fetch the available endpoints for the session
-   spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, context.username,
-    [=](const rstudio::spawner::SessionEndpoints& endpoints)
-    {
-       ++(*numTries);
-
-       if (endpoints.size() == 0)
-       {
-          if (*numTries == 10)
-          {
-             errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
-             return;
-          }
-
-          if (*numTries == 1)
-          {
-             // no endpoints available for the session - the session has likely not been started
-             // launch the session
-             sessionManager().launchSession(ptrConnection->ioService(), context, *pRequest,
-              [=](const http::Response& response) mutable
-              {
-                 // parse the response to get the returned job id
-                 json::Value val;
-                 if (!json::parse(response.body(), &val))
-                 {
-                    LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
-
-                    sessionManager().removePendingLaunch(context);
-                    errorHandler(systemError(json::errc::ParamTypeMismatch,
-                                             "Invalid launch response", ERROR_LOCATION));
-                    return;
-                 }
-
-                 if (val.type() != json::ObjectType)
-                 {
-                    LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
-
-                    sessionManager().removePendingLaunch(context);
-                    errorHandler(systemError(json::errc::ParamTypeMismatch,
-                                             "Invalid launch response", ERROR_LOCATION));
-                    return;
-                 }
-
-                 const json::Object& jobObj = val.get_obj();
-                 rstudio::spawner::impls::JobPtr job;
-
-                 Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
-                 if (error)
-                 {
-                    LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
-
-                    sessionManager().removePendingLaunch(context);
-                    errorHandler(systemError(json::errc::ParamTypeMismatch,
-                                             "Invalid launch response", ERROR_LOCATION));
-                    return;
-                 }
-
-                 // continue polling for job's endpoints on a timer
-                 startProxyRetryTimer(requestType, pRequest, context, ptrConnection,
-                                      sessionIdentifier, errorHandler, numTries, job->id);
-              },
-              [=](const Error& error)
-              {
-                 // we want to ensure that we remove the pending launch if there was a failure
-                 // normally this is taken care of by the default error handlers in the main proxy
-                 // but this is not done for events requests, though in the spawner case an event
-                 // request could trigger a relaunch of the session (such as if the spawner crashes)
-                 sessionManager().removePendingLaunch(context);
-                 errorHandler(error);
-              });
-          }
-          else
-          {
-             // continue polling for job's endpoints on a timer
-             startProxyRetryTimer(requestType, pRequest, context, ptrConnection,
-                                  sessionIdentifier, errorHandler, numTries, jobId);
-          }
-       }
-       else
-       {
-          boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-                   new rstudio::spawner::SessionEndpoints());
-          *pSessionEndpoints = endpoints;
-
-          // attempt to proxy to the session endpoints (one at a time)
-          // failing out if all of them fail
-          proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
-                                sessionIdentifier, errorHandler);
-       }
-    }, errorHandler);
+   if (containerMode)
+   {
+      // if we are in container mode, we need to call a different overload of getSessionEndpoints
+      // this is because we have to look up the assigned/proxy port for the session
+      spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                    kContainerSessionDefaultPort,
+                                                    context.username,
+                                                    onSessionEndpoints,
+                                                    errorHandler);
+   }
+   else
+   {
+      spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                    context.username,
+                                                    onSessionEndpoints,
+                                                    errorHandler);
+   }
 }
 
 } // anonymous namespace

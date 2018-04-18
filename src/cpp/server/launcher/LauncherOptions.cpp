@@ -80,7 +80,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "rserver callback address")
       (kRServerTcpPort,
        value<std::string>(&rserverPort_)->default_value(""),
-       "rserver callback port");
+       "rserver callback port")
+      (kWwwPortSessionOption,
+       value<std::string>(&rsessionPort_)->default_value("0"),
+       "rsession TCP/IP listen port");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

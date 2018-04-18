@@ -249,7 +249,15 @@ void Options::addOverlayOptions(
       (kSpawnerSessionsCallbackAddress,
        value<std::string>(&overlayOptions_[kSpawnerSessionsCallbackAddress])
                                    ->default_value(""),
-       "callback address (hostname, IP, or http url) for spawner sessions to communicate with rserver");
+       "callback address (hostname, IP, or http url) for spawner sessions to communicate with rserver")
+      (kSpawnerSessionsContainerImage,
+       value<std::string>(&overlayOptions_[kSpawnerSessionsContainerImage])
+                                   ->default_value(""),
+       "container image to use for default-created spawner sessions")
+      (kSpawnerSessionsContainerRunAsRoot,
+       value<std::string>(&overlayOptions_[kSpawnerSessionsContainerRunAsRoot])
+                                   ->default_value("1"),
+       "whether to run the session containers as root. uses the requesting user's UID if not");
 
    pRSession->add_options()
        (kRSessionExecCommand,

@@ -181,6 +181,14 @@ std::vector<std::string> getSpawnerLauncherArgs()
    args.push_back("--" kRServerTcpPort);
    args.push_back(server::options().wwwPort());
 
+   // if we are using containers, the rsession process needs to bind to
+   // a port explicitly instead of choosing a port
+   if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+   {
+      args.push_back("--" kWwwPortSessionOption);
+      args.push_back(kContainerSessionDefaultPort);
+   }
+
    return args;
 }
 

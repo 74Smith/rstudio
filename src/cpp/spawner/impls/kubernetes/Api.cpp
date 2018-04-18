@@ -256,6 +256,11 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
       return;
    }
 
+   // set submission time of the job
+   // this will eventually be overwritten by when Kubernetes received it
+   // but we stamp this here so we have an initial value
+   pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
+
    // translate the incoming job request to a kubernetes job object
    json::Object kubernetesJob;
    jobToKubernetesJobObject(pJob, &kubernetesJob);

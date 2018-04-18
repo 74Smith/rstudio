@@ -90,7 +90,7 @@ void onSessionExit(int exitStatus,
    }
 }
 
-std::vector<core::r_util::RVersion> readRVersions()
+std::vector<core::r_util::RVersion> readRVersions(bool isSpawnerSession = false)
 {
    std::vector<r_util::RVersion> versions;
 
@@ -101,6 +101,15 @@ std::vector<core::r_util::RVersion> readRVersions()
                                                            &versions);
       if (error)
          LOG_ERROR(error);
+   }
+
+   if (versions.empty() && isSpawnerSession)
+   {
+      // it is likely that we are running inside a container and the
+      // specified versions file is not mounted or does not exist
+      // scan the system for R versions and use those instead of
+      // serving from the cache file
+
    }
 
    return versions;
@@ -188,13 +197,13 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
       LOG_ERROR(error);
    }
 
-   // launch rsession in standalone mode and tell it to bind on all interfaces with whatever port it can get
+   // launch rsession in standalone mode and tell it to bind on all interfaces with the specified port
    // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
    profile.config.args.push_back(std::make_pair("--" kVerifySignaturesSessionOption, "1"));
    profile.config.args.push_back(std::make_pair("--" kStandaloneSessionOption, "1"));
    profile.config.args.push_back(std::make_pair("--" kSpawnerSessionOption, "1"));
    profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
-   profile.config.args.push_back(std::make_pair("--" kWwwPortSessionOption, "0"));
+   profile.config.args.push_back(std::make_pair("--" kWwwPortSessionOption, options().rsessionPort()));
 
    // callback address so rsessions can connect to rserver for RPC
    profile.config.args.push_back(std::make_pair("--" kRServerAddress, options().rserverAddress()));
@@ -205,9 +214,6 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    // since the role of this Launcher process in the Job Spawning pipeline is simply
    // to properly setup the session environment
 
-   // if PAM is enabled, use whatever user was obtained from the PAM context
-   // (in case it overrides the launch context username)
-   std::string user = pPAM ? pPAM->user() : profile.context.username;
    error = core::system::runProcess(profile.executablePath, "", profile.config, processConfigFilter);
 
    // runProcess only returns if there is an error
@@ -308,7 +314,7 @@ int main(int argc, char * const argv[])
          r_util::SessionLaunchProfile profile =
                            r_util::sessionLaunchProfileFromJson(inputJson);
 
-         error = launchSpawnerSession(profile, readRVersions());
+         error = launchSpawnerSession(profile, readRVersions(true));
          if (error)
          {
             LOG_ERROR(error);

@@ -109,6 +109,11 @@ public:
       return rserverPort_;
    }
 
+   std::string rsessionPort() const
+   {
+      return rsessionPort_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -121,6 +126,7 @@ private:
    bool stdinMode_;
    std::string rserverAddress_;
    std::string rserverPort_;
+   std::string rsessionPort_;
 };
 
 } // namespace launcher
