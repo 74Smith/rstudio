@@ -251,23 +251,6 @@ if (UNIX)
       system/PosixProcess.cpp
    )
 
-   if(RSTUDIO_SERVER)
-      set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
-         DistributedEvents.cpp
-         SecureKeyFile.cpp
-         SocketRpc.cpp
-         http/SecureCookie.cpp
-         system/Pam.cpp
-      )
-   endif()
-
-   # RStudio Server Pro specific source files
-   if(RSTUDIO_SERVER)
-      set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
-         SecureDictionary.cpp
-      )
-   endif()
-
    # RStudio Pro (Desktop and Server) specific source files
    set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
        activation/Activation.cpp
