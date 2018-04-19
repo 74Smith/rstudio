@@ -21,7 +21,7 @@
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/collection/Tree.hpp>
-#include <core/SocketRpc.hpp>
+#include <server_core/SocketRpc.hpp>
 
 #include <core/system/FileScanner.hpp>
 #include <core/system/PosixUser.hpp>

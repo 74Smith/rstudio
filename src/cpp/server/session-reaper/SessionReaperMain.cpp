@@ -29,7 +29,7 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
-#include <core/SocketRpc.hpp>
+#include <server_core/SocketRpc.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RUserData.hpp>

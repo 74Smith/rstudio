@@ -19,6 +19,7 @@ set(SANDBOX_SOURCE_FILES
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${SERVER_CORE_SOURCE_DIR}/include
 )
 
 # define executable
@@ -28,6 +29,7 @@ add_executable(rsandbox
 # set link dependencies
 target_link_libraries(rsandbox
    rstudio-core
+   rstudio-server-core
 )
 
 # configure test script

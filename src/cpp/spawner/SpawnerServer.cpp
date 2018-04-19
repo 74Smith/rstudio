@@ -19,7 +19,7 @@
 #include <core/http/SslAsyncServer.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>

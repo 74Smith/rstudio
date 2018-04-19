@@ -1,7 +1,7 @@
 /*
  * DistributedEvents.cpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,9 +16,9 @@
 #include <core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
-#include <core/SocketRpc.hpp>
+#include <server_core/SocketRpc.hpp>
 
-#include <core/DistributedEvents.hpp>
+#include <server_core/DistributedEvents.hpp>
 
 using namespace rstudio::core;
 

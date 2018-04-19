@@ -45,12 +45,14 @@ include_directories(
    ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
+   ${SERVER_CORE_SOURCE_DIR}/include
 )
 
 # define static library
 add_library(rstudio-spawner-lib STATIC ${SPAWNER_LIB_SOURCE_FILES} ${SPAWNER_HEADER_FILES})
 target_link_libraries(rstudio-spawner-lib
    rstudio-core
+   rstudio-server-core
 )
 
 # define executable

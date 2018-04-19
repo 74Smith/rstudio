@@ -1,7 +1,7 @@
 /*
  * DistributedEvents.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef DISTRIBUTED_EVENTS_HPP
-#define DISTRIBUTED_EVENTS_HPP
+#ifndef SERVER_CORE_DISTRIBUTED_EVENTS_HPP
+#define SERVER_CORE_DISTRIBUTED_EVENTS_HPP
 
 #include <core/Exec.hpp>
 #include <core/json/Json.hpp>
@@ -143,6 +143,6 @@ Error initialize(DistributedEventSyncHandler eventHandler);
 } // namespace core
 } // namespace rstudio
 
-#endif // DISTRIBUTED_EVENTS_HPP
+#endif // SERVER_CORE_DISTRIBUTED_EVENTS_HPP
 
 

@@ -34,7 +34,7 @@
 
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/system/Environment.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>

@@ -22,6 +22,7 @@ set(PAM_SESSION_SOURCE_FILES
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${SERVER_CORE_SOURCE_DIR}/include
    ${PAM_INCLUDE_DIR}
 )
 
@@ -33,6 +34,7 @@ add_executable(pam-session
 # set link dependencies
 target_link_libraries(pam-session
    rstudio-core
+   rstudio-server-core
    ${PAM_LIBRARIES}
 )
 

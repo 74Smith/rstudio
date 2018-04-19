@@ -23,6 +23,7 @@ include_directories(
    ${SPAWNER_UTILS_SOURCE_DIR}/include
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
+   ${SERVER_CORE_SOURCE_DIR}/include
 )
 
 
@@ -32,5 +33,6 @@ add_executable(mkcookie MkCookieMain.cpp)
 # define link params
 target_link_libraries(mkcookie
    rstudio-core
+   rstudio-server-core
 )
 

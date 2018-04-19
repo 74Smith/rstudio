@@ -20,9 +20,10 @@
 #include <core/http/TcpIpBlockingClient.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/SocketRpc.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/Environment.hpp>
+
+#include <server_core/SocketRpc.hpp>
 
 namespace rstudio {
 namespace core {

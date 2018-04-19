@@ -25,7 +25,7 @@
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/System.hpp>
-#include <core/system/PAMSession.hpp>
+#include <server_core/system/PAMSession.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
 
 #include <core/r_util/RVersionsPosix.hpp>

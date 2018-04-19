@@ -18,7 +18,7 @@
 
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 
 #include <spawner/plugins/Plugin.hpp>
 #include <spawner/plugins/PluginManager.hpp>

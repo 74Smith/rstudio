@@ -23,6 +23,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/session-reaper-config.h.in
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${SERVER_CORE_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
    ${CMAKE_CURRENT_BINARY_DIR}
 )
@@ -42,6 +43,7 @@ endif()
 # set link dependencies
 target_link_libraries(rserver-session-reaper
    rstudio-core
+   rstudio-server-core
    cap
 )
 

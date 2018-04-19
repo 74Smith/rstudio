@@ -15,10 +15,10 @@
 
 #include "SessionOverlay.hpp"
 
-#include <core/DistributedEvents.hpp>
+#include <server_core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
-#include <core/SocketRpc.hpp>
+#include <server_core/SocketRpc.hpp>
 
 #include "SessionCollabEdit.hpp"
 #include "SessionCollabNotebook.hpp"

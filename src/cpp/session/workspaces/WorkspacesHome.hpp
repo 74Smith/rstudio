@@ -12,7 +12,7 @@
 
 #include <boost/shared_ptr.hpp>
 
-#include <core/DistributedEvents.hpp>
+#include <server_core/DistributedEvents.hpp>
 #include <core/http/AsyncConnection.hpp>
 
 namespace rstudio {
