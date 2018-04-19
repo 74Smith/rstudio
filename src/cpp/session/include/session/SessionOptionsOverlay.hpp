@@ -1,7 +1,7 @@
 /*
  * SessionOptionsOverlay.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,6 +28,7 @@
 #define kSpawnerSessionOption                "spawner-session"
 #define kRServerAddress                      "rserver-address"
 #define kRServerTcpPort                      "rserver-tcp-port"
+#define kCloudFolderEnabled                  "cloud-folder-enabled"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

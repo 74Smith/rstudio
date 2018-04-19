@@ -21,7 +21,7 @@
 #include <boost/algorithm/string/trim.hpp>
 
 #include "DesktopOptions.hpp"
-
+#include "DesktopWinOptionsPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -130,6 +130,10 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
    // terminate if this was a help request
    if (help)
       return ProgramStatus::exitSuccess();
+
+#ifdef _WIN32
+   readLicenseRegistry(&licenseProxy, &licenseServer);
+#endif
 
    // transfer licensing values to the optional members
    boost::algorithm::trim(licenseProxy);

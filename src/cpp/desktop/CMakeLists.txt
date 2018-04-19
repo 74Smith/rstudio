@@ -259,6 +259,7 @@ endif()
 list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopOptionsPro.hpp
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopUtilsPro.hpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopWinOptionsPro.hpp
 )
 
 # Pro source files
@@ -282,6 +283,11 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
 )
+if(WIN32)
+   set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
+      pro/DesktopWinOptionsPro.cpp
+   )
+endif()
 
 # include directories
 include_directories(
