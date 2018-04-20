@@ -559,7 +559,7 @@ Error signRequest(http::Request& request)
       return error;
 
    // stamp signature on the reuqest
-   request.setHeader(kRstudioMessageSignature, signatureHeader);
+   request.setHeader(kRStudioMessageSignature, signatureHeader);
    return Success();
 }
 
