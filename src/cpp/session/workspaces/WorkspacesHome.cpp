@@ -23,7 +23,7 @@
 
 #include <core/json/Json.hpp>
 
-#include <core/SocketRpc.hpp>
+#include <server_core/SocketRpc.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 

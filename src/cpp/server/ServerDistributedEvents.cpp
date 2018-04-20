@@ -28,7 +28,7 @@
 
 #include <core/r_util/RSessionContext.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
 

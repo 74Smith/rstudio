@@ -11,7 +11,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <core/SocketRpc.hpp>
+#include <server_core/SocketRpc.hpp>
 
 #include <monitor/MonitorClient.hpp>
 

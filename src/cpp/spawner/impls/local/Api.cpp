@@ -18,7 +18,7 @@
 
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/SafeConvert.hpp>

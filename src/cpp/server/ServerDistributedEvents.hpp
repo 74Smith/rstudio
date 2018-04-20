@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/DistributedEvents.hpp>
+#include <server_core/DistributedEvents.hpp>
 
 #ifndef SERVER_DISTRIBUTED_EVENTS_HPP
 #define SERVER_DISTRIBUTED_EVENTS_HPP

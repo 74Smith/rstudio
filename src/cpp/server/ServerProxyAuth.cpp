@@ -16,7 +16,7 @@
 #include <core/Error.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <core/http/SecureCookie.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/DateTime.hpp>

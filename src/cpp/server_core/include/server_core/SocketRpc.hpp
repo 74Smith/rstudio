@@ -1,7 +1,7 @@
 /*
  * SocketRpc.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SOCKET_RPC_HPP
-#define SOCKET_RPC_HPP
+#ifndef SERVER_CORE_SOCKET_RPC_HPP
+#define SERVER_CORE_SOCKET_RPC_HPP
 
 #include <core/json/Json.hpp>
 
@@ -23,7 +23,6 @@
 #define kServerRpcSecretEnvVar        "RS_SESSION_SERVER_RPC_SECRET"
 #define kRstudioRpcCookieHeader       "X-RS-Session-Server-RPC-Cookie"
 #define kRstudioRpcCookieEnvVar       "RS_SESSION_RPC_COOKIE"
-#define kRstudioMessageSignature      "X-RS-Message-Signature"
 
 namespace rstudio {
 namespace core {
@@ -54,6 +53,6 @@ const std::string& secret();
 } // namespace core
 } // namespace rstudio
 
-#endif // SOCKET_RPC_HPP
+#endif // SERVER_CORE_SOCKET_RPC_HPP
 
 

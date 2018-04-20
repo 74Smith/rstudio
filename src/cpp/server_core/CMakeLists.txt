@@ -25,6 +25,13 @@ set (SERVER_CORE_SOURCE_FILES
    system/Pam.cpp
 )
 
+# pro-specific source files
+set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
+   DistributedEvents.cpp
+   SecureDictionary.cpp
+   SocketRpc.cpp
+)
+
 # define server core include dir
 set(SERVER_CORE_INCLUDE_DIRS ${SERVER_CORE_INCLUDE_DIRS} include)
 

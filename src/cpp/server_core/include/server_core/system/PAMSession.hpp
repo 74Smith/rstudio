@@ -3,17 +3,17 @@
  * 
  * Created by J.J. Allaire.
  * 
- * Copyright 2009-2012 RStudio Inc. All rights reserved.
+ * Copyright 2009-2018 RStudio Inc. All rights reserved.
  * 
  */
 
-#ifndef CORE_SYSTEM_PAM_SESSION_HPP
-#define CORE_SYSTEM_PAM_SESSION_HPP
+#ifndef SERVER_CORE_SYSTEM_PAM_SESSION_HPP
+#define SERVER_CORE_SYSTEM_PAM_SESSION_HPP
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 
-#include <core/system/Pam.hpp>
+#include <server_core/system/Pam.hpp>
 
 #include <core/system/Environment.hpp>
 
@@ -121,4 +121,4 @@ private:
 } // namespace core
 } // namespace rstudio
 
-#endif // CORE_SYSTEM_PAM_SESSION_HPP
+#endif // SERVER_CORE_SYSTEM_PAM_SESSION_HPP

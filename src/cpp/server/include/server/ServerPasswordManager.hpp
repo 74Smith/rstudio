@@ -19,7 +19,7 @@
 #include <boost/utility.hpp>
 
 #include <core/Thread.hpp>
-#include <core/SecureDictionary.hpp>
+#include <server_core/SecureDictionary.hpp>
 
 namespace rstudio {
 namespace core {
