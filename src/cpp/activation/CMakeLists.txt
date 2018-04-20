@@ -98,8 +98,13 @@ else()
   set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}")
 endif()
 if("$ENV{LICENSE_MANAGER_DEFAULT_PORT}" STREQUAL "")
-  # default license server port for RStudio Server
-  set(LICENSE_MANAGER_DEFAULT_PORT "8989")
+  if(RSTUDIO_SERVER)
+    # default license server port for RStudio Server
+    set(LICENSE_MANAGER_DEFAULT_PORT "8989")
+  else()
+    # RStudio Desktop Pro
+    set(LICENSE_MANAGER_DEFAULT_PORT "9019")
+  endif()
 else()
   # used when building a license manager for another RStudio product
   set(LICENSE_MANAGER_DEFAULT_PORT $ENV{LICENSE_MANAGER_DEFAULT_PORT})
