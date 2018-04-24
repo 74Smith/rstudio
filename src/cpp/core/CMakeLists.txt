@@ -34,6 +34,7 @@ set (CORE_SOURCE_FILES
    BrowserUtils.cpp
    ConfigUtils.cpp
    DateTime.cpp
+   ExponentialBackoff.cpp
    Error.cpp
    Exec.cpp
    FileInfo.cpp
@@ -167,6 +168,16 @@ if (UNIX)
       find_library(UTIL_LIBRARIES util)
       find_library(UUID_LIBRARIES uuid)
       find_library(RT_LIBRARIES rt)
+      find_library(LIBUSER_LIBRARIES user)
+
+      find_package(PkgConfig REQUIRED)
+      pkg_search_module(GLIB REQUIRED glib-2.0)
+      pkg_search_module(GOBJECT REQUIRED gobject-2.0)
+
+      set(CORE_INCLUDE_DIRS
+         ${CORE_INCLUDE_DIRS}
+         ${GLIB_INCLUDE_DIRS})
+
    endif()
    find_package(ZLIB REQUIRED QUIET)
 
@@ -177,10 +188,13 @@ if (UNIX)
 
    # include directories and libraries
    set (CORE_SYSTEM_LIBRARIES
+      ${GOBJECT_LIBRARIES}
+      ${GLIB_LIBRARIES}
       ${PTHREAD_LIBRARIES}
       ${UTIL_LIBRARIES}
       ${UUID_LIBRARIES}
       ${RT_LIBRARIES}
+      ${LIBUSER_LIBRARIES}
       ${ZLIB_LIBRARIES}
       ${CORE_SERVICES_LIBRARY}
    )

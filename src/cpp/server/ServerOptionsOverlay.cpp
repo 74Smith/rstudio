@@ -257,7 +257,11 @@ void Options::addOverlayOptions(
       (kSpawnerSessionsContainerRunAsRoot,
        value<std::string>(&overlayOptions_[kSpawnerSessionsContainerRunAsRoot])
                                    ->default_value("1"),
-       "whether to run the session containers as root. uses the requesting user's UID if not");
+       "whether to run the session containers as root. uses the requesting user's UID if not")
+      (kSpawnerSessionsCreateContainerUser,
+       value<std::string>(&overlayOptions_[kSpawnerSessionsCreateContainerUser])
+                                   ->default_value("0"),
+       "whether to create a user for the container's owner when running spawner session containers");
 
    pRSession->add_options()
        (kRSessionExecCommand,

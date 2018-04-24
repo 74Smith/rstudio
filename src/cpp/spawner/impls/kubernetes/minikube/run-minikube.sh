@@ -65,7 +65,7 @@ cp $LOCAL_TOKEN_FILE ~/
 cp -Rp metrics-server ~/.minikube/addons/
 
 # start minikube
-minikube start --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE" --extra-config=apiserver.EnableAggregatorRouting=true
+minikube start --disk-size 40g --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE" --extra-config=apiserver.EnableAggregatorRouting=true
 
 echo "Started minikube with token file: $LOCAL_TOKEN_FILE"
 

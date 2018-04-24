@@ -114,6 +114,26 @@ public:
       return rsessionPort_;
    }
 
+   bool logStderr() const
+   {
+      return logStderr_;
+   }
+
+   bool createContainerUser() const
+   {
+      return createContainerUser_;
+   }
+
+   std::string containerUserUid() const
+   {
+      return containerUserUid_;
+   }
+
+   std::string containerUserGid() const
+   {
+      return containerUserGid_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -127,6 +147,10 @@ private:
    std::string rserverAddress_;
    std::string rserverPort_;
    std::string rsessionPort_;
+   bool logStderr_;
+   bool createContainerUser_;
+   std::string containerUserUid_;
+   std::string containerUserGid_;
 };
 
 } // namespace launcher

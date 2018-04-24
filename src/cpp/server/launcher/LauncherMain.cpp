@@ -24,12 +24,16 @@
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 
+#include <core/system/Process.hpp>
 #include <core/system/System.hpp>
-#include <server_core/system/PAMSession.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
 
+#include <core/r_util/REnvironment.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
+
+#include <server_core/RVersionsScanner.hpp>
+#include <server_core/system/PAMSession.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -90,7 +94,7 @@ void onSessionExit(int exitStatus,
    }
 }
 
-std::vector<core::r_util::RVersion> readRVersions(bool isSpawnerSession = false)
+std::vector<core::r_util::RVersion> readRVersions()
 {
    std::vector<r_util::RVersion> versions;
 
@@ -103,13 +107,49 @@ std::vector<core::r_util::RVersion> readRVersions(bool isSpawnerSession = false)
          LOG_ERROR(error);
    }
 
-   if (versions.empty() && isSpawnerSession)
-   {
-      // it is likely that we are running inside a container and the
-      // specified versions file is not mounted or does not exist
-      // scan the system for R versions and use those instead of
-      // serving from the cache file
+   return versions;
+}
 
+std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& profile)
+{
+   // spawner sessions - scan the node for R versions if the server-specified versions
+   // do not exist (such as if we are running in a container)
+   std::vector<r_util::RVersion> versions = readRVersions();
+
+   if (!versions.empty())
+      return versions;
+
+   // scan the system for R versions and use those instead of
+   // serving from the cache file
+   LOG_INFO_MESSAGE("Scanning container for R versions...");
+
+   RVersionsScanner scanner;
+   versions = scanner.getRVersions();
+
+   LOG_INFO_MESSAGE("Found " +
+                    safe_convert::numberToString(versions.size()) +
+                    " R versions");
+
+   // set up environment for found system version - this ensures that
+   // if no specific R version is set for a session, the default will be properly
+   // loaded. normally this environment comes from the ServerLauncher, but in containerized
+   // sessions the server has no idea what versions of R are available to use
+   r_util::RVersion sysVersion;
+   std::string errMessage;
+   bool success = scanner.detectSystemRVersion(&sysVersion, &errMessage);
+   if (success)
+   {
+      LOG_INFO_MESSAGE("Setting R environment for R version: " + sysVersion.number());
+      for (const auto& var : sysVersion.environment())
+      {
+         LOG_INFO_MESSAGE(var.first + "=" + var.second);
+      }
+
+      r_util::setREnvironmentVars(sysVersion.environment(), &profile.config.environment);
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Failed to set system R version: " + errMessage);
    }
 
    return versions;
@@ -187,9 +227,28 @@ void launchSession(r_util::SessionLaunchProfile& profile,
 Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
                            const std::vector<r_util::RVersion>& rVersions)
 {
+   // first, create the container user if specified
+   if (options().createContainerUser())
+   {
+      LOG_INFO_MESSAGE("Creating container user and group...");
+
+      uint32_t uid = safe_convert::stringTo(options().containerUserUid(), 1000);
+      uint32_t gid = safe_convert::stringTo(options().containerUserGid(), 1000);
+
+      Error error = core::system::createUser(profile.context.username, uid, gid, true);
+      if (!error)
+      {
+         LOG_INFO_MESSAGE("Successfully created user and group");
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
+
+   // initialize the session (PAM + R Versions)
    boost::shared_ptr<PAMSession> pPAM;
    core::system::ProcessConfigFilter processConfigFilter;
-
    Error error = setupSession(profile, rVersions, pPAM, &processConfigFilter);
    if (error)
    {
@@ -208,6 +267,9 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    // callback address so rsessions can connect to rserver for RPC
    profile.config.args.push_back(std::make_pair("--" kRServerAddress, options().rserverAddress()));
    profile.config.args.push_back(std::make_pair("--" kRServerTcpPort, options().rserverPort()));
+
+   if (options().logStderr())
+      profile.config.args.push_back({"--log-stderr", "1"});
 
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
@@ -245,6 +307,9 @@ int main(int argc, char * const argv[])
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
+
+      // enable stderr logging if requested
+      core::system::setLogToStderr(options.logStderr());
 
       if (!options.stdinMode())
       {
@@ -314,7 +379,7 @@ int main(int argc, char * const argv[])
          r_util::SessionLaunchProfile profile =
                            r_util::sessionLaunchProfileFromJson(inputJson);
 
-         error = launchSpawnerSession(profile, readRVersions(true));
+         error = launchSpawnerSession(profile, readRVersions(profile));
          if (error)
          {
             LOG_ERROR(error);

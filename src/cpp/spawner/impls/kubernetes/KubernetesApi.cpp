@@ -839,6 +839,8 @@ KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podNa
 
           // signify end of stream
           onLogOutput(std::string());
+
+          return;
        }
 
        onError(systemError(boost::system::errc::protocol_error,

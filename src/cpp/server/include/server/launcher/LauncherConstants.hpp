@@ -19,3 +19,6 @@
 #define kLaunchEndpoint              "/launch-session"
 #define kLauncherStdinMode           "stdin"
 #define kContainerSessionDefaultPort "8788"
+#define kLauncherCreateContainerUser "create-container-user"
+#define kLauncherContainerUserUid    "container-user-uid"
+#define kLauncherContainerGroupGid   "container-user-gid"

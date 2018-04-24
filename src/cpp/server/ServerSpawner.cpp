@@ -348,6 +348,11 @@ void applyEnvironment(rstudio::spawner::impls::Job* pJob)
    }
 }
 
+void applyExposedPorts(rstudio::spawner::impls::Job* pJob)
+{
+   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
+}
+
 bool getRequestParams(const http::Request& request,
                       std::string* pRpcMethod,
                       std::string* pSessionId,
@@ -464,6 +469,30 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
             pSignedRequest, onResponse, onError);
 }
 
+void getSessionEndpoints(const std::string& sessionId,
+                         const std::string& requestUsername,
+                         const boost::function<void(const rstudio::spawner::SessionEndpoints&)>& onSuccess,
+                         const http::ErrorHandler& onError)
+{
+   bool containerMode = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+
+   if (containerMode)
+   {
+      spawner::spawnerClient()->getSessionEndpoints(sessionId,
+                                                    kContainerSessionDefaultPort,
+                                                    requestUsername,
+                                                    onSuccess,
+                                                    onError);
+   }
+   else
+   {
+      spawner::spawnerClient()->getSessionEndpoints(sessionId,
+                                                    requestUsername,
+                                                    onSuccess,
+                                                    onError);
+   }
+}
+
 // forwards an RPC bound for a spawner session
 void handleSessionRpc(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -492,6 +521,7 @@ void handleSessionRpc(const std::string& username,
    {
       pConnection->writeResponse(response);
    };
+
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get tcp endpoints for the requested session
@@ -502,18 +532,18 @@ void handleSessionRpc(const std::string& username,
        [=](const Error& error)
        {
           // cached endpoint no longer works - try to get latest endpoints
-          s_spawnerClient->getSessionEndpoints(
-                   sessionId, requestUsername,
-                   boost::bind(forwardRpcToSession, pConnection, _1, rpcMethod, requestUsername, onResponse, onError),
-                   onError);
+          getSessionEndpoints(sessionId, requestUsername,
+                              boost::bind(forwardRpcToSession, pConnection, _1,
+                                          rpcMethod, requestUsername, onResponse, onError),
+                              onError);
        });
    }
    else
    {
-      s_spawnerClient->getSessionEndpoints(
-               sessionId, requestUsername,
-               boost::bind(forwardRpcToSession, pConnection, _1,rpcMethod, requestUsername, onResponse, onError),
-               onError);
+      getSessionEndpoints(sessionId, requestUsername,
+                          boost::bind(forwardRpcToSession, pConnection, _1,
+                                      rpcMethod, requestUsername, onResponse, onError),
+                          onError);
    }
 }
 
@@ -659,8 +689,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    profile.config.environment.push_back(std::make_pair(kRstudioRpcCookieEnvVar,
                                         authCookie.cookieHeaderValue()));
 
-
-
    std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
    std::string shortSessionId = profile.context.scope.id();
    std::string sessionIdentifier = project + profile.context.scope.id();
@@ -696,6 +724,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       applyMounts(&job);
       applyEnvironment(&job);
+      applyExposedPorts(&job);
 
       // for containers, we often run as root
       // ensure the minimum user ID is set to 0

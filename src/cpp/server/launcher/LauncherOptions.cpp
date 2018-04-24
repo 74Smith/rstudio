@@ -83,7 +83,19 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "rserver callback port")
       (kWwwPortSessionOption,
        value<std::string>(&rsessionPort_)->default_value("0"),
-       "rsession TCP/IP listen port");
+       "rsession TCP/IP listen port")
+      ("log-stderr",
+       bool_switch(&logStderr_),
+       "log to stderr in addition to syslog")
+      (kLauncherCreateContainerUser,
+       value<bool>(&createContainerUser_)->default_value("0"),
+       "whether or not to create a user entry for the launching user")
+      (kLauncherContainerUserUid,
+       value<std::string>(&containerUserUid_)->default_value(""),
+       "user id of the user to create")
+      (kLauncherContainerGroupGid,
+       value<std::string>(&containerUserGid_)->default_value(""),
+       "group id of the user to create");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

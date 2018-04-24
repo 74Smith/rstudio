@@ -229,6 +229,13 @@ core::Error userBelongsToGroup(const user::User& user,
 // query priv state
 bool realUserIsRoot();
 
+#ifndef __APPLE__
+core::Error createUser(const std::string& username,
+                       uint32_t uid,
+                       uint32_t gid,
+                       bool overrideExisting = false);
+#endif // !__APPLE__
+
 // privilege management (not thread safe, call from main thread at app startup
 // or just after fork() prior to exec() for new processes)
 core::Error temporarilyDropPriv(const std::string& newUsername);

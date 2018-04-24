@@ -316,6 +316,15 @@ context("PosixSystemTests")
          ::waitpid(pid, NULL, 0);
       }
    }
+
+   /* test commented out since creating users is not something to test on build
+    * preserved here in the code for ease of commenting out and testing adhoc
+   test_that("Can create user")
+   {
+      Error error = core::system::createUser("bobdole", 2345, 2346, true);
+      expect_false(error);
+   }
+   */
 #endif // !__APPLE__
 }
 

@@ -28,6 +28,7 @@ set (SERVER_CORE_SOURCE_FILES
 # pro-specific source files
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    DistributedEvents.cpp
+   RVersionsScanner.cpp
    SecureDictionary.cpp
    SocketRpc.cpp
 )

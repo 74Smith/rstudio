@@ -28,6 +28,8 @@
 
 #include <core/text/DcfParser.hpp>
 
+#include <server_core/RVersionsScanner.hpp>
+
 #include <session/SessionProcessConfigFilter.hpp>
 
 #include <server/ServerSessionManager.hpp>
@@ -45,25 +47,6 @@ namespace server {
 namespace r_versions {
   
 namespace {
-
-// set a fallback R version (for the case where there are no
-// versions of R on the machine located on the PATH or specified
-// by rsession-which-r)
-void setFallbackRVersion(const std::vector<r_util::RVersion>& versions)
-{
-   // first see if there is a version specified in /etc/rstudio/profiles [*]
-   r_util::RVersion rVersion = user_profiles::defaultRVersion();
-   if (rVersion.empty())
-   {
-      // if not take our most recent available R version.
-      if (versions.size() > 0)
-         rVersion = versions[0];
-   }
-
-   // set fallback if we've got it
-   if (!rVersion.empty())
-      r_environment::setFallbackVersion(rVersion);
-}
 
 void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 {
@@ -83,118 +66,9 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
    }
 }
 
-boost::shared_ptr<r_util::RVersion> parseREntry(const std::string& rEntryStr)
-{
-   std::map<std::string, std::string> fields;
-   std::string err;
+boost::shared_ptr<RVersionsScanner> s_scanner;
 
-   boost::shared_ptr<r_util::RVersion> pVersion;
-
-   Error error = text::parseDcfFile(rEntryStr, true, &fields, &err);
-   if (error)
-   {
-      return pVersion;
-   }
-
-   std::string path = string_utils::trimWhitespace(fields["Path"]);
-   FilePath rPath = FilePath(path);
-
-   if (path.empty() || !rPath.exists())
-   {
-      LOG_ERROR_MESSAGE("Invalid R path specified in /etc/rstudio/r-versions: " + path +
-                        "This version of R will be skipped");
-      return pVersion;
-   }
-
-   pVersion.reset(new r_util::RVersion);
-
-   std::string label = string_utils::trimWhitespace(fields["Label"]);
-   pVersion->setLabel(label);
-
-   pVersion->setHomeDir(rPath);
-
-   std::string module = string_utils::trimWhitespace(fields["Module"]);
-   pVersion->setModule(module);
-
-   std::string script = string_utils::trimWhitespace(fields["Script"]);
-   pVersion->setPrelaunchScript(script);
-
-   return pVersion;
-}
-
-void parseRVersionsFile(const std::string& contents,
-                        std::vector<FilePath> *pRPaths,
-                        std::vector<r_util::RVersion> *pREntries)
-{
-   // split the file contents by two newlines
-   // each entry will be treated as its own dcf file
-   // this will allow every R entry to use dcf format
-   // which is easy to understand and use
-   size_t pos = 0;
-   while (pos < contents.size() - 1)
-   {
-      size_t lastFoundPos = contents.find("\n\n", pos);
-      if (lastFoundPos == std::string::npos)
-         lastFoundPos = contents.size() - 1;
-
-      std::string rEntry = contents.substr(pos, lastFoundPos - pos);
-
-      // check if the lines are all comments or whitespace
-      // if so, then we will skip this entry
-      bool skipEntry = true;
-      std::vector<std::string> rEntryLines;
-      boost::algorithm::split(rEntryLines, rEntry, boost::is_any_of("\n"));
-      BOOST_FOREACH(const std::string& line, rEntryLines)
-      {
-         std::string trimmedLine = string_utils::trimWhitespace(line);
-
-         // check if line is a comment or purely whitespace
-         if (trimmedLine.empty() || (trimmedLine.size() > 0 && trimmedLine.at(0) == '#'))
-            continue;
-
-         skipEntry = false;
-         break;
-      }
-
-      if (!skipEntry)
-      {
-         boost::shared_ptr<r_util::RVersion> pVersion = parseREntry(rEntry);
-
-         if (pVersion)
-         {
-            // dcf parser was successful, so push back the parsed RVersion
-            pREntries->push_back(*pVersion);
-         }
-         else
-         {
-            // dcf parse failed, so treat each line as a regular file path (legacy mode)
-            BOOST_FOREACH(const std::string& line, rEntryLines)
-            {
-               if (boost::algorithm::starts_with(line, "#"))
-                  continue;
-
-               FilePath dirPath(line);
-               if (dirPath.isDirectory())
-               {
-                  pRPaths->push_back(dirPath);
-               }
-               else
-               {
-                  LOG_ERROR_MESSAGE(
-                     "R version specified in /etc/rstudio/r-versions does not "
-                     "point to a valid directory: " + line);
-               }
-            }
-         }
-      }
-
-      pos = lastFoundPos + 2;
-   }
-}
-
-} // anonymous namespace
-
-std::vector<core::r_util::RVersion> cachedVersions;
+} //anonymous namespace
 
 Error initialize()
 {
@@ -208,67 +82,38 @@ Error initialize()
          LOG_ERROR(error);
 
       return Success();
-
    }
 
-   // first collect other R home dirs we know about
-   std::vector<FilePath> rHomeDirs;
-
-   // see if there is a detectable system R
-   std::string errMsg;
-   core::r_util::RVersion sysVersion;
-   if (server::r_environment::detectSystemRVersion(&sysVersion, &errMsg))
-      rHomeDirs.push_back(sysVersion.homeDir());
-
-   // copy home dirs referenced in user profiles
-   std::vector<FilePath> profileHomeDirs = user_profiles::rHomeDirs();
-   std::copy(profileHomeDirs.begin(),
-             profileHomeDirs.end(),
-             std::back_inserter(rHomeDirs));
-
-   // read additional user-specified R home directories
-   std::vector<r_util::RVersion> rEntries;
-   FilePath userRDirsPath("/etc/rstudio/r-versions");
-   if (userRDirsPath.exists())
-   {
-      std::string contents;
-      Error error = core::readStringFromFile(userRDirsPath, &contents, string_utils::LineEndingPosix);
-      if (!error)
-      {
-         parseRVersionsFile(contents, &rHomeDirs, &rEntries);
-      }
-      else
-      {
-         LOG_ERROR(error);
-      }
-   }
+   // create an R version scanner to scan for versions available on this system
+   s_scanner.reset(
+            new RVersionsScanner(true,
+                                 options().rsessionWhichR(),
+                                 options().rldpathPath(),
+                                 options().rsessionLdLibraryPath(),
+                                 user_profiles::defaultRVersion(),
+                                 user_profiles::rHomeDirs()));
 
    // scan for available R versions
-   using namespace r_util;
-   std::vector<r_util::RVersion> versions = r_util::enumerateRVersions(
-            rHomeDirs,
-            rEntries,
-            getServerBoolOption(kServerRVersionsScan),
-            FilePath(server::options().rldpathPath()),
-            server::options().rsessionLdLibraryPath());
+   std::vector<r_util::RVersion> versions = s_scanner->getRVersions();
 
-   // cache the versions that we just found for any in-proc routine that
-   // needs to read them
-   cachedVersions = versions;
-
-   // override the system version with the closest match of enumerated versions
-   // this allows the system default version to pick up any environment overrides
-   // specified in the r versions file
-   if (!sysVersion.empty())
+   // cache system/fallback R version in ServerREnvironment
+   // which is used by a few places to get the default
+   // that code is available in open source as well whereas this is not,
+   // so we cannot simply remove it entirely and redirect calls here
+   // if this code does not execute, ServerREnvironment will check for the default
+   // version itself, but if we run, we override it here as we have more pro-specific
+   // R version information
+   std::string errorMessage;
+   r_util::RVersion sysVersion;
+   bool success = s_scanner->detectSystemRVersion(&sysVersion, &errorMessage);
+   if (!success)
    {
-      r_util::RVersion overrideVersion = r_util::selectVersion(sysVersion.number(),
-                                                               sysVersion.homeDir().absolutePath(),
-                                                               versions);
-      server::r_environment::overrideSystemRVersion(overrideVersion);
+      LOG_ERROR_MESSAGE(errorMessage);
    }
-
-   // set fallback R version
-   setFallbackRVersion(versions);
+   else
+   {
+      r_environment::setRVersion(sysVersion);
+   }
 
    // install a session launch profile filter to pass along the kRVersionsPath
    sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
@@ -293,7 +138,7 @@ Error initialize()
 
 std::vector<core::r_util::RVersion> getCachedVersions()
 {
-   return cachedVersions;
+   return s_scanner->getRVersions();
 }
 
 } // namespace r_versions
