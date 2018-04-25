@@ -29,7 +29,15 @@ RUN yum install -y \
     wget \
     zlib-devel \
     rrdtool \
-    R
+    R \
+    readline-devel \
+    libX11-devel \
+    libXt-devel
+    
+# install an additional version of R (for testing multiversion support)
+RUN cd /opt && mkdir R && cd R && wget https://cran.r-project.org/src/base/R-3/R-3.2.3.tar.gz && \
+    tar zxvf R-3.2.3.tar.gz && cd R-3.2.3 && ./configure --prefix=/opt/R/R-3.2.3 --enable-R-shlib && \
+    make && make install
 
 # install RStudio Server Pro session bits
 COPY $RSP_PACKAGE_PATH /rsp.rpm

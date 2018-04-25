@@ -54,7 +54,7 @@ json::Value rVersionsAsJson(const std::string& rVersionsJson)
 
    json::Value val;
    if (!json::parse(rVersionsJson, &val) ||
-       !val.type() != json::ArrayType)
+       val.type() != json::ArrayType)
    {
       LOG_ERROR_MESSAGE("Could not parse R Versions Json: " + rVersionsJson);
       return json::Value();
@@ -104,7 +104,7 @@ json::Value rVersionsAsJson()
       }
       else
       {
-         std::string rVersionsJson = options().getOverlayOption(kRStudioRVersionsJson);
+         std::string rVersionsJson = options().getOverlayOption(kRVersionsJson);
          if (rVersionsJson.empty())
          {
             LOG_ERROR(error);
@@ -122,7 +122,7 @@ json::Value rVersionsAsJson()
    {
       // no version file specified - attempt to read versions
       // from json argument
-      return rVersionsAsJson(options().getOverlayOption(kRStudioRVersionsJson));
+      return rVersionsAsJson(options().getOverlayOption(kRVersionsJson));
    }
 }
 
