@@ -152,6 +152,10 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
       LOG_ERROR_MESSAGE("Failed to set system R version: " + errMessage);
    }
 
+   // convert the R versions to JSON representation to pass to rsession
+   json::Array versionsJson = r_util::versionsToJson(versions);
+   core::system::setenv(&profile.config.environment, kRStudioRVersionsJson, json::write(versionsJson));
+
    return versions;
 }
 
@@ -227,6 +231,9 @@ void launchSession(r_util::SessionLaunchProfile& profile,
 Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
                            const std::vector<r_util::RVersion>& rVersions)
 {
+   // default runAsUser - run as whoever we were launched as
+   std::string runAsUser;
+
    // first, create the container user if specified
    if (options().createContainerUser())
    {
@@ -239,6 +246,10 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
       if (!error)
       {
          LOG_INFO_MESSAGE("Successfully created user and group");
+
+         // run as the created user - when creating container users, we should have initially
+         // started out as root, and we want to lower privilege
+         runAsUser = profile.context.username;
       }
       else
       {
@@ -276,7 +287,7 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    // since the role of this Launcher process in the Job Spawning pipeline is simply
    // to properly setup the session environment
 
-   error = core::system::runProcess(profile.executablePath, "", profile.config, processConfigFilter);
+   error = core::system::runProcess(profile.executablePath, runAsUser, profile.config, processConfigFilter);
 
    // runProcess only returns if there is an error
    return error;

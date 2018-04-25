@@ -160,17 +160,25 @@ void proxyToSpawnerSession(int requestType,
                            const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
                            const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
                            const std::string& sessionIdentifier,
-                           const http::ErrorHandler& errorHandler)
+                           const http::ErrorHandler& errorHandler,
+                           bool retry = true)
 
 {
-   auto tryEndpoints = [=](ExponentialBackoffPtr pBackoff)
+   auto proxyEndpoints = [=](const http::ErrorHandler& onError)
    {
       // make a modifiable copy of the passed in session endpoints
       boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints =
             boost::make_shared<rstudio::spawner::SessionEndpoints>(*pSessionEndpoints);
 
       // proxy the request
-      proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection, pEndpoints, sessionIdentifier,
+      proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection,
+                              pEndpoints, sessionIdentifier, onError);
+   };
+
+   auto retryProxyEndpoints = [=](ExponentialBackoffPtr pBackoff)
+   {
+      // proxy the request
+      proxyEndpoints(
        [=](const Error& error)
        {
           // this error indicates that connections to all of the session endpoints failed
@@ -183,13 +191,20 @@ void proxyToSpawnerSession(int requestType,
       });
    };
 
-   ExponentialBackoffPtr exponentialBackoff =
-         boost::make_shared<ExponentialBackoff>(ptrConnection->ioService(),
-                                                boost::posix_time::milliseconds(100),
-                                                boost::posix_time::milliseconds(5000),
-                                                tryEndpoints);
+   if (retry)
+   {
+      ExponentialBackoffPtr exponentialBackoff =
+            boost::make_shared<ExponentialBackoff>(ptrConnection->ioService(),
+                                                   boost::posix_time::milliseconds(100),
+                                                   boost::posix_time::milliseconds(5000),
+                                                   retryProxyEndpoints);
 
-   exponentialBackoff->next();
+      exponentialBackoff->next();
+   }
+   else
+   {
+      proxyEndpoints(errorHandler);
+   }
 }
 
 void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
@@ -407,7 +422,7 @@ bool proxyRequest(
           // and attempt to proxy to them
           proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
                                 sessionIdentifier, errorHandler);
-       });
+       }, false);
    }
    else
    {

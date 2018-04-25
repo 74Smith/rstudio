@@ -29,6 +29,8 @@
 #define kRServerAddress                      "rserver-address"
 #define kRServerTcpPort                      "rserver-tcp-port"
 #define kCloudFolderEnabled                  "cloud-folder-enabled"
+#define kRStudioRVersionsJson                "RS_R_VERSIONS_JSON"
+#define kRVersionsJson                       "r-versions-json"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

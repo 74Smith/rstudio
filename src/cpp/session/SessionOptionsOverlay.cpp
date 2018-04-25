@@ -13,6 +13,8 @@
  *
  */
 
+#include <core/system/Environment.hpp>
+
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
@@ -73,6 +75,12 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kCloudFolderEnabled])
                           ->default_value("0"),
        "/cloud folder icon enabled");
+
+   // get R versions json (override of R versions file for containers)
+   std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);
+   core::system::unsetenv(kRStudioRVersionsJson);
+
+   overlayOptions_[kRVersionsJson] = versionsJson;
 }
 
 bool isLoadBalanced()

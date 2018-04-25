@@ -709,8 +709,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       rstudio::spawner::impls::Container container;
       container.image = containerImage;
 
-      if (!getServerBoolOption(kSpawnerSessionsContainerRunAsRoot))
+      if (!getServerBoolOption(kSpawnerSessionsContainerRunAsRoot) &&
+          !getServerBoolOption(kSpawnerSessionsCreateContainerUser))
       {
+         // only start as non-root user if we were told not to run as root
+         // and that we should not create the container user
+         // if creating the container user, we need root privilege to do so
          core::system::user::User user;
          Error error = core::system::user::userFromUsername(job.user, &user);
          if (error)

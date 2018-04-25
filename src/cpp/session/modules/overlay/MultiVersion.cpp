@@ -24,6 +24,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 
 #include <session/SessionOptions.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
 #include <session/RVersionSettings.hpp>
 
@@ -37,6 +38,48 @@ namespace modules {
 namespace multi_version {
 
 namespace {
+
+void rVersionToJson(const r_util::RVersion& version,
+                    json::Object* pObj)
+{
+   (*pObj)["version"] = version.number();
+   (*pObj)["label"] = version.label();
+   (*pObj)["r_home"] = version.homeDir().absolutePath();
+}
+
+json::Value rVersionsAsJson(const std::string& rVersionsJson)
+{
+   if (rVersionsJson.empty())
+      return json::Value();
+
+   json::Value val;
+   if (!json::parse(rVersionsJson, &val) ||
+       !val.type() != json::ArrayType)
+   {
+      LOG_ERROR_MESSAGE("Could not parse R Versions Json: " + rVersionsJson);
+      return json::Value();
+   }
+
+   const json::Array& versionsArray = val.get_array();
+
+   std::vector<r_util::RVersion> versions;
+   Error error = r_util::rVersionsFromJson(versionsArray, &versions);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return json::Value();
+   }
+
+   json::Array versionSpecArray;
+   BOOST_FOREACH(const r_util::RVersion& version, versions)
+   {
+      json::Object versionSpecJson;
+      rVersionToJson(version, &versionSpecJson);
+      versionSpecArray.push_back(versionSpecJson);
+   }
+
+   return versionSpecArray;
+}
 
 json::Value rVersionsAsJson()
 {
@@ -53,22 +96,33 @@ json::Value rVersionsAsJson()
          BOOST_FOREACH(const r_util::RVersion& version, versions)
          {
             json::Object versionSpecJson;
-            versionSpecJson["version"] = version.number();
-            versionSpecJson["label"] = version.label();
-            versionSpecJson["r_home"] = version.homeDir().absolutePath();
+            rVersionToJson(version, &versionSpecJson);
             versionsJson.push_back(versionSpecJson);
          }
+
+         return versionsJson;
       }
       else
       {
-         LOG_ERROR(error);
+         std::string rVersionsJson = options().getOverlayOption(kRStudioRVersionsJson);
+         if (rVersionsJson.empty())
+         {
+            LOG_ERROR(error);
+            return versionsJson;
+         }
+         else
+         {
+            // could not read versions file - attempt to read versions
+            // from json argument
+            return rVersionsAsJson(rVersionsJson);
+         }
       }
-
-      return versionsJson;
    }
    else
    {
-      return json::Value();
+      // no version file specified - attempt to read versions
+      // from json argument
+      return rVersionsAsJson(options().getOverlayOption(kRStudioRVersionsJson));
    }
 }
 

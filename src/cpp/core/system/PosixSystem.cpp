@@ -2270,7 +2270,6 @@ GValueArrayPtr createGValueArrayId(id_t value)
    GValueArrayPtr pArray(array, g_value_array_free);
    return pArray;
 }
-#pragma GCC diagnostic pop
 
 Error deleteUserImpl(lu_context_t* context,
                      lu_ent_t* userEntry)
@@ -2432,6 +2431,11 @@ Error createUser(const std::string& username,
                  uint32_t gid,
                  bool overrideExisting)
 {
+   // initialize gtype - this must be called when running older versions of the library
+   // in newer versions, it is called automatically, but some of our supported platforms
+   // run the older library where it must be invoked by the user
+   g_type_init();
+
    lu_error_t* luError = nullptr;
 
    GValueArrayPtr gUids = createGValueArrayId(uid);
@@ -2503,6 +2507,9 @@ Error createUser(const std::string& username,
 
    return Success();
 }
+
+#pragma GCC diagnostic pop
+
 #endif //!__APPLE__
 
 namespace {
