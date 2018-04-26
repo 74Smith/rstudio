@@ -108,15 +108,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
          "Session data could be left uncleaned as a result. It is recommended you specify a shared storage path." << std::endl;
    }
 
-   if (getBoolOverlayOption(kSpawnerSessionOption) &&
-         (getOverlayOption(kRServerAddress).empty() ||
-          getOverlayOption(kRServerTcpPort).empty()))
-   {
-      *pErrMsg = "Server address and port must be specified in Spawner mode in order "
-                 "to connect back for RPC requests";
-      return false;
-   }
-
    return true;
 }
 

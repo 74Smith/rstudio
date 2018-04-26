@@ -276,7 +276,11 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    profile.config.args.push_back(std::make_pair("--" kWwwPortSessionOption, options().rsessionPort()));
 
    // callback address so rsessions can connect to rserver for RPC
-   profile.config.args.push_back(std::make_pair("--" kRServerAddress, options().rserverAddress()));
+   // this is not used in containerized sessions, as session RPCs need to be rearchitected for things
+   // to work properly
+   std::string rserverAddress = options().rserverAddress();
+   if (!rserverAddress.empty())
+      profile.config.args.push_back(std::make_pair("--" kRServerAddress, options().rserverAddress()));
    profile.config.args.push_back(std::make_pair("--" kRServerTcpPort, options().rserverPort()));
 
    if (options().logStderr())

@@ -737,12 +737,22 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          return false;
       }
 
-      if (getServerStringOption(kSpawnerSessionsCallbackAddress).empty())
+      bool containerSessions = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+
+      if (getServerStringOption(kSpawnerSessionsCallbackAddress).empty() &&
+          !containerSessions)
       {
          *pErrMsg = std::string(kSpawnerSessionsCallbackAddress) +
                     " must be set when using spawner sessions. This should be set " +
                     " to a reachable address that rserver is running on from any spawner node";
          return false;
+      }
+
+      if (containerSessions)
+      {
+         // automatically disable project sharing within container sessions
+         // this is not yet supported (architectural design changes need to be made to support this)
+         overlayOptions_[kServerProjectSharing] = "0";
       }
    }
 
