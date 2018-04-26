@@ -75,20 +75,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kLauncherStdinMode,
        bool_switch(&stdinMode_)->default_value(false),
        "read from stdin instead of socket")
-      (kRServerAddress,
-       value<std::string>(&rserverAddress_)->default_value(""),
-       "rserver callback address")
-      (kRServerTcpPort,
-       value<std::string>(&rserverPort_)->default_value(""),
-       "rserver callback port")
-      (kWwwPortSessionOption,
-       value<std::string>(&rsessionPort_)->default_value("0"),
-       "rsession TCP/IP listen port")
       ("log-stderr",
        bool_switch(&logStderr_),
        "log to stderr in addition to syslog")
       (kLauncherCreateContainerUser,
-       value<bool>(&createContainerUser_)->default_value("0"),
+       value<bool>(&createContainerUser_)->default_value(false),
        "whether or not to create a user entry for the launching user")
       (kLauncherContainerUserUid,
        value<std::string>(&containerUserUid_)->default_value(""),

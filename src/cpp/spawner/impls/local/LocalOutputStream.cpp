@@ -177,6 +177,10 @@ void LocalOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
       bothExited = true;
    }
 
+   // unlock - invocations of onError can lead to cleanup where we again acquire the lock
+   // this can lead to recursive locking leading to deadlock
+   lock.unlock();
+
    if (bothExited)
    {
       if (!outputWritten_)

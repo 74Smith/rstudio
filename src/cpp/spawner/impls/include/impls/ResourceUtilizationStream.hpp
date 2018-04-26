@@ -57,7 +57,9 @@ private:
    boost::asio::io_service& ioService_;
    OnResourceStreamDataFunc onData_;
    std::map<uint64_t, plugins::StreamSequence> sequences_;
+
    boost::mutex mutex_;
+   bool cleanedUp_;
 
    std::vector<plugins::StreamSequence> sequencesVector() const;
 };

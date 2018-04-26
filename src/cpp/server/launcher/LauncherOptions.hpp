@@ -99,21 +99,6 @@ public:
       return stdinMode_;
    }
 
-   std::string rserverAddress() const
-   {
-      return rserverAddress_;
-   }
-
-   std::string rserverPort() const
-   {
-      return rserverPort_;
-   }
-
-   std::string rsessionPort() const
-   {
-      return rsessionPort_;
-   }
-
    bool logStderr() const
    {
       return logStderr_;
@@ -144,9 +129,6 @@ private:
    std::string sharedStoragePath_;
    bool projectSharingEnabled_;
    bool stdinMode_;
-   std::string rserverAddress_;
-   std::string rserverPort_;
-   std::string rsessionPort_;
    bool logStderr_;
    bool createContainerUser_;
    std::string containerUserUid_;

@@ -39,6 +39,7 @@
 #include <server/launcher/LauncherConstants.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include <impls/Job.hpp>
 
@@ -51,6 +52,7 @@
 #define kRpcSpawnerSessionBaseUri  "spawner_session_rpc"
 #define kSpawnerMountsFile         "/etc/rstudio/spawner-mounts"
 #define kSpawnerEnvFile            "/etc/rstudio/spawner-env"
+#define kSpawnerPortsFile          "/etc/rstudio/spawner-ports"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -78,6 +80,8 @@ boost::shared_ptr<rstudio::spawner::SpawnerClient> s_spawnerClient;
 // spawner collections (for containers)
 std::vector<rstudio::spawner::impls::Mount> s_mounts;
 core::system::Options s_environment;
+typedef std::vector<rstudio::spawner::impls::ExposedPort> ExposedPorts;
+ExposedPorts s_ports;
 
 Error keyFileNotFoundError(const FilePath& keyFile)
 {
@@ -321,9 +325,17 @@ Error parseSpawnerEnvironmentFile()
 {
    FilePath envFile(kSpawnerEnvFile);
 
+   // environment variable overrides are not required
+   if (!envFile.exists())
+      return Success();
+
    Error error = readCollectionFromFile<core::system::Options>(envFile, &s_environment,
     [=](const std::string& line, core::system::Option* pPair)
     {
+       // filter out comments
+       if (boost::starts_with(line, "#"))
+          return ReadCollectionIgnoreLine;
+
        size_t pos = line.find('=');
        if (pos == std::string::npos)
           return ReadCollectionIgnoreLine;
@@ -331,6 +343,32 @@ Error parseSpawnerEnvironmentFile()
        pPair->first = line.substr(0, pos);
        pPair->second = line.substr(pos+1);
 
+       return ReadCollectionAddLine ;
+    });
+
+   return error;
+}
+
+Error parseSpawnerPortsFile()
+{
+   FilePath portsFile(kSpawnerPortsFile);
+
+   // additional port forwards are not required
+   if (!portsFile.exists())
+      return Success();
+
+   Error error = readCollectionFromFile<ExposedPorts>(portsFile, &s_ports,
+    [=](const std::string& line, rstudio::spawner::impls::ExposedPort* pPort)
+    {
+       // filter out comments
+       if (boost::starts_with(line, "#"))
+          return ReadCollectionIgnoreLine;
+
+       int portNumber = safe_convert::stringTo(line, 0);
+       if (portNumber == 0)
+          return ReadCollectionIgnoreLine;
+
+       pPort->targetPort = portNumber;
        return ReadCollectionAddLine ;
     });
 
@@ -350,7 +388,15 @@ void applyEnvironment(rstudio::spawner::impls::Job* pJob)
 
 void applyExposedPorts(rstudio::spawner::impls::Job* pJob)
 {
+   // apply hard-coded ports first - these MUST always be present in a containerized session
    pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
+   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerTerminalDefaultPort, 8789));
+
+   // apply user-defined exposed ports
+   for (const rstudio::spawner::impls::ExposedPort& port : s_ports)
+   {
+      pJob->exposedPorts.push_back(port);
+   }
 }
 
 bool getRequestParams(const http::Request& request,
@@ -733,6 +779,25 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       // for containers, we often run as root
       // ensure the minimum user ID is set to 0
       core::system::setenv(&profile.config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
+
+      // the rsession process needs to bind to a port explicitly instead of choosing a port
+      // when running in an isolated container
+      profile.config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
+
+      // in containers, we want to bind the terminal websocket port specifically
+      // instead of binding to a random port (so we can port-forward it properly)
+      profile.config.args.push_back({"--" kTerminalPortOption, kContainerTerminalDefaultPort});
+   }
+   else
+   {
+      // not using containers
+      // callback address for sessions to communicate back to rserver over tcp
+      profile.config.args.push_back({"--" kRServerAddress,
+                                     options().getOverlayOption(kSpawnerSessionsCallbackAddress)});
+      profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
+
+      // tell rsession to bind on a random port
+      profile.config.args.push_back({"--" kWwwPortSessionOption, "0"});
    }
 
    // write the profile to a string, which will be written to the launcher process via stdin
@@ -883,6 +948,10 @@ Error initialize()
          return error;
 
       error = parseSpawnerEnvironmentFile();
+      if (error)
+         return error;
+
+      error = parseSpawnerPortsFile();
       if (error)
          return error;
    }

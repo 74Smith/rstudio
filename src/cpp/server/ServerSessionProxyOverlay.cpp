@@ -434,9 +434,50 @@ bool proxyRequest(
    return true;
 }
 
+void proxyLocalhostContainerRequest(
+      http::Request& request,
+      const std::string& address,
+      const std::string& port,
+      const r_util::SessionContext& context,
+      boost::shared_ptr<http::AsyncConnection> ptrConnection,
+      const LocalhostResponseHandler& responseHandler,
+      const http::ErrorHandler& errorHandler)
+{
+   std::string project = http::util::urlEncode(context.scope.projectId().asString());
+   std::string sessionIdentifier = project + context.scope.id();
+
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(request);
+
+   // fetch the exposed port for the requested port
+   spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, port, context.username,
+    [=](const rstudio::spawner::SessionEndpoints& endpoints)
+    {
+       if (endpoints.size() == 0)
+       {
+          LOG_ERROR_MESSAGE("No exposed port for session port: " + port);
+          errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+          return;
+       }
+
+       const std::string& exposedPort = endpoints.front().second;
+
+       // set the host
+       pRequest->setHost(address + ":" + exposedPort);
+
+       // forward the request
+       boost::shared_ptr<http::IAsyncClient> pClient(
+                new LocalhostAsyncClient(ptrConnection->ioService(), address, exposedPort));
+       pClient->request().assign(*pRequest);
+
+       // execute request
+       pClient->execute(boost::bind(responseHandler, _1, address, pClient), errorHandler);
+
+    }, errorHandler);
+}
+
 bool proxyLocalhostRequest(
       http::Request& request,
-      const std::string& username,
       const std::string& port,
       const r_util::SessionContext& context,
       boost::shared_ptr<http::AsyncConnection> ptrConnection,
@@ -456,13 +497,18 @@ bool proxyLocalhostRequest(
    rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
+      if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+      {
+         proxyLocalhostContainerRequest(request, sessionEndpoint.first, port, context,
+                                        ptrConnection, responseHandler, errorHandler);
+         return true;
+      }
+
       // set the host
       request.setHost(sessionEndpoint.first + ":" + port);
 
       // forward this request to the desired port, but to the IP address of the host
       // that is running this particular session
-      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-               new rstudio::spawner::SessionEndpoints{sessionEndpoint});
       boost::shared_ptr<http::IAsyncClient> pClient(
                new LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
       pClient->request().assign(request);

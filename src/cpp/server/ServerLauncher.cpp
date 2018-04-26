@@ -175,20 +175,9 @@ std::vector<std::string> getSpawnerLauncherArgs(const core::system::user::User& 
    // on the host picked by the spawner
    args.push_back("--" kLauncherStdinMode);
 
-   // callback address for sessions to communicate back to rserver over tcp
-   args.push_back("--" kRServerAddress);
-   args.push_back(server::options().getOverlayOption(kSpawnerSessionsCallbackAddress));
-   args.push_back("--" kRServerTcpPort);
-   args.push_back(server::options().wwwPort());
-
    if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
    {
-      // if we are using containers, the rsession process needs to bind to
-      // a port explicitly instead of choosing a port
-      args.push_back("--" kWwwPortSessionOption);
-      args.push_back(kContainerSessionDefaultPort);
-
-      // also enable stderr logging since containers have an ephemeral syslog
+      // enable stderr logging since containers have an ephemeral syslog
       args.push_back("--log-stderr");
 
       if (getServerBoolOption(kSpawnerSessionsCreateContainerUser))

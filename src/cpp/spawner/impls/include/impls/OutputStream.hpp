@@ -58,6 +58,9 @@ protected:
 
    std::atomic<uint64_t> nextSeqId_;
 
+   boost::mutex mutex_;
+   bool cleanedUp_;
+
    void reportOutput(ProcessOutputType outputType, const std::string& output);
    void completeStream();
    uint64_t getNextSeqId();
