@@ -26,6 +26,7 @@ sudo apt-get -y install cmake
 # core system libraries
 sudo apt-get -y install uuid-dev
 sudo apt-get -y install libuser1-dev
+sudo apt-get -y install libglib2.0-dev
 
 # for libssl, we want to make sure we get 1.0.2
 # version 1.1.0+ is not compatible with our source code

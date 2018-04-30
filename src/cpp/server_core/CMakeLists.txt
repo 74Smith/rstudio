@@ -21,6 +21,7 @@ file(GLOB_RECURSE SERVER_CORE_HEADER_FILES "*.h*")
 # source files
 set (SERVER_CORE_SOURCE_FILES
    http/SecureCookie.cpp
+   RVersionsScanner.cpp
    SecureKeyFile.cpp
    system/Pam.cpp
 )
@@ -28,7 +29,6 @@ set (SERVER_CORE_SOURCE_FILES
 # pro-specific source files
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    DistributedEvents.cpp
-   RVersionsScanner.cpp
    SecureDictionary.cpp
    SocketRpc.cpp
 )
