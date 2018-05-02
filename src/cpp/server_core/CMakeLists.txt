@@ -31,10 +31,31 @@ set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    DistributedEvents.cpp
    SecureDictionary.cpp
    SocketRpc.cpp
+   system/User.cpp
 )
 
 # define server core include dir
 set(SERVER_CORE_INCLUDE_DIRS ${SERVER_CORE_INCLUDE_DIRS} include)
+
+# pro-only library includes
+if(NOT APPLE)
+    find_library(LIBUSER_LIBRARIES user)
+
+    find_package(PkgConfig REQUIRED)
+    pkg_search_module(GLIB REQUIRED glib-2.0)
+    pkg_search_module(GOBJECT REQUIRED gobject-2.0)
+
+    set (SERVER_CORE_INCLUDE_DIRS
+       ${SERVER_CORE_INCLUDE_DIRS}
+       ${GLIB_INCLUDE_DIRS}
+    )
+
+    set (SERVER_CORE_SYSTEM_LIBRARIES
+       ${GOBJECT_LIBRARIES}
+       ${GLIB_LIBRARIES}
+       ${LIBUSER_LIBRARIES}
+    )
+endif()
 
 # additional include dirs
 include_directories(
@@ -50,4 +71,5 @@ add_library(rstudio-server-core STATIC ${SERVER_CORE_SOURCE_FILES} ${SERVER_CORE
 target_link_libraries(
    rstudio-server-core
    rstudio-core
+   ${SERVER_CORE_SYSTEM_LIBRARIES}
 )

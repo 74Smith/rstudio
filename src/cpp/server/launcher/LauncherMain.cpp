@@ -34,6 +34,7 @@
 
 #include <server_core/RVersionsScanner.hpp>
 #include <server_core/system/PAMSession.hpp>
+#include <server_core/system/User.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -257,7 +258,7 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
 
       if (createUser)
       {
-         Error error = core::system::createUser(profile.context.username, uid, gid, true);
+         Error error = server_core::system::user::createUser(profile.context.username, uid, gid, true);
          if (!error)
          {
             LOG_INFO_MESSAGE("Successfully created user and group");
