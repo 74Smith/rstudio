@@ -168,7 +168,6 @@ if (UNIX)
       find_library(UTIL_LIBRARIES util)
       find_library(UUID_LIBRARIES uuid)
       find_library(RT_LIBRARIES rt)
-
    endif()
    find_package(ZLIB REQUIRED QUIET)
 
