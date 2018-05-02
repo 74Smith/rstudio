@@ -64,10 +64,10 @@ if(RSTUDIO_SERVER)
   # automatic dependency resolution use e.g.
   #   sudo apt-get install gdebi-core
   #   sudo gdebi rstudio-server-0.97.151-amd64.deb
-  set(RSTUDIO_DEBIAN_DEPENDS "psmisc, libapparmor1, libedit2, sudo, lsb-release, libssl1.0.0 | libssl1.0.2, ")
+  set(RSTUDIO_DEBIAN_DEPENDS "psmisc, libapparmor1, libedit2, sudo, lsb-release, libssl1.0.0 | libssl1.0.2, libuser1, ")
 
   # rpm dependencies
-  set(RSTUDIO_RPM_DEPENDS "psmisc, ")
+  set(RSTUDIO_RPM_DEPENDS "psmisc, libuser, ")
 
   # on RHEL 5 we also depend on libffi
   if(IS_RHEL_5 AND NOT RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")

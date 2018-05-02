@@ -27,7 +27,7 @@ using namespace plugins;
 ResourceUtilizationStream::ResourceUtilizationStream(uint64_t requestId,
                                                      boost::asio::io_service& ioService,
                                                      OnResourceStreamDataFunc onData) :
-   ioService_(ioService), onData_(onData)
+   ioService_(ioService), onData_(onData), cleanedUp_(false)
 {
    addRequestId(requestId);
 }
@@ -77,7 +77,14 @@ bool ResourceUtilizationStream::removeRequestId(uint64_t requestId)
    if (sequences_.empty())
    {
       // signal to implementation that we should clean up since there are no more listeners
+
+      if (cleanedUp_)
+         return true;
+
+      // only call cleanup once
       cleanup();
+      cleanedUp_ = true;
+
       return true;
    }
 

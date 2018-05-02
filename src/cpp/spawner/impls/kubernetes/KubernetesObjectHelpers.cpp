@@ -170,11 +170,15 @@ void jobToKubernetesServiceObject(JobPtr pJob,
 
    // build exposed ports
    json::Array ports;
-   for (const ExposedPort& exposedPort : pJob->exposedPorts)
+   for (size_t i = 0; i < pJob->exposedPorts.size(); ++i)
    {
+      const ExposedPort& exposedPort = pJob->exposedPorts.at(i);
+
       if (!exposedPort.publishedPort)
       {
          json::Object port;
+
+         port["name"] = "port" + safe_convert::numberToString(i);
          port["protocol"] = exposedPort.protocol;
          port["port"] = exposedPort.targetPort;
          port["targetPort"] = exposedPort.targetPort;

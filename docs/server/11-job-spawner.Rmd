@@ -1,0 +1,248 @@
+---
+knit: bookdown::preview_chapter
+---
+
+# Job Spawner
+
+## Overview
+
+The RStudio Job Spawner provides an HTTP API for applications to start processes within various batch processing systems (e.g. IBM Spectrum LSF) and container orchestration platforms (e.g. Kubernetes). RStudio Server Pro integrates with the Job Spawner to allow you to run your R Sessions within your compute cluster software of choice, and allows you to containerize your sessions for maximum process isolation and safety. Furthermore, users can submit standalone jobs to your compute cluster(s) to run computationally expensive R or Python scripts.
+
+## Configuration
+
+### Job Spawner Configuration
+
+Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`. The following table lists the supported configuration options.
+
+#### Configuration Options
+
+**Server Options** 
+
+There should be one [server] section in the configuration file (see sample config below).
+
+Config Option | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+address | IPv4 or IPv6 address, or path to Unix domain socket | **Y** | 
+port | Port number (0-65535) | **Y** (when using IP Address) |
+enable-ssl | Toggle usage of SSL encryption for connections | **N** | 0
+certificate-file | Certificate chain file of public certificates to present to incoming connections | **Y** | (Only required when SSL is enabled)
+certificate-key-file | Certificate private key file used for encryption | **Y** | (Only required when SSL is enabled)
+server-user | User to run the executable as. The Spawner should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
+authorization-enabled | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled) | **N** | 1
+admin-users | Comma-separated list of users that are able to see/control all jobs in the system of other users. | **N** | Empty
+thread-pool-size | Size of the thread pools used by the spawner | **N** | Number of CPUs * 2
+request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out | **N** | 120
+enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
+scratch-path | Scratch directory where the spawner and its plugins write temporary state | **N** | /var/lib/rstudio-spawner
+
+
+**Cluster Options**
+
+There should be one [cluster] section in the configuration file per cluster to connect to / plugin to load (see sample config below).
+
+Config Option | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+name | Friendly name of the cluster | **Y** | 
+type | Type of the cluster (for human consumption, display purposes) | **Y** |
+exe | Path to the plugin executable for this cluster | **Y** |
+
+#### Sample Configuration
+
+```
+[server]
+address=127.0.0.1
+port=5559
+server-user=rstudio-server
+admin-users=bdylan
+authorization-enabled=1
+thread-pool-size=4
+enable-debug-logging=1
+
+[cluster]
+name=Local
+type=Local
+exe=/usr/lib/rstudio-server/bin/rstudio-local-spawner
+```
+
+### Job Spawner Plugin Configuration
+
+Each specific cluster plugin can be additionally configured via its own configuration file, and some plugins (like the Kubernetes plugin), require additional configuration. Documentation for all plugins created by RStudio can be found in this section.
+
+#### Local Plugin
+
+The Local Job Spawner Plugin provides the capability to launch executables on the local machine (same machine that the Spawner is running on). It also provides the capability of running arbitrary PAM profiles. All of the sandboxing capability is provided via `rsandbox`.
+
+##### Configuration Options
+
+The local plugin does not require configuration, and it is recommended you do not change any of the defaults. 
+
+**/etc/rstudio/spawner.local.conf** 
+
+Config Option | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+server-user | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
+thread-pool-size | Size of the thread pools used by the spawner | **N** | Number of CPUs * 2
+enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
+scratch-path | Scratch directory where the spawner and its plugins write temporary state | **N** | /var/lib/rstudio-spawner
+job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
+save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1
+rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox
+
+##### Job Configuration
+
+Each plugin can expose its own configuration overrides for submitting jobs that pertain to just that cluster type. 
+
+The Local Spawner Plugin allows you to specify a PAM profile to run when a job is submitted and the user's password that should be used for authentication.
+
+For example, the following would be added to the submitted job payload:
+
+```
+"config": [ 
+{
+   "name": "pamProfile",
+   "value": "MyPamProfile"
+},
+{
+   "name": "encryptedPassword",
+   "value": <encrypted password>
+},
+{
+   "name": "initializationVector",
+   "value": <At least 8 bytes of randomly generated text in base-64 encoded format>
+}
+]
+```
+
+The **pamProfile** field is simply the name of the PAM profile you wish to authenticate against. 
+
+The **encryptedPassword** field is the user's password encrypted in the following manner:
+
+```c
+iv = random() // at least 8 bytes
+encryptedPassword = aes_128_cbc(password, secure-cookie-key, iv)
+```
+
+The **initializationVector** field is simply the initialization vector randomly generated in the encryption step, base-64 encoded.
+
+#### Kubernetes Plugin
+
+The Kubernetes Job Spawner Plugin provides the capability to launch executables on a Kubernetes cluster.
+
+##### Configuration Options
+
+It is recommended not to change the default values which come from the Job Spawner itself, and only configure required fields as outlined below.
+
+**/etc/rstudio/spawner.kubernetes.conf** 
+
+Config Option | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+server-user | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
+thread-pool-size | Size of the thread pools used by the spawner | **N** | Number of CPUs * 2
+enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
+scratch-path | Scratch directory where the spawner and its plugins write temporary state | **N** | /var/lib/rstudio-spawner
+job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
+api-url | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
+auth-token | **Y** | The auth token for the job-spawner service account. This is used to authenticate with the Kubernetes API. |
+
+##### Job Configuration
+
+Each plugin can expose its own configuration overrides for submitting jobs that pertain to just that cluster type. 
+
+At this time, the Kubernetes plugin does not expose its own specific configuration options.
+
+##### Kubernetes Cluster Requirements
+
+In order for the Kubernetes plugin to run correctly, the following assumptions about the Kubernetes cluster must be true:
+
+* The Kubernetes API must be enabled and reachable from the machine running the Job Spawner. It must not be exposed via `kubectl proxy`, as that does not proxy websockets, which are required by the Kubernetes plugin.
+* There must be a namespace named rstudio
+* There must be a service account named job-spawner in the rstudio namespace
+* The service account must have full cluster-admin privileges, provided by a rolebinding
+* The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming.
+
+
+### RStudio Server Pro Integration
+
+In order for RStudio Server Pro to integrate with the Job Spawner system, you must first configure it. There are several files which house the configuration, and they are described within subsequent sections.
+
+#### Server Configuration
+
+The RStudio Server process `rserver` must be configured to communicate with the Job Spawner in order to enable session launcing. The following table lists the various configuration options that are available:
+
+Config Option | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+spawner-sessions-enabled | Enables launching of rsession processes via the Job Spawner | **N** | 0
+spawner-address | TCP host/IP of the spawner host, or unix domain socket path (must match `/etc/rstudio/spawner.conf configuration value) | **Y** |
+spawner-port | Port that the spawner is listening on. Only required if not using unix domain sockets. | **Y** |
+spawner-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **Y** | 
+spawner-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by spawner sessions to communicate back for project sharing features. This is only required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions. | **Y** |
+spawner-use-ssl | Whether or not to connect to the spawner over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
+spawner-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. | **Y** |
+spawner-sessions-container-run-as-root | Whether or not to run as root within the session container. | **N** | 1
+spawner-sessions-create-container-user | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID and GID as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. | **N** | 0
+
+#### Spawner Mounts
+
+When creating containerized sessions via the Job Spawner, you will need to specify mount points as appropriate to mount the user's home drive and any other desired paths. 
+
+To specify mount points, modify the `/etc/rstudio/spawner-mounts` file to consist of multiple mount entries separated by a blank line. The following table lists the fields that are available for each mount entry in the file.
+
+Field | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** |
+Host | The NFS host name for the NFS mount. Only used if the mount is NFS. | **N** | 
+MountPath | The path within the container that the directory will be mounted to. | **Y** |
+ReadOnly | Whether or not the mount is read only. Can be true or false. | **N** | false
+
+Additionally, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
+
+An example `/etc/rstudio/spawner-mounts` file is shown below.
+
+*/etc/rstudio/r-versions*
+
+```ini
+# User home mount
+Host: nfs01
+Path: /mount/{USER}
+MountPath: /home/{USER}
+ReadOnly: false
+```
+
+It is important that each entry consists of the fields as specified above. Each field must go on its own line. There should be no empty lines between field definitions.Each entry must be separated by one full blank line (two new-line `\n` characters).
+
+
+#### Spawner Environment
+
+You may optionally specify environment variables to set when creating containerized sessions. 
+
+To specify environment variables, modify the `/etc/rstudio/spawner-env` file to consist of `KEY=VALUE` pairs, one per line. Additionally, you can use the special `{USER}` variable to specify the value of the launching user's username, similar to the mounts file above.
+
+An example `/etc/rstudio/spawner-env` file is shown below.
+
+*/etc/rstudio/spawner-env*
+
+```ini
+VAR1=VAL1
+USER_HOME=/home/{USER}
+```
+
+#### Spawner Ports
+
+You may optionally specify ports that should be exposed when creating containerized sessions. This will allow the ports to be exposed within the host running the container, allowing the ports to be reachable from external services. For example, for Shiny applications to be usable, you must expose the desired Shiny port, otherwise the browser window will not be able to connect to the Shiny application running within the container.
+
+To specify ports, modify the `/etc/rstudio/spawner-ports` file to consist of port numbers, one per line.
+
+An example `/etc/rstudio/spawner-ports` file is shown below.
+
+*/etc/rstudio/spawner-ports*
+
+```ini
+5873
+5874
+64234
+64235
+```
+
+## Running the Spawner
+
+Once it is configured, you can run the Job Spawner by invoking the command `sudo rstudio-spawner start`, and stop it with `sudo rstudio-spawner stop`. The Job Spawner must be run with root privileges, but similar to `rstudio-server`, privileges are immediately lowered. Root privileges are used only to impersonate users as necessary.

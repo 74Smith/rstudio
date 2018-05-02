@@ -65,10 +65,20 @@ cp $LOCAL_TOKEN_FILE ~/
 cp -Rp metrics-server ~/.minikube/addons/
 
 # start minikube
-minikube start --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE" --extra-config=apiserver.EnableAggregatorRouting=true
+minikube start --disk-size 40g --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE" --extra-config=apiserver.EnableAggregatorRouting=true
 
 echo "Started minikube with token file: $LOCAL_TOKEN_FILE"
 
+# mount docker subdir into the minikube VM
+echo "Mounting minikube directories..."
+minikube mount $(readlink -e $(pwd)/../docker):/docker &
+sleep 5
+
+# build docker images
+echo "Building docker images..."
+echo "cd /docker && /docker/build-images.sh && exit" | minikube ssh
+
+echo "Creating service account and permissions..."
 # create service account with necessary impersonation permissions
 kubectl create namespace rstudio
 
@@ -126,3 +136,5 @@ export KUBERNETES_AUTH_TOKEN=$(kubectl get secret $KUBERNETES_AUTH_SECRET --name
 
 echo "Auth token: $KUBERNETES_AUTH_TOKEN"
 echo "API address: $(minikube ip):8443/api/v1/namespaces/rstudio"
+
+kill %1

@@ -105,18 +105,25 @@ protected:
                      bool complete = false)
    {
       boost::shared_lock<boost::shared_mutex> lock(streamMutex);
-      const auto iter = streamMap.find(streamKey);
-      lock.unlock();
 
+      const auto iter = streamMap.find(streamKey);
       if (iter == streamMap.end())
          return; // no stream active - do nothing
+
+      // bind the shared pointer to a variable - if we do not do this
+      // then the share count will not be incremented, and a separate thread could
+      // destroy the shared pointer before we could use it, resulting in accessing
+      // freed memory
+      boost::shared_ptr<T> stream = iter->second;
+
+      lock.unlock();
 
       // remove this request id from the stream
       // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
       // so we can free the stream object
       bool empty = complete;
       if (!complete)
-         empty = iter->second->removeRequestId(requestId);
+         empty = stream->removeRequestId(requestId);
 
       if (empty)
       {

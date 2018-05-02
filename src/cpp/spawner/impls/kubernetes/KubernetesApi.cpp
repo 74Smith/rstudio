@@ -768,6 +768,16 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler&
     {
        util::debugLog([&]() { return "Received watchPods chunk: " + chunk; });
 
+       if (chunk.empty())
+       {
+          // connection was closed by the Kubernetes server
+          // signal failure
+          onError(systemError(boost::system::errc::connection_reset,
+                              "watchPods: connection closed",
+                              ERROR_LOCATION));
+          return;
+       }
+
        // acquire lock - this callback can run on multiple threads and accesses a non-temporary string
        // this lock ensures that the state of the string is consistent across threads
        // this most likely should not be needed, but it IS possible we'd run into problems without it
@@ -821,6 +831,18 @@ KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podNa
    pClient->execute(
     [=](const http::Response& response)
     {
+       if (response.statusCode() == http::status::Ok)
+       {
+          // Kubernetes did not need to chunk the log output
+          // simply send it all at once
+          onLogOutput(response.body());
+
+          // signify end of stream
+          onLogOutput(std::string());
+
+          return;
+       }
+
        onError(systemError(boost::system::errc::protocol_error,
                            "watchPodLogs: received non-streaming response: " +
                               response.statusMessage() + " - " + response.body(),

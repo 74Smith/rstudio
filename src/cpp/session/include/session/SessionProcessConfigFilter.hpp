@@ -52,6 +52,8 @@ inline void matchAndRestoreVersion(
       const std::vector<core::r_util::RVersion>& versions,
       core::system::ProcessConfig* pConfig)
 {
+   LOG_INFO_MESSAGE("Matching and restoring R version " + rVersion + " " + rHomeDir);
+
    using namespace core::r_util;
    if (!rVersion.empty() && !rHomeDir.empty())
    {
@@ -67,7 +69,13 @@ inline void matchAndRestoreVersion(
                                  var.first,
                                  var.second);
          }
+
+         LOG_INFO_MESSAGE("Selected R version " + version.number() + " " + version.homeDir().absolutePath());
       }
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE("R version was empty");
    }
 }
 
@@ -175,6 +183,8 @@ inline void rVersionsProcessConfigFilter(
    UserDirectories userDirs = userDirectories(SessionTypeServer,
                                               userHomePath.absolutePath());
    core::FilePath userScratchPath(userDirs.scratchPath);
+
+   LOG_INFO_MESSAGE("User dirs: " + userDirs.homePath + " " + userDirs.scratchPath);
 
    // get the session scope if we have one
    SessionScope scope = collectSessionScopeFromEnvironment(

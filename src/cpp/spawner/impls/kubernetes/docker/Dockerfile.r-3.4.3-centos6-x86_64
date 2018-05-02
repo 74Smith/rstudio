@@ -1,0 +1,5 @@
+FROM rstudio:session-centos6
+
+# install R 3.4.3
+RUN yum install -y \
+    R

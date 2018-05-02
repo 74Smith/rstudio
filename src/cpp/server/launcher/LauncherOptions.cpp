@@ -75,12 +75,18 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kLauncherStdinMode,
        bool_switch(&stdinMode_)->default_value(false),
        "read from stdin instead of socket")
-      (kRServerAddress,
-       value<std::string>(&rserverAddress_)->default_value(""),
-       "rserver callback address")
-      (kRServerTcpPort,
-       value<std::string>(&rserverPort_)->default_value(""),
-       "rserver callback port");
+      ("log-stderr",
+       bool_switch(&logStderr_),
+       "log to stderr in addition to syslog")
+      (kLauncherCreateContainerUser,
+       value<bool>(&createContainerUser_)->default_value(false),
+       "whether or not to create a user entry for the launching user")
+      (kLauncherContainerUserUid,
+       value<std::string>(&containerUserUid_)->default_value(""),
+       "user id of the user to create")
+      (kLauncherContainerGroupGid,
+       value<std::string>(&containerUserGid_)->default_value(""),
+       "group id of the user to create");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

@@ -15,6 +15,7 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <core/FileSerializer.hpp>
 #include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -27,14 +28,18 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/SocketRpc.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/Environment.hpp>
 #include <core/system/FileMode.hpp>
+#include <core/text/DcfParser.hpp>
 
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
+#include <server/launcher/LauncherConstants.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include <impls/Job.hpp>
 
@@ -43,8 +48,11 @@
 
 #include "ServerSpawner.hpp"
 
-#define kPrivateKey "pk"
-#define kRpcSpawnerSessionBaseUri "spawner_session_rpc"
+#define kPrivateKey                "pk"
+#define kRpcSpawnerSessionBaseUri  "spawner_session_rpc"
+#define kSpawnerMountsFile         "/etc/rstudio/spawner-mounts"
+#define kSpawnerEnvFile            "/etc/rstudio/spawner-env"
+#define kSpawnerPortsFile          "/etc/rstudio/spawner-ports"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -68,6 +76,12 @@ boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 
 // client variable
 boost::shared_ptr<rstudio::spawner::SpawnerClient> s_spawnerClient;
+
+// spawner collections (for containers)
+std::vector<rstudio::spawner::impls::Mount> s_mounts;
+core::system::Options s_environment;
+typedef std::vector<rstudio::spawner::impls::ExposedPort> ExposedPorts;
+ExposedPorts s_ports;
 
 Error keyFileNotFoundError(const FilePath& keyFile)
 {
@@ -162,6 +176,227 @@ Error loadSpawnerKeys()
    s_secureDict->set(kPrivateKey, privateKeyStr);
 
    return Success();
+}
+
+Error parseSpawnerMount(const std::string& spawnerMount,
+                        rstudio::spawner::impls::Mount* pMount)
+{
+   using namespace rstudio::spawner::impls;
+
+   std::map<std::string, std::string> fields;
+   std::string err;
+
+   Error error = text::parseDcfFile(spawnerMount, true, &fields, &err);
+   if (error)
+      return error;
+
+   std::string path = string_utils::trimWhitespace(fields["Path"]);
+   std::string mountPath = string_utils::trimWhitespace(fields["MountPath"]);
+   std::string host = string_utils::trimWhitespace(fields["Host"]);
+   bool readOnly = (boost::iequals(string_utils::trimWhitespace(fields["ReadOnly"]), "true"));
+
+   if (path.empty())
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Path must be specified to indicate where the data source lives",
+                         ERROR_LOCATION);
+   }
+
+   if (mountPath.empty())
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "MountPath must be specified to indicate where the data should be mounted to",
+                         ERROR_LOCATION);
+   }
+
+   pMount->mountPath = mountPath;
+   pMount->readOnly = readOnly;
+
+   if (host.empty())
+   {
+      // host mount
+      pMount->mount = HostMount(path);
+   }
+   else
+   {
+      // nfs mount
+      pMount->mount = NfsMount(host, path);
+   }
+
+   return Success();
+}
+
+Error parseSpawnerMountsFile()
+{
+   using namespace rstudio::spawner::impls;
+
+   std::string contents;
+   FilePath mountsFile(kSpawnerMountsFile);
+
+   Error error = readStringFromFile(mountsFile, &contents);
+   if (error)
+      return error;
+
+   // split the file contents by two newlines
+   // each entry will be treated as its own dcf file
+   size_t pos = 0;
+   while (pos < contents.size() - 1)
+   {
+      size_t lastFoundPos = contents.find("\n\n", pos);
+      if (lastFoundPos == std::string::npos)
+         lastFoundPos = contents.size() - 1;
+
+      std::string mountEntry = contents.substr(pos, lastFoundPos - pos);
+
+      // check if the lines are all comments or whitespace
+      // if so, then we will skip this entry
+      bool skipEntry = true;
+      std::vector<std::string> mountEntryLines;
+      boost::algorithm::split(mountEntryLines, mountEntry, boost::is_any_of("\n"));
+      BOOST_FOREACH(const std::string& line, mountEntryLines)
+      {
+         std::string trimmedLine = string_utils::trimWhitespace(line);
+
+         // check if line is a comment or purely whitespace
+         if (trimmedLine.empty() || (trimmedLine.size() > 0 && trimmedLine.at(0) == '#'))
+            continue;
+
+         skipEntry = false;
+         break;
+      }
+
+      if (!skipEntry)
+      {
+         Mount mount;
+         Error error = parseSpawnerMount(mountEntry, &mount);
+
+         if (error)
+            return error;
+
+         s_mounts.push_back(mount);
+      }
+
+      pos = lastFoundPos + 2;
+   }
+
+   return Success();
+}
+
+class MountTransformVisitor : public boost::static_visitor<void>
+{
+public:
+   MountTransformVisitor(const std::string& user) : user_(user) {}
+
+   void operator()(rstudio::spawner::impls::HostMount& mount) const
+   {
+      return transform(mount.path);
+   }
+
+   void operator()(rstudio::spawner::impls::NfsMount& mount) const
+   {
+      return transform(mount.path);
+   }
+
+   void transform(std::string& path) const
+   {
+      // replace all special variables with the correct value
+      boost::replace_all(path, "{USER}", user_);
+   }
+
+private:
+   std::string user_;
+};
+
+void applyMounts(rstudio::spawner::impls::Job* pJob)
+{
+   for (const rstudio::spawner::impls::Mount& mount : s_mounts)
+   {
+      rstudio::spawner::impls::Mount copy = mount;
+      boost::replace_all(copy.mountPath, "{USER}", pJob->user);
+
+      MountTransformVisitor visitor(pJob->user);
+      boost::apply_visitor(visitor, copy.mount);
+
+      pJob->mounts.push_back(copy);
+   }
+}
+
+Error parseSpawnerEnvironmentFile()
+{
+   FilePath envFile(kSpawnerEnvFile);
+
+   // environment variable overrides are not required
+   if (!envFile.exists())
+      return Success();
+
+   Error error = readCollectionFromFile<core::system::Options>(envFile, &s_environment,
+    [=](const std::string& line, core::system::Option* pPair)
+    {
+       // filter out comments
+       if (boost::starts_with(line, "#"))
+          return ReadCollectionIgnoreLine;
+
+       size_t pos = line.find('=');
+       if (pos == std::string::npos)
+          return ReadCollectionIgnoreLine;
+
+       pPair->first = line.substr(0, pos);
+       pPair->second = line.substr(pos+1);
+
+       return ReadCollectionAddLine ;
+    });
+
+   return error;
+}
+
+Error parseSpawnerPortsFile()
+{
+   FilePath portsFile(kSpawnerPortsFile);
+
+   // additional port forwards are not required
+   if (!portsFile.exists())
+      return Success();
+
+   Error error = readCollectionFromFile<ExposedPorts>(portsFile, &s_ports,
+    [=](const std::string& line, rstudio::spawner::impls::ExposedPort* pPort)
+    {
+       // filter out comments
+       if (boost::starts_with(line, "#"))
+          return ReadCollectionIgnoreLine;
+
+       int portNumber = safe_convert::stringTo(line, 0);
+       if (portNumber == 0)
+          return ReadCollectionIgnoreLine;
+
+       pPort->targetPort = portNumber;
+       return ReadCollectionAddLine ;
+    });
+
+   return error;
+}
+
+void applyEnvironment(rstudio::spawner::impls::Job* pJob)
+{
+   for (const core::system::Option& env : s_environment)
+   {
+      core::system::Option copy = env;
+      boost::replace_all(copy.second, "{USER}", pJob->user);
+
+      pJob->environment.push_back(copy);
+   }
+}
+
+void applyExposedPorts(rstudio::spawner::impls::Job* pJob)
+{
+   // apply hard-coded ports first - these MUST always be present in a containerized session
+   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
+   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerTerminalDefaultPort, 8789));
+
+   // apply user-defined exposed ports
+   for (const rstudio::spawner::impls::ExposedPort& port : s_ports)
+   {
+      pJob->exposedPorts.push_back(port);
+   }
 }
 
 bool getRequestParams(const http::Request& request,
@@ -280,6 +515,30 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
             pSignedRequest, onResponse, onError);
 }
 
+void getSessionEndpoints(const std::string& sessionId,
+                         const std::string& requestUsername,
+                         const boost::function<void(const rstudio::spawner::SessionEndpoints&)>& onSuccess,
+                         const http::ErrorHandler& onError)
+{
+   bool containerMode = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+
+   if (containerMode)
+   {
+      spawner::spawnerClient()->getSessionEndpoints(sessionId,
+                                                    kContainerSessionDefaultPort,
+                                                    requestUsername,
+                                                    onSuccess,
+                                                    onError);
+   }
+   else
+   {
+      spawner::spawnerClient()->getSessionEndpoints(sessionId,
+                                                    requestUsername,
+                                                    onSuccess,
+                                                    onError);
+   }
+}
+
 // forwards an RPC bound for a spawner session
 void handleSessionRpc(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -308,6 +567,7 @@ void handleSessionRpc(const std::string& username,
    {
       pConnection->writeResponse(response);
    };
+
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get tcp endpoints for the requested session
@@ -318,18 +578,18 @@ void handleSessionRpc(const std::string& username,
        [=](const Error& error)
        {
           // cached endpoint no longer works - try to get latest endpoints
-          s_spawnerClient->getSessionEndpoints(
-                   sessionId, requestUsername,
-                   boost::bind(forwardRpcToSession, pConnection, _1, rpcMethod, requestUsername, onResponse, onError),
-                   onError);
+          getSessionEndpoints(sessionId, requestUsername,
+                              boost::bind(forwardRpcToSession, pConnection, _1,
+                                          rpcMethod, requestUsername, onResponse, onError),
+                              onError);
        });
    }
    else
    {
-      s_spawnerClient->getSessionEndpoints(
-               sessionId, requestUsername,
-               boost::bind(forwardRpcToSession, pConnection, _1,rpcMethod, requestUsername, onResponse, onError),
-               onError);
+      getSessionEndpoints(sessionId, requestUsername,
+                          boost::bind(forwardRpcToSession, pConnection, _1,
+                                      rpcMethod, requestUsername, onResponse, onError),
+                          onError);
    }
 }
 
@@ -475,9 +735,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    profile.config.environment.push_back(std::make_pair(kRstudioRpcCookieEnvVar,
                                         authCookie.cookieHeaderValue()));
 
-   // write the profile to a string, which will be written to the launcher process via stdin
-   std::string profileStr = json::write(r_util::sessionLaunchProfileToJson(profile));
-
    std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
    std::string shortSessionId = profile.context.scope.id();
    std::string sessionIdentifier = project + profile.context.scope.id();
@@ -489,8 +746,67 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;
-   job.stdin = profileStr;
    job.cluster = getServerStringOption(kSpawnerDefaultCluster);
+
+   std::string containerImage = getServerStringOption(kSpawnerSessionsContainerImage);
+   if (!containerImage.empty())
+   {
+      // build container information
+      rstudio::spawner::impls::Container container;
+      container.image = containerImage;
+
+      bool runContainerAsRoot = getServerBoolOption(kSpawnerSessionsContainerRunAsRoot);
+      bool createContainerUser = getServerBoolOption(kSpawnerSessionsCreateContainerUser);
+
+      if (!runContainerAsRoot && !createContainerUser)
+      {
+         // only start as non-root user if we were told not to run as root
+         // and that we should not create the container user
+         // if creating the container user, we need root privilege to do so
+         core::system::user::User user;
+         Error error = core::system::user::userFromUsername(job.user, &user);
+         if (error)
+            return error;
+
+         container.runAsUserId = user.userId;
+         container.runAsGroupId = user.groupId;
+      }
+
+      job.container = container;
+
+      applyMounts(&job);
+      applyEnvironment(&job);
+      applyExposedPorts(&job);
+
+      // the rsession process needs to bind to a port explicitly instead of choosing a port
+      // when running in an isolated container
+      profile.config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
+
+      // in containers, we want to bind the terminal websocket port specifically
+      // instead of binding to a random port (so we can port-forward it properly)
+      profile.config.args.push_back({"--" kTerminalPortOption, kContainerTerminalDefaultPort});
+
+      if (runContainerAsRoot)
+      {
+         // if running as root, ensure the minimum user ID is set to 0
+         core::system::setenv(&profile.config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
+      }
+   }
+   else
+   {
+      // not using containers
+      // callback address for sessions to communicate back to rserver over tcp
+      profile.config.args.push_back({"--" kRServerAddress,
+                                     options().getOverlayOption(kSpawnerSessionsCallbackAddress)});
+      profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
+
+      // tell rsession to bind on a random port
+      profile.config.args.push_back({"--" kWwwPortSessionOption, "0"});
+   }
+
+   // write the profile to a string, which will be written to the launcher process via stdin
+   std::string profileStr = json::write(r_util::sessionLaunchProfileToJson(profile));
+   job.stdin = profileStr;
 
    // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
    job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
@@ -626,6 +942,22 @@ Error initialize()
       session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/", boost::bind(&handleSessionRpc, _1, _2));
       session_rpc::addHandler("/spawner_rpc/kill_session", boost::bind(&killSession, _1, _2));
       session_rpc::addHandler("/spawner_rpc/get_sessions", boost::bind(&getSessions, _1, _2));
+   }
+
+   if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+   {
+      // using containerized spawner sessions
+      Error error = parseSpawnerMountsFile();
+      if (error)
+         return error;
+
+      error = parseSpawnerEnvironmentFile();
+      if (error)
+         return error;
+
+      error = parseSpawnerPortsFile();
+      if (error)
+         return error;
    }
 
    // initialize global client used by other server modules

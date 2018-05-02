@@ -99,6 +99,9 @@
 #define kSpawnerSessionsEnabled              "spawner-sessions-enabled"
 #define kSpawnerDefaultCluster               "spawner-default-cluster"
 #define kSpawnerSessionsCallbackAddress      "spawner-sessions-callback-address"
+#define kSpawnerSessionsContainerImage       "spawner-sessions-container-image"
+#define kSpawnerSessionsContainerRunAsRoot   "spawner-sessions-container-run-as-root"
+#define kSpawnerSessionsCreateContainerUser  "spawner-sessions-create-container-user"
 
 namespace rstudio {
 namespace core {

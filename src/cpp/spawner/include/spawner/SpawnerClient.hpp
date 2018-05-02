@@ -22,6 +22,7 @@
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
 
 #include <impls/Job.hpp>
@@ -30,17 +31,19 @@ namespace rstudio {
 namespace spawner {
 
 using namespace core;
+using namespace spawner::impls;
 
 typedef std::pair<std::string, std::string> SessionEndpoint;
 typedef std::vector<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
-typedef boost::function<void(const rstudio::spawner::impls::JobPtr&)> GetJobCompletionHandler;
-typedef boost::function<void(const std::vector<rstudio::spawner::impls::JobPtr>&)> GetJobsCompletionHandler;
+typedef boost::function<void(const JobPtr&)> GetJobCompletionHandler;
+typedef boost::function<void(const std::vector<JobPtr>&)> GetJobsCompletionHandler;
 typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
 typedef boost::function<void(bool)> ControlJobCompletionHandler;
+typedef boost::function<bool(const std::string&)> OnJobStatusHandler;
 
 static const std::string JobOperationKill     = "kill";
 static const std::string JobOperationSuspend  = "suspend";
@@ -89,7 +92,6 @@ public:
                       const GetJobCompletionHandler& onComplete,
                       const http::ErrorHandler& errorHandler)
    {
-      using namespace rstudio::spawner::impls;
 
       std::vector<std::string> tags { sessionIdentifier };
 
@@ -127,7 +129,7 @@ public:
       SharedThis instance = shared_from_this();
 
       getSessionJob(sessionIdentifier, username,
-       [=](const rstudio::spawner::impls::JobPtr& pJob)
+       [=](const JobPtr& pJob)
        {
           if (!pJob)
           {
@@ -144,8 +146,6 @@ public:
                                const GetSessionEndpointsCompletionHandler& onComplete,
                                const http::ErrorHandler& errorHandler)
    {
-      using namespace rstudio::spawner::impls;
-
       SharedThis instance = shared_from_this();
 
       getJobNetwork(jobId, username,
@@ -177,6 +177,80 @@ public:
 
               onComplete(endpoints);
           }, errorHandler);
+       }, errorHandler);
+   }
+
+   void getSessionEndpoints(const std::string& sessionIdentifier,
+                            const std::string& containerPort,
+                            const std::string& username,
+                            const GetSessionEndpointsCompletionHandler& onComplete,
+                            const http::ErrorHandler& errorHandler)
+   {
+      // get all jobs associated with the session
+      SharedThis instance = shared_from_this();
+
+      getSessionJob(sessionIdentifier, username,
+       [=](const JobPtr& pJob)
+       {
+          if (!pJob)
+          {
+             onComplete(SessionEndpoints());
+             return;
+          }
+
+          int targetPort = safe_convert::stringTo(containerPort, 0);
+
+          boost::optional<int> publishedPort;
+          for (const ExposedPort& port : pJob->exposedPorts)
+          {
+             if (port.targetPort == targetPort)
+             {
+                if (port.publishedPort)
+                {
+                   publishedPort = port.publishedPort;
+                   break;
+                }
+             }
+          }
+
+          if (!publishedPort)
+          {
+             LOG_ERROR_MESSAGE("Job spawner returned no exposed port for session job: " + sessionIdentifier);
+             onComplete(SessionEndpoints());
+             return;
+          }
+
+          instance->getJobSessionEndpoints(pJob->id,
+                                           safe_convert::numberToString(publishedPort.get()),
+                                           username,
+                                           onComplete,
+                                           errorHandler);
+       }, errorHandler);
+   }
+
+   void getJobSessionEndpoints(const std::string& jobId,
+                               const std::string& publishedPort,
+                               const std::string& username,
+                               const GetSessionEndpointsCompletionHandler& onComplete,
+                               const http::ErrorHandler& errorHandler)
+   {
+      getJobNetwork(jobId, username,
+       [=](const std::vector<std::string>& ipAddresses)
+       {
+          if (ipAddresses.size() == 0)
+          {
+             LOG_ERROR_MESSAGE("Job spawner returned no IP addresses for job id " + jobId);
+             onComplete(SessionEndpoints());
+             return;
+          }
+
+          SessionEndpoints endpoints;
+          for (const std::string& ipAddress : ipAddresses)
+          {
+             endpoints.push_back(std::make_pair(ipAddress, publishedPort));
+          }
+
+          onComplete(endpoints);
        }, errorHandler);
    }
 
@@ -224,6 +298,100 @@ public:
       pClient->execute(boost::bind(&SpawnerClient::handleGetJobsResponse, shared_from_this(),
                                    _1, onComplete),
                        errorHandler);
+   }
+
+   void getJobStatus(const std::string& jobId,
+                     const std::string& username,
+                     const OnJobStatusHandler& onJobStatus,
+                     const http::ErrorHandler& onError)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/jobs/" + jobId + "/status";
+
+      http::Request& req = pClient->request();
+      req.setMethod("GET");
+      req.setUri(requestUri);
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      boost::shared_ptr<std::string> pChunkBuffer = boost::make_shared<std::string>();
+      boost::weak_ptr<http::IAsyncClient> pWeakClient = boost::weak_ptr<http::IAsyncClient>(pClient);
+
+      auto cleanup = [=]()
+      {
+         // free the http client to stop streaming updates
+         if (boost::shared_ptr<http::IAsyncClient> pSharedClient = pWeakClient.lock())
+         {
+            pSharedClient->close();
+         }
+      };
+
+      pClient->execute(
+       [=](const http::Response& response)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "Job status streaming endpoint returned non-stream: "
+                                 + response.statusMessage() + ": " + response.body(),
+                              ERROR_LOCATION));
+       },
+       onError,
+       [=](const http::Response& response, const std::string& chunk)
+       {
+          if (response.statusCode() != http::status::Ok)
+          {
+             cleanup();
+
+             onError(systemError(boost::system::errc::protocol_error,
+                                 "Received invalid status code from job status stream: " +
+                                    response.statusMessage(),
+                                 ERROR_LOCATION));
+             return;
+          }
+
+          // append latest chunk data to chunk buffer
+          *pChunkBuffer += chunk;
+
+          // statuses are separated by newlines, so read one status at a time
+          while (true)
+          {
+             size_t pos = pChunkBuffer->find('\n');
+             if (pos == std::string::npos)
+                break;
+
+             std::string statusJson = pChunkBuffer->substr(0, pos);
+             json::Value value;
+             if (!json::parse(statusJson, &value) || value.type() != json::ObjectType)
+             {
+                cleanup();
+
+                onError(systemError(boost::system::errc::protocol_error,
+                                    "Received invalid status object from job status stream: " +
+                                       statusJson,
+                                    ERROR_LOCATION));
+                return;
+             }
+
+             const json::Object& statusObject = value.get_obj();
+
+             std::string status;
+             Error error = json::readObject(statusObject, "status", &status);
+             if (error)
+             {
+                cleanup();
+                onError(error);
+                return;
+             }
+
+             *pChunkBuffer = pChunkBuffer->substr(pos + 1);
+
+             bool continueStream = onJobStatus(status);
+             if (!continueStream)
+             {
+                cleanup();
+                return;
+             }
+          }
+       });
    }
 
    void sendRequestToEndpoints(const boost::shared_ptr<SessionEndpoints>& pEndpoints,
@@ -419,7 +587,7 @@ private:
       {
          LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
                            response.statusMessage() + " " + response.body());
-         onComplete(rstudio::spawner::impls::JobPtr());
+         onComplete(JobPtr());
          return;
       }
 
@@ -427,20 +595,20 @@ private:
       {
          LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
                            response.statusMessage() + " " + response.body());
-         onComplete(rstudio::spawner::impls::JobPtr());
+         onComplete(JobPtr());
          return;
       }
 
       const json::Object& jobObj = val.get_obj();
-      rstudio::spawner::impls::JobPtr job;
+      JobPtr job;
 
-      Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+      Error error = Job::fromJson(jobObj, &job);
       if (error)
       {
          LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid job: " +
                            response.statusMessage() + " " + response.body());
          LOG_ERROR(error);
-         onComplete(rstudio::spawner::impls::JobPtr());
+         onComplete(JobPtr());
          return;
       }
 
@@ -455,7 +623,7 @@ private:
       {
          LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
                            response.statusMessage() + " " + response.body());
-         onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
+         onComplete(std::vector<JobPtr>());
          return;
       }
 
@@ -463,11 +631,11 @@ private:
       {
          LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
                            response.statusMessage() + " " + response.body());
-         onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
+         onComplete(std::vector<JobPtr>());
          return;
       }
 
-      std::vector<rstudio::spawner::impls::JobPtr> jobs;
+      std::vector<JobPtr> jobs;
 
       const json::Array& jobsArray = val.get_array();
       for (const json::Value& jobVal : jobsArray)
@@ -480,9 +648,9 @@ private:
          }
 
          const json::Object& jobObj = jobVal.get_obj();
-         rstudio::spawner::impls::JobPtr job;
+         JobPtr job;
 
-         Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+         Error error = Job::fromJson(jobObj, &job);
          if (error)
          {
             LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +
@@ -522,6 +690,18 @@ private:
       boost::shared_ptr<bool> pComplete(new bool(false));
 
       SharedThis instance = shared_from_this();
+      boost::weak_ptr<http::IAsyncClient> pWeakClient = boost::weak_ptr<http::IAsyncClient>(pClient);
+
+      // clean up the http client. we use a weak reference here to prevent
+      // client callbacks from capturing strong references to itself, thus preventing
+      // the memory from being properly freed
+      auto cleanup = [=]()
+      {
+         if (boost::shared_ptr<http::IAsyncClient> pSharedClient = pWeakClient.lock())
+         {
+            pSharedClient->close();
+         }
+      };
 
       pClient->execute(
        [=](const http::Response& response)
@@ -542,9 +722,9 @@ private:
        {
           if (resp.statusCode() != http::status::Ok)
           {
-            LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned invalid status: " +
+            LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned isnvalid status: " +
                               resp.statusMessage());
-            pClient->close();
+            cleanup();
             onComplete("");
             return;
           }
@@ -552,7 +732,7 @@ private:
           if (chunk.empty())
           {
              LOG_ERROR_MESSAGE("Output stream for job " + jobId + " completed, but did not contain a port");
-             pClient->close();
+             cleanup();
              onComplete("");
              return;
           }
@@ -566,7 +746,7 @@ private:
                 std::string port = matches[1];
 
                 *pComplete = true;
-                pClient->close();
+                cleanup();
                 onComplete(port);
                 return;
              }

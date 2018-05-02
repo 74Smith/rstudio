@@ -13,6 +13,8 @@
  *
  */
 
+#include <core/system/Environment.hpp>
+
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
@@ -73,6 +75,12 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kCloudFolderEnabled])
                           ->default_value("0"),
        "/cloud folder icon enabled");
+
+   // get R versions json (override of R versions file for containers)
+   std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);
+   core::system::unsetenv(kRStudioRVersionsJson);
+
+   overlayOptions_[kRVersionsJson] = versionsJson;
 }
 
 bool isLoadBalanced()
@@ -98,15 +106,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
       osWarnings <<
          "Load balancing and session-timeout-kill-hours are turned on but there is no shared storage path defined. "
          "Session data could be left uncleaned as a result. It is recommended you specify a shared storage path." << std::endl;
-   }
-
-   if (getBoolOverlayOption(kSpawnerSessionOption) &&
-         (getOverlayOption(kRServerAddress).empty() ||
-          getOverlayOption(kRServerTcpPort).empty()))
-   {
-      *pErrMsg = "Server address and port must be specified in Spawner mode in order "
-                 "to connect back for RPC requests";
-      return false;
    }
 
    return true;

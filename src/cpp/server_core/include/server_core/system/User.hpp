@@ -1,0 +1,35 @@
+/*
+ * User.hpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <core/Error.hpp>
+
+namespace rstudio {
+namespace server_core {
+namespace system {
+namespace user {
+
+#ifndef __APPLE__
+
+core::Error createUser(const std::string& username,
+                       uint32_t uid,
+                       uint32_t gid,
+                       bool overrideExisting = false);
+
+#endif // !__APPLE__
+
+} // namespace user
+} // namespace system
+} // namespace server_core
+} // namespace rstudio

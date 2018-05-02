@@ -165,7 +165,7 @@ std::vector<std::string> getLauncherArgs()
    return args;
 }
 
-std::vector<std::string> getSpawnerLauncherArgs()
+std::vector<std::string> getSpawnerLauncherArgs(const core::system::user::User& user)
 {
    std::vector<std::string> args = getLauncherArgs();
 
@@ -175,11 +175,27 @@ std::vector<std::string> getSpawnerLauncherArgs()
    // on the host picked by the spawner
    args.push_back("--" kLauncherStdinMode);
 
-   // callback address for sessions to communicate back to rserver over tcp
-   args.push_back("--" kRServerAddress);
-   args.push_back(server::options().getOverlayOption(kSpawnerSessionsCallbackAddress));
-   args.push_back("--" kRServerTcpPort);
-   args.push_back(server::options().wwwPort());
+   if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+   {
+      // enable stderr logging since containers have an ephemeral syslog
+      args.push_back("--log-stderr");
+
+      if (getServerBoolOption(kSpawnerSessionsCreateContainerUser))
+      {
+         // create user within the container
+         std::string uid = safe_convert::numberToString(user.userId);
+         std::string gid = safe_convert::numberToString(user.groupId);
+
+         args.push_back("--" kLauncherCreateContainerUser);
+         args.push_back("1");
+
+         args.push_back("--" kLauncherContainerUserUid);
+         args.push_back(uid);
+
+         args.push_back("--" kLauncherContainerGroupGid);
+         args.push_back(gid);
+      }
+   }
 
    return args;
 }
@@ -197,7 +213,12 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   return spawner::launchSession(launchProfile, getSpawnerLauncherArgs(),
+   core::system::user::User user;
+   error = core::system::user::userFromUsername(profile.context.username, &user);
+   if (error)
+      return error;
+
+   return spawner::launchSession(launchProfile, getSpawnerLauncherArgs(user),
                                  request, onLaunch ? onLaunch : handleLaunchResponse,
                                  onError ? onError : handleLaunchError);
 }

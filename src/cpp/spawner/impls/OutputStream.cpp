@@ -16,6 +16,8 @@
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
+#include <core/Thread.hpp>
+
 #include <impls/OutputStream.hpp>
 
 namespace rstudio {
@@ -26,7 +28,7 @@ using namespace core;
 using namespace core::system;
 
 OutputStream::OutputStream(OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
-   onData_(onData), onError_(onError), nextSeqId_(1)
+   onData_(onData), onError_(onError), nextSeqId_(1), cleanedUp_(false)
 {
 }
 
@@ -60,7 +62,17 @@ bool OutputStream::removeRequestId(uint64_t requestId)
    // streams cannot be aggregated (since every request starts at a different period in time)
    // this method is left here for generic stream canceling capability -
    // invoking this method simply stops this stream completely
-   cleanup();
+
+   // ensure we only call the cleanup function once
+   LOCK_MUTEX(mutex_)
+   {
+      if (cleanedUp_)
+         return true;
+
+      cleanup();
+      cleanedUp_ = true;
+   }
+   END_LOCK_MUTEX
 
    // return to indicate that we can be freed
    return true;

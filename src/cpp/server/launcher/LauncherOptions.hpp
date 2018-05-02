@@ -99,14 +99,24 @@ public:
       return stdinMode_;
    }
 
-   std::string rserverAddress() const
+   bool logStderr() const
    {
-      return rserverAddress_;
+      return logStderr_;
    }
 
-   std::string rserverPort() const
+   bool createContainerUser() const
    {
-      return rserverPort_;
+      return createContainerUser_;
+   }
+
+   std::string containerUserUid() const
+   {
+      return containerUserUid_;
+   }
+
+   std::string containerUserGid() const
+   {
+      return containerUserGid_;
    }
 
 private:
@@ -119,8 +129,10 @@ private:
    std::string sharedStoragePath_;
    bool projectSharingEnabled_;
    bool stdinMode_;
-   std::string rserverAddress_;
-   std::string rserverPort_;
+   bool logStderr_;
+   bool createContainerUser_;
+   std::string containerUserUid_;
+   std::string containerUserGid_;
 };
 
 } // namespace launcher

@@ -15,10 +15,12 @@
 
 #include <queue>
 
+#include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
+#include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -103,14 +105,13 @@ bool handleInvalidSessionExit(int requestType,
    return false;
 }
 
-void proxyToSpawnerSession(int requestType,
-                           const boost::shared_ptr<const http::Request>& pRequest,
-                           const r_util::SessionContext& context,
-                           const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                           const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
-                           const std::string& sessionIdentifier,
-                           const http::ErrorHandler& errorHandler)
-
+void proxyToSpawnerEndpoints(int requestType,
+                             const boost::shared_ptr<const http::Request>& pRequest,
+                             const r_util::SessionContext& context,
+                             const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
+                             const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
+                             const std::string& sessionIdentifier,
+                             const http::ErrorHandler& errorHandler)
 {
    rstudio::spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
    pSessionEndpoints->pop_back();
@@ -118,7 +119,6 @@ void proxyToSpawnerSession(int requestType,
    boost::shared_ptr<http::IAsyncClient> pClient(new http::TcpIpAsyncClient(
                                                     ptrConnection->ioService(),
                                                     endpoint.first, endpoint.second));
-
    // assign request
    pClient->request().assign(*pRequest);
 
@@ -132,194 +132,256 @@ void proxyToSpawnerSession(int requestType,
    }
 
    // proxy the request
-   pClient->execute(boost::bind(handleSpawnerProxyResponse, ptrConnection, context, _1,
-                                sessionIdentifier, endpoint),
-    [=](const Error& error)
-    {
-      // if this was an events request, just fail out silently
-      // otherwise, we would attempt to relaunch the session
-      // this is generally the correct behavior, but get_events is a long poll,
-      // so when a session exits (legitimately) this error callback will be invoked
-      if (requestType == RequestType::Events)
-         return;
+   pClient->execute(boost::bind(handleSpawnerProxyResponse, ptrConnection, context, _1, sessionIdentifier, endpoint),
+   [=](const Error& error)
+   {
+     // if this was an events request, just fail out silently
+     // otherwise, we would attempt to relaunch the session
+     // this is generally the correct behavior, but get_events is a long poll,
+     // so when a session exits (legitimately) this error callback will be invoked
+     if (requestType == RequestType::Events)
+        return;
 
-       // try all endpoints before invoking error handler
-       if (pSessionEndpoints->size() != 0)
-         proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
-                               sessionIdentifier, errorHandler);
-       else
-          errorHandler(error);
-    });
-}
-
-// forward decl for proxy method
-// reinvoked by startProxyRetryTimer (tight coupling)
-// thus the need for forward declaration
-void proxyToSpawnerSession(int requestType,
-                           const boost::shared_ptr<const http::Request>& pRequest,
-                           const r_util::SessionContext& context,
-                           const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                           const std::string& sessionIdentifier,
-                           const http::ErrorHandler& errorHandler,
-                           boost::shared_ptr<int> numTries = boost::make_shared<int>(0),
-                           const std::string& jobId = std::string());
-
-void startProxyRetryTimer(int requestType,
-                          const boost::shared_ptr<const http::Request>& pRequest,
-                          const r_util::SessionContext& context,
-                          const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                          const std::string& sessionIdentifier,
-                          const http::ErrorHandler& errorHandler,
-                          boost::shared_ptr<int> numTries,
-                          const std::string& jobId)
-{
-   // starts a timer to re-attempted proxying to a sessions' endpoints if preconditions are met
-   // job must not be finished
-
-   // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
-   spawner::spawnerClient()->getJobState(jobId, context.username,
-    [=](const rstudio::spawner::impls::JobPtr& pJob)
-    {
-       if (!pJob)
-       {
-          // invalid job returned - simply error out
-          errorHandler(systemError(http::status::InternalServerError,
-                                   "Invalid job returned", ERROR_LOCATION));
-          return;
-       }
-
-       if (pJob->status == rstudio::spawner::impls::Job::Status::Finished)
-       {
-          if (handleInvalidSessionExit(requestType, pJob->exitCode.get(), context, ptrConnection))
-             return;
-
-          // job finished but it was not a recoverable error
-          errorHandler(systemError(http::status::InternalServerError,
-                                   "Unrecoverable session exit", ERROR_LOCATION));
-          return;
-       }
-
-       // keep retrying to get the session endpoints until max tries
-       // double the time out each time we wait (capping out at 25 seconds for a total of approx 50 sec)
-       boost::posix_time::milliseconds timeout(50 * std::pow(2, *numTries));
-       boost::shared_ptr<boost::asio::deadline_timer> timer =
-             boost::make_shared<boost::asio::deadline_timer>(ptrConnection->ioService(), timeout);
-
-       timer->async_wait([=](const boost::system::error_code& error) mutable
-       {
-          // timer expired - explicitly free it
-          // capturing the timer pointer must be done here in order to keep it alive
-          // if it were not captured, it would go out of scope and the callback would not
-          // fire properly
-          timer.reset();
-
-          // attempt to up to max tries
-          proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
-                                sessionIdentifier, errorHandler, numTries, jobId);
-       });
-
-    }, errorHandler);
+      // try all endpoints before retrying them all again via exponential backoff
+      if (pSessionEndpoints->size() != 0)
+      {
+         proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection, pSessionEndpoints, sessionIdentifier, errorHandler);
+      }
+      else
+      {
+         errorHandler(error);
+      }
+   });
 }
 
 void proxyToSpawnerSession(int requestType,
                            const boost::shared_ptr<const http::Request>& pRequest,
                            const r_util::SessionContext& context,
                            const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
+                           const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler,
-                           boost::shared_ptr<int> numTries,
-                           const std::string& jobId)
+                           bool retry = true)
+
 {
-   // fetch the available endpoints for the session
-   spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, context.username,
-    [=](const rstudio::spawner::SessionEndpoints& endpoints)
+   auto proxyEndpoints = [=](const http::ErrorHandler& onError)
+   {
+      // make a modifiable copy of the passed in session endpoints
+      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints =
+            boost::make_shared<rstudio::spawner::SessionEndpoints>(*pSessionEndpoints);
+
+      // proxy the request
+      proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection,
+                              pEndpoints, sessionIdentifier, onError);
+   };
+
+   auto retryProxyEndpoints = [=](ExponentialBackoffPtr pBackoff)
+   {
+      // proxy the request
+      proxyEndpoints(
+       [=](const Error& error)
+       {
+          // this error indicates that connections to all of the session endpoints failed
+          // retry them all on an exponential backoff timer
+          bool keepTrying = pBackoff->next();
+          if (!keepTrying)
+          {
+             errorHandler(error);
+          }
+      });
+   };
+
+   if (retry)
+   {
+      ExponentialBackoffPtr exponentialBackoff =
+            boost::make_shared<ExponentialBackoff>(ptrConnection->ioService(),
+                                                   boost::posix_time::milliseconds(100),
+                                                   boost::posix_time::milliseconds(5000),
+                                                   retryProxyEndpoints);
+
+      exponentialBackoff->next();
+   }
+   else
+   {
+      proxyEndpoints(errorHandler);
+   }
+}
+
+void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
+                      const r_util::SessionContext& context,
+                      boost::asio::io_service& ioService,
+                      const boost::function<void(rstudio::spawner::impls::JobPtr)> onLaunch,
+                      const http::ErrorHandler& errorHandler)
+{
+   sessionManager().launchSession(ioService, context, *pRequest,
+    [=](const http::Response& response) mutable
     {
-       ++(*numTries);
-
-       if (endpoints.size() == 0)
+       // parse the response to get the returned job id
+       json::Value val;
+       if (!json::parse(response.body(), &val))
        {
-          if (*numTries == 10)
-          {
-             errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
-             return;
-          }
+          LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
 
-          if (*numTries == 1)
-          {
-             // no endpoints available for the session - the session has likely not been started
-             // launch the session
-             sessionManager().launchSession(ptrConnection->ioService(), context, *pRequest,
-              [=](const http::Response& response) mutable
-              {
-                 // parse the response to get the returned job id
-                 json::Value val;
-                 if (!json::parse(response.body(), &val))
-                 {
-                    LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
-
-                    sessionManager().removePendingLaunch(context);
-                    errorHandler(systemError(json::errc::ParamTypeMismatch,
-                                             "Invalid launch response", ERROR_LOCATION));
-                    return;
-                 }
-
-                 if (val.type() != json::ObjectType)
-                 {
-                    LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
-
-                    sessionManager().removePendingLaunch(context);
-                    errorHandler(systemError(json::errc::ParamTypeMismatch,
-                                             "Invalid launch response", ERROR_LOCATION));
-                    return;
-                 }
-
-                 const json::Object& jobObj = val.get_obj();
-                 rstudio::spawner::impls::JobPtr job;
-
-                 Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
-                 if (error)
-                 {
-                    LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
-
-                    sessionManager().removePendingLaunch(context);
-                    errorHandler(systemError(json::errc::ParamTypeMismatch,
-                                             "Invalid launch response", ERROR_LOCATION));
-                    return;
-                 }
-
-                 // continue polling for job's endpoints on a timer
-                 startProxyRetryTimer(requestType, pRequest, context, ptrConnection,
-                                      sessionIdentifier, errorHandler, numTries, job->id);
-              },
-              [=](const Error& error)
-              {
-                 // we want to ensure that we remove the pending launch if there was a failure
-                 // normally this is taken care of by the default error handlers in the main proxy
-                 // but this is not done for events requests, though in the spawner case an event
-                 // request could trigger a relaunch of the session (such as if the spawner crashes)
-                 sessionManager().removePendingLaunch(context);
-                 errorHandler(error);
-              });
-          }
-          else
-          {
-             // continue polling for job's endpoints on a timer
-             startProxyRetryTimer(requestType, pRequest, context, ptrConnection,
-                                  sessionIdentifier, errorHandler, numTries, jobId);
-          }
+          sessionManager().removePendingLaunch(context);
+          errorHandler(systemError(json::errc::ParamTypeMismatch,
+                                   "Invalid launch response", ERROR_LOCATION));
+          return;
        }
-       else
+
+       if (val.type() != json::ObjectType)
        {
-          boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-                   new rstudio::spawner::SessionEndpoints());
-          *pSessionEndpoints = endpoints;
+          LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
 
-          // attempt to proxy to the session endpoints (one at a time)
-          // failing out if all of them fail
-          proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
-                                sessionIdentifier, errorHandler);
+          sessionManager().removePendingLaunch(context);
+          errorHandler(systemError(json::errc::ParamTypeMismatch,
+                                   "Invalid launch response", ERROR_LOCATION));
+          return;
        }
-    }, errorHandler);
+
+       const json::Object& jobObj = val.get_obj();
+       rstudio::spawner::impls::JobPtr job;
+
+       Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+       if (error)
+       {
+          LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
+
+          sessionManager().removePendingLaunch(context);
+          errorHandler(systemError(json::errc::ParamTypeMismatch,
+                                   "Invalid launch response", ERROR_LOCATION));
+          return;
+       }
+
+       onLaunch(job);
+   });
+}
+
+void proxyToSpawnerSession(int requestType,
+                           const boost::shared_ptr<const http::Request>& pRequest,
+                           const r_util::SessionContext& context,
+                           const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
+                           const std::string& sessionIdentifier,
+                           const http::ErrorHandler& errorHandler)
+{
+   bool containerMode = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+   boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
+   boost::shared_ptr<std::string> jobId = boost::make_shared<std::string>();
+
+   auto fetchEndpoints = [=](ExponentialBackoffPtr pBackoff)
+   {
+      auto onSessionEndpoints = [=](const rstudio::spawner::SessionEndpoints& endpoints)
+      {
+         if (endpoints.size() != 0)
+         {
+            boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
+                     new rstudio::spawner::SessionEndpoints());
+            *pSessionEndpoints = endpoints;
+
+            // attempt to proxy to the session endpoints (one at a time)
+            // failing out if all of them fail
+            proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
+                                  sessionIdentifier, errorHandler);
+            return;
+         }
+
+         if (!*launchedSession)
+         {
+            // no endpoints available for the session - the session has likely not been started
+            // launch the session
+            launchSessionJob(pRequest, context, ptrConnection->ioService(),
+             [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
+             {
+                *launchedSession = true;
+                *jobId = pJob->id;
+
+               // wait for the job to start by streaming its status
+               spawner::spawnerClient()->getJobStatus(pJob->id, context.username,
+                [=](const std::string& jobStatus)
+                {
+                   // we simply check that the job has changed status here, because it
+                   // can either start running or fail. either way, we handle this
+                   // when checking for the job's endpoints
+                   if (jobStatus != rstudio::spawner::impls::Job::Status::Pending)
+                   {
+                      // continue checking for job's endpoints on a timer
+                      pBackoff->next();
+
+                      // cancel the stream
+                      return false;
+                   }
+
+                   // keep streaming as we have not gotten a job status transition yet
+                   return true;
+
+                }, errorHandler);
+
+             }, errorHandler);
+         }
+         else
+         {
+            // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
+            spawner::spawnerClient()->getJobState(*jobId, context.username,
+             [=](const rstudio::spawner::impls::JobPtr& pJob)
+             {
+                if (!pJob)
+                {
+                   // invalid job returned - simply error out
+                   errorHandler(systemError(http::status::InternalServerError,
+                                            "Invalid job returned", ERROR_LOCATION));
+                   return;
+                }
+
+                if (pJob->status == rstudio::spawner::impls::Job::Status::Finished)
+                {
+                   if (handleInvalidSessionExit(requestType, pJob->exitCode.get(), context, ptrConnection))
+                      return;
+
+                   // job finished but it was not a recoverable error
+                   errorHandler(systemError(http::status::InternalServerError,
+                                            "Unrecoverable session exit", ERROR_LOCATION));
+                   return;
+                }
+
+                // continue polling for job's endpoints on exponential backoff timer
+                bool keepTrying = pBackoff->next();
+                if (!keepTrying)
+                {
+                   errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
+                   return;
+                }
+
+             }, errorHandler);
+         }
+      };
+
+      // fetch the available endpoints for the session
+      if (containerMode)
+      {
+         // if we are in container mode, we need to call a different overload of getSessionEndpoints
+         // this is because we have to look up the assigned/proxy port for the session
+         spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                       kContainerSessionDefaultPort,
+                                                       context.username,
+                                                       onSessionEndpoints,
+                                                       errorHandler);
+      }
+      else
+      {
+         spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                       context.username,
+                                                       onSessionEndpoints,
+                                                       errorHandler);
+      }
+   };
+
+
+   ExponentialBackoffPtr exponentialBackoff =
+         boost::make_shared<ExponentialBackoff>(ptrConnection->ioService(),
+                                                boost::posix_time::milliseconds(50),
+                                                boost::posix_time::milliseconds(25000),
+                                                fetchEndpoints);
+
+   exponentialBackoff->next();
 }
 
 } // anonymous namespace
@@ -360,7 +422,7 @@ bool proxyRequest(
           // and attempt to proxy to them
           proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
                                 sessionIdentifier, errorHandler);
-       });
+       }, false);
    }
    else
    {
@@ -370,6 +432,48 @@ bool proxyRequest(
 
    // overlay has proxied the request
    return true;
+}
+
+void proxyLocalhostContainerRequest(
+      http::Request& request,
+      const std::string& address,
+      const std::string& port,
+      const r_util::SessionContext& context,
+      boost::shared_ptr<http::AsyncConnection> ptrConnection,
+      const LocalhostResponseHandler& responseHandler,
+      const http::ErrorHandler& errorHandler)
+{
+   std::string project = http::util::urlEncode(context.scope.projectId().asString());
+   std::string sessionIdentifier = project + context.scope.id();
+
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(request);
+
+   // fetch the exposed port for the requested port
+   spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, port, context.username,
+    [=](const rstudio::spawner::SessionEndpoints& endpoints)
+    {
+       if (endpoints.size() == 0)
+       {
+          LOG_ERROR_MESSAGE("No exposed port for session port: " + port);
+          errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+          return;
+       }
+
+       const std::string& exposedPort = endpoints.front().second;
+
+       // set the host
+       pRequest->setHost(address + ":" + exposedPort);
+
+       // forward the request
+       boost::shared_ptr<http::IAsyncClient> pClient(
+                new LocalhostAsyncClient(ptrConnection->ioService(), address, exposedPort));
+       pClient->request().assign(*pRequest);
+
+       // execute request
+       pClient->execute(boost::bind(responseHandler, _1, address, pClient), errorHandler);
+
+    }, errorHandler);
 }
 
 bool proxyLocalhostRequest(
@@ -393,13 +497,18 @@ bool proxyLocalhostRequest(
    rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
+      if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+      {
+         proxyLocalhostContainerRequest(request, sessionEndpoint.first, port, context,
+                                        ptrConnection, responseHandler, errorHandler);
+         return true;
+      }
+
       // set the host
       request.setHost(sessionEndpoint.first + ":" + port);
 
       // forward this request to the desired port, but to the IP address of the host
       // that is running this particular session
-      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-               new rstudio::spawner::SessionEndpoints{sessionEndpoint});
       boost::shared_ptr<http::IAsyncClient> pClient(
                new LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
       pClient->request().assign(request);
