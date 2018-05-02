@@ -16,6 +16,10 @@
 * Author D3 visualizations in RStudio and preview in the Viewer pane
 * Use [r2d3](https://rstudio.github.io/r2d3/) D3 visualizations in R Notebook chunks
 
+### SQL
+
+* Author SQL queries in RStudio and preview in the SQL Results pane
+
 ### Testing
 
 * *Run Tests* command in [testthat](https://github.com/r-lib/testthat) R scripts for direct running
@@ -36,7 +40,7 @@
 * Add button to open profiler output in an external browser (#1657)
 * Add option to show the R Markdown render command used when knitting (#1658)
 * Add option to show hidden files in the Files pane (#1769)
-* Upgrade embedded Pandoc to 2.1.3 (#1807)
+* Upgrade embedded Pandoc to 2.2 (#1807)
 * Allow renames that change only file case on Windows (#1886)
 * Remember scroll position when navigating in Help pane (#1947)
 * Show warning when attempting to edit a generated file (#2082)
