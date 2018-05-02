@@ -64,6 +64,26 @@ bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
    return true;
 }
 
+// transform default boolean options (tribool) into proper boolean value
+// this allows default boolean options to be distinguished from when a
+// user has explicitly set the value
+bool isBoolOptionDefault(std::map<std::string, std::string>& options,
+                         const char* option,
+                         bool defaultValue)
+{
+   std::string optionStr = getServerStringOption(option);
+   bool isDefaultValue = defaultValue ? (optionStr == "enabled") : (optionStr == "disabled");
+
+   if (isDefaultValue)
+   {
+      // correctly set the value to what it should be
+      // 0 or 1 as opposed to enabled or disabled
+      options[option] = defaultValue ? "1": "0";
+   }
+
+   return isDefaultValue;
+}
+
 } // anonymous namespace
 
 FilePath getServerPathOption(const std::string& name)
@@ -179,7 +199,7 @@ void Options::addOverlayOptions(
        "allow use of multiple R versions")
       (kServerProjectSharing,
        value<std::string>(&overlayOptions_[kServerProjectSharing])
-                                                  ->default_value("1"),
+                                                  ->default_value("enabled"),
        "allow project sharing")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
@@ -464,6 +484,12 @@ void Options::addOverlayOptions(
 bool Options::validateOverlayOptions(std::string* pErrMsg,
                                      std::ostream& osWarnings)
 {
+   // check to see if project sharing is set to the default value
+   // if so, set it to 1 (enabled)
+   // the default value is an invalid value in order to determine if the user
+   // has specifically set it, which is important for spawner sessions (see below)
+   bool projectSharingIsDefault = isBoolOptionDefault(overlayOptions_, kServerProjectSharing, true);
+
    bool sslEnabled = getServerBoolOption(kSslEnabled);
 
    if (sslEnabled)
@@ -748,11 +774,21 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          return false;
       }
 
-      if (containerSessions)
+      if (containerSessions &&
+          getServerBoolOption(kServerProjectSharing))
       {
          // automatically disable project sharing within container sessions
          // this is not yet supported (architectural design changes need to be made to support this)
          overlayOptions_[kServerProjectSharing] = "0";
+
+         if (!projectSharingIsDefault)
+         {
+            // the user has explicitly enabled project sharing
+            // warn them that this is not supported
+            osWarnings <<
+               "Project sharing is currently not supported when running containerized sessions. " <<
+               "It has automatically been disabled.";
+         }
       }
    }
 

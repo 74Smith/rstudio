@@ -755,8 +755,10 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       rstudio::spawner::impls::Container container;
       container.image = containerImage;
 
-      if (!getServerBoolOption(kSpawnerSessionsContainerRunAsRoot) &&
-          !getServerBoolOption(kSpawnerSessionsCreateContainerUser))
+      bool runContainerAsRoot = getServerBoolOption(kSpawnerSessionsContainerRunAsRoot);
+      bool createContainerUser = getServerBoolOption(kSpawnerSessionsCreateContainerUser);
+
+      if (!runContainerAsRoot && !createContainerUser)
       {
          // only start as non-root user if we were told not to run as root
          // and that we should not create the container user
@@ -776,10 +778,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       applyEnvironment(&job);
       applyExposedPorts(&job);
 
-      // for containers, we often run as root
-      // ensure the minimum user ID is set to 0
-      core::system::setenv(&profile.config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
-
       // the rsession process needs to bind to a port explicitly instead of choosing a port
       // when running in an isolated container
       profile.config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
@@ -787,6 +785,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       // in containers, we want to bind the terminal websocket port specifically
       // instead of binding to a random port (so we can port-forward it properly)
       profile.config.args.push_back({"--" kTerminalPortOption, kContainerTerminalDefaultPort});
+
+      if (runContainerAsRoot)
+      {
+         // if running as root, ensure the minimum user ID is set to 0
+         core::system::setenv(&profile.config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
+      }
    }
    else
    {

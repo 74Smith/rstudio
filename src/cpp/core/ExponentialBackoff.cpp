@@ -1,5 +1,5 @@
 /*
- * SafeConvert.cpp
+ * ExponentialBackoff.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *

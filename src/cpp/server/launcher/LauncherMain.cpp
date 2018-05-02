@@ -239,21 +239,41 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    {
       LOG_INFO_MESSAGE("Creating container user and group...");
 
-      uint32_t uid = safe_convert::stringTo(options().containerUserUid(), 1000);
-      uint32_t gid = safe_convert::stringTo(options().containerUserGid(), 1000);
+      bool createUser = true;
 
-      Error error = core::system::createUser(profile.context.username, uid, gid, true);
-      if (!error)
+      uint32_t uid = safe_convert::stringTo(options().containerUserUid(), 0);
+      if (uid == 0)
       {
-         LOG_INFO_MESSAGE("Successfully created user and group");
+         LOG_ERROR_MESSAGE("Could not parse container UID: " + options().containerUserUid());
+         createUser = false;
+      }
 
-         // run as the created user - when creating container users, we should have initially
-         // started out as root, and we want to lower privilege
-         runAsUser = profile.context.username;
+      uint32_t gid = safe_convert::stringTo(options().containerUserGid(), 0);
+      if (gid == 0)
+      {
+         LOG_ERROR_MESSAGE("Could not parse container GID: " + options().containerUserGid());
+         createUser = false;
+      }
+
+      if (createUser)
+      {
+         Error error = core::system::createUser(profile.context.username, uid, gid, true);
+         if (!error)
+         {
+            LOG_INFO_MESSAGE("Successfully created user and group");
+
+            // run as the created user - when creating container users, we should have initially
+            // started out as root, and we want to lower privilege
+            runAsUser = profile.context.username;
+         }
+         else
+         {
+            LOG_ERROR(error);
+         }
       }
       else
       {
-         LOG_ERROR(error);
+         LOG_ERROR_MESSAGE("Not creating container user or group");
       }
    }
 
