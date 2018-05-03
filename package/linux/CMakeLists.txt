@@ -69,6 +69,11 @@ if(RSTUDIO_SERVER)
   # rpm dependencies
   set(RSTUDIO_RPM_DEPENDS "psmisc, libuser, ")
 
+  # SLES dependencies
+  if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
+    set(RSTUDIO_RPM_DEPENDS "${RSTUDIO_RPM_DEPENDS}libgthread-2_0-0, ")
+  endif()
+
   # on RHEL 5 we also depend on libffi
   if(IS_RHEL_5 AND NOT RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
      set(RSTUDIO_RPM_DEPENDS "${RSTUDIO_RPM_DEPENDS}libffi, ")
