@@ -82,24 +82,29 @@ int main(int argc, char** argv)
    if (status.exit())
       return status.exitCode() ;
 
-   if (!realUserIsRoot())
+   if (!realUserIsRoot() &&
+       !options.unprivilegedMode())
    {
       // we require root privilege since we have a dependency on rsandbox which require root to run
+      // however, this is not required in "unprivileged mode", as we bypass rsandbox completely
       return exitFailure("Local spawner requires root privilege to run", ERROR_LOCATION);
    }
 
-   // restore effective root privilege
-   // this primes us to be able to effectively change users later
-   // this is necessary because the dropPriv and restorePriv functions maintain state
-   // and expect the effective user to start as root - in this case, our effective user
-   // is whatever the spawner framework launched as us, so we need to set it to root first
-   // before using the other privilege functions
-   Error error = restoreRoot();
-   if (error)
-      return exitFailure(error, ERROR_LOCATION);
+   if (!options.unprivilegedMode())
+   {
+      // restore effective root privilege
+      // this primes us to be able to effectively change users later
+      // this is necessary because the dropPriv and restorePriv functions maintain state
+      // and expect the effective user to start as root - in this case, our effective user
+      // is whatever the spawner framework launched as us, so we need to set it to root first
+      // before using the other privilege functions
+      Error error = restoreRoot();
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
+   }
 
    // initialize secure cookie
-   error = http::secure_cookie::initialize();
+   Error error = http::secure_cookie::initialize();
    if (error)
    {
       LOG_ERROR(error);
@@ -123,14 +128,17 @@ int main(int argc, char** argv)
    if (error)
       LOG_ERROR(error);
 
-   // give up root privilige if requested
-   std::string runAsUser = options.serverUser();
-   if (!runAsUser.empty())
+   if (!options.unprivilegedMode())
    {
-      // drop root priv
-      Error error = temporarilyDropPriv(runAsUser);
-      if (error)
-         return exitFailure(error, ERROR_LOCATION);
+      // give up root privilige if requested
+      std::string runAsUser = options.serverUser();
+      if (!runAsUser.empty())
+      {
+         // drop root priv
+         Error error = temporarilyDropPriv(runAsUser);
+         if (error)
+            return exitFailure(error, ERROR_LOCATION);
+      }
    }
 
    // initialize debug logging if requested
@@ -164,8 +172,9 @@ int main(int argc, char** argv)
       return EXIT_FAILURE;
    }
 
-   // initialize rsandbox path to be used by process spawning operations
+   // initialize process spawning operations
    rstudio::spawner::impls::local::process_spawning::setRsandboxPath(options.rsandboxPath());
+   rstudio::spawner::impls::local::process_spawning::setUnprivilegedMode(options.unprivilegedMode());
 
    // start communication with Job Spawner framework
    error = comms->start();
@@ -182,10 +191,14 @@ int main(int argc, char** argv)
    comms->stop();
    comms->waitForExit();
 
+   if (!options.unprivilegedMode())
+   {
+      error = restorePriv();
+      if (error)
+         LOG_ERROR(error);
+   }
+
    // kill all child processes, but don't bother waiting for them to exit
-   error = restorePriv();
-   if (error)
-      LOG_ERROR(error);
    supervisor.terminateAll(true);
 
    return EXIT_SUCCESS;

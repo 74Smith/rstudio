@@ -46,14 +46,15 @@ public:
                             char * const argv[],
                             std::ostream& osWarnings);
 
-   core::FilePath scratchPath() { return core::FilePath(scratchPath_); }
-   std::string rsandboxPath() { return rsandboxPath_; }
-   unsigned int jobExpiryHours() { return jobExpiryHours_; }
-   bool saveUnspecifiedOutput() { return saveUnspecifiedOutput_; }
-   std::string serverUser() { return serverUser_; }
-   unsigned int heartbeatIntervalSeconds() { return heartbeatIntervalSeconds_; }
-   bool enableDebugLogging() { return enableDebugLogging_; }
-   unsigned int threadPoolSize() { return threadPoolSize_; }
+   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
+   std::string rsandboxPath() const { return rsandboxPath_; }
+   unsigned int jobExpiryHours() const { return jobExpiryHours_; }
+   bool saveUnspecifiedOutput() const { return saveUnspecifiedOutput_; }
+   std::string serverUser() const { return serverUser_; }
+   unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
+   bool enableDebugLogging() const { return enableDebugLogging_; }
+   unsigned int threadPoolSize() const { return threadPoolSize_; }
+   bool unprivilegedMode() const { return unprivilegedMode_; }
 
 private:
    std::string scratchPath_;
@@ -64,6 +65,7 @@ private:
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
    unsigned int heartbeatIntervalSeconds_;
+   bool unprivilegedMode_;
 };
 
 } // namespace local
