@@ -31,6 +31,8 @@
 
 #include "ServerSpawner.hpp"
 
+const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -459,7 +461,7 @@ bool proxyRequest(
    // the rsession process is closing down, but the browser is unaware if it has quit yet,
    // so it starts proxying requests to the session that is already running -
    // in this case, we need to wait for the job to quit before continuing to proxy the requests
-   if (pRequest->uri().find("quit_session") != std::string::npos)
+   if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
       setSessionQuitting(sessionIdentifier, true);
 
    rstudio::spawner::SessionEndpoint sessionEndpoint;
