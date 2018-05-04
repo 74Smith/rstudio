@@ -90,7 +90,7 @@ $ cat certificate-authority.crt >> your_domain_name.crt
 
 The resulting file should then be specified in the `ssl-certificate` option.
 
-It's also important to ensure that the file permissions on your SSL certificate key are as restrictive as possible so it can't be read by ordinary users. The file should typically be owned by the `root` user and be set as owner readable and writeable. For example:
+It's also important to ensure that the file permissions on your SSL certificate key are as restrictive as possible so it can't be read by ordinary users. The file should typically be owned by the `root` user and be set as owner readable and writable. For example:
 
 ```bash
 $ sudo chmod 600 /var/certs/your_domain_name.key 
@@ -98,7 +98,7 @@ $ sudo chmod 600 /var/certs/your_domain_name.key
 
 ### SSL Protocols
 
-By default RStudio Server supports the TLSv1, TLSv1.1, and TLSv1.2 protocols for SSL. The list of supported protocols can configured via the `ssl-protocols` option. For example, to use only the TLSv1.1 and TLSv1.2 protocols you would use:
+By default RStudio Server supports the TLSv1, TLSv1.1, TLSv1.2, and TLSv1.3 protocols for SSL. The list of supported protocols can configured via the `ssl-protocols` option. For example, to use only the TLSv1.1 and TLSv1.2 protocols you would use:
 
 */etc/rstudio/rserver.conf*
 
@@ -106,9 +106,11 @@ By default RStudio Server supports the TLSv1, TLSv1.1, and TLSv1.2 protocols for
 ssl-protocols=TLSv1.1 TLSv1.2
 ```
 
-The list of supported protocols is space delimted (as illustrated above). Valid protocol values are: `SSLv2`, `SSLv3`, `TLSv1`, `TLSv1.1`, and `TLSv1.2`.
+The list of supported protocols is space delimited (as illustrated above). Valid protocol values are: `SSLv2`, `SSLv3`, `TLSv1`, `TLSv1.1`, `TLSv1.2`, and `TLSv1.3`.
 
-### SSL Ports
+Note that not all protocols may be available on your system; TLS 1.1 and 1.2 require OpenSSL 1.0.1, and TLS 1.3 requires OpenSSL 1.1.1 built with TLS 1.3 support.
+
+## SSL Ports
 
 When RStudio Server is configured to use SSL the default behavior with respect to ports is:
 
