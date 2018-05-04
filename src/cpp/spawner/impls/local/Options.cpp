@@ -66,7 +66,10 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "total number of threads to use for thread pool")
       (kConfigHeartbeatIntervalSeconds,
        value<unsigned int>(&heartbeatIntervalSeconds_)->default_value(DEFAULT_HEARTBEAT_INTERVAL_SECONDS),
-       "number of seconds inbetween a heartbeat - 0 to disable");
+       "number of seconds inbetween a heartbeat - 0 to disable")
+      ("unprivileged-mode",
+       value<bool>(&unprivilegedMode_)->default_value(false),
+       "special unprivileged mode - does not change user, runs without root, no impersonation, single user");
 
    // define program options
    FilePath defaultConfigPath("/etc/rstudio/spawner.local.conf");

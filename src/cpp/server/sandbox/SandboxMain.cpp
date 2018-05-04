@@ -122,7 +122,7 @@ int main(int argc, char * const argv[])
       if (status.exit())
          return status.exitCode();
 
-      // must have priv to run
+      // must have priv to run if not running in unprivileged mode
       if (rstudio::core::system::realUserIsRoot())
       {
          if (!rstudio::core::system::effectiveUserIsRoot())
@@ -133,7 +133,7 @@ int main(int argc, char * const argv[])
                return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
-      else
+      else if (!options.unprivileged())
       {
          Error error = systemError(permission_denied, ERROR_LOCATION);
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
@@ -207,9 +207,12 @@ int main(int argc, char * const argv[])
       //
 
       // drop privilege
-      error = rstudio::core::system::temporarilyDropPriv(options.username());
-      if (error)
-         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      if (rstudio::core::system::effectiveUserIsRoot())
+      {
+         error = rstudio::core::system::temporarilyDropPriv(options.username());
+         if (error)
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      }
 
       // read standard input
       std::string input;

@@ -15,6 +15,7 @@ scratch-path | Scratch directory where the spawner and its plugins write tempora
 job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
 save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1
 rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox
+unprivileged-mode | Enables/disabled unprivileged mode, which allows running without root, but disallows special features like sandboxing and mounting, and running processes as other users. | **N** | 0
 
 ## Plugin Specific Job Configuration
 

@@ -31,6 +31,8 @@
 
 #include "ServerSpawner.hpp"
 
+const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -207,8 +209,37 @@ void proxyToSpawnerSession(int requestType,
    }
 }
 
+static boost::mutex s_mutex;
+static std::set<std::string> s_quittingSessions;
+
+bool isSessionQuitting(const std::string& sessionIdentifier)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      return s_quittingSessions.count(sessionIdentifier) == 1;
+   }
+   END_LOCK_MUTEX
+
+   // unnecessary return - silence compile warnings
+   return false;
+}
+
+void setSessionQuitting(const std::string& sessionIdentifier,
+                        bool quitting)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      if (quitting)
+         s_quittingSessions.insert(sessionIdentifier);
+      else
+         s_quittingSessions.erase(sessionIdentifier);
+   }
+   END_LOCK_MUTEX
+}
+
 void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
                       const r_util::SessionContext& context,
+                      const std::string& sessionIdentifier,
                       boost::asio::io_service& ioService,
                       const boost::function<void(rstudio::spawner::impls::JobPtr)> onLaunch,
                       const http::ErrorHandler& errorHandler)
@@ -216,6 +247,9 @@ void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
    sessionManager().launchSession(ioService, context, *pRequest,
     [=](const http::Response& response) mutable
     {
+       // clear the quitting status of the session
+       setSessionQuitting(sessionIdentifier, false);
+
        // parse the response to get the returned job id
        json::Value val;
        if (!json::parse(response.body(), &val))
@@ -271,8 +305,23 @@ void proxyToSpawnerSession(int requestType,
    {
       auto onSessionEndpoints = [=](const rstudio::spawner::SessionEndpoints& endpoints)
       {
+         bool quitting = isSessionQuitting(sessionIdentifier);
+
          if (endpoints.size() != 0)
          {
+            // if the session is in the process of quitting, we need to wait for it to stop
+            // before attempting to proxy further requests to it (as they should start the session anew)
+            if (quitting)
+            {
+               bool keepTrying = pBackoff->next();
+               if (!keepTrying)
+               {
+                  errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
+               }
+
+               return;
+            }
+
             boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
                      new rstudio::spawner::SessionEndpoints());
             *pSessionEndpoints = endpoints;
@@ -288,7 +337,7 @@ void proxyToSpawnerSession(int requestType,
          {
             // no endpoints available for the session - the session has likely not been started
             // launch the session
-            launchSessionJob(pRequest, context, ptrConnection->ioService(),
+            launchSessionJob(pRequest, context, sessionIdentifier, ptrConnection->ioService(),
              [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
              {
                 *launchedSession = true;
@@ -406,6 +455,14 @@ bool proxyRequest(
    // find the job information for the requested session
    std::string project = http::util::urlEncode(context.scope.projectId().asString());
    std::string sessionIdentifier = project + context.scope.id();
+
+   // if the session is quitting, mark it so we can properly handle retries
+   // when proxying requests to the session - there is a race condition where
+   // the rsession process is closing down, but the browser is unaware if it has quit yet,
+   // so it starts proxying requests to the session that is already running -
+   // in this case, we need to wait for the job to quit before continuing to proxy the requests
+   if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
+      setSessionQuitting(sessionIdentifier, true);
 
    rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
