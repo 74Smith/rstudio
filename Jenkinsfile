@@ -222,6 +222,7 @@ try {
         // additionally, run qa-autotest against the version we've just built
         if (env.JOB_NAME == 'IDE/pro-pipeline/master') {
           trigger_external_build('IDE/pro-docs')
+          trigger_external_build('IDE/spawner-docs')
           trigger_external_build('IDE/qa-autotest')
           trigger_external_build('IDE/monitor')
           trigger_external_build('IDE/macos-pro')

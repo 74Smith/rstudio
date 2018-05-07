@@ -8,6 +8,8 @@ knit: bookdown::preview_chapter
 
 The RStudio Job Spawner provides an HTTP API for applications to start processes within various batch processing systems (e.g. IBM Spectrum LSF) and container orchestration platforms (e.g. Kubernetes). RStudio Server Pro integrates with the Job Spawner to allow you to run your R Sessions within your compute cluster software of choice, and allows you to containerize your sessions for maximum process isolation and operations efficiency. Furthermore, users can submit standalone jobs to your compute cluster(s) to run computationally expensive R or Python scripts.
 
+API documentation for the Job Spawner is outside of the scope of this document, but can be found [here](http://docs.rstudio.com/job-spawner/latest/swagger-docs.html).
+
 ## Configuration
 
 ### Job Spawner Configuration
