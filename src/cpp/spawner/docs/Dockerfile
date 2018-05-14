@@ -8,6 +8,7 @@ RUN apt-get install -y \
     asciidoctor \
     cmake \
     default-jdk \
+    g++ \
     git \
     gradle \
     wget  
