@@ -185,6 +185,12 @@ bool isLoadBalanced()
    return FilePath(kLoadBalancerConfig).exists();
 }
 
+Error reloadConfiguration()
+{
+   Error error = config().read();
+   return error;
+}
+
 Error initialize()
 {
    // read the current load balancing configuration

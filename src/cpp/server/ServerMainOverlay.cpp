@@ -230,6 +230,13 @@ Error startup()
    return Success();
 }
 
+Error reloadConfiguration()
+{
+   // currently only load balancer configuration reload is supported
+   Error error = load_balancer::reloadConfiguration();
+   return error;
+}
+
 void shutdown()
 {
    // restore priv for shutdown sequence
