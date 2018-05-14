@@ -80,7 +80,7 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    {
       if (rstudio::core::isPathNotFoundError(error))
       {
-         pResponse->setNotFoundError(request.uri());
+         pResponse->setNotFoundError(request);
       }
       else
       {
@@ -122,6 +122,15 @@ void defaultRequestHandler(const http::Request& request,
       std::string file = http::util::pathAfterPrefix(request, kAdminUri);
       FilePath filePath = rstudio::admin::options().wwwPath().childPath(file);
 
+      if (!filePath.exists() ||
+          filePath.isDirectory())
+      {
+         // child path chops off non-existent paths
+         // if this is the case, the filePath will be a directory
+         pResponse->setNotFoundError(request);
+         return;
+      }
+
       // cache external dependencies forever
       if (boost::algorithm::starts_with(file, "external/"))
       {
@@ -134,6 +143,33 @@ void defaultRequestHandler(const http::Request& request,
          pResponse->setCacheableFile(filePath, request);
       }
    }
+}
+
+void pageNotFoundHandler(const http::Request& request,
+                         http::Response* pResponse)
+{
+   std::ostringstream os;
+   std::map<std::string, std::string> vars;
+   vars["request_uri"] = request.uri();
+
+   FilePath notFoundTemplate = rstudio::admin::options().wwwPath().childPath("404.htm");
+   rstudio::core::Error err = rstudio::core::text::renderTemplate(notFoundTemplate, vars, os);
+
+   if (err)
+   {
+      // if we cannot display the 404 page log the error
+      // note: this should never happen in a proper deployment
+      LOG_ERROR(err);
+   }
+   else
+   {
+      std::string body = os.str();
+      pResponse->setContentType("text/html");
+      pResponse->setBodyUnencoded(body);
+   }
+
+   // set 404 status even if there was an error showing the proper not found page
+   pResponse->setStatusCode(rstudio::core::http::status::NotFound);
 }
 
 } // anonymous namespace
@@ -208,6 +244,9 @@ int main(int argc, char * const argv[])
          LOG_ERROR(error);
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
+
+      // set page not found handler
+      s_pHttpServer->setNotFoundHandler(pageNotFoundHandler);
 
       // run scheduled commands frequently since our process supervisor
       // will be tied to the server's scheduler

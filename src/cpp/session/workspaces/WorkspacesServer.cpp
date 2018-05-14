@@ -592,6 +592,35 @@ bool refreshLocks()
    return true;
 }
 
+void pageNotFoundHandler(const http::Request& request,
+                         http::Response* pResponse)
+{
+   std::ostringstream os;
+   std::map<std::string, std::string> vars;
+   vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
+   vars["request_uri"] = request.uri();
+   vars["workspaces_url"] = workspacesHomeUrlPath();
+
+   FilePath notFoundTemplate = options().wwwPath().childPath("404.htm");
+   core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);
+
+   if (err)
+   {
+      // if we cannot display the 404 page log the error
+      // note: this should never happen in a proper deployment
+      LOG_ERROR(err);
+   }
+   else
+   {
+      std::string body = os.str();
+      pResponse->setContentType("text/html");
+      pResponse->setBodyUnencoded(body);
+   }
+
+   // set 404 status even if there was an error showing the proper not found page
+   pResponse->setStatusCode(core::http::status::NotFound);
+}
+
 } // anonymous namespace
 
 Server& server()
@@ -635,6 +664,8 @@ Server::Server()
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
                   new PeriodicCommand(FileLock::getRefreshRate(),
                   refreshLocks)));
+
+   httpServer_.setNotFoundHandler(pageNotFoundHandler);
 }
 
 Error Server::init()

@@ -11,6 +11,8 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/text/TemplateFilter.hpp>
+
 #include <server_core/SocketRpc.hpp>
 
 #include <monitor/MonitorClient.hpp>
@@ -75,6 +77,38 @@ bool canSetSignInCookies()
           server::license::isProfessionalEdition();
 }
 
+void showErrorPage(const std::string& userIdentifier,
+                   const std::string& errorDescription,
+                   const std::string& errorMessage,
+                   int statusCode,
+                   const core::http::Request& request,
+                   core::http::Response& response)
+{
+   std::ostringstream os;
+   std::map<std::string, std::string> vars;
+   vars["username"] = request.headerValue(userIdentifier);
+   vars["error_message"] = errorMessage;
+   vars["error_description"] = errorDescription;
+   vars["request_uri"] = request.uri();
+
+   FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).childPath("error.htm");
+   core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
+   if (err)
+   {
+      // if we cannot display the error page
+      // simply display the textual representation of the error
+      // note: this should never happen in a proper deployment
+      response.setError(http::status::InternalServerError, errorMessage);
+      return;
+   }
+
+   std::string body = os.str();
+
+   response.setStatusCode(statusCode);
+   response.setContentType("text/html");
+   response.setBodyUnencoded(body);
+}
+
 void proxyAdminRequest(
          const std::string& userIdentifier,
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
@@ -88,9 +122,13 @@ void proxyAdminRequest(
    bool isAdminSu = isAdminSuperuser(username);
    if (!isAdminSu && !auth::validateUser(username, adminGroup, server::options().authMinimumUserId(), true))
    {
-      http::Response response;
-      response.setError(http::status::Unauthorized, "Unauthorized");
-      ptrConnection->writeResponse(response);
+      showErrorPage(userIdentifier,
+                    "Unauthorized",
+                    "You are not authorized to view the page",
+                    http::status::Unauthorized,
+                    ptrConnection->request(),
+                    ptrConnection->response());
+      ptrConnection->writeResponse();
       return;
    }
 
