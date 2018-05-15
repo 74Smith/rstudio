@@ -271,7 +271,7 @@ Error Config::read()
                return systemError(
                   boost::system::errc::permission_denied,
                   "The config file " + cookieKey.absolutePath() + " must have "
-                  "user read/write permissions (to protect it's contents). "
+                  "user read/write permissions (to protect its contents). "
                   "Please change it's permissions to user read/write as "
                   "follows: sudo chmod 0600 " + cookieKey.absolutePath(),
                   ERROR_LOCATION);

@@ -231,8 +231,16 @@ Error startup()
 }
 
 Error reloadConfiguration()
-{
-   return Success();
+{  
+   // currently only load balancer configuration reload is supported
+   //
+   // add additional logging that the configuration reload is happening
+   // if we ever add configuration reload support to other files
+   Error error = load_balancer::reloadConfiguration();
+   if (error)
+      LOG_ERROR(error);
+
+   return error;
 }
 
 void shutdown()
