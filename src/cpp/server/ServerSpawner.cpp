@@ -917,7 +917,9 @@ void cacheSessionEndpoint(const std::string& sessionId,
          s_endpointCache.erase(expiredKey);
       }
 
-      s_endpointCache[sessionId + "." + username] = endpoint;
+      std::string key = sessionId + "." + username;
+      s_keyQueue.push(key);
+      s_endpointCache[key] = endpoint;
    }
    END_LOCK_MUTEX
 }
