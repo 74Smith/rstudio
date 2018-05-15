@@ -258,18 +258,7 @@ void httpServerAddHandlers()
 
 void reloadConfiguration()
 {
-   LOG_INFO_MESSAGE("Reloading configuration...");
-
-   Error error = overlay::reloadConfiguration();
-   if (error)
-   {
-      LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Configuration reload was unsuccessful");
-   }
-   else
-   {
-      LOG_INFO_MESSAGE("Configuration successfully reloaded");
-   }
+   overlay::reloadConfiguration();
 }
 
 // bogus SIGCHLD handler (never called)

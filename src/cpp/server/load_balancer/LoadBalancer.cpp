@@ -187,7 +187,14 @@ bool isLoadBalanced()
 
 Error reloadConfiguration()
 {
+   LOG_INFO_MESSAGE("Reloading load-balancer configuration");
+
    Error error = config().read();
+   if (error)
+      LOG_ERROR_MESSAGE("Failed to reload load-balancer configuration");
+   else
+      LOG_INFO_MESSAGE("Successfully reloaded load-balancer configuration");
+
    return error;
 }
 
