@@ -26,7 +26,8 @@ RUN apt-get update && \
     zlib1g-dev \
     gcc-4.8 \
     g++-4.8 \
-    libuser1-dev
+    libuser1-dev \
+    libglib2.0-dev
 
 # ensure that we use the gcc-4.7 compiler
 RUN update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-4.8 40 --slave /usr/bin/g++ g++ /usr/bin/g++-4.8
