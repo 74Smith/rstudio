@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 # save current directory
 CURRENT_DIR=`pwd`

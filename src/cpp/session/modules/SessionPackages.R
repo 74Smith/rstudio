@@ -50,17 +50,15 @@ if (identical(as.character(Sys.info()["sysname"]), "Darwin") &&
                                      .rs.pathPackage(pkgname, quiet=TRUE)),
                               loaded=status)
          .rs.enqueClientEvent("package_status_changed", packageStatus)
-         if (isTRUE(status)) 
-         {
-            # when a package is attached, it can register S3 methods which replace overrides we've
-            # attached manually; take this opportunity to reattach them.
-            .rs.reattachS3Overrides()
-         }
       }
    
    notifyPackageLoaded <- function(pkgname, ...)
    {
       .Call("rs_packageLoaded", pkgname)
+
+      # when a package is loaded, it can register S3 methods which replace overrides we've
+      # attached manually; take this opportunity to reattach them.
+      .rs.reattachS3Overrides()
    }
 
    notifyPackageUnloaded <- function(pkgname, ...)
@@ -1250,7 +1248,7 @@ if (identical(as.character(Sys.info()["sysname"]), "Darwin") &&
 
    if (.rs.startsWith(rCranReposUrl, "..") ||
        .rs.startsWith(rCranReposUrl, "/..")) {
-      rCranReposUrl <- paste(cran, rCranReposUrl, sep = "")
+      rCranReposUrl <- .rs.completeUrl(cran, rCranReposUrl)
    }
 
    if (custom) {
@@ -1288,4 +1286,25 @@ if (identical(as.character(Sys.info()["sysname"]), "Darwin") &&
 
 .rs.addJsonRpcHandler("get_secondary_repos", function(cran, custom) {
    .rs.getSecondaryRepos(cran, custom)
+})
+
+.rs.addFunction("appendSlashIfNeeded", function(url) {
+   slash <- if (.rs.lastCharacterIs(url, "/")) "" else "/"
+   paste(url, slash, sep = "")
+})
+
+.rs.addJsonRpcHandler("validate_cran_repo", function(url) {
+   packagesFile <- tempfile(fileext = ".gz")
+   
+   tryCatch({
+      download.file(
+         .rs.completeUrl(.rs.appendSlashIfNeeded(url), "src/contrib/PACKAGES.gz"),
+         packagesFile,
+         quiet = TRUE
+      )
+
+      .rs.scalar(TRUE)
+   }, error = function(e) {
+      .rs.scalar(FALSE)
+   })
 })
