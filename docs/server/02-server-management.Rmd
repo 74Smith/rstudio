@@ -25,7 +25,7 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | login.html           | Custom HTML for login page
 
 
-The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly.
+The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each RStudio user, so it should be given appropriate permissions (e.g. 644).
 
 The `notifications.conf` and `r-versions` files are created, but their entries are commented out as an example.
 
