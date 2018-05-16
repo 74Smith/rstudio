@@ -1,10 +1,10 @@
-FROM ubuntu:precise
+FROM ubuntu:trusty
 
 # set up for installation of R 
 RUN set -x \
     && export DEBIAN_FRONTEND=noninteractive \
     && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys E084DAB9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu precise/' >> /etc/apt/sources.list \
+    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu trusty/' >> /etc/apt/sources.list \
     && apt-get update
 
 # install R itself
@@ -22,8 +22,7 @@ RUN apt-get install -y \
     texlive-latex-recommended \
     wget
 
-# install pandoc manually; the pandoc version in precise (1.9) is too old to
-# work with rmarkdown 
+# install pandoc manually to a known good version
 RUN cd /tmp \
     && wget https://github.com/jgm/pandoc/releases/download/1.19.2.1/pandoc-1.19.2.1-1-amd64.deb \
     && dpkg -i pandoc-1.19.2.1-1-amd64.deb

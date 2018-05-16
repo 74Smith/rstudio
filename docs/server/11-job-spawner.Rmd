@@ -22,31 +22,30 @@ Before the Job Spawner can be run, it must be properly configured via the config
 
 There should be one [server] section in the configuration file (see sample config below).
 
-Config Option | Description | Required (Y/N) | Default Value
---- | --- | --- | ---
-address | IPv4 or IPv6 address, or path to Unix domain socket | **Y** | 
-port | Port number (0-65535) | **Y** (when using IP Address) |
-enable-ssl | Toggle usage of SSL encryption for connections | **N** | 0
-certificate-file | Certificate chain file of public certificates to present to incoming connections | **Y** | (Only required when SSL is enabled)
-certificate-key-file | Certificate private key file used for encryption | **Y** | (Only required when SSL is enabled)
-server-user | User to run the executable as. The Spawner should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
-authorization-enabled | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled) | **N** | 1
-admin-users | Comma-separated list of users that are able to see/control all jobs in the system of other users. | **N** | Empty
-thread-pool-size | Size of the thread pools used by the spawner | **N** | Number of CPUs * 2
-request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out | **N** | 120
-enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
-scratch-path | Scratch directory where the spawner and its plugins write temporary state | **N** | /var/lib/rstudio-spawner
-
+| Config Option           | Description                                                                                                                           | Required (Y/N) | Default Value |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------| -------------- | ------------- |
+| address                 | IPv4 or IPv6 address, or path to Unix domain socket                                                                                   | **Y**          |               |
+| port                    | Port number (0-65535)                                                                                                                 | **Y** (when using IP Address) | |
+| enable-ssl              | Toggle usage of SSL encryption for connections                                                                                        | **N**          | 0             |   
+| certificate-file        | Certificate chain file of public certificates to present to incoming connections                                                      | **Y**          | (Only required when SSL is enabled) |
+| certificate-key-file    | Certificate private key file used for encryption                                                                                      | **Y**          | (Only required when SSL is enabled) |
+| server-user             | User to run the executable as. The Spawner should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server|
+| authorization-enabled   | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled)                        | **N**          | 1             |
+| admin-users             | Comma-separated list of users that are able to see/control all jobs in the system of other users.                                     | **N**          | Empty         |
+| thread-pool-size        | Size of the thread pools used by the spawner                                                                                          | **N**          | Number of CPUs * 2 |
+| request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out                                                 | **N**          | 120           |
+| enable-debug-logging    | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                            | **N**          | 0             |
+| scratch-path            | Scratch directory where the spawner and its plugins write temporary state                                                             | **N**          | /var/lib/rstudio-spawner  |
 
 **Cluster Options**
 
 There should be one [cluster] section in the configuration file per cluster to connect to / plugin to load (see sample config below).
 
-Config Option | Description | Required (Y/N) | Default Value
---- | --- | --- | ---
-name | Friendly name of the cluster | **Y** | 
-type | Type of the cluster (for human consumption, display purposes) | **Y** |
-exe | Path to the plugin executable for this cluster | **Y** |
+| Config Option | Description                                                    | Required (Y/N) | Default Value |
+| ------------- | -------------------------------------------------------------- | -------------- | ------------- |
+| name          | Friendly name of the cluster                                   | **Y**          |               | 
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          |               |
+| exe           | Path to the plugin executable for this cluster                 | **Y**          |               |
 
 #### Sample Configuration
 
@@ -80,15 +79,15 @@ The local plugin does not require configuration, and it is recommended you do no
 
 **/etc/rstudio/spawner.local.conf** 
 
-Config Option | Description | Required (Y/N) | Default Value
---- | --- | --- | ---
-server-user | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
-thread-pool-size | Size of the thread pool used by the plugin | **N** | Number of CPUs * 2
-enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
-scratch-path | Scratch directory where the plugin writes temporary state | **N** | /var/lib/rstudio-spawner
-job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
-save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1
-rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox
+| Config Option | Description                                                                                                                          | Required (Y/N) | Default Value  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------- | -------------- |
+| server-user   | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server |
+| thread-pool-size | Size of the thread pool used by the plugin                                                                                        | **N**          | Number of CPUs * 2 |
+| enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                    | **N**          | 0              |
+| scratch-path | Scratch directory where the plugin writes temporary state                                                                             | **N**          | /var/lib/rstudio-spawner |
+| job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
+| save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1 |
+| rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox |
 
 ##### Job Configuration
 
@@ -136,15 +135,15 @@ It is recommended not to change the default values which come from the Job Spawn
 
 **/etc/rstudio/spawner.kubernetes.conf** 
 
-Config Option | Description | Required (Y/N) | Default Value
---- | --- | --- | ---
-server-user | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
-thread-pool-size | Size of the thread pool used by the plugin | **N** | Number of CPUs * 2
-enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
-scratch-path | Scratch directory where the plugins writes temporary state | **N** | /var/lib/rstudio-spawner
-job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
-api-url | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
-auth-token | **Y** | The auth token for the job-spawner service account. This is used to authenticate with the Kubernetes API. |
+| Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------ |
+| server-user       | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N**  | rstudio-server     |
+| thread-pool-size  | Size of the thread pool used by the plugin                                                                                   | **N**          | Number of CPUs * 2 |
+| enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                | **N**          | 0                  |
+| scratch-path      | Scratch directory where the plugins writes temporary state                                                                   | **N**          | /var/lib/rstudio-spawner |
+| job-expiry-hours  | Number of hours before completed jobs are removed from the system                                                            | **N**          | 24                 |
+| api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
+| auth-token        | The auth token for the job-spawner service account. This is used to authenticate with the Kubernetes API.                    | **Y** |                             |           
 
 ##### Job Configuration
 
@@ -192,7 +191,7 @@ RStudio Server Pro must be configured in order to integrate with the Job Spawner
 The RStudio Server process `rserver` must be configured to communicate with the Job Spawner in order to enable session launcing. The following table lists the various configuration options that are available:
 
 Config Option | Description | Required (Y/N) | Default Value
---- | --- | --- | ---
+------------------------ | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
 spawner-sessions-enabled | Enables launching of rsession processes via the Job Spawner | **N** | 0
 spawner-address | TCP host/IP of the spawner host, or unix domain socket path (must match `/etc/rstudio/spawner.conf configuration value) | **Y** |
 spawner-port | Port that the spawner is listening on. Only required if not using unix domain sockets. | **Y** |
@@ -210,7 +209,7 @@ When creating containerized sessions via the Job Spawner, you will need to speci
 To specify mount points, modify the `/etc/rstudio/spawner-mounts` file to consist of multiple mount entries separated by a blank line. The following table lists the fields that are available for each mount entry in the file.
 
 Field | Description | Required (Y/N) | Default Value
---- | --- | --- | ---
+---------------- | -------------------------------------------------- | --- | --------
 Path | The source directory of the mount, i.e. where the mount data comes from. | **Y** |
 Host | The NFS host name for the NFS mount. Only used if the mount is NFS. | **N** | 
 MountPath | The path within the container that the directory will be mounted to. | **Y** |
@@ -292,7 +291,7 @@ Each plugin is passed a set of configuration values as arguments to the plugin w
 The following configuration options are passed to the plugin when started:
 
 Argument name | Description 
---- | ---
+------------ | ----------------------------------------------------------------------------------------------------------
 server-user | The name of the user that the process should be run as. Plugins start with root privilege and **SHOULD** lower their privilege to run as the user specified by this argument. Plugins start with root privilege to allow for user impersonation when communicating with cluster software that requires it.
 enable-debug-logging | A 0 or 1 indicating whether or not debug logging should be enabled. If so, a higher level of verbosity should be used when logging information.
 scratch-path | The path assigned by the Job Spawner that the plugin is allowed to write to. This is where the plugin may store temporary data, such as cached information about jobs.
@@ -313,7 +312,7 @@ Each message payload is one of three types: `PluginRequest`, `PluginResponse`, o
 **PluginRequest** (sent by the `rstudio-spawner` binary to the plugin)
 
 Field name | Description 
---- | ---
+----------------- | ------------------------------------------------------------------------------------------------------------------
 messageType | The type ID of the message. The ID for a given message type can be found in the section for the given message.
 requestId | The monotonically increasing request ID for this request. This should be saved by the plugin for use in responses.
 username | The username of the user that initiated the request. Used for auding/security purposes. Some requests have the ability to specify `*` for this value, indicating all users' information should be returned. This can occur if a super user (admin user) makes a request, or if authorization is disabled.
@@ -321,7 +320,7 @@ username | The username of the user that initiated the request. Used for auding/
 **PluginResponse** (sent by the plugin to the `rstudio-spawner` binary)
 
 Field name | Description | Value
---- | --- | ---
+--------------- | --------------------------------------------------------------------------------- | ---
 messageType | The type ID of the message. The ID for a given message type can be found in the section for the given message. | Int
 requestId | The request ID for the request that initiated this response. This is used by the `rstudio-spawner` binary to properly determine which response belongs to which request. | Int
 responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. | Int
@@ -329,7 +328,7 @@ responseId | The monitonically increasing response ID for this response. This mu
 **ErrorResponse** (sent by the plugin to indicate an error)
 
 Field name | Description | Value
---- | --- | ---
+------------- | ---------------------------------------------------------------------------------------- | ---
 messageType | The type ID of the message. | -1
 requestId | The request ID for the request that initiated this response. This is used by the `rstudio-spawner` binary to properly determine which response belongs to which request. | Int
 responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. | Int
@@ -345,7 +344,7 @@ As mentioned in the configuration option `heartbeat-interval-seconds`, heartbeat
 **HeartbeatRequest**
 
 Field name | Field value
---- | ---
+-------------- | ---
 messageType | 0
 requestId | 0
 
@@ -361,7 +360,7 @@ Sample payload:
 **HeartbeatResponse**
 
 Field name | Field value
---- | ---
+--------------- | ---
 messageType | 0
 requestId | 0
 responseId | 0
@@ -385,7 +384,7 @@ Cluster info requests allow for the retrieval of information about a particular 
 **ClusterInfoRequest**
 
 Field name | Field value
---- | ---
+------------------ | ---
 messageType | 1
 
 Sample payload:
@@ -402,7 +401,7 @@ Note that the `ClusterInfoRequest` is the very first message sent to a plugin, s
 **ClusterInfoResponse**
 
 Field name | Description | Field value
---- | --- | ---
+----------------------- | -------------------------------------------------------------------------- | ---
 messageType | | 1
 supportsContainers | Whether or not the cluster allows containerization. | Boolean
 queues | Array of available queue names. Only used for batch processing systems. | String array
@@ -432,14 +431,14 @@ For example:
 **JobConfig**
 
 Field name | Description | Value
---- | --- | ---
+----------- | ---------------------------------------------------------- | ----------------------------------------------
 name | Name of the job config param | String
 valueType | A string representing the value type. | Can be one of "string", "int", "float", or "enum".
 
 **ResourceLimit**
 
 Field name | Description 
---- | --- | ---
+----------- | ----------------------------------------------------------- | ----------------------------
 limitType | A string representing the limit type. | Can be one of "cpuCount", "cpuTime", "memory" or "memorySwap".
 
 #### Submit Job
@@ -449,7 +448,7 @@ Submit job requests allow new jobs to be submitted to the cluster, which handles
 **SubmitJobRequest**
 
 Field name | Description | Value
---- | --- | ---
+------------------ | ---------------------------------------- | --------------------------------------
 messageType | | 2
 username | The name of the user submitting the job. | String
 job | The job object. | Object (see Swagger documentation for definition).
@@ -465,7 +464,7 @@ Job state requests allow users to get the current state of a specific job, or al
 **JobStateRequest**
 
 Field name | Description | Value
---- | --- | ---
+-------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------
 messageType | | 3
 username | The name of the user requesting job information. If all users' job information should be returned, this field will be "*". You must ensure the security of job objects and only allow authorized users access to their own jobs, as appropriate. | String
 jobId | The job ID to get information for. If all of the user's jobs information is requested, this will be "*". If username is "*", all jobs (for all users) in the entire system should be returned. | String
@@ -477,7 +476,7 @@ status | Desired job status. Only jobs that match this status will be included i
 **JobStateResponse**
 
 Field name | Description | Value
---- | --- | ---
+----------------------- | -------------------------------------- | --------------------
 messageType | | 2
 jobs | Array of jobs that meet the criteria. | Job Array
 
@@ -491,7 +490,7 @@ A job status stream allows users to stream the status of a particular job or all
 **JobStatusRequest**
 
 Field name | Description | Value
---- | --- | ---
+------------ | -------------------------------------------------------------------------------------------- | ------------------------------------
 messageType | | 4
 username | The name of the user requesting job information. If all users' job statuses should be streamed, this field will be "*". You must ensure the security of job objects and only allow authoirzed users access to their own jobs, as appropriate. | String
 jobId | The job ID to stream status for. If all of a particular users' job statuses should be streamed, this will be "*". | String
@@ -504,7 +503,7 @@ Because multiple concurrent streams can overlap and be listening for streaming u
 **JobStatusResponse**
 
 Field name | Description | Value
---- | --- | ---
+---------------- | ------------------------------------------------------------------------------ | -------------------------
 messageType | | 3
 sequences | An array of stream sequences indicating which requests this update satisfies. | StreamSequence Array
 jobId | The ID of the job which status has changed. | String
@@ -515,7 +514,7 @@ status | The status of the job. | String
 **StreamSequence**
 
 Field name | Description | Value
---- | --- | ---
+----------------- | -------------------------------------------------------------------------- | ---------------------------
 requestId | The `requestId` of a stream request that matches this update. | Int
 seqId | The monotonically increasing sequence number for the update for this particular `requestId`. Begins at 1. | Int
 
@@ -620,7 +619,7 @@ The job control request allows users to modify their jobs to suspend, resume, st
 **JobControlRequest**
 
 Field name | Description | Value
---- | --- | ---
+---------------------- | ------------------------------------------------------------------------------------ | ------------------------------
 messageType | | 5
 username | Username of the initiator of this request. "*" if requested by a super user or auth is disabled. You must ensure that users can only control their own jobs, as appropriate. | String
 jobId | The job ID of the job to control. | String
@@ -639,7 +638,7 @@ Kill = 3
 **JobControlResponse**
 
 Field name | Description | Value
---- | --- | ---
+------------------ | ------------------------------------------------------------------------------------------------------------------------- | -----------------------
 messageType | | 4
 statusMessage | Human-friendly status message indicating the result of the operation. | String
 operationComplete | Whether or not the operation has already fully completed successfully. Should be false if the request was merely submitted to the cluster and it must be processed asynchronously. | Boolean
@@ -652,7 +651,7 @@ Job output streams allow users to stream the stdout/stderr of their jobs in real
 **JobOutputRequest**
 
 Field name | Description | Value
---- | --- | ---
+----------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------
 messageType | | 6
 username | The username of the requestor. "*" if requested by a super user or auth is disabled. You must ensure that users can only view the output of their own jobs, as appropriate. | String
 jobId | The ID of the job for which to get output. | String
@@ -672,7 +671,7 @@ Once the stream has been started, the plugin is responsible for sending updates 
 **JobOutputResponse**
 
 Field name | Description | Value
---- | --- | ---
+-------------- | ---------------------------------------------------------------------------------- | ---
 messageType | | 5
 seqId | Monotonically increasing sequence ID for this stream, starting at 1. | Int
 output | Next chunk of output received from the job. | String
@@ -689,7 +688,7 @@ Job resource utilization streams allow users to stream the most up-to-date resou
 **JobResourceUtilizationRequest**
 
 Field name | Description | Value
---- | --- | ---
+----------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------
 messageType | | 7
 username | The username of the requestor. "*" if requested by a super user or auth is disabled. You must ensure that users can only view the resource utilization of their own jobs, as appropriate. | String
 jobId | The ID of the job for which to get resource utilization. | String
@@ -702,7 +701,7 @@ Because multiple concurrent streams can overlap and be listening for streaming u
 **JobResourceUtilizationResponse**
 
 Field name | Description | Value
---- | --- | ---
+-------------- | ------------------------------------------------------------------------ | --------------------------
 messageType | | 6
 cpuPercent | The CPU percent used since the last streaming update was sent. May be null. | Decimal Number
 cpuSeconds | The number of total elapsed CPU seconds. May be null. | Decimal Number
@@ -714,7 +713,7 @@ complete | Flag indicating whether or not the resource utilization stream is com
 **StreamSequence**
 
 Field name | Description | Value
---- | --- | ---
+----------- | --------------------------------------------------------- | ---------
 requestId | The `requestId` of a stream request that matches this update. | Int
 seqId | The monotonically increasing sequence number for the update for this particular `requestId`. Begins at 1. | Int
 
@@ -728,7 +727,7 @@ The job network request allows users to fetch the network information about the 
 **JobNetworkRequest**
 
 Field name | Description | Value
---- | --- | ---
+------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------
 messageType | | 8
 username | The username of the requestor. "*" if requested by a super user or auth is disabled. You must ensure that users can only view the netwowrk info of their own jobs, as appropriate. | String
 jobId | The ID of the job. | String
@@ -737,7 +736,7 @@ jobId | The ID of the job. | String
 **JobNetworkResponse**
 
 Field name | Description | Value
---- | --- | ---
+------------- | ------------------------------------------------------------------------------- | -------------
 messageType | | 7
 host | The hostname or IP address of the host that is running the job. | String
 ipAddresses | A list of IP addresses of the host. | String Array
