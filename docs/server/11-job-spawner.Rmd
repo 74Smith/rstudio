@@ -162,7 +162,27 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 * The service account must have full cluster-admin privileges, provided by a rolebinding
 * The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming.
 
+#### Containerized sessions
 
+In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session). 
+
+For example, to get the RHEL6 image, you would run:
+
+```
+docker pull rstudio/r-session:centos6-latest
+```
+
+After pulling the desired image, you will need to create your own Dockerfile that extends from the r-session base image and adds whatever versions of R you want to be available to your users, as well as adding any R packages that they will need. For example, your Dockerfile should look similar to the following:
+
+```
+FROM rstudio/r-session:centos6-latest
+
+# install desired versions of R
+RUN apt-get install R
+
+# install R packages
+...
+```
 ### RStudio Server Pro Integration
 
 RStudio Server Pro must be configured in order to integrate with the Job Spawner. There are several files which house the configuration, and they are described within subsequent sections.
