@@ -14,7 +14,7 @@ RUN zypper --non-interactive install -y \
 # install RStudio Server Pro session bits
 ARG RSTUDIO_DOWNLOAD_URL=https://www.rstudio.org/download/latest/preview
 RUN wget \
-    ${RSTUDIO_DOWNLOAD_URL}/server/suse11_64/rstudio-server-suse-pro-latest-x86_64.rpm
+    ${RSTUDIO_DOWNLOAD_URL}/server/suse12_64/rstudio-server-suse-pro-latest-x86_64.rpm
 RUN zypper --non-interactive --no-gpg-checks install -y ./rstudio-server-suse-pro-latest-x86_64.rpm
 
 # clean up RPM
