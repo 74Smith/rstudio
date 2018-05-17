@@ -1,4 +1,5 @@
 #! /bin/bash
+set -e
 
 # clone the swagger2markup utility
 git clone https://github.com/Swagger2Markup/swagger2markup-cli.git
