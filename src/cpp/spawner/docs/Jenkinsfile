@@ -33,19 +33,33 @@ messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirec
 try {
     timestamps {
         node('docker') {
-          stage('prepare ws/container') {
+          stage('prepare swagger docs container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/spawner-docs', docker_context: 'src/cpp/spawner/docs/', build_args: jenkins_user_build_args())
+            container = pullBuildPush(image_name: 'jenkins/spawner-docs', docker_context: 'src/cpp/spawner/docs/swagger/', build_args: jenkins_user_build_args())
           }
-          stage('build docs') {
+          stage('build swagger docs') {
             container.inside() {
               def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}"
-              sh "cd src/cpp/spawner/docs && ${env} cmake . && make && cd ../.."
+              sh "cd src/cpp/spawner/docs/swagger && ${env} cmake . && make && cd ../.."
             }
           }
-          stage('upload docs') {
-            sh "aws s3 cp src/cpp/spawner/docs/swagger-docs.html s3://docs.rstudio.com/job-spawner/${rstudioVersion}/"
-            sh "aws s3 cp src/cpp/spawner/docs/swagger-docs.html s3://docs.rstudio.com/job-spawner/latest/"
+          stage('upload swagger docs') {
+            sh "aws s3 cp src/cpp/spawner/docs/swagger/swagger-docs.html s3://docs.rstudio.com/job-spawner/${rstudioVersion}/"
+            sh "aws s3 cp src/cpp/spawner/docs/swagger/swagger-docs.html s3://docs.rstudio.com/job-spawner/latest/"
+          }
+          stage('prepare admin docs container') {
+            prepareWorkspace()
+            container = pullBuildPush(image_name: 'jenkins/spawner-docs', docker_context: 'src/cpp/spawner/docs/admin/', build_args: jenkins_user_build_args())
+          }
+          stage('build admin docs') {
+            container.inside() {
+              def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}"
+              sh "cd src/cpp/spawner/docs/admin && ${env} cmake . && make && cd ../.."
+            }
+          }
+          stage('upload admin docs') {
+            sh "aws s3 cp src/cpp/spawner/docs/admin/_book/ s3://docs.rstudio.com/job-spawner/${rstudioVersion}/"
+            sh "aws s3 cp src/cpp/spawner/docs/admin/_book/ s3://docs.rstudio.com/job-spawner/latest/"
           }
         }
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
