@@ -12,7 +12,7 @@ git checkout v1.3.3
 gradle assemble
 
 # convert swagger doc to markup
-java -jar ./build/libs/swagger2markup-cli-1.3.3.jar convert -i ../../swagger/swagger.yaml --outputFile ../swagger-docs
+java -jar ./build/libs/swagger2markup-cli-1.3.3.jar convert -i ../../../swagger/swagger.yaml --outputFile ../swagger-docs
 
 # convert swagger markup to static HTML
 cd ..
