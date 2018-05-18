@@ -58,8 +58,8 @@ try {
             }
           }
           stage('upload admin docs') {
-            sh "aws s3 cp src/cpp/spawner/docs/admin/_book/ s3://docs.rstudio.com/job-spawner/${rstudioVersion}/"
-            sh "aws s3 cp src/cpp/spawner/docs/admin/_book/ s3://docs.rstudio.com/job-spawner/latest/"
+            sh "aws s3 cp src/cpp/spawner/docs/admin/_book/* s3://docs.rstudio.com/job-spawner/${rstudioVersion}/"
+            sh "aws s3 cp src/cpp/spawner/docs/admin/_book/* s3://docs.rstudio.com/job-spawner/latest/"
           }
         }
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"

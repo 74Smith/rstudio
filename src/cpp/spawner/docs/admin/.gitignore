@@ -5,8 +5,9 @@
 kindlegen*
 _book
 rsconnect
-CMake*
 Makefile
+CMake*
+!CMakeLists.txt
 _bookdown.yml
 cover.tex
 build-book.sh
