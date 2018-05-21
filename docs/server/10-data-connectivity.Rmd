@@ -8,7 +8,9 @@ knit: bookdown::preview_chapter
 
 RStudio Server makes ODBC connections available in the Connections Pane. ODBC connections are obtained from the `odbcinst.ini` file and can be further customized using Snippet Files.
 
-*Note: RStudio Server Pro provides connectivity to data sources through RStudio Professional Drivers, see [Getting Started with RStudio Professional Drivers](https://rstudio.org/links/professional_drivers) and [Databases using R](http://db.rstudio.com/) for more information.*
+### Professional Drivers {.pro-header}
+
+RStudio Server Pro provides connectivity to data sources through RStudio Professional Drivers. See [Getting Started with RStudio Professional Drivers](https://rstudio.org/links/professional_drivers) and [Databases using R](http://db.rstudio.com/) for more information. 
 
 ## Connectivity using R Packages
 

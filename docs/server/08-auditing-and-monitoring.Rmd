@@ -2,7 +2,7 @@
 knit: bookdown::preview_chapter
 ---
 
-# Auditing and Monitoring
+# Auditing and Monitoring {.pro-header}
 
 ## Auditing Configuration
 
