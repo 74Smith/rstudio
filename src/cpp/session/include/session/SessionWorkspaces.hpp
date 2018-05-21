@@ -26,7 +26,7 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
-#include <session/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionLocalStreams.hpp>
 
 #include <session/SessionScopes.hpp>
 
@@ -133,7 +133,7 @@ inline core::FilePath workspacesLocalStreamPath(const std::string& username)
 {
    std::string streamFile = core::r_util::sessionContextFile(
                                           workspacesSessionContext(username));
-   return local_streams::streamPath(streamFile);
+   return server_core::sessions::local_streams::streamPath(streamFile);
 }
 
 inline core::FilePath getSharedProjectsPath(const core::FilePath& sharedStoragePath)

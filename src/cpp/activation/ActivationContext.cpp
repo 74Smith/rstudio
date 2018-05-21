@@ -246,6 +246,7 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("Custom2");
    maybePrintLicenseField("Custom3");
    maybePrintLicenseField("Users");
+   maybePrintLicenseField("Sessions");
    maybePrintLicenseField("User-Activity-Days");
    maybePrintLicenseField("Max-Repo-Count");
    maybePrintLicenseField("Shiny-Users");
@@ -268,6 +269,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("custom2", &statusJson);
    maybeAddLicenseField("custom3", &statusJson);
    maybeAddLicenseField("users", &statusJson);
+   maybeAddLicenseField("sessions", &statusJson);
    maybeAddLicenseField("user-activity-days", &statusJson);
    maybeAddLicenseField("max-repo-count", &statusJson);
    maybeAddLicenseField("shiny-users", &statusJson);

@@ -1,7 +1,7 @@
 /*
  * SessionPidToContext.hpp
  *
- * Copyright (C) 2009-2015 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,8 +16,8 @@
 // Everything is defined inine here so we can share code between
 // rserver and rserver-admin without linking
 
-#ifndef SESSION_PID_TO_CONTEXT_HPP
-#define SESSION_PID_TO_CONTEXT_HPP
+#ifndef SERVER_CORE_SESSION_PID_TO_CONTEXT_HPP
+#define SERVER_CORE_SESSION_PID_TO_CONTEXT_HPP
 
 #include <string>
 
@@ -32,13 +32,14 @@
 #include <server_core/SocketRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
-#include <session/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionLocalStreams.hpp>
 
 #define kRStudioServerLocalStream     "/tmp/rstudio-rserver/rserver.socket"
 #define kSessionTmpDir                "/tmp/rstudio-rsession"
 
 namespace rstudio {
-namespace session {
+namespace server_core {
+namespace sessions {
 
 inline std::string readPidStr(const core::FilePath& pidFilePath)
 {
@@ -140,7 +141,7 @@ inline core::r_util::SessionContext sessionContextForPid(
    using namespace rstudio::core;
 
    // first check for a single pid path (when not running multi-session)
-   FilePath userStreamPidPath = session::local_streams::streamPath(
+   FilePath userStreamPidPath = local_streams::streamPath(
                           r_util::sessionScopePrefix(username) + ".pid");
    if (userStreamPidPath.exists())
    {
@@ -152,7 +153,7 @@ inline core::r_util::SessionContext sessionContextForPid(
    // now scan the entire scopes directory for pid files
    else
    {
-      FilePath sessionsDir = session::local_streams::streamPath(
+      FilePath sessionsDir = local_streams::streamPath(
                                     r_util::sessionScopesPrefix(username));
 
       FilePath streamPath;
@@ -184,7 +185,7 @@ inline core::FilePath streamPathForPid(const std::string& username,
    if (!context.empty())
    {
       std::string streamFile = r_util::sessionContextFile(context);
-      return session::local_streams::streamPath(streamFile);
+      return local_streams::streamPath(streamFile);
    }
    else
    {
@@ -297,7 +298,8 @@ inline void sendMethodToSpawnerSession(
                        responseHandler, errorHandler, rpcSecret);
 }
 
-} // namespace session
+} // namespace sessions
+} // namespace server_core
 } // namespace rstudio
 
-#endif /* SESSION_PID_TO_CONTEXT_HPP */
+#endif /* SERVER_CORE_SESSION_PID_TO_CONTEXT_HPP */

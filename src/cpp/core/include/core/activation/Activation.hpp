@@ -61,6 +61,12 @@ bool leaseResponse();
 // expiring soon. If "includeNonAlert" is true, then non-warning states are also returned.
 std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays, bool includeNonAlert = false);
 
+// Get number of allowed concurrent active users for this license
+uint32_t users();
+
+// Get number of allowed concurrent active sessions for this license
+uint32_t sessions();
+
 } // namespace activation
 } // namespace core
 } // namespace rstudio

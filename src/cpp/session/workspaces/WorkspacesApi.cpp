@@ -29,7 +29,7 @@
 #include <core/system/ShellUtils.hpp>
 #include <core/text/DcfParser.hpp>
 
-#include <session/SessionPidToContext.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 #include <session/SessionWorkspaces.hpp>
 
 #include "WorkspacesOptions.hpp"
@@ -194,7 +194,7 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
                                                         session->project());
 
       // get the pid for the session
-      pid_t pid = findSessionPid(session->id(), systemUsername);
+      pid_t pid = server_core::sessions::findSessionPid(session->id(), systemUsername);
       if (pid > 0 )
          sessionInfo.pid = pid;
       else
@@ -331,14 +331,15 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));
 
-      sendMethodToSpawnerSession(pConnection,
-                                 sessionId,
-                                 username,
-                                 "abort",
-                                 params,
-                                 options().rpcSharedSecret(),
-                                 boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
-                                 boost::bind(handleSessionRpcError, pConnection, _1));
+      server_core::sessions::sendMethodToSpawnerSession(
+               pConnection,
+               sessionId,
+               username,
+               "abort",
+               params,
+               options().rpcSharedSecret(),
+               boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+               boost::bind(handleSessionRpcError, pConnection, _1));
    }
    else if (opType == Kill)
    {
@@ -351,12 +352,13 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));
 
-      sendMethodToLocalServer(pConnection,
-                              "spawner_rpc/kill_session",
-                              params,
-                              options().rpcSharedSecret(),
-                              boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
-                              boost::bind(handleSessionRpcError, pConnection, _1));
+      server_core::sessions::sendMethodToLocalServer(
+               pConnection,
+               "spawner_rpc/kill_session",
+               params,
+               options().rpcSharedSecret(),
+               boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+               boost::bind(handleSessionRpcError, pConnection, _1));
    }
    else if (opType == Suspend)
    {
@@ -368,14 +370,15 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));
 
-      sendMethodToSpawnerSession(pConnection,
-                                 sessionId,
-                                 username,
-                                 "suspend_session",
-                                 params,
-                                 options().rpcSharedSecret(),
-                                 boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
-                                 boost::bind(handleSessionRpcError, pConnection, _1));
+      server_core::sessions::sendMethodToSpawnerSession(
+               pConnection,
+               sessionId,
+               username,
+               "suspend_session",
+               params,
+               options().rpcSharedSecret(),
+               boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+               boost::bind(handleSessionRpcError, pConnection, _1));
    }
 
    return Success();
@@ -402,7 +405,7 @@ Error doSessionOperation(const std::string& sessionId,
       }
       std::string systemUsername = user.username;
 
-      pid = findSessionPid(sessionId, systemUsername);
+      pid = server_core::sessions::findSessionPid(sessionId, systemUsername);
    }
    else if (pInfoPtr->pid)
       pid = pInfoPtr->pid.get();
@@ -421,13 +424,14 @@ Error doSessionOperation(const std::string& sessionId,
          if (pInfoPtr)
             state.reset(new SessionInfo(*pInfoPtr));
 
-         sendMethodToSession(pConnection,
-                             username,
-                             "abort",
-                             params,
-                             pid,
-                             boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
-                             boost::bind(handleSessionRpcError, pConnection, _1));
+         server_core::sessions::sendMethodToSession(
+                  pConnection,
+                  username,
+                  "abort",
+                  params,
+                  pid,
+                  boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
+                  boost::bind(handleSessionRpcError, pConnection, _1));
       }
       else if (opType == Kill)
       {
@@ -458,13 +462,14 @@ Error doSessionOperation(const std::string& sessionId,
          if (pInfoPtr)
             state.reset(new SessionInfo(*pInfoPtr));
 
-         sendMethodToSession(pConnection,
-                             username,
-                             "suspend_session",
-                             params,
-                             pid,
-                             boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
-                             boost::bind(handleSessionRpcError, pConnection, _1));
+         server_core::sessions::sendMethodToSession(
+                  pConnection,
+                  username,
+                  "suspend_session",
+                  params,
+                  pid,
+                  boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
+                  boost::bind(handleSessionRpcError, pConnection, _1));
       }
    }
    else if (pInfoPtr)
