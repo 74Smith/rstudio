@@ -118,10 +118,17 @@ Error getActiveSessions(std::vector<SessionInfo>* pSessions)
 
 Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnection,
                                boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
-                               const std::string& rpcKey)
+                               const std::string& rpcKey,
+                               bool includePending)
 {
    json::Array params;
-   params.push_back("running");
+
+   json::Array statuses;
+   statuses.push_back("running");
+   if (includePending)
+      statuses.push_back("pending");
+
+   params.push_back(statuses);
    params.push_back("*");
 
    auto onResponse = [=](const http::Response& response)

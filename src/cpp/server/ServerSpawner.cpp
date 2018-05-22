@@ -660,12 +660,23 @@ void getSessions(const std::string& username,
       return;
 
    // read request params
-   std::string status;
+   json::Array requestStatuses;
    std::string requestUsername;
-   Error error = json::readParams(jsonRequest.params, &status, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &requestStatuses, &requestUsername);
    if (error)
    {
       json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::vector<std::string> statuses;
+   if (!json::fillVectorString(requestStatuses, &statuses))
+   {
+      json::setJsonRpcError(json::errors::typeMismatch(requestStatuses,
+                                                       json::ArrayType,
+                                                       ERROR_LOCATION),
+                            &response);
       pConnection->writeResponse();
       return;
    }
@@ -685,6 +696,18 @@ void getSessions(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
+   getSpawnerSessions(requestUsername, statuses, onComplete, onError);
+}
+
+} // anonymous namespace
+
+void getSpawnerSessions(const std::string& username,
+                        const std::vector<std::string>& statuses,
+                        const boost::function<void(const json::Array&)>& onComplete,
+                        const http::ErrorHandler& onError)
+{
+   std::string requestUsername = username;
+
    if (requestUsername == "*")
    {
       // a * indicates to get all jobs for all users
@@ -693,7 +716,7 @@ void getSessions(const std::string& username,
       requestUsername = options().serverUser();
    }
 
-   s_spawnerClient->getJobs(status, {}, requestUsername,
+   s_spawnerClient->getJobs(statuses, {}, username,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
        json::Array jobsArray;
@@ -707,8 +730,6 @@ void getSessions(const std::string& username,
        onComplete(jobsArray);
     }, onError);
 }
-
-} // anonymous namespace
 
 Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,

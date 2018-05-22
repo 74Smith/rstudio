@@ -16,6 +16,8 @@
 #ifndef SPAWNER_CLIENT_HPP
 #define SPAWNER_CLIENT_HPP
 
+#include <boost/algorithm/string.hpp>
+
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <server_core/http/SecureCookie.hpp>
@@ -95,7 +97,7 @@ public:
 
       std::vector<std::string> tags { sessionIdentifier };
 
-      getJobs("Running", tags, username,
+      getJobs({"Running"}, tags, username,
        [=](const std::vector<JobPtr>& jobs)
        {
           std::vector<JobPtr> jobCopies = jobs;
@@ -273,15 +275,22 @@ public:
                        errorHandler);
    }
 
-   void getJobs(const std::string& status,
+   void getJobs(const std::vector<std::string>& statuses,
                 const std::vector<std::string>& tags,
                 const std::string& username,
                 const GetJobsCompletionHandler& onComplete,
                 const http::ErrorHandler& errorHandler)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+      std::string requestUri = "/v1/jobs?";
 
-      std::string requestUri = "/v1/jobs?status=" + status + "&";
+      if (!statuses.empty())
+      {
+         std::string statusesStr = boost::algorithm::join(statuses, "|");
+         requestUri += "status=" + statusesStr;
+      }
+
+      requestUri += "&";
       for (const std::string& tag : tags)
       {
          requestUri += "tag=" + tag + "&";
@@ -289,6 +298,9 @@ public:
 
       // strip off trailing &
       boost::trim_right_if(requestUri, boost::is_any_of("&"));
+
+      // strip off trailing ? (in case there was no status filter or tag filters)
+      boost::trim_right_if(requestUri, boost::is_any_of("?"));
 
       http::Request& req = pClient->request();
       req.setMethod("GET");

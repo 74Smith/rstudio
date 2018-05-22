@@ -287,6 +287,14 @@ void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
        }
 
        onLaunch(job);
+   },
+   [=](const Error& error)
+   {
+      // ensure that we remove the pending launch so future requests to this
+      // session can attempt to restart it
+      sessionManager().removePendingLaunch(context);
+
+      errorHandler(error);
    });
 }
 

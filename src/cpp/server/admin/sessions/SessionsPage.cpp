@@ -232,7 +232,7 @@ void onGetActiveSpawnerSessions(const std::vector<server_core::sessions::Session
                                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    std::vector<SessionInfo> sessionInfos;
-   activeSessionInfoToAdminSessionInfo(sessions, &sessionInfos);
+   activeSpawnerSessionInfoToAdminSessionInfo(sessions, &sessionInfos);
 
    handleActiveSessions(sessionInfos, isSuperuser, canLoginAsUser, pConnection);
 }

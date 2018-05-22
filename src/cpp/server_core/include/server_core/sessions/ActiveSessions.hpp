@@ -37,7 +37,8 @@ core::Error getActiveSessions(std::vector<SessionInfo>* pSessions);
 
 core::Error getActiveSpawnerSessions(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                      boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
-                                     const std::string& rpcKey);
+                                     const std::string& rpcKey,
+                                     bool includePending = false);
 
 } // namespace sessions
 } // namespace server_core

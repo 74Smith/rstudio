@@ -57,6 +57,10 @@ struct SessionInfo
 
 void activeSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
                                          std::vector<SessionInfo>* pSessions);
+
+void activeSpawnerSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
+                                                std::vector<SessionInfo>* pSessions);
+
 core::Error getActiveSessions(std::vector<SessionInfo>* pSessions);
 
 

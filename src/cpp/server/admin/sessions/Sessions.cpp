@@ -59,6 +59,9 @@ void activeSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions
 
       sessionInfo.pid = session.pid;
       sessionInfo.username = session.username;
+      sessionInfo.project = session.project;
+      sessionInfo.sessionId = session.sessionId;
+      sessionInfo.startTime = session.startTime;
 
       monitor::metrics::ProcessInfo proc(session.pid);
 
@@ -95,8 +98,28 @@ void activeSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions
          continue;
       }
 
+      pSessions->push_back(sessionInfo);
+   }
+}
+
+void activeSpawnerSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
+                                                std::vector<SessionInfo>* pSessions)
+{
+   for (const server_core::sessions::SessionInfo& session : sessions)
+   {
+      SessionInfo sessionInfo;
+
+      sessionInfo.pid = session.pid;
+      sessionInfo.username = session.username;
       sessionInfo.project = session.project;
       sessionInfo.sessionId = session.sessionId;
+      sessionInfo.startTime = session.startTime;
+
+      // to-do: call out to the spawner to get memory/cpu utilization info
+      // this is potentially very expensive
+      // for example, utilization collection for kubernetes jobs is on the order of minutes
+      // as such, this should likely be handled within the session page itself to start a utilization stream
+      // for each spawner job
 
       pSessions->push_back(sessionInfo);
    }
