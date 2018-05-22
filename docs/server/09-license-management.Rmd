@@ -152,9 +152,17 @@ To use floating licensing, you run a small, lightweight server, which holds a li
 
 When RStudio Server starts, it will connect to the license server and obtain a temporary lease, releasing it when RStudio Server is stopped. Using this method, you can have any number of RStudio Server instances, so long as you do not run more instances at once than specified in your license.
 
+### Floating License Keys
+
+A license key which distributes floating license leases is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with RStudio customer support (<support@rstudio.com>).
+
 ### The RStudio Server Pro License Server
 
-The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains license server downloads for all RStudio products. Download and install the license server for RStudio Server Pro. You then activate your license key with the command:
+The RStudio Pro License server supplies licenses to RStudio Server Pro. It is available for Linux, Mac, and Windows. A license serve can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to RStudio Server Pro instances running Linux.
+
+#### Linux 
+
+The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains Linux license server downloads for all RStudio products. Download and install the license server for RStudio Server Pro. You then activate your license key with the command:
 
 ```bash
 $ sudo dpkg -i rsp-license-server-1.0.3-x86_64.deb
@@ -162,9 +170,19 @@ $ sudo rsp-license-server activate <product-key>
 $ sudo rsp-license-server start
 ```
 
-A license key which distributes floating license leases is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with RStudio customer support (<support@rstudio.com>).
-
 The file `/etc/rsp-license-server.conf` contains configuration settings for the RStudio Server Pro License server, including the network port to listen on and any proxy settings required for connecting to the Internet.
+
+#### Mac and Windows
+
+The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains downloads for the Mac and Windows license servers. These require a few additional configuration steps. They can be set up as follows (order is important):
+
+1. Download the license server (`TurboFloatServer`) appropriate to your platform, and place it in the directory where you wish it to run.
+2. Copy the file `/usr/lib/rstudio-server/bin/license-manager.conf` to the same directory as `TurboFloatServer`, and change its name to `TurboActivate.dat`.
+3. If activating online, run the command `TurboFloatServer.exe -a="ABCD-EFGH-IJKL-MNOP-QRST-UVWX"`.
+4. If activating offline, follow the [offline activation steps](https://wyday.com/limelm/help/turbofloat-server/#activate-offline). Note that it is necessary to supply the *fully qualified path* to file arguments to `TurboFloatServer`, even if they are in the same directory as the executable.
+5. After successful activation, `TurboFloatServer.exe -i` with administrator permissions. This will install the license server as a service that will start automatically and run in the background.
+
+For additional help with Mac and Windows license server installation and configuration, refer to the official [TurboFloat Server documentation](https://wyday.com/limelm/help/turbofloat-server/).
 
 ### License Server Hardware Requirements
 
