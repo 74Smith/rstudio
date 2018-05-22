@@ -15,6 +15,8 @@
 
 package org.rstudio.studio.client.application;
 
+import java.util.ArrayList;
+
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.RunAsyncCallback;
 import com.google.gwt.dom.client.Document;
@@ -213,8 +215,35 @@ public class Application implements ApplicationEventHandlers
             Debug.logError(error);
             dismissLoadingProgress.execute();
 
-            globalDisplay_.showErrorMessage("RStudio Initialization Error",
-                                            error.getUserMessage());
+            if (error.getCode() != ServerError.LICENSE_USAGE_LIMIT)
+            {
+               globalDisplay_.showErrorMessage("RStudio Initialization Error",
+                                               error.getUserMessage());
+            }
+            else
+            {
+        	   ArrayList<String> buttonLabels = new ArrayList<String>();
+               ArrayList<Operation> buttonOperations = new ArrayList<Operation>();
+
+               buttonLabels.add("Retry");
+               buttonOperations.add(new Operation() {
+                  @Override
+                  public void execute()
+                  {
+                     // reload the browser to re-send the request to load the session
+                	 Window.Location.reload();
+                  }
+                });
+
+            	// we display a special dialog for license limit issues
+            	// to allow the user to attempt to re-launch the session
+            	globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR, 
+            			                         "Licensing Limit Reached", 
+            			                         error.getUserMessage() + "\n\n" +
+            			                            "Please quit any unused running sessions and try again, " +
+            			                            "or contact your administrator to update your license.", 
+            			                         buttonLabels, buttonOperations, 0);
+            }
          }
       }) ;
    }  
