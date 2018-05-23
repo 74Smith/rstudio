@@ -352,7 +352,7 @@ void proxyToSpawnerSession(int requestType,
                 *jobId = pJob->id;
 
                // wait for the job to start by streaming its status
-               spawner::spawnerClient()->getJobStatus(pJob->id, context.username,
+               Error error = spawner::spawnerClient()->getJobStatus(pJob->id, context.username,
                 [=](const std::string& jobStatus)
                 {
                    // we simply check that the job has changed status here, because it
@@ -372,12 +372,18 @@ void proxyToSpawnerSession(int requestType,
 
                 }, errorHandler);
 
+               if (error)
+               {
+                  errorHandler(error);
+                  return;
+               }
+
              }, errorHandler);
          }
          else
          {
             // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
-            spawner::spawnerClient()->getJobState(*jobId, context.username,
+            Error error = spawner::spawnerClient()->getJobState(*jobId, context.username,
              [=](const rstudio::spawner::impls::JobPtr& pJob)
              {
                 if (!pJob)
@@ -408,6 +414,12 @@ void proxyToSpawnerSession(int requestType,
                 }
 
              }, errorHandler);
+
+            if (error)
+            {
+               errorHandler(error);
+               return;
+            }
          }
       };
 
@@ -416,18 +428,28 @@ void proxyToSpawnerSession(int requestType,
       {
          // if we are in container mode, we need to call a different overload of getSessionEndpoints
          // this is because we have to look up the assigned/proxy port for the session
-         spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
-                                                       kContainerSessionDefaultPort,
-                                                       context.username,
-                                                       onSessionEndpoints,
-                                                       errorHandler);
+         Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                                     kContainerSessionDefaultPort,
+                                                                     context.username,
+                                                                     onSessionEndpoints,
+                                                                     errorHandler);
+         if (error)
+         {
+            errorHandler(error);
+            return;
+         }
       }
       else
       {
-         spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
-                                                       context.username,
-                                                       onSessionEndpoints,
-                                                       errorHandler);
+         Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                                     context.username,
+                                                                     onSessionEndpoints,
+                                                                     errorHandler);
+         if (error)
+         {
+            errorHandler(error);
+            return;
+         }
       }
    };
 
@@ -515,7 +537,7 @@ void proxyLocalhostContainerRequest(
    pRequest->assign(request);
 
    // fetch the exposed port for the requested port
-   spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, port, context.username,
+   Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, port, context.username,
     [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
        if (endpoints.size() == 0)
@@ -539,6 +561,12 @@ void proxyLocalhostContainerRequest(
        pClient->execute(boost::bind(responseHandler, _1, address, pClient), errorHandler);
 
     }, errorHandler);
+
+   if (error)
+   {
+      errorHandler(error);
+      return;
+   }
 }
 
 bool proxyLocalhostRequest(

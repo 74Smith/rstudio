@@ -19,12 +19,14 @@
 #include <core/http/SslAsyncServer.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/text/TemplateFilter.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
+#include <server_core/sessions/SessionSignature.hpp>
 
 #include <spawner/SpawnerApi.hpp>
 #include <spawner/SpawnerConfig.hpp>
@@ -38,6 +40,17 @@ namespace rstudio {
 namespace spawner {
 
 namespace {
+
+const char* kSpawnerPublicKey =
+      "-----BEGIN PUBLIC KEY-----\n"
+      "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAznAkfUUo3rHbAgdpmrsH\n"
+      "6+9FMqMwNRDVTfG9nH0jQ6L3pkKfUTr26DSyBe1w07w48J+DzhyNcTWV2SzcKOVp\n"
+      "IZPItWIHc3AnhvEgtoVze6Nq+uuZFG9g9ACJenli2o04OH5n3LectE7ykb6UoEA8\n"
+      "yCTrLMqwTnZ3DMudEny+m0YurTooW/IRQSr6LhKtZpZ1RzCDy692Y90AB0hnBn54\n"
+      "4sCJhVXWwUgN7reXdcA6Jx0jXVZlvMq2D3j1o0335IKEp1l6ipDK0AET7eGZTlzT\n"
+      "ZmnBYcPPS9iJgrAdyJIXNm052SdOnTF0Wlw1OE+c2wL2G8q7rJgnI+9heQIKm1xB\n"
+      "AwIDAQAB\n"
+      "-----END PUBLIC KEY-----";
 
 bool isAdmin(const std::string& user, const std::string& group)
 {
@@ -263,6 +276,16 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    totalRequests_.fetch_add(1);
 
    const http::Request& request = pConnection->request();
+
+#ifndef RSTUDIO_SPAWNER_NO_SIGNATURES
+   // validate required message signature
+   Error error = server_core::sessions::verifyRequestSignature(kSpawnerPublicKey, request, false);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return writeUnauthorizedError(pConnection);
+   }
+#endif
 
    const std::string& method = request.method();
 

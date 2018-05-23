@@ -25,15 +25,18 @@ namespace rstudio {
 namespace server_core {
 namespace sessions {
 
-core::Error signRequest(const std::string& username,
-                        const std::string& rsaPrivateKey,
-                        core::http::Request& request);
+core::Error signRequest(const std::string& rsaPrivateKey,
+                        core::http::Request& request,
+                        bool includeUsername = true);
 
-core::Error verifyRequestSignature(const std::string& rsaPublicKey, const core::http::Request& request);
+core::Error verifyRequestSignature(const std::string& rsaPublicKey,
+                                   const core::http::Request& request,
+                                   bool includeUsername = true);
 
 core::Error verifyRequestSignature(const std::string& rsaPublicKey,
                                    const std::string& expectedUser,
-                                   const core::http::Request& request);
+                                   const core::http::Request& request,
+                                   bool includeUsername = true);
 
 } // namespace sessions
 } // namespace server_core

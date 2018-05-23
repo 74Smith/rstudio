@@ -80,7 +80,6 @@ inline core::Error sendSessionRequest(const std::string& uri,
       {
          // otherwise, we need to authenticate via message signing with RSA crypto
          core::Error error = server_core::sessions::signRequest(
-                  core::system::username(),
                   core::system::getenv("RSTUDIO_SESSION_RSA_PRIVATE_KEY"),
                   request);
          if (error)

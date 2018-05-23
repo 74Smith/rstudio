@@ -29,10 +29,19 @@ using namespace core::system;
 // redefinition here so we do not have to include session constants
 #define kRStudioUserIdentityDisplay     "X-RStudioUserIdentity"
 
-Error signRequest(const std::string& username,
-                  const std::string& rsaPrivateKey,
-                  http::Request& request)
+Error signRequest(const std::string& rsaPrivateKey,
+                  http::Request& request,
+                  bool includeUsername)
 {
+   std::string username;
+   if (includeUsername)
+   {
+      // get request username - this MUST be set
+      username = request.headerValue(kRStudioUserIdentityDisplay);
+      if (username.empty())
+         return systemError(boost::system::errc::permission_denied, "No user specified", ERROR_LOCATION);
+   }
+
    // get request date - stamp our own if it is not present
    // including the date in message signatures prevents replay attacks
    std::string date = request.headerValue("Date");
@@ -42,7 +51,8 @@ Error signRequest(const std::string& username,
       request.setHeader("Date", date);
    }
 
-   std::string payload = username + "\n" + date + "\n" + request.body();
+   std::string payload = includeUsername ? username + "\n" : std::string();
+   payload += (date + "\n" + request.body());
 
    // calculate message signature
    std::string signature;
@@ -64,14 +74,17 @@ Error signRequest(const std::string& username,
    return Success();
 }
 
-Error verifyRequestSignature(const std::string& rsaPublicKey, const http::Request& request)
+Error verifyRequestSignature(const std::string& rsaPublicKey,
+                             const http::Request& request,
+                             bool includeUsername)
 {
-   return verifyRequestSignature(rsaPublicKey, std::string(), request);
+   return verifyRequestSignature(rsaPublicKey, std::string(), request, includeUsername);
 }
 
 Error verifyRequestSignature(const std::string& rsaPublicKey,
                              const std::string& expectedUser,
-                             const http::Request& request)
+                             const http::Request& request,
+                             bool includeUsername)
 {
    // get signature from request
    std::string signature = request.headerValue(kRStudioMessageSignature);
@@ -123,7 +136,7 @@ Error verifyRequestSignature(const std::string& rsaPublicKey,
 
    // get username from request
    std::string username = request.headerValue(kRStudioUserIdentityDisplay);
-   if (username.empty())
+   if (includeUsername && username.empty())
    {
       return systemError(boost::system::errc::permission_denied,
                         "No username specified on request",
@@ -140,7 +153,8 @@ Error verifyRequestSignature(const std::string& rsaPublicKey,
    }
 
    // calculate expected signature
-   std::string payload = username + "\n" + date + "\n" + request.body();
+   std::string payload = includeUsername ?  username + "\n" : std::string();
+   payload += (date + "\n" + request.body());
 
    // ensure specified signature is valid
    error = core::system::crypto::rsaVerify(payload, decodedSignature, rsaPublicKey);

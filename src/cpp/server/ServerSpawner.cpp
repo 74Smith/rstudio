@@ -19,7 +19,6 @@
 #include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -29,6 +28,7 @@
 #include <core/system/FileMode.hpp>
 #include <core/text/DcfParser.hpp>
 
+#include <server_core/http/SecureCookie.hpp>
 #include <server_core/SecureDictionary.hpp>
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
@@ -526,18 +526,28 @@ void getSessionEndpoints(const std::string& sessionId,
 
    if (containerMode)
    {
-      spawner::spawnerClient()->getSessionEndpoints(sessionId,
-                                                    kContainerSessionDefaultPort,
-                                                    requestUsername,
-                                                    onSuccess,
-                                                    onError);
+      Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId,
+                                                                  kContainerSessionDefaultPort,
+                                                                  requestUsername,
+                                                                  onSuccess,
+                                                                  onError);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
    }
    else
    {
-      spawner::spawnerClient()->getSessionEndpoints(sessionId,
-                                                    requestUsername,
-                                                    onSuccess,
-                                                    onError);
+      Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId,
+                                                                  requestUsername,
+                                                                  onSuccess,
+                                                                  onError);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
    }
 }
 
@@ -631,7 +641,7 @@ void killSession(const std::string& username,
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get the job for the session
-   s_spawnerClient->getSessionJob(sessionId, requestUsername,
+   error = s_spawnerClient->getSessionJob(sessionId, requestUsername,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
        if (pJob)
@@ -648,6 +658,12 @@ void killSession(const std::string& username,
           onComplete(false);
        }
     }, onError);
+
+   if (error)
+   {
+      onError(error);
+      return;
+   }
 }
 
 void getSessions(const std::string& username,
@@ -716,7 +732,7 @@ void getSpawnerSessions(const std::string& username,
       requestUsername = options().serverUser();
    }
 
-   s_spawnerClient->getJobs(statuses, {}, username,
+   Error error = s_spawnerClient->getJobs(statuses, {}, username,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
        json::Array jobsArray;
@@ -729,6 +745,12 @@ void getSpawnerSessions(const std::string& username,
 
        onComplete(jobsArray);
     }, onError);
+
+   if (error)
+   {
+      onError(error);
+      return;
+   }
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,
@@ -835,8 +857,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
                              server::getServerPathOption(kRVersionsPath).absolutePath()));
 
-   spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
-   return Success();
+   Error error = spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
+   return error;
 }
 
 Error sendJobSessionRequest(const http::Request& request,
@@ -853,7 +875,7 @@ Error sendJobSessionRequest(const http::Request& request,
    if (error)
       return error;
 
-   spawnerClient()->getJobSessionEndpoints(jobId, username,
+   error = spawnerClient()->getJobSessionEndpoints(jobId, username,
     [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
        boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints(
@@ -861,17 +883,12 @@ Error sendJobSessionRequest(const http::Request& request,
        spawnerClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
     }, onError);
 
-   return Success();
+   return error;
 }
 
 Error signRequest(http::Request& request)
 {
-   // get request username - this MUST be set
-   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
-   if (username.empty())
-      return systemError(boost::system::errc::permission_denied, "No user specified", ERROR_LOCATION);
-
-   return server_core::sessions::signRequest(username, getPrivateKey(), request);
+   return server_core::sessions::signRequest(getPrivateKey(), request);
 }
 
 boost::shared_ptr<rstudio::spawner::SpawnerClient> spawnerClient()
