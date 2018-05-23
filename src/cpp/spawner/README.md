@@ -100,11 +100,27 @@ It is recommended the Spawner be run as root (and is required for running the lo
 
 ## Using the Spawner
 
+### RSA Crypto
+
+The Job Spawner is intended to be a closed system, meaning that it may only be used by other RStudio services, not directly by the customer. As such, it requires a signature on every request based on an RSA asymmetric key pair. For a sample implementation for creating the signature, see [here](https://github.com/rstudio/rstudio-pro/blob/feature/job-spawner/src/cpp/server_core/sessions/SessionSignature.cpp).
+
+You must create the RSA signature by signing the following fields:
+
+`{HTTP date of request}\n{Request body}`
+
+The signature must be created with the Job Spawner private key, which can be found [here](https://github.com/rstudio/rstudio-pro/blob/feature/job-spawner/src/cpp/spawner/include/spawner/SpawnerKey.hpp)
+
+For example, if your request was sent at 10:43 a.m. on June 29, 2018 and your request body was `Hello world`, you would sign `Wed, 29 Jun 2018 10:43:00 GMT\nHello world`.
+
+Once the message signature is calculated, it must be stamped in the HTTP header `X-RS-Message-Signature` on the request. Failure to do so will result in a `401 Unathorized` response.
+
 ### REST API
 
 All interaction with the Job Spawner is done through its REST API, available at `http://[address]:[port]/v1/`, where address and port are specified in the spawner configuration file. 
 
 The REST API is very detailed and too lengthy to cover here. It is documented using Swagger / OpenAPI, and can be found under the source at `swagger/swagger.yaml`. Copy/paste the contents of the swagger file into https://editor.swagger.io to see a human-friendly representation of the file where you can easily see the various endpoints available and what they return.
+
+As mentioned in the previous section, all requests must include the message signature to identitify your application as a trusted Job Spawner application. This is cumbersome and impossible to do when testing the Spawner via the browser or simple applications like Postman. For this reason, the `spawner-proxy` utility can be used to proxy all requests from your browser to the Job Spawner, and sign the requests in the middle. The code can be found [here](https://github.com/rstudio/rstudio-pro/blob/feature/job-spawner/src/cpp/spawner/utils/SpawnerProxyMain.cpp). Note that this binary is not shipped with RStudio as it is only intended for development, so you will have to build RStudio from source to get it. Once the `spawner-proxy` executable is built, simply launch it with no arguments, and it will read your Job Spawner configuration file and initialize appropriately. Then, you can simply route Spawner HTTP requests to it and it will perform all the signature magic for you. **ONLY USE THIS BINARY WHILE TESTING, AND DO NOT SHIP IT TO CUSTOMERS**.
 
 #### Authentication / Authorization
 
