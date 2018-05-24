@@ -4,7 +4,8 @@ subtitle: "Administration Guide"
 date: "`r Sys.Date()`"
 site: bookdown::bookdown_site
 output:
-  bookdown::gitbook: default
+  bookdown::gitbook: 
+    css: styles/guide.css
   bookdown::epub_book: default
   bookdown::pdf_book:
     includes:
@@ -211,7 +212,7 @@ Note that on some systems (including RedHat/CentOS 5 and SLES 11) the `sudo` uti
 $ sudo /usr/sbin/rstudio-server restart
 ```
 
-## Activation
+## Activation {.pro-header}
 
 After completing the installation steps described in the previous section you may need to activate the product before using it. Alternatively, if you haven't previously installed RStudio Server on a system then it will run in evaluation mode for a period of time before requiring activation. To determine the current license status of your system you can use the following command:
 

@@ -24,7 +24,7 @@ www-address=127.0.0.1
 
 Note that changes to the configuration will not take effect until the server is restarted. 
 
-## IP Access Rules
+## IP Access Rules {.pro-header}
 
 RStudio Server can be configured to deny access to specific IP addresses or ranges of addresses.  Access rules are defined in the configuration file `/etc/rstudio/ip-rules` 
 
@@ -62,7 +62,7 @@ There are several special values available for the `www-frame-origin` option:
 | *my-domain.com*      | Allow RStudio to load in a frame at *my-domain.com* |
 
 
-## Secure Sockets (SSL)
+## Secure Sockets (SSL) {.pro-header}
 
 ### SSL Configuration
 

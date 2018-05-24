@@ -14,13 +14,13 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | -------------------- | -------------------------------------------------- |
 | rserver.conf         | Core server settings |
 | rsession.conf        | Settings related to individual R sessions |
-| notifications.conf   | Notifications to be delivered to user sessions |
-| profiles             | User and group resource limits |
-| r-versions           | Manual specification of additional versions of R |
-| ip-rules             | IP access rules (allow or deny groups of IP addresses) |
-| load-balancer        | Load balancing configuration |
-| health-check         | Template for content to return for server health checks |
-| google-accounts      | Mappings from Google accounts to local accounts |
+| notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
+| profiles             | User and group resource limits  [Pro]{.pro-feature}|
+| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature}|
+| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature}|
+| load-balancer        | Load balancing configuration  [Pro]{.pro-feature}|
+| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature}|
+| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
 | file-locks           | Configuration for file locking
 | login.html           | Custom HTML for login page
 
@@ -141,7 +141,7 @@ $ sudo gdebi <rstudio-server-package.deb>
 For RedHat/CentOS:
 
 ```bash
-$ sudo yum install --nogpgcheck <rstudio-server-package.rpm>
+$ sudo yum install <rstudio-server-package.rpm>
 ```
 
 For openSUSE / SLES:
@@ -150,7 +150,7 @@ For openSUSE / SLES:
 $ sudo zypper install <rstudio-server-package.rpm>
 ```
 
-## Administrative Dashboard
+## Administrative Dashboard {.pro-header}
 
 RStudio Server includes an administrative dashboard with the following features:
 

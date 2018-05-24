@@ -8,6 +8,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     zypper --non-interactive install -y \
     ant \
     boost-devel \
+    expect \
     fakeroot \
     gcc \
     gcc-c++ \
@@ -34,7 +35,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     wget \
     xml-commons-apis \
     zlib-devel \
-    libuser1-devel
+    libuser-devel
 
 ## run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
 ## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15

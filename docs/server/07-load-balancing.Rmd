@@ -2,7 +2,7 @@
 knit: bookdown::preview_chapter
 ---
 
-# Load Balancing
+# Load Balancing {.pro-header}
 
 ## Overview
 
@@ -238,7 +238,7 @@ Note that in this configuration the **rstudio2.example.com** and **rstudio3.exam
 
 ### Multiple Masters
 
-In a Multiple Masters configuration all of the nodes in the cluster are peers and provide failover for each other. This requires that some external system (dynamic DNS or a load balancer) route traffic to the nodes. In this scenario any of the nodes can fail and service will continue (so long as the external router can respond intelligently to a node being unreachable).
+In a Multiple Masters configuration all of the nodes in the cluster are peers and provide failover for each other. This requires that some external system (dynamic DNS or a load balancer) route traffic to the nodes; see below for examples and caveats. In this scenario any of the nodes can fail and service will continue, so long as the external router can respond intelligently to a node being unreachable. 
 
 For example, here's an [Nginx](http://wiki.nginx.org/Main) reverse-proxy configuration that you could use with the cluster defined above:
 
@@ -262,6 +262,12 @@ http {
 In this scenario the Nginx software load balancer would be running on **rstudio.example.com** and reverse proxy traffic to **rstudio1.example.com**, **rstudio2.example.com**, etc. Note that one node is designated as primary so traffic is routed there by default. However, if that node fails then Nginx automatically makes use of the backup nodes.
 
 This is merely one example as there are many ways to route traffic to multiple servers---RStudio Server load balancing is designed to be compatible with all of them.
+
+### External Load Balancers
+
+When using an external load balancer with a Multiple Masters configuration, the external balancer should be configured only in an active/passive way (not round-robin). 
+
+RStudio Server decides where new sessions will be started, and routes requests to existing sessions, regardless of which node requests arrive on. Consequently, having the external balancer select different nodes per request will not actually help balance the R session load, and has been known to lead to session connectivity issues.
 
 ### Using SSL
 

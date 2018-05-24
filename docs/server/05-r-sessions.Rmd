@@ -28,7 +28,7 @@ rsession-which-r=/usr/local/bin/R
 
 Note that this change will not take effect until the server is restarted. 
 
-#### Using Multiple Versions of R
+#### Using Multiple Versions of R {.pro-header}
 
 The section above describes how RStudio Server locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R Versions] section describes this in more detail.
 
@@ -44,7 +44,7 @@ rsession-ld-library-path=/opt/someapp/lib:/opt/anotherapp/lib
 
 Note that this change will not take effect until the server is restarted.
 
-### Customizing Session Launches
+### Customizing Session Launches {.pro-header}
 
 #### Profile Script Execution
 
@@ -119,7 +119,7 @@ Strace information can also be collected by enabling the `rsession-diagnostics-s
 
 We recommend that you send these files to RStudio support to aid in troubleshooting any session launch issues should they arise.
 
-## User and Group Profiles
+## User and Group Profiles {.pro-header}
 
 User and Group Profiles enable you to tailor the behavior of R sessions on a per-user or per-group basis. The following attributes of a session can be configured within a profile:
 
@@ -292,7 +292,7 @@ Note that `r-version` specifies the full path to the directory where R is instal
 See the [R Versions] chapter for additional details on running multiple versions of R on a single server.
 
 
-## Multiple R Sessions
+## Multiple R Sessions {.pro-header}
 
 RStudio Server Professional enables users to have multiple concurrent R sessions on a single server or load balanced cluster of servers (the open-source version of RStudio Server supports only a single session at a time).
 
@@ -320,7 +320,7 @@ If you wish disable support for multiple sessions you can use the `server-multip
 server-multiple-sessions=0
 ```
 
-## PAM Sessions
+## PAM Sessions {.pro-header}
 
 RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the environment and resources available for R sessions. This is accomplished using the PAM session API. PAM sessions are used for a variety of purposes:
 
@@ -446,7 +446,7 @@ auth-pam-sessions-enabled=0
 ```
 
 
-## Kerberos
+## Kerberos {.pro-header}
 
 You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki/Kerberos_\(protocol\)) tickets to be made available for use by R sessions. This is accomplished using the [pam_krb5](http://www.eyrie.org/~eagle/software/pam-krb5/pam-krb5.html) PAM module. Note that you may need to install this module separately depending on which Linux distribution/version you are running.
 
@@ -701,7 +701,7 @@ DefaultOpenDocs: welcome.txt:firstMarkdown.Rmd
 
 The `DefaultOpenDocs` parameters specifies a list of files to automatically be opened when the project is opened for the first time, separated by a `:` character. These files are relative paths to the project directory. Only files contained within the project directory can be opened.
 
-## Project Sharing
+## Project Sharing {.pro-header}
 
 ### Overview
 
@@ -713,9 +713,7 @@ Project Sharing is a feature of RStudio Server Pro that enables users to work to
 
 To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). RStudio Server uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
 
-Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). Broadly, you will need to ensure that the filesystem is mounted with the `user_xattr` and `acl` attributes, and modify `/etc/fstab` if necessary to persist the attributes.
-
-Note that many Linux distributions now have ACLs enabled by default in which case no special configuration is required. You can use the `tune2fs` command to inspect the attributes with which your filesystem is mounted (`user_xattr` and `acl` are required for project sharing).
+Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). RStudio supports both NFSv3 (POSIX compatible) and NFSv4 ACLs.
 
 #### Project Sharing and NFS
 
@@ -737,7 +735,11 @@ You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if
 
 ##### NFSv3 
 
-When using version 3 of the NFS protocol, the volume must be mounted with the `acl` mount option. On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on Access Control Lists for guidance. Not all file servers that support the NFSv3 protocol also support POSIX compatible ACLs.
+To use NFSv3 access control lists, you will need to ensure that the filesystem is mounted with the `acl` attribute, and modify `/etc/fstab` if necessary to persist the attributes.
+
+Note that many Linux distributions now have ACLs enabled by default in which case no special configuration is required. You can use the `tune2fs` command to inspect the attributes with which your filesystem is mounted (`user_xattr` and `acl` are required for project sharing).
+
+On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on Access Control Lists for guidance. Not all file servers that support the NFSv3 protocol also support POSIX compatible ACLs.
 
 To test for POSIX compatible ACLs, you can use the `setfacl` command as follows:
 
@@ -830,7 +832,7 @@ r-libs-user=~/R/library
 
 One benefit of establishing an alternative default user library path is that by doing this you can remove the R version component of the package library path (which the default path contains). This makes it possible to upgrade the major version of R on the server and have user's packages continue to work.
 
-### Discouraging User Installations
+### Discouraging User Installations {.pro-header}
 
 It may be that you've configured RStudio Server with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio IDE. To do this you use the `allow-package-installation` setting. For example:
 
@@ -887,7 +889,7 @@ Austria=https://lib.ugent.be/CRAN/
 
 Notice that the `allow-r-cran-repos-edit` option can also be used to disallow secondary repos and that `repos.conf` overrides the `r-cran-repos` setting, if specified.
 
-## Feature Limits
+## Feature Limits {.pro-header}
 
 RStudio Server has a number of other limits that can be configured. This section describes these limits. Note that these settings are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
@@ -983,7 +985,7 @@ limit-xfs-disk-quota=1
 The user's XFS disk quota will be checked when the RStudio IDE loads and a warning message will be displayed if they are near to or over their quota.
 
 
-## Notifications
+## Notifications {.pro-header}
 
 Administrators can broadcast notifications to user sessions in real-time using the `notifications.conf` file located at `/etc/rstudio/notifications.conf`. This file comes by default with commented out entries that you can uncomment and use, and helps show you the available time and message formats.
 
