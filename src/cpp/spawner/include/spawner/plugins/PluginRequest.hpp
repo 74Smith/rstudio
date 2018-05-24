@@ -162,7 +162,7 @@ struct JobStateRequest : public PluginRequest
                    const boost::optional<std::vector<std::string> >& tags = boost::none,
                    const boost::optional<std::string>& startTime = boost::none,
                    const boost::optional<std::string>& endTime = boost::none,
-                   const boost::optional<std::string>& status = boost::none);
+                   const boost::optional<std::vector<std::string> >& statuses = boost::none);
    JobStateRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobStateRequest; }
@@ -181,7 +181,7 @@ struct JobStateRequest : public PluginRequest
    boost::optional<std::string> endTime;
 
    // optional status filtering
-   boost::optional<std::string> status;
+   boost::optional<std::vector<std::string> > statuses;
 };
 
 typedef boost::function<void(boost::shared_ptr<JobStateRequest>)> JobStateRequestHandler;

@@ -337,6 +337,26 @@ void handleLocalhostResponse(
    }
 }
 
+bool handleLicenseError(
+      boost::shared_ptr<http::AsyncConnection> ptrConnection,
+      const Error& error)
+{
+   if (error.code() == boost::system::errc::operation_not_permitted)
+   {
+      std::string licenseError = error.getProperty("licenseError");
+      if (licenseError.empty())
+         return false;
+
+      json::setJsonRpcError(licenseError == "users" ?
+                               json::errc::MaxUsersReached :
+                               json::errc::MaxSessionsReached,
+                            &(ptrConnection->response())) ;
+      return true;
+   }
+
+   return false;
+}
+
 void handleLocalhostError(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       const Error& error)
@@ -347,6 +367,11 @@ void handleLocalhostError(
    {
       http::Response& response = ptrConnection->response();
       response.setStatusCode(http::status::ServiceUnavailable);
+      ptrConnection->writeResponse();
+   }
+
+   if (handleLicenseError(ptrConnection, error))
+   {
       ptrConnection->writeResponse();
    }
    else
@@ -417,9 +442,13 @@ void handleContentError(
 
       ptrConnection->writeResponse();
    }
-   // otherwise just forward the error
+   else if (handleLicenseError(ptrConnection, error))
+   {
+      ptrConnection->writeResponse();
+   }
    else
    {
+      // otherwise just forward the error
       ptrConnection->writeError(error);
    }
 }
@@ -474,7 +503,7 @@ void handleRpcError(
       json::setJsonRpcError(json::errc::ConnectionError,
                             &(ptrConnection->response()));
    }
-   else
+   else if (!handleLicenseError(ptrConnection, error))
    {
       json::setJsonRpcError(json::errc::TransmissionError,
                            &(ptrConnection->response())) ;
@@ -512,7 +541,7 @@ void handleEventsError(
       json::setJsonRpcError(json::errc::Unavailable,
                            &(ptrConnection->response()));
    }
-   else
+   else if (!handleLicenseError(ptrConnection, error))
    {
       // log if not connection terminated
       logIfNotConnectionTerminated(error, ptrConnection->request());

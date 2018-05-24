@@ -31,6 +31,7 @@ set (SERVER_CORE_SOURCE_FILES
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    DistributedEvents.cpp
    SecureDictionary.cpp
+   sessions/ActiveSessions.cpp
    SocketRpc.cpp
    system/User.cpp
 )

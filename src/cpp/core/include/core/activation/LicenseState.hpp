@@ -39,18 +39,26 @@ struct LicenseState
       : status(LicenseExpired),
         daysLeft(0),
         lastResponseCode(LicError::OK),
-        leaseResponse(false)
+        leaseResponse(false),
+        users(0),
+        sessions(0)
    {
    }
 
    // some creation helpers
 
-   static LicenseState evaluation(int daysLeft, const std::string& licensee, LicError code)
+   static LicenseState evaluation(int daysLeft,
+                                  const std::string& licensee,
+                                  uint32_t concurrentUsers,
+                                  uint32_t concurrentSessions,
+                                  LicError code)
    {
       LicenseState state;
       state.status = LicenseEvaluation;
       state.daysLeft = daysLeft;
       state.licensee = licensee;
+      state.users = concurrentUsers;
+      state.sessions = concurrentSessions;
       state.lastResponseCode = code;
       return state;
    }
@@ -58,12 +66,16 @@ struct LicenseState
    static LicenseState activated(
          boost::posix_time::ptime expiration,
          const std::string& licensee,
+         uint32_t concurrentUsers,
+         uint32_t concurrentSessions,
          LicError code)
    {
       LicenseState state;
       state.status = LicenseActivated;
       state.expiration = expiration;
       state.licensee = licensee;
+      state.users = concurrentUsers;
+      state.sessions = concurrentSessions;
       state.lastResponseCode = code;
       return state;
    }
@@ -105,6 +117,12 @@ struct LicenseState
 
    // set to true after a lease-request has completed, whether or not successfully
    bool leaseResponse = false;
+
+   // number of allowed concurrent active users
+   uint32_t users;
+
+   // number of allowed concurrent active sessions
+   uint32_t sessions;
 };
 
 } // namespace activation

@@ -28,12 +28,13 @@
 
 #include <core/r_util/RSessionContext.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
 
-#include <session/SessionLocalStreams.hpp>
-#include <session/SessionPidToContext.hpp>
+#include <server_core/http/SecureCookie.hpp>
+#include <server_core/sessions/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
+
 #include <session/SessionWorkspaces.hpp>
 
 #include "load_balancer/Common.hpp"
@@ -191,7 +192,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
    boost::algorithm::split(sessions, sessionIds, boost::is_any_of(","));
    BOOST_FOREACH(const std::string& session, sessions)
    {
-      pid_t pid = session::findSessionPid(session, systemUsername);
+      pid_t pid = server_core::sessions::findSessionPid(session, systemUsername);
 
       if (pid > 0)
       {
@@ -202,13 +203,14 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
             params.push_back("");
 
             // send abort method asynchronously
-            session::sendMethodToSession(pConnection,
-                                         username,
-                                         "abort",
-                                         params,
-                                         pid,
-                                         boost::bind(handleSessionRpcResponse, _1),
-                                         boost::bind(handleSessionRpcError, _1));
+            server_core::sessions::sendMethodToSession(
+                     pConnection,
+                     username,
+                     "abort",
+                     params,
+                     pid,
+                     boost::bind(handleSessionRpcResponse, _1),
+                     boost::bind(handleSessionRpcError, _1));
          }
          else if (eventType == DistEvtKillSessions)
          {
@@ -249,13 +251,14 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
             params.push_back(true);
 
             // send suspend method asynchronously
-            session::sendMethodToSession(pConnection,
-                                         username,
-                                         "suspend_session",
-                                         params,
-                                         pid,
-                                         boost::bind(handleSessionRpcResponse, _1),
-                                         boost::bind(handleSessionRpcError, _1));
+            server_core::sessions::sendMethodToSession(
+                     pConnection,
+                     username,
+                     "suspend_session",
+                     params,
+                     pid,
+                     boost::bind(handleSessionRpcResponse, _1),
+                     boost::bind(handleSessionRpcError, _1));
          }
       }
    }
@@ -318,7 +321,7 @@ Error proxySpawnerSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnect
    // we do this as the server user to allow us to fetch all jobs, otherwise we would
    // be limited to a particular user's subset
    std::string serverUser = options().serverUser();
-   spawner::spawnerClient()->getJobs("Running", {target}, serverUser,
+   Error error = spawner::spawnerClient()->getJobs({"Running"}, {target}, serverUser,
     [&ioService, originSessionId, pRequest](const std::vector<rstudio::spawner::impls::JobPtr>& pJobs)
     {
        for (const rstudio::spawner::impls::JobPtr& pJob : pJobs)
@@ -338,7 +341,7 @@ Error proxySpawnerSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnect
        LOG_ERROR(error);
     });
 
-   return Success();
+   return error;
 }
 
 Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,

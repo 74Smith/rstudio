@@ -154,9 +154,9 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
                                  const boost::optional<std::vector<std::string> >& tags,
                                  const boost::optional<std::string>& startTime,
                                  const boost::optional<std::string>& endTime,
-                                 const boost::optional<std::string>& status) :
+                                 const boost::optional<std::vector<std::string> >& statuses) :
    PluginRequest(RequestType::JobStateRequest, requestId, username),
-   jobId(jobId), startTime(startTime), endTime(endTime), status(status)
+   jobId(jobId), startTime(startTime), endTime(endTime), statuses(statuses)
 {
    data["jobId"] = jobId;
 
@@ -170,8 +170,12 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
       data["startTime"] = startTime.get();
    if (endTime)
       data["endTime"] = endTime.get();
-   if (status)
-      data["status"] = status.get();
+
+   if (statuses)
+   {
+      json::Array statusesArray = json::toJsonArray(statuses.get());
+      data["statuses"] = statusesArray;
+   }
 }
 
 JobStateRequest::JobStateRequest(const json::Object& json) :
@@ -222,16 +226,20 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
    if (!et.empty())
       endTime = et;
 
-   std::string stat;
-   error = json::getOptionalParam(json, "status", std::string(), &stat);
+   json::Array statusesJson;
+   error = json::getOptionalParam(json, "statuses", json::Array(), &statusesJson);
    if (error)
    {
       isValid_ = false;
       return;
    }
 
-   if (!stat.empty())
-      status = stat;
+   if (!statusesJson.empty())
+   {
+      std::vector<std::string> statusesTemp;
+      core::json::fillVectorString(statusesJson, &statusesTemp);
+      statuses = statusesTemp;
+   }
 }
 
 JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,

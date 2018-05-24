@@ -36,7 +36,7 @@
 
 #include <server/ServerConstants.hpp>
 
-#include <session/SessionPidToContext.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "SessionReaperOptions.hpp"
 
@@ -151,11 +151,13 @@ bool killSpawnerSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
 
 bool killLocalSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
 {
+   using namespace server_core::sessions;
+
    // check to see if the session is still running
    // by checking the .pid file that matches the session id (muti-session)
    // or checking the single-session pid file
-   pid_t pid = options().multiSession() ? session::findSessionPid(pSession->sessionId(), pSession->username()) :
-                                          session::readSingleSessionPid(pSession->username());
+   pid_t pid = options().multiSession() ? findSessionPid(pSession->sessionId(), pSession->username()) :
+                                          readSingleSessionPid(pSession->username());
 
    // if the session is still running, kill it
    if (pid > 0 && system::isProcessRunning(pid))
