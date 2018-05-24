@@ -52,7 +52,7 @@
 #include <session/SessionScopes.hpp>
 #include <session/projects/SessionProjects.hpp>
 
-#ifndef _WIN32
+#ifdef RSTUDIO_SERVER
 #include <server_core/sessions/SessionSignature.hpp>
 #endif
 
@@ -324,8 +324,8 @@ bool registeredWaitForMethod(const std::string& method,
 
 bool verifyRequestSignature(const core::http::Request& request)
 {
-#ifdef _WIN32
-   // signatures not currently supported for windows - requiresd a dependency
+#ifndef RSTUDIO_SERVER
+   // signatures only supported in server mode - requiresd a dependency
    // on server_core, which is only available to server platforms
    return true;
 #else
