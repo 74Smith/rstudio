@@ -54,7 +54,7 @@ certificate-file | Certificate chain file of public certificates to present to i
 certificate-key-file | Certificate private key file used for encryption | **Y** | (Only required when SSL is enabled)
 server-user | User to run the executable as. The Spawner should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
 authorization-enabled | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled) | **N** | 1
-admin-users | Comma-separated list of users that are able to see/control all jobs in the system of other users. | **N** | Empty
+admin-group | Name of the admin group of users that are able to see/control all jobs in the system of other users. | **N** | Empty
 thread-pool-size | Size of the thread pools used by the spawner | **N** | Number of CPUs * 2
 request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out | **N** | 120
 enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
@@ -77,7 +77,7 @@ exe | Path to the plugin executable for this cluster | **Y** |
 address=127.0.0.1
 port=5559
 server-user=rstudio-server
-admin-users=bdylan
+admin-group=devops
 authorization-enabled=1
 thread-pool-size=4
 enable-debug-logging=1
