@@ -54,6 +54,10 @@ const char* kSpawnerPublicKey =
 
 bool isAdmin(const std::string& user, const std::string& group)
 {
+   // if no admin group is specified, no one is an admin
+   if (group.empty())
+      return false;
+
    bool belongs;
 
    core::system::user::User userObj;
