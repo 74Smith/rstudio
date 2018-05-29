@@ -42,6 +42,7 @@ using namespace spawner::impls;
 typedef std::pair<std::string, std::string> SessionEndpoint;
 typedef std::vector<SessionEndpoint> SessionEndpoints;
 
+typedef boost::function<void(const json::Object&)> GetInfoCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const JobPtr&)> GetJobCompletionHandler;
@@ -258,6 +259,30 @@ public:
 
           onComplete(endpoints);
        }, errorHandler);
+   }
+
+   Error getInfo(const std::string& username,
+                 const GetInfoCompletionHandler& onComplete,
+                 const http::ErrorHandler& errorHandler)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/info";
+
+      http::Request& req = pClient->request();
+      req.setMethod("GET");
+      req.setUri(requestUri);
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      Error error = server_core::sessions::signRequest(spawnerKey(), req, false);
+      if (error)
+         return error;
+
+      pClient->execute(boost::bind(&SpawnerClient::handleGetInfoResponse,
+                                   shared_from_this(), _1, onComplete),
+                       errorHandler);
+
+      return Success();
    }
 
    Error getJobState(const std::string& jobId,
@@ -629,6 +654,29 @@ private:
                        errorHandler);
 
       return Success();
+   }
+
+   void handleGetInfoResponse(const http::Response& response,
+                              const GetInfoCompletionHandler& onComplete)
+   {
+      json::Value val;
+      if (!json::parse(response.body(), &val))
+      {
+         LOG_ERROR_MESSAGE("Spawner get info endpoint returned invalid response: " +
+                           response.statusMessage() + " " + response.body());
+         onComplete(json::Object());
+         return;
+      }
+
+      if (val.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Spawner get info endpoint returned invalid response: " +
+                           response.statusMessage() + " " + response.body());
+         onComplete(json::Object());
+         return;
+      }
+
+      onComplete(val.get_obj());
    }
 
    void handleGetJobResponse(const http::Response& response,
