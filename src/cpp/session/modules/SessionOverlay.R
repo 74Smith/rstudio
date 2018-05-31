@@ -18,3 +18,10 @@
 
 
 })
+
+.rs.addFunction("invokeServerRpc", function(method, ...)
+{
+   # callback to session to invoke server RPC
+   args <- list(...)
+   .Call("rs_invokeServerRpc", method, .rs.scalarListFromList(args))
+})

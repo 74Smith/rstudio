@@ -31,6 +31,7 @@ namespace rstudio {
 namespace session {
 
 using namespace core;
+using namespace server_core;
 
 namespace {
 

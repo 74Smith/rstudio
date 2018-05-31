@@ -25,8 +25,10 @@
 
 #include <server_core/SocketRpc.hpp>
 
+using namespace rstudio::core;
+
 namespace rstudio {
-namespace core {
+namespace server_core {
 namespace socket_rpc {
 
 namespace {
@@ -173,6 +175,6 @@ const std::string& secret()
 }
 
 } // namespace socket_rpc
-} // namespace core
+} // namespace server_core
 } // namespace rstudio
 

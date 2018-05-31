@@ -29,7 +29,7 @@ namespace server {
 namespace distributed_events {
    
 core::Error initialize();
-void addServerDistributedEventHandler(core::DistributedEventSyncHandler);
+void addServerDistributedEventHandler(server_core::DistributedEventSyncHandler);
 
 } // namespace distributed_events
 } // namespace server

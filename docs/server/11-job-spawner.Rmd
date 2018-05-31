@@ -70,7 +70,7 @@ After pulling the desired image, you will need to create your own Dockerfile tha
 FROM rstudio/r-session:centos6-latest
 
 # install desired versions of R
-RUN apt-get install R
+RUN yum install -y R
 
 # install R packages
 ...

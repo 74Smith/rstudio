@@ -13,9 +13,14 @@
  *
  */
 
+#include <boost/make_shared.hpp>
+
+#include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncClient.hpp>
 #include <core/http/Request.hpp>
+#include <core/Thread.hpp>
 
+#include <server_core/DistributedEvents.hpp>
 #include <server_core/SocketRpc.hpp>
 
 #include <server/launcher/LauncherConstants.hpp>
@@ -29,6 +34,10 @@
 
 #define kRpcSpawnerSessionBaseUri  "spawner_session_rpc"
 
+using namespace rstudio::core;
+using namespace rstudio::server_core;
+using namespace rstudio::server_core::distributed_events;
+
 namespace rstudio {
 namespace server {
 namespace spawner {
@@ -36,7 +45,13 @@ namespace rpc {
 
 namespace {
 
-using namespace core;
+boost::mutex s_mutex;
+
+typedef std::map<std::string, boost::shared_ptr<std::atomic_bool> > StreamMap;
+
+StreamMap s_jobStatusListeners;
+StreamMap s_jobOutputListeners;
+StreamMap s_jobResourceUtilizationListeners;
 
 bool getRequestParams(const http::Request& request,
                       std::string* pRpcMethod,
@@ -409,14 +424,6 @@ void submitJob(const std::string& username,
       return;
    }
 
-   std::string requestUsername;
-   error = json::readObject(job, "user", &requestUsername);
-   if (error)
-   {
-      onError(error);
-      return;
-   }
-
    rstudio::spawner::impls::JobPtr pJob;
    error = rstudio::spawner::impls::Job::fromJson(job, &pJob);
    if (error)
@@ -424,9 +431,6 @@ void submitJob(const std::string& username,
       onError(error);
       return;
    }
-
-   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
-       return;
 
    rstudio::spawner::GetJobCompletionHandler onComplete = [=](const rstudio::spawner::impls::JobPtr& pJob)
    {
@@ -444,7 +448,40 @@ void submitJob(const std::string& username,
       pConnection->writeResponse();
    };
 
-   error = spawnerClient()->submitJob(requestUsername, *pJob, onComplete, onError);
+   error = spawnerClient()->submitJob(username, *pJob, onComplete, onError);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+}
+
+void getJobs(const std::string& username,
+             boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
+
+   auto onComplete = [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
+   {
+      json::Array jobsArray;
+      for (const rstudio::spawner::impls::JobPtr& pJob : jobs)
+      {
+         jobsArray.push_back(pJob->toJson());
+      }
+
+      json::JsonRpcResponse response;
+      response.setField("jobs", jobsArray);
+      response.setResult(true);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   Error error = spawnerClient()->getJobs({}, {}, username, onComplete, onError);
    if (error)
    {
       onError(error);
@@ -461,16 +498,13 @@ void getJobState(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
-   std::string requestUsername, jobId;
-   Error error = json::readParams(jsonRequest.params, &requestUsername, &jobId);
+   std::string jobId;
+   Error error = json::readParams(jsonRequest.params, &jobId);
    if (error)
    {
       onError(error);
       return;
    }
-
-   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
-       return;
 
    auto onComplete = [=](const rstudio::spawner::impls::JobPtr& pJob)
    {
@@ -488,7 +522,7 @@ void getJobState(const std::string& username,
       pConnection->writeResponse();
    };
 
-   error = spawnerClient()->getJobState(jobId, requestUsername, onComplete, onError);
+   error = spawnerClient()->getJobState(jobId, username, onComplete, onError);
    if (error)
    {
       onError(error);
@@ -505,16 +539,13 @@ void controlJob(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
-   std::string requestUsername, jobId, operation;
-   Error error = json::readParams(jsonRequest.params, &requestUsername, &jobId, &operation);
+   std::string jobId, operation;
+   Error error = json::readParams(jsonRequest.params, &jobId, &operation);
    if (error)
    {
       onError(error);
       return;
    }
-
-   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
-       return;
 
    auto onComplete = [=](bool success)
    {
@@ -525,7 +556,7 @@ void controlJob(const std::string& username,
       pConnection->writeResponse();
    };
 
-   error = spawnerClient()->commandJob(jobId, requestUsername, operation, onComplete, onError);
+   error = spawnerClient()->commandJob(jobId, username, operation, onComplete, onError);
    if (error)
    {
       onError(error);
@@ -533,29 +564,536 @@ void controlJob(const std::string& username,
    }
 }
 
-void startJobStatusStream();
+bool insertStreamListener(StreamMap& streamMap,
+                          const std::string& streamKey,
+                          const boost::shared_ptr<std::atomic_bool>& pContinueStream)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      auto iter = streamMap.find(streamKey);
+      if (iter == streamMap.end())
+      {
+         // create a new entry for this job status listener / session
+         streamMap.insert({streamKey, pContinueStream});
+         return true;
+      }
+      else
+      {
+         return false;
+      }
+   }
+   END_LOCK_MUTEX
 
-void stopJobStatusStream();
+   // prevent compiler warning caused by macro
+   return false;
+}
 
-void startJobOutputStream();
+void cancelStreamListener(StreamMap& streamMap,
+                          const std::string& streamKey)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      auto iter = streamMap.find(streamKey);
+      if (iter == streamMap.end())
+      {
+         // stream doesn't exist, so no need to cancel anything
+         return;
+      }
+      else
+      {
+         // mark the stream for canceling
+         *(iter->second) = false;
 
-void stopJobOutputStream();
+         // remove the stream listener from the map
+         // the atomic boolean flag is not destroyed
+         // until the client is destroyed, even though we remove it
+         // from the map now
+         streamMap.erase(iter);
+      }
+   }
+   END_LOCK_MUTEX
+}
 
-void startJobResourceUtilizationStream();
+void sendStreamOperationSuccess(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcResponse response;
+   response.setResult(true);
 
-void stopJobResourceUtilizationStream();
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
+
+void startMultiJobStatusStream(boost::shared_ptr<http::AsyncConnection> pConnection,
+                               const std::string& sessionId,
+                               const std::string& username)
+{
+   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
+   boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
+
+   auto startStream = [=](ExponentialBackoffPtr pBackoff)
+   {
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR_MESSAGE("Error occurred while streaming job status");
+
+         if (pSentSuccess->load())
+         {
+            LOG_ERROR(error);
+
+            // retry the stream
+            pBackoff->next();
+         }
+         else
+         {
+            onSpawnerRpcError(pConnection, error);
+         }
+      };
+
+      auto onJobStatus = [=](const json::Object& jobStatus) -> bool
+      {
+         if (!pSentSuccess->load())
+         {
+            sendStreamOperationSuccess(pConnection);
+            *pSentSuccess = true;
+         }
+
+         // if the stream has already been canceled, drop this data
+         // as the client is no longer interested
+         if (!pContinueStream->load())
+            return false;
+
+         if (jobStatus.empty())
+         {
+            // status stream ended unexpectedly - restart it
+            pBackoff->next();
+            return false;
+         }
+
+         // fetch the details of the update from the json object
+         std::string jobId, status;
+         Error error = json::readObject(jobStatus, "id", &jobId, "status", &status);
+         if (error)
+         {
+            onError(error);
+            return false;
+         }
+
+         // create and emit a distributed event containing the job status update details
+         json::Object payload;
+         payload["jobId"] = jobId;
+         payload["status"] = status;
+
+         DistributedEvent event(DistEvtSpawnerJobStatusChanged, payload);
+         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+
+         // keep listening for updates or cancel them, based on the value
+         // of the atomic boolean indicating whether or not the stream has been canceled
+         return pContinueStream->load();
+      };
+
+      // start the stream
+      Error error = spawnerClient()->getJobsStatus(username, onJobStatus, onError);
+      if (error)
+         onError(error);
+   };
+
+   // register this listener
+   bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + ".*", pContinueStream);
+   if (!inserted)
+   {
+      // stream already exists - no need to do anything
+      sendStreamOperationSuccess(pConnection);
+      return;
+   }
+
+   // create an exponential backoff timer for restarting the streaming operation
+   ExponentialBackoffPtr pBackoff =
+         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+                                                boost::posix_time::milliseconds(100),
+                                                boost::posix_time::milliseconds(10000),
+                                                startStream);
+
+   pBackoff->next();
+}
+
+void startSingleJobStatusStream(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                const std::string& sessionId,
+                                const std::string& jobId,
+                                const std::string& username)
+{
+   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
+   boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
+
+   auto startStream = [=](ExponentialBackoffPtr pBackoff)
+   {
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR_MESSAGE("Error occurred while streaming job status");
+
+         if (pSentSuccess->load())
+         {
+            LOG_ERROR(error);
+
+            // retry the stream
+            pBackoff->next();
+         }
+         else
+         {
+            onSpawnerRpcError(pConnection, error);
+         }
+      };
+
+      auto onJobStatus = [=](const std::string& jobStatus)
+      {
+         if (!pSentSuccess->load())
+         {
+            sendStreamOperationSuccess(pConnection);
+            *pSentSuccess = true;
+         }
+
+         // if the stream has already been canceled, drop this data
+         // as the client is no longer interested
+         if (!pContinueStream->load())
+            return false;
+
+         if (jobStatus.empty())
+         {
+            // status stream ended unexpectedly - restart it
+            pBackoff->next();
+            return false;
+         }
+
+         // create and emit a distributed event containing the job status update details
+         json::Object payload;
+         payload["id"] = jobId;
+         payload["status"] = jobStatus;
+
+         DistributedEvent event(DistEvtSpawnerJobStatusChanged, payload);
+         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+
+         // keep listening for updates or cancel them, based on the value
+         // of the atomic boolean indicating whether or not the stream has been canceled
+         return pContinueStream->load();
+      };
+
+      // start the stream
+      Error error = spawnerClient()->getJobStatus(jobId, username, onJobStatus, onError);
+      if (error)
+         onError(error);
+   };
+
+   // register this listener
+   bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + "." + jobId, pContinueStream);
+   if (!inserted)
+   {
+      // stream already exists - no need to do anything
+      sendStreamOperationSuccess(pConnection);
+      return;
+   }
+
+   // create an exponential backoff timer for restarting the streaming operation
+   ExponentialBackoffPtr pBackoff =
+         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+                                                boost::posix_time::milliseconds(100),
+                                                boost::posix_time::milliseconds(10000),
+                                                startStream);
+
+   pBackoff->next();
+}
+
+void startJobStatusStream(const std::string& username,
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   std::string sessionId, jobId;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
+   if (error)
+   {
+      onSpawnerRpcError(pConnection, error);
+      return;
+   }
+
+   if (!jobId.empty() && jobId != "*")
+   {
+      startSingleJobStatusStream(pConnection, sessionId, username, jobId);
+   }
+   else
+   {
+      startMultiJobStatusStream(pConnection, sessionId, username);
+   }
+}
+
+void stopOutputStream(StreamMap& streamMap,
+                      const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   std::string sessionId, jobId;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
+   if (error)
+   {
+      onSpawnerRpcError(pConnection, error);
+      return;
+   }
+
+   if (jobId.empty())
+      jobId = "*";
+
+   cancelStreamListener(s_jobStatusListeners, sessionId + "." + jobId);
+
+   sendStreamOperationSuccess(pConnection);
+}
+
+void startJobOutputStream(const std::string& username,
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   std::string sessionId, jobId;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
+   if (error)
+   {
+      onSpawnerRpcError(pConnection, error);
+      return;
+   }
+
+   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
+   boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
+
+   auto startStream = [=](ExponentialBackoffPtr pBackoff)
+   {
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR_MESSAGE("Error occurred while streaming job status");
+
+         if (pSentSuccess->load())
+         {
+            LOG_ERROR(error);
+
+            // retry the stream
+            pBackoff->next();
+         }
+         else
+         {
+            onSpawnerRpcError(pConnection, error);
+         }
+      };
+
+      auto onJobOutput = [=](const json::Object& jobOutput)
+      {
+         if (!pSentSuccess->load())
+         {
+            sendStreamOperationSuccess(pConnection);
+            *pSentSuccess = true;
+         }
+
+         // if the stream has already been canceled, drop this data
+         // as the client is no longer interested
+         if (!pContinueStream->load())
+            return false;
+
+         std::string outputType, output;
+         bool cancel = false;
+
+         if (!jobOutput.empty())
+         {
+            Error error = json::readObject(jobOutput, "outputType", &outputType, "output", &output);
+            if (error)
+            {
+               LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
+                                 json::write(jobOutput));
+               LOG_ERROR(error);
+               cancel = true;
+            }
+         }
+         else
+         {
+            cancel = true;
+         }
+
+         // create and emit a distributed event containing the job status update details
+         json::Object payload;
+         payload["jobId"] = jobId;
+         payload["outputType"] = outputType;
+         payload["output"] = output;
+
+         DistributedEvent event(DistEvtSpawnerJobOutput, payload);
+         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+
+         // keep listening for updates or cancel them, based on the value
+         // of the atomic boolean indicating whether or not the stream has been canceled
+         return pContinueStream->load() && !cancel;
+      };
+
+      // start the stream
+      Error error = spawnerClient()->getJobOutput(jobId, username, onJobOutput, onError);
+      if (error)
+         onError(error);
+   };
+
+
+   // write a success response indicating that we have started the stream
+   json::JsonRpcResponse response;
+   response.setResult(true);
+
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+
+   // register this listener
+   bool inserted = insertStreamListener(s_jobOutputListeners, sessionId + "." + jobId, pContinueStream);
+   if (!inserted)
+   {
+      // stream already exists - no need to do anything
+      sendStreamOperationSuccess(pConnection);
+      return;
+   }
+
+   // create an exponential backoff timer for restarting the streaming operation
+   ExponentialBackoffPtr pBackoff =
+         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+                                                boost::posix_time::milliseconds(100),
+                                                boost::posix_time::milliseconds(10000),
+                                                startStream);
+
+   pBackoff->next();
+}
+
+void startJobResourceUtilizationStream(const std::string& username,
+                                       boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   std::string sessionId, jobId;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
+   if (error)
+   {
+      onSpawnerRpcError(pConnection, error);
+      return;
+   }
+
+   boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
+   boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
+
+   auto startStream = [=](ExponentialBackoffPtr pBackoff)
+   {
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR_MESSAGE("Error occurred while streaming job status");
+
+         if (pSentSuccess->load())
+         {
+            LOG_ERROR(error);
+
+            // retry the stream
+            pBackoff->next();
+         }
+         else
+         {
+            onSpawnerRpcError(pConnection, error);
+         }
+      };
+
+      auto onResourceOutput = [=](const json::Object& resourceUtil)
+      {
+         if (!pSentSuccess->load())
+         {
+            sendStreamOperationSuccess(pConnection);
+            *pSentSuccess = true;
+         }
+
+         // if the stream has already been canceled, drop this data
+         // as the client is no longer interested
+         if (!pContinueStream->load())
+            return false;
+
+         std::string outputType, output;
+         bool cancel = false;
+
+         if (resourceUtil.empty())
+         {
+            cancel = true;
+         }
+
+         // create and emit a distributed event containing the job status update details
+         json::Object payload = resourceUtil;
+         payload["jobId"] = jobId;
+
+         DistributedEvent event(DistEvtSpawnerJobResourceUtilization, payload);
+         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+
+         // keep listening for updates or cancel them, based on the value
+         // of the atomic boolean indicating whether or not the stream has been canceled
+         return pContinueStream->load() && !cancel;
+      };
+
+      // start the stream
+      Error error = spawnerClient()->getJobResourceUtilization(jobId, username, onResourceOutput, onError);
+      if (error)
+         onError(error);
+   };
+
+   // register this listener
+   bool inserted = insertStreamListener(s_jobResourceUtilizationListeners, sessionId + "." + jobId, pContinueStream);
+   if (!inserted)
+   {
+      // stream already exists - no need to do anything
+      sendStreamOperationSuccess(pConnection);
+      return;
+   }
+
+   // create an exponential backoff timer for restarting the streaming operation
+   ExponentialBackoffPtr pBackoff =
+         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+                                                boost::posix_time::milliseconds(100),
+                                                boost::posix_time::milliseconds(10000),
+                                                startStream);
+
+   pBackoff->next();
+}
 
 } // anonymous namespace
 
 Error initialize()
 {
-   session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/", boost::bind(&handleSessionRpc, _1, _2));
-   session_rpc::addHandler("/spawner_rpc/kill_session", boost::bind(&killSession, _1, _2));
-   session_rpc::addHandler("/spawner_rpc/get_sessions", boost::bind(&getSessions, _1, _2));
-   session_rpc::addHandler("/spawner_rpc/get_info", boost::bind(&getSpawnerInfo, _1, _2));
-   session_rpc::addHandler("/spawner_rpc/submit_job", boost::bind(&submitJob, _1, _2));
-   session_rpc::addHandler("/spawner_rpc/get_job", boost::bind(&getJobState, _1, _2));
-   session_rpc::addHandler("/spawner_rpc/control_job", boost::bind(&controlJob, _1, _2));
+   session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/",
+                           boost::bind(&handleSessionRpc, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/kill_session",
+                           boost::bind(&killSession, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/get_sessions",
+                           boost::bind(&getSessions, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/get_info",
+                           boost::bind(&getSpawnerInfo, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/submit_job",
+                           boost::bind(&submitJob, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/get_jobs",
+                           boost::bind(&getJobs, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/get_job",
+                           boost::bind(&getJobState, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/control_job",
+                           boost::bind(&controlJob, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/start_status_stream",
+                           boost::bind(&startJobStatusStream, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/stop_status_stream",
+                           boost::bind(&stopOutputStream, s_jobStatusListeners, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/start_output_stream",
+                           boost::bind(&startJobOutputStream, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/stop_output_stream",
+                           boost::bind(&stopOutputStream, s_jobOutputListeners, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/start_resource_utilization_stream",
+                           boost::bind(&startJobResourceUtilizationStream, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/stop_resource_utilization_stream",
+                           boost::bind(&stopOutputStream, s_jobResourceUtilizationListeners, _1, _2));
 
    return Success();
 }

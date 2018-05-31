@@ -28,10 +28,13 @@
 #include "ProjectSharing.hpp"
 #include "ConsoleAudit.hpp"
 #include "TutorialApi.hpp"
+#include "JobSpawner.hpp"
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionServerRpc.hpp>
 
 using namespace rstudio::core ;
+using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace session {  
@@ -78,7 +81,9 @@ Error initialize()
          (modules::project_sharing::initialize)
          (modules::audit::console::initialize)
          (modules::tutorial_api::initialize)
-         (initializeDistributedEvents);
+         (modules::job_spawner::initialize)
+         (initializeDistributedEvents)
+         (server_rpc::initialize);
 
    return initialize.execute();
 }

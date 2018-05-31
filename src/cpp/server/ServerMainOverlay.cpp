@@ -181,7 +181,7 @@ Error initialize()
    if (error)
       return error;
 
-   error = core::socket_rpc::initializeSecret(s_rpcSecret);
+   error = server_core::socket_rpc::initializeSecret(s_rpcSecret);
    if (error)
       return error;
 

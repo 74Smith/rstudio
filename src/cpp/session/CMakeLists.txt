@@ -252,8 +252,10 @@ if(RSTUDIO_SERVER)
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
       modules/overlay/SessionOverlay.cpp
+      modules/overlay/JobSpawner.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
+      SessionServerRpc.cpp
    )
 else()
    # pro desktop-only source files
