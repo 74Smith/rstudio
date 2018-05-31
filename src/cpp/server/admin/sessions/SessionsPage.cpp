@@ -26,8 +26,9 @@
 
 #include <core/r_util/RSessionContext.hpp>
 
-#include <session/SessionLocalStreams.hpp>
-#include <session/SessionPidToContext.hpp>
+#include <server_core/sessions/ActiveSessions.hpp>
+#include <server_core/sessions/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -211,7 +212,7 @@ private:
    bool canLoginAsUser_;
 };
 
-void onActiveSessionsCompleted(
+void handleActiveSessions(
       const std::vector<SessionInfo>& sessions,
       bool isSuperuser,
       bool canLoginAsUser,
@@ -225,6 +226,16 @@ void onActiveSessionsCompleted(
    pConnection->writeResponse();
 }
 
+void onGetActiveSpawnerSessions(const std::vector<server_core::sessions::SessionInfo>& sessions,
+                                bool isSuperuser,
+                                bool canLoginAsUser,
+                                boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   std::vector<SessionInfo> sessionInfos;
+   activeSpawnerSessionInfoToAdminSessionInfo(sessions, &sessionInfos);
+
+   handleActiveSessions(sessionInfos, isSuperuser, canLoginAsUser, pConnection);
+}
 
 void sessionsDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -237,19 +248,24 @@ void sessionsDataSourceHandler(
    Error error;
    if (rstudio::admin::options().spawnerSessions())
    {
-      error = getActiveSpawnerSessions(pConnection,
-                                       boost::bind(onActiveSessionsCompleted,
-                                                   _1, isSuperuser, canLogin, pConnection),
-                                       rstudio::admin::options().rpcSharedSecret());
+      error = server_core::sessions::getActiveSpawnerSessions(
+               pConnection, boost::bind(onGetActiveSpawnerSessions, _1, isSuperuser, canLogin, pConnection),
+               rstudio::admin::options().rpcSharedSecret());
    }
    else
    {
-      error = getActiveSessions(boost::bind(onActiveSessionsCompleted,
-                                           _1, isSuperuser, canLogin, pConnection));
+      std::vector<SessionInfo> sessions;
+      error = getActiveSessions(&sessions);
+      if (!error)
+      {
+         handleActiveSessions(sessions, isSuperuser, canLogin, pConnection);
+      }
    }
 
    if (error)
+   {
       pConnection->writeError(error);
+   }
 }
 
 void handleSessionRpcResponse(
@@ -286,20 +302,21 @@ void sendMethodToSession(
    if (!rstudio::admin::options().spawnerSessions())
    {
       pid_t pid = safe_convert::stringTo(pidStr, -1);
-      session::sendMethodToSession(pConnection, username, method, params, pid,
-                                   boost::bind(handleSessionRpcResponse, pConnection, _1),
-                                   boost::bind(handleSessionRpcError, pConnection, _1));
+      server_core::sessions::sendMethodToSession(pConnection, username, method, params, pid,
+                                                 boost::bind(handleSessionRpcResponse, pConnection, _1),
+                                                 boost::bind(handleSessionRpcError, pConnection, _1));
    }
    else
    {
-      session::sendMethodToSpawnerSession(pConnection,
-                                          sessionId,
-                                          username,
-                                          method,
-                                          params,
-                                          rstudio::admin::options().rpcSharedSecret(),
-                                          boost::bind(handleSessionRpcResponse, pConnection, _1),
-                                          boost::bind(handleSessionRpcError, pConnection, _1));
+      server_core::sessions::sendMethodToSpawnerSession(
+               pConnection,
+               sessionId,
+               username,
+               method,
+               params,
+               rstudio::admin::options().rpcSharedSecret(),
+               boost::bind(handleSessionRpcResponse, pConnection, _1),
+               boost::bind(handleSessionRpcError, pConnection, _1));
    }
 }
 

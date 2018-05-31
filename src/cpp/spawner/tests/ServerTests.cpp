@@ -21,12 +21,15 @@
 #include <core/FilePath.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <server_core/http/SecureCookie.hpp>
+#include <server_core/sessions/SessionSignature.hpp>
+
 #include <spawner/Cluster.hpp>
 #include <spawner/plugins/PluginManager.hpp>
+#include <spawner/SpawnerKey.hpp>
 #include <spawner/SpawnerServer.hpp>
 #include <tests/TestThat.hpp>
 
@@ -143,6 +146,10 @@ context("ServerTests")
       request.setHeader("Accept", "application/json");
       request.setHeader("Connection", "close");
 
+      // sign request
+      error = server_core::sessions::signRequest(spawner::spawnerKey(), request, false);
+      REQUIRE_FALSE(error);
+
       // send request
       bool success = false;
       client->execute(boost::bind(handleResponse, _1, &success), boost::bind(handleError, _1, &success));
@@ -176,6 +183,10 @@ context("ServerTests")
       request.setUri("/jobs");
       request.setHeader("Accept", "application/json");
       request.setHeader("Connection", "close");
+
+      // sign request
+      error = server_core::sessions::signRequest(spawner::spawnerKey(), request, false);
+      REQUIRE_FALSE(error);
 
       // send request
       bool success = false;
@@ -255,6 +266,10 @@ context("ServerTests")
       request.setHeader("Accept", "application/json");
       request.setHeader("Connection", "close");
 
+      // sign request
+      error = server_core::sessions::signRequest(spawner::spawnerKey(), request, false);
+      REQUIRE_FALSE(error);
+
       // send request
       bool success = false;
       client->execute(boost::bind(ensureResponseCode, _1, core::http::status::NotFound, &success),
@@ -289,6 +304,10 @@ context("ServerTests")
       request.setUri("/jobs");
       request.setHeader("Accept", "application/json");
       request.setHeader("Connection", "close");
+
+      // sign request
+      error = server_core::sessions::signRequest(spawner::spawnerKey(), request, false);
+      REQUIRE_FALSE(error);
 
       // send request
       bool success = false;
@@ -334,6 +353,10 @@ context("ServerTests")
                                                           boost::posix_time::time_duration(1, 0, 0, 0),
                                                           "/", false);
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
+
+      // sign request
+      error = server_core::sessions::signRequest(spawner::spawnerKey(), request, false);
+      REQUIRE_FALSE(error);
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       plugins::pluginManagerRef().reset(new plugins::PluginManager(1, std::vector<boost::shared_ptr<Cluster> >()));

@@ -25,7 +25,7 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
-#include <session/SessionPidToContext.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "monitor/MonitorConstants.hpp"
 #include "admin/include/admin/AdminConstants.hpp"
@@ -237,8 +237,8 @@ void handleLoginAsUser(const std::string& username,
       if (!pid.empty())
       {
          // determine the context for this pid
-         r_util::SessionContext context = session::sessionContextForPid(loginAsUsername,
-                                                                        pid);
+         r_util::SessionContext context = server_core::sessions::sessionContextForPid(loginAsUsername,
+                                                                                      pid);
 
          // determine the url path for the context's scope
          path = r_util::urlPathForSessionScope(context.scope);

@@ -27,12 +27,19 @@ include_directories(
 )
 
 
-# define executable
+# define executables
 add_executable(mkcookie MkCookieMain.cpp)
+add_executable(spawner-proxy SpawnerProxyMain.cpp)
 
 # define link params
 target_link_libraries(mkcookie
    rstudio-core
    rstudio-server-core
+)
+
+target_link_libraries(spawner-proxy
+    rstudio-core
+    rstudio-server-core
+    rstudio-spawner-lib
 )
 

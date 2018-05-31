@@ -53,7 +53,7 @@
 #include <core/json/JsonRpc.hpp>
 
 #include <session/SessionConstants.hpp>
-#include <session/SessionLocalStreams.hpp>
+#include <server_core/sessions/SessionLocalStreams.hpp>
 #include <session/SessionInvalidScope.hpp>
 
 #include <server/auth/ServerValidateUser.hpp>
@@ -116,7 +116,7 @@ Error launchSessionRecovery(
    }
 
    // recreate streams dir if necessary
-   Error error = session::local_streams::ensureStreamsDir();
+   Error error = server_core::sessions::local_streams::ensureStreamsDir();
    if (error)
       LOG_ERROR(error);
 
@@ -341,6 +341,26 @@ void handleLocalhostResponse(
    }
 }
 
+bool handleLicenseError(
+      boost::shared_ptr<http::AsyncConnection> ptrConnection,
+      const Error& error)
+{
+   if (error.code() == boost::system::errc::operation_not_permitted)
+   {
+      std::string licenseError = error.getProperty("licenseError");
+      if (licenseError.empty())
+         return false;
+
+      json::setJsonRpcError(licenseError == "users" ?
+                               json::errc::MaxUsersReached :
+                               json::errc::MaxSessionsReached,
+                            &(ptrConnection->response())) ;
+      return true;
+   }
+
+   return false;
+}
+
 void handleLocalhostError(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       const Error& error)
@@ -351,6 +371,11 @@ void handleLocalhostError(
    {
       http::Response& response = ptrConnection->response();
       response.setStatusCode(http::status::ServiceUnavailable);
+      ptrConnection->writeResponse();
+   }
+
+   if (handleLicenseError(ptrConnection, error))
+   {
       ptrConnection->writeResponse();
    }
    else
@@ -421,9 +446,13 @@ void handleContentError(
 
       ptrConnection->writeResponse();
    }
-   // otherwise just forward the error
+   else if (handleLicenseError(ptrConnection, error))
+   {
+      ptrConnection->writeResponse();
+   }
    else
    {
+      // otherwise just forward the error
       ptrConnection->writeError(error);
    }
 }
@@ -478,7 +507,7 @@ void handleRpcError(
       json::setJsonRpcError(json::errc::ConnectionError,
                             &(ptrConnection->response()));
    }
-   else
+   else if (!handleLicenseError(ptrConnection, error))
    {
       json::setJsonRpcError(json::errc::TransmissionError,
                            &(ptrConnection->response())) ;
@@ -516,7 +545,7 @@ void handleEventsError(
       json::setJsonRpcError(json::errc::Unavailable,
                            &(ptrConnection->response()));
    }
-   else
+   else if (!handleLicenseError(ptrConnection, error))
    {
       // log if not connection terminated
       logIfNotConnectionTerminated(error, ptrConnection->request());
@@ -582,7 +611,7 @@ void proxyRequest(
 
    // determine path to user stream
    std::string streamFile = r_util::sessionContextFile(context);
-   FilePath streamPath = session::local_streams::streamPath(streamFile);
+   FilePath streamPath = server_core::sessions::local_streams::streamPath(streamFile);
 
    // determine the uid for the username (for validation)
    UidType uid;
@@ -665,7 +694,7 @@ bool validateUser(boost::shared_ptr<http::AsyncConnection> ptrConnection,
 
 Error initialize()
 { 
-   return session::local_streams::ensureStreamsDir();
+   return server_core::sessions::local_streams::ensureStreamsDir();
 }
 
 Error runVerifyInstallationSession()

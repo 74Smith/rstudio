@@ -122,7 +122,7 @@ void ApiBase::handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request)
 
 void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
 {
-   const boost::optional<std::string>& optionalStatus = request->status;
+   const boost::optional<std::vector<std::string> >& optionalStatuses = request->statuses;
    const boost::optional<std::vector<std::string> >& optionalTags = request->tags;
    uint64_t requestId = request->requestId;
    const std::string& user = request->username;
@@ -161,11 +161,18 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
       }
    }
 
-   util::debugLog([&]{return "Received getJobState request for " + user +
-                             ": jobID: " + jobId +
-                             " startTime: " + (optionalStartTime ? optionalStartTime.get() : "none") +
-                             " endTime: " + (optionalEndTime ? optionalEndTime.get() : "none") +
-                             " status: " + (optionalStatus ? optionalStatus.get() : "none");});
+   util::debugLog([&]
+   {
+      std::string statuses = "none";
+      if (optionalStatuses)
+         statuses = boost::algorithm::join(optionalStatuses.get(), ", ");
+
+       return "Received getJobState request for " + user +
+              ": jobID: " + jobId +
+              " startTime: " + (optionalStartTime ? optionalStartTime.get() : "none") +
+              " endTime: " + (optionalEndTime ? optionalEndTime.get() : "none") +
+              " statuses: " + statuses;
+   });
 
    std::vector<JobPtr> filteredJobs;
 
@@ -208,10 +215,19 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
                }
             }
 
-            // filter out jobs that don't match required status
-            if (optionalStatus)
+            // filter out jobs that don't match one of the required statuses
+            if (optionalStatuses)
             {
-               if (!boost::iequals(job->status, optionalStatus.get()))
+               bool matches = false;
+               for (const std::string& status : optionalStatuses.get())
+               {
+                  if (boost::iequals(job->status, status))
+                  {
+                     matches = true;
+                  }
+               }
+
+               if (!matches)
                {
                   continue;
                }

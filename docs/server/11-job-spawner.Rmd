@@ -22,11 +22,13 @@ RStudio Server Pro must be configured in order to integrate with the Job Spawner
 
 #### Server Configuration
 
-The RStudio Server process `rserver` must be configured to communicate with the Job Spawner in order to enable session launcing. The following table lists the various configuration options that are available:
+The RStudio Server process `rserver` must be configured to communicate with the Job Spawner in order to enable session launcing. The following table lists the various configuration options that are available to be specified in the `rserver.conf` configuration file:
+
+**/etc/rstudio/rserver.conf**
 
 Config Option | Description | Required (Y/N) | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
-spawner-sessions-enabled | Enables launching of rsession processes via the Job Spawner | **N** | 0
+spawner-sessions-enabled | Enables launching of rsession processes via the Job Spawner. This must be enabled to use the Job Spawner. | **N** | 0
 spawner-address | TCP host/IP of the spawner host, or unix domain socket path (must match `/etc/rstudio/spawner.conf configuration value) | **Y** |
 spawner-port | Port that the spawner is listening on. Only required if not using unix domain sockets. | **Y** |
 spawner-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **Y** | 
@@ -35,6 +37,22 @@ spawner-use-ssl | Whether or not to connect to the spawner over HTTPS. Only supp
 spawner-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. | **Y** |
 spawner-sessions-container-run-as-root | Whether or not to run as root within the session container. | **N** | 1
 spawner-sessions-create-container-user | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID and GID as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. | **N** | 0
+
+For example, your `rserver.conf` file might look like the following:
+
+**/etc/rstudio/rserver.conf**
+
+```ini
+spawner-address=localhost
+spawner-port=5559
+spawner-sessions-enabled=1
+spawner-default-cluster=Kubernetes
+spawner-sessions-callback-address=http://localhost:8787
+spawner-use-ssl=1
+spawner-sessions-container-image=rstudio:R-3.5
+spawner-sessions-container-run-as-root=0
+spawner-sessions-create-container-user=1
+```
 
 #### Containerized sessions
 

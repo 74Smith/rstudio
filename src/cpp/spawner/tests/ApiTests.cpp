@@ -18,12 +18,15 @@
 
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
+#include <server_core/sessions/SessionSignature.hpp>
 
 #include <spawner/plugins/Plugin.hpp>
 #include <spawner/plugins/PluginManager.hpp>
 #include <spawner/SpawnerApi.hpp>
 #include <spawner/SpawnerServer.hpp>
+#include <spawner/SpawnerKey.hpp>
 
 #include <tests/TestThat.hpp>
 
@@ -94,6 +97,10 @@ createClient(boost::asio::io_service& ioService, const std::string& method, cons
                                                        boost::posix_time::time_duration(1, 0, 0, 0),
                                                        "/", false);
    request.setHeader("Cookie", authCookie.cookieHeaderValue());
+
+   Error error = server_core::sessions::signRequest(spawner::spawnerKey(), request, false);
+   if (error)
+      LOG_ERROR(error);
 
    return client;
 }

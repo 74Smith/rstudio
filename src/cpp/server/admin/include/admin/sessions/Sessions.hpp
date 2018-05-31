@@ -16,6 +16,8 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/system/System.hpp>
 
+#include <server_core/sessions/ActiveSessions.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -53,14 +55,13 @@ struct SessionInfo
    std::string sessionId;
 };
 
+void activeSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
+                                         std::vector<SessionInfo>* pSessions);
 
-core::Error getActiveSessions(
-   boost::function<void(const std::vector<SessionInfo>&)> onCompleted);
+void activeSpawnerSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
+                                                std::vector<SessionInfo>* pSessions);
 
-core::Error getActiveSpawnerSessions(
-   boost::shared_ptr<core::http::AsyncConnection> pConnection,
-   boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
-   const std::string& rpcKey);
+core::Error getActiveSessions(std::vector<SessionInfo>* pSessions);
 
 
 } // namesapce sessions

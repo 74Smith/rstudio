@@ -189,9 +189,18 @@ You can also specify that R sessions should never be suspended by setting the `s
 session-timeout-minutes=0
 ```
 
+If you simply want the session process to quit (and lose all unsaved work in the process) instead of suspending to disk, you can turn the `session-timeout-suspend` option off, like so:
+
+```ini
+session-timeout-minutes=90
+session-timeout-suspend=0
+```
+
+The above example will quit idle sessions after 90 minutes, discarding any unsaved data.
+
 ### Session Timeout Kill
 
-To configure the amount of time to wait before killing and destroying sessions you can use the `session-timeout-kill-hours` option. This allows you to specify when a session should automatically be cleaned up when it has not been interacted with, allowing you to reclaim temporary disk space used by the sessions and to stop their processes and children. This setting can also be used in conjunction with `session-timeout-minutes`, allowing already suspended sessions to be cleaned up.
+To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option. This allows you to specify when a session should automatically be cleaned up when it has not been interacted with, allowing you to reclaim temporary disk space used by the sessions and to stop their processes and children. This setting can also be used in conjunction with `session-timeout-minutes`, allowing already suspended sessions to be cleaned up.
 
 NOTE: A session is considered to have not been interacted with if it has not received input from the user, even if the session is in the process of running a computation. This means that sessions can be destroyed while important computations are executing. The user whose session is cleaned will also lose all unsaved code and data. This setting should only be used to ensure that any sessions that users have forgotten about are destroyed, reclaiming valuable disk space.
 

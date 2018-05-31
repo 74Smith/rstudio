@@ -230,6 +230,30 @@ LicenseState parseLicenseState(const std::string& output)
       return LicenseState::expired(licensee, code);
    }
 
+   // read optional max concurrent users
+   // we read this as a signed int because the JSON library we use cannot properly deceipher 0 as a uint
+   // the field is exposed as an unsigned int
+   std::string concurrentUsers;
+   error = json::getOptionalParam(statusJson, "users", std::string(), &concurrentUsers);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   uint32_t users = safe_convert::stringTo(concurrentUsers, 0);
+
+   // read optional max concurrent sessions
+   // we read this as a signed int because the JSON library we use cannot properly deceipher 0 as a uint
+   // the field is exposed as an unsigned int
+   std::string concurrentSessions;
+   error = json::getOptionalParam(statusJson, "sessions", std::string(), &concurrentSessions);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   uint32_t sessions = safe_convert::stringTo(concurrentSessions, 0);
+
    // sort out the rest based on the status
    if (status == "evaluation")
    {
@@ -242,7 +266,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::evaluation(daysLeft, licensee, code);
+      return LicenseState::evaluation(daysLeft, licensee, users, sessions, code);
    }
    else if (status == "activated")
    {
@@ -253,7 +277,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee, code);
+      return LicenseState::activated(expiration, licensee, users, sessions, code);
    }
    else if (status == "expired")
    {
@@ -359,6 +383,18 @@ bool leaseResponse()
 {
    LicenseState state = s_licenseState.get();
    return state.leaseResponse;
+}
+
+uint32_t users()
+{
+   LicenseState state = s_licenseState.get();
+   return state.users;
+}
+
+uint32_t sessions()
+{
+   LicenseState state = s_licenseState.get();
+   return state.sessions;
 }
 
 } // namespace activation

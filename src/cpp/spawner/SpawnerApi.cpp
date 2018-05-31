@@ -13,6 +13,7 @@
  *
  */
 
+#include <boost/algorithm/string.hpp>
 #include <boost/date_time.hpp>
 #include <boost/foreach.hpp>
 
@@ -282,20 +283,18 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 
    boost::optional<std::string> startTimeOption;
    boost::optional<std::string> endTimeOption;
-   boost::optional<std::string> statusOption;
    boost::optional<std::vector<std::string> > tags;
+   boost::optional<std::vector<std::string> > statuses;
 
    // get query params (if specified)
    std::string startTime = request.queryParamValue("startTime");
    std::string endTime = request.queryParamValue("endTime");
-   std::string status = request.queryParamValue("status");
+   std::string statusFilter = request.queryParamValue("status");
 
    if (!startTime.empty())
       startTimeOption = startTime;
    if (!endTime.empty())
       endTimeOption = endTime;
-   if (!status.empty())
-      statusOption = status;
 
    for (const Field& field : request.queryParams())
    {
@@ -306,6 +305,14 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 
          tags->push_back(field.second);
       }
+   }
+
+   // parse status filter (multiple statuses can be separated by |)
+   if (!statusFilter.empty())
+   {
+      std::vector<std::string> statusCollection;
+      boost::algorithm::split(statusCollection, statusFilter, boost::is_any_of("|"));
+      statuses = statusCollection;
    }
 
    // create a json array buffer to store responses as they come in
@@ -337,7 +344,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    };
 
    // send request to all clusters (*) and get all jobs (*)
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", tags, startTimeOption, endTimeOption, statusOption);
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", tags, startTimeOption, endTimeOption, statuses);
    Error error = pluginManager()->sendRequest("*", jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)

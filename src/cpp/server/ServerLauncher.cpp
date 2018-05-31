@@ -23,13 +23,15 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
-
+#include <core/activation/Activation.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 
 #include <core/system/Crypto.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
+#include <server_core/sessions/ActiveSessions.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -57,6 +59,10 @@ namespace launcher {
 
 namespace {
 
+boost::mutex s_licenseMutex;
+uint32_t s_pendingLaunchCount = 0;
+std::map<std::string, uint32_t> s_pendingUserLaunchCount;
+
 bool usePamSessions()
 {
    return getServerBoolOption(kAuthPamSessionsEnabled) &&
@@ -75,16 +81,94 @@ bool spawnerSsl()
          server::license::isProfessionalEdition();
 }
 
-void handleLaunchResponse(const http::Response& response)
+void removePendingUserLaunch(const std::string& username)
 {
-   // no action necessary here (this just lets us know that the session
-   // launched successfully)
+   auto iter = s_pendingUserLaunchCount.find(username);
+   if (iter == s_pendingUserLaunchCount.end())
+      return;
+
+   uint32_t& launchCount = iter->second;
+   if (--launchCount == 0)
+      s_pendingUserLaunchCount.erase(iter);
 }
 
-void handleLaunchError(const Error& error)
+void addPendingUserLaunch(const std::string& username)
+{
+   auto iter = s_pendingUserLaunchCount.find(username);
+   if (iter == s_pendingUserLaunchCount.end())
+   {
+      s_pendingUserLaunchCount.insert({username, 1});
+   }
+   else
+   {
+      uint32_t& launchCount = iter->second;
+      ++launchCount;
+   }
+}
+
+void removePendingLaunch(const std::string& username)
+{
+   // session launched successfully
+   int maxUsers = core::activation::users();
+   int maxSessions = core::activation::sessions();
+
+   if (maxUsers > 0 || maxSessions > 0)
+   {
+      LOCK_MUTEX(s_licenseMutex)
+      {
+         if (maxUsers > 0)
+         {
+            removePendingUserLaunch(username);
+         }
+
+         if (maxSessions > 0)
+         {
+            --s_pendingLaunchCount;
+         }
+      }
+      END_LOCK_MUTEX
+   }
+}
+
+void handleSpawnerLaunchResponse(bool licenseLimitedSession,
+                                 const std::string& username,
+                                 const http::ResponseHandler& handler,
+                                 const http::Response& response)
+{
+   if (licenseLimitedSession)
+      removePendingLaunch(username);
+
+   handler(response);
+}
+
+void handleLaunchResponse(bool licenseLimitedSession,
+                          const std::string& username,
+                          const http::Response& response)
+{
+   if (licenseLimitedSession)
+      removePendingLaunch(username);
+}
+
+void handleSpawnerLaunchError(bool licenseLimitedSession,
+                              const std::string& username,
+                              const http::ErrorHandler& handler,
+                              const Error& error)
+{
+   if (licenseLimitedSession)
+      removePendingLaunch(username);
+
+   handler(error);
+}
+
+void handleLaunchError(bool licenseLimitedSession,
+                       const std::string& username,
+                       const Error& error)
 {
    if (!http::isConnectionTerminatedError(error))
       LOG_ERROR(error);
+
+   if (licenseLimitedSession)
+      removePendingLaunch(username);
 }
 
 Error addCredentials(r_util::SessionLaunchProfile* pProfile)
@@ -203,6 +287,7 @@ std::vector<std::string> getSpawnerLauncherArgs(const core::system::user::User& 
 Error spawnerSessionLaunch(boost::asio::io_service& ioService,
                            const r_util::SessionLaunchProfile& profile,
                            const http::Request& request,
+                           bool licenseLimitedSession,
                            const http::ResponseHandler& onLaunch,
                            const http::ErrorHandler& onError)
 {
@@ -218,9 +303,178 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   return spawner::launchSession(launchProfile, getSpawnerLauncherArgs(user),
-                                 request, onLaunch ? onLaunch : handleLaunchResponse,
-                                 onError ? onError : handleLaunchError);
+   http::ResponseHandler launchFunc;
+   if (onLaunch)
+      launchFunc = boost::bind(handleSpawnerLaunchResponse, licenseLimitedSession, profile.context.username, onLaunch, _1);
+   else
+      launchFunc = boost::bind(handleLaunchResponse, licenseLimitedSession, profile.context.username, _1);
+
+   http::ErrorHandler errorFunc;
+   if (onError)
+      errorFunc = boost::bind(handleSpawnerLaunchError, licenseLimitedSession, profile.context.username, onError, _1);
+   else
+      errorFunc = boost::bind(handleLaunchError, licenseLimitedSession, profile.context.username, _1);
+
+   return spawner::launchSession(
+            launchProfile, getSpawnerLauncherArgs(user),
+            request,
+            launchFunc,
+            errorFunc);
+}
+
+Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& activeSessions,
+                        const std::string& username)
+{
+   int maxUsers = core::activation::users();
+   int maxSessions = core::activation::sessions();
+
+   bool addedPendingUser = false;
+
+   LOCK_MUTEX(s_licenseMutex)
+   {
+      if (maxUsers > 0)
+      {
+         // check to make sure we haven't hit the maximum amount of unique users
+         std::set<std::string> uniqueUsers;
+         for (const server_core::sessions::SessionInfo& session : activeSessions)
+         {
+            uniqueUsers.insert(session.username);
+         }
+
+         if (uniqueUsers.count(username) == 1)
+         {
+            // user already has a running session, so he can start another one
+            return Success();
+         }
+
+         // check to see if the amount of total concurrent users has been hit
+         // if this user is not already in the pending user list, we need to subtact him
+         // from the max user total (since pending launches should count against the total)
+         int thisUserCountModifier = s_pendingUserLaunchCount.count(username) == 1 ? 0 : 1;
+         if (uniqueUsers.size() > maxUsers - s_pendingUserLaunchCount.size() - thisUserCountModifier)
+         {
+            // maximum amount of users has been hit
+            Error error = systemError(boost::system::errc::operation_not_permitted,
+                                      "The maximum amount of unique concurrent users (" +
+                                         safe_convert::numberToString(maxUsers) + ") "
+                                         "for this license has been reached",
+                                      ERROR_LOCATION);
+            error.addProperty("licenseError", "users");
+            return error;
+         }
+
+         // add this launching user to the set of pending unique users
+         // that is, unique users who have started a session launch but have not completed yet
+         addPendingUserLaunch(username);
+         addedPendingUser = true;
+      }
+
+      if (maxSessions > 0)
+      {
+         uint32_t numSessions = activeSessions.size();
+
+         if (numSessions > maxSessions - s_pendingLaunchCount - 1)
+         {
+            // maximum amount of sessions has been hit
+
+            if (addedPendingUser)
+            {
+               // since it is possible that a license can have a limit for max users AND
+               // max sessions, if we added a user to the pending max users set,
+               // his user needs to be removed here since he is being denied
+               // (and subsequently no longer pending a session launch)
+               removePendingUserLaunch(username);
+            }
+
+            Error error = systemError(boost::system::errc::operation_not_permitted,
+                                      "The maximum amount of concurrent sessions (" +
+                                         safe_convert::numberToString(maxSessions) + ") "
+                                         "for this license has been reached",
+                                      ERROR_LOCATION);
+            error.addProperty("licenseError", "sessions");
+            return error;
+         }
+
+         ++s_pendingLaunchCount;
+      }
+   }
+   END_LOCK_MUTEX
+
+   return Success();
+}
+
+void getSpawnerSessionLimit(const std::string& username,
+                            boost::function<void(bool)> onComplete,
+                            const http::ErrorHandler& onError)
+{
+   int maxUsers = core::activation::users();
+   int maxSessions = core::activation::sessions();
+
+   if (maxUsers <= 0 && maxSessions <= 0)
+   {
+      // we're done - there is no license limit in place
+      onComplete(false);
+      return;
+   }
+
+   server::spawner::getSpawnerSessions("*", {"Pending", "Running"},
+    [=](const json::Array& jobs)
+    {
+       // each entry is  an active session (pending or running state)
+       std::vector<server_core::sessions::SessionInfo> sessionInfos;
+       for (json::Array::const_iterator it = jobs.begin(); it != jobs.end(); ++it)
+       {
+          const json::Object& jobObj = it->get_obj();
+
+          server_core::sessions::SessionInfo info;
+
+          Error error = json::readObject(jobObj, "user", &info.username);
+          if (error)
+          {
+             onError(error);
+             return;
+          }
+
+          sessionInfos.push_back(info);
+       }
+
+       Error error = checkSessionLimit(sessionInfos, username);
+       if (error)
+       {
+          LOG_ERROR(error);
+          onError(error);
+          return;
+       }
+
+       // done - there is a license limit in place, but this session is allowed to launch
+       onComplete(true);
+    }, onError);
+}
+
+Error getSessionLimit(const std::string& username,
+                      bool* pLicenseLimitedSession)
+{
+   *pLicenseLimitedSession = false;
+
+   int maxUsers = core::activation::users();
+   int maxSessions = core::activation::sessions();
+
+   if (maxUsers > 0 || maxSessions > 0)
+   {
+      *pLicenseLimitedSession = true;
+
+      std::vector<server_core::sessions::SessionInfo> activeSessions;
+
+      Error error = server_core::sessions::getActiveSessions(&activeSessions);
+      if (error)
+         return error;
+
+      error = checkSessionLimit(activeSessions, username);
+      if (error)
+         return error;
+   }
+
+   return Success();
 }
 
 Error enqueueSessionLaunch(
@@ -235,13 +489,37 @@ Error enqueueSessionLaunch(
    // short circuit - if we are in Spawner mode and this is a request to launch an actual session
    // use the spawnerSessionLaunch function to route this request through the Job Spawner
    if (useSpawner() && profile.executablePath.find("rsession") != std::string::npos)
-      return spawnerSessionLaunch(ioService, profile, request, onLaunch, onError);
+   {
+      boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+      pRequest->assign(request);
 
-   // otherwise, use the traditional launching mechanism
+      getSpawnerSessionLimit(profile.context.username,
+       [&ioService, profile, pRequest, onLaunch, onError](bool licenseLimitedSession)
+       {
+          return spawnerSessionLaunch(ioService, profile, *pRequest, licenseLimitedSession, onLaunch, onError);
+       }, onError);
+
+      // all asynchronous errors propogated through http error handler
+      return Success();
+   }
+
+   // local session mode (no job spawner)
+   // use the traditional launching mechanism
    std::string profileStr;
    Error error = writeSessionLaunchProfile(profile, &profileStr);
    if (error)
       return error;
+
+   // check to make sure the concurrent user/sessions count has not been exceeded
+   // we only check this if we are launching an actual session process - other user
+   // processes (like workspaces) do not count against the limit
+   bool licenseLimitedSession = false;
+   if (profile.executablePath.find("rsession") != std::string::npos)
+   {
+      error = getSessionLimit(profile.context.username, &licenseLimitedSession);
+      if (error)
+         return error;
+   }
 
    // emit launch request
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
@@ -255,7 +533,10 @@ Error enqueueSessionLaunch(
    req.setBody(profileStr);
    req.addHeader(http::Header(kLauncherSharedSecretHeader, 
             ptrSecrets->get(kLauncherSharedSecretEnvVar)));
-   pClient->execute(onLaunch ? onLaunch : handleLaunchResponse, onError ? onError : handleLaunchError);
+   pClient->execute(onLaunch ? onLaunch :
+                               boost::bind(handleLaunchResponse, licenseLimitedSession, profile.context.username, _1),
+                    onError ? onError :
+                              boost::bind(handleLaunchError, licenseLimitedSession, profile.context.username, _1));
 
    return Success();
 }
