@@ -21,6 +21,7 @@ file(GLOB_RECURSE SPAWNER_UTILS_HEADER_FILES "include" "*.h*")
 # include directories
 include_directories(
    ${SPAWNER_UTILS_SOURCE_DIR}/include
+   ${SPAWNER_IMPLS_SOURCE_DIR}/include
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
    ${SERVER_CORE_SOURCE_DIR}/include
@@ -38,8 +39,9 @@ target_link_libraries(mkcookie
 )
 
 target_link_libraries(spawner-proxy
-    rstudio-core
-    rstudio-server-core
-    rstudio-spawner-lib
+   rstudio-core
+   rstudio-server-core
+   rstudio-spawner-lib
 )
 
+add_subdirectory(load_test)
