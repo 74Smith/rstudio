@@ -77,6 +77,7 @@
 
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/FileScanner.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/Process.hpp>
@@ -576,41 +577,31 @@ Error getOpenFds(pid_t pid, std::vector<uint32_t>* pFds)
 {
    std::string pidStr = safe_convert::numberToString(pid);
    boost::format fmt("/proc/%1%/fd");
-   std::string filePath = boost::str(fmt % pidStr);
+   FilePath filePath(boost::str(fmt % pidStr));
 
-   // note: we do all of this linux-specific stuff here instead of using boost
+   // note: we use a FileScanner to list the pids instead of using boost
    // (FilePath class), because there is a bug in boost filesystem where
    // directory iterators can segfault under heavy load while reading the /proc filesystem
    // there aren't many details on this, but see https://svn.boost.org/trac10/ticket/10450
-   DIR* pDir = opendir(filePath.c_str());
-   if (!pDir)
-      return systemError(errno, ERROR_LOCATION);
+   core::system::FileScannerOptions options;
+   options.recursive = false;
 
-   struct dirent* dp;
-   while ((dp = readdir(pDir)) != NULL)
+   tree<FileInfo> subDirs;
+   Error error = core::system::scanFiles(core::toFileInfo(filePath), options, &subDirs);
+   if (error)
+      return error;
+
+   for (const FileInfo& info : subDirs)
    {
-      std::string dirName = dp->d_name;
-      if (dirName == "." || dirName == "..")
-         continue;
+      FilePath path(info.absolutePath());
 
-      boost::optional<uint32_t> fd = safe_convert::stringTo<uint32_t>(dirName);
+      boost::optional<uint32_t> fd = safe_convert::stringTo<uint32_t>(path.filename());
       if (fd)
       {
          pFds->push_back(fd.get());
       }
-      else
-      {
-         LOG_ERROR_MESSAGE("Invalid fd filename: " + dirName);
-      }
    }
 
-   if (errno != 0)
-   {
-      closedir(pDir);
-      return systemError(errno, ERROR_LOCATION);
-   }
-
-   closedir(pDir);
    return Success();
 }
 
