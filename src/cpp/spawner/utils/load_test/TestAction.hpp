@@ -28,13 +28,23 @@ namespace load_test {
 class TestAction
 {
 public:
-   virtual std::string name() const = 0;
+   TestAction(const std::string& name, uint32_t maxOccurrences, const std::string& username) :
+      name_(name), maxOccurrences_(maxOccurrences), username_(username) {}
+
+   std::string name() const { return name_; }
 
    virtual void start(boost::shared_ptr<SpawnerClient>,
                       const boost::function<void(boost::shared_ptr<TestAction>)>&,
                       const boost::function<void(boost::shared_ptr<TestAction>, const Error&)>&) = 0;
 
+   uint32_t maxOccurrences() const { return maxOccurrences_; }
 
+private:
+   std::string name_;
+   uint32_t maxOccurrences_;
+
+protected:
+   std::string username_;
 };
 
 typedef boost::shared_ptr<TestAction> TestActionPtr;

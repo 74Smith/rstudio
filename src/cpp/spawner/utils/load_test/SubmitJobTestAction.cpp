@@ -23,20 +23,22 @@ namespace spawner {
 namespace utils {
 namespace load_test {
 
+SubmitJobTestAction::SubmitJobTestAction(uint32_t maxOccurrences, const std::string& username) :
+   TestAction("SubmitJob", maxOccurrences, username)
+{
+}
+
 void SubmitJobTestAction::start(boost::shared_ptr<SpawnerClient> pClient,
                                 const boost::function<void(TestActionPtr)>& onSuccess,
                                 const boost::function<void(TestActionPtr, const Error&)>& onFailure)
 {
-   std::string username = core::system::username();
-
    spawner::impls::Job job;
    job.name = "Load Test Job";
    job.cluster = randomElement(spawner::config().clusters())->name();
-   job.user = username;
+   job.user = username_;
    job.command = "for i in `seq 1 30`; do echo 'hello' && sleep 1; done";
-
    http::ResponseHandler responseHandler = boost::bind(onSuccess, baseThis());
-   pClient->submitJob(username,
+   pClient->submitJob(username_,
                       job,
                       responseHandler,
                       boost::bind(onFailure, baseThis(), _1));

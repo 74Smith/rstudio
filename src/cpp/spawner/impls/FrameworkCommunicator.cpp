@@ -37,7 +37,7 @@ FrameworkCommunicator::FrameworkCommunicator(unsigned int heartbeatIntervalSecon
                                              unsigned int numThreads,
                                              boost::function<void(const core::Error& error)> onError) :
    heartbeatIntervalSeconds_(heartbeatIntervalSeconds), numThreads_(numThreads), onError_(onError),
-   stdinStream_(ioService_, ::dup(STDIN_FILENO)), stdoutStream_(ioService_, ::dup(STDOUT_FILENO)),
+   stdinStream_(ioService_, STDIN_FILENO), stdoutStream_(ioService_, STDOUT_FILENO),
    running_(false)
 {
 }

@@ -39,7 +39,16 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       ("num-threads",
           value<unsigned int>(&numThreads_)->default_value(
           std::max<unsigned int>(4, boost::thread::hardware_concurrency())),
-          "total number of threads to use for the load test");
+          "total number of threads to use for the load test")
+      ("requests-per-second",
+          value<unsigned int>(&requestsPerSecond_)->default_value(50),
+           "total requests per second to submit")
+      ("max-jobs",
+          value<unsigned int>(&maxJobs_)->default_value(100),
+          "maximum amount of jobs to submit")
+      ("user",
+          value<std::string>(&user_)->default_value(""),
+          "user to make requests as");
 
    program_options::OptionsDescription description("rstudio-load-test");
    description.commandLine.add(program);

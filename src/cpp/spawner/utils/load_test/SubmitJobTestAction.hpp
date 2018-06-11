@@ -29,10 +29,7 @@ class SubmitJobTestAction : public TestAction,
                             public boost::enable_shared_from_this<SubmitJobTestAction>
 {
 public:
-   std::string name() const
-   {
-      return "SubmitJob";
-   }
+   SubmitJobTestAction(uint32_t maxOccurrences, const std::string& username);
 
    void start(boost::shared_ptr<SpawnerClient> pClient,
               const boost::function<void(TestActionPtr)>& onSuccess,

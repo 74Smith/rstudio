@@ -16,6 +16,7 @@
 #include <stdlib.h>
 
 #include <boost/asio.hpp>
+#include <boost/range/algorithm_ext/erase.hpp>
 #include <boost/thread.hpp>
 
 #include <core/http/AsyncClient.hpp>
@@ -53,9 +54,6 @@ void signalShutdown()
 
    // signal test threads to stop
    s_stop = true;
-
-   // signal client threads to stop
-   s_ioService.stop();
 }
 
 void onSignal(int signal)
@@ -127,15 +125,96 @@ void onError(TestActionPtr pAction,
 }
 
 std::vector<TestActionPtr> s_testActions;
+bool s_requestsPerSecondExceeded = false;
+uint32_t s_totalActionsThisPeriod = 0;
+std::map<std::string, uint32_t> s_actionOccurrences;
+boost::condition_variable s_waitCondition;
+
+void onTimerElapsed(boost::shared_ptr<boost::asio::deadline_timer> pTimer,
+                    const boost::system::error_code& ec)
+{
+   if (ec)
+      return;
+
+   // reset requests per second tracking variables
+   LOCK_MUTEX(s_mutex)
+   {
+      s_totalActionsThisPeriod = 0;
+      s_requestsPerSecondExceeded = false;
+
+      // signal all waiters that they can wake up and start running tests again
+      s_waitCondition.notify_all();
+   }
+   END_LOCK_MUTEX
+
+   // continuously invoke the same callback every second
+   pTimer->expires_from_now(boost::posix_time::seconds(1));
+   pTimer->async_wait(boost::bind(onTimerElapsed, pTimer, boost::asio::placeholders::error));
+}
 
 void registerTestActions()
 {
-   s_testActions.push_back(boost::make_shared<SubmitJobTestAction>());
+   std::string user = options().user();
+   if (user.empty())
+      user = core::system::username();
+
+   TestActionPtr pAction = boost::make_shared<SubmitJobTestAction>(options().maxJobs(), user);
+   s_testActions.push_back(pAction);
+
+   // start requests per second refresh timer
+   boost::shared_ptr<boost::asio::deadline_timer> pTimer =
+         boost::make_shared<boost::asio::deadline_timer>(s_ioService, boost::posix_time::seconds(1));
+   pTimer->async_wait(boost::bind(onTimerElapsed, pTimer, boost::asio::placeholders::error));
+}
+
+void registerAction(TestActionPtr pAction)
+{
+   uint32_t numOccurrences = 1;
+   auto iter = s_actionOccurrences.find(pAction->name());
+
+   if (iter == s_actionOccurrences.end())
+   {
+      s_actionOccurrences[pAction->name()] = numOccurrences;
+   }
+   else
+   {
+      uint32_t& occurrences = iter->second;
+      numOccurrences = ++occurrences;
+   }
+
+   // remove the action if the max occurrences has been reached
+   if (numOccurrences == pAction->maxOccurrences())
+   {
+      // max amount of actions has been reached - remove the action from the list
+      boost::remove_erase_if(s_testActions,
+       [=](TestActionPtr pAct)
+       {
+          return pAction->name() == pAct->name();
+       });
+   }
+
+   // increment the total number of actions that have occurred during this period
+   if (++s_totalActionsThisPeriod >= options().requestsPerSecond())
+   {
+      s_requestsPerSecondExceeded = true;
+   }
 }
 
 TestActionPtr getRandomTestAction()
 {
-   return randomElement(s_testActions);
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
+   // if there are no actions to perform or we're stopping, return an empty action
+   if (s_testActions.empty() || s_stop)
+      return TestActionPtr();
+
+   // ensure we don't attempt too many actions per second
+   if (s_requestsPerSecondExceeded)
+      s_waitCondition.wait(lock, [&]{return !s_requestsPerSecondExceeded;});
+
+   TestActionPtr pAction = randomElement(s_testActions);
+   registerAction(pAction);
+   return pAction;
 }
 
 void clientThread()
@@ -149,8 +228,15 @@ void testThread()
 {
    while (!s_stop)
    {
-      // perform a random test action
+      // get a random test action
       TestActionPtr pAction = getRandomTestAction();
+
+      // an empty action ptr indicates that there are no more actions to perform
+      // simply return here to stop the thread
+      if (!pAction)
+         return;
+
+      // perform the test action
       pAction->start(s_spawnerClient, onSuccess, onError);
    }
 }
@@ -171,6 +257,11 @@ int main(int argc, char** argv)
 
    if (status.exit())
       return status.exitCode() ;
+
+   if (!core::system::effectiveUserIsRoot())
+   {
+      LOG_WARNING_MESSAGE("You should likely run this program as root, unless you know what you're doing!");
+   }
 
    // initialize spawner client
    Error error = initClient();
@@ -204,14 +295,15 @@ int main(int argc, char** argv)
       testThreads.emplace_back(testThread);
    }
 
-   // wait until client threads exit
-   for (boost::thread& thread: clientThreads)
+   // wait until test threads exit
+   for (boost::thread& thread : testThreads)
    {
       thread.join();
    }
 
-   // wait until test threads exit
-   for (boost::thread& thread : testThreads)
+   // stop the client threads
+   s_ioService.stop();
+   for (boost::thread& thread: clientThreads)
    {
       thread.join();
    }

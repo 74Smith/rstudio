@@ -47,9 +47,15 @@ public:
                             std::ostream& osWarnings);
 
    unsigned int numThreads() const { return numThreads_; }
+   unsigned int requestsPerSecond() const { return requestsPerSecond_; }
+   unsigned int maxJobs() const { return maxJobs_; }
+   std::string user() const { return user_; }
 
 private:
    unsigned int numThreads_;
+   unsigned int requestsPerSecond_;
+   unsigned int maxJobs_;
+   std::string user_;
 };
 
 } // namespace load_test
