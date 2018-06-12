@@ -26,31 +26,33 @@
 
 namespace rstudio {
 namespace core {
-
 class Error;
 class FilePath;
+}
+
+namespace server_core {
 
 namespace socket_rpc {
 
 core::Error initialize();
 core::Error initializeSecret(const std::string& rpcSecret);
 
-core::Error invokeRpc(const FilePath& socketPath,
+core::Error invokeRpc(const core::FilePath& socketPath,
                       const std::string& endpoint,
                       const core::json::Object& request,
                       core::json::Value *pResult);
 
-Error invokeRpc(const std::string& address,
-                const std::string& port,
-                bool ssl,
-                const std::string& endpoint,
-                const json::Object& request,
-                json::Value *pResult);
+core::Error invokeRpc(const std::string& address,
+                      const std::string& port,
+                      bool ssl,
+                      const std::string& endpoint,
+                      const core::json::Object& request,
+                      core::json::Value *pResult);
 
 const std::string& secret();
 
 } // namespace socket_rpc
-} // namespace core
+} // namespace server_core
 } // namespace rstudio
 
 #endif // SERVER_CORE_SOCKET_RPC_HPP

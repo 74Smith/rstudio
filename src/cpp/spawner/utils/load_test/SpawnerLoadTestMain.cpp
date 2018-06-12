@@ -1,0 +1,313 @@
+/*
+ * SpawnerLoadTestMain.cpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <stdlib.h>
+
+#include <boost/asio.hpp>
+#include <boost/range/algorithm_ext/erase.hpp>
+#include <boost/thread.hpp>
+
+#include <core/http/AsyncClient.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <core/Thread.hpp>
+#include <server_core/http/SecureCookie.hpp>
+
+#include <spawner/SpawnerConfig.hpp>
+#include <spawner/SpawnerClient.hpp>
+
+#include "Random.hpp"
+#include "SpawnerLoadTestOptions.hpp"
+#include "TestActions.hpp"
+
+using namespace rstudio;
+using namespace rstudio::core;
+using namespace rstudio::spawner;
+using namespace rstudio::spawner::utils::load_test;
+
+namespace {
+
+boost::mutex s_mutex;
+boost::condition_variable s_cond;
+std::atomic_bool s_stop(false);
+
+std::map<std::string, std::atomic<uint32_t> > s_actionSuccesses;
+std::map<std::string, std::atomic<uint32_t> > s_actionFailures;
+
+boost::asio::io_service s_ioService;
+boost::shared_ptr<SpawnerClient> s_spawnerClient;
+
+void signalShutdown()
+{
+   LOG_INFO_MESSAGE("Stopping test...");
+
+   // signal test threads to stop
+   s_stop = true;
+}
+
+void onSignal(int signal)
+{
+   LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
+   signalShutdown();
+}
+
+Error initClient()
+{
+   // initialize secure_cookie module (needed by the spawner client)
+   Error error = http::secure_cookie::initialize();
+   if (error)
+      return error;
+
+   // read spawner options
+   spawner::Config& config = spawner::config();
+   error = config.read();
+   if (error)
+      return error;
+
+   // parse the URI we are supposed to listen on and initialize the spawner client appropriately
+   std::string address = config.address();
+   if (http::util::isNetworkAddress(address))
+   {
+      if (address == "0.0.0.0" || address == "127.0.0.1")
+         address = "localhost";
+
+      // TCP/IP client
+      s_spawnerClient.reset(new SpawnerClient(s_ioService, address, config.port(), config.enableSsl()));
+   }
+   else
+   {
+      // Unix Domain Socket client
+      s_spawnerClient.reset(new SpawnerClient(s_ioService, address));
+   }
+
+   return Success();
+}
+
+void onSuccess(TestActionPtr pAction)
+{
+   if (s_stop)
+      return;
+
+   LOG_INFO_MESSAGE("Completed action " + pAction->name());
+
+   LOCK_MUTEX(s_mutex)
+   {
+      ++(s_actionSuccesses[pAction->name()]);
+   }
+   END_LOCK_MUTEX
+}
+
+void onError(TestActionPtr pAction,
+             const Error& error)
+{
+   if (s_stop)
+      return;
+
+   LOG_ERROR_MESSAGE("Error performing action " + pAction->name());
+   LOG_ERROR(error);
+
+   LOCK_MUTEX(s_mutex)
+   {
+      ++(s_actionFailures[pAction->name()]);
+   }
+   END_LOCK_MUTEX
+}
+
+std::vector<TestActionPtr> s_testActions;
+bool s_requestsPerSecondExceeded = false;
+uint32_t s_totalActionsThisPeriod = 0;
+std::map<std::string, uint32_t> s_actionOccurrences;
+boost::condition_variable s_waitCondition;
+
+void onTimerElapsed(boost::shared_ptr<boost::asio::deadline_timer> pTimer,
+                    const boost::system::error_code& ec)
+{
+   if (ec)
+      return;
+
+   // reset requests per second tracking variables
+   LOCK_MUTEX(s_mutex)
+   {
+      s_totalActionsThisPeriod = 0;
+      s_requestsPerSecondExceeded = false;
+
+      // signal all waiters that they can wake up and start running tests again
+      s_waitCondition.notify_all();
+   }
+   END_LOCK_MUTEX
+
+   // continuously invoke the same callback every second
+   pTimer->expires_from_now(boost::posix_time::seconds(1));
+   pTimer->async_wait(boost::bind(onTimerElapsed, pTimer, boost::asio::placeholders::error));
+}
+
+void registerTestActions()
+{
+   std::string user = options().user();
+   if (user.empty())
+      user = core::system::username();
+
+   TestActionPtr pAction = boost::make_shared<SubmitJobTestAction>(options().maxJobs(), user);
+   s_testActions.push_back(pAction);
+
+   // start requests per second refresh timer
+   boost::shared_ptr<boost::asio::deadline_timer> pTimer =
+         boost::make_shared<boost::asio::deadline_timer>(s_ioService, boost::posix_time::seconds(1));
+   pTimer->async_wait(boost::bind(onTimerElapsed, pTimer, boost::asio::placeholders::error));
+}
+
+void registerAction(TestActionPtr pAction)
+{
+   uint32_t numOccurrences = 1;
+   auto iter = s_actionOccurrences.find(pAction->name());
+
+   if (iter == s_actionOccurrences.end())
+   {
+      s_actionOccurrences[pAction->name()] = numOccurrences;
+   }
+   else
+   {
+      uint32_t& occurrences = iter->second;
+      numOccurrences = ++occurrences;
+   }
+
+   // remove the action if the max occurrences has been reached
+   if (numOccurrences == pAction->maxOccurrences())
+   {
+      // max amount of actions has been reached - remove the action from the list
+      boost::remove_erase_if(s_testActions,
+       [=](TestActionPtr pAct)
+       {
+          return pAction->name() == pAct->name();
+       });
+   }
+
+   // increment the total number of actions that have occurred during this period
+   if (++s_totalActionsThisPeriod >= options().requestsPerSecond())
+   {
+      s_requestsPerSecondExceeded = true;
+   }
+}
+
+TestActionPtr getRandomTestAction()
+{
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
+   // if there are no actions to perform or we're stopping, return an empty action
+   if (s_testActions.empty() || s_stop)
+      return TestActionPtr();
+
+   // ensure we don't attempt too many actions per second
+   if (s_requestsPerSecondExceeded)
+      s_waitCondition.wait(lock, [&]{return !s_requestsPerSecondExceeded;});
+
+   TestActionPtr pAction = randomElement(s_testActions);
+   registerAction(pAction);
+   return pAction;
+}
+
+void clientThread()
+{
+   boost::asio::io_service::work work(s_ioService);
+
+   s_ioService.run();
+}
+
+void testThread()
+{
+   while (!s_stop)
+   {
+      // get a random test action
+      TestActionPtr pAction = getRandomTestAction();
+
+      // an empty action ptr indicates that there are no more actions to perform
+      // simply return here to stop the thread
+      if (!pAction)
+         return;
+
+      // perform the test action
+      pAction->start(s_spawnerClient, onSuccess, onError);
+   }
+}
+
+} // anonymous namespace
+
+int main(int argc, char** argv)
+{
+   core::system::initializeStderrLog("spawner-load-test", core::system::kLogLevelInfo);
+
+   // read program options
+   std::ostringstream osWarnings;
+   ProgramStatus status = options().read(argc, argv, osWarnings) ;
+   std::string optionsWarnings = osWarnings.str();
+
+   if (!optionsWarnings.empty())
+      program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
+
+   if (status.exit())
+      return status.exitCode() ;
+
+   if (!core::system::effectiveUserIsRoot())
+   {
+      LOG_WARNING_MESSAGE("You should likely run this program as root, unless you know what you're doing!");
+   }
+
+   // initialize spawner client
+   Error error = initClient();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
+   // register signal handlers
+   boost::asio::signal_set signalSet(s_ioService);
+   signalSet.add(SIGINT);
+   signalSet.add(SIGHUP);
+   signalSet.add(SIGTERM);
+   signalSet.async_wait(boost::bind(&onSignal, _2));
+
+   // set up test actions that can be performed
+   registerTestActions();
+
+   // start client thread pool
+   std::vector<boost::thread> clientThreads;
+   for (size_t i = 0; i < options().numThreads(); ++i)
+   {
+      clientThreads.emplace_back(clientThread);
+   }
+
+   // start test thread pool
+   std::vector<boost::thread> testThreads;
+   for (size_t i = 0; i < options().numThreads(); ++i)
+   {
+      testThreads.emplace_back(testThread);
+   }
+
+   // wait until test threads exit
+   for (boost::thread& thread : testThreads)
+   {
+      thread.join();
+   }
+
+   // stop the client threads
+   s_ioService.stop();
+   for (boost::thread& thread: clientThreads)
+   {
+      thread.join();
+   }
+
+   LOG_INFO_MESSAGE("Load test exiting...");
+   return EXIT_SUCCESS;
+}

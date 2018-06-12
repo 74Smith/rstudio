@@ -41,6 +41,10 @@ namespace core {
 
 class Error;
 
+} // namespace core
+
+namespace server_core {
+
 enum DistEvtType
 {
    DistEvtUserJoined,
@@ -61,7 +65,10 @@ enum DistEvtType
    DistEvtKillSessions,
    DistEvtPamPasswordUpdated,
    DistEvtPamPasswordRemoved,
-   DistEvtSuspendSessions
+   DistEvtSuspendSessions,
+   DistEvtSpawnerJobStatusChanged,
+   DistEvtSpawnerJobOutput,
+   DistEvtSpawnerJobResourceUtilization
 };
 
 class DistributedEvent
@@ -102,45 +109,44 @@ private:
    std::string origin_;
 };
 
-typedef boost::function<void (const DistributedEvent&, boost::shared_ptr<http::AsyncConnection>)> DistributedEventAsyncHandler;
+typedef boost::function<void (const DistributedEvent&, boost::shared_ptr<core::http::AsyncConnection>)> DistributedEventAsyncHandler;
 typedef boost::function<void (const DistributedEvent&)> DistributedEventSyncHandler;
 
 namespace distributed_events {
 
 // emit (broadcast) a distributed event to local server socket
-Error emitDistributedEvent(const std::string& targetType,
-                           const std::string& target,
-                           const DistributedEvent& distEvt);
+core::Error emitDistributedEvent(const std::string& targetType,
+                                 const std::string& target,
+                                 const DistributedEvent& distEvt);
 
 // emit a distributed event to a specific server address via TCP
-Error emitDistributedEvent(const std::string& targetType,
-                           const std::string& target,
-                           const DistributedEvent& distEvt,
-                           const std::string& tcpAddress,
-                           const std::string& port,
-                           bool ssl,
-                           const std::string& baseUri = std::string());
+core::Error emitDistributedEvent(const std::string& targetType,
+                                 const std::string& target,
+                                 const DistributedEvent& distEvt,
+                                 const std::string& tcpAddress,
+                                 const std::string& port,
+                                 bool ssl,
+                                 const std::string& baseUri = std::string());
 
 // receives a distributed session event from the server and broadcasts it
 // asynchronous mode
-Error fireDistributedEventAsync(boost::shared_ptr<http::AsyncConnection> pConnection);
+core::Error fireDistributedEventAsync(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 // receives a distributed session event from the server and broadcasts it
 // synchronous mode
-Error fireDistributedEvent(const http::Request& request,
-                           http::Response* pResponse);
+core::Error fireDistributedEvent(const core::http::Request& request,
+                           core::http::Response* pResponse);
 
 // initialize in asynchronous mode
 // pair this with calls to fireDistributedEventAsync
-Error initializeAsync(DistributedEventAsyncHandler eventHandler);
-
+core::Error initializeAsync(DistributedEventAsyncHandler eventHandler);
 
 // initialize in synchronous mode
 // pair this with calls to fireDistributedEvent
-Error initialize(DistributedEventSyncHandler eventHandler);
+core::Error initialize(DistributedEventSyncHandler eventHandler);
 
 } // namespace distributed_events
-} // namespace core
+} // namespace server_core
 } // namespace rstudio
 
 #endif // SERVER_CORE_DISTRIBUTED_EVENTS_HPP

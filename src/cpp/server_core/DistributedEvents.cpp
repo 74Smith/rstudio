@@ -23,7 +23,7 @@
 using namespace rstudio::core;
 
 namespace rstudio {
-namespace core {
+namespace server_core {
 namespace distributed_events {
 
 namespace {
@@ -168,5 +168,5 @@ Error initialize(DistributedEventSyncHandler eventHandler)
 }
 
 } // distributed_events namespace
-} // core namespace
+} // server_core namespace
 } // rstudio namespace

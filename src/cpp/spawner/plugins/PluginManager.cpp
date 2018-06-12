@@ -915,7 +915,7 @@ void PluginManager::onExit(int instanceCounter, const boost::shared_ptr<Cluster>
    }
    else
    {
-      // check to make sure this callback comes from the lates plugin
+      // check to make sure this callback comes from the latest plugin
       // if not, we don't care about it (as it is stale)
       if (!instanceCounterIsCurrent(pluginName, instanceCounter))
          return;
@@ -926,8 +926,10 @@ void PluginManager::onExit(int instanceCounter, const boost::shared_ptr<Cluster>
 
       if (!restartPlugin(cluster) && hasNoPlugins() && onTotalFailure_)
       {
-         // all of our plugins have failed. signal total failure
-         ioService_.post([this]{onTotalFailure_();});
+         // all of our plugins have failed. signal total failure if we aren't stopping
+         // if we are already in the process of stopping, this signal does not matter
+         if (!stopping_.load())
+            ioService_.post([this]{onTotalFailure_();});
       }
    }
 }

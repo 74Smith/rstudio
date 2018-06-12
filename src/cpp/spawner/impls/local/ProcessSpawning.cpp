@@ -273,9 +273,16 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
       return error;
 
    // write launch profile to stdin
-   error = child->writeToStdin(launchProfile, true);
+   child->asyncWriteToStdin(launchProfile, true);
    if (error)
+   {
+      // could not write launch profile - ensure that the child is terminated
+      Error terminationError = child->terminate();
+      if (terminationError)
+         LOG_ERROR(terminationError);
+
       return error;
+   }
 
    if (pChild)
       *pChild = child;

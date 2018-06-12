@@ -34,6 +34,7 @@
 #define kLoadBalancerConfig "/etc/rstudio/load-balancer"
 
 using namespace rstudio::core ;
+using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace session {
@@ -41,7 +42,6 @@ namespace workspaces {
 namespace home {
 
 namespace {
-
 
 bool sessionNotExecuting(const json::Value& sessionJsonValue)
 {

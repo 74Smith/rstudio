@@ -42,6 +42,7 @@ using namespace spawner::impls;
 typedef std::pair<std::string, std::string> SessionEndpoint;
 typedef std::vector<SessionEndpoint> SessionEndpoints;
 
+typedef boost::function<void(const json::Object&)> GetInfoCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const JobPtr&)> GetJobCompletionHandler;
@@ -50,6 +51,9 @@ typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsComple
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
 typedef boost::function<void(bool)> ControlJobCompletionHandler;
 typedef boost::function<bool(const std::string&)> OnJobStatusHandler;
+typedef boost::function<bool(const json::Object&)> OnJobsStatusHandler;
+typedef boost::function<bool(const json::Object&)> OnJobOutputHandler;
+typedef boost::function<bool(const json::Object&)> OnJobResourceUtilizationHandler;
 
 static const std::string JobOperationKill     = "kill";
 static const std::string JobOperationSuspend  = "suspend";
@@ -260,6 +264,30 @@ public:
        }, errorHandler);
    }
 
+   Error getInfo(const std::string& username,
+                 const GetInfoCompletionHandler& onComplete,
+                 const http::ErrorHandler& errorHandler)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/info";
+
+      http::Request& req = pClient->request();
+      req.setMethod("GET");
+      req.setUri(requestUri);
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      Error error = server_core::sessions::signRequest(spawnerKey(), req, false);
+      if (error)
+         return error;
+
+      pClient->execute(boost::bind(&SpawnerClient::handleGetInfoResponse,
+                                   shared_from_this(), _1, onComplete),
+                       errorHandler);
+
+      return Success();
+   }
+
    Error getJobState(const std::string& jobId,
                      const std::string& username,
                      const GetJobCompletionHandler& onComplete,
@@ -328,6 +356,52 @@ public:
       return Success();
    }
 
+   Error getJobsStatus(const std::string& username,
+                       const OnJobsStatusHandler& onJobStatus,
+                       const http::ErrorHandler& onError)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/jobs/status";
+
+      http::Request& req = pClient->request();
+      req.setMethod("GET");
+      req.setUri(requestUri);
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      Error error = server_core::sessions::signRequest(spawnerKey(), req, false);
+      if (error)
+         return error;
+
+      boost::shared_ptr<std::string> pChunkBuffer = boost::make_shared<std::string>();
+      boost::weak_ptr<http::IAsyncClient> pWeakClient = boost::weak_ptr<http::IAsyncClient>(pClient);
+
+      auto cleanup = [=]()
+      {
+         // free the http client to stop streaming updates
+         if (boost::shared_ptr<http::IAsyncClient> pSharedClient = pWeakClient.lock())
+         {
+            pSharedClient->close();
+         }
+      };
+
+      pClient->execute(
+       [=](const http::Response& response)
+       {
+          onError(systemError(boost::system::errc::protocol_error,
+                              "Jobs status streaming endpoint returned non-stream: "
+                                 + response.statusMessage() + ": " + response.body(),
+                              ERROR_LOCATION));
+       },
+       onError,
+       [=](const http::Response& response, const std::string& chunk)
+       {
+          chunkHandler(response, chunk, pChunkBuffer, cleanup, onJobStatus, onError);
+       });
+
+      return Success();
+   }
+
    Error getJobStatus(const std::string& jobId,
                       const std::string& username,
                       const OnJobStatusHandler& onJobStatus,
@@ -358,6 +432,27 @@ public:
          }
       };
 
+      auto onData = [=](const json::Object& streamObject) -> bool
+      {
+         if (streamObject.empty())
+         {
+            // empty object means the stream has ended - send an
+            // empty status to indicate as much to the subscriber
+            onJobStatus(std::string());
+            return false;
+         }
+
+         std::string status;
+         Error error = json::readObject(streamObject, "status", &status);
+         if (error)
+         {
+            onError(error);
+            return false;
+         }
+
+         return onJobStatus(status);
+      };
+
       pClient->execute(
        [=](const http::Response& response)
        {
@@ -369,60 +464,7 @@ public:
        onError,
        [=](const http::Response& response, const std::string& chunk)
        {
-          if (response.statusCode() != http::status::Ok)
-          {
-             cleanup();
-
-             onError(systemError(boost::system::errc::protocol_error,
-                                 "Received invalid status code from job status stream: " +
-                                    response.statusMessage(),
-                                 ERROR_LOCATION));
-             return;
-          }
-
-          // append latest chunk data to chunk buffer
-          *pChunkBuffer += chunk;
-
-          // statuses are separated by newlines, so read one status at a time
-          while (true)
-          {
-             size_t pos = pChunkBuffer->find('\n');
-             if (pos == std::string::npos)
-                break;
-
-             std::string statusJson = pChunkBuffer->substr(0, pos);
-             json::Value value;
-             if (!json::parse(statusJson, &value) || value.type() != json::ObjectType)
-             {
-                cleanup();
-
-                onError(systemError(boost::system::errc::protocol_error,
-                                    "Received invalid status object from job status stream: " +
-                                       statusJson,
-                                    ERROR_LOCATION));
-                return;
-             }
-
-             const json::Object& statusObject = value.get_obj();
-
-             std::string status;
-             Error error = json::readObject(statusObject, "status", &status);
-             if (error)
-             {
-                cleanup();
-                onError(error);
-                return;
-             }
-
-             *pChunkBuffer = pChunkBuffer->substr(pos + 1);
-
-             bool continueStream = onJobStatus(status);
-             if (!continueStream)
-             {
-                cleanup();
-                return;
-             }
-          }
+          chunkHandler(response, chunk, pChunkBuffer, cleanup, onData, onError);
        });
 
       return Success();
@@ -522,6 +564,115 @@ public:
       return Success();
    }
 
+   Error getJobOutput(const std::string& jobId,
+                      const std::string& username,
+                      const OnJobOutputHandler& onOutput,
+                      const http::ErrorHandler& onError)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/jobs/" + jobId + "/output";
+
+      http::Request& req = pClient->request();
+      req.setMethod("GET");
+      req.setUri(requestUri);
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      Error error = server_core::sessions::signRequest(spawnerKey(), req, false);
+      if (error)
+         return error;
+
+      // create tracking variables on the heap so they can be accessed from the lambda
+      boost::shared_ptr<std::string> pOutput(new std::string());
+      boost::weak_ptr<http::IAsyncClient> pWeakClient = boost::weak_ptr<http::IAsyncClient>(pClient);
+
+      // clean up the http client. we use a weak reference here to prevent
+      // client callbacks from capturing strong references to itself, thus preventing
+      // the memory from being properly freed
+      auto cleanup = [=]()
+      {
+         if (boost::shared_ptr<http::IAsyncClient> pSharedClient = pWeakClient.lock())
+         {
+            pSharedClient->close();
+         }
+      };
+
+      pClient->execute(
+       [=](const http::Response& response)
+       {
+          // if this response handler is called, we did not receive a chunked encoding response
+          // this means that something went wrong, so log an error
+          LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
+                            response.statusMessage() + ": " + response.body());
+
+          onError(systemError(boost::system::errc::protocol_error,
+                              "Job output streaming endpoint returned non-stream: "
+                                 + response.statusMessage() + ": " + response.body(),
+                              ERROR_LOCATION));
+       },
+       onError,
+       [=](const http::Response& resp, const std::string& chunk) mutable
+       {
+          chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
+       });
+
+      return Success();
+   }
+
+   Error getJobResourceUtilization(const std::string& jobId,
+                                   const std::string& username,
+                                   const OnJobResourceUtilizationHandler& onOutput,
+                                   const http::ErrorHandler& onError)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/jobs/" + jobId + "/resourceUtilization";
+
+      http::Request& req = pClient->request();
+      req.setMethod("GET");
+      req.setUri(requestUri);
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      Error error = server_core::sessions::signRequest(spawnerKey(), req, false);
+      if (error)
+         return error;
+
+      boost::shared_ptr<std::string> pOutput(new std::string());
+      boost::weak_ptr<http::IAsyncClient> pWeakClient = boost::weak_ptr<http::IAsyncClient>(pClient);
+
+      // clean up the http client. we use a weak reference here to prevent
+      // client callbacks from capturing strong references to itself, thus preventing
+      // the memory from being properly freed
+      auto cleanup = [=]()
+      {
+         if (boost::shared_ptr<http::IAsyncClient> pSharedClient = pWeakClient.lock())
+         {
+            pSharedClient->close();
+         }
+      };
+
+      pClient->execute(
+       [=](const http::Response& response)
+       {
+          // if this response handler is called, we did not receive a chunked encoding response
+          // this means that something went wrong, so log an error
+          LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
+                            response.statusMessage() + ": " + response.body());
+
+          onError(systemError(boost::system::errc::protocol_error,
+                              "Job resource utilization streaming endpoint returned non-stream: "
+                                 + response.statusMessage() + ": " + response.body(),
+                              ERROR_LOCATION));
+       },
+       onError,
+       [=](const http::Response& resp, const std::string& chunk) mutable
+       {
+          chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
+       });
+
+      return Success();
+   }
+
 private:
    std::string createSpawnerAuthCookie(const std::string& username, const http::Request& request)
    {
@@ -531,6 +682,67 @@ private:
                                                     "/", false);
 
       return authCookie.cookieHeaderValue();
+   }
+
+   void chunkHandler(const http::Response& response,
+                     const std::string& chunk,
+                     boost::shared_ptr<std::string> pChunkBuffer,
+                     const boost::function<void(void)>& cleanup,
+                     const boost::function<bool(const json::Object&)>& onData,
+                     const boost::function<void(const Error&)>& onError)
+   {
+      if (response.statusCode() != http::status::Ok)
+      {
+         cleanup();
+
+         onError(systemError(boost::system::errc::protocol_error,
+                             "Received invalid status code from jobs status stream: " +
+                                response.statusMessage(),
+                             ERROR_LOCATION));
+         return;
+      }
+
+      if (chunk.empty())
+      {
+         cleanup();
+         onData(json::Object());
+         return;
+      }
+
+      // append latest chunk data to chunk buffer
+      *pChunkBuffer += chunk;
+
+      // statuses are separated by newlines, so read one status at a time
+      while (true)
+      {
+         size_t pos = pChunkBuffer->find('\n');
+         if (pos == std::string::npos)
+            break;
+
+         std::string jsonStr = pChunkBuffer->substr(0, pos);
+         json::Value value;
+         if (!json::parse(jsonStr, &value) || value.type() != json::ObjectType)
+         {
+            cleanup();
+
+            onError(systemError(boost::system::errc::protocol_error,
+                                "Received invalid object from stream: " +
+                                   jsonStr,
+                                ERROR_LOCATION));
+            return;
+         }
+
+         const json::Object& jsonObject = value.get_obj();
+
+         *pChunkBuffer = pChunkBuffer->substr(pos + 1);
+
+         bool continueStream = onData(jsonObject);
+         if (!continueStream)
+         {
+            cleanup();
+            return;
+         }
+      }
    }
 
    void handleGetJobNetworkResponse(const http::Response& response,
@@ -631,6 +843,29 @@ private:
       return Success();
    }
 
+   void handleGetInfoResponse(const http::Response& response,
+                              const GetInfoCompletionHandler& onComplete)
+   {
+      json::Value val;
+      if (!json::parse(response.body(), &val))
+      {
+         LOG_ERROR_MESSAGE("Spawner get info endpoint returned invalid response: " +
+                           response.statusMessage() + " " + response.body());
+         onComplete(json::Object());
+         return;
+      }
+
+      if (val.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Spawner get info endpoint returned invalid response: " +
+                           response.statusMessage() + " " + response.body());
+         onComplete(json::Object());
+         return;
+      }
+
+      onComplete(val.get_obj());
+   }
+
    void handleGetJobResponse(const http::Response& response,
                              const GetJobCompletionHandler& onComplete)
    {
@@ -728,88 +963,38 @@ private:
                         const GetSessionPortCompletionHandler& onComplete,
                         const http::ErrorHandler& errorHandler)
    {
-      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
-
-      std::string requestUri = "/v1/jobs/" + jobId + "/output";
-
-      http::Request& req = pClient->request();
-      req.setMethod("GET");
-      req.setUri(requestUri);
-      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
-
-      Error error = server_core::sessions::signRequest(spawnerKey(), req, false);
-      if (error)
-         return error;
-
-      // create tracking variables on the heap so they can be accessed from the lambda
-      boost::shared_ptr<std::string> pOutput(new std::string());
-      boost::shared_ptr<bool> pComplete(new bool(false));
-
       SharedThis instance = shared_from_this();
-      boost::weak_ptr<http::IAsyncClient> pWeakClient = boost::weak_ptr<http::IAsyncClient>(pClient);
+      boost::shared_ptr<std::string> pOutput(new std::string());
 
-      // clean up the http client. we use a weak reference here to prevent
-      // client callbacks from capturing strong references to itself, thus preventing
-      // the memory from being properly freed
-      auto cleanup = [=]()
-      {
-         if (boost::shared_ptr<http::IAsyncClient> pSharedClient = pWeakClient.lock())
-         {
-            pSharedClient->close();
-         }
-      };
-
-      pClient->execute(
-       [=](const http::Response& response)
+      Error error = getJobOutput(jobId, username,
+       [=](const json::Object& outputJson)
        {
-          // if this response handler is called, we did not receive a chunked encoding response
-          // this means that something went wrong, so log an error
-          LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
-                            response.statusMessage() + ": " + response.body());
-          onComplete("");
-       },
-       [=](const Error& error)
-       {
-          // only consider this an error if we were unable to extract the port information
-          if (!*pComplete)
-             errorHandler(error);
-       },
-       [=](const http::Response& resp, const std::string& chunk) mutable
-       {
-          if (resp.statusCode() != http::status::Ok)
+          std::string output;
+          Error error = json::readObject(outputJson, "output", &output);
+          if (error)
           {
-            LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned isnvalid status: " +
-                              resp.statusMessage());
-            cleanup();
-            onComplete("");
-            return;
+             LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
+                               json::write(outputJson));
+             LOG_ERROR(error);
+
+             onComplete(std::string());
+             return false;
           }
 
-          if (chunk.empty())
+          (*pOutput) += output;
+
+          boost::smatch matches ;
+          if (boost::regex_search(*pOutput, matches, instance->portRegex_))
           {
-             LOG_ERROR_MESSAGE("Output stream for job " + jobId + " completed, but did not contain a port");
-             cleanup();
-             onComplete("");
-             return;
+             std::string port = matches[1];
+             onComplete(port);
+             return false;
           }
-          else
-          {
-             (*pOutput) += chunk;
 
-             boost::smatch matches ;
-             if (boost::regex_search(*pOutput, matches, instance->portRegex_))
-             {
-                std::string port = matches[1];
+          return true;
+       }, errorHandler);
 
-                *pComplete = true;
-                cleanup();
-                onComplete(port);
-                return;
-             }
-          }
-       });
-
-      return Success();
+      return error;
    }
 
    boost::shared_ptr<http::IAsyncClient> spawnerClient()

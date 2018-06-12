@@ -51,14 +51,15 @@
 #define kSessionTmpDir "/tmp/rstudio-rsession"
 
 using namespace rstudio::core;
+using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace server {
 namespace distributed_events {
 
-boost::signal<void (const core::DistributedEvent&)> onServerDistributedEvent;
+boost::signal<void (const server_core::DistributedEvent&)> onServerDistributedEvent;
 
-void addServerDistributedEventHandler(core::DistributedEventSyncHandler handler)
+void addServerDistributedEventHandler(server_core::DistributedEventSyncHandler handler)
 {
    onServerDistributedEvent.connect(handler);
 }

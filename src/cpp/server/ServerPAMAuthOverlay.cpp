@@ -31,6 +31,7 @@ namespace server {
 namespace pam_auth {
 
 using namespace rstudio::core;
+using namespace rstudio::server_core;
 
 bool s_loadBalancedPamPasswordForwarding = false;
 
@@ -65,9 +66,11 @@ void onUserAuthenticated(const std::string& username,
       data["username"] = username;
       data["iv"] = iv;
       data["payload"] = encryptedPassword;
-      core::DistributedEvent event(DistEvtPamPasswordUpdated, data, "server");
+      DistributedEvent event(DistEvtPamPasswordUpdated, data, "server");
 
-      Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetServer, event);
+      Error error = server_core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
+                                                                          kDistEvtTargetServer,
+                                                                          event);
       if (error)
          LOG_ERROR(error);
    }
@@ -84,9 +87,11 @@ void onUserUnauthenticated(const std::string& username,
       // create and send password removed distributed event
       json::Object data;
       data["username"] = username;
-      core::DistributedEvent event(DistEvtPamPasswordRemoved, data, "server");
+      DistributedEvent event(DistEvtPamPasswordRemoved, data, "server");
 
-      Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetServer, event);
+      Error error = server_core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
+                                                                          kDistEvtTargetServer,
+                                                                          event);
       if (error)
          LOG_ERROR(error);
    }

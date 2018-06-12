@@ -44,7 +44,7 @@ void killSessionsRequestHandler(
 void suspendSessionsRequestHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
-void handleEvent(const core::DistributedEvent& event,
+void handleEvent(const server_core::DistributedEvent& event,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 void initialize();

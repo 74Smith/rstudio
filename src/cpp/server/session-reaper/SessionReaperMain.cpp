@@ -42,6 +42,7 @@
 
 using namespace rstudio;
 using namespace core;
+using namespace server_core;
 using namespace session_reaper;
 using namespace r_util;
 using namespace boost::posix_time;

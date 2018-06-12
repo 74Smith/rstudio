@@ -323,7 +323,7 @@ Error initialize()
                                  server::options().monitorSharedSecret()));
       environment.push_back(std::make_pair(
                                  kServerRpcSecretEnvVar,
-                                 socket_rpc::secret()));
+                                 server_core::socket_rpc::secret()));
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,
