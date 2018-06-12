@@ -166,7 +166,6 @@ public class SecondaryReposWidget extends Composite
                   }
                },
                false);
-            
          }
       }
    };

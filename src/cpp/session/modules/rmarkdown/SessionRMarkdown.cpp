@@ -82,6 +82,13 @@ std::string projectBuildDir()
        projects::projectContext().buildTargetPath().absolutePath());
 }
 
+Error detectWebsiteOutputDir(const std::string& siteDir,
+                             std::string* pWebsiteOutputDir)
+{
+   r::exec::RFunction websiteOutputDir(".rs.websiteOutputDir", siteDir);
+   return websiteOutputDir.call(pWebsiteOutputDir);
+}
+
 std::string s_websiteOutputDir;
 
 void initWebsiteOutputDir()
@@ -89,10 +96,8 @@ void initWebsiteOutputDir()
    if (!module_context::isWebsiteProject())
       return;
 
-   r::exec::RFunction websiteOutputDir(".rs.websiteOutputDir",
-                                       projectBuildDir());
    std::string outputDirFullPath;
-   Error error = websiteOutputDir.call(&outputDirFullPath);
+   Error error = detectWebsiteOutputDir(projectBuildDir(), &outputDirFullPath);
    if (error)
    {
       LOG_ERROR(error);
@@ -183,8 +188,20 @@ std::string assignOutputUrl(const std::string& outputFile)
    std::string path = "/";
    FilePath outputPath = module_context::resolveAliasedPath(outputFile);
    FilePath websiteDir = r_util::websiteRootDirectory(outputPath);
-   if (!module_context::websiteOutputDir().empty())
-      websiteDir = websiteDir.childPath(module_context::websiteOutputDir());
+   if (!websiteDir.empty())
+   {
+      std::string websiteOutputDir;
+      Error error = detectWebsiteOutputDir(websiteDir.absolutePath(), &websiteOutputDir);
+      if (error)
+      {
+         websiteDir = FilePath();
+         LOG_ERROR(error);
+      }
+      else
+      {
+         websiteDir = FilePath(websiteOutputDir);
+      }
+   }
    if (!websiteDir.empty() && !r_util::isWebsiteDirectory(outputPath.parent()))
    {
       // assign website build dir as output root
@@ -1079,6 +1096,11 @@ void handleRmdOutputRequest(const http::Request& request,
    {
       // serve a file resource from the output folder
       FilePath filePath = outputFilePath.parent().childPath(path);
+
+      // if it's a directory then auto-append index.html
+      if (filePath.isDirectory())
+         filePath = filePath.childPath("index.html");
+
       html_preview::addFileSpecificHeaders(filePath, pResponse);
       pResponse->setNoCacheHeaders();
       pResponse->setFile(filePath, request);

@@ -53,7 +53,8 @@ public:
        int progress, 
        int max,
        JobState state,
-       bool autoRemove);
+       bool autoRemove,
+       bool show);
 
    // job ID (machine-generated)
    std::string id() const;
@@ -89,12 +90,16 @@ public:
    void addOutput(const std::string& output, bool error); 
    core::json::Array output(int position);
 
+   // whether the job pane should should be shown at start
+   bool show() const;
+
    // timing
    time_t recorded() const;
    time_t started() const;
    time_t completed() const;
 
    void setProgress(int units);
+   void setProgressMax(int units);
    void setStatus(const std::string& status);
    void setState(JobState state);
 
@@ -129,6 +134,7 @@ private:
 
    bool autoRemove_;
    bool listening_;
+   bool show_;
 };
 
 

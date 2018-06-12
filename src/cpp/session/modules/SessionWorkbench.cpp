@@ -210,7 +210,9 @@ CRANMirror toCRANMirror(const json::Object& cranMirrorJson)
                     "name", &cranMirror.name,
                     "host", &cranMirror.host,
                     "url", &cranMirror.url,
-                    "country", &cranMirror.country);
+                    "secondary", &cranMirror.secondary,
+                    "country", &cranMirror.country,
+                    "changed", &cranMirror.changed);
    return cranMirror;
 }
 
@@ -511,7 +513,9 @@ json::Object toCRANMirrorJson(const CRANMirror& cranMirror)
    cranMirrorJson["name"] = cranMirror.name;
    cranMirrorJson["host"] = cranMirror.host;
    cranMirrorJson["url"] = cranMirror.url;
+   cranMirrorJson["secondary"] = cranMirror.secondary;
    cranMirrorJson["country"] = cranMirror.country;
+   cranMirrorJson["changed"] = cranMirror.changed;
    return cranMirrorJson;
 }
 
@@ -944,6 +948,7 @@ Error setCRANMirror(const json::JsonRpcRequest& request,
    if (error)
       return error;
    CRANMirror cranMirror = toCRANMirror(cranMirrorJson);
+   cranMirror.changed = true;
 
    userSettings().beginUpdate();
    userSettings().setCRANMirror(cranMirror);

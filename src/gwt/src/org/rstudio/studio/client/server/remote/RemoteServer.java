@@ -64,7 +64,6 @@ import org.rstudio.studio.client.common.debugging.model.FunctionSteps;
 import org.rstudio.studio.client.common.debugging.model.TopLevelLineData;
 import org.rstudio.studio.client.common.dependencies.model.Dependency;
 import org.rstudio.studio.client.common.mirrors.model.CRANMirror;
-import org.rstudio.studio.client.common.plumber.model.PlumberCapabilities;
 import org.rstudio.studio.client.common.presentation.model.SlideNavigation;
 import org.rstudio.studio.client.common.r.roxygen.RoxygenHelper.SetClassCall;
 import org.rstudio.studio.client.common.r.roxygen.RoxygenHelper.SetGenericCall;
@@ -183,6 +182,7 @@ import org.rstudio.studio.client.workbench.views.files.model.DirectoryListing;
 import org.rstudio.studio.client.workbench.views.files.model.FileUploadToken;
 import org.rstudio.studio.client.workbench.views.help.model.HelpInfo;
 import org.rstudio.studio.client.workbench.views.history.model.HistoryEntry;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobLaunchSpec;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 import org.rstudio.studio.client.workbench.views.output.lint.model.LintItem;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInstallContext;
@@ -2003,6 +2003,14 @@ public class RemoteServer implements Server
       params.set(0, new JSONString(handleId));
       params.set(1, new JSONString(objectName));
       sendRequest(RPC_SCOPE, EXPLORER_BEGIN_INSPECT, params, requestCallback);
+   }
+   
+   public void explorerEndInspect(String handleId,
+                                  ServerRequestCallback<Void> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(handleId));
+      sendRequest(RPC_SCOPE, EXPLORER_END_INSPECT, params, requestCallback);
    }
    
    public void createRdShell(
@@ -5398,6 +5406,21 @@ public class RemoteServer implements Server
       params.set(1, JSONBoolean.getInstance(listening));
       sendRequest(RPC_SCOPE, "set_job_listening", params, callback);
    }
+   
+   @Override
+   public void startJob(JobLaunchSpec spec, 
+                        ServerRequestCallback<Void> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONObject(spec));
+      sendRequest(RPC_SCOPE, "run_script_job", params, callback);
+   }
+   
+   @Override
+   public void clearJobs(ServerRequestCallback<Void> callback)
+   {
+      sendRequest(RPC_SCOPE, "clear_jobs", callback);
+   }
 
    public void hasShinyTestDependenciesInstalled(ServerRequestCallback<Boolean> callback)
    {
@@ -5639,6 +5662,7 @@ public class RemoteServer implements Server
    
    private static final String EXPLORER_INSPECT_OBJECT = "explorer_inspect_object";
    private static final String EXPLORER_BEGIN_INSPECT = "explorer_begin_inspect";
+   private static final String EXPLORER_END_INSPECT = "explorer_end_inspect";
    
    private static final String GET_EDITOR_CONTEXT_COMPLETED = "get_editor_context_completed";
 

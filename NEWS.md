@@ -16,6 +16,12 @@
 * Author D3 visualizations in RStudio and preview in the Viewer pane
 * Use [r2d3](https://rstudio.github.io/r2d3/) D3 visualizations in R Notebook chunks
 
+### Jobs
+
+* Run any R script as a background job in a clean R session
+* Monitor progress and see script output in real time
+* Optionally give jobs your global environment when started, and export values back when complete
+
 ### SQL
 
 * Author SQL queries in RStudio and preview in the SQL Results pane
@@ -68,6 +74,7 @@
 * Add support for viewing external web URLs in the Viewer pane (#2252)
 * Add option to disable drag-and-drop for text in the editor (#2428)
 * Add option to disable cursor save/load; improves performance on some Windows machines (#2778)
+* Update embedded libclang to 5.0.2 (Windows only)
 
 ### Bug Fixes
 
@@ -100,6 +107,7 @@
 * Fix display of consecutive spaces in the Data Viewer (#2499)
 * Fix issue where '#' in YAML strings would be highlighted as comments (#2591)
 * Fix over-eager loading of `yaml` package when IDE starts up (#2602)
+* Fix issue on Windows with R dialogs showing behind RStudio window (#2901)
 * Fix incorrect insertion of mousewheel handler into HTML widget JavaScript (#2634)
 * Fix unresponsive buttons in Connections pane when connection deletion is cancelled (#2644)
 
