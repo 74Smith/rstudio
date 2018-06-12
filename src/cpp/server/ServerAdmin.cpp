@@ -29,6 +29,7 @@
 
 #include "monitor/MonitorConstants.hpp"
 #include "admin/include/admin/AdminConstants.hpp"
+#include "ServerActivation.hpp"
 
 using namespace rstudio::core;
 
@@ -181,6 +182,12 @@ std::string upstreamVersion()
    return version;
 }
 
+bool spawnerSessionsEnabled()
+{
+   return getServerBoolOption(kSpawnerSessionsEnabled) &&
+          activation::spawnerEnabled();
+}
+
 void handleLoginAsUser(const std::string& username,
                        const core::http::Request& request,
                        core::http::Response* pResponse)
@@ -231,7 +238,7 @@ void handleLoginAsUser(const std::string& username,
                            loginAsUsername));
 
    std::string path;
-   if (!getServerBoolOption(kSpawnerSessionsEnabled))
+   if (!spawnerSessionsEnabled())
    {
       // determiene the path for this pid
       if (!pid.empty())
@@ -314,7 +321,7 @@ Error initialize()
       args.push_back("--" kAdminMonitorLogUseServerTimeZone);
       args.push_back(options().getOverlayOption(kAdminMonitorLogUseServerTimeZone));
       args.push_back("--" kSpawnerSessionsEnabled);
-      args.push_back(options().getOverlayOption(kSpawnerSessionsEnabled));
+      args.push_back(spawnerSessionsEnabled() ? "1" : "0");
 
       // environment
       core::system::Options environment;

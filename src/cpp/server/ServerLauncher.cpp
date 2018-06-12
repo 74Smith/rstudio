@@ -72,7 +72,7 @@ bool usePamSessions()
 bool useSpawner()
 {
    return getServerBoolOption(kSpawnerSessionsEnabled) &&
-         server::license::isProfessionalEdition();
+          activation::spawnerEnabled();
 }
 
 bool spawnerSsl()

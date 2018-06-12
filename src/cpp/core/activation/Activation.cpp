@@ -239,7 +239,6 @@ LicenseState parseLicenseState(const std::string& output)
    {
       LOG_ERROR(error);
    }
-
    uint32_t users = safe_convert::stringTo(concurrentUsers, 0);
 
    // read optional max concurrent sessions
@@ -251,8 +250,15 @@ LicenseState parseLicenseState(const std::string& output)
    {
       LOG_ERROR(error);
    }
-
    uint32_t sessions = safe_convert::stringTo(concurrentSessions, 0);
+
+   std::string spawnerEnabledStr;
+   error = json::getOptionalParam(statusJson, "enable-spawner", std::string(), &spawnerEnabledStr);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   bool spawnerEnabled = spawnerEnabledStr == "1";
 
    // sort out the rest based on the status
    if (status == "evaluation")
@@ -266,7 +272,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::evaluation(daysLeft, licensee, users, sessions, code);
+      return LicenseState::evaluation(daysLeft, licensee, users, sessions, spawnerEnabled, code);
    }
    else if (status == "activated")
    {
@@ -277,7 +283,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee, users, sessions, code);
+      return LicenseState::activated(expiration, licensee, users, sessions, spawnerEnabled, code);
    }
    else if (status == "expired")
    {
@@ -395,6 +401,12 @@ uint32_t sessions()
 {
    LicenseState state = s_licenseState.get();
    return state.sessions;
+}
+
+bool spawnerEnabled()
+{
+   LicenseState state = s_licenseState.get();
+   return state.spawnerEnabled;
 }
 
 } // namespace activation

@@ -41,6 +41,7 @@
 #include "load_balancer/NodeBroadcaster.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 
+#include "ServerActivation.hpp"
 #include "ServerSessionRpc.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSpawner.hpp"
@@ -307,6 +308,12 @@ bool isSessionJob(const rstudio::spawner::impls::JobPtr& pJob,
    return false;
 }
 
+bool spawnerSessionsEnabled()
+{
+   return getServerBoolOption(kSpawnerSessionsEnabled) &&
+          activation::spawnerEnabled();
+}
+
 Error proxySpawnerSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnection,
                                const http::Request& request,
                                const std::string& target,
@@ -405,7 +412,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    // if spawner sessions are in use, specifically handle them
    // as the mechanism of communication is completely different
    // than for regular sessions
-   if (getServerBoolOption(kSpawnerSessionsEnabled))
+   if (spawnerSessionsEnabled())
       return proxySpawnerSessionEvent(pConnection, request, target, targetType, originSessionId);
 
    // enumerate all the local session streams
@@ -524,7 +531,7 @@ void eventRequestHandler(
    // we will directly handle all sessions through the spawner, and so
    // there is no need to involve other rserver nodes
    if (load_balancer::isLoadBalanced() &&
-       !getServerBoolOption(kSpawnerSessionsEnabled))
+       !spawnerSessionsEnabled())
    {
       // create timestamp and secure checksum for the request
       std::string eventChecksum;

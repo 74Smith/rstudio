@@ -46,6 +46,7 @@
 #include <impls/Job.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
+#include "ServerActivation.hpp"
 #include "ServerSpawner.hpp"
 #include "ServerSpawnerRpc.hpp"
 
@@ -399,6 +400,17 @@ void applyExposedPorts(rstudio::spawner::impls::Job* pJob)
    }
 }
 
+bool spawnerEnabled()
+{
+   return activation::spawnerEnabled();
+}
+
+bool spawnerSessionsEnabled()
+{
+   return getServerBoolOption(kSpawnerSessionsEnabled) &&
+          spawnerEnabled();
+}
+
 } // anonymous namespace
 
 void getSpawnerSessions(const std::string& username,
@@ -628,7 +640,7 @@ Error initialize()
    if (getServerStringOption(kSpawnerAddress).empty())
       return Success();
 
-   if (getServerBoolOption(kSpawnerSessionsEnabled))
+   if (spawnerSessionsEnabled())
    {
       // load Spawner RSA keys
       // this is only needed when spawner sessions are in use
@@ -658,9 +670,12 @@ Error initialize()
    // we always do this if the spawner information is available,
    // regardless of whether or not spawner sessions are enabled
    // (we might want to allow access to spawner jobs without spawner sessions, for example)
-   Error error = rpc::initialize();
-   if (error)
-      return error;
+   if (spawnerEnabled())
+   {
+      Error error = rpc::initialize();
+      if (error)
+         return error;
+   }
 
    // initialize global client used by other server modules
    const std::string& port = getServerStringOption(kSpawnerPort);

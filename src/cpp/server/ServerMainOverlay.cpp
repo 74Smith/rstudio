@@ -101,6 +101,12 @@ FilePath getGlobalSessionsDir()
    return activeSessionsDir;
 }
 
+bool spawnerSessionsEnabled()
+{
+   return getServerBoolOption(kSpawnerSessionsEnabled) &&
+          activation::spawnerEnabled();
+}
+
 bool deleteStaleSessions()
 {
    using namespace r_util;
@@ -124,7 +130,7 @@ bool deleteStaleSessions()
    args.push_back("--server-multiple-sessions");
    args.push_back(options().getOverlayOption(kServerMultiSession));
    args.push_back("--spawner-sessions-enabled");
-   args.push_back(options().getOverlayOption(kSpawnerSessionsEnabled));
+   args.push_back(spawnerSessionsEnabled() ? "1" : "0");
 
    system::Options env;
    env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));
@@ -187,10 +193,10 @@ Error initialize()
 
    ExecBlock exec;
    exec.addFunctions()
+      (server::activation::initialize)
       (server::multi_session::initialize)
       (server::workspaces::initialize)
       (server::load_balancer::initialize)
-      (server::activation::initialize)
       (boost::bind(&PasswordManager::initialize, &passwordManager()))
       (server::health_check::initialize)
       (server::admin::initialize)

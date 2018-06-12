@@ -27,6 +27,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
+#include "../ServerActivation.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -34,6 +36,12 @@ namespace server {
 namespace workspaces {
 
 namespace {
+
+bool spawnerSessionsEnabled()
+{
+   return getServerBoolOption(kSpawnerSessionsEnabled) &&
+          activation::spawnerEnabled();
+}
 
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
@@ -68,7 +76,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // spawner sessions enabled
       pProfile->config.args.push_back(
          std::make_pair("--" kSpawnerSessionsEnabled,
-                 getServerStringOption(kSpawnerSessionsEnabled))
+                 spawnerSessionsEnabled() ? "1" : "0")
       );
    }
 
