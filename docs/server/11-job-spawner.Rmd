@@ -1,8 +1,7 @@
 ---
 knit: bookdown::preview_chapter
 ---
-
-# Job Spawner {.pro-feature}
+# Job Spawner {.pro-header}
  
 ## Overview
 
