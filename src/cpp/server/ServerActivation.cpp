@@ -84,6 +84,11 @@ bool allowProductUsage()
    return core::activation::allowProductUsage(kGracePeriodDays);
 }
 
+bool spawnerEnabled()
+{
+   return core::activation::spawnerEnabled();
+}
+
 bool expirationFilter(const core::http::Request& request,
                       core::http::Response* pResponse)
 {
@@ -136,6 +141,16 @@ Error initialize()
             "product license cannot not be loaded.");
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
    }
+
+   // check to ensure that spawner sessions are not enabled if this license
+   // does not allow usage of the spawner - if they are, spit out a warning
+   if (!core::activation::spawnerEnabled() && getServerBoolOption(kSpawnerSessionsEnabled))
+   {
+      LOG_WARNING_MESSAGE("Configuration spawner-sessions-enabled set but license "
+                          "does not permit usage of the Job Spawner. "
+                          "Sessions will be launched locally.");
+   }
+
    return Success();
 }
 

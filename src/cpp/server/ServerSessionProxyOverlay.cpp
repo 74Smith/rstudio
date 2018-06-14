@@ -29,6 +29,7 @@
 
 #include <spawner/SpawnerClient.hpp>
 
+#include "ServerActivation.hpp"
 #include "ServerSpawner.hpp"
 
 const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
@@ -463,6 +464,12 @@ void proxyToSpawnerSession(int requestType,
    exponentialBackoff->next();
 }
 
+bool spawnerSessionsEnabled()
+{
+   return getServerBoolOption(kSpawnerSessionsEnabled) &&
+          activation::spawnerEnabled();
+}
+
 } // anonymous namespace
 
 bool proxyRequest(
@@ -473,7 +480,7 @@ bool proxyRequest(
       const http::ErrorHandler& errorHandler,
       const http::ConnectionRetryProfile& connectionRetryProfile)
 {
-   if (!getServerBoolOption(kSpawnerSessionsEnabled) ||
+   if (!spawnerSessionsEnabled() ||
        pRequest->uri().find("workspaces") != std::string::npos)
    {
       // not proxying the request
@@ -577,7 +584,7 @@ bool proxyLocalhostRequest(
       const LocalhostResponseHandler& responseHandler,
       const http::ErrorHandler& errorHandler)
 {
-   if (!getServerBoolOption(kSpawnerSessionsEnabled))
+   if (!spawnerSessionsEnabled())
    {
       // not proxying the request
       return false;

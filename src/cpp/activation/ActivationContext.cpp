@@ -245,6 +245,7 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("Custom1");
    maybePrintLicenseField("Custom2");
    maybePrintLicenseField("Custom3");
+   maybePrintLicenseField("Enable-Spawner");
    maybePrintLicenseField("Users");
    maybePrintLicenseField("Sessions");
    maybePrintLicenseField("User-Activity-Days");
@@ -268,6 +269,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("custom1", &statusJson);
    maybeAddLicenseField("custom2", &statusJson);
    maybeAddLicenseField("custom3", &statusJson);
+   maybeAddLicenseField("enable-spawner", &statusJson);
    maybeAddLicenseField("users", &statusJson);
    maybeAddLicenseField("sessions", &statusJson);
    maybeAddLicenseField("user-activity-days", &statusJson);
