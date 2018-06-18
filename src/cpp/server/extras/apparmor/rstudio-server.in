@@ -68,6 +68,7 @@ ${CMAKE_INSTALL_PREFIX}/bin/rserver {
      /proc/** r,
      ${CMAKE_INSTALL_PREFIX}/bin/license-manager Ux,
      ${CMAKE_INSTALL_PREFIX}/bin/rworkspaces Ux,
+     /bin/sh Ux,
   }   
 }
 
