@@ -91,7 +91,7 @@ Additionally, paths may contain the special variable `{USER}` to indicate that t
 
 An example `/etc/rstudio/spawner-mounts` file is shown below.
 
-*/etc/rstudio/r-versions*
+*/etc/rstudio/spawner-mounts*
 
 ```ini
 # User home mount
