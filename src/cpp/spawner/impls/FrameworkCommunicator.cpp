@@ -106,6 +106,10 @@ void FrameworkCommunicator::stop()
       // stop heartbeating
       heartbeatTimer_->stop();
 
+      // close our read/write streams, canceling any pending reads/writes
+      stdinStream_.close();
+      stdoutStream_.close();
+
       // stop our io_service
       ioService_.stop();
 
@@ -393,9 +397,7 @@ void FrameworkCommunicator::writeNext(const boost::unique_lock<boost::mutex>& lo
 
 void FrameworkCommunicator::onWrite(const boost::system::error_code& ec)
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
-   if (ec == boost::asio::error::operation_aborted || !running_) return;
+   if (ec == boost::asio::error::operation_aborted) return;
 
    if (ec)
    {
@@ -403,6 +405,8 @@ void FrameworkCommunicator::onWrite(const boost::system::error_code& ec)
       reportError(systemError(ec.value(), "Could not write to stdout", ERROR_LOCATION));
       return;
    }
+
+   boost::unique_lock<boost::mutex> lock(mutex_);
 
    // free the message that was just written
    // we do this here because the message has to exist in memory
