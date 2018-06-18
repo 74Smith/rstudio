@@ -263,6 +263,11 @@ void shutdown()
                                  boost::posix_time::milliseconds(500));
 }
 
+bool requireLocalR()
+{
+   return !getServerBoolOption(kSpawnerSessionsEnabled);
+}
+
 } // namespace overlay
 } // namespace server
 } // namespace rstudio
