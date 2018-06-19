@@ -26,6 +26,8 @@
 
 #include "KubernetesObjectHelpers.hpp"
 
+#define kMaxJobNameLength 63
+
 namespace rstudio {
 namespace spawner {
 namespace impls {
@@ -102,6 +104,31 @@ std::string generateId()
    return hexEncode(id);
 }
 
+std::string formatName(const std::string& name,
+                       size_t maxSize)
+{
+   // ensure name is well-formed
+   // it may only consist of lower case alphanumerics, '-', and '.'
+
+   // replace all spaces and underscores with dashes
+   std::string modifiedName = name;
+   boost::replace_all(modifiedName, " ", "-");
+   boost::replace_all(modifiedName, "_", "-");
+
+   // transform to lower case
+   boost::to_lower(modifiedName);
+
+   // remove non alphanumeric characters (except dashes)
+   boost::regex regex("[^\\w-]+");
+   modifiedName = boost::regex_replace(modifiedName, regex, "");
+
+   // concat the name to the max allowed size
+   if (modifiedName.size() > maxSize)
+      modifiedName = modifiedName.substr(0, maxSize);
+
+   return modifiedName;
+}
+
 Error decodeId(const std::string& encodedId, std::string* pStr)
 {
    // hex-decode the string into its original base64 string
@@ -151,14 +178,12 @@ const char* kubernetesPhaseToJobStatus(const std::string phase)
 void jobToKubernetesServiceObject(JobPtr pJob,
                                   json::Object* pKubernetesServiceObj)
 {
-   std::string serviceName = "service-" + generateId();
-
    json::Object& kubeService = *pKubernetesServiceObj;
    kubeService["apiVersion"] = "v1";
    kubeService["kind"] = "Service";
 
    json::Object serviceMetadata;
-   serviceMetadata["name"] = serviceName;
+   serviceMetadata["generateName"] = "service-";
 
    json::Object serviceLabels;
    serviceLabels["job-name"] = pJob->id;
@@ -253,15 +278,14 @@ void jobToKubernetesJobObject(JobPtr pJob,
    // jobs are keyed by name in kubernetes
    // in the spawner, jobs are keyed by a unique id
    // simply pass the unique id as the job name to kubernetes
-   std::string jobName = generateId();
-   pJob->id = jobName;
+   std::string jobNamePrefix = formatName(pJob->name, kMaxJobNameLength - 1) + "-";
 
    json::Object& kubeJob = *pKubernetesJobObj;
    kubeJob["apiVersion"] = "batch/v1";
    kubeJob["kind"] = "Job";
 
    json::Object jobMetadata;
-   jobMetadata["name"] = jobName;
+   jobMetadata["generateName"] = jobNamePrefix;
    kubeJob["metadata"] = jobMetadata;
 
    json::Object jobSpec;
@@ -285,7 +309,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
    jobAnnotations["name"] = pJob->name;
 
    jobTemplateMetadata["annotations"] = jobAnnotations;
-   jobTemplateMetadata["name"] = jobName;
+   jobTemplateMetadata["generateName"] = jobNamePrefix;
 
    jobTemplate["metadata"] = jobTemplateMetadata;
 
@@ -321,7 +345,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
    // build container
    json::Array containers;
    json::Object container;
-   container["name"] = jobName + "-container";
+   container["name"] = generateId();
    container["image"] = pJob->container.get().image;
 
    bool shellCommand = !pJob->command.empty();
@@ -436,6 +460,18 @@ void jobToKubernetesJobObject(JobPtr pJob,
    kubeJob["spec"] = jobSpec;
 
    util::debugLog([=](){ return "Constructed kubernetes job: " + json::write(kubeJob); });
+}
+
+Error jobNameFromKubernetesJobResponse(const json::Object& kubernetesResponse,
+                                       std::string* pName)
+{
+   json::Object jobMetadata;
+   Error error = json::readObject(kubernetesResponse, "metadata", &jobMetadata);
+   if (error)
+      return error;
+
+   return json::readObject(jobMetadata,
+                           "name", pName);
 }
 
 Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
