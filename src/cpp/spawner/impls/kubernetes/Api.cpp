@@ -46,11 +46,14 @@ Api::Api(const std::string& apiUrl,
          const FilePath& scratchPath,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
+         const std::vector<PlacementConstraint>& placementConstraints,
          boost::shared_ptr<IFrameworkCommunicator> comms) :
    ApiBase(comms),
    kubernetesApi_(new KubernetesApi(comms->ioService(), apiUrl, authToken)),
    jobExpirationTime_(jobExpirationTime),
-   jobPruneCheckTime_(jobPruneCheckTime), comms_(comms)
+   jobPruneCheckTime_(jobPruneCheckTime),
+   placementConstraints_(placementConstraints),
+   comms_(comms)
 {
 }
 
@@ -240,8 +243,15 @@ void Api::getClusterInfo(uint64_t requestId)
    resourceLimits.push_back(cpuLimit.toJson());
    resourceLimits.push_back(memoryLimit.toJson());
 
+   json::Array placementConstraints;
+   for (const PlacementConstraint& constraint : placementConstraints_)
+   {
+      json::Object constraintObj = constraint.toJson();
+      placementConstraints.push_back(constraintObj);
+   }
+
    ClusterInfoResponse response(requestId, nextResponseId(), true, json::Array(),
-                                configParams, resourceLimits);
+                                configParams, resourceLimits, placementConstraints);
    comms_->sendResponse(response);
 }
 

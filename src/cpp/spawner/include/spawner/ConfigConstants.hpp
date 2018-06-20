@@ -39,6 +39,7 @@ namespace spawner {
 #define kConfigClusterName              "name"
 #define kConfigClusterAllowedGroups     "allowed-groups"
 #define kConfigHeartbeatIntervalSeconds "heartbeat-interval-seconds"
+#define kConfigPlacementConstraints     "placement-constraints"
 
 } // namespace spawner
 } // namespace rstudio

@@ -446,6 +446,15 @@ void jobToKubernetesJobObject(JobPtr pJob,
    containers.push_back(container);
    jobTemplateSpec["containers"] = containers;
 
+   // build job placement constraints (node selector)
+   json::Object nodeSelector;
+   for (const PlacementConstraint& constraint : pJob->placementConstraints)
+   {
+      nodeSelector[constraint.name] = constraint.value;
+   }
+   if (!nodeSelector.empty())
+      jobTemplateSpec["nodeSelector"] = nodeSelector;
+
    // build security context (container user)
    json::Object securityContext;
    if (pJob->container.get().runAsUserId)
@@ -624,6 +633,23 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          pJob->container.get().runAsUserId = runAsUser;
       if (runAsGroup != 0)
          pJob->container.get().runAsGroupId = runAsGroup;
+   }
+
+   json::Object nodeSelector;
+   error = json::getOptionalParam(jobTemplateSpec, "nodeSelector", json::Object(), &nodeSelector);
+   if (error)
+      return error;
+
+   for (const std::pair<std::string, json::Value>& pair : nodeSelector)
+   {
+      if (pair.second.type() != json::StringType)
+      {
+         LOG_ERROR_MESSAGE("Invalid nodeSelector value: " + json::write(pair.second));
+         continue;
+      }
+
+      const std::string& constraintValue = pair.second.get_str();
+      pJob->placementConstraints.emplace_back(pair.first, constraintValue);
    }
 
    json::Array containers;

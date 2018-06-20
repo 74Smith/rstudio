@@ -383,6 +383,10 @@ definitions:
       host:
         type: "string"
         description: "The host that the job is running on, or the desired host during job submission."
+      placementConstraints:
+        type: "array"
+        items:
+          $ref: "#/definitions/PlacementConstraint"
       exposedPorts:
         type: "array"
         items:
@@ -539,6 +543,15 @@ definitions:
         items:
           type: "string"
         description: "The IP Addresses of the host (excluding local addresses)"
+  PlacementConstraint:
+    type: "object"
+    properties:
+      name:
+        type: "string"
+        description: "Name of the placement constraint"
+      value:
+        type: "string"
+        description: "Value of the constraint which must be present configured on the node for the job to be placed on it"
   ResourceLimit:
     type: "object"
     properties:
