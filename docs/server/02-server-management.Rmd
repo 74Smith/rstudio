@@ -162,6 +162,8 @@ RStudio Server includes an administrative dashboard with the following features:
 
 The dashboard can be an invaluable tool in understanding server usage and capacity as well as to diagnose and resolve problems.
 
+Note that at this time, historical monitoring is not available for sessions spawned via the Job Spawner.
+
 ### Enabling the Dashboard
 
 The administrative dashboard is accessed at the following URL:

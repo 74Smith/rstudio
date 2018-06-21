@@ -47,6 +47,7 @@ public:
        const core::FilePath& scratchPath,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
+       const std::vector<PlacementConstraint>& placementConstraints,
        boost::shared_ptr<IFrameworkCommunicator> comms);
 
    virtual ~Api() {}
@@ -84,6 +85,7 @@ private:
 
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
+   std::vector<PlacementConstraint> placementConstraints_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;

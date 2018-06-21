@@ -156,10 +156,24 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
          json::Object& sessionObj = session.get_obj();
 
          SessionInfo info;
-         info.username = sessionObj["user"].get_str();
-         info.pid = sessionObj["pid"].get_int();
 
-         std::string startTime = sessionObj["submissionTime"].get_str();
+         std::string startTime;
+         error = json::readObject(sessionObj,
+                                  "user", &info.username,
+                                  "submissionTime", &startTime);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+
+         error = json::getOptionalParam(sessionObj, "pid", -1, &info.pid);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+
          if (!date_time::parseUtcTimeFromFormatString(startTime,
                                                       "%Y-%m-%dT%H:%M:%S%F",
                                                       &info.startTime))

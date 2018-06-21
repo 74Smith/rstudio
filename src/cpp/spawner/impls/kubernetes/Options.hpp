@@ -24,6 +24,8 @@
 #include <core/ProgramOptions.hpp>
 #include <core/ProgramStatus.hpp>
 
+#include <impls/Job.hpp>
+
 namespace rstudio {
 namespace spawner {
 namespace impls {
@@ -52,6 +54,7 @@ public:
    bool enableDebugLogging() const { return enableDebugLogging_; }
    unsigned int threadPoolSize() const { return threadPoolSize_; }
    unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
+   const std::vector<PlacementConstraint>& placementConstraints() const { return placementConstraints_; }
    const std::string& apiUrl() const { return apiUrl_; }
    const std::string& authToken() const { return authToken_; }
 
@@ -62,6 +65,7 @@ private:
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
    unsigned int heartbeatIntervalSeconds_;
+   std::vector<PlacementConstraint> placementConstraints_;
    std::string apiUrl_;
    std::string authToken_;
 };

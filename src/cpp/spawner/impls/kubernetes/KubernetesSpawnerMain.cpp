@@ -122,7 +122,9 @@ int main(int argc, char** argv)
                                                     options.authToken(),
                                                     options.scratchPath(),
                                                     boost::posix_time::hours(options.jobExpiryHours()),
-                                                    boost::posix_time::hours(1), comms));
+                                                    boost::posix_time::hours(1),
+                                                    options.placementConstraints(),
+                                                    comms));
    error = api->init();
    if (error)
       return exitFailure(error, ERROR_LOCATION); 

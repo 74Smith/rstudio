@@ -130,6 +130,8 @@ User and Group Profiles enable you to tailor the behavior of R sessions on a per
 5) R session timeouts (amount of idle time which triggers session suspend)
 6) R session kill timeouts (amount of idle time which triggers a session to be destoryed and cleaned up)
 
+Note that if launching sessions via the Job Spawner, scheduling priority and resource limits are ignored, as these are configured via the Job Spawner itself.
+
 ### Creating Profiles
 
 Profiles are defined within the file `/etc/rstudio/profiles`. Note that this file is not created by default so you'll need to create it if doesn't already exist. Profiles are divided into sections of three different type:

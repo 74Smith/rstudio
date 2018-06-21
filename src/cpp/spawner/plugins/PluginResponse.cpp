@@ -133,13 +133,15 @@ HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
 
 ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
                                          const core::json::Array& queues, const core::json::Array& config,
-                                         const core::json::Array& resourceLimits) :
+                                         const core::json::Array& resourceLimits,
+                                         const core::json::Array& placementConstraints) :
    PluginResponse(ResponseType::ClusterInfoResponse, requestId, responseId)
 {
    data["supportsContainers"] = supportsContainers;
    data["queues"] = queues;
    data["config"] = config;
    data["resourceLimits"] = resourceLimits;
+   data["placementConstraints"] = placementConstraints;
 }
 
 ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :

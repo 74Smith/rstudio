@@ -265,8 +265,8 @@ void shutdown()
 
 bool requireLocalR()
 {
-   return true;
-} 
+   return !getServerBoolOption(kSpawnerSessionsEnabled);
+}
 
 } // namespace overlay
 } // namespace server

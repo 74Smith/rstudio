@@ -142,6 +142,29 @@ struct Container
    boost::optional<int> runAsGroupId;
 };
 
+struct PlacementConstraint
+{
+   PlacementConstraint() {}
+
+   PlacementConstraint(const std::string& name) :
+      name(name) {}
+
+   PlacementConstraint(const std::string& name,
+                       const std::string& value)
+      : name(name), value(value) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               PlacementConstraint* pConstraint);
+
+   static core::Error arrayFromStr(const std::string& placementStr,
+                                   std::vector<PlacementConstraint>* pConstraints);
+
+   core::json::Object toJson() const;
+
+   std::string name;
+   std::string value;
+};
+
 struct Job;
 typedef boost::shared_ptr<Job> JobPtr;
 
@@ -164,6 +187,7 @@ public:
    std::string workingDirectory;
    boost::optional<Container> container;
    std::string host;
+   std::vector<PlacementConstraint> placementConstraints;
    std::vector<ExposedPort> exposedPorts;
    std::vector<Mount> mounts;
    std::vector<JobConfig> config;

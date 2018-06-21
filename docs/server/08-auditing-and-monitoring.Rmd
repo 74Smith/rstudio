@@ -24,7 +24,7 @@ This will audit all R console *input*. If you wish to record both console input 
 audit-r-console=all
 ```
 
-Note that if you choose to record both input and output you'll need considerably more storage available than if you record input only. See the [Storage Options] section below for additional discussion of storage requirements and configuration.
+Note that if you choose to record both input and output you'll need considerably more storage available than if you record input only. See the [Storage Options] section below for additional discussion of storage requirements and configuration. At present, this functionality is not available when launching sessions via the Job Spawner.
 
 #### Data Format
 
@@ -89,6 +89,8 @@ RStudio Server can be optionally configured to write an audit log of session rel
 ```ini
 audit-r-sessions=1
 ```
+
+At present, this functionality is not available when launching sessions via the Job Spawner.
 
 #### Data Format
 
@@ -179,7 +181,7 @@ You also might wish to disable monitoring with RRD entirely. You can do this usi
 monitor-rrd-enabled=0
 ```
 
-Note that changes to the configuration will not take effect until the server is restarted. 
+Note that changes to the configuration will not take effect until the server is restarted. At present, this functionality is not available when launching sessions via the Job Spawner.
 
 ### Using Graphite
 

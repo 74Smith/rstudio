@@ -40,6 +40,8 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
 {
    using namespace boost::program_options ;
 
+   std::string placementConstraintsStr;
+
    options_description program("program");
    program.add_options()
       (kConfigScratchPath,
@@ -61,6 +63,9 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kConfigHeartbeatIntervalSeconds,
        value<unsigned int>(&heartbeatIntervalSeconds_)->default_value(DEFAULT_HEARTBEAT_INTERVAL_SECONDS),
        "heartbeat interval in seconds - 0 to disable")
+      (kConfigPlacementConstraints,
+       value<std::string>(&placementConstraintsStr)->default_value(""),
+       "list of allowed placement constraints in the form of key1:value1,key2:value2,...")
       ("api-url",
        value<std::string>(&apiUrl_),
        "URL of the Kubernetes API")
@@ -104,6 +109,18 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
                        "it is recommended to set them to rwxr-xr-x";
          return ProgramStatus(true, error.code().value());
       }
+   }
+
+   // parse placement constraints
+   Error error = PlacementConstraint::arrayFromStr(placementConstraintsStr, &placementConstraints_);
+   if (error)
+   {
+      LOG_ERROR(error);
+      osWarnings << "Invalid placement constraints - ensure it is in the form "
+                    "key1:value1,key2:value2,... " <<
+                    "The : and value specifiers are optional, which denote that " <<
+                    "the given placement constraint can be filled in with any free-form value.";
+      return ProgramStatus(true, error.code().value());
    }
 
    return status;

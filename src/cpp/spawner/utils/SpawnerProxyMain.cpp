@@ -40,7 +40,18 @@ boost::shared_ptr<http::AsyncServer> s_httpServer;
 std::string s_proxyPort;
 
 boost::mutex s_mutex;
-std::queue<std::string> s_writeBuffer;
+
+struct WriteContext
+{
+   WriteContext(boost::shared_ptr<http::AsyncConnection> pConnection) :
+      pConnection(pConnection), wroteHeaders(false) {}
+
+   boost::shared_ptr<http::AsyncConnection> pConnection;
+   boost::mutex mutex;
+   std::queue<std::string> writeBuffer;
+   bool wroteHeaders;
+};
+
 boost::condition_variable s_cond;
 bool s_stop = false;
 
@@ -123,10 +134,10 @@ void onSpawnerError(const Error& error,
    pConnection->writeError(error);
 }
 
-void writeChunk(boost::shared_ptr<http::AsyncConnection> pConnection);
+void writeChunk(boost::shared_ptr<WriteContext> pConnection);
 
 void onChunkWrote(const boost::system::error_code& ec,
-                  boost::shared_ptr<http::AsyncConnection> pConnection)
+                  boost::shared_ptr<WriteContext> pContext)
 {
    if (ec)
    {
@@ -134,45 +145,47 @@ void onChunkWrote(const boost::system::error_code& ec,
       return;
    }
 
-   LOCK_MUTEX(s_mutex)
+   LOCK_MUTEX(pContext->mutex)
    {
-      const std::string& chunk = s_writeBuffer.front();
-      s_writeBuffer.pop();
+      bool lastChunk = pContext->writeBuffer.front().empty();
+      pContext->writeBuffer.pop();
 
-      if (chunk.empty())
+      if (lastChunk)
       {
          // we wrote the last chunk - close connection
-         pConnection->close();
+         pContext->pConnection->close();
          return;
       }
    }
    END_LOCK_MUTEX
 
    // keep writing any queued chunks until we're empty
-   writeChunk(pConnection);
+   writeChunk(pContext);
 }
 
-void writeChunk(boost::shared_ptr<http::AsyncConnection> pConnection)
+void writeChunk(boost::shared_ptr<WriteContext> pContext)
 {
-   LOCK_MUTEX(s_mutex)
+   LOCK_MUTEX(pContext->mutex)
    {
-      if (s_writeBuffer.empty()) return;
-      const std::string& chunk = s_writeBuffer.front();
+      if (pContext->writeBuffer.empty())
+         return;
+
+      const std::string& chunk = pContext->writeBuffer.front();
       std::string formattedChunk = http::util::formatMessageAsHttpChunk(chunk);
 
       std::vector<boost::asio::const_buffer> buffers;
       buffers.emplace_back(formattedChunk.c_str(), formattedChunk.size());
 
-      pConnection->asyncWrite(buffers,
-                              boost::bind(onChunkWrote,
-                                          boost::asio::placeholders::error,
-                                          pConnection));
+      pContext->pConnection->asyncWrite(buffers,
+                                        boost::bind(onChunkWrote,
+                                                    boost::asio::placeholders::error,
+                                                    pContext));
    }
    END_LOCK_MUTEX
 }
 
 void onHeadersWrote(const boost::system::error_code& ec,
-                    boost::shared_ptr<http::AsyncConnection> pConnection)
+                    boost::shared_ptr<WriteContext> pContext)
 {
    if (ec)
    {
@@ -181,50 +194,45 @@ void onHeadersWrote(const boost::system::error_code& ec,
    }
 
    // write the first chunk
-   writeChunk(pConnection);
+   writeChunk(pContext);
 }
 
-void onSpawnerChunk(boost::shared_ptr<bool> pWroteHeaders,
-                    const http::Response& response,
+void onSpawnerChunk(const http::Response& response,
                     const std::string& chunk,
-                    boost::shared_ptr<http::AsyncConnection> pConnection)
+                    boost::shared_ptr<WriteContext> pContext)
 {
-   http::Response& resp = pConnection->response();
-   resp.assign(response);
+   bool beginWrite = false;
 
-   if (!*pWroteHeaders)
+   LOCK_MUTEX(pContext->mutex)
    {
-      // queue the chunk
-      LOCK_MUTEX(s_mutex)
+      if (!pContext->wroteHeaders)
       {
-         s_writeBuffer.emplace(chunk);
+         // queue the chunk
+         pContext->writeBuffer.emplace(chunk);
+
+         // write the response headers and first chunk
+         http::Response& resp = pContext->pConnection->response();
+         resp.assign(response);
+
+         pContext->pConnection->writeResponseHeaders(boost::bind(onHeadersWrote, boost::asio::placeholders::error, pContext));
+         pContext->wroteHeaders = true;
       }
-      END_LOCK_MUTEX
-
-      // write the response headers and first chunk
-      pConnection->writeResponseHeaders(boost::bind(onHeadersWrote, boost::asio::placeholders::error, pConnection));
-      *pWroteHeaders = true;
-   }
-   else
-   {
-      bool beginWrite = false;
-
-      // queue the chunk
-      LOCK_MUTEX(s_mutex)
+      else
       {
-         s_writeBuffer.emplace(chunk);
-         if (s_writeBuffer.size() == 1)
+         // queue the chunk
+         pContext->writeBuffer.emplace(chunk);
+         if (pContext->writeBuffer.size() == 1)
          {
             // we're the only chunk in the buffer, so we need to initiate a write
             beginWrite = true;
          }
       }
-      END_LOCK_MUTEX
+   }
+   END_LOCK_MUTEX
 
-      if (beginWrite)
-      {
-         writeChunk(pConnection);
-      }
+   if (beginWrite)
+   {
+      writeChunk(pContext);
    }
 }
 
@@ -258,10 +266,10 @@ void onRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    }
 
    // forward it to the job spawner
-   boost::shared_ptr<bool> pWroteHeaders = boost::make_shared<bool>(false);
+   boost::shared_ptr<WriteContext> pContext = boost::make_shared<WriteContext>(pConnection);
    pClient->execute(boost::bind(onSpawnerResponse, _1, pConnection),
                     boost::bind(onSpawnerError, _1, pConnection),
-                    boost::bind(onSpawnerChunk, pWroteHeaders, _1, _2, pConnection));
+                    boost::bind(onSpawnerChunk, _1, _2, pContext));
 }
 
 Error initServer()

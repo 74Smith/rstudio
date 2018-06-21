@@ -133,6 +133,7 @@ supportsContainers | Whether or not the cluster allows containerization. | Boole
 queues | Array of available queue names. Only used for batch processing systems. | String array
 config | Cluster-specific configuration options available for a job. | Job Config Array. See below for details.
 resourceLimits | Available resource limits for submitted jobs, for example max CPU usage or max memory usage. | ResourceLimit array. See below for details.
+placementConstraints | Available placement constraints for defining which node(s) a job may be placed on. | PlacementConstraint array. See below for details.
 
 
 For example:
@@ -150,22 +151,37 @@ For example:
    "resourceLimits": [
       {"limitType": "memory"},
       {"limitType": "cpuCount"}
+   ],
+   "placementConstraints": [
+      {"name": "region", "value": "us"},
+      {"name": "region", "value": "eu"},
+      {"name": "disk", "value": "nvme"}
+      {"name": "disk", "value": "ssd"}
    ]
 }
 ```
 
 **JobConfig**
 
-Field name | Description | Value
+Field name  | Description                                                | Value
 ----------- | ---------------------------------------------------------- | ----------------------------------------------
 name | Name of the job config param | String
 valueType | A string representing the value type. | Can be one of "string", "int", "float", or "enum".
 
 **ResourceLimit**
 
-Field name | Description 
------------ | ----------------------------------------------------------- | ----------------------------
+Field name | Description                          | Value
+----------- | ----------------------------------- | ---------------------------------------------------------------
 limitType | A string representing the limit type. | Can be one of "cpuCount", "cpuTime", "memory" or "memorySwap".
+
+** PlacementConstraint**
+
+Field name | Description                                                     | Value
+---------- | --------------------------------------------------------------  | ---------
+name       | A string representing the name/key of the placement constraint. | String
+value      | A string representing a possible value for the given constraint. | String
+
+`PlacementConstraints` specify a grouping of name/value pairs that represent the available constraint name and its possible values. The value can be left empty if it is a free-entry field and not an enumeration of speficially allowed values. In the example above, we are advertising that placement can be constrained by both region and disk type, with `us` and `eu` being valid regions and `nvme` and `ssd` being valid disk types.
 
 #### Submit Job
 

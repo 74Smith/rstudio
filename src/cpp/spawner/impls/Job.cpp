@@ -13,6 +13,8 @@
  *
  */
 
+#include <boost/algorithm/string.hpp>
+
 #include <core/DateTime.hpp>
 
 #include <impls/Job.hpp>
@@ -215,7 +217,8 @@ core::json::Object ResourceLimit::toJson() const
 {
    json::Object object;
    object["type"] = type;
-   object["value"] = value;
+   if (!value.empty())
+      object["value"] = value;
    return object;
 }
 
@@ -253,6 +256,62 @@ json::Object Container::toJson() const
    if (runAsGroupId)
       container["runAsGroupId"] = runAsGroupId.get();
    return container;
+}
+
+Error PlacementConstraint::fromJson(const json::Object& json,
+                                    PlacementConstraint* pConstraint)
+{
+   Error error = json::readObject(json, "name", &pConstraint->name);
+   if (error)
+      return parseError("placementConstraint", json, error);
+
+   error = json::getOptionalParam(json, "value", std::string(), &pConstraint->value);
+   if (error)
+      return parseError("placementConstraint", json, error);
+
+   return Success();
+}
+
+Error PlacementConstraint::arrayFromStr(const std::string& placementStr,
+                                        std::vector<PlacementConstraint>* pConstraints)
+{
+   if (placementStr.empty())
+      return Success();
+
+   std::vector<std::string> constraints;
+   boost::algorithm::split(constraints, placementStr, boost::algorithm::is_any_of(","));
+
+   for (const std::string& constraint : constraints)
+   {
+      size_t index = constraint.find(':');
+      if (index == std::string::npos)
+      {
+         // no : in the constraint, meaning it's just a name
+         pConstraints->emplace_back(constraint);
+      }
+      else
+      {
+         if (index == constraint.size() - 1)
+         {
+            return systemError(boost::system::errc::invalid_argument,
+                               "Constraint " + constraint + " missing value",
+                               ERROR_LOCATION);
+         }
+
+         pConstraints->emplace_back(constraint.substr(0, index), constraint.substr(index + 1));
+      }
+   }
+
+   return Success();
+}
+
+json::Object PlacementConstraint::toJson() const
+{
+   json::Object constraint;
+   constraint["name"] = name;
+   if (!value.empty())
+      constraint["value"] = value;
+   return constraint;
 }
 
 Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
@@ -392,6 +451,23 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
          return error;
 
       job->environment.emplace_back(name, value);
+   }
+
+   json::Array placementConstraintsJson;
+   error = json::getOptionalParam(jobJson, "placementConstraints", json::Array(), &placementConstraintsJson);
+   if (error)
+      return error;
+
+   for (const json::Value& val : placementConstraintsJson)
+   {
+      const json::Object& obj = val.get_obj();
+
+      PlacementConstraint constraint;
+      error = PlacementConstraint::fromJson(obj, &constraint);
+      if (error)
+         return error;
+
+      job->placementConstraints.push_back(constraint);
    }
 
    error = json::getOptionalParam(jobJson, "workingDirectory", std::string(), &job->workingDirectory);
@@ -542,6 +618,14 @@ core::json::Object Job::toJson() const
       environmentArray.push_back(envObj);
    }
    object["environment"] = environmentArray;
+
+   json::Array placementConstraintsArray;
+   for (const PlacementConstraint& constraint : placementConstraints)
+   {
+      json::Object constraintObj = constraint.toJson();
+      placementConstraintsArray.push_back(constraintObj);
+   }
+   object["placementConstraints"] = placementConstraintsArray;
 
    if (lastUpdateTime != boost::posix_time::not_a_date_time)
       object["lastUpdateTime"] = date_time::format(lastUpdateTime, "%Y-%m-%dT%H:%M:%S%F");
