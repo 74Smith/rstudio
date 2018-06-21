@@ -149,7 +149,7 @@ Here's an example profiles file that illustrates each of these types:
 ```ini
 [*]
 cpu-affinity = 1-4
-max-processes = 100
+max-processes = 800
 max-memory-mb = 2048
 session-timeout-minutes=60
 session-timeout-kill-hours=24
@@ -164,7 +164,7 @@ r-version = /opt/R/3.1.0
 session-timeout-minutes=360
 ```
 
-This configuration specifies that by default users will run on cores 1 to 4 with a limit of 100 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
+This configuration specifies that by default users will run on cores 1 to 4 with a limit of 800 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available within `/etc/rstudio/profiles` are described in more depth below.
 
@@ -271,13 +271,13 @@ Note that this value sets the amount of virtual memory that can be used by a pro
 
 #### Number of Processes
 
-The `max-processes` settings controls the maximum number of processes createable by a user. This setting is useful to prevent either inadvertent or malicious [fork bombs](http://en.wikipedia.org/wiki/Fork_bomb). The following example sets a limit of 200 processes:
+The `max-processes` settings controls the maximum number of system processes createable by a user. This setting is useful to prevent either inadvertent or malicious [fork bombs](http://en.wikipedia.org/wiki/Fork_bomb). The following example sets a limit of 800 processes:
 
 ```ini
-max-processes = 200
+max-processes = 800
 ```
 
-Note that users need to be able to create a minimum number of processes in order to use RStudio Server so we don't recommend setting this value below 25.
+Note that `max-processes` refers to system processes, not R processes. Users may need to create many system processes in order to use RStudio Server, so we recommend setting this value high and testing the outcome before deploying in production.
 
 #### Number of Open Files
 
