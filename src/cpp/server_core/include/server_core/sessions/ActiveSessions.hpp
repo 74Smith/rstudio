@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <core/http/AsyncConnection.hpp>
+#include <core/json/Json.hpp>
 
 namespace rstudio {
 namespace server_core {
@@ -39,6 +40,12 @@ core::Error getActiveSpawnerSessions(boost::shared_ptr<core::http::AsyncConnecti
                                      boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
                                      const std::string& rpcKey,
                                      bool includePending = false);
+
+core::Error getSpawnerSessionUtilization(const std::string& sessionId,
+                                         const std::string& username,
+                                         boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                         boost::function<void(const core::json::Object&)> onUtilization,
+                                         const std::string& rpcKey);
 
 } // namespace sessions
 } // namespace server_core

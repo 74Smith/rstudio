@@ -45,4 +45,14 @@
       2000,
       fnCompleted);
  }
+
+ function getSessionUtilization(username, sessionId, fnCompleted) {
+    $.ajax({
+       url: "session-utilization?username=" + encodeURIComponent(username) +
+               "&sessionId=" + encodeURIComponent(sessionId),
+       success: function (response) {
+          fnCompleted(response, sessionId);
+       }
+    });     
+ }
  

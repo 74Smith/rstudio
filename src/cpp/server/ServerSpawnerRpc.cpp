@@ -1062,6 +1062,52 @@ void startJobResourceUtilizationStream(const std::string& username,
    pBackoff->next();
 }
 
+void getSessionResourceUtilization(const std::string& username,
+                                   boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   std::string sessionId, requestUsername;
+   Error error = json::readParams(jsonRequest.params, &sessionId, &requestUsername);
+   if (error)
+   {
+      onSpawnerRpcError(pConnection, error);
+      return;
+   }
+
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   auto onResourceOutput = [=](const json::Object& resourceUtil)
+   {
+      pConnection->response().setBody(json::write(resourceUtil));
+      pConnection->writeResponse();
+
+      // stop stream - we only want the latest snapshot
+      return false;
+   };
+
+   auto onError = boost::bind(onSpawnerRpcError, pConnection, _1);
+
+   error = spawnerClient()->getSessionJob(sessionId, requestUsername,
+    [=](const rstudio::spawner::impls::JobPtr& pJob)
+    {
+       if (!pJob)
+       {
+          onError(systemError(boost::system::errc::protocol_error, "Job not found", ERROR_LOCATION));
+          return;
+       }
+
+       // start the stream
+       Error error = spawnerClient()->getJobResourceUtilization(pJob->id, requestUsername, onResourceOutput, onError);
+       if (error)
+          onError(error);
+
+    }, onError);
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -1094,6 +1140,8 @@ Error initialize()
                            boost::bind(&startJobResourceUtilizationStream, _1, _2));
    session_rpc::addHandler("/spawner_rpc/stop_resource_utilization_stream",
                            boost::bind(&stopOutputStream, s_jobResourceUtilizationListeners, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/get_session_resource_utilization",
+                           boost::bind(&getSessionResourceUtilization, _1, _2));
 
    return Success();
 }
