@@ -14,8 +14,8 @@
  */
 
 #include <boost/algorithm/string.hpp>
-#include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/ini_parser.hpp>
+#include <boost/property_tree/ptree.hpp>
 
 #include <core/FileSerializer.hpp>
 
@@ -52,9 +52,9 @@ Error ConfigProfile::parseString(const std::string& profileStr)
 
    std::string profileContents = profileStr.substr(startPos);
    std::istringstream stream{profileContents};
-   ptree profileTree;
 
    // parse the profile (ini syntax)
+   ptree profileTree;
    try
    {
       ini_parser::read_ini(stream, profileTree);
@@ -72,6 +72,8 @@ Error ConfigProfile::parseString(const std::string& profileStr)
       boost::optional<Level> matchingLevel;
       for (const Level& level : sections_)
       {
+         // if the section level starts with the defined section name
+         // from a prior call to addSections, we have a matching section level
          if (boost::algorithm::starts_with(child.first, level.second))
          {
             matchingLevel = level;
@@ -81,43 +83,41 @@ Error ConfigProfile::parseString(const std::string& profileStr)
 
       if (!matchingLevel)
       {
+         // no matching section level - it was not specified and is thus
+         // an erroneous section
          return systemError(boost::system::errc::protocol_error,
                             "Invalid config section " + child.first,
                             ERROR_LOCATION);
       }
 
-      std::string levelValue = child.first.substr(matchingLevel.get().second.size());
+      std::map<std::string, std::string> values;
       for (const ptree::value_type val : child.second)
       {
+         // check to see if the parameter within the section has been registered
          const std::string& paramName = val.first;
-         std::string paramValue = val.second.get_value<std::string>();
 
          DefaultParamValuesMap::const_iterator defaultIter = defaultValues_.find(paramName);
          if (defaultIter == defaultValues_.end())
          {
-            // we require every param to have a default value so error out here
+            // we require every param to have a default value / be registered so error out here
             return systemError(boost::system::errc::protocol_error,
                                "Unknown param specified: " + paramName,
                                ERROR_LOCATION);
          }
 
-         ParamValueMap::iterator iter = values_.find(paramName);
-         if (iter == values_.end())
-         {
-            // param does not exist in the values map yet - create an entry for it
-            Level level{matchingLevel.get().first, levelValue};
-            LevelValues levelValues{{level, paramValue}};
-            values_.insert({paramName,  levelValues});
-         }
-         else
-         {
-            // param exists - append level value
-            LevelValues& levelValues = iter->second;
-            Level level{matchingLevel.get().first, levelValue};
-            levelValues[level] = paramValue;
-         }
+         values[paramName] = val.second.get_value<std::string>();
       }
+
+      std::string levelValue = child.first.substr(matchingLevel.get().second.size());
+      levels_.push_back({{matchingLevel.get().first, levelValue}, values});
    }
+
+   // stable sort the levels in ascending level number
+   // this will preserve the order of same-level section overrides
+   std::stable_sort(
+            levels_.begin(),
+            levels_.end(),
+            [](const LevelValues& a, const LevelValues& b) { return a.first.first < b.first.first; });
 
    return Success();
 }

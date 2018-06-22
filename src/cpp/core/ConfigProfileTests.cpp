@@ -31,7 +31,7 @@ TEST_CASE("config profile")
           "param2=val2";
 
       ConfigProfile profile;
-      profile.addSections(0, "*");
+      profile.addSections({{0, "*"}});
       profile.addParams("param", std::string(),
                         "param2", std::string());
 
@@ -39,19 +39,20 @@ TEST_CASE("config profile")
       REQUIRE_FALSE(error);
 
       std::string param;
-      error = profile.getParam("param", &param, 0, std::string());
+      error = profile.getParam("param", &param, {{0, std::string()}});
       REQUIRE_FALSE(error);
       REQUIRE(param == "val");
 
       std::string param2;
       error = profile.getParam("param2", &param2,
-                               0, std::string(),
-                               1, "higherLevel");
+                               {{0, std::string()},
+                               {1, "higherLevel"}});
       REQUIRE_FALSE(error);
       REQUIRE(param2 == "val2");
 
       std::string param3;
-      error = profile.getParam("param3", &param3, 0, std::string());
+      error = profile.getParam("param3", &param3,
+                              {{0, std::string()}});
       REQUIRE(error);
    }
 
@@ -70,8 +71,8 @@ TEST_CASE("config profile")
           "adminParam=admin-param";
 
       ConfigProfile profile;
-      profile.addSections(0, "*",
-                          1, "@");
+      profile.addSections({{0, "*"},
+                          {1, "@"}});
 
       profile.addParams("param", std::string(),
                         "param2", std::string(),
@@ -82,41 +83,40 @@ TEST_CASE("config profile")
       REQUIRE_FALSE(error);
 
       std::string param;
-      error = profile.getParam("param", &param, 0, std::string());
+      error = profile.getParam("param", &param, {{0, std::string()}});
       REQUIRE_FALSE(error);
       REQUIRE(param == "val");
 
       std::string param2;
-      error = profile.getParam("param2", &param2,
-                               0, std::string());
+      error = profile.getParam("param2", &param2, {{0, std::string()}});
       REQUIRE_FALSE(error);
       REQUIRE(param2 == "val2");
 
       std::string userParam;
       error = profile.getParam("param", &userParam,
-                               0, std::string(),
-                               1, "user");
+                               {{0, std::string()},
+                               {1, "user"}});
       REQUIRE_FALSE(error);
       REQUIRE(userParam == "user-param");
 
       std::string param3;
       error = profile.getParam("param3", &param3,
-                               0, std::string(),
-                               1, "non-user");
+                               {{0, std::string()},
+                               {1, "non-user"}});
       REQUIRE_FALSE(error);
       REQUIRE(param3 == std::string());
 
       std::string userParam3;
       error = profile.getParam("param3", &userParam3,
-                               0, std::string(),
-                               1, "user");
+                               {{0, std::string()},
+                               {1, "user"}});
       REQUIRE_FALSE(error);
       REQUIRE(userParam3 == "user-param3");
 
       std::string adminParam;
       error = profile.getParam("adminParam", &adminParam,
-                               0, std::string(),
-                               1, "admin");
+                               {{0, std::string()},
+                               {1, "admin"}});
       REQUIRE_FALSE(error);
       REQUIRE(adminParam == "admin-param");
    }
@@ -140,9 +140,9 @@ TEST_CASE("config profile")
           "adminParam=bad-admin";
 
       ConfigProfile profile;
-      profile.addSections(0, "*",
-                          1, "@",
-                          2, std::string());
+      profile.addSections({{0, "*"},
+                          {1, "@"},
+                          {2, std::string()}});
 
       profile.addParams("param", std::string(),
                         "param2", std::string(),
@@ -155,89 +155,90 @@ TEST_CASE("config profile")
       REQUIRE_FALSE(error);
 
       std::string param;
-      error = profile.getParam("param", &param, 0, std::string());
+      error = profile.getParam("param", &param, {{0, std::string()}});
       REQUIRE_FALSE(error);
       REQUIRE(param == "val");
 
       std::string param2;
       error = profile.getParam("param2", &param2,
-                               0, std::string(),
-                               1, "admin");
+                               {{0, std::string()},
+                               {1, "admin"}});
       REQUIRE_FALSE(error);
       REQUIRE(param2 == "val2");
 
       std::string userParam;
       error = profile.getParam("param", &userParam,
-                               0, std::string(),
-                               1, "user");
+                               {{0, std::string()},
+                               {1, "user"}});
       REQUIRE_FALSE(error);
       REQUIRE(userParam == "user-param");
 
       std::string param3;
       error = profile.getParam("param3", &param3,
-                               0, std::string(),
-                               1, "non-user");
+                               {{0, std::string()},
+                               {1, "non-user"}});
       REQUIRE_FALSE(error);
       REQUIRE(param3 == std::string());
 
       std::string userParam3;
       error = profile.getParam("param3", &userParam3,
-                               0, std::string(),
-                               1, "user",
-                               2, "josh");
+                               {{0, std::string()},
+                               {1, "user"},
+                               {2, "josh"}});
       REQUIRE_FALSE(error);
       REQUIRE(userParam3 == "user-param3");
 
       std::string adminParam;
       error = profile.getParam("adminParam", &adminParam,
-                               0, std::string(),
-                               1, "admin");
+                               {{0, std::string()},
+                               {1, "admin"},
+                               {1, "user"}});
       REQUIRE_FALSE(error);
       REQUIRE(adminParam == "admin-param");
 
       std::string bdylanAdminParam;
       error = profile.getParam("adminParam", &bdylanAdminParam,
-                               0, std::string(),
-                               1, "admin",
-                               2, "bdylan");
+                               {{0, std::string()},
+                               {1, "admin"},
+                               {2, "bdylan"}});
       REQUIRE_FALSE(error);
       REQUIRE(bdylanAdminParam == "bad-admin");
 
       std::string bdylanAdminParam2;
       error = profile.getParam("adminParam", &bdylanAdminParam2,
-                               2, "bdylan");
+                               {{2, "bdylan"}});
       REQUIRE_FALSE(error);
       REQUIRE(bdylanAdminParam2 == "bad-admin");
 
       std::string regularAdminParam;
       error = profile.getParam("adminParam", &regularAdminParam,
-                               0, std::string(),
-                               1, "admin",
-                               2, "joseph");
+                               {{0, std::string()},
+                               {1, "admin"},
+                               {2, "joseph"}});
       REQUIRE_FALSE(error);
       REQUIRE(regularAdminParam == "admin-param");
 
       std::string bdylanParam3;
       error = profile.getParam("param3", &bdylanParam3,
-                               0, std::string(),
-                               1, "admin",
-                               2, "bdylan");
+                               {{0, std::string()},
+                               {1, "admin"},
+                               {2, "bdylan"}});
       REQUIRE_FALSE(error);
       REQUIRE(bdylanParam3 == "admin-param3");
 
       std::string neverUsedParam;
       error = profile.getParam("neverUsedParam", &neverUsedParam,
-                               0, std::string(),
-                               1, "admin",
-                               2, "bdylan");
+                               {{0, std::string()},
+                               {1, "admin"},
+                               {2, "bdylan"}});
       REQUIRE_FALSE(error);
       REQUIRE(neverUsedParam == "never used");
 
       bool boolNeverUsedParam = false;
       error = profile.getParam("booleanNotUsed", &boolNeverUsedParam,
-                               0, std::string(),
-                               1, "admin",
-                               2, "bdylan");
+                               {{0, std::string()},
+                               {1, "admin"},
+                               {2, "bdylan"}});
       REQUIRE_FALSE(error);
       REQUIRE(boolNeverUsedParam);
    }

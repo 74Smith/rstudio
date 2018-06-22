@@ -31,6 +31,8 @@ namespace core {
 class ConfigProfile
 {
 public:
+   typedef std::pair<uint32_t, std::string> Level;
+
    template <typename T>
    void addParams(const std::string& name,
                   const T& defaultValue)
@@ -47,22 +49,18 @@ public:
       addParams(params...);
    }
 
-   void addSections(uint32_t level,
-                    const std::string& name)
+   void addSection(const Level& sectionLevel)
    {
-      sections_[level] = name;
+      sections_[sectionLevel.first] = sectionLevel.second;
    }
 
    // add sections, keyed by 0-based level index and the name of the section
    // which should be the prefix in the section header
    // for example: [@users] would indicate the section "@" with a value of "users"
-   template <typename ... Params>
-   void addSections(uint32_t level,
-                    const std::string& name,
-                    Params... params)
+   void addSections(const std::vector<Level>& sectionLevels)
    {
-      addSections(level, name);
-      addSections(params...);
+      for (const Level& sectionLevel : sectionLevels)
+         addSection(sectionLevel);
    }
 
    core::Error load(const core::FilePath& filePath);
@@ -70,15 +68,13 @@ public:
    core::Error parseString(const std::string& profileStr);
 
    // gets a param's value given the level values for each level
-   // these should be passed in increasing order (i.e. 0, 1, 2, ... n)
    // see unit tests for more examples
-   template <typename T, typename ... Params>
+   template <typename T>
    core::Error getParam(const std::string& paramName,
                         T* pValue,
-                        uint32_t level,
-                        const std::string& levelValue,
-                        Params... params) const
+                        std::vector<Level> levels) const
    {
+      // initialize the param to the default value
       DefaultParamValuesMap::const_iterator defaultValuesIter = defaultValues_.find(paramName);
       if (defaultValuesIter == defaultValues_.end())
       {
@@ -86,8 +82,40 @@ public:
                             "Parameter not found",
                             ERROR_LOCATION);
       }
+      *pValue = boost::any_cast<T>(defaultValuesIter->second);
 
-      return getParamImpl(paramName, pValue, level, level, levelValue, params...);
+      // sort the levels in ascending level order
+      std::sort(levels.begin(),
+                levels.end(),
+                [](const Level& a, const Level& b) { return a.first < b.first; });
+
+      // apply param value overrides in ascending level order
+      for (const LevelValues& configLevel : levels_)
+      {
+         for (const Level& suppliedLevel : levels)
+         {
+            if (suppliedLevel == configLevel.first)
+            {
+               // levels match - apply configuration
+               ValuesMap::const_iterator iter = configLevel.second.find(paramName);
+               if (iter != configLevel.second.end())
+               {
+                  try
+                  {
+                     *pValue = boost::lexical_cast<T>(iter->second);
+                  }
+                  catch (const boost::bad_lexical_cast& err)
+                  {
+                     return systemError(boost::system::errc::invalid_argument,
+                                        "Invalid type requested for param " + paramName,
+                                        ERROR_LOCATION);
+                  }
+               }
+            }
+         }
+      }
+
+      return Success();
    }
 
 
@@ -97,89 +125,9 @@ private:
 
    std::map<uint32_t, std::string> sections_;
 
-   typedef std::pair<uint32_t, std::string> Level;
-   typedef std::map<Level, std::string> LevelValues;
-   typedef std::map<std::string, LevelValues> ParamValueMap;
-   ParamValueMap values_;
-
-   template <typename T>
-   Error getParamAtLevel(const std::string& paramName,
-                         T* pValue,
-                         uint32_t level,
-                         const std::string& levelValue) const
-   {
-      ParamValueMap::const_iterator valuesIter = values_.find(paramName);
-      if (valuesIter != values_.end())
-      {
-         const LevelValues& values = valuesIter->second;
-
-         Level lev = {level, levelValue};
-         LevelValues::const_iterator levelIter = values.find(lev);
-         if (levelIter != values.end())
-         {
-            try
-            {
-               *pValue = boost::lexical_cast<T>(levelIter->second);
-            }
-            catch (const boost::bad_lexical_cast& err)
-            {
-               return systemError(boost::system::errc::invalid_argument,
-                                  "Invalid type requested for param " + paramName,
-                                  ERROR_LOCATION);
-            }
-         }
-      }
-      else
-      {
-         DefaultParamValuesMap::const_iterator defaultValuesIter = defaultValues_.find(paramName);
-         if (defaultValuesIter != defaultValues_.end())
-         {
-            try
-            {
-               *pValue = boost::any_cast<T>(defaultValuesIter->second);
-            }
-            catch (const boost::bad_any_cast& err)
-            {
-               return systemError(boost::system::errc::invalid_argument,
-                                  "Invalid type requested for param " + paramName,
-                                  ERROR_LOCATION);
-            }
-         }
-      }
-
-      return Success();
-   }
-
-   template <typename T>
-   Error getParamImpl(const std::string& paramName,
-                      T* pValue,
-                      uint32_t highestLevel) const
-   {
-      // base case - no more levels to go
-      return Success();
-   }
-
-   template <typename T, typename ... Params>
-   Error getParamImpl(const std::string& paramName,
-                      T* pValue,
-                      uint32_t highestLevel,
-                      uint32_t level,
-                      const std::string& levelValue,
-                      Params... params) const
-   {
-      if (highestLevel > level)
-         return Success();
-
-      // ensure we override the param value based on ascending level
-      // this works regardless of whether or not the caller specified the level values
-      // in ascending order due to "remembering" the highest level
-      uint32_t maxLevel = level;
-      Error error = getParamAtLevel(paramName, pValue, level, levelValue);
-      if (error)
-         return error;
-
-      return getParamImpl(paramName, pValue, maxLevel, params...);
-   }
+   typedef std::map<std::string, std::string> ValuesMap;
+   typedef std::pair<Level, ValuesMap> LevelValues;
+   std::vector<LevelValues> levels_;
 };
 
 } // namespace core

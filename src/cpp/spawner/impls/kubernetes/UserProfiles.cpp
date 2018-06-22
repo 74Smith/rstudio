@@ -36,9 +36,9 @@ UserProfiles::UserProfiles()
    // base level - * (applies to all)
    // first override - @ (group name)
    // second override - (user name)
-   profile_.addSections(0, "*",
-                        1, "@",
-                        2, std::string());
+   profile_.addSections({{0, "*"},
+                        {1, "@"},
+                        {2, std::string()}});
 
    profile_.addParams(kContainerImages, std::string(),
                       kDefaultContainerImage, std::string(),
@@ -66,9 +66,9 @@ std::vector<std::string> UserProfiles::containerImages(const std::string& groupN
 
    std::string imagesStr;
    Error error = profile_.getParam(kContainerImages, &imagesStr,
-                                   0, std::string(),
-                                   1, groupName,
-                                   2, userName);
+                                   {{0, std::string()},
+                                   {1, groupName},
+                                   {2, userName}});
    if (error)
    {
       LOG_ERROR(error);
@@ -84,9 +84,9 @@ std::string UserProfiles::defaultContainerImage(const std::string& groupName,
 {
    std::string defaultImage;
    Error error = profile_.getParam(kDefaultContainerImage, &defaultImage,
-                                   0, std::string(),
-                                   1, groupName,
-                                   2, userName);
+                                   {{0, std::string()},
+                                   {1, groupName},
+                                   {2, userName}});
    if (error)
    {
       LOG_ERROR(error);
@@ -100,9 +100,9 @@ bool UserProfiles::allowUnknownImages(const std::string& groupName,
 {
    bool allowUnknownImages = false;
    Error error = profile_.getParam(kAllowUnknownImages, &allowUnknownImages,
-                                   0, std::string(),
-                                   1, groupName,
-                                   2, userName);
+                                   {{0, std::string()},
+                                   {1, groupName},
+                                   {2, userName}});
    if (error)
    {
       LOG_ERROR(error);
@@ -116,9 +116,9 @@ double UserProfiles::cpuLimit(const std::string& groupName,
 {
    double cpuLimit = 0.0;
    Error error = profile_.getParam(kCpuLimit, &cpuLimit,
-                                   0, std::string(),
-                                   1, groupName,
-                                   2, userName);
+                                   {{0, std::string()},
+                                   {1, groupName},
+                                   {2, userName}});
    if (error)
    {
       LOG_ERROR(error);
@@ -132,9 +132,9 @@ double UserProfiles::memoryLimit(const std::string& groupName,
 {
    double memoryLimit = 0.0;
    Error error = profile_.getParam(kMemoryLimit, &memoryLimit,
-                                   0, std::string(),
-                                   1, groupName,
-                                   2, userName);
+                                   {{0, std::string()},
+                                   {1, groupName},
+                                   {2, userName}});
    if (error)
    {
       LOG_ERROR(error);
