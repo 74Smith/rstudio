@@ -13,7 +13,7 @@ The RStudio Job Spawner provides the ability for various RStudio applications, s
 
 For information on how to configure the Job Spawner service, see the [Job Spawner documentation](http://docs.rstudio.com/job-spawner/`r params$version`/index.html).
 
-Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`. The following table lists the supported configuration options.
+Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`; see the documentation above for supported configuration options.
 
 ### RStudio Server Pro Integration
 
