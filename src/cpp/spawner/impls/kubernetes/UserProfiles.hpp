@@ -1,0 +1,68 @@
+/*
+ * UserProfiles.hpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_IMPLS_KUBERNETES_USER_PROFILES_HPP
+#define SPAWNER_IMPLS_KUBERNETES_USER_PROFILES_HPP
+
+#include <string>
+
+#include <boost/utility.hpp>
+
+#include <core/ConfigProfile.hpp>
+#include <core/FilePath.hpp>
+
+#include <impls/Job.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace kubernetes {
+
+class UserProfiles
+{
+public:
+   UserProfiles();
+   virtual ~UserProfiles() {}
+
+   core::Error load();
+
+   std::vector<std::string> containerImages(const std::string& groupName,
+                                            const std::string& userName) const;
+
+   std::string defaultContainerImage(const std::string& groupName,
+                                     const std::string& userName) const;
+
+   bool allowUnknownImages(const std::string& groupName,
+                           const std::string& userName) const;
+
+   double cpuLimit(const std::string& groupName,
+                   const std::string& userName) const;
+
+   double memoryLimit(const std::string& groupName,
+                      const std::string& userName) const;
+
+
+private:
+   core::ConfigProfile profile_;
+};
+
+} // namespace kubernetes
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_IMPLS_KUBERNETES_USER_PROFILES_HPP
+
+

@@ -148,7 +148,8 @@ TEST_CASE("config profile")
                         "param2", std::string(),
                         "param3", std::string(),
                         "adminParam", std::string(),
-                        "neverUsedParam", "never used");
+                        "neverUsedParam", std::string("never used"),
+                        "booleanNotUsed", true);
 
       Error error = profile.parseString(profileStr);
       REQUIRE_FALSE(error);
@@ -231,6 +232,14 @@ TEST_CASE("config profile")
                                2, "bdylan");
       REQUIRE_FALSE(error);
       REQUIRE(neverUsedParam == "never used");
+
+      bool boolNeverUsedParam = false;
+      error = profile.getParam("booleanNotUsed", &boolNeverUsedParam,
+                               0, std::string(),
+                               1, "admin",
+                               2, "bdylan");
+      REQUIRE_FALSE(error);
+      REQUIRE(boolNeverUsedParam);
    }
 }
 

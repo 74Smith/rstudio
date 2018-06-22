@@ -43,8 +43,8 @@ public:
                   const T& defaultValue,
                   Params... params)
    {
-      addParams<T>(name, defaultValue);
-      addParams<T>(params...);
+      addParams(name, defaultValue);
+      addParams(params...);
    }
 
    void addSections(uint32_t level,
@@ -77,7 +77,7 @@ public:
                         T* pValue,
                         uint32_t level,
                         const std::string& levelValue,
-                        Params... params)
+                        Params... params) const
    {
       DefaultParamValuesMap::const_iterator defaultValuesIter = defaultValues_.find(paramName);
       if (defaultValuesIter == defaultValues_.end())
@@ -106,7 +106,7 @@ private:
    Error getParamAtLevel(const std::string& paramName,
                          T* pValue,
                          uint32_t level,
-                         const std::string& levelValue)
+                         const std::string& levelValue) const
    {
       ParamValueMap::const_iterator valuesIter = values_.find(paramName);
       if (valuesIter != values_.end())
@@ -153,7 +153,7 @@ private:
    template <typename T>
    Error getParamImpl(const std::string& paramName,
                       T* pValue,
-                      uint32_t highestLevel)
+                      uint32_t highestLevel) const
    {
       // base case - no more levels to go
       return Success();
@@ -165,7 +165,7 @@ private:
                       uint32_t highestLevel,
                       uint32_t level,
                       const std::string& levelValue,
-                      Params... params)
+                      Params... params) const
    {
       if (highestLevel > level)
          return Success();

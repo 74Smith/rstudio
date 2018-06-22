@@ -48,6 +48,7 @@ public:
                             char * const argv[],
                             std::ostream& osWarnings);
 
+   // process config
    core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    unsigned int jobExpiryHours() const { return jobExpiryHours_; }
    const std::string& serverUser() const { return serverUser_; }
@@ -70,7 +71,7 @@ private:
    std::string authToken_;
 };
 
-} // namespace local
+} // namespace kubernetes
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio
