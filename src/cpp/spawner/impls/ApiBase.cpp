@@ -67,7 +67,7 @@ Error ApiBase::init()
 
 void ApiBase::handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
 {
-   getClusterInfo(request->requestId);
+   getClusterInfo(request->requestId, request->username);
 }
 
 void ApiBase::handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request)
@@ -117,7 +117,7 @@ void ApiBase::handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   submitJob(requestId, pJob);
+   submitJob(requestId, request->username, pJob);
 }
 
 void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
@@ -579,12 +579,14 @@ void ApiBase::handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
    getJobNetwork(requestId, pJob);
 }
 
-void ApiBase::getClusterInfo(uint64_t requestId)
+void ApiBase::getClusterInfo(uint64_t requestId,
+                             const std::string& username)
 {
    LOG_ERROR_MESSAGE("getClusterInfo not implemented");
 }
 
 void ApiBase::submitJob(uint64_t requestId,
+                        const std::string& username,
                         JobPtr pJob)
 {
    LOG_ERROR_MESSAGE("submitJob not implemented");

@@ -39,6 +39,21 @@ using namespace plugins;
 
 namespace {
 
+std::string placementConstraintsStr(const std::set<PlacementConstraint>& constraints)
+{
+   std::string result;
+   for (const PlacementConstraint& constraint : constraints)
+   {
+      result += constraint.name;
+      if (!constraint.value.empty())
+         result += (":" + constraint.value);
+      result += ",";
+   }
+
+   boost::trim_right_if(result, boost::is_any_of(","));
+   return result;
+}
+
 } // anonymous namespace
 
 Api::Api(const std::string& apiUrl,
@@ -46,13 +61,13 @@ Api::Api(const std::string& apiUrl,
          const FilePath& scratchPath,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
-         const std::vector<PlacementConstraint>& placementConstraints,
+         const boost::shared_ptr<UserProfiles>& pProfiles,
          boost::shared_ptr<IFrameworkCommunicator> comms) :
    ApiBase(comms),
    kubernetesApi_(new KubernetesApi(comms->ioService(), apiUrl, authToken)),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime),
-   placementConstraints_(placementConstraints),
+   userProfiles_(pProfiles),
    comms_(comms)
 {
 }
@@ -234,7 +249,8 @@ void Api::removeJobSubscriptionHandle(const std::string& key)
    subscriptionHandles_.erase(key);
 }
 
-void Api::getClusterInfo(uint64_t requestId)
+void Api::getClusterInfo(uint64_t requestId,
+                         const std::string& username)
 {
    json::Array configParams;
    json::Array resourceLimits;
@@ -244,26 +260,132 @@ void Api::getClusterInfo(uint64_t requestId)
    resourceLimits.push_back(memoryLimit.toJson());
 
    json::Array placementConstraints;
+   /*
    for (const PlacementConstraint& constraint : placementConstraints_)
    {
       json::Object constraintObj = constraint.toJson();
       placementConstraints.push_back(constraintObj);
    }
-
+   */
    ClusterInfoResponse response(requestId, nextResponseId(), true, json::Array(),
                                 configParams, resourceLimits, placementConstraints);
    comms_->sendResponse(response);
 }
 
-void Api::submitJob(uint64_t requestId, JobPtr pJob)
+void Api::submitJob(uint64_t requestId,
+                    const std::string& username,
+                    JobPtr pJob)
 {
-   // perform additional job validation specific to kubernetes
-   if (!pJob->container)
+   std::vector<core::system::group::Group> groups;
+   Error error = core::system::group::userGroups(pJob->user, &groups);
+   if (error)
    {
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest,
-                                         "container required"));
+                                         ResponseError::UnknownError,
+                                         "Could not get groups for user " + pJob->user));
       return;
+   }
+
+   if (!pJob->container)
+   {
+      // no container image specified - stamp the default if there is one
+      // if not, error out since we cannot start a job without a container image
+      std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);
+      if (!defaultImage.empty())
+      {
+         Container container;
+         container.image = defaultImage;
+         pJob->container = container;
+      }
+      else
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "container required"));
+         return;
+      }
+   }
+
+   // check user profiles to ensure that the user has selected a valid image
+   bool allowUnknownImages = userProfiles_->allowUnknownImages(groups, username);
+   if (!allowUnknownImages)
+   {
+      std::set<std::string> allowedImages = userProfiles_->containerImages(groups, username);
+      if (allowedImages.count(pJob->container.get().image) == 0)
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "container.image must be one of " + boost::join(allowedImages, ",")));
+         return;
+      }
+   }
+
+   // check to ensure chosen placement constraints are allowed
+   std::set<PlacementConstraint> allowedConstraints = userProfiles_->placementConstraints(groups, username);
+   for (const PlacementConstraint& constraint : pJob->placementConstraints)
+   {
+      // key and value match exactly
+      if (allowedConstraints.count(constraint) != 0)
+         continue;
+
+      // configured constraints that have no value specified allow the user to enter any value
+      bool match = false;
+      for (const PlacementConstraint& allowedConstraint : allowedConstraints)
+      {
+         if (allowedConstraint.value.empty() && allowedConstraint.name == constraint.name)
+         {
+            match = true;
+            break;
+         }
+      }
+
+      if (!match)
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Invalid placementConstraint value: " +
+                                               constraint.name + ":" + constraint.value + " - must be one of " +
+                                               placementConstraintsStr(allowedConstraints)));
+         return;
+      }
+   }
+
+   bool cpuLimitSpecified = false;
+   bool memoryLimitSpecified = false;
+
+   double cpuLimit = userProfiles_->cpuLimit(groups, username);
+   double memoryLimit = userProfiles_->memoryLimit(groups, username);
+
+   // check to ensure requested cpu and memory limits are within permissable range
+   for (const ResourceLimit& limit : pJob->resourceLimits)
+   {
+      if (limit.type == ResourceLimit::Type::CpuCount)
+      {
+         if (!validateLimit(cpuLimit, limit.value, "CPU", requestId))
+            return;
+
+         cpuLimitSpecified = true;
+      }
+      else if (limit.type == ResourceLimit::Type::Memory)
+      {
+         if (!validateLimit(memoryLimit, limit.value, "Memory", requestId))
+            return;
+
+         memoryLimitSpecified = true;
+      }
+   }
+
+   // stamp default limits if none were specified
+   if (!cpuLimitSpecified && cpuLimit != 0.0)
+   {
+      pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount,
+                                        safe_convert::numberToString(cpuLimit));
+   }
+
+   if (!memoryLimitSpecified && memoryLimit != 0.0)
+   {
+      pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,
+                                        safe_convert::numberToString(memoryLimit));
    }
 
    // set submission time of the job
@@ -380,6 +502,32 @@ void Api::submitJob(uint64_t requestId, JobPtr pJob)
                                                     ResponseError::UnknownError,
                                                     "Kubernetes API failure"));
     });
+}
+
+bool Api::validateLimit(double limit,
+                        const std::string& requestedLimit,
+                        const std::string& limitName,
+                        uint64_t requestId)
+{
+   double requestedValue = safe_convert::stringTo(requestedLimit, 0.0);
+   if (requestedValue == 0.0)
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::InvalidRequest,
+                                         "Specified " + limitName + " resource limit invalid. "
+                                            "Must be a positive non-zero number."));
+      return false;
+   }
+
+   if (limit != 0.0 && requestedValue > limit)
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::InvalidRequest,
+                                         "Specified " + limitName + " resource limit invalid. "
+                                            "Must be a positive non-zero number which is less than " +
+                                            safe_convert::numberToString(limit)));
+      return false;
+   }
 }
 
 boost::shared_ptr<ResourceUtilizationStream>

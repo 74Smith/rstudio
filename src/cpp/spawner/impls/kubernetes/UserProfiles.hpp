@@ -16,12 +16,14 @@
 #ifndef SPAWNER_IMPLS_KUBERNETES_USER_PROFILES_HPP
 #define SPAWNER_IMPLS_KUBERNETES_USER_PROFILES_HPP
 
+#include <set>
 #include <string>
 
 #include <boost/utility.hpp>
 
 #include <core/ConfigProfile.hpp>
 #include <core/FilePath.hpp>
+#include <core/system/PosixGroup.hpp>
 
 #include <impls/Job.hpp>
 
@@ -38,19 +40,22 @@ public:
 
    core::Error load();
 
-   std::vector<std::string> containerImages(const std::string& groupName,
-                                            const std::string& userName) const;
+   std::set<std::string> containerImages(const std::vector<core::system::group::Group> groups,
+                                         const std::string& userName) const;
 
-   std::string defaultContainerImage(const std::string& groupName,
+   std::string defaultContainerImage(const std::vector<core::system::group::Group> groups,
                                      const std::string& userName) const;
 
-   bool allowUnknownImages(const std::string& groupName,
+   bool allowUnknownImages(const std::vector<core::system::group::Group> groups,
                            const std::string& userName) const;
 
-   double cpuLimit(const std::string& groupName,
+   std::set<PlacementConstraint> placementConstraints(const std::vector<core::system::group::Group> groups,
+                                                      const std::string& userName) const;
+
+   double cpuLimit(const std::vector<core::system::group::Group> groups,
                    const std::string& userName) const;
 
-   double memoryLimit(const std::string& groupName,
+   double memoryLimit(const std::vector<core::system::group::Group> groups,
                       const std::string& userName) const;
 
 

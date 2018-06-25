@@ -27,9 +27,28 @@ using namespace core;
 #define kContainerImages              "container-images"
 #define kDefaultContainerImage        "default-container-image"
 #define kAllowUnknownImages           "allow-unknown-images"
+#define kPlacementConstraints         "placement-constraints"
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
-#define kConfFile                     "/etc/rstudio/spawner.kubernetes.conf"
+#define kConfFile                     "/etc/rstudio/spawner.kubernetes.profiles.conf"
+
+namespace {
+
+std::vector<ConfigProfile::Level> getLevels(const std::vector<core::system::group::Group> groups,
+                                            const std::string& userName)
+{
+   std::vector<ConfigProfile::Level> levels = {{0, std::string()},
+                                               {2, userName}};
+
+   for (const core::system::group::Group& group : groups)
+   {
+      levels.push_back({1, group.name});
+   }
+
+   return levels;
+}
+
+} // anonymous namespace
 
 UserProfiles::UserProfiles()
 {
@@ -42,9 +61,26 @@ UserProfiles::UserProfiles()
 
    profile_.addParams(kContainerImages, std::string(),
                       kDefaultContainerImage, std::string(),
-                      kAllowUnknownImages, false,
+                      kAllowUnknownImages, true,
+                      kPlacementConstraints, std::string(),
                       kCpuLimit, 0.0,
                       kMemoryLimit, 0.0);
+
+   profile_.addValidators(kPlacementConstraints,
+    [](const std::string& placementStr, std::string* pErrorStr)
+    {
+       std::vector<PlacementConstraint> placementConstraints;
+       Error error = PlacementConstraint::arrayFromStr(placementStr, &placementConstraints);
+       if (error)
+       {
+          LOG_ERROR(error);
+          *pErrorStr = "Placement constraints must be in the form key1[:value1],key2[:value2],... "
+                       "where missing values represent a constraint with an open-ended value.";
+          return false;
+       }
+
+       return true;
+    });
 }
 
 Error UserProfiles::load()
@@ -59,34 +95,35 @@ Error UserProfiles::load()
    return Success();
 }
 
-std::vector<std::string> UserProfiles::containerImages(const std::string& groupName,
-                                                       const std::string& userName) const
+std::set<std::string> UserProfiles::containerImages(const std::vector<core::system::group::Group> groups,
+                                                    const std::string& userName) const
 {
-   std::vector<std::string> images;
+   if (userName == "*")
+      return std::set<std::string>();
 
    std::string imagesStr;
-   Error error = profile_.getParam(kContainerImages, &imagesStr,
-                                   {{0, std::string()},
-                                   {1, groupName},
-                                   {2, userName}});
+   Error error = profile_.getParam(kContainerImages, &imagesStr, getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
-      return images;
+      return std::set<std::string>();
    }
 
+   std::vector<std::string> images;
    boost::algorithm::split(images, imagesStr, boost::is_any_of(","));
-   return images;
+
+   std::set<std::string> imagesSet(images.begin(), images.end());
+   return imagesSet;
 }
 
-std::string UserProfiles::defaultContainerImage(const std::string& groupName,
+std::string UserProfiles::defaultContainerImage(const std::vector<core::system::group::Group> groups,
                                                 const std::string& userName) const
 {
+   if (userName == "*")
+      return std::string();
+
    std::string defaultImage;
-   Error error = profile_.getParam(kDefaultContainerImage, &defaultImage,
-                                   {{0, std::string()},
-                                   {1, groupName},
-                                   {2, userName}});
+   Error error = profile_.getParam(kDefaultContainerImage, &defaultImage, getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -95,14 +132,14 @@ std::string UserProfiles::defaultContainerImage(const std::string& groupName,
    return defaultImage;
 }
 
-bool UserProfiles::allowUnknownImages(const std::string& groupName,
+bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Group> groups,
                                       const std::string& userName) const
 {
+   if (userName == "*")
+      return true;
+
    bool allowUnknownImages = false;
-   Error error = profile_.getParam(kAllowUnknownImages, &allowUnknownImages,
-                                   {{0, std::string()},
-                                   {1, groupName},
-                                   {2, userName}});
+   Error error = profile_.getParam(kAllowUnknownImages, &allowUnknownImages, getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -111,14 +148,41 @@ bool UserProfiles::allowUnknownImages(const std::string& groupName,
    return allowUnknownImages;
 }
 
-double UserProfiles::cpuLimit(const std::string& groupName,
+std::set<PlacementConstraint>
+UserProfiles::placementConstraints(const std::vector<core::system::group::Group> groups,
+                                   const std::string& userName) const
+{
+   if (userName == "*")
+      return std::set<PlacementConstraint>();
+
+   std::string placementConstraintsStr;
+   Error error = profile_.getParam(kPlacementConstraints, &placementConstraintsStr, getLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+      return std::set<PlacementConstraint>();
+   }
+
+   std::vector<PlacementConstraint> placementConstraints;
+   error = PlacementConstraint::arrayFromStr(placementConstraintsStr, &placementConstraints);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   std::set<PlacementConstraint> placementConstraintsSet(placementConstraints.begin(),
+                                                         placementConstraints.end());
+   return placementConstraintsSet;
+}
+
+double UserProfiles::cpuLimit(const std::vector<core::system::group::Group> groups,
                               const std::string& userName) const
 {
+   if (userName == "*")
+      return 0.0;
+
    double cpuLimit = 0.0;
-   Error error = profile_.getParam(kCpuLimit, &cpuLimit,
-                                   {{0, std::string()},
-                                   {1, groupName},
-                                   {2, userName}});
+   Error error = profile_.getParam(kCpuLimit, &cpuLimit, getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -127,14 +191,14 @@ double UserProfiles::cpuLimit(const std::string& groupName,
    return cpuLimit;
 }
 
-double UserProfiles::memoryLimit(const std::string& groupName,
+double UserProfiles::memoryLimit(const std::vector<core::system::group::Group> groups,
                                  const std::string& userName) const
 {
+   if (userName == "*")
+      return 0.0;
+
    double memoryLimit = 0.0;
-   Error error = profile_.getParam(kMemoryLimit, &memoryLimit,
-                                   {{0, std::string()},
-                                   {1, groupName},
-                                   {2, userName}});
+   Error error = profile_.getParam(kMemoryLimit, &memoryLimit, getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);

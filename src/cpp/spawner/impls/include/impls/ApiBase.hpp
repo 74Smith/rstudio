@@ -75,9 +75,11 @@ protected:
    virtual JobRepositoryPtr createJobRepository() = 0;
 
    // virtual base overloads which perform actual implementation
-   virtual void getClusterInfo(uint64_t requestId);
+   virtual void getClusterInfo(uint64_t requestId,
+                               const std::string& username);
 
    virtual void submitJob(uint64_t requestId,
+                          const std::string& username,
                           JobPtr pJob);
 
    virtual boost::shared_ptr<ResourceUtilizationStream>

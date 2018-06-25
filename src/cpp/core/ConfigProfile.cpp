@@ -27,6 +27,27 @@ namespace core {
 using namespace core;
 using namespace boost::property_tree;
 
+Error ConfigProfile::validateParam(const std::string& paramName,
+                                   const std::string& paramValue) const
+{
+   ValidatorMap::const_iterator iter = validators_.find(paramName);
+
+   if (iter == validators_.end())
+      return Success();
+
+   const ValidatorFunc& validator = iter->second;
+
+   std::string errorMessage;
+   if (!validator(paramValue, &errorMessage))
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Param " + paramName + " is not valid: " + errorMessage,
+                         ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
 Error ConfigProfile::load(const FilePath& filePath)
 {
    std::string contents;
@@ -40,18 +61,7 @@ Error ConfigProfile::load(const FilePath& filePath)
 
 Error ConfigProfile::parseString(const std::string& profileStr)
 {
-   // a profile might be embedded at the bottom of the string (document)
-   // skip to the first section header denoted by [], throwing the previous contents away
-   size_t startPos = profileStr.find('[');
-   if (startPos == std::string::npos)
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "No sections found",
-                         ERROR_LOCATION);
-   }
-
-   std::string profileContents = profileStr.substr(startPos);
-   std::istringstream stream{profileContents};
+   std::istringstream stream{profileStr};
 
    // parse the profile (ini syntax)
    ptree profileTree;
@@ -105,7 +115,13 @@ Error ConfigProfile::parseString(const std::string& profileStr)
                                ERROR_LOCATION);
          }
 
-         values[paramName] = val.second.get_value<std::string>();
+         std::string paramValue = val.second.get_value<std::string>();
+
+         Error error = validateParam(paramName, paramValue);
+         if (error)
+            return error;
+
+         values[paramName] = paramValue;
       }
 
       std::string levelValue = child.first.substr(matchingLevel.get().second.size());

@@ -436,7 +436,8 @@ void jobToKubernetesJobObject(JobPtr pJob,
       }
       else if (limit.type == ResourceLimit::Type::Memory)
       {
-         limits["memory"] = limit.value;
+         // all memory resource limit values are indicated in MB
+         limits["memory"] = limit.value + "M";
       }
    }
    resources["limits"] = limits;
@@ -824,6 +825,9 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
          if (!memory.empty())
          {
+            // remove the M specifier from the resource limit since
+            // memory is always measured in MB
+            boost::trim_right_if(memory, boost::is_any_of("M"));
             pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory, memory);
          }
       }

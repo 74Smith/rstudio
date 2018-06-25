@@ -19,6 +19,7 @@
 #include <map>
 
 #include <boost/any.hpp>
+#include <boost/function.hpp>
 #include <boost/lexical_cast.hpp>
 
 #include <core/Error.hpp>
@@ -32,6 +33,7 @@ class ConfigProfile
 {
 public:
    typedef std::pair<uint32_t, std::string> Level;
+   typedef boost::function<bool(const std::string&, std::string*)> ValidatorFunc;
 
    template <typename T>
    void addParams(const std::string& name,
@@ -47,6 +49,21 @@ public:
    {
       addParams(name, defaultValue);
       addParams(params...);
+   }
+
+   void addValidators(const std::string& name,
+                      const ValidatorFunc& validator)
+   {
+      validators_[name] = validator;
+   }
+
+   template <typename ... Params>
+   void addValidators(const std::string& name,
+                      const ValidatorFunc& validator,
+                      Params... params)
+   {
+      addValidators(name, validator);
+      addValidators(params...);
    }
 
    void addSection(const Level& sectionLevel)
@@ -104,7 +121,7 @@ public:
                   {
                      *pValue = boost::lexical_cast<T>(iter->second);
                   }
-                  catch (const boost::bad_lexical_cast& err)
+                  catch (const boost::bad_lexical_cast&)
                   {
                      return systemError(boost::system::errc::invalid_argument,
                                         "Invalid type requested for param " + paramName,
@@ -123,11 +140,17 @@ private:
    typedef std::map<std::string, boost::any> DefaultParamValuesMap;
    DefaultParamValuesMap defaultValues_;
 
+   typedef std::map<std::string, ValidatorFunc> ValidatorMap;
+   ValidatorMap validators_;
+
    std::map<uint32_t, std::string> sections_;
 
    typedef std::map<std::string, std::string> ValuesMap;
    typedef std::pair<Level, ValuesMap> LevelValues;
    std::vector<LevelValues> levels_;
+
+   core::Error validateParam(const std::string& paramName,
+                             const std::string& paramValue) const;
 };
 
 } // namespace core

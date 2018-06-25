@@ -161,6 +161,14 @@ struct PlacementConstraint
 
    core::json::Object toJson() const;
 
+   bool operator < (const PlacementConstraint& other) const
+   {
+      if (name == other.name)
+         return value < other.value;
+
+      return name < other.name;
+   }
+
    std::string name;
    std::string value;
 };
