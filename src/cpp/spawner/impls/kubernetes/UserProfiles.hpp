@@ -52,6 +52,12 @@ public:
    std::set<PlacementConstraint> placementConstraints(const std::vector<core::system::group::Group> groups,
                                                       const std::string& userName) const;
 
+   double defaultCpu(const std::vector<core::system::group::Group> groups,
+                     const std::string& userName) const;
+
+   double defaultMemory(const std::vector<core::system::group::Group> groups,
+                        const std::string& userName) const;
+
    double cpuLimit(const std::vector<core::system::group::Group> groups,
                    const std::string& userName) const;
 

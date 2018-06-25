@@ -28,6 +28,8 @@ using namespace core;
 #define kDefaultContainerImage        "default-container-image"
 #define kAllowUnknownImages           "allow-unknown-images"
 #define kPlacementConstraints         "placement-constraints"
+#define kCpuDefault                   "default-cpus"
+#define kMemoryDefault                "default-mem-mb"
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
 #define kConfFile                     "/etc/rstudio/spawner.kubernetes.profiles.conf"
@@ -63,6 +65,8 @@ UserProfiles::UserProfiles()
                       kDefaultContainerImage, std::string(),
                       kAllowUnknownImages, true,
                       kPlacementConstraints, std::string(),
+                      kCpuDefault, 0.0,
+                      kMemoryDefault, 0.0,
                       kCpuLimit, 0.0,
                       kMemoryLimit, 0.0);
 
@@ -173,6 +177,38 @@ UserProfiles::placementConstraints(const std::vector<core::system::group::Group>
    std::set<PlacementConstraint> placementConstraintsSet(placementConstraints.begin(),
                                                          placementConstraints.end());
    return placementConstraintsSet;
+}
+
+double UserProfiles::defaultCpu(const std::vector<core::system::group::Group> groups,
+                                const std::string& userName) const
+{
+   if (userName == "*")
+      return 0.0;
+
+   double defaultCpu = 0.0;
+   Error error = profile_.getParam(kCpuDefault, &defaultCpu, getLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return defaultCpu;
+}
+
+double UserProfiles::defaultMemory(const std::vector<core::system::group::Group> groups,
+                                   const std::string& userName) const
+{
+   if (userName == "*")
+      return 0.0;
+
+   double defaultMemory = 0.0;
+   Error error = profile_.getParam(kMemoryDefault, &defaultMemory, getLevels(groups, userName));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   return defaultMemory;
 }
 
 double UserProfiles::cpuLimit(const std::vector<core::system::group::Group> groups,

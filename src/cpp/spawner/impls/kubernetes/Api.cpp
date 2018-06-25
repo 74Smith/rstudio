@@ -376,16 +376,24 @@ void Api::submitJob(uint64_t requestId,
    }
 
    // stamp default limits if none were specified
-   if (!cpuLimitSpecified && cpuLimit != 0.0)
+   if (!cpuLimitSpecified)
    {
-      pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount,
-                                        safe_convert::numberToString(cpuLimit));
+      double defaultCpu = userProfiles_->defaultCpu(groups, username);
+      if (defaultCpu != 0.0)
+      {
+         pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount,
+                                           safe_convert::numberToString(defaultCpu));
+      }
    }
 
-   if (!memoryLimitSpecified && memoryLimit != 0.0)
+   if (!memoryLimitSpecified)
    {
-      pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,
-                                        safe_convert::numberToString(memoryLimit));
+      double defaultMemory = userProfiles_->defaultMemory(groups, username);
+      if (defaultMemory != 0.0)
+      {
+         pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,
+                                           safe_convert::numberToString(defaultMemory));
+      }
    }
 
    // set submission time of the job
@@ -524,10 +532,12 @@ bool Api::validateLimit(double limit,
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::InvalidRequest,
                                          "Specified " + limitName + " resource limit invalid. "
-                                            "Must be a positive non-zero number which is less than " +
+                                            "Must be a positive non-zero number which is less than or equal to " +
                                             safe_convert::numberToString(limit)));
       return false;
    }
+
+   return true;
 }
 
 boost::shared_ptr<ResourceUtilizationStream>
