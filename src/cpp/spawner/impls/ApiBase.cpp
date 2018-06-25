@@ -30,6 +30,8 @@ using namespace core;
 
 Error ApiBase::init()
 {
+   comms_->registerRequestHandler((BootstrapRequestHandler)
+                                  boost::bind(&ApiBase::handleBootstrapRequest, this, _1));
    comms_->registerRequestHandler((ClusterInfoRequestHandler)
                                   boost::bind(&ApiBase::handleGetClusterInfo, this, _1));
    comms_->registerRequestHandler((SubmitJobRequestHandler)
@@ -63,6 +65,11 @@ Error ApiBase::init()
    jobStatusStream_->initialize();
 
    return Success();
+}
+
+void ApiBase::handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request)
+{
+   onBootstrapRequest(request->requestId);
 }
 
 void ApiBase::handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
@@ -577,6 +584,14 @@ void ApiBase::handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
       return;
 
    getJobNetwork(requestId, pJob);
+}
+
+void ApiBase::onBootstrapRequest(uint64_t requestId)
+{
+   // most plugins should not need to implement this, so
+   // we provide the default implementation here
+   BootstrapResponse response(requestId, nextResponseId());
+   comms_->sendResponse(response);
 }
 
 void ApiBase::getClusterInfo(uint64_t requestId,

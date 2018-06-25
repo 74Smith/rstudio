@@ -70,6 +70,8 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
          return boost::shared_ptr<PluginResponse>(new ErrorResponse(json));
       case ResponseType::Heartbeat:
          return boost::shared_ptr<PluginResponse>(new HeartbeatResponse(json));
+      case ResponseType::BootstrapResponse:
+         return boost::shared_ptr<PluginResponse>(new BootstrapResponse(json));
       case ResponseType::ClusterInfoResponse:
          return boost::shared_ptr<PluginResponse>(new ClusterInfoResponse(json));
       case ResponseType::JobStateResponse:
@@ -144,7 +146,44 @@ ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId
    data["placementConstraints"] = placementConstraints;
 }
 
+ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
+                                         const core::json::Array& queues, const core::json::Array& config,
+                                         const core::json::Array& resourceLimits,
+                                         const core::json::Array& containerImages,
+                                         const std::string& defaultImage,
+                                         bool allowUnknownImages,
+                                         const core::json::Array& placementConstraints) :
+   PluginResponse(ResponseType::ClusterInfoResponse, requestId, responseId)
+{
+   data["supportsContainers"] = supportsContainers;
+
+   if (!queues.empty())
+      data["queues"] = queues;
+
+   data["config"] = config;
+   data["resourceLimits"] = resourceLimits;
+   data["placementConstraints"] = placementConstraints;
+
+   if (!containerImages.empty())
+      data["images"] = containerImages;
+
+   if (!defaultImage.empty())
+      data["defaultImage"] = defaultImage;
+
+   data["allowUnknownImages"] = allowUnknownImages;
+}
+
 ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :
+   PluginResponse(json)
+{
+}
+
+BootstrapResponse::BootstrapResponse(uint64_t requestId, uint64_t responseId) :
+   PluginResponse(ResponseType::BootstrapResponse, requestId, responseId)
+{
+}
+
+BootstrapResponse::BootstrapResponse(const core::json::Object& json) :
    PluginResponse(json)
 {
 }

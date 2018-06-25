@@ -56,6 +56,7 @@ public:
    //
    // performs validation and data formatting then calls virtual base overloads
    // to perform the actual implementation
+   virtual void handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request);
    virtual void handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    virtual void handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request);
    virtual void handleGetJobState(boost::shared_ptr<JobStateRequest> request);
@@ -75,6 +76,8 @@ protected:
    virtual JobRepositoryPtr createJobRepository() = 0;
 
    // virtual base overloads which perform actual implementation
+   virtual void onBootstrapRequest(uint64_t requestId);
+
    virtual void getClusterInfo(uint64_t requestId,
                                const std::string& username);
 

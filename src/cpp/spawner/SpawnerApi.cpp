@@ -676,17 +676,54 @@ void getJobNetwork(boost::shared_ptr<ConnectionContext> pContext, const PathPara
    }
 }
 
+
 // cluster endpoints
+void getClustersImpl(boost::shared_ptr<ConnectionContext> pContext,
+                     const json::Object& parentObj = json::Object())
+{
+   // create a json array buffer to store responses as they come in
+   // we do this "buffering" because we could potentially be waiting on responses
+   // from multiple different clusters
+   boost::shared_ptr<json::Array> buffer(new json::Array());
+
+   // create response callback
+   ClusterInfoResponseHandler onResponse = [=](const boost::shared_ptr<ClusterInfoResponse>& update)
+   {
+      // append data to buffer
+      scrubResponseObject(update->data);
+      buffer->push_back(update->data);
+   };
+
+   OnCompleteHandler onComplete = [=]()
+   {
+      if (parentObj.empty())
+      {
+         // write out the entire json buffer (array of jobs)
+         writeJsonResponse(*buffer.get(), pContext);
+      }
+      else
+      {
+         json::Object resultObj = parentObj;
+         resultObj["clusters"] = *buffer;
+         writeJsonResponse(resultObj, pContext);
+      }
+   };
+
+   // send request to all clusters (*)
+   ClusterInfoRequest infoRequest(pContext->id(), pContext->user());
+   Error error = pluginManager()->sendRequest("*", infoRequest, onResponse,
+                                              boost::bind(errorCallback, _1, pContext), onComplete);
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
+}
+
 void getClusters(boost::shared_ptr<ConnectionContext> pContext)
 {
-   json::Array infosArray;
-   const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
-   BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
-   {
-      infosArray.push_back(scrubResponseObject(info->data));
-   }
-
-   writeJsonResponse(infosArray, pContext);
+   getClustersImpl(pContext);
 }
 
 // misc endpoints
@@ -709,15 +746,7 @@ void getInfo(boost::shared_ptr<ConnectionContext> pContext)
    responseObj["connectionCount"] = static_cast<boost::uint64_t>(spawner::server().connectionCount());
 
    // get cluster infos
-   json::Array infosArray;
-   const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
-   BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
-   {
-      infosArray.push_back(scrubResponseObject(info->data));
-   }
-   responseObj["clusters"] = infosArray;
-
-   writeJsonResponse(responseObj, pContext);
+   getClustersImpl(pContext, responseObj);
 }
 
 } // namespace v1

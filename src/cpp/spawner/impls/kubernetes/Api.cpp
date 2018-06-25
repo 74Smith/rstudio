@@ -249,26 +249,69 @@ void Api::removeJobSubscriptionHandle(const std::string& key)
    subscriptionHandles_.erase(key);
 }
 
+bool Api::getUserGroups(uint64_t requestId,
+                        const std::string& username,
+                        std::vector<core::system::group::Group>* pGroups)
+{
+   // if auth is disabled or the super user is making the request,
+   // we do not care about groups - they have no limits
+   if (username == "*")
+      return true;
+
+   Error error = core::system::group::userGroups(username, pGroups);
+   if (error)
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::UnknownError,
+                                         "Could not get groups for user " + username));
+      return false;
+   }
+
+   return true;
+}
+
 void Api::getClusterInfo(uint64_t requestId,
                          const std::string& username)
 {
-   json::Array configParams;
-   json::Array resourceLimits;
-   ResourceLimit cpuLimit(ResourceLimit::Type::CpuCount);
-   ResourceLimit memoryLimit(ResourceLimit::Type::Memory);
-   resourceLimits.push_back(cpuLimit.toJson());
-   resourceLimits.push_back(memoryLimit.toJson());
+   std::vector<core::system::group::Group> groups;
+   if (!getUserGroups(requestId, username, &groups))
+      return;
 
-   json::Array placementConstraints;
-   /*
-   for (const PlacementConstraint& constraint : placementConstraints_)
+   json::Array resourceLimits;
+
+   ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount);
+   double cpuLimit = userProfiles_->cpuLimit(groups, username);
+   if (cpuLimit != 0.0)
+      cpuResourceLimit.value = safe_convert::numberToString(cpuLimit);
+   resourceLimits.push_back(cpuResourceLimit.toJson());
+
+   ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory);
+   double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   if (memoryLimit != 0.0)
+      memoryResourceLimit.value = safe_convert::numberToString(memoryLimit);
+   resourceLimits.push_back(memoryResourceLimit.toJson());
+
+   std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);
+   bool allowUnknownImages = userProfiles_->allowUnknownImages(groups, username);
+
+   std::set<PlacementConstraint> placementConstraints= userProfiles_->placementConstraints(groups, username);
+   json::Array placementConstraintsArray;
+   for (const PlacementConstraint& constraint : placementConstraints)
    {
       json::Object constraintObj = constraint.toJson();
-      placementConstraints.push_back(constraintObj);
+      placementConstraintsArray.push_back(constraintObj);
    }
-   */
+
+   std::set<std::string> containerImages = userProfiles_->containerImages(groups, username);
+   json::Array containerImagesArray;
+   for (const std::string& image : containerImages)
+   {
+      containerImagesArray.push_back(image);
+   }
+
    ClusterInfoResponse response(requestId, nextResponseId(), true, json::Array(),
-                                configParams, resourceLimits, placementConstraints);
+                                json::Array(), resourceLimits, containerImagesArray,
+                                defaultImage, allowUnknownImages, placementConstraintsArray);
    comms_->sendResponse(response);
 }
 
@@ -277,14 +320,8 @@ void Api::submitJob(uint64_t requestId,
                     JobPtr pJob)
 {
    std::vector<core::system::group::Group> groups;
-   Error error = core::system::group::userGroups(pJob->user, &groups);
-   if (error)
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::UnknownError,
-                                         "Could not get groups for user " + pJob->user));
+   if (!getUserGroups(requestId, username, &groups))
       return;
-   }
 
    if (!pJob->container)
    {
@@ -361,14 +398,14 @@ void Api::submitJob(uint64_t requestId,
    {
       if (limit.type == ResourceLimit::Type::CpuCount)
       {
-         if (!validateLimit(cpuLimit, limit.value, "CPU", requestId))
+         if (!validateLimit(requestId, cpuLimit, limit.value, "CPU"))
             return;
 
          cpuLimitSpecified = true;
       }
       else if (limit.type == ResourceLimit::Type::Memory)
       {
-         if (!validateLimit(memoryLimit, limit.value, "Memory", requestId))
+         if (!validateLimit(requestId, memoryLimit, limit.value, "Memory"))
             return;
 
          memoryLimitSpecified = true;
@@ -512,10 +549,10 @@ void Api::submitJob(uint64_t requestId,
     });
 }
 
-bool Api::validateLimit(double limit,
+bool Api::validateLimit(uint64_t requestId,
+                        double limit,
                         const std::string& requestedLimit,
-                        const std::string& limitName,
-                        uint64_t requestId)
+                        const std::string& limitName)
 {
    double requestedValue = safe_convert::stringTo(requestedLimit, 0.0);
    if (requestedValue == 0.0)
