@@ -21,6 +21,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/Crypto.hpp>
@@ -38,6 +39,7 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
+#include <server/ServerUriHandlers.hpp>
 #include <server/launcher/LauncherConstants.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -411,6 +413,14 @@ bool spawnerSessionsEnabled()
           spawnerEnabled();
 }
 
+void launcherHandler(const http::Request& request, http::Response* pResponse)
+{
+   FilePath wwwPath(options().getOverlayOption(kLauncherWwwPath));
+   pResponse->setCacheableFile(
+         wwwPath.complete(http::util::pathAfterPrefix(request, "/launcher/")),
+         request);
+}
+
 } // anonymous namespace
 
 void getSpawnerSessions(const std::string& username,
@@ -639,6 +649,9 @@ Error initialize()
    // do not initialize if the spawner has not been set up in config
    if (getServerStringOption(kSpawnerAddress).empty())
       return Success();
+
+   // add handler for launcher UI
+   uri_handlers::addBlocking("/launcher", launcherHandler);
 
    if (spawnerSessionsEnabled())
    {
