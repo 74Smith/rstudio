@@ -31,6 +31,7 @@
 #include "Constants.hpp"
 #include "KubernetesApi.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
+#include "UserProfiles.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -47,7 +48,7 @@ public:
        const core::FilePath& scratchPath,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
-       const std::vector<PlacementConstraint>& placementConstraints,
+       const boost::shared_ptr<UserProfiles>& pProfiles,
        boost::shared_ptr<IFrameworkCommunicator> comms);
 
    virtual ~Api() {}
@@ -58,9 +59,11 @@ protected:
    virtual JobRepositoryPtr createJobRepository();
 
    // request handler impls
-   virtual void getClusterInfo(uint64_t requestId);
+   virtual void getClusterInfo(uint64_t requestId,
+                               const std::string& username);
 
    virtual void submitJob(uint64_t requestId,
+                          const std::string& username,
                           JobPtr pJob);
 
    virtual void controlJob(uint64_t requestId,
@@ -85,13 +88,22 @@ private:
 
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
-   std::vector<PlacementConstraint> placementConstraints_;
+   boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
    boost::mutex subscriptionMutex_;
    std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;
+
+   bool getUserGroups(uint64_t requestId,
+                      const std::string& username,
+                      std::vector<core::system::group::Group>* pGroups);
+
+   bool validateLimit(uint64_t requestId,
+                      double limit,
+                      const std::string& requestedLimit,
+                      const std::string& limitName);
 
    void saveJobSubscriptionHandle(const std::string& key,
                                   const JobStatusNotifier::SubscriptionHandle& subscription);

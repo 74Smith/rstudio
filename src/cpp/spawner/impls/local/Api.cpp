@@ -387,7 +387,8 @@ void Api::onProcessWatchTimer(const boost::shared_ptr<boost::asio::deadline_time
    startProcessWatchTimer(pJob, ++count);
 }
 
-void Api::getClusterInfo(uint64_t requestId)
+void Api::getClusterInfo(uint64_t requestId,
+                         const std::string& username)
 {
    json::Array configParams;
    configParams.push_back(JobConfig("pamProfile", "string").toJson());
@@ -398,7 +399,9 @@ void Api::getClusterInfo(uint64_t requestId)
    comms_->sendResponse(response);
 }
 
-void Api::submitJob(uint64_t requestId, JobPtr pJob)
+void Api::submitJob(uint64_t requestId,
+                    const std::string& username,
+                    JobPtr pJob)
 {
    // assign a unique id to the job
    pJob->id = generateId();
