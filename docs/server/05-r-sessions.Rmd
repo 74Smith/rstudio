@@ -271,7 +271,7 @@ Note that this value sets the amount of virtual memory that can be used by a pro
 
 #### Number of Processes
 
-The `max-processes` settings controls the maximum number of system processes createable by a user. This setting is useful to prevent either inadvertent or malicious [fork bombs](http://en.wikipedia.org/wiki/Fork_bomb). The following example sets a limit of 800 processes:
+The `max-processes` setting controls the maximum number of system processes createable by a user. This setting is useful to prevent either inadvertent or malicious [fork bombs](http://en.wikipedia.org/wiki/Fork_bomb). The following example sets a limit of 800 processes:
 
 ```ini
 max-processes = 800
