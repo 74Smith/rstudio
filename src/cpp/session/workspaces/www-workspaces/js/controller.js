@@ -450,6 +450,15 @@ function getSelectedSessions(operation) {
 // we need this so we can properly restore it after a long poll
 var opacityChangedSessions = new Set();
 
+function getLaunchSpec(url) {
+   var modal = $("#launcher-modal");
+   var launcher = launcherUi(document.getElementById("launcher-modal-body"));
+   modal.modal('show');
+   modal.on('hide.bs.modal', function(e) {
+      alert('thanks, man');
+   });
+}
+
 function performSessionOperation(operation) {
    var ret = getSelectedSessions(operation);
    var selectedSessions = ret[0];

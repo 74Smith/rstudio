@@ -13,7 +13,21 @@
  *
  */
 
-function launcher(host: HTMLElement) {
-    host.innerText = "Hello, world.";
+interface InfoResult {
+    clusters: Object,
+    version: string
+}
+
+function launcherUi(host: HTMLElement) {
+    host.innerText = "loading..";
+    const xhr = new XMLHttpRequest();
+    xhr.open('get', '../../../spawner_rpc/get_info');
+    xhr.onload = evt => {
+        host.innerText = xhr.responseText;
+    }
+    xhr.onerror = evt => {
+        host.innerText = xhr.statusText;
+    }
+    xhr.send();
 }
 
