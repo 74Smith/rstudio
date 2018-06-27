@@ -407,8 +407,7 @@ bool spawnerEnabled()
 
 bool spawnerSessionsEnabled()
 {
-   return getServerBoolOption(kSpawnerSessionsEnabled) &&
-          spawnerEnabled();
+   return getServerBoolOption(kSpawnerSessionsEnabled);
 }
 
 } // anonymous namespace
@@ -428,7 +427,7 @@ void getSpawnerSessions(const std::string& username,
       requestUsername = options().serverUser();
    }
 
-   Error error = s_spawnerClient->getJobs(statuses, {}, username,
+   Error error = s_spawnerClient->getJobs(statuses, {}, requestUsername,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
        json::Array jobsArray;
@@ -670,12 +669,9 @@ Error initialize()
    // we always do this if the spawner information is available,
    // regardless of whether or not spawner sessions are enabled
    // (we might want to allow access to spawner jobs without spawner sessions, for example)
-   if (spawnerEnabled())
-   {
-      Error error = rpc::initialize();
-      if (error)
-         return error;
-   }
+   Error error = rpc::initialize();
+   if (error)
+      return error;
 
    // initialize global client used by other server modules
    const std::string& port = getServerStringOption(kSpawnerPort);

@@ -370,15 +370,17 @@ void Plugin::parseMessage(const std::string& message)
    }
 
    // handle message
-   if (response->requestId == 0)
+   if (response->messageType() != ResponseType::Heartbeat)
    {
-      handleBootstrapResponse(response);
-   }
-   else if (response->messageType() != ResponseType::Heartbeat &&
-            callbacks_.onResponse)
-   {
-      // notify listener of the received response object
-      callbacks_.onResponse(response);
+      if (response->requestId == 0 && response->responseId == 0)
+      {
+         handleBootstrapResponse(response);
+      }
+      else if (callbacks_.onResponse)
+      {
+         // notify listener of the received response object
+         callbacks_.onResponse(response);
+      }
    }
 }
 

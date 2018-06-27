@@ -49,7 +49,7 @@ Field name | Description | Value
 --------------- | --------------------------------------------------------------------------------- | ---
 messageType | The type ID of the message. The ID for a given message type can be found in the section for the given message. | Int
 requestId | The request ID for the request that initiated this response. This is used by the `rstudio-spawner` binary to properly determine which response belongs to which request. | Int
-responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. | Int
+responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. Must start from 0. | Int
 
 **ErrorResponse** (sent by the plugin to indicate an error)
 
@@ -57,7 +57,7 @@ Field name | Description | Value
 ------------- | ---------------------------------------------------------------------------------------- | ---
 messageType | The type ID of the message. | -1
 requestId | The request ID for the request that initiated this response. This is used by the `rstudio-spawner` binary to properly determine which response belongs to which request. | Int
-responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. | Int
+responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. Must start from 0. | Int
 errorCode | The error code. More details can be found in the [Errors] section. | Int
 errorMessage | The error message. More details can be found in the [Errors] section. | String
 

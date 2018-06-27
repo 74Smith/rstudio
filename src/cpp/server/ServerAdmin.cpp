@@ -184,8 +184,7 @@ std::string upstreamVersion()
 
 bool spawnerSessionsEnabled()
 {
-   return getServerBoolOption(kSpawnerSessionsEnabled) &&
-          activation::spawnerEnabled();
+   return getServerBoolOption(kSpawnerSessionsEnabled);
 }
 
 void handleLoginAsUser(const std::string& username,

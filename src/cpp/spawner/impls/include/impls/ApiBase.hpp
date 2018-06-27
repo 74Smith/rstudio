@@ -49,7 +49,7 @@ public:
    // caller must ensure communicator is started afterwards
    virtual core::Error init();
 
-   uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
+   uint64_t nextResponseId() { return responseId_.fetch_add(1); }
 
    // framework message handling functions - called by framework communicator
    // when messages are received
