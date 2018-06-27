@@ -323,16 +323,23 @@ void Api::submitJob(uint64_t requestId,
    if (!getUserGroups(requestId, username, &groups))
       return;
 
-   if (!pJob->container)
+   if (!pJob->container || pJob->container.get().image.empty())
    {
       // no container image specified - stamp the default if there is one
       // if not, error out since we cannot start a job without a container image
       std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);
       if (!defaultImage.empty())
       {
-         Container container;
-         container.image = defaultImage;
-         pJob->container = container;
+         if (!pJob->container)
+         {
+            Container container;
+            container.image = defaultImage;
+            pJob->container = container;
+         }
+         else
+         {
+            pJob->container.get().image = defaultImage;
+         }
       }
       else
       {

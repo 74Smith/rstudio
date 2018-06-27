@@ -488,12 +488,16 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.args = args;
    job.cluster = getServerStringOption(kSpawnerDefaultCluster);
 
+   bool useContainers = getServerBoolOption(kSpawnerSessionsUseContainers);
    std::string containerImage = getServerStringOption(kSpawnerSessionsContainerImage);
-   if (!containerImage.empty())
+
+   if (useContainers)
    {
       // build container information
       rstudio::spawner::impls::Container container;
-      container.image = containerImage;
+
+      if (!containerImage.empty())
+         container.image = containerImage;
 
       bool runContainerAsRoot = getServerBoolOption(kSpawnerSessionsContainerRunAsRoot);
       bool createContainerUser = getServerBoolOption(kSpawnerSessionsCreateContainerUser);
@@ -648,7 +652,7 @@ Error initialize()
       if (error)
          return error;
 
-      if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+      if (getServerBoolOption(kSpawnerSessionsUseContainers))
       {
          // using containerized spawner sessions
          Error error = parseSpawnerMountsFile();

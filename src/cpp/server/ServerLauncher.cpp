@@ -259,7 +259,7 @@ std::vector<std::string> getSpawnerLauncherArgs(const core::system::user::User& 
    // on the host picked by the spawner
    args.push_back("--" kLauncherStdinMode);
 
-   if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+   if (getServerBoolOption(kSpawnerSessionsUseContainers))
    {
       // enable stderr logging since containers have an ephemeral syslog
       args.push_back("--log-stderr");
