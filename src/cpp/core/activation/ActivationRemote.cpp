@@ -17,6 +17,7 @@
 #include "ActivationHelpers.hpp"
 
 #include <boost/algorithm/string.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/activation/LicenseError.hpp>
 
@@ -55,12 +56,21 @@ void onStdout(const std::string& output,
       onLicenseAcquired();
 }
 
-void onExit(int /*exitStatus*/,
+void onExit(int exitStatus,
+            LicenseFailureFunction onLicenseFailure,
             thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // the license manager stays running to keep the license lease alive; when
    // it terminates, we always treat the license as expired
    pLicenseState->set(LicenseState::expired());
+
+   if (exitStatus != 0 && onLicenseFailure)
+   {
+      onLicenseFailure(systemError(boost::system::errc::protocol_error,
+                                   "License manager exited with code " +
+                                      safe_convert::numberToString(exitStatus),
+                                   ERROR_LOCATION));
+   }
 }
 
 } // anonymous namespace
@@ -84,7 +94,7 @@ void acquireLicense(const FilePath& licenseManagerPath,
    // set up callbacks
    cb.onStdout = boost::bind(onStdout, _2, onLicenseAcquired, pLicenseState);
    cb.onStderr = boost::bind(onStderr, _2, onLicenseFailure);
-   cb.onExit = boost::bind(onExit, _1, pLicenseState);
+   cb.onExit = boost::bind(onExit, _1, onLicenseFailure, pLicenseState);
 
    // instruct the license manager to acquire a lease on a floating license
    std::vector<std::string> params;

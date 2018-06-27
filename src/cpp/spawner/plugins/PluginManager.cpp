@@ -625,7 +625,7 @@ void PluginManager::CallbackVisitor::operator()(ClusterInfoResponseHandler handl
 
    parent.removeOutstandingRequest(requestId, cluster->name());
 
-   // add additional plugin-specific information toe the cluster info request
+   // add additional plugin-specific information to the cluster info request
    // this is added here instead of coming directly from the plugin because
    // the framework itself knows the names and types of the plugins,
    // unlike the plugins themselves (since they have arbitrary names)

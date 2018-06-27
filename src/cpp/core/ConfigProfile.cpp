@@ -24,7 +24,6 @@
 namespace rstudio {
 namespace core {
 
-using namespace core;
 using namespace boost::property_tree;
 
 Error ConfigProfile::validateParam(const std::string& paramName,
