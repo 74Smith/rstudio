@@ -98,10 +98,9 @@ context("PluginTests")
       // create cluster info response and fixture
       std::string clusterInfoType = safe_convert::numberToString(
                ResponseType::ClusterInfoResponse);
-      std::string clusterInfoResponse = "{\"unknown_variable\":" + clusterInfoType +
-                                        ",\"requestId\":0, \"responseId\":0}";
-      PluginFixture pluginFixture(clusterInfoResponse);
-
+      PluginFixture pluginFixture;
+      pluginFixture.bootstrapResponse = "{\"invalid\":\"true\", \"messageType\":0,"
+                                        "\"requestId\":0,\"responseId\":0}";
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
       PluginCallbacks callbacks;
 
