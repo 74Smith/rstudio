@@ -407,8 +407,7 @@ bool spawnerEnabled()
 
 bool spawnerSessionsEnabled()
 {
-   return getServerBoolOption(kSpawnerSessionsEnabled) &&
-          spawnerEnabled();
+   return getServerBoolOption(kSpawnerSessionsEnabled);
 }
 
 } // anonymous namespace
@@ -428,7 +427,7 @@ void getSpawnerSessions(const std::string& username,
       requestUsername = options().serverUser();
    }
 
-   Error error = s_spawnerClient->getJobs(statuses, {}, username,
+   Error error = s_spawnerClient->getJobs(statuses, {}, requestUsername,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
        json::Array jobsArray;
@@ -489,12 +488,16 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.args = args;
    job.cluster = getServerStringOption(kSpawnerDefaultCluster);
 
+   bool useContainers = getServerBoolOption(kSpawnerSessionsUseContainers);
    std::string containerImage = getServerStringOption(kSpawnerSessionsContainerImage);
-   if (!containerImage.empty())
+
+   if (useContainers)
    {
       // build container information
       rstudio::spawner::impls::Container container;
-      container.image = containerImage;
+
+      if (!containerImage.empty())
+         container.image = containerImage;
 
       bool runContainerAsRoot = getServerBoolOption(kSpawnerSessionsContainerRunAsRoot);
       bool createContainerUser = getServerBoolOption(kSpawnerSessionsCreateContainerUser);
@@ -649,7 +652,7 @@ Error initialize()
       if (error)
          return error;
 
-      if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+      if (getServerBoolOption(kSpawnerSessionsUseContainers))
       {
          // using containerized spawner sessions
          Error error = parseSpawnerMountsFile();
@@ -670,12 +673,9 @@ Error initialize()
    // we always do this if the spawner information is available,
    // regardless of whether or not spawner sessions are enabled
    // (we might want to allow access to spawner jobs without spawner sessions, for example)
-   if (spawnerEnabled())
-   {
-      Error error = rpc::initialize();
-      if (error)
-         return error;
-   }
+   Error error = rpc::initialize();
+   if (error)
+      return error;
 
    // initialize global client used by other server modules
    const std::string& port = getServerStringOption(kSpawnerPort);

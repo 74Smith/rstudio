@@ -386,9 +386,16 @@ void setLicenseExpired()
 
 void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
-                    RunProgramFunction runProgram)
+                    RunProgramFunction runProgram,
+                    LicenseAcquiredFunction onLicenseAcquired,
+                    LicenseFailureFunction onLicenseFailure)
 {
-   acquireLicense(licenseManager.licenseManagerPath, retrySeconds, runProgram, &s_licenseState);
+   acquireLicense(licenseManager.licenseManagerPath,
+                  retrySeconds,
+                  runProgram,
+                  onLicenseAcquired,
+                  onLicenseFailure,
+                  &s_licenseState);
 }
 
 bool leaseResponse()

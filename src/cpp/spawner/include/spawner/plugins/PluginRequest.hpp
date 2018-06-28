@@ -35,14 +35,15 @@ struct RequestType
    enum rt
    {
       Heartbeat = 0,
-      ClusterInfoRequest = 1,
+      BootstrapRequest = 1,
       SubmitJobRequest = 2,
       JobStateRequest = 3,
       JobStatusRequest = 4,
       JobControlRequest = 5,
       JobOutputRequest = 6,
       JobResourceUtilizationRequest = 7,
-      JobNetworkRequest = 8
+      JobNetworkRequest = 8,
+      ClusterInfoRequest = 9
    };
 };
 
@@ -126,11 +127,24 @@ struct HeartbeatRequest : public PluginRequest
    virtual int messageType() const { return RequestType::Heartbeat; }
 };
 
+// BootstrapRequest
+// used to ensure that the plugin has finished bootstrapping
+// and is available to receive requests
+struct BootstrapRequest : public PluginRequest
+{
+   BootstrapRequest();
+   BootstrapRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::BootstrapRequest; }
+};
+
+typedef boost::function<void(boost::shared_ptr<BootstrapRequest>)> BootstrapRequestHandler;
+
 // ClusterInfoRequest
 // used to get detailed cluster information
 struct ClusterInfoRequest : public PluginRequest
 {
-   ClusterInfoRequest();
+   ClusterInfoRequest(uint64_t requestId, const std::string& username);
    ClusterInfoRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::ClusterInfoRequest; }

@@ -270,6 +270,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kSpawnerSessionsCallbackAddress])
                                    ->default_value(""),
        "callback address (hostname, IP, or http url) for spawner sessions to communicate with rserver")
+      (kSpawnerSessionsUseContainers,
+       value<std::string>(&overlayOptions_[kSpawnerSessionsUseContainers])
+                                   ->default_value("0"),
+       "specified whether or not the sessions will be launched within a container")
       (kSpawnerSessionsContainerImage,
        value<std::string>(&overlayOptions_[kSpawnerSessionsContainerImage])
                                    ->default_value(""),

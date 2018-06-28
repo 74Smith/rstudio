@@ -17,6 +17,7 @@
 #include "ActivationHelpers.hpp"
 
 #include <boost/algorithm/string.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/activation/LicenseError.hpp>
 
@@ -28,12 +29,17 @@ namespace activation {
 
 namespace {
 
-void onStderr(const std::string& err)
+void onStderr(const std::string& err,
+              LicenseFailureFunction onLicenseFailure)
 {
    LOG_ERROR_MESSAGE("License manager error: " + err);
+
+   if (onLicenseFailure)
+      onLicenseFailure(systemError(boost::system::errc::protocol_error, err, ERROR_LOCATION));
 }
 
 void onStdout(const std::string& output,
+              LicenseAcquiredFunction onLicenseAcquired,
               thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // compute new state and log if necessary
@@ -45,14 +51,26 @@ void onStdout(const std::string& output,
    }
    state.leaseResponse = true;
    pLicenseState->set(state);
+
+   if (onLicenseAcquired)
+      onLicenseAcquired();
 }
 
-void onExit(int /*exitStatus*/,
+void onExit(int exitStatus,
+            LicenseFailureFunction onLicenseFailure,
             thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // the license manager stays running to keep the license lease alive; when
    // it terminates, we always treat the license as expired
    pLicenseState->set(LicenseState::expired());
+
+   if (exitStatus != 0 && onLicenseFailure)
+   {
+      onLicenseFailure(systemError(boost::system::errc::protocol_error,
+                                   "License manager exited with code " +
+                                      safe_convert::numberToString(exitStatus),
+                                   ERROR_LOCATION));
+   }
 }
 
 } // anonymous namespace
@@ -60,6 +78,8 @@ void onExit(int /*exitStatus*/,
 void acquireLicense(const FilePath& licenseManagerPath,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram,
+                    LicenseAcquiredFunction onLicenseAcquired,
+                    LicenseFailureFunction onLicenseFailure,
                     thread::ThreadsafeValue<LicenseState>* pLicenseState,
                     bool verbose)
 {
@@ -72,9 +92,9 @@ void acquireLicense(const FilePath& licenseManagerPath,
    core::system::ProcessCallbacks cb;
 
    // set up callbacks
-   cb.onStdout = boost::bind(onStdout, _2, pLicenseState);
-   cb.onStderr = boost::bind(onStderr, _2);
-   cb.onExit = boost::bind(onExit, _1, pLicenseState);
+   cb.onStdout = boost::bind(onStdout, _2, onLicenseAcquired, pLicenseState);
+   cb.onStderr = boost::bind(onStderr, _2, onLicenseFailure);
+   cb.onExit = boost::bind(onExit, _1, onLicenseFailure, pLicenseState);
 
    // instruct the license manager to acquire a lease on a floating license
    std::vector<std::string> params;

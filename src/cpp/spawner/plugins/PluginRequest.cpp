@@ -86,8 +86,8 @@ boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& jso
    {
       case static_cast<int>(RequestType::Heartbeat):
          return boost::shared_ptr<PluginRequest>(new HeartbeatRequest(json));
-      case static_cast<int>(RequestType::ClusterInfoRequest):
-         return boost::shared_ptr<PluginRequest>(new ClusterInfoRequest(json));
+      case static_cast<int>(RequestType::BootstrapRequest):
+         return boost::shared_ptr<PluginRequest>(new BootstrapRequest(json));
       case static_cast<int>(RequestType::JobControlRequest):
          return boost::shared_ptr<PluginRequest>(new JobControlRequest(json));
       case static_cast<int>(RequestType::JobOutputRequest):
@@ -102,6 +102,8 @@ boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& jso
          return boost::shared_ptr<PluginRequest>(new SubmitJobRequest(json));
       case static_cast<int>(RequestType::JobNetworkRequest):
          return boost::shared_ptr<JobNetworkRequest>(new JobNetworkRequest(json));
+      case static_cast<int>(RequestType::ClusterInfoRequest):
+         return boost::shared_ptr<PluginRequest>(new ClusterInfoRequest(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString<int>(messageType));
@@ -119,8 +121,19 @@ HeartbeatRequest::HeartbeatRequest(const json::Object& json) :
 {
 }
 
-ClusterInfoRequest::ClusterInfoRequest():
-   PluginRequest(RequestType::ClusterInfoRequest, 0, "")
+BootstrapRequest::BootstrapRequest():
+   PluginRequest(RequestType::BootstrapRequest, 0, "")
+{
+}
+
+BootstrapRequest::BootstrapRequest(const json::Object& json):
+   PluginRequest(json)
+{
+}
+
+ClusterInfoRequest::ClusterInfoRequest(uint64_t requestId,
+                                       const std::string& username):
+   PluginRequest(RequestType::ClusterInfoRequest, requestId, username)
 {
 }
 
@@ -128,7 +141,6 @@ ClusterInfoRequest::ClusterInfoRequest(const json::Object& json):
    PluginRequest(json)
 {
 }
-
 
 SubmitJobRequest::SubmitJobRequest(uint64_t requestId, const std::string& username,
                                    const json::Object& job) :

@@ -47,6 +47,18 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
+void ensureSpawnerPermitted()
+{
+   // check to ensure that spawner sessions are not enabled if this license
+   // does not allow usage of the spawner - if they are, spit out a warning
+   if (!core::activation::spawnerEnabled() && getServerBoolOption(kSpawnerSessionsEnabled))
+   {
+      LOG_WARNING_MESSAGE("Configuration spawner-sessions-enabled set but license "
+                          "does not permit usage of the Job Spawner. "
+                          "Sessions will be launched locally.");
+   }
+}
+
 bool updateLicenseState()
 {
    core::activation::LicenseManager lmInfo;
@@ -63,6 +75,11 @@ bool updateLicenseState()
    return core::activation::updateLicenseState(lmInfo);
 }
 
+void onLicenseAcquired()
+{
+   ensureSpawnerPermitted();
+}
+
 void acquireLicense()
 {
    // acquire path to license manager binary
@@ -74,7 +91,8 @@ void acquireLicense()
    core::activation::acquireLicense(
       lmInfo,
       options().getOverlayOption(kServerLicenseRetrySeconds),
-      boost::bind(process_supervisor::runProgram, _1, _2, _3, _4));
+      boost::bind(process_supervisor::runProgram, _1, _2, _3, _4),
+      boost::bind(onLicenseAcquired));
 }
 
 } // anonymous namespace
@@ -122,6 +140,7 @@ Error initialize()
    {
       // update license state
       updateLicenseState();
+      ensureSpawnerPermitted();
 
       // schedule periodic additional updates
       scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
@@ -140,15 +159,6 @@ Error initialize()
       LOG_ERROR_MESSAGE("Unrecognized license type '" + licenseType + "'; "
             "product license cannot not be loaded.");
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
-   }
-
-   // check to ensure that spawner sessions are not enabled if this license
-   // does not allow usage of the spawner - if they are, spit out a warning
-   if (!core::activation::spawnerEnabled() && getServerBoolOption(kSpawnerSessionsEnabled))
-   {
-      LOG_WARNING_MESSAGE("Configuration spawner-sessions-enabled set but license "
-                          "does not permit usage of the Job Spawner. "
-                          "Sessions will be launched locally.");
    }
 
    return Success();

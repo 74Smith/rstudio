@@ -85,8 +85,6 @@ public:
    // asynchronously sends a request to the plugin executable
    void sendRequest(const PluginRequest& request);
 
-   boost::shared_ptr<ClusterInfoResponse> getClusterInfo() const;
-
    // constants
    static const int DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS = 120;
 
@@ -112,7 +110,6 @@ private:
    boost::condition_variable bootstrapSignal_;
    bool bootstrapSuccess_;
    std::atomic<bool> bootstrapComplete_;
-   boost::shared_ptr<ClusterInfoResponse> clusterInfo_;
 
    // heartbeat tracking
    unsigned int heartbeatIntervalSec_;
@@ -134,7 +131,7 @@ private:
 
    // private methods
    core::Error bootstrap();
-   void handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo);
+   void handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pBootstrap);
    std::vector<std::string> buildProcessArgs();
    boost::shared_ptr<core::system::IAsioAsyncChildProcess>
       createChildProcess(boost::asio::io_service& ioService, const std::string& exePath);

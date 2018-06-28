@@ -49,13 +49,14 @@ public:
    // caller must ensure communicator is started afterwards
    virtual core::Error init();
 
-   uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
+   uint64_t nextResponseId() { return responseId_.fetch_add(1); }
 
    // framework message handling functions - called by framework communicator
    // when messages are received
    //
    // performs validation and data formatting then calls virtual base overloads
    // to perform the actual implementation
+   virtual void handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request);
    virtual void handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    virtual void handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request);
    virtual void handleGetJobState(boost::shared_ptr<JobStateRequest> request);
@@ -75,9 +76,13 @@ protected:
    virtual JobRepositoryPtr createJobRepository() = 0;
 
    // virtual base overloads which perform actual implementation
-   virtual void getClusterInfo(uint64_t requestId);
+   virtual void onBootstrapRequest(uint64_t requestId);
+
+   virtual void getClusterInfo(uint64_t requestId,
+                               const std::string& username);
 
    virtual void submitJob(uint64_t requestId,
+                          const std::string& username,
                           JobPtr pJob);
 
    virtual boost::shared_ptr<ResourceUtilizationStream>

@@ -326,7 +326,7 @@ context("ServerTests")
       server.waitUntilStopped();
    }
 
-   test_that("Server will send Ok when valid secure cookie specified")
+   test_that("Server will send authorized response when valid secure cookie specified")
    {
       REQUIRE_FALSE(core::http::secure_cookie::initialize());
 
@@ -363,8 +363,9 @@ context("ServerTests")
       plugins::pluginManagerRef()->start();
 
       // send request
+      // we expect a service unavailable error (but not unauthorized) because there are no plugins running
       bool success = false;
-      client->execute(boost::bind(ensureResponseCode, _1, core::http::status::Ok, &success),
+      client->execute(boost::bind(ensureResponseCode, _1, core::http::status::ServiceUnavailable, &success),
                       boost::bind(handleError, _1, &success));
 
       // wait for response
