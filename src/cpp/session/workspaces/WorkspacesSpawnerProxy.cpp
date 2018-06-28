@@ -53,6 +53,7 @@ void handleSpawnerRpcResponse(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const http::Response& response)
 {
+   // forward response to client
    pConnection->writeResponse(response);
 }
 

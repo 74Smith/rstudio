@@ -454,8 +454,8 @@ function getLaunchSpec(url) {
    var modal = $("#launcher-modal");
    var launcher = launcherUi(document.getElementById("launcher-modal-body"));
    modal.modal('show');
-   modal.on('hide.bs.modal', function(e) {
-      alert('thanks, man');
+   $('#launcher-modal-ok').one('click', function() {
+      alert(launcher.getLaunchSpec().cluster);
    });
 }
 
