@@ -306,7 +306,7 @@ void proxyToSpawnerSession(int requestType,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler)
 {
-   bool containerMode = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+   bool containerMode = getServerBoolOption(kSpawnerSessionsUseContainers);
    boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
    boost::shared_ptr<std::string> jobId = boost::make_shared<std::string>();
 
@@ -597,7 +597,7 @@ bool proxyLocalhostRequest(
    rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
-      if (!getServerStringOption(kSpawnerSessionsContainerImage).empty())
+      if (getServerBoolOption(kSpawnerSessionsUseContainers))
       {
          proxyLocalhostContainerRequest(request, sessionEndpoint.first, port, context,
                                         ptrConnection, responseHandler, errorHandler);

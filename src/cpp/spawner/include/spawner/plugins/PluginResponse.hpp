@@ -37,13 +37,14 @@ struct ResponseType
    {
       ErrorResponse = -1,
       Heartbeat = 0,
-      ClusterInfoResponse = 1,
+      BootstrapResponse = 1,
       JobStateResponse = 2,
       JobStatusResponse = 3,
       JobControlResponse = 4,
       JobOutputResponse = 5,
       JobResourceUtilizationResponse = 6,
-      JobNetworkResponse = 7
+      JobNetworkResponse = 7,
+      ClusterInfoResponse = 8
    };
 };
 
@@ -111,6 +112,16 @@ struct HeartbeatResponse : public PluginResponse
    int messageType() const { return ResponseType::Heartbeat; }
 };
 
+// BootstrapResponse
+// used to indicate that the plugin has completed initialization
+struct BootstrapResponse : public PluginResponse
+{
+   BootstrapResponse(uint64_t requestId, uint64_t responseId);
+   BootstrapResponse(const core::json::Object& json);
+
+   virtual int messageType() const { return ResponseType::BootstrapResponse; }
+};
+
 // ClusterInfoResponse
 // returns detailed cluster information
 struct ClusterInfoResponse : public PluginResponse
@@ -120,6 +131,15 @@ public:
                        const core::json::Array& queues, const core::json::Array& config,
                        const core::json::Array& resourceLimits,
                        const core::json::Array& placementConstraints = core::json::Array());
+
+   ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
+                       const core::json::Array& queues, const core::json::Array& config,
+                       const core::json::Array& resourceLimits,
+                       const core::json::Array& containerImages,
+                       const std::string& defaultImage,
+                       bool allowUnknownImages,
+                       const core::json::Array& placementConstraints = core::json::Array());
+
    ClusterInfoResponse(const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::ClusterInfoResponse; }

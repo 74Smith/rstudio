@@ -147,8 +147,8 @@ Error Plugin::bootstrap()
 
    boost::unique_lock<boost::mutex> lock(mutex_);
 
-   // construct a cluster info request and send it to the plugin
-   ClusterInfoRequest request;
+   // construct a bootstrap request and send it to the plugin
+   BootstrapRequest request;
    sendRequestImpl(request, false);
 
    // block until we get a response or timeout - we do this to
@@ -165,7 +165,7 @@ Error Plugin::bootstrap()
    if (!success)
    {
       return systemError(boost::system::errc::timed_out,
-                         "Did not receive ClusterInfoResponse from plugin " + cluster_->name() +
+                         "Did not receive BootstrapResponse from plugin " + cluster_->name() +
                          " within timeout: " + safe_convert::numberToString(BOOTSTRAP_TIMEOUT_SECONDS) +
                          " seconds",
                          ERROR_LOCATION);
@@ -370,13 +370,17 @@ void Plugin::parseMessage(const std::string& message)
    }
 
    // handle message
-   if (response->messageType() == ResponseType::ClusterInfoResponse)
-      handleClusterInfo(response);
-   else if (response->messageType() != ResponseType::Heartbeat &&
-            callbacks_.onResponse)
+   if (response->messageType() != ResponseType::Heartbeat)
    {
-      // notify listener of the received response object
-      callbacks_.onResponse(response);
+      if (response->requestId == 0 && response->responseId == 0)
+      {
+         handleBootstrapResponse(response);
+      }
+      else if (callbacks_.onResponse)
+      {
+         // notify listener of the received response object
+         callbacks_.onResponse(response);
+      }
    }
 }
 
@@ -411,29 +415,19 @@ void Plugin::handleError(const Error& error)
    }
 }
 
-void Plugin::handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo)
+void Plugin::handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pBootstrap)
 {
    // notify that we have completed bootstrapping
    // and cache this response so we can serve it later
    LOCK_MUTEX(mutex_)
    {
-      bootstrapSuccess_ = true;
+      bootstrapSuccess_ = pBootstrap->messageType() == ResponseType::BootstrapResponse;
       bootstrapComplete_ = true;
-      clusterInfo_ = boost::static_pointer_cast<ClusterInfoResponse>(pInfo);
-
-      // stamp additional cluster-related data on this clusterinfo
-      clusterInfo_->data["type"] = cluster_->type();
-      clusterInfo_->data["name"] = cluster_->name();
 
       // notify bootstrap completion
       bootstrapSignal_.notify_all();
    }
    END_LOCK_MUTEX
-}
-
-boost::shared_ptr<ClusterInfoResponse> Plugin::getClusterInfo() const
-{
-   return clusterInfo_;
 }
 
 void Plugin::sendHeartbeat(const PluginRequest& request)

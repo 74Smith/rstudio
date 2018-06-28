@@ -86,8 +86,6 @@ public:
    // stop the plugin manager and all of its plugins
    void stop();
 
-   const std::vector<boost::shared_ptr<ClusterInfoResponse> > getClusterInfos() const;
-
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
    core::Error sendRequest(const std::string& cluster, const SubmitJobRequest& request,
@@ -121,13 +119,17 @@ public:
                            JobNetworkResponseHandler onResponse, ErrorResponseHandler onError,
                            OnCompleteHandler onComplete = OnCompleteHandler());
 
+   core::Error sendRequest(const std::string& cluster, const ClusterInfoRequest& request,
+                           ClusterInfoResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
+
    static const unsigned int DEFAULT_REQUEST_TIMEOUT_SECONDS = 120;
 
 private:
    // used to represent acceptable response handlers
    typedef boost::variant<JobStateResponseHandler, JobStatusResponseHandler, JobControlResponseHandler,
                           JobOutputResponseHandler, JobResourceUtilizationResponseHandler,
-                          JobNetworkResponseHandler> ResponseCallback;
+                          JobNetworkResponseHandler, ClusterInfoResponseHandler> ResponseCallback;
 
    // callback timers to track if a request has timed out
    typedef boost::shared_ptr<boost::asio::deadline_timer> TimerPtr;
@@ -183,7 +185,6 @@ private:
 
    // cluster information
    std::vector<boost::shared_ptr<Cluster> > clusters_;
-   std::vector<boost::shared_ptr<ClusterInfoResponse> > clusterInfos_;
    std::map<std::string, std::set<std::string> > clusterGroups_;
 
    // plugin state tracking
@@ -261,15 +262,16 @@ private:
    struct CallbackVisitor : public boost::static_visitor<>
    {
       CallbackVisitor(PluginManager& parent,
-                      uint64_t requestId, const std::string& plugin,
+                      uint64_t requestId,
+                      const boost::shared_ptr<Cluster>& cluster,
                       boost::shared_ptr<PluginResponse> response,
                       boost::shared_ptr<PluginManager::CallbackInfo> callbackInfo) :
-         parent(parent), requestId(requestId), plugin(plugin), response(response),
+         parent(parent), requestId(requestId), cluster(cluster), response(response),
          callbackInfo(callbackInfo) {}
 
       PluginManager& parent;
       uint64_t requestId;
-      std::string plugin;
+      boost::shared_ptr<Cluster> cluster;
       boost::shared_ptr<PluginResponse> response;
       boost::shared_ptr<PluginManager::CallbackInfo> callbackInfo;
 
@@ -279,6 +281,7 @@ private:
       void operator()(JobOutputResponseHandler handler);
       void operator()(JobResourceUtilizationResponseHandler handler);
       void operator()(JobNetworkResponseHandler handler);
+      void operator()(ClusterInfoResponseHandler handler);
 
       template<typename HandlerType, typename ResponseType>
       void handleStreamResponse(const HandlerType& handler, ResponseType response);

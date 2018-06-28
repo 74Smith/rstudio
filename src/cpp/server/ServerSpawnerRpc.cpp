@@ -174,7 +174,7 @@ void getSessionEndpoints(const std::string& sessionId,
                          const boost::function<void(const rstudio::spawner::SessionEndpoints&)>& onSuccess,
                          const http::ErrorHandler& onError)
 {
-   bool containerMode = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+   bool containerMode = getServerBoolOption(kSpawnerSessionsUseContainers);
 
    if (containerMode)
    {

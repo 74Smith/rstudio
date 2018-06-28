@@ -57,9 +57,11 @@ protected:
    virtual JobRepositoryPtr createJobRepository();
 
    // request handler impls
-   virtual void getClusterInfo(uint64_t requestId);
+   virtual void getClusterInfo(uint64_t requestId,
+                               const std::string& username);
 
    virtual void submitJob(uint64_t requestId,
+                          const std::string& username,
                           JobPtr pJob);
 
    virtual void controlJob(uint64_t requestId,

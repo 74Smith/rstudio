@@ -33,6 +33,9 @@ typedef boost::function<core::Error(
    const system::ProcessOptions& options,
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
+typedef boost::function<void()> LicenseAcquiredFunction;
+typedef boost::function<void(const Error&)> LicenseFailureFunction;
+
 // Does current license state allow product usage (local or remote modes)?
 // Optionally returns result code of last license-state report.
 bool allowProductUsage(int gracePeriodDays, LicError* pLicError = nullptr);
@@ -51,7 +54,9 @@ void setLicenseExpired();
 // such as when attempt to renew the lease fails.
 void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
-                    RunProgramFunction runProgram);
+                    RunProgramFunction runProgram,
+                    LicenseAcquiredFunction onLicenseAcquired = LicenseAcquiredFunction(),
+                    LicenseFailureFunction onLicenseFailure = LicenseFailureFunction());
 
 // Did acquireLicense receive a response from License Server?
 bool leaseResponse();

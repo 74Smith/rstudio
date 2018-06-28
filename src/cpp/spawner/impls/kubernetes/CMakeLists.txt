@@ -27,6 +27,7 @@ set (KUBERNETES_SPAWNER_SOURCE_FILES
    KubernetesOutputStream.cpp
    KubernetesResourceUtilizationStream.cpp
    Options.cpp
+   UserProfiles.cpp
    WebsocketClient.cpp
 )
 
