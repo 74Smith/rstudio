@@ -15,7 +15,7 @@
 function launcherUi(host) {
     host.innerText = "loading..";
     var xhr = new XMLHttpRequest();
-    xhr.open('get', '../../../spawner_rpc/get_info');
+    xhr.open('get', 'spawner_rpc/get_info');
     xhr.onload = function (evt) {
         host.innerText = xhr.responseText;
     };

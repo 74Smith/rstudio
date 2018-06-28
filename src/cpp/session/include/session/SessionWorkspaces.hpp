@@ -47,6 +47,7 @@
 #define kWorkspacesHomeSuspendSessions          kWorkspacesPath "/suspend_sessions"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
+#define kWorkspacesSpawnerRpc               kWorkspacesPath "/spawner_rpc"
 
 namespace rstudio {
 namespace session {

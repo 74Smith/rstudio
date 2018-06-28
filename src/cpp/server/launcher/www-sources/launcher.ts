@@ -21,7 +21,7 @@ interface InfoResult {
 function launcherUi(host: HTMLElement) {
     host.innerText = "loading..";
     const xhr = new XMLHttpRequest();
-    xhr.open('get', '../../../spawner_rpc/get_info');
+    xhr.open('get', 'spawner_rpc/get_info');
     xhr.onload = evt => {
         host.innerText = xhr.responseText;
     }
