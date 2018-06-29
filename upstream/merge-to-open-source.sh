@@ -24,9 +24,7 @@ cd "$rstudioPath"
 git checkout master
 git pull
 
-# get the list of files changed in the pro repo
 cd "$proPath"
-diff=$(git diff --stat)
 
 # get the files that were modified in the pro repo
 output=$(git diff --name-only --diff-filter=M --cached origin/master)
