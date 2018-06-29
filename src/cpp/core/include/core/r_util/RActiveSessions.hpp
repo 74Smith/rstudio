@@ -1,7 +1,7 @@
 /*
  * RActiveSessions.hpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -25,6 +25,8 @@
 #include <core/Settings.hpp>
 #include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
+
+#include <core/json/Json.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
 #include <core/r_util/RProjectFile.hpp>
@@ -257,6 +259,20 @@ public:
          writeProperty("label", label);
    }
 
+   json::Value launchParameters() const;
+   {
+      if (!empty)
+         return readJsonProperty("launch-parameters");
+      else
+         return json::Value();
+   }
+
+   void setLaunchParameters(const json::Value& params)
+   {
+      if (!empty())
+         writeJsonProperty("launch-parameters", params);
+   }
+
    void beginSession(const std::string& rVersion,
                      const std::string& rVersionHome,
                      const std::string& rVersionLabel = "")
@@ -339,6 +355,9 @@ private:
 
    void writeProperty(const std::string& name, const std::string& value) const;
    std::string readProperty(const std::string& name) const;
+
+   void writeJsonProperty(const std::string& name, const core::json::Value& value) const;
+   core::json::Value readJsonProperty(const std::string& name) const;
 
 private:
    std::string id_;

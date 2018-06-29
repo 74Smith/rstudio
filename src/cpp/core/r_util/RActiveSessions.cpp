@@ -69,6 +69,27 @@ std::string ActiveSession::readProperty(const std::string& name) const
    }
 }
 
+void ActiveSession::writeJsonProperty(const std::string& name, const core::json::Value& value)
+{
+   std::stringstream oss;
+   json::writeFormatted(value, oss);
+   writeProperty(name, oss.str());
+}
+
+core::json::Value ActiveSession::readJsonProperty(const std::string& name)
+{
+   json::Value value;
+   std::string s = readProperty(name);
+   if (s.empty())
+      return json::Value();
+   if (!json::parse(s, &value))
+   {
+      LOG_WARNING_MESSAGE("failed to parse property '" + name + "' of session " + id_);
+   }
+   return value;
+}
+
+
 Error ActiveSessions::create(const std::string& project,
                              const std::string& workingDir,
                              bool initial,

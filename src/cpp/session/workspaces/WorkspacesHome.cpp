@@ -653,6 +653,16 @@ void handleEvent(const DistributedEvent& event,
 void newSessionRequestHandler(
          const http::Request& request, core::http::Response* pResponse)
 {
+   json::Value launchParams;
+   json::Value body;
+
+   // read request arguments if any
+   if (json::parse(request.body(), &body) && 
+       json::isType<json::Object>(body))
+   {
+      json::readObject(body.get_obj(), "launch_parameters", &launchParams);
+   }
+   
    // get the host page url
    std::string hostPageUrl = request.headerValue("referer");
 
