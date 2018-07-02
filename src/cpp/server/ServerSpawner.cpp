@@ -51,6 +51,7 @@
 #include "ServerActivation.hpp"
 #include "ServerSpawner.hpp"
 #include "ServerSpawnerRpc.hpp"
+#include "ServerSpawnerParams.hpp"
 
 #define kPrivateKey                "pk"
 #define kSpawnerMountsFile         "/etc/rstudio/spawner-mounts"
@@ -490,6 +491,25 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    std::string shortSessionId = profile.context.scope.id();
    std::string sessionIdentifier = project + profile.context.scope.id();
 
+   // create defaults for launch parameters
+   boost::scoped_ptr<LaunchParameters> launchParams(new LaunchParameters());
+
+   // extract any launch parameters from the request. it's normal for there to be no parameters (in
+   // which case we'll launch the session with default parameters).
+   json::JsonRpcRequest req;
+   Error error = json::parseJsonRpcRequest(request.body(), &req);
+   if (!error)
+   {
+      // no error checking here since we'll just use defaults for missing values
+      json::Value jsonParams;
+      auto paramIter = req.kwparams.find("launch_parameters");
+      if (paramIter != req.kwparams.end() && 
+          paramIter->second.type() == json::ObjectType)
+      {
+         launchParams.reset(new LaunchParameters(jsonParams.get_obj()));
+      }
+   }
+
    // set up job
    rstudio::spawner::impls::Job job;
    job.name = "Session " + sessionIdentifier;
@@ -497,9 +517,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;
-   job.cluster = getServerStringOption(kSpawnerDefaultCluster);
+   job.cluster = launchParams->cluster();
 
-   std::string containerImage = getServerStringOption(kSpawnerSessionsContainerImage);
+   std::string containerImage = launchParams->containerImage();
    if (!containerImage.empty())
    {
       // build container information
@@ -563,7 +583,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
                              server::getServerPathOption(kRVersionsPath).absolutePath()));
 
-   Error error = spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
+   error = spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
    return error;
 }
 
