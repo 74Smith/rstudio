@@ -52,7 +52,7 @@ boost::shared_ptr<Plugin> pluginFactory(boost::asio::io_service& ioService,
                                         const PluginFixture& pluginFixture)
 {
    return boost::shared_ptr<Plugin>(
-            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3));
+            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3, 512));
 }
 
 std::string getSockPath()
@@ -156,7 +156,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -191,7 +191,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -244,7 +244,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -322,7 +322,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
       pluginManagerRef()->start();
 
@@ -385,12 +385,12 @@ context("ApiTests")
       {
          return boost::shared_ptr<Plugin>(
                   new Plugin(ioService, cluster, callbacks,
-                             instanceCount++ > 0 ? fixture1.factory : fixture2.factory, 1, 1, 3));
+                             instanceCount++ > 0 ? fixture1.factory : fixture2.factory, 1, 1, 3, 512));
       };
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(), factory));
+               new PluginManager(2, clusters, 120, boost::function<void()>(), factory));
 
       pluginManagerRef()->start();
 
@@ -525,14 +525,14 @@ context("ApiTests")
                          PluginCallbacks callbacks)
       {
          boost::shared_ptr<Plugin> plugin(new Plugin(ioService, cluster, callbacks,
-                                   instanceCount == 0 ? fixture1.factory : fixture2.factory, 1, 1, 3));
+                                   instanceCount == 0 ? fixture1.factory : fixture2.factory, 1, 1, 3, 512));
          instanceCount.fetch_add(1);
          return plugin;
       };
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(), factory));
+               new PluginManager(2, clusters, 120, boost::function<void()>(), factory));
 
       pluginManagerRef()->start();
 
@@ -634,7 +634,7 @@ context("ApiTests")
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
       pluginManagerRef().reset(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       pluginManagerRef()->start();

@@ -59,7 +59,7 @@ context("PluginTests")
       PluginCallbacks callbacks;
 
       boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster,
-                                                  callbacks, pluginFixture.factory, 5, 5, 3));
+                                                  callbacks, pluginFixture.factory, 5, 5, 3, 512));
 
       // start the plugin to begin bootstrapping
       Error error = plugin->start();
@@ -84,7 +84,7 @@ context("PluginTests")
         return childProc;
       };
 
-      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster, callbacks, factory, 1, 1, 3));
+      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster, callbacks, factory, 1, 1, 3, 512));
 
       // start the plugin to begin bootstrapping
       Error error = plugin->start();
@@ -105,7 +105,7 @@ context("PluginTests")
       PluginCallbacks callbacks;
 
       boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster,
-                                                  callbacks, pluginFixture.factory, 5, 5, 3));
+                                                  callbacks, pluginFixture.factory, 5, 5, 3, 512));
 
       // start the plugin to begin bootstrapping
       Error error = plugin->start();
@@ -141,7 +141,7 @@ context("PluginTests")
       };
 
       boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster, callbacks,
-                                                  pluginFixture.factory, 1, 1, 3));
+                                                  pluginFixture.factory, 1, 1, 3, 512));
 
       // start the plugin to begin bootstrapping
       Error error = plugin->start();
@@ -187,7 +187,7 @@ context("PluginTests")
       };
 
       boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster,
-                                                  callbacks, pluginFixture.factory, 1, 1, 3));
+                                                  callbacks, pluginFixture.factory, 1, 1, 3, 512));
 
       // start the plugin to begin bootstrapping
       Error error = plugin->start();

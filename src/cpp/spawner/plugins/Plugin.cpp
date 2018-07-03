@@ -41,29 +41,35 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
                const PluginCallbacks& callbacks) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
           DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
-          DEFAULT_MAX_MISSED_HEARTBEATS)
+          DEFAULT_MAX_MISSED_HEARTBEATS, DEFAULT_MAX_MESSAGE_SIZE)
 
 {
 }
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-               const PluginCallbacks& callbacks, int heartbeatIntervalSeconds) :
+               const PluginCallbacks& callbacks, int heartbeatIntervalSeconds, uint32_t maxMessageSize) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
           DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, heartbeatIntervalSeconds,
-          DEFAULT_MAX_MISSED_HEARTBEATS)
+          DEFAULT_MAX_MISSED_HEARTBEATS, maxMessageSize)
 
 {
 }
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
                const PluginCallbacks& callbacks, ChildProcFactory factory, int bootstrapTimeoutSec,
-               int heartbeatIntervalSec, int maxMissedHeartbeats) :
-   ioService_(ioService), cluster_(cluster), callbacks_(callbacks), stopped_(false),
+               int heartbeatIntervalSec, int maxMissedHeartbeats, uint32_t maxMessageSize) :
+   ioService_(ioService),
+   cluster_(cluster),
+   callbacks_(callbacks),
+   messageHandler_(maxMessageSize),
+   stopped_(false),
    childProcFactory_(factory),
    BOOTSTRAP_TIMEOUT_SECONDS(bootstrapTimeoutSec),
    bootstrapSuccess_(false),
    bootstrapComplete_(false),
-   heartbeatIntervalSec_(heartbeatIntervalSec), maxMissedHeartbeats_(maxMissedHeartbeats)
+   heartbeatIntervalSec_(heartbeatIntervalSec),
+   maxMissedHeartbeats_(maxMissedHeartbeats)
+
 {
 }
 

@@ -68,13 +68,13 @@ public:
           const PluginCallbacks& callbacks);
 
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-                  const PluginCallbacks& callbacks, int heartbeatIntervalSeconds);
+          const PluginCallbacks& callbacks, int heartbeatIntervalSeconds, uint32_t maxMessageSize);
 
    // initializes the plugin with timeout overrides and more fine-grained controls
    // primarily used for testing
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
           const PluginCallbacks& callbacks, ChildProcFactory factory, int bootstrapTimeoutSec,
-          int heartbeatIntervalSec, int maxMissedHeartbeats);
+          int heartbeatIntervalSec, int maxMissedHeartbeats, uint32_t maxMessageSize);
 
    // starts plugin executable and begins communication
    core::Error start();

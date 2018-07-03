@@ -40,6 +40,7 @@ There should be one [server] section in the configuration file (see sample confi
 | admin-group             | Group name of users that are able to see/control all jobs in the system of other users.                                     | **N**          | Empty         |
 | thread-pool-size        | Size of the thread pools used by the spawner                                                                                          | **N**          | Number of CPUs * 2 |
 | request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out                                                 | **N**          | 120           |
+| max-message-size        | Maximum allowed message size of messages sent by plugins in bytes. It is **strongly** recommended you do not change this, but it may be bumped higher if you run into the limit/ | **N** | 5242880 |
 | enable-debug-logging    | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                            | **N**          | 0             |
 | scratch-path            | Scratch directory where the spawner and its plugins write temporary state                                                             | **N**          | /var/lib/rstudio-spawner  |
 

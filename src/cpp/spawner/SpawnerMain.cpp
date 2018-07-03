@@ -171,6 +171,7 @@ int main (int argc, char * const argv[])
             new PluginManager(config.threadPoolSize(), config.clusters(),
                               config.requestTimeoutSeconds(),
                               config.heartbeatIntervalSeconds(),
+                              config.maxMessageSize(),
                               onTotalFailure));
    error = s_pluginManager->start();
    if (error)

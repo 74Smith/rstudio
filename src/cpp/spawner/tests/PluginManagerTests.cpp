@@ -36,7 +36,7 @@ boost::shared_ptr<Plugin> pluginFactory(boost::asio::io_service& ioService,
                                         const PluginFixture& pluginFixture)
 {
    return boost::shared_ptr<Plugin>(
-            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3));
+            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3, 512));
 }
 
 context("PluginManagerTests")
@@ -53,7 +53,7 @@ context("PluginManagerTests")
 
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -71,7 +71,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -104,7 +104,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, onTotalFailure,
+               new PluginManager(2, clusters, 120, onTotalFailure,
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -147,7 +147,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -180,7 +180,7 @@ context("PluginManagerTests")
 
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -208,11 +208,11 @@ context("PluginManagerTests")
       {
          // return a plugin with a long bootstrap timeout
          return boost::shared_ptr<Plugin>(
-                  new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 5, 1, 3));
+                  new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 5, 1, 3, 512));
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  testPluginFactory));
 
       Error error = manager->start();
@@ -242,7 +242,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -296,7 +296,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -369,7 +369,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 2, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 2, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -415,7 +415,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 2, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 2, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -479,7 +479,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -589,7 +589,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -680,7 +680,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, 120, 5, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
