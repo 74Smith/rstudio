@@ -1,16 +1,37 @@
 #/bin/bash
 set -e
 
+unameOut="$(uname -s)"
+case "${unameOut}" in
+    Darwin*)    isMacOs=true;;
+    *)          isMacOs=false;;
+esac
+
+calculatePath() {
+   if [ "$isMacOs" = true ] ; then
+      if hash grealpath &> /dev/null; then
+         eval "$2=$(grealpath $1)"
+      else
+         echo "This script requires Homebrew's coreutils. After installing homebrew, run \"brew install coreutils\", then try this script again."
+         exit 1
+      fi
+   else
+      eval "$2=$(readlink -e $1)"
+   fi    
+}
+
 # path to this script
 scriptPath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
 # path to pro repo
 # calculated by working backwards from this script's path
-proPath=$(readlink -f "$scriptPath/..")
+proPath=""
+calculatePath "$scriptPath/.." proPath
 
 # path to rstudio repo (assumed by default to be in the same directory as rstudio-pro)
 # calculated by working backwards from this script's path
-rstudioPath=$(readlink -e "$scriptPath/../../rstudio")
+rstudioPath=""
+calculatePath "$scriptPath/../../rstudio" rstudioPath
 
 while getopts 'p:' arg; do
   case $arg in
