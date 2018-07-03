@@ -28,6 +28,7 @@
 #include "Api.hpp"
 #include "Constants.hpp"
 #include "Options.hpp"
+#include "UserProfiles.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -91,6 +92,16 @@ int main(int argc, char** argv)
       rstudio::spawner::util::enableDebugLogging(true);
    }
 
+   // load user profiles
+   boost::shared_ptr<impls::kubernetes::UserProfiles> pProfiles =
+         boost::make_shared<impls::kubernetes::UserProfiles>();
+   Error error = pProfiles->load();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
    boost::shared_ptr<impls::FrameworkCommunicator> comms(
             new impls::FrameworkCommunicator(options.heartbeatIntervalSeconds(),
                                              options.threadPoolSize(),
@@ -104,7 +115,7 @@ int main(int argc, char** argv)
    signalSet.async_wait(boost::bind(&onSignal, _2));
 
    // ignore SIGPIPE
-   Error error = ignoreSignal(SigPipe);
+   error = ignoreSignal(SigPipe);
    if (error)
       LOG_ERROR(error);
 
@@ -123,7 +134,7 @@ int main(int argc, char** argv)
                                                     options.scratchPath(),
                                                     boost::posix_time::hours(options.jobExpiryHours()),
                                                     boost::posix_time::hours(1),
-                                                    options.placementConstraints(),
+                                                    pProfiles,
                                                     comms));
    error = api->init();
    if (error)

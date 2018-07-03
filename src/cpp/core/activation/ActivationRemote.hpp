@@ -42,6 +42,8 @@ namespace activation {
 void acquireLicense(const FilePath& licenseManagerPath,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram,
+                    LicenseAcquiredFunction onLicenseAcquired,
+                    LicenseFailureFunction onLicenseFailure,
                     thread::ThreadsafeValue<LicenseState>* pLicenseState,
                     bool verbose = false);
 

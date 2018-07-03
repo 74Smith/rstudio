@@ -82,18 +82,31 @@ struct PluginFixture
 
       json::Object request = val.get_obj();
 
+      uint64_t requestId = 0;
       int requestType = 0;
-      json::readObject(request, "messageType", &requestType);
+      json::readObject(request,
+                       "requestId", &requestId,
+                       "messageType", &requestType);
 
       ++messagesReceived;
 
-      if (requestType == RequestType::ClusterInfoRequest)
+      if (requestType == RequestType::BootstrapRequest)
       {
          if (messagesReceived > 1 && !successfulRestart)
             return;
 
-         // send the cluster info response
-         std::string payload = PluginMessageHandler::formatMessage(clusterInfoResponse);
+         // send the bootstrap response
+         std::string payload;
+         if (bootstrapResponse.empty())
+         {
+            BootstrapResponse response(0,0);
+            payload = PluginMessageHandler::formatMessage(json::write(response.data));
+         }
+         else
+         {
+            payload = PluginMessageHandler::formatMessage(bootstrapResponse);
+         }
+
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::Heartbeat && heartbeat)
@@ -161,12 +174,24 @@ struct PluginFixture
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
+      else if (requestType == RequestType::ClusterInfoRequest)
+      {
+         // update the request and response ids
+         json::Value responseVal;
+         REQUIRE(json::parse(clusterInfoResponse, &responseVal));
+         responseVal.get_obj()["requestId"] = requestId;
+         responseVal.get_obj()["responseId"] = messagesReceived;
+
+         std::string payload = PluginMessageHandler::formatMessage(json::write(responseVal));
+         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
+      }
    }
 
    boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProc;
    ChildProcFactory factory;
 
    std::string clusterInfoResponse;
+   std::string bootstrapResponse;
    bool heartbeat;
    int messagesReceived;
    bool successfulRestart;
@@ -189,10 +214,10 @@ struct PluginFixture
       return error ? false : cancel;
    }
 
-   PluginFixture(const std::string& response = "{\"messageType\":1,\"requestId\":0, \"responseId\":0}",
+   PluginFixture(const std::string& clusterInfoResponse = "{\"messageType\":8,\"requestId\":0, \"responseId\":1000}",
                  bool hb = true) :
       factory(boost::bind(&PluginFixture::childProcFactory, this, _1, _2)),
-      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true),
+      clusterInfoResponse(clusterInfoResponse), heartbeat(hb), messagesReceived(0), successfulRestart(true),
       receivedCancellation(false)
    {
    }

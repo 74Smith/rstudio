@@ -133,8 +133,6 @@ Error PluginManager::start()
 
          return error;
       }
-
-      clusterInfos_.push_back(value.second->getClusterInfo());
    }
 
    return Success();
@@ -191,11 +189,6 @@ void PluginManager::stop()
    {
       thread->join();
    }
-}
-
-const std::vector<boost::shared_ptr<ClusterInfoResponse> > PluginManager::getClusterInfos() const
-{
-   return clusterInfos_;
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const SubmitJobRequest& request,
@@ -262,6 +255,13 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobResourceUt
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobNetworkRequest& request,
                                  JobNetworkResponseHandler onResponse, ErrorResponseHandler onError,
+                                 OnCompleteHandler onComplete)
+{
+   return sendRequestImpl(cluster, request, onResponse, onError, onComplete, true);
+}
+
+Error PluginManager::sendRequest(const std::string& cluster, const ClusterInfoRequest& request,
+                                 ClusterInfoResponseHandler onResponse, ErrorResponseHandler onError,
                                  OnCompleteHandler onComplete)
 {
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, true);
@@ -448,7 +448,7 @@ void PluginManager::CallbackVisitor::handleStreamResponse(const HandlerType& han
    if (lastWritten && lastWritten->complete)
    {
       // clean up callback/state information for the request
-      parent.removeOutstandingRequest(requestId, plugin);
+      parent.removeOutstandingRequest(requestId, cluster->name());
       parent.consumeCallbacks(requestId);
 
       // notify listener that stream is complete
@@ -505,7 +505,7 @@ handleStreamResponse(const JobResourceUtilizationResponseHandler& handler,
    if (lastWritten && lastWritten->complete)
    {
       // clean up callback/state information for the request
-      parent.removeOutstandingRequest(requestId, plugin);
+      parent.removeOutstandingRequest(requestId, cluster->name());
       parent.consumeCallbacks(requestId);
 
       // notify listener that stream is complete
@@ -520,7 +520,8 @@ handleStreamResponse(const JobResourceUtilizationResponseHandler& handler,
 // then the last message to be written is returned
 template<typename HandlerType, typename ResponseType>
 ResponseType PluginManager::CallbackVisitor::writeStreamResponse(int seqId,
-                                                                 HandlerType& handler, ResponseType response)
+                                                                 HandlerType& handler,
+                                                                 ResponseType response)
 {
    ResponseType lastWritten;
 
@@ -532,24 +533,24 @@ ResponseType PluginManager::CallbackVisitor::writeStreamResponse(int seqId,
    // determine what the next expected sequence number is for this
    // particular plugin/cluster
    PluginManager::CallbackInfo::SeqIdMap::iterator seqIter =
-         callbackInfo->nextExpectedSeqIdMap.find(plugin);
+         callbackInfo->nextExpectedSeqIdMap.find(cluster->name());
    if (seqIter == callbackInfo->nextExpectedSeqIdMap.end())
    {
       // we haven't received a response from this cluster yet, so create an entry
       // to track the sequence id
-      seqIter = callbackInfo->nextExpectedSeqIdMap.insert(std::make_pair(plugin, 1)).first;
+      seqIter = callbackInfo->nextExpectedSeqIdMap.insert(std::make_pair(cluster->name(), 1)).first;
    }
    int& nextExpectedSeqId = seqIter->second;
 
    // fetch the correct stream buffer based on the plugin this message was received from
    PluginManager::CallbackInfo::StreamBufferMap::iterator buffIter =
-         callbackInfo->streamBufferMap.find(plugin);
+         callbackInfo->streamBufferMap.find(cluster->name());
    if (buffIter == callbackInfo->streamBufferMap.end())
    {
       // no entry yet for this plugin
       // set up the buffer map
       buffIter = callbackInfo->streamBufferMap.insert(
-               std::make_pair(plugin, PluginManager::CallbackInfo::StreamBuffer())).first;
+               std::make_pair(cluster->name(), PluginManager::CallbackInfo::StreamBuffer())).first;
    }
    PluginManager::CallbackInfo::StreamBuffer& streamBuffer = buffIter->second;
 
@@ -610,8 +611,27 @@ void PluginManager::CallbackVisitor::operator()(JobStateResponseHandler handler)
       return;
    }
 
-   parent.removeOutstandingRequest(requestId, plugin);
+   parent.removeOutstandingRequest(requestId, cluster->name());
    handler(boost::static_pointer_cast<JobStateResponse>(response));
+}
+
+void PluginManager::CallbackVisitor::operator()(ClusterInfoResponseHandler handler)
+{
+   if (response->messageType() != ResponseType::ClusterInfoResponse)
+   {
+      handleInvalidResponseError(ResponseType::ClusterInfoResponse);
+      return;
+   }
+
+   parent.removeOutstandingRequest(requestId, cluster->name());
+
+   // add additional plugin-specific information to the cluster info request
+   // this is added here instead of coming directly from the plugin because
+   // the framework itself knows the names and types of the plugins,
+   // unlike the plugins themselves (since they have arbitrary names)
+   response->data["name"] = cluster->name();
+   response->data["type"] = cluster->type();
+   handler(boost::static_pointer_cast<ClusterInfoResponse>(response));
 }
 
 void PluginManager::CallbackVisitor::operator()(JobStatusResponseHandler handler)
@@ -638,7 +658,7 @@ void PluginManager::CallbackVisitor::operator()(JobControlResponseHandler handle
       return;
    }
 
-   parent.removeOutstandingRequest(requestId, plugin);
+   parent.removeOutstandingRequest(requestId, cluster->name());
    handler(boost::static_pointer_cast<JobControlResponse>(response));
 }
 
@@ -678,14 +698,14 @@ void PluginManager::CallbackVisitor::operator()(JobNetworkResponseHandler handle
       return;
    }
 
-   parent.removeOutstandingRequest(requestId, plugin);
+   parent.removeOutstandingRequest(requestId, cluster->name());
    handler(boost::static_pointer_cast<JobNetworkResponse>(response));
 }
 
 void PluginManager::CallbackVisitor::handleInvalidResponseError(int expectedResponseType)
 {
    parent.cancelTimers(callbackInfo->requestTimers);
-   parent.removeOutstandingRequest(requestId, plugin);
+   parent.removeOutstandingRequest(requestId, cluster->name());
    parent.consumeCallbacks(requestId);
 
    int messageType = response->messageType();
@@ -726,6 +746,7 @@ void PluginManager::onResponse(int instanceCounter,
    std::vector<uint64_t> requestIds;
    switch(response->messageType())
    {
+      case ResponseType::ClusterInfoResponse:
       case ResponseType::JobStateResponse:
       case ResponseType::JobOutputResponse:
       case ResponseType::JobControlResponse:
@@ -807,7 +828,7 @@ void PluginManager::onResponse(int instanceCounter,
 
       // create and call a visitor which will handle invoking
       // the callback with the correct message pointer type
-      CallbackVisitor visitor(*this, requestId, pluginName, response, callbackInfo);
+      CallbackVisitor visitor(*this, requestId, cluster, response, callbackInfo);
       boost::apply_visitor(visitor, callbackInfo->onResponse);
 
       if (responseComplete)

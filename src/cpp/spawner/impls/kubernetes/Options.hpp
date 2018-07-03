@@ -48,13 +48,13 @@ public:
                             char * const argv[],
                             std::ostream& osWarnings);
 
+   // process config
    core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    unsigned int jobExpiryHours() const { return jobExpiryHours_; }
    const std::string& serverUser() const { return serverUser_; }
    bool enableDebugLogging() const { return enableDebugLogging_; }
    unsigned int threadPoolSize() const { return threadPoolSize_; }
    unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
-   const std::vector<PlacementConstraint>& placementConstraints() const { return placementConstraints_; }
    const std::string& apiUrl() const { return apiUrl_; }
    const std::string& authToken() const { return authToken_; }
 
@@ -65,12 +65,11 @@ private:
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
    unsigned int heartbeatIntervalSeconds_;
-   std::vector<PlacementConstraint> placementConstraints_;
    std::string apiUrl_;
    std::string authToken_;
 };
 
-} // namespace local
+} // namespace kubernetes
 } // namespace impls
 } // namespace spawner
 } // namespace rstudio

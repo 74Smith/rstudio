@@ -114,6 +114,62 @@ It is recommended not to change the default values which come from the Job Spawn
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token        | The auth token for the job-spawner service account. This is used to authenticate with the Kubernetes API.                    | **Y** |                             |           
 
+##### User and Group Profiles
+
+The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/spawner.kubernetes.profiles.conf`. These are entirely optional.
+
+Profiles are divided into sections of three different types:
+
+Global ([*])
+
+Per-group ([@groupname])
+
+Per-user ([username])
+
+Here’s an example profiles file that illustrates each of these types:
+
+**/etc/rstudio/spawner.kubernetes.profiles.conf**
+
+```ini
+[*]
+placement-constraints=node,region:us,region:eu
+default-cpus=1
+default-mem-mb=512
+max-cpus=2
+max-mem-mb=1024
+container-images=r-session:3.4.2,r-session:3.5.0
+allow-unknown-images=0
+
+[@rstudio-power-users]
+default-cpus=4
+default-mem-mb=4096
+max-cpus=20
+max-mem-mb=20480
+container-images=r-session:3.4.2,r-session:3.5.0,r-session:preview
+allow-unknown-images=1
+
+[jsmith]
+max-cpus=3
+```
+
+This configuration specifies that by default users will be allowed to launch jobs with a maximum of 1024 MB of memory, and use only two different R containers. It also specifies that members of the rstudio-power-users group will be allowed to use much more resources, and the ability to see the `r-session:preview` image, in addition to being able to run any image they specify.
+
+Note that the profiles file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available in the file are described in more depth in the table below.
+
+**/etc/rstudio/spawner.kubernetes.profiles.conf** 
+
+| Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------ |
+| container-images  | Comma-separated string of allowed images that users may see and run.                                                         | **N**          |                    |
+| default-container-image | The default container image to use for the Job if none is specified.                                                   | **N**          |                    |
+| allow-unknown-images | Whether or not to allow users to run any image they want within their job containers, or if they have to use the ones specified in `container-images` | **N**   | 1 |
+| placement-constraints | Comma-separated string of available placement constraints in the form of `key1:value1,key2:value2,...` where the `:value` part is optional to indicate free-form fields. Available placement constraints in the form of `key1:value1,key2:value2,...` where the `:value` part is optional to indicate free-form fields. See next section for more details  | **N**   |                    |
+| default-cpus      | Number of CPUs available to a job by default if not specified by the job.                                                    | **N**          | 0.0 (infinite - managed by Kubernetes) |
+| default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Kubernetes) |
+| max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Kubernetes) |
+| max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Kubernetes) |
+
+
 ##### Kubernetes Cluster Requirements
 
 In order for the Kubernetes plugin to run correctly, the following assumptions about the Kubernetes cluster must be true:

@@ -1,4 +1,102 @@
 
 <script src="js/sessions.js"></script>
 
+<script>
+
+   // https://github.com/uxitten/polyfill/blob/master/string.polyfill.js
+   // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/padStart
+   if (!String.prototype.padStart) {
+      String.prototype.padStart = function padStart(targetLength,padString) {
+         targetLength = targetLength>>0; //truncate if number or convert non-number to 0;
+         padString = String((typeof padString !== 'undefined' ? padString : ' '));
+         if (this.length > targetLength) {
+            return String(this);
+         }
+         else {
+            targetLength = targetLength-this.length;
+            if (targetLength > padString.length) {
+               padString += padString.repeat(targetLength/padString.length); //append to original to ensure we are longer than needed
+            }
+            return padString.slice(0,targetLength) + String(this);
+         }
+     };
+   }
+
+   function formatSeconds(cpuTime) {
+      
+      var secondsLeft = cpuTime;
+      
+      var numHours = Math.floor(cpuTime / 3600);
+      var outputStr = numHours.toString().padStart(2, "0") + ":";
+      secondsLeft -= numHours * 3600;
+      
+      var numMinutes = Math.floor(secondsLeft / 60);
+      outputStr += numMinutes.toString().padStart(2, "0") + ":";
+      secondsLeft -= numMinutes * 60;
+      
+      outputStr += secondsLeft.toPrecision(2).padStart(2, "0");
+      return outputStr;
+   }
+
+   function onDataTableDraw(spawnerSessions) {
+     
+      var spawnerSessions = "#!spawnerSessions#" === "true";
+      if (!spawnerSessions)
+         return;
+
+      var table = $('.sessions-data-table')[0].childNodes[4];
+      if (table.childNodes[0].innerText === "(None)")
+         return;
+
+      // enumerate all session rows
+      for (var i = 0; i < table.childNodes.length; i++) {
+    
+         // get session information for the row
+         var row = table.childNodes[i];
+         var sessionId = row.childNodes[0].innerText;
+         var username = row.childNodes[2].innerText; 
+
+         var onComplete = function(response, sessionId) {
+            
+            // find the session's row - we have to do this again instead of using
+            // the row capture variable because the table could have been reloaded
+            for (var j = 0; j < table.childNodes.length; j++) {
+               var callbackRow = table.childNodes[j];
+               var rowSessionId = callbackRow.childNodes[0].innerText;
+               if (rowSessionId === sessionId) {
+                  
+                  // session ids match - update the util cells
+                  var utilization = JSON.parse(response);
+                  var cpuPercent = utilization.cpuPercent;
+                  var cpuTime = utilization.cpuTime;
+                  var memory = utilization.residentMemory || utilization.virtualMemory;
+                  
+                  if (typeof cpuTime === 'number')
+                     callbackRow.childNodes[4].innerText = formatSeconds(cpuTime);
+                  else
+                     callbackRow.childNodes[4].innerText = "N/A";
+
+                  if (typeof cpuPercent === 'number')
+                     callbackRow.childNodes[5].innerText = cpuPercent.toFixed(2) + "%";
+                  else
+                     callbackRow.childNodes[5].innerText = "N/A";
+
+                  if (typeof memory === 'number')
+                     callbackRow.childNodes[6].innerText = memory.toFixed(2) + "m";
+                  else
+                     callbackRow.childNodes[6].innerText = "N/A";
+
+                  break;
+               }
+            }
+         };
+    
+         // make call to admin process to get the session's utilization
+         getSessionUtilization(username, sessionId, onComplete);
+      }
+   }
+
+</script>
+
 #!datatable#
+

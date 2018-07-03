@@ -52,17 +52,18 @@ namespace {
 class SessionsDataTable : public DataTable<SessionInfo>
 {
 public:
-   SessionsDataTable(bool isSuperuser, bool canLoginAsUser)
+   SessionsDataTable(bool isSuperuser, bool canLoginAsUser, bool spawnerSessions)
       : DataTable<SessionInfo>(
            "sessions",
            "Active Sessions",
            50,
            true, // show border
            true, // condensed
-           columns(isSuperuser),
+           columns(isSuperuser, spawnerSessions),
            SortSpec(1, false)),
         isSuperuser_(isSuperuser),
-        canLoginAsUser_(canLoginAsUser)
+        canLoginAsUser_(canLoginAsUser),
+        spawnerSessions_(spawnerSessions)
    {
    }
 
@@ -78,16 +79,32 @@ private:
       using namespace boost::posix_time;
       using namespace admin::utils;
       json::Object entryJson;
-      entryJson["0"] = formatNumber(row.pid);
-      entryJson["1"] = formatUserLink(row.username);
+      entryJson["0"] = row.sessionId;
+
+      // do
+      if (row.pid <= 0 && spawnerSessions_)
+         entryJson["1"] = "N/A";
+      else
+         entryJson["1"] = formatNumber(row.pid);
+
+      entryJson["2"] = formatUserLink(row.username);
       time_duration duration = microsec_clock::universal_time() - row.startTime;
-      entryJson["2"] = formatSeconds(duration.total_seconds());
-      entryJson["3"] = formatSeconds(row.cpu);
-      entryJson["4"] = formatPercent(row.cpuPercent);
-      entryJson["5"] = formatMB(row.memory);
-      entryJson["6"] = formatPercent(row.memoryPercent);
+      entryJson["3"] = formatSeconds(duration.total_seconds());
+      entryJson["4"] = spawnerSessions_ ? "Loading..." : formatSeconds(row.cpu);
+      entryJson["5"] = spawnerSessions_ ? "Loading..." : formatPercent(row.cpuPercent);
+      entryJson["6"] = spawnerSessions_ ? "Loading..." : formatMB(row.memory);
+
+      // only draw the memory percent row when not using spawner sessions
+      // memory percent doesn't really make sense in that paradigm, and even
+      // if it does it cannot be properly captured by the Job Spawner
+      if (!spawnerSessions_)
+         entryJson["7"] = formatPercent(row.memoryPercent);
+
       if (isSuperuser_)
-         entryJson["7"] = actionsHTML(row.username, row.pid, row.sessionId);
+      {
+         std::string entry = spawnerSessions_ ? "7" : "8";
+         entryJson[entry] = actionsHTML(row.username, row.pid, row.sessionId);
+      }
 
       // row highlight for high cpu usage
       if (row.cpuPercent > 50)
@@ -96,19 +113,26 @@ private:
       return entryJson;
    }
 
-   static std::vector<Column> columns(bool isSuperuser)
+   static std::vector<Column> columns(bool isSuperuser, bool spawnerSessions)
    {
       std::vector<Column> cols;
+      cols.push_back(Column("Session ID", "", compareSessionId, false));
       cols.push_back(Column("Pid", "", comparePid, false));
       cols.push_back(Column("Username", "", compareUsername, false));
       cols.push_back(Column("Duration", kColAlignCenter, compareDuration));
       cols.push_back(Column("CPU Time", kColAlignCenter, compareCpuTime));
       cols.push_back(Column("CPU %", kColAlignCenter, compareCpuPercent));
       cols.push_back(Column("Mem", kColAlignCenter, compareMem));
-      cols.push_back(Column("Mem %", kColAlignCenter, compareMemPercent));
+      if (!spawnerSessions)
+         cols.push_back(Column("Mem %", kColAlignCenter, compareMemPercent));
       if (isSuperuser)
          cols.push_back(Column("Actions", kColAlignCenter));
       return cols;
+   }
+
+   static bool compareSessionId(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.sessionId < b.sessionId;
    }
 
    static bool comparePid(const SessionInfo& a, const SessionInfo& b)
@@ -210,15 +234,17 @@ private:
 private:
    bool isSuperuser_;
    bool canLoginAsUser_;
+   bool spawnerSessions_;
 };
 
 void handleActiveSessions(
       const std::vector<SessionInfo>& sessions,
       bool isSuperuser,
       bool canLoginAsUser,
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+      bool spawnerSessions = false)
 {
-   SessionsDataTable ds(isSuperuser, canLoginAsUser);
+   SessionsDataTable ds(isSuperuser, canLoginAsUser, spawnerSessions);
    ds.handleRequest(pConnection->request(),
                     sessions,
                     &pConnection->response());
@@ -234,7 +260,7 @@ void onGetActiveSpawnerSessions(const std::vector<server_core::sessions::Session
    std::vector<SessionInfo> sessionInfos;
    activeSpawnerSessionInfoToAdminSessionInfo(sessions, &sessionInfos);
 
-   handleActiveSessions(sessionInfos, isSuperuser, canLoginAsUser, pConnection);
+   handleActiveSessions(sessionInfos, isSuperuser, canLoginAsUser, pConnection, true);
 }
 
 void sessionsDataSourceHandler(
@@ -335,8 +361,7 @@ void logSessionEvent(int eventId, const http::Request& request)
    monitor::client().logEvent(event);
 }
 
-void suspendSessionHandler(
-         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void suspendSessionHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // log with monitor
    logSessionEvent(kSessionAdminSuspend, pConnection->request());
@@ -351,8 +376,7 @@ void suspendSessionHandler(
                        paramsJson);
 }
 
-void terminateSessionHandler(
-         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void terminateSessionHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // log with monitor
    logSessionEvent(kSessionAdminTerminate, pConnection->request());
@@ -370,13 +394,42 @@ void terminateSessionHandler(
                        params);
 }
 
+void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   auto onError = [=](const Error& error)
+   {
+      LOG_ERROR(error);
+      pConnection->writeError(error);
+   };
+
+   auto onResponse = [=](const json::Object& util)
+   {
+      pConnection->response().setBody(json::write(util));
+      pConnection->writeResponse();
+   };
+
+   Error error = server_core::sessions::getSpawnerSessionUtilization(
+            pConnection->request().queryParamValue("sessionId"),
+            pConnection->request().queryParamValue("username"),
+            pConnection, onResponse, rstudio::admin::options().rpcSharedSecret());
+
+   if (error)
+      onError(error);
+}
+
 Error renderSessions(const core::http::Request& request, std::ostream& ostr)
 {
    // sessions datatable (check privs to see what actions are available)
    std::map<std::string,std::string> vars;
    bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
    bool canLogin = admin::utils::canLoginAsUser(request);
-   vars["datatable"] = SessionsDataTable(isSuperuser,canLogin).tableHTML();
+
+   bool spawnerSessions = rstudio::admin::options().spawnerSessions();
+   vars["datatable"] = SessionsDataTable(isSuperuser,
+                                         canLogin,
+                                         spawnerSessions).tableHTML();
+   vars["spawnerSessions"] = spawnerSessions ? "true" : "false";
+
    FilePath sessionsTemplate = rstudio::admin::options().wwwPath().childPath("templates/sessions.html");
    return core::text::renderTemplate(sessionsTemplate, vars, ostr);
 }
@@ -388,6 +441,7 @@ Error initializeSessionsPage()
    admin::addHandler("sessions-data-source", sessionsDataSourceHandler);
    admin::addHandler("suspend-session", suspendSessionHandler);
    admin::addHandler("terminate-session", terminateSessionHandler);
+   admin::addHandler("session-utilization", sessionUtilizationHandler);
 
    admin::addPageHandler("sessions", renderSessions);
 

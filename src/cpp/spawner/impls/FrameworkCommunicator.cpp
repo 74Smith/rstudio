@@ -271,6 +271,16 @@ void FrameworkCommunicator::notifyRequestReceived(const boost::shared_ptr<Plugin
 
 void
 FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const BootstrapRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("BootstrapRequest");
+   else
+      handler(boost::static_pointer_cast<BootstrapRequest>(request));
+}
+
+void
+FrameworkCommunicator::
 RequestHandlerCallbackVisitor::operator()(const ClusterInfoRequestHandler& handler)
 {
    if (!handler)

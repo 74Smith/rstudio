@@ -41,15 +41,43 @@ std::string s_proxyPort;
 
 boost::mutex s_mutex;
 
-struct WriteContext
+struct WriteContext : public boost::enable_shared_from_this<WriteContext>
 {
-   WriteContext(boost::shared_ptr<http::AsyncConnection> pConnection) :
-      pConnection(pConnection), wroteHeaders(false) {}
+   WriteContext(boost::shared_ptr<http::AsyncConnection> pConnection,
+                boost::shared_ptr<http::IAsyncClient> pClient) :
+      pConnection(pConnection), pClient(pClient), wroteHeaders(false)
+   {
+   }
+
+   void read()
+   {
+      boost::asio::mutable_buffers_1 buffer(readBuff_, 1);
+      pConnection->asyncReadSome(buffer, boost::bind(&WriteContext::onRead,
+                                                     shared_from_this(), _1, _2));
+   }
+
+   void onRead(const boost::system::error_code& ec, size_t numRead)
+   {
+      if (ec == boost::system::errc::operation_canceled)
+         return;
+
+      if (ec)
+      {
+         pConnection->close();
+         pClient->close();
+      }
+      else
+      {
+         read();
+      }
+   }
 
    boost::shared_ptr<http::AsyncConnection> pConnection;
+   boost::shared_ptr<http::IAsyncClient> pClient;
    boost::mutex mutex;
    std::queue<std::string> writeBuffer;
    bool wroteHeaders;
+   char readBuff_[1];
 };
 
 boost::condition_variable s_cond;
@@ -266,7 +294,15 @@ void onRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    }
 
    // forward it to the job spawner
-   boost::shared_ptr<WriteContext> pContext = boost::make_shared<WriteContext>(pConnection);
+   boost::shared_ptr<WriteContext> pContext = boost::make_shared<WriteContext>(pConnection, pClient);
+
+   // attempt to read from the connection
+   // at this point the client should not be transferring anymore data,
+   // but we'll just keep reading (and discarding) the data until we get conn close errors
+   // so we can close the proxied connection appropriately (to free any streams)
+   pContext->read();
+
+   // proxy the request
    pClient->execute(boost::bind(onSpawnerResponse, _1, pConnection),
                     boost::bind(onSpawnerError, _1, pConnection),
                     boost::bind(onSpawnerChunk, _1, _2, pContext));

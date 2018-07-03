@@ -206,6 +206,46 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
    return Success();
 }
 
+Error getSpawnerSessionUtilization(const std::string& sessionId,
+                                   const std::string& username,
+                                   boost::shared_ptr<http::AsyncConnection> pConnection,
+                                   boost::function<void(const json::Object&)> onUtilization,
+                                   const std::string& rpcKey)
+{
+   json::Array params;
+   params.push_back(sessionId);
+   params.push_back(username);
+
+   auto onResponse = [=](const http::Response& response)
+   {
+      json::Value result;
+      json::parse(response.body(), &result);
+
+      if (result.type() != json::ObjectType)
+      {
+         LOG_WARNING_MESSAGE("Received invalid RPC response: " + json::write(result));
+         onUtilization(json::Object());
+      }
+
+      onUtilization(result.get_obj());
+   };
+
+   auto onError = [=](const Error& error)
+   {
+      LOG_ERROR(error);
+      onUtilization(json::Object());
+   };
+
+   server_core::sessions::sendMethodToLocalServer(pConnection,
+                                                  "spawner_rpc/get_session_resource_utilization",
+                                                  params,
+                                                  rpcKey,
+                                                  onResponse,
+                                                  onError);
+
+   return Success();
+}
+
 } // namespace sessions
 } // namespace server_core
 } // namespace rstudio
