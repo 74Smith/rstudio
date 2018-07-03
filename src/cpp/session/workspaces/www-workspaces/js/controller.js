@@ -353,7 +353,7 @@ function getLaunchSpec(url) {
     let launcher = launcherUi(document.getElementById("launcher-modal-body"));
     modal.modal('show');
     $('#launcher-modal-ok').one('click', function () {
-        let request = $.ajax("new_sesssion_url", {
+        let request = $.ajax("new_session_url", {
             success: function (url) {
                 $.ajax("spawner_rpc/launch_session", {
                     method: "POST",
@@ -365,7 +365,7 @@ function getLaunchSpec(url) {
                     contentType: "application/json; charset=utf-8",
                     dataType: "json",
                     success: function (data) {
-                        alert("Session successfully started! Watch this space for updates.");
+                        window.setTimeout(() => { window.location.href = url; }, 0);
                     },
                     error: function (jqXHR, exception) {
                         console.log("Could not launch new session.\n" +

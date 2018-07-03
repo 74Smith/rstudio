@@ -489,7 +489,7 @@ function getLaunchSpec(url) {
    modal.modal('show');
    $('#launcher-modal-ok').one('click', function() {
       // allocate a new session URL
-      let request = $.ajax("new_sesssion_url", {
+      let request = $.ajax("new_session_url", {
          success: function(url) {
             // we have a new session URL, but no session yet; invoke a session launch with the
             // desired parameters
@@ -503,7 +503,8 @@ function getLaunchSpec(url) {
                contentType: "application/json; charset=utf-8",
                dataType: "json",
                success: function(data) {
-                  alert("Session successfully started! Watch this space for updates.");
+                  // navigate to the new URL on the next event loop
+                  window.setTimeout(() => { window.location.href = url } , 0);
                }, 
                error: function(jqXHR, exception) {
                   // console log so we know what happened
