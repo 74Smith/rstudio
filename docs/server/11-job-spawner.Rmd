@@ -11,9 +11,9 @@ The RStudio Job Spawner provides the ability for various RStudio applications, s
 
 ### Job Spawner Configuration
 
-For information on how to configure the Job Spawner service, see the [Job Spawner documentation](http://docs.rstudio.com/job-spawner/`r params$version`/index.html).
+Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`; see the [Job Spawner documentation](http://docs.rstudio.com/job-spawner/`r params$version`/index.html) for supported configuration options.
 
-Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`; see the documentation above for supported configuration options.
+The Spawner configuration parameter `admin-group` should be configured to the group value of the RStudio Server Pro server user, specified in the `server-user` configuration paremter in `rsession.conf` (which defaults to  rstudio-server). This makes the server user a Job Spawner admin, which is necessary to properly launch sessions on behalf of other users.
 
 ### RStudio Server Pro Integration
 

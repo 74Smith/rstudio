@@ -33,11 +33,27 @@ RUN yum install -y \
     readline-devel \
     libX11-devel \
     libXt-devel
+
+# update gcc for C++11 support
+RUN wget http://people.centos.org/tru/devtools-2/devtools-2.repo -O /etc/yum.repos.d/devtools-2.repo
+RUN yum install -y devtoolset-2-gcc devtoolset-2-binutils devtoolset-2-gcc-c++
+
+# update environment to use new compiler
+ENV PATH="/opt/rh/devtoolset-2/root/usr/bin:${PATH}"
+ENV CC="/opt/rh/devtoolset-2/root/usr/bin/gcc"
+ENV CXX="/opt/rh/devtoolset-2/root/usr/bin/c++"
+ENV CPP="/opt/rh/devtoolset-2/root/usr/bin/cpp"
     
 # install an additional version of R (for testing multiversion support)
 RUN cd /opt && mkdir R && cd R && wget https://cran.r-project.org/src/base/R-3/R-3.2.3.tar.gz && \
     tar zxvf R-3.2.3.tar.gz && cd R-3.2.3 && ./configure --prefix=/opt/R/R-3.2.3 --enable-R-shlib && \
     make && make install
+
+# install shiny
+RUN R -e 'install.packages("tidyverse", repos="http://cran.us.r-project.org")'
+RUN R -e 'install.packages("tidytext", repos="http://cran.us.r-project.org")'
+RUN R -e 'install.packages("shiny", repos="http://cran.us.r-project.org")'
+RUN R -e 'install.packages("shinydashboard", repos="http://cran.us.r-project.org")'
 
 # install RStudio Server Pro session bits
 COPY $RSP_PACKAGE_PATH /rsp.rpm
