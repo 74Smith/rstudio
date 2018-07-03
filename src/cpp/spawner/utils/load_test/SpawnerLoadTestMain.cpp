@@ -41,11 +41,14 @@ namespace {
 boost::mutex s_mutex;
 boost::condition_variable s_cond;
 std::atomic_bool s_stop(false);
+std::atomic_bool s_completed(false);
+std::atomic_uint s_numOutstanding(0);
 
 std::map<std::string, std::atomic<uint32_t> > s_actionSuccesses;
 std::map<std::string, std::atomic<uint32_t> > s_actionFailures;
 
 boost::asio::io_service s_ioService;
+boost::asio::io_service s_clientIoService;
 boost::shared_ptr<SpawnerClient> s_spawnerClient;
 
 void signalShutdown()
@@ -83,12 +86,12 @@ Error initClient()
          address = "localhost";
 
       // TCP/IP client
-      s_spawnerClient.reset(new SpawnerClient(s_ioService, address, config.port(), config.enableSsl()));
+      s_spawnerClient.reset(new SpawnerClient(s_clientIoService, address, config.port(), config.enableSsl()));
    }
    else
    {
       // Unix Domain Socket client
-      s_spawnerClient.reset(new SpawnerClient(s_ioService, address));
+      s_spawnerClient.reset(new SpawnerClient(s_clientIoService, address));
    }
 
    return Success();
@@ -98,6 +101,8 @@ void onSuccess(TestActionPtr pAction)
 {
    if (s_stop)
       return;
+
+   --s_numOutstanding;
 
    LOG_INFO_MESSAGE("Completed action " + pAction->name());
 
@@ -113,6 +118,8 @@ void onError(TestActionPtr pAction,
 {
    if (s_stop)
       return;
+
+   --s_numOutstanding;
 
    LOG_ERROR_MESSAGE("Error performing action " + pAction->name());
    LOG_ERROR(error);
@@ -219,9 +226,27 @@ TestActionPtr getRandomTestAction()
 
 void clientThread()
 {
-   boost::asio::io_service::work work(s_ioService);
+   // ensure that the io_service never stops by keeping a work item around
+   boost::asio::io_service::work work(s_clientIoService);
 
-   s_ioService.run();
+   while (!s_stop)
+   {
+      size_t numExecuted = s_clientIoService.poll();
+
+      if (numExecuted == 0)
+      {
+         if (s_completed && s_numOutstanding == 0)
+         {
+            // tests have finished and all pending handlers have been run
+            // exit the thread
+            return;
+         }
+
+         // yield here so we don't keep polling in a tight loop
+         // when there are no ready handlers to reduce CPU usage
+         boost::thread::yield();
+      }
+   }
 }
 
 void testThread()
@@ -237,8 +262,16 @@ void testThread()
          return;
 
       // perform the test action
+      ++s_numOutstanding;
       pAction->start(s_spawnerClient, onSuccess, onError);
    }
+}
+
+void runIoService()
+{
+   boost::asio::io_service::work work(s_ioService);
+
+   s_ioService.run();
 }
 
 } // anonymous namespace
@@ -271,6 +304,9 @@ int main(int argc, char** argv)
       return EXIT_FAILURE;
    }
 
+   // start main io service thread
+   boost::thread ioServiceThread(runIoService);
+
    // register signal handlers
    boost::asio::signal_set signalSet(s_ioService);
    signalSet.add(SIGINT);
@@ -300,9 +336,12 @@ int main(int argc, char** argv)
    {
       thread.join();
    }
+   s_completed = true;
 
-   // stop the client threads
+   // stop main io service
    s_ioService.stop();
+
+   // wait for client threads to exit
    for (boost::thread& thread: clientThreads)
    {
       thread.join();
