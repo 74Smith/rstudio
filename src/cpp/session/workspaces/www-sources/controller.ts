@@ -349,8 +349,10 @@ function updateModel() {
          let checkedBoxes: NodeListOf<HTMLInputElement> = selectedSessionBoxes();
 
          // get the state of the confirmation modal
-         let modalShown: boolean = ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
-                          ($("#no-sessions-modal").data('bs.modal') || {}).isShown;
+         let modalShown: boolean = 
+              ($("#launcher-modal").data('bs.modal') || {}).isShown ||
+              ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
+              ($("#no-sessions-modal").data('bs.modal') || {}).isShown;
 
          // if the modal is shown, don't update the view
          // this gets around all sorts of glitchiness with refreshing

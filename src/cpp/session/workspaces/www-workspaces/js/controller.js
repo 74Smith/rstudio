@@ -21,18 +21,79 @@ class LauncherUI {
         xhr.send();
     }
     renderUI(info) {
+        this.info = info;
         this.host.innerHTML = "";
-        let clusterLabel = document.createElement('span');
-        clusterLabel.innerText = "Cluster:";
-        this.host.appendChild(clusterLabel);
+        var form = document.createElement('form');
+        form.className = "form-horizontal";
+        let clusterGroup = document.createElement('div');
+        clusterGroup.className = "form-group";
+        let clusterLabel = document.createElement('label');
+        clusterLabel.innerText = "Cluster";
+        clusterLabel.className = "col-sm-2 control-label";
+        clusterGroup.appendChild(clusterLabel);
+        let clusterHost = document.createElement('div');
+        clusterHost.className = "col-sm-10";
         this.cluster = document.createElement('select');
+        this.cluster.className = "form-control";
         for (let cluster of info.clusters) {
             let option = document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
             this.cluster.add(option);
         }
-        this.host.appendChild(this.cluster);
+        clusterHost.appendChild(this.cluster);
+        clusterGroup.appendChild(clusterHost);
+        form.appendChild(clusterGroup);
+        this.options = document.createElement('fieldset');
+        form.appendChild(this.options);
+        this.host.appendChild(form);
+        this.showClusterOptions(this.cluster.selectedIndex);
+    }
+    showClusterOptions(cluster) {
+        this.options.innerHTML = "";
+        let legend = document.createElement('legend');
+        legend.innerText = 'Options';
+        this.options.appendChild(legend);
+        for (let limit of this.info.clusters[cluster].resourceLimits) {
+            let limitGroup = document.createElement('div');
+            limitGroup.className = "form-group";
+            let description = "";
+            let units = "";
+            switch (limit.type) {
+                case "cpuCount":
+                    description = "CPUs";
+                    units = "CPUs";
+                    break;
+                case "cpuTime":
+                    description = "CPU Time";
+                    break;
+                case "memory":
+                    description = "Memory";
+                    units = "MB";
+                    break;
+                case "memorySwap":
+                    description = "Swap";
+                    units = "MB";
+            }
+            let resourceLabel = document.createElement('label');
+            resourceLabel.className = "col-sm-2 control-label";
+            resourceLabel.innerText = description;
+            limitGroup.appendChild(resourceLabel);
+            let inputGroup = document.createElement('div');
+            inputGroup.className = "input-group col-sm-5";
+            let resourceInput = document.createElement('input');
+            resourceInput.type = "text";
+            resourceInput.className = "form-control";
+            inputGroup.appendChild(resourceInput);
+            if (units !== "") {
+                let resourceUnits = document.createElement('div');
+                resourceUnits.innerText = units;
+                resourceUnits.className = "input-group-addon";
+                inputGroup.appendChild(resourceUnits);
+            }
+            limitGroup.appendChild(inputGroup);
+            this.options.appendChild(limitGroup);
+        }
     }
     getLaunchSpec() {
         let spec = {};
@@ -257,7 +318,8 @@ function updateModel() {
         success: function (model) {
             modelTimestamp = model.timestamp;
             let checkedBoxes = selectedSessionBoxes();
-            let modalShown = ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
+            let modalShown = ($("#launcher-modal").data('bs.modal') || {}).isShown ||
+                ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
                 ($("#no-sessions-modal").data('bs.modal') || {}).isShown;
             if (!modalShown) {
                 let template = $('#viewTemplate').html();

@@ -18,11 +18,16 @@ interface PlacementConstraint {
     value?: string;
 }
 
+interface ResourceLimit {
+    type: string;
+    value: string;
+}
+
 interface Cluster {
     name: string;
     placementConstraints: Array<PlacementConstraint>;
-    queues: Array<any>;
-    resourceLimits: Array<any>;
+    queues: Array<string>;
+    resourceLimits: Array<ResourceLimit>;
     supportsContainers: boolean; 
 }
 
@@ -81,23 +86,110 @@ class LauncherUI {
      * @param info Cluster information as returned from the get_info endpoint.
      */
     renderUI(info: InfoResult): void {
+        this.info = info;
         // Clean up the loading UI
         this.host.innerHTML = "";
 
+        var form = document.createElement('form');
+        form.className = "form-horizontal";
+
+        let clusterGroup = document.createElement('div');
+        clusterGroup.className = "form-group";
+
         // Create the label for the cluster select box
-        let clusterLabel = document.createElement('span');
-        clusterLabel.innerText = "Cluster:";
-        this.host.appendChild(clusterLabel);
+        let clusterLabel = document.createElement('label');
+        clusterLabel.innerText = "Cluster";
+        clusterLabel.className = "col-sm-2 control-label";
+        clusterGroup.appendChild(clusterLabel);
 
         // Create a select box listing each cluster
+        let clusterHost = document.createElement('div');
+        clusterHost.className = "col-sm-10";
         this.cluster = document.createElement('select');
+        this.cluster.className = "form-control";
         for (let cluster of info.clusters) {
             let option = <HTMLOptionElement> document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
             this.cluster.add(option);
         }
-        this.host.appendChild(this.cluster);
+        clusterHost.appendChild(this.cluster);
+        clusterGroup.appendChild(clusterHost);
+        form.appendChild(clusterGroup);
+
+        // Append the fieldset hosting cluster-specific options; empty for now.
+        this.options = document.createElement('fieldset');
+        form.appendChild(this.options);
+
+        this.host.appendChild(form);
+
+        // Load the options for the first cluster
+        this.showClusterOptions(this.cluster.selectedIndex);
+    }
+
+    /**
+     * Redraws the cluster-specific options.
+     */
+    showClusterOptions(cluster: number): void {
+        // Clear any previous options
+        this.options.innerHTML = "";
+        
+        // Add legend 
+        let legend = document.createElement('legend');
+        legend.innerText = 'Options';
+        this.options.appendChild(legend);
+
+        // Show the resource limits
+        for (let limit of this.info.clusters[cluster].resourceLimits) {
+            let limitGroup = document.createElement('div');
+            limitGroup.className = "form-group";
+
+            let description = "";
+            let units = "";
+            switch(limit.type) {
+                case "cpuCount":
+                    description = "CPUs";
+                    units = "CPUs";
+                    break;
+                case "cpuTime":
+                    description = "CPU Time";
+                    break;
+                case "memory":
+                    description = "Memory";
+                    units = "MB";
+                    break;
+                case "memorySwap":
+                    description = "Swap";
+                    units = "MB";
+            }
+
+            // Create the label for the limit
+            let resourceLabel = document.createElement('label');
+            resourceLabel.className = "col-sm-2 control-label";
+            resourceLabel.innerText = description;
+            limitGroup.appendChild(resourceLabel);
+            
+            let inputGroup = document.createElement('div');
+            inputGroup.className = "input-group col-sm-5";
+
+            // Add the control itself
+            let resourceInput = document.createElement('input');
+            resourceInput.type = "text";
+            resourceInput.className = "form-control";
+            inputGroup.appendChild(resourceInput);
+
+            // Add the units if we have them
+            if (units !== "")
+            {
+                let resourceUnits = document.createElement('div');
+                resourceUnits.innerText = units;
+                resourceUnits.className = "input-group-addon";
+                inputGroup.appendChild(resourceUnits);
+            }
+
+            limitGroup.appendChild(inputGroup);
+            this.options.appendChild(limitGroup);
+        }
     }
 
     /** 
@@ -112,7 +204,9 @@ class LauncherUI {
     }
 
     host: HTMLElement;
+    options: HTMLElement;
     cluster: HTMLSelectElement;
+    info: InfoResult;
 }
 
 function launcherUi(host: HTMLElement) {
