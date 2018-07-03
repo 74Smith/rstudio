@@ -686,7 +686,7 @@ Error Server::init()
    {
       httpServer_.addHandler(kWorkspacesHomeModel, home::modelRequestHandler);
 
-      httpServer_.addBlockingHandler(kWorkspacesHomeNewSession,
+      httpServer_.addBlockingHandler(kWorkspacesHomeNewSessionUrl,
                                      home::newSessionRequestHandler);
 
       httpServer_.addHandler(kWorkspacesHomeShutdownSessions,

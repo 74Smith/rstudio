@@ -41,7 +41,7 @@
 #define kWorkspacesHome                     kWorkspacesPath "/"
 #define kWorkspacesHomePage                 "/home"
 #define kWorkspacesHomeModel                kWorkspacesPath "/model"
-#define kWorkspacesHomeNewSession           kWorkspacesPath "/new_session"
+#define kWorkspacesHomeNewSessionUrl        kWorkspacesPath "/new_session_url"
 #define kWorkspacesHomeShutdownSessions     kWorkspacesPath "/shutdown_sessions"
 #define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"
 #define kWorkspacesHomeSuspendSessions          kWorkspacesPath "/suspend_sessions"

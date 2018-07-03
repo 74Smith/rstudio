@@ -353,7 +353,34 @@ function getLaunchSpec(url) {
     let launcher = launcherUi(document.getElementById("launcher-modal-body"));
     modal.modal('show');
     $('#launcher-modal-ok').one('click', function () {
-        alert(launcher.getLaunchSpec().cluster);
+        let request = $.ajax("new_sesssion_url", {
+            success: function (url) {
+                $.ajax("spawner_rpc/launch_session", {
+                    method: "POST",
+                    data: JSON.stringify({
+                        session_url: url,
+                        username: lastModel.username,
+                        launch_parameters: launcher.getLaunchSpec()
+                    }),
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    success: function (data) {
+                        alert("Session successfully started! Watch this space for updates.");
+                    },
+                    error: function (jqXHR, exception) {
+                        console.log("Could not launch new session.\n" +
+                            jqXHR.statusText + ": " + exception);
+                        window.location.href = url;
+                    }
+                });
+            },
+            error: function (jqXHR, exception) {
+                if (jqXHR.statusText !== "abort") {
+                    alert("Could not allocate a new session.\n" +
+                        jqXHR.statusText + ": " + exception);
+                }
+            }
+        });
     });
 }
 function performSessionOperation(operation) {

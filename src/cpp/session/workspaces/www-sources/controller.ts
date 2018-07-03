@@ -14,6 +14,7 @@
  */
 
 /// <reference path="../../../server/launcher/www-sources/launcher.ts" />
+/// <reference path="model.ts" />
 
 // timestamp to track what version of the model we've seen
 let modelTimestamp: number = 0;
@@ -24,7 +25,7 @@ let ctx: CanvasRenderingContext2D = canvas.getContext("2d");
 
 // formats a path rendered in a font so that its width doesn't exceed the given
 // upper bound. 
-function formatPath(path, font, width) {
+function formatPath(path: string, font: string, width: number) {
    // set the font to use while testing paths
    ctx.font = font;
  
@@ -112,7 +113,7 @@ function applyFormatter(model, key, inputKey, outputKey, fun, args) {
 }
 
 // mutate the model for display in the view
-function mutateModel(model) {
+function mutateModel(model: Model) {
 
    // align with session status description in RStudio proper
    for (let i = 0; i < model.sessions.length; i++) {
@@ -265,7 +266,7 @@ function sessionBox(session: string): HTMLInputElement {
 }
 
 function initBehavior() {
-   function setSessionHighlight(href, highlight) {
+   function setSessionHighlight(href: string, highlight: boolean) {
       // strip querystring from URL
       let idx = href.lastIndexOf("?");
       if (idx > 0)
@@ -330,7 +331,7 @@ function pageIsHidden() {
       return false;
 }
 
-let lastModel;
+let lastModel: Model;
 
 // update the model 
 function updateModel() {
@@ -487,7 +488,40 @@ function getLaunchSpec(url) {
    let launcher = launcherUi(document.getElementById("launcher-modal-body"));
    modal.modal('show');
    $('#launcher-modal-ok').one('click', function() {
-      alert(launcher.getLaunchSpec().cluster);
+      // allocate a new session URL
+      let request = $.ajax("new_sesssion_url", {
+         success: function(url) {
+            // we have a new session URL, but no session yet; invoke a session launch with the
+            // desired parameters
+            $.ajax("spawner_rpc/launch_session", {
+               method: "POST",
+               data: JSON.stringify({
+                  session_url: url,
+                  username: lastModel.username,
+                  launch_parameters: launcher.getLaunchSpec()
+               }),
+               contentType: "application/json; charset=utf-8",
+               dataType: "json",
+               success: function(data) {
+                  alert("Session successfully started! Watch this space for updates.");
+               }, 
+               error: function(jqXHR, exception) {
+                  // console log so we know what happened
+                  console.log("Could not launch new session.\n" +
+                        jqXHR.statusText + ": " + exception);
+
+                  // attempt to proceed to the URL anyway
+                  window.location.href = url;
+               }
+            });
+         },
+         error: function(jqXHR, exception) {
+            if (jqXHR.statusText !== "abort") {
+               alert("Could not allocate a new session.\n" +
+                     jqXHR.statusText + ": " + exception);
+            }
+         }
+      });
    });
 }
 
