@@ -99,12 +99,12 @@ class LauncherUI {
         // Create the label for the cluster select box
         let clusterLabel = document.createElement('label');
         clusterLabel.innerText = "Cluster";
-        clusterLabel.className = "col-sm-2 control-label";
+        clusterLabel.className = "col-sm-4 control-label";
         clusterGroup.appendChild(clusterLabel);
 
         // Create a select box listing each cluster
         let clusterHost = document.createElement('div');
-        clusterHost.className = "col-sm-10";
+        clusterHost.className = "col-sm-5";
         this.cluster = document.createElement('select');
         this.cluster.className = "form-control";
         for (let cluster of info.clusters) {
@@ -113,8 +113,15 @@ class LauncherUI {
             option.text = cluster.name;
             this.cluster.add(option);
         }
+
+        // Change cluster options whenever cluster changes
+        this.cluster.addEventListener("select", (evt) => {
+            this.showClusterOptions(this.cluster.selectedIndex);
+        });
+
         clusterHost.appendChild(this.cluster);
         clusterGroup.appendChild(clusterHost);
+
         form.appendChild(clusterGroup);
 
         // Append the fieldset hosting cluster-specific options; empty for now.
@@ -130,9 +137,22 @@ class LauncherUI {
     /**
      * Redraws the cluster-specific options.
      */
-    showClusterOptions(cluster: number): void {
+    showClusterOptions(index: number): void {
         // Clear any previous options
         this.options.innerHTML = "";
+
+        // Initialize control lists
+        this.limits = new Array<HTMLInputElement>();
+        this.constraints = new Array<HTMLSelectElement>();
+
+        // Short circuit when no options are available (so we don't draw an
+        // empty Options group)
+        let cluster = this.info.clusters[index];
+        if (cluster.resourceLimits.length === 0 &&
+            cluster.placementConstraints.length === 0 &&
+            cluster.queues.length === 0) {
+            return;
+        }
         
         // Add legend 
         let legend = document.createElement('legend');
@@ -140,7 +160,7 @@ class LauncherUI {
         this.options.appendChild(legend);
 
         // Show the resource limits
-        for (let limit of this.info.clusters[cluster].resourceLimits) {
+        for (let limit of cluster.resourceLimits) {
             let limitGroup = document.createElement('div');
             limitGroup.className = "form-group";
 
@@ -165,7 +185,7 @@ class LauncherUI {
 
             // Create the label for the limit
             let resourceLabel = document.createElement('label');
-            resourceLabel.className = "col-sm-2 control-label";
+            resourceLabel.className = "col-sm-3 control-label";
             resourceLabel.innerText = description;
             limitGroup.appendChild(resourceLabel);
             
@@ -177,6 +197,7 @@ class LauncherUI {
             resourceInput.type = "text";
             resourceInput.className = "form-control";
             inputGroup.appendChild(resourceInput);
+            this.limits.push(resourceInput);
 
             // Add the units if we have them
             if (units !== "")
@@ -189,6 +210,50 @@ class LauncherUI {
 
             limitGroup.appendChild(inputGroup);
             this.options.appendChild(limitGroup);
+        }
+
+        // Show the placement constraints; process them into a list of key/value-lists
+        let constraints : { [key: string]: Array<string>; } = {};
+        for (let constraint of cluster.placementConstraints) {
+            if (typeof constraints[constraint.name] === "undefined") {
+                // Create the array of constraints if it doesn't exist
+                constraints[constraint.name] = new Array<string>();
+            }
+            constraints[constraint.name].push(constraint.value);
+        }
+
+        // Add each constraint
+        for (let constraint in constraints) {
+            let constraintGroup = document.createElement('div');
+            constraintGroup.className = "form-group";
+
+            let constraintLabel = document.createElement('label');
+            constraintLabel.className = "col-sm-3 control-label";
+            constraintLabel.innerText = 
+                constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
+            constraintGroup.appendChild(constraintLabel);
+
+            // Create a select box listing each constraint value
+            let constraintHost = document.createElement('div');
+            constraintHost.className = "col-sm-5";
+            let constraintValue = document.createElement('select');
+            constraintValue.className = "form-control";
+            let defaultVal = <HTMLOptionElement> document.createElement('option');
+            defaultVal.value = "";    // Provide a default (empty) choice
+            defaultVal.text = "Default";
+            constraintValue.add(defaultVal);
+
+            for (let val of constraints[constraint]) {
+                let option = <HTMLOptionElement> document.createElement('option');
+                option.value = val;
+                option.text = val;
+                constraintValue.add(option);
+            }
+            this.constraints.push(constraintValue);
+
+            constraintHost.appendChild(constraintValue);
+            constraintGroup.appendChild(constraintHost);
+            this.options.appendChild(constraintGroup);
         }
     }
 
@@ -206,6 +271,8 @@ class LauncherUI {
     host: HTMLElement;
     options: HTMLElement;
     cluster: HTMLSelectElement;
+    limits: Array<HTMLInputElement>;
+    constraints: Array<HTMLSelectElement>;
     info: InfoResult;
 }
 
