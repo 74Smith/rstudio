@@ -32,7 +32,7 @@ class LauncherUI {
         clusterLabel.className = "col-sm-4 control-label";
         clusterGroup.appendChild(clusterLabel);
         let clusterHost = document.createElement('div');
-        clusterHost.className = "col-sm-5";
+        clusterHost.className = "col-sm-6 input-group";
         this.cluster = document.createElement('select');
         this.cluster.className = "form-control";
         for (let cluster of info.clusters) {
@@ -91,11 +91,12 @@ class LauncherUI {
             resourceLabel.innerText = description;
             limitGroup.appendChild(resourceLabel);
             let inputGroup = document.createElement('div');
-            inputGroup.className = "input-group col-sm-5";
+            inputGroup.className = "input-group col-sm-6";
             let resourceInput = document.createElement('input');
             resourceInput.type = "text";
             resourceInput.className = "form-control";
             inputGroup.appendChild(resourceInput);
+            resourceInput.setAttribute("data-type", limit.type);
             this.limits.push(resourceInput);
             if (units !== "") {
                 let resourceUnits = document.createElement('div');
@@ -122,12 +123,13 @@ class LauncherUI {
                 constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
             constraintGroup.appendChild(constraintLabel);
             let constraintHost = document.createElement('div');
-            constraintHost.className = "col-sm-5";
+            constraintHost.className = "col-sm-6 input-group";
             let constraintValue = document.createElement('select');
             constraintValue.className = "form-control";
             let defaultVal = document.createElement('option');
             defaultVal.value = "";
             defaultVal.text = "Default";
+            constraintValue.setAttribute("data-name", constraint);
             constraintValue.add(defaultVal);
             for (let val of constraints[constraint]) {
                 let option = document.createElement('option');
@@ -143,8 +145,28 @@ class LauncherUI {
     }
     getLaunchSpec() {
         let spec = {};
-        let selected = this.cluster.children[this.cluster.selectedIndex];
+        let selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
+        spec.placementConstraints = new Array();
+        for (let constraint of this.constraints) {
+            if (constraint.selectedIndex === 0) {
+                continue;
+            }
+            spec.placementConstraints.push({
+                name: constraint.getAttribute("data-name"),
+                value: constraint.options[constraint.selectedIndex].value
+            });
+        }
+        spec.resourceLimits = new Array();
+        for (let limit of this.limits) {
+            if (limit.value === "") {
+                continue;
+            }
+            spec.resourceLimits.push({
+                type: limit.getAttribute("data-type"),
+                value: limit.value
+            });
+        }
         return spec;
     }
 }
@@ -466,14 +488,16 @@ function getLaunchSpec(url) {
                 $.ajax("spawner_rpc/launch_session", {
                     method: "POST",
                     data: JSON.stringify({
-                        session_url: url,
-                        username: lastModel.username,
-                        launch_parameters: launcher.getLaunchSpec()
+                        method: "launch_session",
+                        kwparams: {
+                            session_url: url,
+                            username: lastModel.username,
+                            launch_parameters: launcher.getLaunchSpec()
+                        }
                     }),
                     contentType: "application/json; charset=utf-8",
                     dataType: "json",
                     success: function (data) {
-                        window.setTimeout(() => { window.location.href = url; }, 0);
                     },
                     error: function (jqXHR, exception) {
                         console.log("Could not launch new session.\n" +

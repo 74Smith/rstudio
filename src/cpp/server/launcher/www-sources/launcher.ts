@@ -20,7 +20,7 @@ interface PlacementConstraint {
 
 interface ResourceLimit {
     type: string;
-    value: string;
+    value?: string;
 }
 
 interface Cluster {
@@ -45,7 +45,8 @@ interface InfoResult {
 interface LaunchSpec {
     cluster: string;
     placementConstraints: Array<PlacementConstraint>;
-    queues: Array<any>;
+    queue: Array<string>;
+    resourceLimits: Array<ResourceLimit>;
 }
 
 class LauncherUI {
@@ -104,7 +105,7 @@ class LauncherUI {
 
         // Create a select box listing each cluster
         let clusterHost = document.createElement('div');
-        clusterHost.className = "col-sm-5";
+        clusterHost.className = "col-sm-6 input-group";
         this.cluster = document.createElement('select');
         this.cluster.className = "form-control";
         for (let cluster of info.clusters) {
@@ -190,13 +191,14 @@ class LauncherUI {
             limitGroup.appendChild(resourceLabel);
             
             let inputGroup = document.createElement('div');
-            inputGroup.className = "input-group col-sm-5";
+            inputGroup.className = "input-group col-sm-6";
 
             // Add the control itself
             let resourceInput = document.createElement('input');
             resourceInput.type = "text";
             resourceInput.className = "form-control";
             inputGroup.appendChild(resourceInput);
+            resourceInput.setAttribute("data-type", limit.type);
             this.limits.push(resourceInput);
 
             // Add the units if we have them
@@ -235,12 +237,13 @@ class LauncherUI {
 
             // Create a select box listing each constraint value
             let constraintHost = document.createElement('div');
-            constraintHost.className = "col-sm-5";
+            constraintHost.className = "col-sm-6 input-group";
             let constraintValue = document.createElement('select');
             constraintValue.className = "form-control";
             let defaultVal = <HTMLOptionElement> document.createElement('option');
             defaultVal.value = "";    // Provide a default (empty) choice
             defaultVal.text = "Default";
+            constraintValue.setAttribute("data-name", constraint);
             constraintValue.add(defaultVal);
 
             for (let val of constraints[constraint]) {
@@ -263,8 +266,39 @@ class LauncherUI {
      */
     getLaunchSpec(): LaunchSpec {
         let spec = <LaunchSpec>{};
-        let selected = <HTMLOptionElement>this.cluster.children[this.cluster.selectedIndex];
+        let selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
+
+        // Populate selected placement constraints
+        spec.placementConstraints = new Array<PlacementConstraint>();
+        for (let constraint of this.constraints) {
+            if (constraint.selectedIndex === 0) {
+                // The user has elected to omit this constraint (by selecting
+                // the default value)
+                continue;
+            }
+
+            // Insert the constraint
+            spec.placementConstraints.push({
+                name: constraint.getAttribute("data-name"),
+                value: constraint.options[constraint.selectedIndex].value
+            });
+        }
+
+        // Populate selected resource limits
+        spec.resourceLimits = new Array<ResourceLimit>();
+        for (let limit of this.limits) {
+            if (limit.value === "") {
+                // No user-entered value; the user has elected not to request
+                // this resource
+                continue;
+            }
+            spec.resourceLimits.push({
+                type: limit.getAttribute("data-type"),
+                value: limit.value
+            });
+        }
+
         return spec;
     }
 

@@ -498,9 +498,12 @@ function getLaunchSpec(url) {
             $.ajax("spawner_rpc/launch_session", {
                method: "POST",
                data: JSON.stringify({
-                  session_url: url,
-                  username: lastModel.username,
-                  launch_parameters: launcher.getLaunchSpec()
+                  method: "launch_session",
+                  kwparams: {
+                     session_url: url,
+                     username: lastModel.username,
+                     launch_parameters: launcher.getLaunchSpec()
+                  }
                }),
                contentType: "application/json; charset=utf-8",
                dataType: "json",
