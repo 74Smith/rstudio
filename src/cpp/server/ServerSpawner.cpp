@@ -516,13 +516,17 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;
+
+   // copy user-specified parameters
    job.cluster = launchParams->cluster();
+   job.placementConstraints = launchParams->constraints();
+   job.resourceLimits = launchParams->limits();
 
    bool useContainers = getServerBoolOption(kSpawnerSessionsUseContainers);
-   std::string containerImage = launchParams->containerImage();
-
    if (useContainers)
    {
+      std::string containerImage = launchParams->containerImage();
+
       // build container information
       rstudio::spawner::impls::Container container;
 

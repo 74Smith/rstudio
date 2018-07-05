@@ -36,10 +36,40 @@ LaunchParameters::LaunchParameters(const core::json::Object &params)
    // start with default values so that any errors/missing values get default behavior
    applyDefaults();
 
-   // overlay with values
+   // read values
+   json::Array constraints;
+   json::Array limits;
    json::readObject(params, 
-         "cluster",         &cluster_,
-         "container_image", &containerImage_);
+         "cluster",               &cluster_,
+         "container_image",       &containerImage_,
+         "resource_limits",       &limits,
+         "placement_constraints", &constraints);
+
+   // convert values to types
+   for (size_t i = 0; i < limits.size(); i++)
+   {
+      // ignore non-objects
+      if (limits[i].type() != json::ObjectType)
+         continue;
+
+      rstudio::spawner::impls::ResourceLimit limit;
+      Error error = rstudio::spawner::impls::ResourceLimit::fromJson(
+            limits[i].get_obj(), &limit);
+      if (!error)
+         limits_.push_back(limit);
+   }
+   
+   for (size_t i = 0; i < constraints.size(); i++)
+   {
+      if (constraints[i].type() != json::ObjectType)
+         continue;
+
+      rstudio::spawner::impls::PlacementConstraint constraint;
+      Error error = rstudio::spawner::impls::PlacementConstraint::fromJson(
+            constraints[i].get_obj(), &constraint);
+      if (!error)
+         constraints_.push_back(constraint);
+   }
 }
 
 void LaunchParameters::applyDefaults()
@@ -57,6 +87,17 @@ std::string LaunchParameters::containerImage()
 {
    return containerImage_;
 }
+
+std::vector<rstudio::spawner::impls::PlacementConstraint> LaunchParameters::constraints()
+{
+   return constraints_;
+}
+
+std::vector<rstudio::spawner::impls::ResourceLimit> LaunchParameters::limits()
+{
+   return limits_;
+}
+
 
 } // namespace spawner
 } // namespace server

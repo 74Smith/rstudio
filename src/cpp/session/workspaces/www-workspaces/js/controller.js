@@ -488,16 +488,14 @@ function getLaunchSpec(url) {
                 $.ajax("spawner_rpc/launch_session", {
                     method: "POST",
                     data: JSON.stringify({
-                        method: "launch_session",
-                        kwparams: {
-                            session_url: url,
-                            username: lastModel.username,
-                            launch_parameters: launcher.getLaunchSpec()
-                        }
+                        session_url: url,
+                        username: lastModel.username,
+                        launch_parameters: launcher.getLaunchSpec()
                     }),
                     contentType: "application/json; charset=utf-8",
                     dataType: "json",
                     success: function (data) {
+                        window.setTimeout(() => { window.location.href = url; }, 0);
                     },
                     error: function (jqXHR, exception) {
                         console.log("Could not launch new session.\n" +

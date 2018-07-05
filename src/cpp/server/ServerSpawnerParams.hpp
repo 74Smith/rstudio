@@ -18,6 +18,8 @@
 
 #include <core/json/Json.hpp>
 
+#include <impls/Job.hpp>
+
 namespace rstudio {
 namespace server {
 namespace spawner {
@@ -30,12 +32,16 @@ public:
 
    std::string cluster();
    std::string containerImage();
-
+   std::vector<rstudio::spawner::impls::PlacementConstraint> constraints();
+   std::vector<rstudio::spawner::impls::ResourceLimit> limits();
+   
 private:
    void applyDefaults();
 
    std::string cluster_;
    std::string containerImage_;
+   std::vector<rstudio::spawner::impls::PlacementConstraint> constraints_;
+   std::vector<rstudio::spawner::impls::ResourceLimit> limits_;
 };
 
 } // namespace spawner

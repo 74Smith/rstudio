@@ -62,7 +62,15 @@ void handleSpawnerRpcResponse(
 void proxySpawnerRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    const core::http::Request& request = pConnection->request();
-   json::Array params;
+   json::Value params;
+
+   // attempt to extract parameters from the request; if we're succesful, use them; it's normal for
+   // this to fail when e.g. the request body is empty, in which case we'll pass an empty set of
+   // parameters.
+   if (!json::parse(request.body(), &params)) {
+      params = json::Array();
+   }
+   
    server_core::sessions::sendMethodToLocalServer(
             pConnection,
             "spawner_rpc" + http::util::pathAfterPrefix(request, kWorkspacesSpawnerRpc),

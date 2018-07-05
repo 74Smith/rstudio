@@ -44,9 +44,10 @@ interface InfoResult {
 
 interface LaunchSpec {
     cluster: string;
-    placementConstraints: Array<PlacementConstraint>;
-    queue: Array<string>;
-    resourceLimits: Array<ResourceLimit>;
+    container_image: string;
+    placement_constraints: Array<PlacementConstraint>;
+    queue: string;
+    resource_limits: Array<ResourceLimit>;
 }
 
 class LauncherUI {
@@ -270,7 +271,7 @@ class LauncherUI {
         spec.cluster = selected.value;
 
         // Populate selected placement constraints
-        spec.placementConstraints = new Array<PlacementConstraint>();
+        spec.placement_constraints = new Array<PlacementConstraint>();
         for (let constraint of this.constraints) {
             if (constraint.selectedIndex === 0) {
                 // The user has elected to omit this constraint (by selecting
@@ -279,25 +280,29 @@ class LauncherUI {
             }
 
             // Insert the constraint
-            spec.placementConstraints.push({
+            spec.placement_constraints.push({
                 name: constraint.getAttribute("data-name"),
                 value: constraint.options[constraint.selectedIndex].value
             });
         }
 
         // Populate selected resource limits
-        spec.resourceLimits = new Array<ResourceLimit>();
+        spec.resource_limits = new Array<ResourceLimit>();
         for (let limit of this.limits) {
             if (limit.value === "") {
                 // No user-entered value; the user has elected not to request
                 // this resource
                 continue;
             }
-            spec.resourceLimits.push({
+            spec.resource_limits.push({
                 type: limit.getAttribute("data-type"),
                 value: limit.value
             });
         }
+
+        // Not currently supported
+        spec.queue = "";
+        spec.container_image = "";
 
         return spec;
     }
