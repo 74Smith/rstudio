@@ -36,6 +36,9 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
+// constants
+#define DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS 120
+
 class Plugin;
 class PluginRequest;
 class PluginResponse;
@@ -68,13 +71,14 @@ public:
           const PluginCallbacks& callbacks);
 
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-          const PluginCallbacks& callbacks, int heartbeatIntervalSeconds, uint32_t maxMessageSize);
+          const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds,
+          unsigned int heartbeatIntervalSeconds, uint32_t maxMessageSize);
 
    // initializes the plugin with timeout overrides and more fine-grained controls
    // primarily used for testing
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-          const PluginCallbacks& callbacks, ChildProcFactory factory, int bootstrapTimeoutSec,
-          int heartbeatIntervalSec, int maxMissedHeartbeats, uint32_t maxMessageSize);
+          const PluginCallbacks& callbacks, ChildProcFactory factory, unsigned int bootstrapTimeoutSec,
+          unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats, uint32_t maxMessageSize);
 
    // starts plugin executable and begins communication
    core::Error start();
@@ -84,9 +88,6 @@ public:
 
    // asynchronously sends a request to the plugin executable
    void sendRequest(const PluginRequest& request);
-
-   // constants
-   static const int DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS = 120;
 
    std::string name() const;
 
@@ -106,7 +107,7 @@ private:
    boost::mutex mutex_;
 
    // variables to track if we are finished bootstrapping
-   const int BOOTSTRAP_TIMEOUT_SECONDS;
+   const unsigned int BOOTSTRAP_TIMEOUT_SECONDS;
    boost::condition_variable bootstrapSignal_;
    bool bootstrapSuccess_;
    std::atomic<bool> bootstrapComplete_;

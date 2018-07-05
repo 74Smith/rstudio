@@ -47,17 +47,18 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
 }
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-               const PluginCallbacks& callbacks, int heartbeatIntervalSeconds, uint32_t maxMessageSize) :
+               const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds,
+               unsigned int heartbeatIntervalSeconds, uint32_t maxMessageSize) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
-          DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, heartbeatIntervalSeconds,
+          bootstrapTimeoutSeconds, heartbeatIntervalSeconds,
           DEFAULT_MAX_MISSED_HEARTBEATS, maxMessageSize)
 
 {
 }
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-               const PluginCallbacks& callbacks, ChildProcFactory factory, int bootstrapTimeoutSec,
-               int heartbeatIntervalSec, int maxMissedHeartbeats, uint32_t maxMessageSize) :
+               const PluginCallbacks& callbacks, ChildProcFactory factory, unsigned int bootstrapTimeoutSec,
+               unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats, uint32_t maxMessageSize) :
    ioService_(ioService),
    cluster_(cluster),
    callbacks_(callbacks),

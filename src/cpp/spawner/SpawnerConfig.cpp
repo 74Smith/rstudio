@@ -79,6 +79,7 @@ private:
    bool authEnabled_;
    int threadPoolSize_;
    unsigned int requestTimeoutSeconds_;
+   unsigned int bootstrapTimeoutSeconds_;
    unsigned int heartbeatIntervalSeconds_;
    uint32_t maxMessageSize_;
    bool enableDebugLogging_;
@@ -114,6 +115,9 @@ private:
       serverSettings_.addConfigParam<unsigned int>(
                kConfigRequestTimeoutSeconds, &requestTimeoutSeconds_,
                "how many seconds to wait before a request automatically times out", 120);
+      serverSettings_.addConfigParam<unsigned int>(
+               kConfigBootstrapTimeoutSeconds, &bootstrapTimeoutSeconds_,
+               "maximum amount of seconds to allow a plugin to boostrap before considered a failure", 120);
       serverSettings_.addConfigParam<unsigned int>(
                kConfigHeartbeatIntervalSeconds, &heartbeatIntervalSeconds_,
                "how many seconds to wait before a heartbeat is sent", DEFAULT_HEARTBEAT_INTERVAL_SECONDS);
@@ -466,6 +470,11 @@ int Config::threadPoolSize() const
 unsigned int Config::requestTimeoutSeconds() const
 {
    return pImpl_->requestTimeoutSeconds_;
+}
+
+unsigned int Config::bootstrapTimeoutSeconds() const
+{
+   return pImpl_->bootstrapTimeoutSeconds_;
 }
 
 unsigned int Config::heartbeatIntervalSeconds() const
