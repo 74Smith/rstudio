@@ -279,16 +279,24 @@ void Api::getClusterInfo(uint64_t requestId,
 
    json::Array resourceLimits;
 
-   ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount);
    double cpuLimit = userProfiles_->cpuLimit(groups, username);
+   std::string cpuLimitStr, cpuDefaultStr;
    if (cpuLimit != 0.0)
-      cpuResourceLimit.value = safe_convert::numberToString(cpuLimit);
+      cpuLimitStr = safe_convert::numberToString(cpuLimit);
+   double defaultCpuLimit = userProfiles_->defaultCpu(groups, username);
+   if (defaultCpuLimit != 0.0)
+      cpuDefaultStr = safe_convert::numberToString(defaultCpuLimit);
+   ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount, cpuLimitStr, cpuDefaultStr);
    resourceLimits.push_back(cpuResourceLimit.toJson());
 
-   ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory);
    double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   std::string memoryLimitStr, memoryDefaultStr;
    if (memoryLimit != 0.0)
-      memoryResourceLimit.value = safe_convert::numberToString(memoryLimit);
+      memoryLimitStr = safe_convert::numberToString(memoryLimit);
+   double defaultMemoryLimit = userProfiles_->defaultMemory(groups, username);
+   if (defaultMemoryLimit != 0.0)
+      memoryDefaultStr = safe_convert::numberToString(defaultMemoryLimit);
+   ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
    resourceLimits.push_back(memoryResourceLimit.toJson());
 
    std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);

@@ -183,8 +183,8 @@ For example:
       {"name": "SpecialVal", "valueType": "int"}
    ],
    "resourceLimits": [
-      {"limitType": "memory"},
-      {"limitType": "cpuCount"}
+      {"limitType": "memory", "defaultValue": "1024"},
+      {"limitType": "cpuCount", "maxValue": "4"}
    ],
    "placementConstraints": [
       {"name": "region", "value": "us"},
@@ -207,6 +207,8 @@ valueType | A string representing the value type. | Can be one of "string", "int
 Field name | Description                          | Value
 ----------- | ----------------------------------- | ---------------------------------------------------------------
 limitType | A string representing the limit type. | Can be one of "cpuCount", "cpuTime", "memory" or "memorySwap".
+defaultValue | A string representing the default value that will be used for jobs that do not specify a limit. | String
+maxValue | A string representing the maximum value that a job may use. Jobs submitted with a higher value will be denied. | String
 
 ** PlacementConstraint**
 

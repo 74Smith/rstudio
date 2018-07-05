@@ -219,6 +219,11 @@ core::json::Object ResourceLimit::toJson() const
    object["type"] = type;
    if (!value.empty())
       object["value"] = value;
+   if (!defaultValue.empty())
+      object["defaultValue"] = defaultValue;
+   if (!maxValue.empty())
+      object["maxValue"] = maxValue;
+
    return object;
 }
 
