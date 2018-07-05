@@ -376,14 +376,18 @@ Error parseSpawnerPortsFile()
    return error;
 }
 
-void applyEnvironment(rstudio::spawner::impls::Job* pJob)
+void applyEnvironment(rstudio::spawner::impls::Job* pJob,
+                      core::system::Options* pOptions)
 {
    for (const core::system::Option& env : s_environment)
    {
       core::system::Option copy = env;
       boost::replace_all(copy.second, "{USER}", pJob->user);
 
+      // stamp the environment on both the job and the rsession profile
+      // this will make the env var available to both the container and the session process
       pJob->environment.push_back(copy);
+      pOptions->push_back(copy);
    }
 }
 
@@ -519,7 +523,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       job.container = container;
 
       applyMounts(&job);
-      applyEnvironment(&job);
+      applyEnvironment(&job, &profile.config.environment);
       applyExposedPorts(&job);
 
       // the rsession process needs to bind to a port explicitly instead of choosing a port

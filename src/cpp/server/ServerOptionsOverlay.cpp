@@ -767,7 +767,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          return false;
       }
 
-      bool containerSessions = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+      bool containerSessions = getServerBoolOption(kSpawnerSessionsUseContainers);
 
       if (getServerStringOption(kSpawnerSessionsCallbackAddress).empty() &&
           !containerSessions)
