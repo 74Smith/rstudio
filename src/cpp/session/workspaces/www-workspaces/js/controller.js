@@ -480,7 +480,19 @@ function getSelectedSessions(operation) {
     return [sessionIds, filtered];
 }
 let opacityChangedSessions = new Set();
-function getLaunchSpec(url) {
+function launchSession() {
+    if (!lastModel.spawner_sessions) {
+        let request = $.ajax("new_session_url", {
+            success: function (url) {
+                window.location.href = url;
+            },
+            error: function (jqXHR, exception) {
+                alert("Could not get new session URL.\n" +
+                    jqXHR.statusText + ": " + exception);
+            }
+        });
+        return;
+    }
     let modal = $("#launcher-modal");
     let launcher = launcherUi(document.getElementById("launcher-modal-body"));
     modal.modal('show');
@@ -502,7 +514,6 @@ function getLaunchSpec(url) {
                     error: function (jqXHR, exception) {
                         console.log("Could not launch new session.\n" +
                             jqXHR.statusText + ": " + exception);
-                        window.location.href = url;
                     }
                 });
             },

@@ -66,5 +66,6 @@ interface Model {
    recently_published: PublishRecord[];
    published_apps: PublishRecord[];
    published_reports: PublishRecord[];
+   spawner_sessions: boolean;
 }
 

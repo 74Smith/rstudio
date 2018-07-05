@@ -485,13 +485,32 @@ function getSelectedSessions(operation) {
 // we need this so we can properly restore it after a long poll
 let opacityChangedSessions = new Set();
 
-function getLaunchSpec(url) {
+function launchSession() {
+   // if the spawner is disabled, launch sessions directly
+   if (!lastModel.spawner_sessions) {
+      // allocate a new session URL
+      let request = $.ajax("new_session_url", {
+         success: function(url) {
+            window.location.href = url;
+         },
+         error: function(jqXHR, exception) {
+            alert("Could not get new session URL.\n" +
+                  jqXHR.statusText + ": " + exception);
+         }
+      });
+
+      return;
+   }
+   
+   // we're in spawner mode, so we'll need to prompt the user to select a
+   // cluster and parameters
    let modal = $("#launcher-modal");
    let launcher = launcherUi(document.getElementById("launcher-modal-body"));
    modal.modal('show');
    $('#launcher-modal-ok').one('click', function() {
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
+
          success: function(url) {
             // we have a new session URL, but no session yet; invoke a session launch with the
             // desired parameters
@@ -512,12 +531,10 @@ function getLaunchSpec(url) {
                   // console log so we know what happened
                   console.log("Could not launch new session.\n" +
                         jqXHR.statusText + ": " + exception);
-
-                  // attempt to proceed to the URL anyway
-                  window.location.href = url;
                }
             });
          },
+
          error: function(jqXHR, exception) {
             if (jqXHR.statusText !== "abort") {
                alert("Could not allocate a new session.\n" +

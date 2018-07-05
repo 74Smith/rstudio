@@ -465,6 +465,9 @@ private:
                                      &recentlyPublishedJson);
       modelJson["recently_published"] = recentlyPublishedJson;
 
+      // whether or not we use the spawner to create sessions
+      modelJson["spawner_sessions"] = options().spawnerSessionsEnabled();
+
       // timestamp
       modelJson["timestamp"] = timestamp;
 

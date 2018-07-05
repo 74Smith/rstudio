@@ -28,7 +28,7 @@
    </form>
    
    <h3 class="active-session-header">Active Sessions</h3>
-   <button class="new-session" onClick="getLaunchSpec('{{new_session_url}}')"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
+   <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
    <button class="session-tools" name="session-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
    <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="session-tools-img"> Quit </img></button>
    <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="session-tools-img"> Force Quit </img></button>
@@ -73,8 +73,8 @@
      <div class="col-md-4 col-xs-6">
        <div class="session">
          <img src="images/rstudio.png" class="session-icon" />
-         <a class="session-header" href="javascript:getLaunchSpec('{{new_session_url}}')">New Session</a>
-         <a class="session-info" href="javascript:getLaunchSpec('{{new_session_url}}')">
+         <a class="session-header" href="javascript:launchSession()">New Session</a>
+         <a class="session-info" href="javascript:launchSession()">
            Create a new R session<br />
            <br />
            <br />
