@@ -281,7 +281,9 @@ void launchSession(const std::string& username,
       return;
    }
 
-   // TODO: validate username
+   // validate username
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
 
    // turn the URL into a session scope
    r_util::SessionScope scope;

@@ -147,26 +147,28 @@ class LauncherUI {
         let spec = {};
         let selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
-        spec.placementConstraints = new Array();
+        spec.placement_constraints = new Array();
         for (let constraint of this.constraints) {
             if (constraint.selectedIndex === 0) {
                 continue;
             }
-            spec.placementConstraints.push({
+            spec.placement_constraints.push({
                 name: constraint.getAttribute("data-name"),
                 value: constraint.options[constraint.selectedIndex].value
             });
         }
-        spec.resourceLimits = new Array();
+        spec.resource_limits = new Array();
         for (let limit of this.limits) {
             if (limit.value === "") {
                 continue;
             }
-            spec.resourceLimits.push({
+            spec.resource_limits.push({
                 type: limit.getAttribute("data-type"),
                 value: limit.value
             });
         }
+        spec.queue = "";
+        spec.container_image = "";
         return spec;
     }
 }

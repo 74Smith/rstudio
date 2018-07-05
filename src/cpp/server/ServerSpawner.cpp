@@ -505,7 +505,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       if (paramIter != req.kwparams.end() && 
           paramIter->second.type() == json::ObjectType)
       {
-         launchParams.reset(new LaunchParameters(jsonParams.get_obj()));
+         launchParams.reset(new LaunchParameters(paramIter->second.get_obj()));
       }
    }
 
