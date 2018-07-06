@@ -31,45 +31,69 @@ LaunchParameters::LaunchParameters()
    applyDefaults();
 }
 
-LaunchParameters::LaunchParameters(const core::json::Object &params)
+Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParameters *pOut)
 {
-   // start with default values so that any errors/missing values get default behavior
-   applyDefaults();
-
    // read values
    json::Array constraints;
    json::Array limits;
-   json::readObject(params, 
-         "cluster",               &cluster_,
-         "container_image",       &containerImage_,
+   Error error = json::readObject(params, 
+         "cluster",               &(pOut->cluster_),
+         "container_image",       &(pOut->containerImage_),
          "resource_limits",       &limits,
          "placement_constraints", &constraints);
+
+   if (error)
+      return error;
 
    // convert values to types
    for (size_t i = 0; i < limits.size(); i++)
    {
       // ignore non-objects
       if (limits[i].type() != json::ObjectType)
+      {
+         std::stringstream oss;
+         json::write(limits[i], oss);
+         LOG_ERROR_MESSAGE("Unexpected JSON value '" + oss.str() + "' in resource limits.");
          continue;
+      }
 
       rstudio::spawner::impls::ResourceLimit limit;
       Error error = rstudio::spawner::impls::ResourceLimit::fromJson(
             limits[i].get_obj(), &limit);
-      if (!error)
-         limits_.push_back(limit);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         pOut->limits_.push_back(limit);
+      }
    }
    
    for (size_t i = 0; i < constraints.size(); i++)
    {
       if (constraints[i].type() != json::ObjectType)
+      {
+         std::stringstream oss;
+         json::write(constraints[i], oss);
+         LOG_ERROR_MESSAGE("Unexpected JSON value '" + oss.str() + "' in placement constraints.");
          continue;
+      }
 
       rstudio::spawner::impls::PlacementConstraint constraint;
       Error error = rstudio::spawner::impls::PlacementConstraint::fromJson(
             constraints[i].get_obj(), &constraint);
-      if (!error)
-         constraints_.push_back(constraint);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         pOut->constraints_.push_back(constraint);
+      }
    }
+
+   return Success();
 }
 
 void LaunchParameters::applyDefaults()

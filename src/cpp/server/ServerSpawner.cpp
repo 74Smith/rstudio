@@ -491,7 +491,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    std::string sessionIdentifier = project + profile.context.scope.id();
 
    // create defaults for launch parameters
-   boost::scoped_ptr<LaunchParameters> launchParams(new LaunchParameters());
+   LaunchParameters launchParams;
 
    // extract any launch parameters from the request. it's normal for there to be no parameters (in
    // which case we'll launch the session with default parameters).
@@ -505,7 +505,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       if (paramIter != req.kwparams.end() && 
           paramIter->second.type() == json::ObjectType)
       {
-         launchParams.reset(new LaunchParameters(paramIter->second.get_obj()));
+         error = LaunchParameters::fromJson(paramIter->second.get_obj(), &launchParams);
+         if (error)
+            LOG_ERROR(error);
       }
    }
 
@@ -518,14 +520,14 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.args = args;
 
    // copy user-specified parameters
-   job.cluster = launchParams->cluster();
-   job.placementConstraints = launchParams->constraints();
-   job.resourceLimits = launchParams->limits();
+   job.cluster = launchParams.cluster();
+   job.placementConstraints = launchParams.constraints();
+   job.resourceLimits = launchParams.limits();
 
    bool useContainers = getServerBoolOption(kSpawnerSessionsUseContainers);
    if (useContainers)
    {
-      std::string containerImage = launchParams->containerImage();
+      std::string containerImage = launchParams.containerImage();
 
       // build container information
       rstudio::spawner::impls::Container container;

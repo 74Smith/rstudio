@@ -28,7 +28,8 @@ class LaunchParameters
 {
 public:
    LaunchParameters();
-   LaunchParameters(const core::json::Object& params);
+
+   static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
 
    std::string cluster();
    std::string containerImage();
