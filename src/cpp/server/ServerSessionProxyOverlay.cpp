@@ -119,9 +119,26 @@ void proxyToSpawnerEndpoints(int requestType,
    rstudio::spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
    pSessionEndpoints->pop_back();
 
-   boost::shared_ptr<http::IAsyncClient> pClient(new http::TcpIpAsyncClient(
-                                                    ptrConnection->ioService(),
-                                                    endpoint.first, endpoint.second));
+   // construct client with or without a connection timeout depending on server setting
+   // the purpose of the connection timeout is to prevent unreachable hosts from stalling
+   // connections for lengthy periods of time (as the default connection timeout on most systems is very long)
+   boost::shared_ptr<http::IAsyncClient> pClient;
+   int connectionTimeout = getServerIntOption(kSpawnerSessionsConnectionTimeoutSeconds, 0);
+   if (connectionTimeout != 0)
+   {
+      boost::posix_time::seconds timeoutSeconds(connectionTimeout);
+      pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
+                                               endpoint.first,
+                                               endpoint.second,
+                                               timeoutSeconds));
+   }
+   else
+   {
+      pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
+                                               endpoint.first,
+                                               endpoint.second));
+   }
+
    // assign request
    pClient->request().assign(*pRequest);
 
@@ -148,7 +165,8 @@ void proxyToSpawnerEndpoints(int requestType,
       // try all endpoints before retrying them all again via exponential backoff
       if (pSessionEndpoints->size() != 0)
       {
-         proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection, pSessionEndpoints, sessionIdentifier, errorHandler);
+         proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection,
+                                 pSessionEndpoints, sessionIdentifier, errorHandler);
       }
       else
       {
