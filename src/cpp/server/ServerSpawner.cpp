@@ -521,8 +521,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
    // copy user-specified parameters
    job.cluster = launchParams.cluster();
-   job.placementConstraints = launchParams.constraints();
-   job.resourceLimits = launchParams.limits();
+
+   // set limits and constraints if defined (otherwise leave undefined)
+   if (!launchParams.constraints().empty())
+      job.placementConstraints = launchParams.constraints();
+   if (!launchParams.limits().empty())
+      job.resourceLimits = launchParams.limits();
 
    bool useContainers = getServerBoolOption(kSpawnerSessionsUseContainers);
    if (useContainers)

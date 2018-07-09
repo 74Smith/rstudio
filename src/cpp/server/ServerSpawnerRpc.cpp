@@ -293,6 +293,12 @@ void launchSession(const std::string& username,
    // launch the session!
    sessionManager().launchSession(pConnection->ioService(),
          context, pConnection->request());
+
+   // let the client know the launch is underway
+   json::JsonRpcResponse resp;
+   resp.setField("success", true);
+   json::setJsonRpcResult(true, &pConnection->response());
+   pConnection->writeResponse();
 }
 
 void killSession(const std::string& username,
