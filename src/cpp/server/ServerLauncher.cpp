@@ -328,8 +328,6 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
 
-   bool addedPendingUser = false;
-
    LOCK_MUTEX(s_licenseMutex)
    {
       if (maxSessions > 0)
@@ -385,7 +383,6 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          // add this launching user to the set of pending unique users
          // that is, unique users who have started a session launch but have not completed yet
          addPendingUserLaunch(username);
-         addedPendingUser = true;
       }
    }
    END_LOCK_MUTEX
