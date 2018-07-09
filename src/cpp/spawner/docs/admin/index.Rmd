@@ -115,6 +115,7 @@ It is recommended not to change the default values which come from the Job Spawn
 | placement-constraints | Available placement constraints in the form of `key1:value1,key2:value2,...` where the `:value` part is optional to indicate free-form fields | **N** |        |
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token        | The auth token for the job-spawner service account. This is used to authenticate with the Kubernetes API.                    | **Y** |                             |           
+| pod-watch-timeout-seconds | Number of seconds before the pod watch call to Kubernetes stops. This is to help prevent job status updates from hanging in some environments. It is recommended to keep the default, but it can be raised if job status hangs are not apparent, or turned off by setting this to 0. | **N** | 0 |
 
 ##### User and Group Profiles
 
