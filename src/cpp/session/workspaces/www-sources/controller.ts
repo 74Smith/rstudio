@@ -257,6 +257,10 @@ function mutateModel(model: Model) {
    return model;
 }
 
+function allSessionBoxes(): NodeListOf<HTMLInputElement> {
+   return document.querySelectorAll('input[name=sessionCheckboxes]');
+}
+
 function selectedSessionBoxes(): NodeListOf<HTMLInputElement> {
    return document.querySelectorAll('input[name=sessionCheckboxes]:checked');
 }
@@ -661,6 +665,42 @@ function setSessionToolsViewable(isViewable) {
          sessionTools[i].style.display = 'none';
       }
    }
+}
+
+function applySelectAll() {
+   let selected = $("#select-all").prop('checked');
+   
+   let sessions = allSessionBoxes();
+   for (let i = 0; i < sessions.length; ++i) {
+      sessions[i].checked = selected;
+   }
+
+   return true;
+};
+
+function toggleSelectAll() {
+   var ele = $("#select-all");
+
+   // invert state of select box
+   ele.prop('checked', !ele.prop('checked'));
+
+   // apply new state
+   applySelectAll();
+   return true;
+}
+
+// synchronize the state of the Select All checkbox with the individual session checkboxes
+function syncSelectAll() {
+   let all = true;
+   let sessions = allSessionBoxes();
+   for (let i = 0; i < sessions.length; ++i) {
+      if (!sessions[i].checked) {
+         all = false;
+         break;
+      }
+   }
+   $("#select-all").prop('checked', all);
+   return true;
 }
 
 // initialization

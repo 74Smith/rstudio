@@ -281,6 +281,17 @@ input[type="checkbox"]:checked:before {
     border: 0;
 }
 
+.select-all
+{
+    margin-top: 20px;
+    margin-bottom: 20px;
+    outline: none;
+}
+
+.select-all input[type="checkbox"] {
+    margin-top: 1px;
+}
+
 .session-list
 {
     padding-left: 0px;
