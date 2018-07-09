@@ -404,6 +404,7 @@ function updateModel() {
                         checkBox.checked = true;
                     }
                 }
+                syncSelectAll();
                 opacityChangedSessions.forEach(function (session) {
                     let checkBox = sessionBox(session);
                     if (checkBox) {

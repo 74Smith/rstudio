@@ -376,6 +376,9 @@ function updateModel() {
                }
             }
 
+            // sync the state of the select-all box to match the newly sync'ed checkboxes
+            syncSelectAll();
+
             // reset the opacity for the session elements
             opacityChangedSessions.forEach(function(session) {
                let checkBox = sessionBox(session);
