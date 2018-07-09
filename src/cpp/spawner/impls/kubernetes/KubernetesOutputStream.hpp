@@ -45,6 +45,8 @@ private:
    std::string jobName_;
    KubernetesApiPtr api_;
    KubernetesApi::StreamHandle streamHandle_;
+
+   std::atomic<bool> outputWritten_;
 };
 
 } // namespace kubernetes

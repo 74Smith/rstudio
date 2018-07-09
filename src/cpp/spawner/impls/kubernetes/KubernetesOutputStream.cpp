@@ -35,7 +35,8 @@ KubernetesOutputStream::KubernetesOutputStream(const std::string& jobName,
                                                OnOutputStreamErrorFunc onError) :
    OutputStream(onData, onError),
    jobName_(jobName),
-   api_(api)
+   api_(api),
+   outputWritten_(false)
 {
 }
 
@@ -75,12 +76,17 @@ Error KubernetesOutputStream::init()
               return;
            }
 
+           outputWritten_ = true;
            reportOutput(ProcessOutputType::Mixed, output);
         },
         [=](const Error& error)
         {
            LOG_ERROR(error);
-           instance->onError_();
+
+           if (!outputWritten_)
+              instance->onError_();
+           else
+              completeStream();
         });
     },
     [=](const Error& error)
@@ -88,7 +94,10 @@ Error KubernetesOutputStream::init()
        LOG_ERROR(error);
 
        // stop the stream - something is wrong and job output cannot be found
-       instance->onError_();
+       if (!outputWritten_)
+          instance->onError_();
+       else
+          completeStream();
     });
    return Success();
 }
