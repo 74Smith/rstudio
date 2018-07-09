@@ -31,7 +31,8 @@ class KubernetesJobStatusWatcher : public boost::enable_shared_from_this<Kuberne
 public:
    KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
                               const KubernetesApiPtr& api,
-                              const JobStatusNotifierPtr& notifier);
+                              const JobStatusNotifierPtr& notifier,
+                              unsigned int podWatchTimeoutSeconds);
 
    core::Error initialize();
 
@@ -42,6 +43,7 @@ private:
    JobRepositoryPtr jobRepository_;
    KubernetesApiPtr api_;
    JobStatusNotifierPtr notifier_;
+   unsigned int podWatchTimeoutSeconds_;
    unsigned int numFailures_;
    KubernetesApi::StreamHandle streamHandle_;
 

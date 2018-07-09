@@ -55,6 +55,7 @@ public:
    bool enableDebugLogging() const { return enableDebugLogging_; }
    unsigned int threadPoolSize() const { return threadPoolSize_; }
    unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
+   unsigned int podWatchTimeoutSeconds() const { return podWatchTimeoutSeconds_; }
    const std::string& apiUrl() const { return apiUrl_; }
    const std::string& authToken() const { return authToken_; }
 
@@ -65,6 +66,7 @@ private:
    bool enableDebugLogging_;
    unsigned int threadPoolSize_;
    unsigned int heartbeatIntervalSeconds_;
+   unsigned int podWatchTimeoutSeconds_;
    std::string apiUrl_;
    std::string authToken_;
 };

@@ -132,6 +132,7 @@ int main(int argc, char** argv)
                                                     options.apiUrl(),
                                                     options.authToken(),
                                                     options.scratchPath(),
+                                                    options.podWatchTimeoutSeconds(),
                                                     boost::posix_time::hours(options.jobExpiryHours()),
                                                     boost::posix_time::hours(1),
                                                     pProfiles,

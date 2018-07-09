@@ -134,7 +134,8 @@ public:
    };
    typedef boost::shared_ptr<StreamHandleImpl> StreamHandle;
 
-   StreamHandle watchPods(const OnWatchUpdateHandler& onWatchUpdateHandler,
+   StreamHandle watchPods(const boost::optional<unsigned int>& watchPodsTimeout,
+                          const OnWatchUpdateHandler& onWatchUpdateHandler,
                           const core::http::ErrorHandler& onError);
 
    StreamHandle watchPodLogs(const std::string& podName,

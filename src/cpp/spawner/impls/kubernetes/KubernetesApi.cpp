@@ -744,12 +744,20 @@ KubernetesApi::StreamHandleImpl::~StreamHandleImpl()
    }
 }
 
-KubernetesApi::StreamHandle KubernetesApi::watchPods(const OnWatchUpdateHandler& onWatchUpdateHandler,
+KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsigned int>& podWatchTimeoutSeconds,
+                                                     const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                      const http::ErrorHandler& onError)
 {
+   std::string uri = "api/v1/namespaces/rstudio/pods?watch=true";
+   if (podWatchTimeoutSeconds)
+   {
+      std::string timeoutStr = safe_convert::numberToString(podWatchTimeoutSeconds.get());
+      uri += "&timeoutSeconds=" + timeoutStr;
+   }
+
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
    pClient->request().setMethod("GET");
-   pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods?watch=true"));
+   pClient->request().setUri(createApiUri(uri));
    boost::weak_ptr<http::IAsyncClient> weak(pClient);
 
    boost::shared_ptr<std::string> pChunkData = boost::make_shared<std::string>();
