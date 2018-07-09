@@ -319,7 +319,9 @@ json::Object PlacementConstraint::toJson() const
    return constraint;
 }
 
-Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
+Error Job::fromJson(const json::Object &jobJson,
+                    JobPtr *pOut,
+                    bool validate)
 {
    pOut->reset(new Job());
    Job* const job = pOut->get();
@@ -327,7 +329,7 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    Error error = json::readObject(jobJson,
                                   "name", &job->name,
                                   "user", &job->user);
-   if (error)
+   if (error && validate)
       return error;
 
    // read optional params
@@ -381,7 +383,8 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    }
 
    if (job->command.empty() && job->exe.empty() &&
-       (!job->container || job->container.get().image.empty()))
+       (!job->container || job->container.get().image.empty()) &&
+       validate)
    {
       Error paramError = Error(json::errc::ParamMissing, ERROR_LOCATION);
       paramError.addProperty("description",

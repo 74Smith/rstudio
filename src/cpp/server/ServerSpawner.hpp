@@ -30,6 +30,7 @@ namespace server {
 namespace spawner {
 
 void getSpawnerSessions(const std::string& username,
+                        const std::vector<std::string>& fields,
                         const std::vector<std::string>& statuses,
                         const boost::function<void(const core::json::Array&)>& onComplete,
                         const core::http::ErrorHandler& onError);

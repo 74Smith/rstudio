@@ -294,7 +294,7 @@ void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
        const json::Object& jobObj = val.get_obj();
        rstudio::spawner::impls::JobPtr job;
 
-       Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+       Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job, false);
        if (error)
        {
           LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
@@ -402,7 +402,7 @@ void proxyToSpawnerSession(int requestType,
          else
          {
             // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
-            Error error = spawner::spawnerClient()->getJobState(*jobId, context.username,
+            Error error = spawner::spawnerClient()->getJobState(*jobId, {}, context.username,
              [=](const rstudio::spawner::impls::JobPtr& pJob)
              {
                 if (!pJob)

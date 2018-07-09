@@ -198,7 +198,8 @@ public:
    Job() {}
 
    static core::Error fromJson(const core::json::Object& jobJson,
-                               JobPtr* pOut);
+                               JobPtr* pOut,
+                               bool validate = true);
 
    core::json::Object toJson() const;
    boost::unique_lock<boost::mutex> lock();

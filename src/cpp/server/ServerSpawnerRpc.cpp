@@ -364,7 +364,7 @@ void getSessions(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
-   getSpawnerSessions(requestUsername, statuses, onComplete, onError);
+   getSpawnerSessions(requestUsername, {}, statuses, onComplete, onError);
 }
 
 void getSpawnerInfo(const std::string& username,
@@ -481,7 +481,7 @@ void getJobs(const std::string& username,
       pConnection->writeResponse();
    };
 
-   Error error = spawnerClient()->getJobs({}, {}, username, onComplete, onError);
+   Error error = spawnerClient()->getJobs({}, {}, {}, username, onComplete, onError);
    if (error)
    {
       onError(error);
@@ -522,7 +522,7 @@ void getJobState(const std::string& username,
       pConnection->writeResponse();
    };
 
-   error = spawnerClient()->getJobState(jobId, username, onComplete, onError);
+   error = spawnerClient()->getJobState(jobId, {}, username, onComplete, onError);
    if (error)
    {
       onError(error);

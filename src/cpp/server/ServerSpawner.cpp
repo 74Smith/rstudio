@@ -417,6 +417,7 @@ bool spawnerSessionsEnabled()
 } // anonymous namespace
 
 void getSpawnerSessions(const std::string& username,
+                        const std::vector<std::string>& fields,
                         const std::vector<std::string>& statuses,
                         const boost::function<void(const json::Array&)>& onComplete,
                         const http::ErrorHandler& onError)
@@ -431,7 +432,12 @@ void getSpawnerSessions(const std::string& username,
       requestUsername = options().serverUser();
    }
 
-   Error error = s_spawnerClient->getJobs(statuses, {}, requestUsername,
+   // include the name in the fields list because we have to check to see if
+   // the job is a session
+   std::vector<std::string> fieldsCopy = fields;
+   fieldsCopy.push_back("name");
+
+   Error error = s_spawnerClient->getJobs(fieldsCopy, statuses, {}, requestUsername,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
        json::Array jobsArray;
