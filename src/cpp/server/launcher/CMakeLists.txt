@@ -56,7 +56,7 @@ target_link_libraries(rserver-launcher
 
 # installation rules
 install(TARGETS rserver-launcher DESTINATION ${RSTUDIO_INSTALL_BIN})
-
+install(DIRECTORY www-launcher DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
 
 
 

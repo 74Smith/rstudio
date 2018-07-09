@@ -1,0 +1,71 @@
+/*
+ * model.ts
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+interface Session {
+   display_name: string;
+   id: string;
+   url: string;
+   label: string;
+   running: boolean;
+   executing: boolean;
+   suspend_size: number;
+   idle: boolean;
+}
+
+interface RecentProject {
+   name: string;
+   path: string;
+   id: string;
+   is_shared: boolean;
+   last_used: number;
+   owner: string;
+   url: string;
+}
+
+interface ShareTime {
+   user: string;
+   time: number;
+}
+
+interface SharedProject {
+   shared_at: number;
+   project_dir: string;
+   project_id: string;
+   shared_with: string[];
+   share_times: ShareTime[];
+   project_owner: string;
+   url: string;
+}
+
+interface PublishRecord {
+   appPath: string;
+}
+
+interface Model {
+   username: string;
+   sessions: Session[];
+   shared_projects: SharedProject[];
+   projects: RecentProject[];
+   has_sessions: boolean;
+   has_projects: boolean;
+   has_apps: boolean;
+   has_reports: boolean;
+   has_published: boolean;
+   recently_published: PublishRecord[];
+   published_apps: PublishRecord[];
+   published_reports: PublishRecord[];
+   spawner_sessions: boolean;
+}
+

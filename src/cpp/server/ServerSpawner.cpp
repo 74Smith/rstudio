@@ -21,6 +21,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/Crypto.hpp>
@@ -38,6 +39,7 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
+#include <server/ServerUriHandlers.hpp>
 #include <server/launcher/LauncherConstants.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -49,6 +51,7 @@
 #include "ServerActivation.hpp"
 #include "ServerSpawner.hpp"
 #include "ServerSpawnerRpc.hpp"
+#include "ServerSpawnerParams.hpp"
 
 #define kPrivateKey                "pk"
 #define kSpawnerMountsFile         "/etc/rstudio/spawner-mounts"
@@ -410,6 +413,14 @@ bool spawnerSessionsEnabled()
    return getServerBoolOption(kSpawnerSessionsEnabled);
 }
 
+void launcherHandler(const http::Request& request, http::Response* pResponse)
+{
+   FilePath wwwPath(options().getOverlayOption(kLauncherWwwPath));
+   pResponse->setCacheableFile(
+         wwwPath.complete(http::util::pathAfterPrefix(request, "/launcher/")),
+         request);
+}
+
 } // anonymous namespace
 
 void getSpawnerSessions(const std::string& username,
@@ -479,6 +490,27 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    std::string shortSessionId = profile.context.scope.id();
    std::string sessionIdentifier = project + profile.context.scope.id();
 
+   // create defaults for launch parameters
+   LaunchParameters launchParams;
+
+   // extract any launch parameters from the request. it's normal for there to be no parameters (in
+   // which case we'll launch the session with default parameters).
+   json::JsonRpcRequest req;
+   Error error = json::parseJsonRpcRequest(request.body(), &req);
+   if (!error)
+   {
+      // no error checking here since we'll just use defaults for missing values
+      json::Value jsonParams;
+      auto paramIter = req.kwparams.find("launch_parameters");
+      if (paramIter != req.kwparams.end() && 
+          paramIter->second.type() == json::ObjectType)
+      {
+         error = LaunchParameters::fromJson(paramIter->second.get_obj(), &launchParams);
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+
    // set up job
    rstudio::spawner::impls::Job job;
    job.name = "Session " + sessionIdentifier;
@@ -486,13 +518,21 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;
-   job.cluster = getServerStringOption(kSpawnerDefaultCluster);
+
+   // copy user-specified parameters
+   job.cluster = launchParams.cluster();
+
+   // set limits and constraints if defined (otherwise leave undefined)
+   if (!launchParams.constraints().empty())
+      job.placementConstraints = launchParams.constraints();
+   if (!launchParams.limits().empty())
+      job.resourceLimits = launchParams.limits();
 
    bool useContainers = getServerBoolOption(kSpawnerSessionsUseContainers);
-   std::string containerImage = getServerStringOption(kSpawnerSessionsContainerImage);
-
    if (useContainers)
    {
+      std::string containerImage = launchParams.containerImage();
+
       // build container information
       rstudio::spawner::impls::Container container;
 
@@ -556,7 +596,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
                              server::getServerPathOption(kRVersionsPath).absolutePath()));
 
-   Error error = spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
+   error = spawnerClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
    return error;
 }
 
@@ -642,6 +682,9 @@ Error initialize()
    // do not initialize if the spawner has not been set up in config
    if (getServerStringOption(kSpawnerAddress).empty())
       return Success();
+
+   // add handler for launcher UI
+   uri_handlers::addBlocking("/launcher", launcherHandler);
 
    if (spawnerSessionsEnabled())
    {

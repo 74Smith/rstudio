@@ -1,7 +1,7 @@
 /*
  * WorkspacesServer.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -35,6 +35,7 @@
 
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
+#include "WorkspacesSpawnerProxy.hpp"
 
 #include "workspaces-config.h"
 
@@ -685,7 +686,7 @@ Error Server::init()
    {
       httpServer_.addHandler(kWorkspacesHomeModel, home::modelRequestHandler);
 
-      httpServer_.addBlockingHandler(kWorkspacesHomeNewSession,
+      httpServer_.addBlockingHandler(kWorkspacesHomeNewSessionUrl,
                                      home::newSessionRequestHandler);
 
       httpServer_.addHandler(kWorkspacesHomeShutdownSessions,
@@ -699,6 +700,8 @@ Error Server::init()
 
       httpServer_.addHandler(kDistributedEventsEndpoint,
                              distributed_events::fireDistributedEventAsync);
+
+      httpServer_.addHandler(kWorkspacesSpawnerRpc, proxySpawnerRequest);
 
       error = distributed_events::initializeAsync(home::handleEvent);
       if (error)

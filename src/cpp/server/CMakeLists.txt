@@ -70,6 +70,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerUserProfiles.cpp
    ServerSpawner.cpp
    ServerSpawnerRpc.cpp
+   ServerSpawnerParams.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    load_balancer/CityHash.cpp

@@ -1,7 +1,7 @@
 /*
  * SessionWorkspaces.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -41,12 +41,13 @@
 #define kWorkspacesHome                     kWorkspacesPath "/"
 #define kWorkspacesHomePage                 "/home"
 #define kWorkspacesHomeModel                kWorkspacesPath "/model"
-#define kWorkspacesHomeNewSession           kWorkspacesPath "/new_session"
+#define kWorkspacesHomeNewSessionUrl        kWorkspacesPath "/new_session_url"
 #define kWorkspacesHomeShutdownSessions     kWorkspacesPath "/shutdown_sessions"
 #define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"
 #define kWorkspacesHomeSuspendSessions          kWorkspacesPath "/suspend_sessions"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
+#define kWorkspacesSpawnerRpc               kWorkspacesPath "/spawner_rpc"
 
 namespace rstudio {
 namespace session {
