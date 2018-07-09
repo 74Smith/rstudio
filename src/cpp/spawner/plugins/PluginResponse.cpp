@@ -190,10 +190,10 @@ BootstrapResponse::BootstrapResponse(const core::json::Object& json) :
 
 Job::Job(const json::Object& json)
 {
+   // ensure the job id is present - it MUST always be present
+   // even if fields have been filtered
    Error error = json::readObject(json,
-                                  "id", &jobId,
-                                  "name", &jobName,
-                                  "status", &status);
+                                  "id", &jobId);
    if (error)
    {
       LOG_ERROR(error);

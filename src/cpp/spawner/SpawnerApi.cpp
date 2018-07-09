@@ -283,6 +283,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 
    boost::optional<std::string> startTimeOption;
    boost::optional<std::string> endTimeOption;
+   boost::optional<std::set<std::string> > fields;
    boost::optional<std::vector<std::string> > tags;
    boost::optional<std::vector<std::string> > statuses;
 
@@ -304,6 +305,14 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
             tags = std::vector<std::string>();
 
          tags->push_back(field.second);
+      }
+      else if (field.first == "fields")
+      {
+         if (!fields)
+            fields = std::set<std::string>();
+
+         // parse fields separated by a ','
+         boost::algorithm::split(fields.get(), field.second, boost::is_any_of(","));
       }
    }
 
@@ -344,7 +353,8 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    };
 
    // send request to all clusters (*) and get all jobs (*)
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", tags, startTimeOption, endTimeOption, statuses);
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", fields,
+                              tags,  startTimeOption, endTimeOption, statuses);
    Error error = pluginManager()->sendRequest("*", jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)

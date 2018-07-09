@@ -163,14 +163,21 @@ SubmitJobRequest::SubmitJobRequest(const json::Object& json) :
 
 JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username,
                                  const std::string& jobId,
+                                 const boost::optional<std::set<std::string> >& fields,
                                  const boost::optional<std::vector<std::string> >& tags,
                                  const boost::optional<std::string>& startTime,
                                  const boost::optional<std::string>& endTime,
                                  const boost::optional<std::vector<std::string> >& statuses) :
    PluginRequest(RequestType::JobStateRequest, requestId, username),
-   jobId(jobId), startTime(startTime), endTime(endTime), statuses(statuses)
+   jobId(jobId), fields(fields), tags(tags), startTime(startTime), endTime(endTime), statuses(statuses)
 {
    data["jobId"] = jobId;
+
+   if (fields)
+   {
+      json::Array fieldsArray = json::toJsonArray(fields.get());
+      data["fields"] = fieldsArray;
+   }
 
    if (tags)
    {
@@ -201,6 +208,20 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       return;
    }
 
+   json::Array fieldsJson;
+   error = json::getOptionalParam(json, "fields", json::Array(), &fieldsJson);
+   if (error)
+   {
+      isValid_ = false;
+      return;
+   }
+
+   if (!fieldsJson.empty())
+   {
+      fields = std::set<std::string>();
+      core::json::fillSetString(fieldsJson, &fields.get());
+   }
+
    json::Array tagsJson;
    error = json::getOptionalParam(json, "tags", json::Array(), &tagsJson);
    if (error)
@@ -211,9 +232,8 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
 
    if (!tagsJson.empty())
    {
-      std::vector<std::string> tagsTemp;
-      core::json::fillVectorString(tagsJson, &tagsTemp);
-      tags = tagsTemp;
+      tags = std::vector<std::string>();
+      core::json::fillVectorString(tagsJson, &tags.get());
    }
 
    std::string st;
