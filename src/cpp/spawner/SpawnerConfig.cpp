@@ -36,6 +36,7 @@
 #include <spawner/ConfigConstants.hpp>
 #include <spawner/ConfigParams.hpp>
 #include <spawner/plugins/Plugin.hpp>
+#include <spawner/plugins/PluginMessageHandler.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/Util.hpp>
 
@@ -78,7 +79,9 @@ private:
    bool authEnabled_;
    int threadPoolSize_;
    unsigned int requestTimeoutSeconds_;
+   unsigned int bootstrapTimeoutSeconds_;
    unsigned int heartbeatIntervalSeconds_;
+   uint32_t maxMessageSize_;
    bool enableDebugLogging_;
    std::string scratchPath_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
@@ -113,8 +116,14 @@ private:
                kConfigRequestTimeoutSeconds, &requestTimeoutSeconds_,
                "how many seconds to wait before a request automatically times out", 120);
       serverSettings_.addConfigParam<unsigned int>(
+               kConfigBootstrapTimeoutSeconds, &bootstrapTimeoutSeconds_,
+               "maximum amount of seconds to allow a plugin to boostrap before considered a failure", 120);
+      serverSettings_.addConfigParam<unsigned int>(
                kConfigHeartbeatIntervalSeconds, &heartbeatIntervalSeconds_,
                "how many seconds to wait before a heartbeat is sent", DEFAULT_HEARTBEAT_INTERVAL_SECONDS);
+      serverSettings_.addConfigParam<uint32_t>(
+               kConfigMaxMessageSize, &maxMessageSize_,
+               "maximum message size of plugin messages", DEFAULT_MAX_MESSAGE_SIZE);
       serverSettings_.addConfigParam<bool>(kConfigEnableDebugLogging, &enableDebugLogging_,
                                            "enable debug (verbose) logging", false);
       serverSettings_.addConfigParam<std::string>(kConfigScratchPath, &scratchPath_,
@@ -463,9 +472,19 @@ unsigned int Config::requestTimeoutSeconds() const
    return pImpl_->requestTimeoutSeconds_;
 }
 
+unsigned int Config::bootstrapTimeoutSeconds() const
+{
+   return pImpl_->bootstrapTimeoutSeconds_;
+}
+
 unsigned int Config::heartbeatIntervalSeconds() const
 {
    return pImpl_->heartbeatIntervalSeconds_;
+}
+
+uint32_t Config::maxMessageSize() const
+{
+   return pImpl_->maxMessageSize_;
 }
 
 bool Config::enableDebugLogging() const

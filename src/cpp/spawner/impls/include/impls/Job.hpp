@@ -110,8 +110,16 @@ struct JobConfig
 
 struct ResourceLimit
 {
-   ResourceLimit(const std::string& limitType = std::string(),
-                 const std::string& value = std::string()) : type(limitType), value(value) {}
+   ResourceLimit() {}
+
+   ResourceLimit(const std::string& limitType,
+                 const std::string& value) :
+      type(limitType), value(value) {}
+
+   ResourceLimit(const std::string& limitType,
+                 const std::string& maxValue,
+                 const std::string& defaultValue) :
+      type(limitType), maxValue(maxValue), defaultValue(defaultValue) {}
 
    static core::Error fromJson(const core::json::Object& json,
                                ResourceLimit* pOut);
@@ -119,7 +127,15 @@ struct ResourceLimit
    core::json::Object toJson() const;
 
    std::string type;
+
+   // used for submitting/displaying job info to indicate
+   // how much of a limit the job should have
    std::string value;
+
+   // used for /info and /cluster to indicate what is permissible
+   // when submitting a job
+   std::string maxValue;
+   std::string defaultValue;
 
    struct Type
    {
@@ -182,7 +198,8 @@ public:
    Job() {}
 
    static core::Error fromJson(const core::json::Object& jobJson,
-                               JobPtr* pOut);
+                               JobPtr* pOut,
+                               bool validate = true);
 
    core::json::Object toJson() const;
    boost::unique_lock<boost::mutex> lock();

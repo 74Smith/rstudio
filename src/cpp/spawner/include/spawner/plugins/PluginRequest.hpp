@@ -16,6 +16,8 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 #define SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 
+#include <set>
+
 #include <boost/function.hpp>
 #include <boost/optional.hpp>
 
@@ -173,6 +175,7 @@ struct JobStateRequest : public PluginRequest
 {
    JobStateRequest(uint64_t requestId, const std::string& username,
                    const std::string& jobId,
+                   const boost::optional<std::set<std::string> >& fields = boost::none,
                    const boost::optional<std::vector<std::string> >& tags = boost::none,
                    const boost::optional<std::string>& startTime = boost::none,
                    const boost::optional<std::string>& endTime = boost::none,
@@ -184,6 +187,10 @@ struct JobStateRequest : public PluginRequest
    // job to get state for
    // a * represents all jobs for the particular user
    std::string jobId;
+
+   // field filtering - only these fields (and jobId) should be returned
+   // jobID MUST be returned under all circumstances!
+   boost::optional<std::set<std::string> > fields;
 
    // tag filtering
    // only applicable when jobId is * (all jobs)

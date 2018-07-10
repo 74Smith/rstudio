@@ -105,7 +105,7 @@ public:
 
       std::vector<std::string> tags { sessionIdentifier };
 
-      return getJobs({"Running"}, tags, username,
+      return getJobs({}, {"Running"}, tags, username,
        [=](const std::vector<JobPtr>& jobs)
        {
           std::vector<JobPtr> jobCopies = jobs;
@@ -289,6 +289,7 @@ public:
    }
 
    Error getJobState(const std::string& jobId,
+                     const std::vector<std::string>& fields,
                      const std::string& username,
                      const GetJobCompletionHandler& onComplete,
                      const http::ErrorHandler& errorHandler)
@@ -296,6 +297,12 @@ public:
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
       std::string requestUri = "/v1/jobs/" + jobId;
+
+      if (!fields.empty())
+      {
+         std::string fieldsStr = boost::algorithm::join(fields, ",");
+         requestUri += "?fields=" + fieldsStr;
+      }
 
       http::Request& req = pClient->request();
       req.setMethod("GET");
@@ -313,7 +320,8 @@ public:
       return Success();
    }
 
-   Error getJobs(const std::vector<std::string>& statuses,
+   Error getJobs(const std::vector<std::string>& fields,
+                 const std::vector<std::string>& statuses,
                  const std::vector<std::string>& tags,
                  const std::string& username,
                  const GetJobsCompletionHandler& onComplete,
@@ -322,13 +330,20 @@ public:
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
       std::string requestUri = "/v1/jobs?";
 
+      if (!fields.empty())
+      {
+         std::string fieldsStr = boost::algorithm::join(fields, ",");
+         requestUri += "fields=" + fieldsStr;
+         requestUri += "&";
+      }
+
       if (!statuses.empty())
       {
          std::string statusesStr = boost::algorithm::join(statuses, "|");
          requestUri += "status=" + statusesStr;
+         requestUri += "&";
       }
 
-      requestUri += "&";
       for (const std::string& tag : tags)
       {
          requestUri += "tag=" + tag + "&";
@@ -337,7 +352,7 @@ public:
       // strip off trailing &
       boost::trim_right_if(requestUri, boost::is_any_of("&"));
 
-      // strip off trailing ? (in case there was no status filter or tag filters)
+      // strip off trailing ? (in case there was no filters)
       boost::trim_right_if(requestUri, boost::is_any_of("?"));
 
       http::Request& req = pClient->request();
@@ -889,7 +904,7 @@ private:
       const json::Object& jobObj = val.get_obj();
       JobPtr job;
 
-      Error error = Job::fromJson(jobObj, &job);
+      Error error = Job::fromJson(jobObj, &job, false);
       if (error)
       {
          LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid job: " +
@@ -937,7 +952,7 @@ private:
          const json::Object& jobObj = jobVal.get_obj();
          JobPtr job;
 
-         Error error = Job::fromJson(jobObj, &job);
+         Error error = Job::fromJson(jobObj, &job, false);
          if (error)
          {
             LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +

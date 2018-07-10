@@ -328,10 +328,27 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
 
-   bool addedPendingUser = false;
-
    LOCK_MUTEX(s_licenseMutex)
    {
+      if (maxSessions > 0)
+      {
+         uint32_t numSessions = activeSessions.size();
+
+         if (numSessions > maxSessions - s_pendingLaunchCount - 1)
+         {
+            // maximum amount of sessions has been hit
+            Error error = systemError(boost::system::errc::operation_not_permitted,
+                                      "The maximum amount of concurrent sessions (" +
+                                         safe_convert::numberToString(maxSessions) + ") "
+                                         "for this license has been reached",
+                                      ERROR_LOCATION);
+            error.addProperty("licenseError", "sessions");
+            return error;
+         }
+
+         ++s_pendingLaunchCount;
+      }
+
       if (maxUsers > 0)
       {
          // check to make sure we haven't hit the maximum amount of unique users
@@ -366,36 +383,6 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          // add this launching user to the set of pending unique users
          // that is, unique users who have started a session launch but have not completed yet
          addPendingUserLaunch(username);
-         addedPendingUser = true;
-      }
-
-      if (maxSessions > 0)
-      {
-         uint32_t numSessions = activeSessions.size();
-
-         if (numSessions > maxSessions - s_pendingLaunchCount - 1)
-         {
-            // maximum amount of sessions has been hit
-
-            if (addedPendingUser)
-            {
-               // since it is possible that a license can have a limit for max users AND
-               // max sessions, if we added a user to the pending max users set,
-               // his user needs to be removed here since he is being denied
-               // (and subsequently no longer pending a session launch)
-               removePendingUserLaunch(username);
-            }
-
-            Error error = systemError(boost::system::errc::operation_not_permitted,
-                                      "The maximum amount of concurrent sessions (" +
-                                         safe_convert::numberToString(maxSessions) + ") "
-                                         "for this license has been reached",
-                                      ERROR_LOCATION);
-            error.addProperty("licenseError", "sessions");
-            return error;
-         }
-
-         ++s_pendingLaunchCount;
       }
    }
    END_LOCK_MUTEX
@@ -417,7 +404,7 @@ void getSpawnerSessionLimit(const std::string& username,
       return;
    }
 
-   server::spawner::getSpawnerSessions("*", {"Pending", "Running"},
+   server::spawner::getSpawnerSessions("*", {"user"}, {"Pending", "Running"},
     [=](const json::Array& jobs)
     {
        // each entry is  an active session (pending or running state)

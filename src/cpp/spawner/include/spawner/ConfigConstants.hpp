@@ -32,6 +32,7 @@ namespace spawner {
 #define kConfigAuthEnabled              "authorization-enabled"
 #define kConfigThreadPoolSize           "thread-pool-size"
 #define kConfigRequestTimeoutSeconds    "request-timeout-seconds"
+#define kConfigBootstrapTimeoutSeconds  "bootstrap-timeout-seconds"
 #define kConfigEnableDebugLogging       "enable-debug-logging"
 #define kConfigScratchPath              "scratch-path"
 #define kConfigClusterType              "type"
@@ -39,6 +40,7 @@ namespace spawner {
 #define kConfigClusterName              "name"
 #define kConfigClusterAllowedGroups     "allowed-groups"
 #define kConfigHeartbeatIntervalSeconds "heartbeat-interval-seconds"
+#define kConfigMaxMessageSize           "max-message-size"
 
 } // namespace spawner
 } // namespace rstudio

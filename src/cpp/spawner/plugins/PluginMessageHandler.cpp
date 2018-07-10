@@ -27,7 +27,14 @@ namespace plugins {
 
 using namespace rstudio::core;
 
-PluginMessageHandler::PluginMessageHandler() : bytesToRead_(0), bytesRead_(0)
+PluginMessageHandler::PluginMessageHandler() :
+   MAX_MESSAGE_SIZE(DEFAULT_MAX_MESSAGE_SIZE), bytesToRead_(0), bytesRead_(0)
+{
+   messageBuffer_ = new char[MAX_MESSAGE_SIZE];
+}
+
+PluginMessageHandler::PluginMessageHandler(uint32_t maxMessageSize) :
+   MAX_MESSAGE_SIZE(maxMessageSize), bytesToRead_(0), bytesRead_(0)
 {
    messageBuffer_ = new char[MAX_MESSAGE_SIZE];
 }

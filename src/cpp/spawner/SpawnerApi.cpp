@@ -283,6 +283,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 
    boost::optional<std::string> startTimeOption;
    boost::optional<std::string> endTimeOption;
+   boost::optional<std::set<std::string> > fields;
    boost::optional<std::vector<std::string> > tags;
    boost::optional<std::vector<std::string> > statuses;
 
@@ -290,6 +291,14 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    std::string startTime = request.queryParamValue("startTime");
    std::string endTime = request.queryParamValue("endTime");
    std::string statusFilter = request.queryParamValue("status");
+
+   std::string fieldsStr = request.queryParamValue("fields");
+   if (!fieldsStr.empty())
+   {
+      // parse fields separated by a ','
+      fields = std::set<std::string>();
+      boost::algorithm::split(fields.get(), fieldsStr, boost::is_any_of(","));
+   }
 
    if (!startTime.empty())
       startTimeOption = startTime;
@@ -344,7 +353,8 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    };
 
    // send request to all clusters (*) and get all jobs (*)
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", tags, startTimeOption, endTimeOption, statuses);
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", fields,
+                              tags,  startTimeOption, endTimeOption, statuses);
    Error error = pluginManager()->sendRequest("*", jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
@@ -400,11 +410,23 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
 
 void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   // get cluster and real job ids
+   const Request& request = pContext->connection()->request();
+
+   // get cluster and real job id
    std::string cluster;
    std::string realJobId;
    if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
       return;
+
+   // get query params
+   boost::optional<std::set<std::string> > fields;
+   std::string fieldsStr = request.queryParamValue("fields");
+   if (!fieldsStr.empty())
+   {
+      // parse fields separated by a ','
+      fields = std::set<std::string>();
+      boost::algorithm::split(fields.get(), fieldsStr, boost::is_any_of(","));
+   }
 
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
@@ -424,7 +446,7 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
       }
    };
 
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), realJobId);
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), realJobId, fields);
    Error error = pluginManager()->sendRequest(cluster, jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext));
    if (error)

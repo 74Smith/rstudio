@@ -31,6 +31,7 @@
 
 #include <spawner/Cluster.hpp>
 #include <spawner/plugins/Plugin.hpp>
+#include <spawner/plugins/PluginMessageHandler.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 #include <spawner/plugins/PluginResponse.hpp>
 
@@ -70,13 +71,29 @@ public:
    PluginManager(unsigned int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  unsigned int requestTimeoutSeconds = DEFAULT_REQUEST_TIMEOUT_SECONDS,
+                 unsigned int bootstrapTimeoutSeconds = DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS,
                  unsigned int heartbeatIntervalSeconds = DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
+                 uint32_t maxMessageSize = DEFAULT_MAX_MESSAGE_SIZE,
                  boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 
+   // initialization with the provided PluginFactory
+   // as a result, no plugin parameters are required in this constructor
+   // as the plugins are constructed with whatever desired parameters in the factory
+   // used for testing
    PluginManager(unsigned int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  unsigned int requestTimeoutSeconds,
+                 boost::function<void(void)> onTotalFailure,
+                 PluginFactory factory);
+
+   // catch-all constructor for initialization chaining
+   // includes all parameters
+   PluginManager(unsigned int numThreads,
+                 const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                 unsigned int requestTimeoutSeconds,
+                 unsigned int bootstrapTimeoutSeconds,
                  unsigned int heartbeatIntervalSeconds,
+                 uint32_t maxMessageSize,
                  boost::function<void(void)> onTotalFailure,
                  PluginFactory factory);
 
@@ -194,7 +211,12 @@ private:
 
    // controls how many seconds to wait before a request times out
    const int REQUEST_TIMEOUT_SECONDS;
+
+   // how long a plugin may take to properly bootstrap
+   const unsigned int bootstrapTimeoutSeconds_;
+
    const unsigned int heartbeatIntervalSeconds_;
+   const uint32_t maxMessageSize_;
 
    std::atomic_bool stopping_;
    boost::function<void(void)> onTotalFailure_;

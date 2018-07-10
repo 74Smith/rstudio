@@ -23,6 +23,11 @@
 
 #include <core/Error.hpp>
 
+// max message size define
+// used to prevent buffer resizing
+// and to protect against reading garbage messages
+#define DEFAULT_MAX_MESSAGE_SIZE 5242880 // 5 MiB
+
 namespace rstudio {
 namespace spawner {
 namespace plugins {
@@ -31,9 +36,9 @@ namespace plugins {
 class PluginMessageHandler : boost::noncopyable
 {
 public:
-   // initializes the plugin manager with the io_service that should be used to post work
-   // and information about the clusters (plugins) it should manage
    PluginMessageHandler();
+   PluginMessageHandler(uint32_t maxMessageSize);
+
    virtual ~PluginMessageHandler();
 
    core::Error handleBytes(const char* bufferPtr, size_t len,
@@ -42,15 +47,12 @@ public:
    // formats the given input message into the full bytes to be sent over the wire
    static std::string formatMessage(const std::string& message);
 
-   // max message size define
-   // we set this explicitly to prevent buffer resizing
-   // and to protect against reading garbage messages
-   static const uint32_t MAX_MESSAGE_SIZE = 524288; // 512KB
-
    // we use a 4-byte message header to indicate how large the message is
    static const unsigned short MESSAGE_HEADER_SIZE = 4;
 
 private:
+   uint32_t MAX_MESSAGE_SIZE;
+
    // total amount of bytes to read for this message (excluding 4-byte header)
    uint32_t bytesToRead_;
 

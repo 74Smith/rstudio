@@ -289,7 +289,11 @@ void Options::addOverlayOptions(
       (kSpawnerSessionsCreateContainerUser,
        value<std::string>(&overlayOptions_[kSpawnerSessionsCreateContainerUser])
                                    ->default_value("0"),
-       "whether to create a user for the container's owner when running spawner session containers");
+       "whether to create a user for the container's owner when running spawner session containers")
+      (kSpawnerSessionsConnectionTimeoutSeconds,
+       value<std::string>(&overlayOptions_[kSpawnerSessionsConnectionTimeoutSeconds])
+                                   ->default_value("3"),
+       "connection timeout when establishing a connection to a spawner session");
 
    pRSession->add_options()
        (kRSessionExecCommand,
@@ -771,7 +775,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          return false;
       }
 
-      bool containerSessions = !getServerStringOption(kSpawnerSessionsContainerImage).empty();
+      bool containerSessions = getServerBoolOption(kSpawnerSessionsUseContainers);
 
       if (getServerStringOption(kSpawnerSessionsCallbackAddress).empty() &&
           !containerSessions)

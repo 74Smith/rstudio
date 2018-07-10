@@ -329,7 +329,7 @@ Error proxySpawnerSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnect
    // we do this as the server user to allow us to fetch all jobs, otherwise we would
    // be limited to a particular user's subset
    std::string serverUser = options().serverUser();
-   Error error = spawner::spawnerClient()->getJobs({"Running"}, {target}, serverUser,
+   Error error = spawner::spawnerClient()->getJobs({}, {"Running"}, {target}, serverUser,
     [&ioService, originSessionId, pRequest](const std::vector<rstudio::spawner::impls::JobPtr>& pJobs)
     {
        for (const rstudio::spawner::impls::JobPtr& pJob : pJobs)

@@ -66,7 +66,9 @@ public:
    bool authEnabled() const;
    int threadPoolSize() const;
    unsigned int requestTimeoutSeconds() const;
+   unsigned int bootstrapTimeoutSeconds() const;
    unsigned int heartbeatIntervalSeconds() const;
+   uint32_t maxMessageSize() const;
    bool enableDebugLogging() const;
    core::FilePath scratchPath() const;
    const std::vector<boost::shared_ptr<Cluster> >& clusters() const;

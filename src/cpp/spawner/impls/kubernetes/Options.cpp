@@ -68,7 +68,10 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "URL of the Kubernetes API")
       ("auth-token",
        value<std::string>(&authToken_),
-       "auth token to use for authenticating with Kubernetes");
+       "auth token to use for authenticating with Kubernetes")
+      ("pod-watch-timeout-seconds",
+       value<unsigned int>(&podWatchTimeoutSeconds_)->default_value(300), // 5 minutes
+       "timeout for pod watch endpoint - recommended to have a proactive timeout to prevent hung streams");
 
    // define program options
    FilePath defaultConfigPath("/etc/rstudio/spawner.kubernetes.conf");

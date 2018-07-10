@@ -16,6 +16,9 @@
 #include <boost/date_time.hpp>
 
 #include <core/json/JsonRpc.hpp>
+#include <core/SafeConvert.hpp>
+
+#include <spawner/Util.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
@@ -29,14 +32,23 @@ using namespace rstudio::core;
 
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
-                                                       const JobStatusNotifierPtr& notifier) :
-   jobRepository_(jobRepository), api_(api), notifier_(notifier), numFailures_(0)
+                                                       const JobStatusNotifierPtr& notifier,
+                                                       unsigned int podWatchTimeoutSeconds) :
+   jobRepository_(jobRepository), api_(api), notifier_(notifier),
+   podWatchTimeoutSeconds_(podWatchTimeoutSeconds), numFailures_(0)
 {
 }
 
 Error KubernetesJobStatusWatcher::initialize()
 {
-   streamHandle_ = api_->watchPods(boost::bind(&KubernetesJobStatusWatcher::onPodUpdateCallback,
+   util::debugLog([&]() { return "Starting pod watch..."; });
+
+   boost::optional<unsigned int> timeout = boost::none;
+   if (podWatchTimeoutSeconds_ != 0)
+      timeout = podWatchTimeoutSeconds_;
+
+   streamHandle_ = api_->watchPods(podWatchTimeoutSeconds_,
+                                   boost::bind(&KubernetesJobStatusWatcher::onPodUpdateCallback,
                                                boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
                                                _1),
                                    boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
@@ -57,6 +69,7 @@ void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<Kuber
 void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate)
 {
    numFailures_ = 0;
+   util::debugLog([&]() { return "Received pod update"; });
 
    // parse the pod watch object
    std::string type;
@@ -310,6 +323,10 @@ void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<Kubernete
    {
       impl->onError(error);
    }
+   else
+   {
+      LOG_WARNING_MESSAGE("Error callback not invoked because instance has been freed");
+   }
 }
 
 void KubernetesJobStatusWatcher::onError(const core::Error& error)
@@ -319,6 +336,12 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error)
 
    // cap the retry time at 30 seconds
    boost::posix_time::milliseconds retryTime((numFailures_ > 8) ? 30000 : ::pow(2, numFailures_) * 100);
+
+   util::debugLog([&]()
+   {
+      return "Reconnecting to pod watch in " +
+             safe_convert::numberToString(retryTime.total_seconds()) + " seconds";
+   });
 
    boost::shared_ptr<boost::asio::deadline_timer> pTimer =
          boost::make_shared<boost::asio::deadline_timer>(api_->ioService());
@@ -340,6 +363,10 @@ onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
       impl->onRetryTimer(pTimer);
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE("Retry timer callback not invoked because instance has been freed");
    }
 }
 

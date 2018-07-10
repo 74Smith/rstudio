@@ -59,12 +59,14 @@ std::string placementConstraintsStr(const std::set<PlacementConstraint>& constra
 Api::Api(const std::string& apiUrl,
          const std::string& authToken,
          const FilePath& scratchPath,
+         unsigned int podWatchTimeoutSeconds,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          const boost::shared_ptr<UserProfiles>& pProfiles,
          boost::shared_ptr<IFrameworkCommunicator> comms) :
    ApiBase(comms),
    kubernetesApi_(new KubernetesApi(comms->ioService(), apiUrl, authToken)),
+   podWatchTimeoutSeconds_(podWatchTimeoutSeconds),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime),
    userProfiles_(pProfiles),
@@ -91,7 +93,7 @@ Error Api::init()
    // create kubernetes job status watcher to monitor for job updates
    // coming from the kubernetes api
    kubernetesJobStatusWatcher_.reset(
-            new KubernetesJobStatusWatcher(jobRepository_, kubernetesApi_, notifier_));
+            new KubernetesJobStatusWatcher(jobRepository_, kubernetesApi_, notifier_, podWatchTimeoutSeconds_));
    error = kubernetesJobStatusWatcher_->initialize();
    if (error)
       return error;
@@ -279,16 +281,24 @@ void Api::getClusterInfo(uint64_t requestId,
 
    json::Array resourceLimits;
 
-   ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount);
    double cpuLimit = userProfiles_->cpuLimit(groups, username);
+   std::string cpuLimitStr, cpuDefaultStr;
    if (cpuLimit != 0.0)
-      cpuResourceLimit.value = safe_convert::numberToString(cpuLimit);
+      cpuLimitStr = safe_convert::numberToString(cpuLimit);
+   double defaultCpuLimit = userProfiles_->defaultCpu(groups, username);
+   if (defaultCpuLimit != 0.0)
+      cpuDefaultStr = safe_convert::numberToString(defaultCpuLimit);
+   ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount, cpuLimitStr, cpuDefaultStr);
    resourceLimits.push_back(cpuResourceLimit.toJson());
 
-   ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory);
    double memoryLimit = userProfiles_->memoryLimit(groups, username);
+   std::string memoryLimitStr, memoryDefaultStr;
    if (memoryLimit != 0.0)
-      memoryResourceLimit.value = safe_convert::numberToString(memoryLimit);
+      memoryLimitStr = safe_convert::numberToString(memoryLimit);
+   double defaultMemoryLimit = userProfiles_->defaultMemory(groups, username);
+   if (defaultMemoryLimit != 0.0)
+      memoryDefaultStr = safe_convert::numberToString(defaultMemoryLimit);
+   ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
    resourceLimits.push_back(memoryResourceLimit.toJson());
 
    std::string defaultImage = userProfiles_->defaultContainerImage(groups, username);

@@ -560,6 +560,12 @@ definitions:
       value:
         type: "string"
         description: "The formatted value of the resource limit. More documentation to come on this."
+      defaultValue:
+        type: "string"
+        description: "The default amount of a resource that will be applied for a submitted job if none is specified. Only present on /info and /cluster responses. Should not be used when submitting a job."
+      maxValue:
+        type: "string"
+        description: "The maxmimum allowed amount of a resource that may be requested for a submitted job. If the value is higher than the maximum allowed, the job will be declined. Only present on /info and /cluster responses. Should not be used when submitting a job."
   ResourceLimitType:
     type: "string"
     enum: [cpuCount, cpuFrequency, cpuSet, cpuTime, memory, memorySwap]

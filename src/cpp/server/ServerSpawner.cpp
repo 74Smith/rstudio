@@ -379,14 +379,18 @@ Error parseSpawnerPortsFile()
    return error;
 }
 
-void applyEnvironment(rstudio::spawner::impls::Job* pJob)
+void applyEnvironment(rstudio::spawner::impls::Job* pJob,
+                      core::system::Options* pOptions)
 {
    for (const core::system::Option& env : s_environment)
    {
       core::system::Option copy = env;
       boost::replace_all(copy.second, "{USER}", pJob->user);
 
+      // stamp the environment on both the job and the rsession profile
+      // this will make the env var available to both the container and the session process
       pJob->environment.push_back(copy);
+      pOptions->push_back(copy);
    }
 }
 
@@ -424,6 +428,7 @@ void launcherHandler(const http::Request& request, http::Response* pResponse)
 } // anonymous namespace
 
 void getSpawnerSessions(const std::string& username,
+                        const std::vector<std::string>& fields,
                         const std::vector<std::string>& statuses,
                         const boost::function<void(const json::Array&)>& onComplete,
                         const http::ErrorHandler& onError)
@@ -438,7 +443,12 @@ void getSpawnerSessions(const std::string& username,
       requestUsername = options().serverUser();
    }
 
-   Error error = s_spawnerClient->getJobs(statuses, {}, requestUsername,
+   // include the name in the fields list because we have to check to see if
+   // the job is a session
+   std::vector<std::string> fieldsCopy = fields;
+   fieldsCopy.push_back("name");
+
+   Error error = s_spawnerClient->getJobs(fieldsCopy, statuses, {}, requestUsername,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
        json::Array jobsArray;
@@ -559,7 +569,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       job.container = container;
 
       applyMounts(&job);
-      applyEnvironment(&job);
+      applyEnvironment(&job, &profile.config.environment);
       applyExposedPorts(&job);
 
       // the rsession process needs to bind to a port explicitly instead of choosing a port

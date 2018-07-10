@@ -11,9 +11,9 @@ The RStudio Job Spawner provides the ability for various RStudio applications, s
 
 ### Job Spawner Configuration
 
-For information on how to configure the Job Spawner service, see the [Job Spawner documentation](http://docs.rstudio.com/job-spawner/`r params$version`/index.html).
+Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`; see the [Job Spawner documentation](http://docs.rstudio.com/job-spawner/`r params$version`/index.html) for supported configuration options.
 
-Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`; see the documentation above for supported configuration options.
+The Spawner configuration parameter `admin-group` should be configured to the group value of the RStudio Server Pro server user, specified in the `server-user` configuration paremter in `rsession.conf` (which defaults to  rstudio-server). This makes the server user a Job Spawner admin, which is necessary to properly launch sessions on behalf of other users.
 
 ### RStudio Server Pro Integration
 
@@ -37,6 +37,7 @@ spawner-sessions-use-containers | Whether or not the sessions should be containe
 spawner-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job spawner-specified default will be used, if the plugin supports it. | **N** |
 spawner-sessions-container-run-as-root | Whether or not to run as root within the session container. | **N** | 1
 spawner-sessions-create-container-user | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID and GID as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. | **N** | 0
+spawner-sessions-connection-timeout-seconds | Number of seconds to allow for making the initial connection to a spawner session. Connection failures are retried automatically - this is simply to prevent unreachable hosts from hanging the retry process as the default connection timeout on most systems is very high. Only change this if you are having trouble connecting to sessions. A value of 0 indicates that there should be no timeout (system default). | **N** | 3
 
 For example, your `rserver.conf` file might look like the following:
 
@@ -49,6 +50,7 @@ spawner-sessions-enabled=1
 spawner-default-cluster=Kubernetes
 spawner-sessions-callback-address=http://localhost:8787
 spawner-use-ssl=1
+spawner-sessions-use-containers=1
 spawner-sessions-container-image=rstudio:R-3.5
 spawner-sessions-container-run-as-root=0
 spawner-sessions-create-container-user=1

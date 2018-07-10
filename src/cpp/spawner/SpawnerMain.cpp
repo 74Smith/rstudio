@@ -170,7 +170,9 @@ int main (int argc, char * const argv[])
    s_pluginManager.reset(
             new PluginManager(config.threadPoolSize(), config.clusters(),
                               config.requestTimeoutSeconds(),
+                              config.bootstrapTimeoutSeconds(),
                               config.heartbeatIntervalSeconds(),
+                              config.maxMessageSize(),
                               onTotalFailure));
    error = s_pluginManager->start();
    if (error)

@@ -119,9 +119,26 @@ void proxyToSpawnerEndpoints(int requestType,
    rstudio::spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
    pSessionEndpoints->pop_back();
 
-   boost::shared_ptr<http::IAsyncClient> pClient(new http::TcpIpAsyncClient(
-                                                    ptrConnection->ioService(),
-                                                    endpoint.first, endpoint.second));
+   // construct client with or without a connection timeout depending on server setting
+   // the purpose of the connection timeout is to prevent unreachable hosts from stalling
+   // connections for lengthy periods of time (as the default connection timeout on most systems is very long)
+   boost::shared_ptr<http::IAsyncClient> pClient;
+   int connectionTimeout = getServerIntOption(kSpawnerSessionsConnectionTimeoutSeconds, 0);
+   if (connectionTimeout != 0)
+   {
+      boost::posix_time::seconds timeoutSeconds(connectionTimeout);
+      pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
+                                               endpoint.first,
+                                               endpoint.second,
+                                               timeoutSeconds));
+   }
+   else
+   {
+      pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
+                                               endpoint.first,
+                                               endpoint.second));
+   }
+
    // assign request
    pClient->request().assign(*pRequest);
 
@@ -148,7 +165,8 @@ void proxyToSpawnerEndpoints(int requestType,
       // try all endpoints before retrying them all again via exponential backoff
       if (pSessionEndpoints->size() != 0)
       {
-         proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection, pSessionEndpoints, sessionIdentifier, errorHandler);
+         proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection,
+                                 pSessionEndpoints, sessionIdentifier, errorHandler);
       }
       else
       {
@@ -276,7 +294,7 @@ void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
        const json::Object& jobObj = val.get_obj();
        rstudio::spawner::impls::JobPtr job;
 
-       Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+       Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job, false);
        if (error)
        {
           LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
@@ -384,7 +402,7 @@ void proxyToSpawnerSession(int requestType,
          else
          {
             // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
-            Error error = spawner::spawnerClient()->getJobState(*jobId, context.username,
+            Error error = spawner::spawnerClient()->getJobState(*jobId, {}, context.username,
              [=](const rstudio::spawner::impls::JobPtr& pJob)
              {
                 if (!pJob)

@@ -13,6 +13,8 @@
  *
  */
 
+#include <set>
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
@@ -129,11 +131,13 @@ void ApiBase::handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request)
 
 void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
 {
-   const boost::optional<std::vector<std::string> >& optionalStatuses = request->statuses;
-   const boost::optional<std::vector<std::string> >& optionalTags = request->tags;
    uint64_t requestId = request->requestId;
    const std::string& user = request->username;
    const std::string& jobId = request->jobId;
+
+   const boost::optional<std::set<std::string> >& optionalFields = request->fields;
+   const boost::optional<std::vector<std::string> >& optionalStatuses = request->statuses;
+   const boost::optional<std::vector<std::string> >& optionalTags = request->tags;
 
    // parse date ranges
    const boost::optional<std::string>& optionalStartTime = request->startTime;
@@ -260,6 +264,30 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
    {
       boost::unique_lock<boost::mutex> lock = job->lock();
       jobsJson.push_back(job->toJson());
+   }
+
+   if (optionalFields)
+   {
+      // only serialize the desired fields (and id as it is required!)
+      std::set<std::string> fields = optionalFields.get();
+      fields.insert("id");
+
+      for (json::Value& jobJson : jobsJson)
+      {
+         json::Object& jobObj = jobJson.get_obj();
+
+         for (auto iter = jobObj.begin(); iter != jobObj.end();)
+         {
+            if (fields.count(iter->first) == 0)
+            {
+               iter = jobObj.erase(iter);
+            }
+            else
+            {
+               ++iter;
+            }
+         }
+      }
    }
 
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));

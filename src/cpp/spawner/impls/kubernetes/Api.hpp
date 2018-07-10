@@ -46,6 +46,7 @@ public:
    Api(const std::string& apiUrl,
        const std::string& authToken,
        const core::FilePath& scratchPath,
+       unsigned int podWatchTimeoutSeconds,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
        const boost::shared_ptr<UserProfiles>& pProfiles,
@@ -86,6 +87,7 @@ private:
    KubernetesApiPtr kubernetesApi_;
    KubernetesJobStatusWatcherPtr kubernetesJobStatusWatcher_;
 
+   unsigned int podWatchTimeoutSeconds_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<UserProfiles> userProfiles_;
