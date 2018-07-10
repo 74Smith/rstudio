@@ -21,6 +21,8 @@ interface PlacementConstraint {
 interface ResourceLimit {
    type: string;
    value?: string;
+   defaultValue?: string;
+   maxValue?: string;
 }
 
 interface Cluster {
@@ -145,7 +147,7 @@ class LauncherUI {
 
       // Initialize control lists
       this.limits = new Array<HTMLInputElement>();
-      this.constraints = new Array<HTMLSelectElement>();
+      this.constraints = new Array<HTMLElement>();
 
       // Short circuit when no options are available (so we don't draw an
       // empty Options group)
@@ -200,6 +202,10 @@ class LauncherUI {
          resourceInput.className = "form-control";
          inputGroup.appendChild(resourceInput);
          resourceInput.setAttribute("data-type", limit.type);
+         if (typeof limit.defaultValue === "string") {
+            // Show default value if supplied
+            resourceInput.value = limit.defaultValue;
+         }
          this.limits.push(resourceInput);
 
          // Add the units if we have them
@@ -222,7 +228,10 @@ class LauncherUI {
             // Create the array of constraints if it doesn't exist
             constraints[constraint.name] = new Array<string>();
          }
-         constraints[constraint.name].push(constraint.value);
+         if (typeof constraint.value === "string") {
+            // Apply value if defined
+            constraints[constraint.name].push(constraint.value);
+         }
       }
 
       // Add each constraint
@@ -236,26 +245,41 @@ class LauncherUI {
             constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
          constraintGroup.appendChild(constraintLabel);
 
-         // Create a select box listing each constraint value
+         // Create the host element for the constraint
          let constraintHost = document.createElement('div');
          constraintHost.className = "col-sm-6 input-group";
-         let constraintValue = document.createElement('select');
-         constraintValue.className = "form-control";
-         let defaultVal = <HTMLOptionElement> document.createElement('option');
-         defaultVal.value = "";    // Provide a default (empty) choice
-         defaultVal.text = "Default";
-         constraintValue.setAttribute("data-name", constraint);
-         constraintValue.add(defaultVal);
+         let constraintValue: HTMLElement = null;
 
-         for (let val of constraints[constraint]) {
-            let option = <HTMLOptionElement> document.createElement('option');
-            option.value = val;
-            option.text = val;
-            constraintValue.add(option);
+         if (constraints[constraint].length > 0) {
+            // Constraint is a list; create a select box listing each constraint value
+            let constraintSelect = <HTMLSelectElement>document.createElement('select');
+            constraintSelect.className = "form-control";
+            let defaultVal = <HTMLOptionElement> document.createElement('option');
+            defaultVal.value = "";    // Provide a default (empty) choice
+            defaultVal.text = "Default";
+            constraintSelect.add(defaultVal);
+
+            for (let val of constraints[constraint]) {
+               let option = <HTMLOptionElement> document.createElement('option');
+               option.value = val;
+               option.text = val;
+               constraintSelect.add(option);
+            }
+            constraintValue = constraintSelect;
+         } else {
+            // Constraint is free-form (no defined value); create a textbox instead
+            let constraintInput = <HTMLInputElement>document.createElement('input');
+            constraintInput.type = "text";
+            constraintInput.className = "form-control";
+            constraintValue = constraintInput;
          }
-         this.constraints.push(constraintValue);
 
+         // Remember the name of this constraint (as an attribute on the element), and add it to the
+         // host
+         constraintValue.setAttribute("data-name", constraint);
+         this.constraints.push(constraintValue);
          constraintHost.appendChild(constraintValue);
+
          constraintGroup.appendChild(constraintHost);
          this.options.appendChild(constraintGroup);
       }
@@ -273,17 +297,32 @@ class LauncherUI {
       // Populate selected placement constraints
       spec.placement_constraints = new Array<PlacementConstraint>();
       for (let constraint of this.constraints) {
-         if (constraint.selectedIndex === 0) {
-            // The user has elected to omit this constraint (by selecting
-            // the default value)
-            continue;
-         }
+         if (constraint.tagName === "select") {
+            // Selection from a list of values
+            let constraintSelect = <HTMLSelectElement> constraint;
+            if (constraintSelect.selectedIndex === 0) {
+               // The user has elected to omit this constraint (by selecting
+               // the default value)
+               continue;
+            }
 
-         // Insert the constraint
-         spec.placement_constraints.push({
-            name: constraint.getAttribute("data-name"),
-            value: constraint.options[constraint.selectedIndex].value
-         });
+            // Insert the constraint
+            spec.placement_constraints.push({
+               name: constraintSelect.getAttribute("data-name"),
+               value: constraintSelect.options[constraintSelect.selectedIndex].value
+            });
+         } else {
+            // Free-form value entry
+            let constraintInput = <HTMLInputElement> constraint;
+            if (constraintInput.value === "") {
+               // The user has elected to omit this constraint (by not entering a value for it)
+               continue;
+            }
+            spec.placement_constraints.push({
+               name: constraintInput.getAttribute("data-name"),
+               value: constraintInput.value
+            });
+         }
       }
 
       // Populate selected resource limits
@@ -311,7 +350,7 @@ class LauncherUI {
    options: HTMLElement;
    cluster: HTMLSelectElement;
    limits: Array<HTMLInputElement>;
-   constraints: Array<HTMLSelectElement>;
+   constraints: Array<HTMLElement>;
    info: InfoResult;
 }
 
