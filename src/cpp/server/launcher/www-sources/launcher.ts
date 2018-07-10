@@ -1,0 +1,323 @@
+/*
+ * launcher.ts
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+interface PlacementConstraint {
+   name: string;
+   value?: string;
+}
+
+interface ResourceLimit {
+   type: string;
+   value?: string;
+}
+
+interface Cluster {
+   name: string;
+   placementConstraints: Array<PlacementConstraint>;
+   queues: Array<string>;
+   resourceLimits: Array<ResourceLimit>;
+   supportsContainers: boolean; 
+}
+
+interface Version {
+   major: number;
+   minor: number;
+}
+
+interface InfoResult {
+   clusters: Cluster[];
+   result: boolean;
+   version: Version;
+}
+
+interface LaunchSpec {
+   cluster: string;
+   container_image: string;
+   placement_constraints: Array<PlacementConstraint>;
+   queue: string;
+   resource_limits: Array<ResourceLimit>;
+}
+
+class LauncherUI {
+   constructor(host: HTMLElement) {
+      this.host = host;
+   }
+
+   /** 
+    * Initialize the launcher UI by loading the cluster information from the
+    * server. 
+    */
+   initialize(): void {
+      // Indicate that we're waiting for the server to return info (also
+      // clears out any previous copy of the launcher UI from the host
+      // element)
+      this.host.innerText = "Loading...";
+
+      // Request cluster information from the server
+      const xhr = new XMLHttpRequest();
+      xhr.open('get', 'spawner_rpc/get_info');
+      xhr.onload = evt => {
+         try {
+            let info = JSON.parse(xhr.responseText)
+            this.renderUI(info);
+         } catch (e) {
+            this.host.innerText = "Failed to parse result: " + xhr.responseText;
+         }
+      }
+      xhr.onerror = evt => {
+         this.host.innerText = xhr.statusText;
+      }
+      xhr.send();
+   }
+
+   /** 
+    * Given information about the available clusters, creates the HTML
+    * elements for interactively configuring a job.
+    * @param info Cluster information as returned from the get_info endpoint.
+    */
+   renderUI(info: InfoResult): void {
+      this.info = info;
+      // Clean up the loading UI
+      this.host.innerHTML = "";
+
+      var form = document.createElement('form');
+      form.className = "form-horizontal";
+
+      let clusterGroup = document.createElement('div');
+      clusterGroup.className = "form-group";
+
+      // Create the label for the cluster select box
+      let clusterLabel = document.createElement('label');
+      clusterLabel.innerText = "Cluster";
+      clusterLabel.className = "col-sm-4 control-label";
+      clusterGroup.appendChild(clusterLabel);
+
+      // Create a select box listing each cluster
+      let clusterHost = document.createElement('div');
+      clusterHost.className = "col-sm-6 input-group";
+      this.cluster = document.createElement('select');
+      this.cluster.className = "form-control";
+      for (let cluster of info.clusters) {
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = cluster.name;
+         option.text = cluster.name;
+         this.cluster.add(option);
+      }
+
+      // Change cluster options whenever cluster changes
+      this.cluster.addEventListener("select", (evt) => {
+         this.showClusterOptions(this.cluster.selectedIndex);
+      });
+
+      clusterHost.appendChild(this.cluster);
+      clusterGroup.appendChild(clusterHost);
+
+      form.appendChild(clusterGroup);
+
+      // Append the fieldset hosting cluster-specific options; empty for now.
+      this.options = document.createElement('fieldset');
+      form.appendChild(this.options);
+
+      this.host.appendChild(form);
+
+      // Load the options for the first cluster
+      this.showClusterOptions(this.cluster.selectedIndex);
+   }
+
+   /**
+    * Redraws the cluster-specific options.
+    */
+   showClusterOptions(index: number): void {
+      // Clear any previous options
+      this.options.innerHTML = "";
+
+      // Initialize control lists
+      this.limits = new Array<HTMLInputElement>();
+      this.constraints = new Array<HTMLSelectElement>();
+
+      // Short circuit when no options are available (so we don't draw an
+      // empty Options group)
+      let cluster = this.info.clusters[index];
+      if (cluster.resourceLimits.length === 0 &&
+         cluster.placementConstraints.length === 0 &&
+         cluster.queues.length === 0) {
+         return;
+      }
+      
+      // Add legend 
+      let legend = document.createElement('legend');
+      legend.innerText = 'Options';
+      this.options.appendChild(legend);
+
+      // Show the resource limits
+      for (let limit of cluster.resourceLimits) {
+         let limitGroup = document.createElement('div');
+         limitGroup.className = "form-group";
+
+         let description = "";
+         let units = "";
+         switch(limit.type) {
+            case "cpuCount":
+               description = "CPUs";
+               units = "CPUs";
+               break;
+            case "cpuTime":
+               description = "CPU Time";
+               break;
+            case "memory":
+               description = "Memory";
+               units = "MB";
+               break;
+            case "memorySwap":
+               description = "Swap";
+               units = "MB";
+         }
+
+         // Create the label for the limit
+         let resourceLabel = document.createElement('label');
+         resourceLabel.className = "col-sm-3 control-label";
+         resourceLabel.innerText = description;
+         limitGroup.appendChild(resourceLabel);
+         
+         let inputGroup = document.createElement('div');
+         inputGroup.className = "input-group col-sm-6";
+
+         // Add the control itself
+         let resourceInput = document.createElement('input');
+         resourceInput.type = "text";
+         resourceInput.className = "form-control";
+         inputGroup.appendChild(resourceInput);
+         resourceInput.setAttribute("data-type", limit.type);
+         this.limits.push(resourceInput);
+
+         // Add the units if we have them
+         if (units !== "")
+         {
+            let resourceUnits = document.createElement('div');
+            resourceUnits.innerText = units;
+            resourceUnits.className = "input-group-addon";
+            inputGroup.appendChild(resourceUnits);
+         }
+
+         limitGroup.appendChild(inputGroup);
+         this.options.appendChild(limitGroup);
+      }
+
+      // Show the placement constraints; process them into a list of key/value-lists
+      let constraints : { [key: string]: Array<string>; } = {};
+      for (let constraint of cluster.placementConstraints) {
+         if (typeof constraints[constraint.name] === "undefined") {
+            // Create the array of constraints if it doesn't exist
+            constraints[constraint.name] = new Array<string>();
+         }
+         constraints[constraint.name].push(constraint.value);
+      }
+
+      // Add each constraint
+      for (let constraint in constraints) {
+         let constraintGroup = document.createElement('div');
+         constraintGroup.className = "form-group";
+
+         let constraintLabel = document.createElement('label');
+         constraintLabel.className = "col-sm-3 control-label";
+         constraintLabel.innerText = 
+            constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
+         constraintGroup.appendChild(constraintLabel);
+
+         // Create a select box listing each constraint value
+         let constraintHost = document.createElement('div');
+         constraintHost.className = "col-sm-6 input-group";
+         let constraintValue = document.createElement('select');
+         constraintValue.className = "form-control";
+         let defaultVal = <HTMLOptionElement> document.createElement('option');
+         defaultVal.value = "";    // Provide a default (empty) choice
+         defaultVal.text = "Default";
+         constraintValue.setAttribute("data-name", constraint);
+         constraintValue.add(defaultVal);
+
+         for (let val of constraints[constraint]) {
+            let option = <HTMLOptionElement> document.createElement('option');
+            option.value = val;
+            option.text = val;
+            constraintValue.add(option);
+         }
+         this.constraints.push(constraintValue);
+
+         constraintHost.appendChild(constraintValue);
+         constraintGroup.appendChild(constraintHost);
+         this.options.appendChild(constraintGroup);
+      }
+   }
+
+   /** 
+    * Returns the user's choices for job launching; intended to be called when
+    * the user clicks "OK" or similar.
+    */
+   getLaunchSpec(): LaunchSpec {
+      let spec = <LaunchSpec>{};
+      let selected = this.cluster.options[this.cluster.selectedIndex];
+      spec.cluster = selected.value;
+
+      // Populate selected placement constraints
+      spec.placement_constraints = new Array<PlacementConstraint>();
+      for (let constraint of this.constraints) {
+         if (constraint.selectedIndex === 0) {
+            // The user has elected to omit this constraint (by selecting
+            // the default value)
+            continue;
+         }
+
+         // Insert the constraint
+         spec.placement_constraints.push({
+            name: constraint.getAttribute("data-name"),
+            value: constraint.options[constraint.selectedIndex].value
+         });
+      }
+
+      // Populate selected resource limits
+      spec.resource_limits = new Array<ResourceLimit>();
+      for (let limit of this.limits) {
+         if (limit.value === "") {
+            // No user-entered value; the user has elected not to request
+            // this resource
+            continue;
+         }
+         spec.resource_limits.push({
+            type: limit.getAttribute("data-type"),
+            value: limit.value
+         });
+      }
+
+      // Not currently supported
+      spec.queue = "";
+      spec.container_image = "";
+
+      return spec;
+   }
+
+   host: HTMLElement;
+   options: HTMLElement;
+   cluster: HTMLSelectElement;
+   limits: Array<HTMLInputElement>;
+   constraints: Array<HTMLSelectElement>;
+   info: InfoResult;
+}
+
+function launcherUi(host: HTMLElement) {
+   let ui = new LauncherUI(host);
+   ui.initialize();
+   return ui;
+}
+

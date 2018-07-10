@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -246,6 +246,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerSessionReaperPath])
                                    ->default_value("bin/rserver-session-reaper"),
        "path to rserver-session-reaper process")
+      (kLauncherWwwPath,
+       value<std::string>(&overlayOptions_[kLauncherWwwPath])
+                                         ->default_value("www-launcher"),
+       "path to launcher www files")
       (kSpawnerAddress,
        value<std::string>(&overlayOptions_[kSpawnerAddress])
                                    ->default_value(""),
@@ -827,6 +831,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kAdminWwwPath]);
    resolvePath(installPath_,
                &overlayOptions_[kLauncherPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kLauncherWwwPath]);
    resolvePath(installPath_,
                &overlayOptions_[kMonitorPath]);
    resolvePath(installPath_,

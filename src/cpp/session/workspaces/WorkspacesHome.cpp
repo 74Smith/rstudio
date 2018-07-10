@@ -465,6 +465,9 @@ private:
                                      &recentlyPublishedJson);
       modelJson["recently_published"] = recentlyPublishedJson;
 
+      // whether or not we use the spawner to create sessions
+      modelJson["spawner_sessions"] = options().spawnerSessionsEnabled();
+
       // timestamp
       modelJson["timestamp"] = timestamp;
 
@@ -559,7 +562,7 @@ void newSessionRequestHandler(
       return;
    }
 
-   // redrect to the new session (forwarding query paramters)
+   // append any query parameters to the URL
    if (request.queryParams().size() > 0)
    {
       std::string queryString;
@@ -567,9 +570,9 @@ void newSessionRequestHandler(
       newSessionURL += "?" + queryString;
    }
 
-   pResponse->setHeader("Location", newSessionURL);
-   pResponse->setHeader(kRStudioNoTransformRedirect, "1");
-   pResponse->setError(http::status::MovedTemporarily, newSessionURL);
+   // return the new URL in the body of the request
+   pResponse->setContentType("text/plain");
+   pResponse->setBody(newSessionURL);
 }
 
 void shutdownSessionsRequestHandler(

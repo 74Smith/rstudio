@@ -25,6 +25,7 @@
 
 #include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerSessionManager.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -255,6 +256,49 @@ void handleSessionRpc(const std::string& username,
                                       rpcMethod, requestUsername, onResponse, onError),
                           onError);
    }
+}
+
+void launchSession(const std::string& username,
+                   boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // read request params
+   std::string sessionUrl;
+   std::string requestUsername;
+
+   Error error = json::readObject(jsonRequest.kwparams, 
+         "session_url", &sessionUrl, 
+         "username",    &requestUsername);
+   if (error)
+   {
+      json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   // validate username
+   if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   // turn the URL into a session scope
+   r_util::SessionScope scope;
+   parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
+   r_util::SessionContext context(username, scope);
+
+   // launch the session!
+   sessionManager().launchSession(pConnection->ioService(),
+         context, pConnection->request());
+
+   // let the client know the launch is underway
+   json::JsonRpcResponse resp;
+   resp.setField("success", true);
+   json::setJsonRpcResult(true, &pConnection->response());
+   pConnection->writeResponse();
 }
 
 void killSession(const std::string& username,
@@ -1116,6 +1160,8 @@ Error initialize()
                            boost::bind(&handleSessionRpc, _1, _2));
    session_rpc::addHandler("/spawner_rpc/kill_session",
                            boost::bind(&killSession, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/launch_session",
+                           boost::bind(&launchSession, _1, _2));
    session_rpc::addHandler("/spawner_rpc/get_sessions",
                            boost::bind(&getSessions, _1, _2));
    session_rpc::addHandler("/spawner_rpc/get_info",

@@ -68,6 +68,7 @@
 #define kAuthPamSessionsUsePassword                "auth-pam-sessions-use-password"
 
 #define kLauncherPath                              "launcher-path"
+#define kLauncherWwwPath                           "launcher-www-path"
 
 #define kSslEnabled                                "ssl-enabled"
 #define kSslCertificate                            "ssl-certificate"

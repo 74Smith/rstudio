@@ -200,7 +200,7 @@ inline void sendMethodToSession(
    const std::string& baseUri,
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const std::string& method,
-   const core::json::Array& params,
+   const core::json::Value& params,
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler,
    const std::string& rpcSecret = std::string())
@@ -208,7 +208,13 @@ inline void sendMethodToSession(
    // build rpc call
    core::json::Object rpcJson;
    rpcJson["method"] = method;
-   rpcJson["params"] = params;
+
+   // deduce parameter format based on json type
+   if (params.type() == core::json::ArrayType)
+      rpcJson["params"] = params;
+   else if (params.type() == core::json::ObjectType)
+      rpcJson["kwparams"] = params;
+
    std::ostringstream ostr;
    core::json::write(rpcJson, ostr);
 
@@ -235,7 +241,7 @@ inline void sendMethodToSession(
 inline void sendMethodToLocalServer(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const std::string& method,
-   const core::json::Array& params,
+   const core::json::Value& params,
    const std::string& rpcSecret,
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler)
@@ -255,7 +261,7 @@ inline void sendMethodToSession(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const std::string& username,
    const std::string& method,
-   const core::json::Array& params,
+   const core::json::Value& params,
    pid_t pid,
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler)
@@ -277,7 +283,7 @@ inline void sendMethodToSpawnerSession(
    const std::string& sessionId,
    const std::string& username,
    const std::string& method,
-   const core::json::Array& params,
+   const core::json::Value& params,
    const std::string& rpcSecret,
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler)

@@ -1,0 +1,179 @@
+class LauncherUI {
+    constructor(host) {
+        this.host = host;
+    }
+    initialize() {
+        this.host.innerText = "Loading...";
+        const xhr = new XMLHttpRequest();
+        xhr.open('get', 'spawner_rpc/get_info');
+        xhr.onload = evt => {
+            try {
+                let info = JSON.parse(xhr.responseText);
+                this.renderUI(info);
+            }
+            catch (e) {
+                this.host.innerText = "Failed to parse result: " + xhr.responseText;
+            }
+        };
+        xhr.onerror = evt => {
+            this.host.innerText = xhr.statusText;
+        };
+        xhr.send();
+    }
+    renderUI(info) {
+        this.info = info;
+        this.host.innerHTML = "";
+        var form = document.createElement('form');
+        form.className = "form-horizontal";
+        let clusterGroup = document.createElement('div');
+        clusterGroup.className = "form-group";
+        let clusterLabel = document.createElement('label');
+        clusterLabel.innerText = "Cluster";
+        clusterLabel.className = "col-sm-4 control-label";
+        clusterGroup.appendChild(clusterLabel);
+        let clusterHost = document.createElement('div');
+        clusterHost.className = "col-sm-6 input-group";
+        this.cluster = document.createElement('select');
+        this.cluster.className = "form-control";
+        for (let cluster of info.clusters) {
+            let option = document.createElement('option');
+            option.value = cluster.name;
+            option.text = cluster.name;
+            this.cluster.add(option);
+        }
+        this.cluster.addEventListener("select", (evt) => {
+            this.showClusterOptions(this.cluster.selectedIndex);
+        });
+        clusterHost.appendChild(this.cluster);
+        clusterGroup.appendChild(clusterHost);
+        form.appendChild(clusterGroup);
+        this.options = document.createElement('fieldset');
+        form.appendChild(this.options);
+        this.host.appendChild(form);
+        this.showClusterOptions(this.cluster.selectedIndex);
+    }
+    showClusterOptions(index) {
+        this.options.innerHTML = "";
+        this.limits = new Array();
+        this.constraints = new Array();
+        let cluster = this.info.clusters[index];
+        if (cluster.resourceLimits.length === 0 &&
+            cluster.placementConstraints.length === 0 &&
+            cluster.queues.length === 0) {
+            return;
+        }
+        let legend = document.createElement('legend');
+        legend.innerText = 'Options';
+        this.options.appendChild(legend);
+        for (let limit of cluster.resourceLimits) {
+            let limitGroup = document.createElement('div');
+            limitGroup.className = "form-group";
+            let description = "";
+            let units = "";
+            switch (limit.type) {
+                case "cpuCount":
+                    description = "CPUs";
+                    units = "CPUs";
+                    break;
+                case "cpuTime":
+                    description = "CPU Time";
+                    break;
+                case "memory":
+                    description = "Memory";
+                    units = "MB";
+                    break;
+                case "memorySwap":
+                    description = "Swap";
+                    units = "MB";
+            }
+            let resourceLabel = document.createElement('label');
+            resourceLabel.className = "col-sm-3 control-label";
+            resourceLabel.innerText = description;
+            limitGroup.appendChild(resourceLabel);
+            let inputGroup = document.createElement('div');
+            inputGroup.className = "input-group col-sm-6";
+            let resourceInput = document.createElement('input');
+            resourceInput.type = "text";
+            resourceInput.className = "form-control";
+            inputGroup.appendChild(resourceInput);
+            resourceInput.setAttribute("data-type", limit.type);
+            this.limits.push(resourceInput);
+            if (units !== "") {
+                let resourceUnits = document.createElement('div');
+                resourceUnits.innerText = units;
+                resourceUnits.className = "input-group-addon";
+                inputGroup.appendChild(resourceUnits);
+            }
+            limitGroup.appendChild(inputGroup);
+            this.options.appendChild(limitGroup);
+        }
+        let constraints = {};
+        for (let constraint of cluster.placementConstraints) {
+            if (typeof constraints[constraint.name] === "undefined") {
+                constraints[constraint.name] = new Array();
+            }
+            constraints[constraint.name].push(constraint.value);
+        }
+        for (let constraint in constraints) {
+            let constraintGroup = document.createElement('div');
+            constraintGroup.className = "form-group";
+            let constraintLabel = document.createElement('label');
+            constraintLabel.className = "col-sm-3 control-label";
+            constraintLabel.innerText =
+                constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
+            constraintGroup.appendChild(constraintLabel);
+            let constraintHost = document.createElement('div');
+            constraintHost.className = "col-sm-6 input-group";
+            let constraintValue = document.createElement('select');
+            constraintValue.className = "form-control";
+            let defaultVal = document.createElement('option');
+            defaultVal.value = "";
+            defaultVal.text = "Default";
+            constraintValue.setAttribute("data-name", constraint);
+            constraintValue.add(defaultVal);
+            for (let val of constraints[constraint]) {
+                let option = document.createElement('option');
+                option.value = val;
+                option.text = val;
+                constraintValue.add(option);
+            }
+            this.constraints.push(constraintValue);
+            constraintHost.appendChild(constraintValue);
+            constraintGroup.appendChild(constraintHost);
+            this.options.appendChild(constraintGroup);
+        }
+    }
+    getLaunchSpec() {
+        let spec = {};
+        let selected = this.cluster.options[this.cluster.selectedIndex];
+        spec.cluster = selected.value;
+        spec.placement_constraints = new Array();
+        for (let constraint of this.constraints) {
+            if (constraint.selectedIndex === 0) {
+                continue;
+            }
+            spec.placement_constraints.push({
+                name: constraint.getAttribute("data-name"),
+                value: constraint.options[constraint.selectedIndex].value
+            });
+        }
+        spec.resource_limits = new Array();
+        for (let limit of this.limits) {
+            if (limit.value === "") {
+                continue;
+            }
+            spec.resource_limits.push({
+                type: limit.getAttribute("data-type"),
+                value: limit.value
+            });
+        }
+        spec.queue = "";
+        spec.container_image = "";
+        return spec;
+    }
+}
+function launcherUi(host) {
+    let ui = new LauncherUI(host);
+    ui.initialize();
+    return ui;
+}
