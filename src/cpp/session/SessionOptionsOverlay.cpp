@@ -74,7 +74,11 @@ void Options::addOverlayOptions(
       (kCloudFolderEnabled,
        value<std::string>(&overlayOptions_[kCloudFolderEnabled])
                           ->default_value("0"),
-       "/cloud folder icon enabled");
+       "/cloud folder icon enabled")
+      (kSessionProxyEnabled,
+       value<std::string>(&overlayOptions_[kSessionProxyEnabled])
+                          ->default_value("0"),
+       "enables/disables session proxy");
 
    // get R versions json (override of R versions file for containers)
    std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);

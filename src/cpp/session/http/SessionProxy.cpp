@@ -1,0 +1,147 @@
+/*
+ * SessionProxy.cpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <core/http/AsyncConnection.hpp>
+#include <core/http/SocketProxy.hpp>
+#include <core/http/TcpIpAsyncServer.hpp>
+
+#include <server_core/http/LocalhostAsyncClient.hpp>
+
+#include <session/SessionConstants.hpp>
+#include <session/http/SessionProxy.hpp>
+
+#include "SessionHttpConnectionImpl.hpp"
+
+using namespace rstudio::core ;
+
+namespace rstudio {
+namespace session {
+namespace session_proxy {
+
+namespace {
+
+class SessionProxy : public boost::noncopyable
+{
+public:
+   SessionProxy() :
+      pServer_(new http::TcpIpAsyncServer("Session proxy")) {}
+
+   Error start()
+   {
+      pServer_->addHandler("/", boost::bind(&SessionProxy::handleConnection, this, _1));
+
+      Error error = pServer_->init("0.0.0.0", kSessionProxyPort);
+      if (error)
+         return error;
+
+      error = pServer_->run();
+      return error;
+   }
+
+   void stop()
+   {
+      pServer_->stop();
+   }
+
+private:
+
+   void handleConnection(boost::shared_ptr<http::AsyncConnection> ptrConnection)
+   {
+      const http::Request& request = ptrConnection->request();
+
+      LOG_WARNING_MESSAGE("Received request " + request.uri());
+
+      std::string proxyPort = request.headerValue(kRStudioSessionProxyPort);
+      if (proxyPort.empty())
+      {
+         // cannot proxy if we don't know the port - close the connection
+         LOG_ERROR_MESSAGE("Received proxy request with no port for URI " +
+                           request.uri() + " - closing connection");
+         ptrConnection->close();
+         return;
+      }
+
+      // create async tcp/ip client and assign request
+      boost::shared_ptr<http::IAsyncClient> pClient(
+         new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), "localhost", proxyPort));
+      pClient->request().assign(request);
+
+      // update the host for the request
+      pClient->request().setHost("localhost:" + proxyPort);
+
+      LOG_WARNING_MESSAGE("Forwarding request to " + pClient->request().absoluteUri());
+
+      // execute request
+      pClient->execute(
+               boost::bind(&SessionProxy::handleLocalhostResponse, this, ptrConnection, pClient, proxyPort, _1),
+               boost::bind(&SessionProxy::handleLocalhostError, this, ptrConnection, _1));
+   }
+
+private:
+
+   void handleLocalhostResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                                boost::shared_ptr<http::IAsyncClient> ptrLocalhost,
+                                const std::string& port,
+                                const http::Response& response)
+   {
+      // check for upgrade to websockets
+      if (response.statusCode() == http::status::SwitchingProtocols)
+      {
+         // write the response but don't close the connection
+         ptrConnection->writeResponse(response, false);
+
+         // cast to generic socket types
+         boost::shared_ptr<http::Socket> ptrClient =
+            boost::static_pointer_cast<http::Socket>(ptrConnection);
+         boost::shared_ptr<http::Socket> ptrServer =
+            boost::static_pointer_cast<http::Socket>(ptrLocalhost);
+
+         // connect the sockets
+         http::SocketProxy::create(ptrClient, ptrServer);
+      }
+      else
+      {
+         LOG_WARNING_MESSAGE("Writing response " + response.body());
+         ptrConnection->writeResponse(response);
+      }
+   }
+
+   void handleLocalhostError(boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                             const Error& error)
+   {
+      LOG_ERROR(error);
+
+      ptrConnection->writeError(error);
+      ptrConnection->close();
+   }
+
+   boost::shared_ptr<http::TcpIpAsyncServer> pServer_;
+};
+
+static SessionProxy* s_sessionProxy;
+
+}  // anonymouys namespace
+
+
+Error initialize()
+{
+   s_sessionProxy = new SessionProxy();
+   return s_sessionProxy->start();
+}
+
+} // namespace session_proxy
+} // namespace session
+} // namespace rstudio
+

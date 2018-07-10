@@ -31,6 +31,7 @@
 #define kCloudFolderEnabled                  "cloud-folder-enabled"
 #define kRStudioRVersionsJson                "RS_R_VERSIONS_JSON"
 #define kRVersionsJson                       "r-versions-json"
+#define kSessionProxyEnabled                 "session-proxy-enabled"
 
 #define kContainerTerminalDefaultPort        "8789"
 

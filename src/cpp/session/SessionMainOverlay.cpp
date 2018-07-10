@@ -20,6 +20,7 @@
 #include <core/system/FileMode.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <session/http/SessionProxy.hpp>
 #include <session/projects/SessionProjects.hpp>
 #include <session/SessionConstants.hpp>
 #include <session/SessionScopes.hpp>
@@ -219,7 +220,12 @@ Error initialize()
       module_context::events().onShutdown.connect(
              boost::bind(onShutdown, routeLock.removeRouteFunction()));
 
-   // return error status
+   if (error)
+      return error;
+
+   if (options().getBoolOverlayOption(kSessionProxyEnabled))
+      error = session_proxy::initialize();
+
    return error;
 }
 

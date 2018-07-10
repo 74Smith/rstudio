@@ -399,6 +399,7 @@ void applyExposedPorts(rstudio::spawner::impls::Job* pJob)
    // apply hard-coded ports first - these MUST always be present in a containerized session
    pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
    pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerTerminalDefaultPort, 8789));
+   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyPort, 24530));
 
    // apply user-defined exposed ports
    for (const rstudio::spawner::impls::ExposedPort& port : s_ports)
@@ -579,6 +580,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       // in containers, we want to bind the terminal websocket port specifically
       // instead of binding to a random port (so we can port-forward it properly)
       profile.config.args.push_back({"--" kTerminalPortOption, kContainerTerminalDefaultPort});
+
+      // turn on session proxy so random port traffic (such as shiny apps) work correctly
+      profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
 
       if (runContainerAsRoot)
       {

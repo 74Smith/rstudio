@@ -20,6 +20,8 @@
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
+#include <server_core/http/LocalhostAsyncClient.hpp>
+
 #include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -561,13 +563,13 @@ void proxyLocalhostContainerRequest(
    boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
    pRequest->assign(request);
 
-   // fetch the exposed port for the requested port
-   Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, port, context.username,
+   // fetch the exposed port for the proxy port
+   Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, kSessionProxyPort, context.username,
     [=](const rstudio::spawner::SessionEndpoints& endpoints)
     {
        if (endpoints.size() == 0)
        {
-          LOG_ERROR_MESSAGE("No exposed port for session port: " + port);
+          LOG_ERROR_MESSAGE("No exposed port for container session proxy");
           errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
           return;
        }
@@ -577,9 +579,12 @@ void proxyLocalhostContainerRequest(
        // set the host
        pRequest->setHost(address + ":" + exposedPort);
 
+       // set the proxying port so the session proxy knows where to forward the request
+       pRequest->setHeader(kRStudioSessionProxyPort, port);
+
        // forward the request
        boost::shared_ptr<http::IAsyncClient> pClient(
-                new LocalhostAsyncClient(ptrConnection->ioService(), address, exposedPort));
+                new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), address, exposedPort));
        pClient->request().assign(*pRequest);
 
        // execute request
@@ -628,7 +633,7 @@ bool proxyLocalhostRequest(
       // forward this request to the desired port, but to the IP address of the host
       // that is running this particular session
       boost::shared_ptr<http::IAsyncClient> pClient(
-               new LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
+               new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
       pClient->request().assign(request);
 
       // execute request
