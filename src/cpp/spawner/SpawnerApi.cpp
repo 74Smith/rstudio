@@ -428,18 +428,6 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
       boost::algorithm::split(fields.get(), fieldsStr, boost::is_any_of(","));
    }
 
-   for (const Field& field : request.queryParams())
-   {
-      if (field.first == "fields")
-      {
-         if (!fields)
-            fields = std::set<std::string>();
-
-         // parse fields separated by a ','
-         boost::algorithm::split(fields.get(), field.second, boost::is_any_of(","));
-      }
-   }
-
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {

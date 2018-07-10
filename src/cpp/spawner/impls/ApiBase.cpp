@@ -268,7 +268,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
 
    if (optionalFields)
    {
-      // only serialize the desired fields (and jobID as it is required!)
+      // only serialize the desired fields (and id as it is required!)
       std::set<std::string> fields = optionalFields.get();
       fields.insert("id");
 
@@ -287,7 +287,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
                ++iter;
             }
          }
-      }// only serialize the desired fields (and jobID as it is required!)
+      }
    }
 
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), jobsJson));
