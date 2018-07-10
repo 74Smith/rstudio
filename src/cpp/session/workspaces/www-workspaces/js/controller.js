@@ -325,6 +325,9 @@ function mutateModel(model) {
     model.has_published = model.has_apps || model.has_reports;
     return model;
 }
+function allSessionBoxes() {
+    return document.querySelectorAll('input[name=sessionCheckboxes]');
+}
 function selectedSessionBoxes() {
     return document.querySelectorAll('input[name=sessionCheckboxes]:checked');
 }
@@ -401,6 +404,7 @@ function updateModel() {
                         checkBox.checked = true;
                     }
                 }
+                syncSelectAll();
                 opacityChangedSessions.forEach(function (session) {
                     let checkBox = sessionBox(session);
                     if (checkBox) {
@@ -623,6 +627,33 @@ function setSessionToolsViewable(isViewable) {
             sessionTools[i].style.display = 'none';
         }
     }
+}
+function applySelectAll() {
+    let selected = $("#select-all").prop('checked');
+    let sessions = allSessionBoxes();
+    for (let i = 0; i < sessions.length; ++i) {
+        sessions[i].checked = selected;
+    }
+    return true;
+}
+;
+function toggleSelectAll() {
+    var ele = $("#select-all");
+    ele.prop('checked', !ele.prop('checked'));
+    applySelectAll();
+    return true;
+}
+function syncSelectAll() {
+    let all = true;
+    let sessions = allSessionBoxes();
+    for (let i = 0; i < sessions.length; ++i) {
+        if (!sessions[i].checked) {
+            all = false;
+            break;
+        }
+    }
+    $("#select-all").prop('checked', all);
+    return true;
 }
 $(document).ready(function () {
     updateModel();

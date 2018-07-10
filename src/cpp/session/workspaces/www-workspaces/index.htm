@@ -27,17 +27,26 @@
      </div>
    </form>
    
-   <h3 class="active-session-header">Active Sessions</h3>
-   <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
-   <button class="session-tools" name="session-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
-   <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="session-tools-img"> Quit </img></button>
-   <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="session-tools-img"> Force Quit </img></button>
+   <div class="row">
+      <div class="col-md-9 col-xs-9">
+         <h3 class="active-session-header">Active Sessions</h3>
+         <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
+         <button class="session-tools" name="session-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
+         <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="session-tools-img"> Quit </img></button>
+         <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="session-tools-img"> Force Quit </img></button>
+      </div>
+      <div class="col-md-3 col-xs-3 text-right">
+         {{#has_sessions}}
+         <button class="session-tools select-all" name="session-tools" onClick="toggleSelectAll()"> Select All <input type="checkbox" id="select-all" onclick="event.stopPropagation(); applySelectAll();" /></button>
+         {{/has_sessions}}
+      </div>
+   </div>
    <div class="row session-list">
      {{#sessions}}
      <div class="col-md-4 col-xs-6">
        <div class="session" data-project-url="{{url}}">
          <img src="images/rstudio.png" class="session-icon" />
-         <input class="session-checkbox" type="checkbox" value="{{id}}" name="sessionCheckboxes"/>
+         <input class="session-checkbox" type="checkbox" value="{{id}}" name="sessionCheckboxes" onClick="syncSelectAll()" />
          <a class="session-quit" href="{{url}}?action=quit_to_home"
             title="Quit Session">
           <img src="images/quitSession.png" />
