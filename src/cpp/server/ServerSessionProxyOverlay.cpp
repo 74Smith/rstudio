@@ -418,6 +418,8 @@ void proxyToSpawnerSession(int requestType,
                 {
                    // session already launched
                    *launchedSession = true;
+                   *jobId = pJob->id;
+
                    streamJobStatus(pJob->id);
                 }
 
