@@ -337,7 +337,7 @@ void killSession(const std::string& username,
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get the job for the session
-   error = spawnerClient()->getSessionJob(sessionId, requestUsername,
+   error = spawnerClient()->getSessionJob(sessionId, requestUsername, false,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
        if (pJob)
@@ -1135,7 +1135,7 @@ void getSessionResourceUtilization(const std::string& username,
 
    auto onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
-   error = spawnerClient()->getSessionJob(sessionId, requestUsername,
+   error = spawnerClient()->getSessionJob(sessionId, requestUsername, false,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
        if (!pJob)
