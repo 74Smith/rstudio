@@ -450,6 +450,19 @@ input[type="checkbox"].session-checkbox
 }
 
 /* 
+ * Launcher UI
+ */
+
+fieldset legend.options 
+{
+   font-size: 10pt;
+   font-weight: bold;
+   color: #909090;
+   text-transform: uppercase;
+   letter-spacing: 0.05em;
+}
+
+/* 
  * Recently published apps/reports
  */
 

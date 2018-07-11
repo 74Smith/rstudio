@@ -29,7 +29,7 @@ class LauncherUI {
         clusterGroup.className = "form-group";
         let clusterLabel = document.createElement('label');
         clusterLabel.innerText = "Cluster";
-        clusterLabel.className = "col-sm-4 control-label";
+        clusterLabel.className = "col-sm-3 control-label";
         clusterGroup.appendChild(clusterLabel);
         let clusterHost = document.createElement('div');
         clusterHost.className = "col-sm-6 input-group";
@@ -64,6 +64,7 @@ class LauncherUI {
         }
         let legend = document.createElement('legend');
         legend.innerText = 'Options';
+        legend.className = 'options';
         this.options.appendChild(legend);
         for (let limit of cluster.resourceLimits) {
             let limitGroup = document.createElement('div');
@@ -97,6 +98,9 @@ class LauncherUI {
             resourceInput.className = "form-control";
             inputGroup.appendChild(resourceInput);
             resourceInput.setAttribute("data-type", limit.type);
+            if (typeof limit.defaultValue === "string") {
+                resourceInput.value = limit.defaultValue;
+            }
             this.limits.push(resourceInput);
             if (units !== "") {
                 let resourceUnits = document.createElement('div');
@@ -112,7 +116,9 @@ class LauncherUI {
             if (typeof constraints[constraint.name] === "undefined") {
                 constraints[constraint.name] = new Array();
             }
-            constraints[constraint.name].push(constraint.value);
+            if (typeof constraint.value === "string") {
+                constraints[constraint.name].push(constraint.value);
+            }
         }
         for (let constraint in constraints) {
             let constraintGroup = document.createElement('div');
@@ -124,19 +130,29 @@ class LauncherUI {
             constraintGroup.appendChild(constraintLabel);
             let constraintHost = document.createElement('div');
             constraintHost.className = "col-sm-6 input-group";
-            let constraintValue = document.createElement('select');
-            constraintValue.className = "form-control";
-            let defaultVal = document.createElement('option');
-            defaultVal.value = "";
-            defaultVal.text = "Default";
-            constraintValue.setAttribute("data-name", constraint);
-            constraintValue.add(defaultVal);
-            for (let val of constraints[constraint]) {
-                let option = document.createElement('option');
-                option.value = val;
-                option.text = val;
-                constraintValue.add(option);
+            let constraintValue = null;
+            if (constraints[constraint].length > 0) {
+                let constraintSelect = document.createElement('select');
+                constraintSelect.className = "form-control";
+                let defaultVal = document.createElement('option');
+                defaultVal.value = "";
+                defaultVal.text = "Default";
+                constraintSelect.add(defaultVal);
+                for (let val of constraints[constraint]) {
+                    let option = document.createElement('option');
+                    option.value = val;
+                    option.text = val;
+                    constraintSelect.add(option);
+                }
+                constraintValue = constraintSelect;
             }
+            else {
+                let constraintInput = document.createElement('input');
+                constraintInput.type = "text";
+                constraintInput.className = "form-control";
+                constraintValue = constraintInput;
+            }
+            constraintValue.setAttribute("data-name", constraint);
             this.constraints.push(constraintValue);
             constraintHost.appendChild(constraintValue);
             constraintGroup.appendChild(constraintHost);
@@ -149,13 +165,26 @@ class LauncherUI {
         spec.cluster = selected.value;
         spec.placement_constraints = new Array();
         for (let constraint of this.constraints) {
-            if (constraint.selectedIndex === 0) {
-                continue;
+            if (constraint.tagName === "select") {
+                let constraintSelect = constraint;
+                if (constraintSelect.selectedIndex === 0) {
+                    continue;
+                }
+                spec.placement_constraints.push({
+                    name: constraintSelect.getAttribute("data-name"),
+                    value: constraintSelect.options[constraintSelect.selectedIndex].value
+                });
             }
-            spec.placement_constraints.push({
-                name: constraint.getAttribute("data-name"),
-                value: constraint.options[constraint.selectedIndex].value
-            });
+            else {
+                let constraintInput = constraint;
+                if (constraintInput.value === "") {
+                    continue;
+                }
+                spec.placement_constraints.push({
+                    name: constraintInput.getAttribute("data-name"),
+                    value: constraintInput.value
+                });
+            }
         }
         spec.resource_limits = new Array();
         for (let limit of this.limits) {

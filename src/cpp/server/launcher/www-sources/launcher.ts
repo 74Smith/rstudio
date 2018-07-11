@@ -103,7 +103,7 @@ class LauncherUI {
       // Create the label for the cluster select box
       let clusterLabel = document.createElement('label');
       clusterLabel.innerText = "Cluster";
-      clusterLabel.className = "col-sm-4 control-label";
+      clusterLabel.className = "col-sm-3 control-label";
       clusterGroup.appendChild(clusterLabel);
 
       // Create a select box listing each cluster
@@ -161,6 +161,7 @@ class LauncherUI {
       // Add legend 
       let legend = document.createElement('legend');
       legend.innerText = 'Options';
+      legend.className = 'options';
       this.options.appendChild(legend);
 
       // Show the resource limits
@@ -351,6 +352,7 @@ class LauncherUI {
    cluster: HTMLSelectElement;
    limits: Array<HTMLInputElement>;
    constraints: Array<HTMLElement>;
+   queue: HTMLSelectElement;
    info: InfoResult;
 }
 
