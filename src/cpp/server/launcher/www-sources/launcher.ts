@@ -194,8 +194,11 @@ class LauncherUI {
          resourceLabel.innerText = description;
          limitGroup.appendChild(resourceLabel);
          
+         let inputCol = document.createElement('div');
+         inputCol.className = "col-sm-6";
+
          let inputGroup = document.createElement('div');
-         inputGroup.className = "input-group col-sm-6";
+         inputGroup.className = "input-group";
 
          // Add the control itself
          let resourceInput = document.createElement('input');
@@ -217,8 +220,17 @@ class LauncherUI {
             resourceUnits.className = "input-group-addon";
             inputGroup.appendChild(resourceUnits);
          }
+         inputCol.appendChild(inputGroup);
 
-         limitGroup.appendChild(inputGroup);
+         // If we have a maximum, document it
+         if (typeof limit.maxValue === "string") {
+            let hint = document.createElement('small');
+            hint.className = "form-text text-muted";
+            hint.innerText = "Maximum " + limit.maxValue + " " + units;
+            inputCol.appendChild(hint);
+         }
+
+         limitGroup.appendChild(inputCol);
          this.options.appendChild(limitGroup);
       }
 
@@ -247,8 +259,10 @@ class LauncherUI {
          constraintGroup.appendChild(constraintLabel);
 
          // Create the host element for the constraint
+         let constraintCol = document.createElement('div');
+         constraintCol.className = "col-sm-6";
          let constraintHost = document.createElement('div');
-         constraintHost.className = "col-sm-6 input-group";
+         constraintHost.className = "input-group";
          let constraintValue: HTMLElement = null;
 
          if (constraints[constraint].length > 0) {
@@ -280,8 +294,8 @@ class LauncherUI {
          constraintValue.setAttribute("data-name", constraint);
          this.constraints.push(constraintValue);
          constraintHost.appendChild(constraintValue);
-
-         constraintGroup.appendChild(constraintHost);
+         constraintCol.appendChild(constraintHost);
+         constraintGroup.appendChild(constraintCol);
          this.options.appendChild(constraintGroup);
       }
    }

@@ -91,8 +91,10 @@ class LauncherUI {
             resourceLabel.className = "col-sm-3 control-label";
             resourceLabel.innerText = description;
             limitGroup.appendChild(resourceLabel);
+            let inputCol = document.createElement('div');
+            inputCol.className = "col-sm-6";
             let inputGroup = document.createElement('div');
-            inputGroup.className = "input-group col-sm-6";
+            inputGroup.className = "input-group";
             let resourceInput = document.createElement('input');
             resourceInput.type = "text";
             resourceInput.className = "form-control";
@@ -108,7 +110,14 @@ class LauncherUI {
                 resourceUnits.className = "input-group-addon";
                 inputGroup.appendChild(resourceUnits);
             }
-            limitGroup.appendChild(inputGroup);
+            inputCol.appendChild(inputGroup);
+            if (typeof limit.maxValue === "string") {
+                let hint = document.createElement('small');
+                hint.className = "form-text text-muted";
+                hint.innerText = "Maximum " + limit.maxValue + " " + units;
+                inputCol.appendChild(hint);
+            }
+            limitGroup.appendChild(inputCol);
             this.options.appendChild(limitGroup);
         }
         let constraints = {};
@@ -128,8 +137,10 @@ class LauncherUI {
             constraintLabel.innerText =
                 constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
             constraintGroup.appendChild(constraintLabel);
+            let constraintCol = document.createElement('div');
+            constraintCol.className = "col-sm-6";
             let constraintHost = document.createElement('div');
-            constraintHost.className = "col-sm-6 input-group";
+            constraintHost.className = "input-group";
             let constraintValue = null;
             if (constraints[constraint].length > 0) {
                 let constraintSelect = document.createElement('select');
@@ -155,7 +166,8 @@ class LauncherUI {
             constraintValue.setAttribute("data-name", constraint);
             this.constraints.push(constraintValue);
             constraintHost.appendChild(constraintValue);
-            constraintGroup.appendChild(constraintHost);
+            constraintCol.appendChild(constraintHost);
+            constraintGroup.appendChild(constraintCol);
             this.options.appendChild(constraintGroup);
         }
     }
