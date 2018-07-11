@@ -84,6 +84,94 @@ class LauncherUI {
       xhr.send();
    }
 
+   /**
+    * Return the units associated with the given resource limit.
+    * @param limitType The type of resource limit.
+    */
+   resourceUnits(limitType: string): string {
+      let units = "";
+      switch(limitType) {
+         case "cpuCount":
+            units = "CPUs";
+            break;
+         case "memory":
+         case "memorySwap":
+            units = "MB";
+            break;
+      }
+      return units;
+   }
+
+   clearHint(input: HTMLInputElement, hint: HTMLElement, limit: ResourceLimit): void {
+      // Reset the classes
+      input.className = "form-control";
+      hint.className = "form-text text-muted";
+      if (typeof limit.maxValue === "string") {
+         // Show the maximum value as the hint if we know it
+         hint.innerText = "Maximum " + limit.maxValue + " " + this.resourceUnits(limit.type);
+      } else {
+         // If we don't have a max, hide the hint for now
+         hint.style.display = "none";
+      }
+   }
+
+   showError(input: HTMLInputElement, hint: HTMLElement, error: string): void {
+      input.className = "form-control input-error";
+      hint.className = "form-text text-muted input-error";
+      hint.style.display = "";
+      hint.innerText = error;
+   }
+
+   /**
+    * Validate an input element associated with a resource limit.
+    * @param input The input containing the value
+    * @param limit The resource limit against which the value should be checked.
+    */
+   validateInput(input: HTMLInputElement, limit: ResourceLimit): boolean {
+
+      // Locate the hint element
+      let parent = input.parentElement.parentElement;
+      let hints = parent.getElementsByTagName('small');
+      if (hints.length === 0) {
+         // If we have no hint, we can't validate.
+         return true;
+      }
+      let hint = hints.item(0);
+
+      // Trim the value and make sure that the user entered something. It's okay to enter nothing as
+      // that'll just result in default behavior
+      let value = input.value.trim();
+      if (value === "") {
+         this.clearHint(input, hint, limit);
+         return true;
+      }
+
+      // First, make sure it's a number
+      let num = parseInt(value);
+      if (isNaN(num)) {
+         this.showError(input, hint, "Enter a number.");
+         return false;
+      }
+
+      // Zero/negatives don't make any sense for any resource limit
+      if (num <= 0) {
+         this.showError(input, hint, "Enter a number greater than 0.");
+         return false;
+      }
+
+      // Validate the maximum value (but only if we have one)
+      if (typeof limit.maxValue === "string") {
+         let max = parseInt(limit.maxValue);
+         if (!isNaN(max) && num > max) {
+            this.showError(input, hint, "Enter a maximum of " + max + " " + this.resourceUnits(limit.type));
+            return false;
+         }
+      }
+
+      this.clearHint(input, hint, limit);
+      return true;
+   }
+
    /** 
     * Given information about the available clusters, creates the HTML
     * elements for interactively configuring a job.
@@ -170,22 +258,20 @@ class LauncherUI {
          limitGroup.className = "form-group";
 
          let description = "";
-         let units = "";
+         let units = this.resourceUnits(limit.type);
          switch(limit.type) {
             case "cpuCount":
                description = "CPUs";
-               units = "CPUs";
                break;
             case "cpuTime":
                description = "CPU Time";
                break;
             case "memory":
                description = "Memory";
-               units = "MB";
                break;
             case "memorySwap":
                description = "Swap";
-               units = "MB";
+               break;
          }
 
          // Create the label for the limit
@@ -222,13 +308,15 @@ class LauncherUI {
          }
          inputCol.appendChild(inputGroup);
 
-         // If we have a maximum, document it
-         if (typeof limit.maxValue === "string") {
-            let hint = document.createElement('small');
-            hint.className = "form-text text-muted";
-            hint.innerText = "Maximum " + limit.maxValue + " " + units;
-            inputCol.appendChild(hint);
-         }
+         // Add an input hint
+         let hint = document.createElement('small');
+         this.clearHint(resourceInput, hint, limit);
+         inputCol.appendChild(hint);
+
+         // Add a validation handler on blur
+         resourceInput.addEventListener("blur", evt => {
+            this.validateInput(resourceInput, limit);
+         });
 
          limitGroup.appendChild(inputCol);
          this.options.appendChild(limitGroup);

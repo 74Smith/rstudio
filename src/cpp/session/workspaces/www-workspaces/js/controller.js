@@ -20,6 +20,66 @@ class LauncherUI {
         };
         xhr.send();
     }
+    resourceUnits(limitType) {
+        let units = "";
+        switch (limitType) {
+            case "cpuCount":
+                units = "CPUs";
+                break;
+            case "memory":
+            case "memorySwap":
+                units = "MB";
+                break;
+        }
+        return units;
+    }
+    clearHint(input, hint, limit) {
+        input.className = "form-control";
+        hint.className = "form-text text-muted";
+        if (typeof limit.maxValue === "string") {
+            hint.innerText = "Maximum " + limit.maxValue + " " + this.resourceUnits(limit.type);
+        }
+        else {
+            hint.style.display = "none";
+        }
+    }
+    showError(input, hint, error) {
+        input.className = "form-control input-error";
+        hint.className = "form-text text-muted input-error";
+        hint.style.display = "";
+        hint.innerText = error;
+    }
+    validateInput(input, limit) {
+        let parent = input.parentElement.parentElement;
+        let hints = parent.getElementsByTagName('small');
+        if (hints.length === 0) {
+            return true;
+        }
+        let hint = hints.item(0);
+        let value = input.value.trim();
+        if (value === "") {
+            this.clearHint(input, hint, limit);
+            return true;
+        }
+        let num = parseInt(value);
+        if (isNaN(num)) {
+            this.showError(input, hint, "Enter a number.");
+            return false;
+        }
+        if (num <= 0) {
+            this.showError(input, hint, "Enter a number greater than 0.");
+            return false;
+        }
+        if (typeof limit.maxValue === "string") {
+            let max = parseInt(limit.maxValue);
+            if (!isNaN(max) && num > max) {
+                this.showError(input, hint, "Enter a maximum of " + max + " " + this.resourceUnits(limit.type));
+                return false;
+            }
+        }
+        this.clearHint(input, hint, limit);
+        return true;
+    }
     renderUI(info) {
         this.info = info;
         this.host.innerHTML = "";
@@ -70,22 +130,20 @@ class LauncherUI {
             let limitGroup = document.createElement('div');
             limitGroup.className = "form-group";
             let description = "";
-            let units = "";
+            let units = this.resourceUnits(limit.type);
             switch (limit.type) {
                 case "cpuCount":
                     description = "CPUs";
-                    units = "CPUs";
                     break;
                 case "cpuTime":
                     description = "CPU Time";
                     break;
                 case "memory":
                     description = "Memory";
-                    units = "MB";
                     break;
                 case "memorySwap":
                     description = "Swap";
-                    units = "MB";
+                    break;
             }
             let resourceLabel = document.createElement('label');
             resourceLabel.className = "col-sm-3 control-label";
@@ -111,12 +169,12 @@ class LauncherUI {
                 inputGroup.appendChild(resourceUnits);
             }
             inputCol.appendChild(inputGroup);
-            if (typeof limit.maxValue === "string") {
-                let hint = document.createElement('small');
-                hint.className = "form-text text-muted";
-                hint.innerText = "Maximum " + limit.maxValue + " " + units;
-                inputCol.appendChild(hint);
-            }
+            let hint = document.createElement('small');
+            this.clearHint(resourceInput, hint, limit);
+            inputCol.appendChild(hint);
+            resourceInput.addEventListener("blur", evt => {
+                this.validateInput(resourceInput, limit);
+            });
             limitGroup.appendChild(inputCol);
             this.options.appendChild(limitGroup);
         }

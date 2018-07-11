@@ -462,6 +462,17 @@ fieldset legend.options
    letter-spacing: 0.05em;
 }
 
+input.form-control.input-error
+{
+   background-color: #F0D0D0;
+}
+
+small.input-error
+{
+   color: #E00000;
+   font-weight: bold;
+}
+
 /* 
  * Recently published apps/reports
  */
