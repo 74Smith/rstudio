@@ -364,16 +364,10 @@ void proxyToSpawnerSession(int requestType,
 
          if (!*launchedSession)
          {
-            // no endpoints available for the session - the session has likely not been started
-            // launch the session
-            launchSessionJob(pRequest, context, sessionIdentifier, ptrConnection->ioService(),
-             [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
-             {
-                *launchedSession = true;
-                *jobId = pJob->id;
-
+            auto streamJobStatus = [=](const std::string& jobId)
+            {
                // wait for the job to start by streaming its status
-               Error error = spawner::spawnerClient()->getJobStatus(pJob->id, context.username,
+               Error error = spawner::spawnerClient()->getJobStatus(jobId, context.username,
                 [=](const std::string& jobStatus)
                 {
                    // we simply check that the job has changed status here, because it
@@ -382,7 +376,11 @@ void proxyToSpawnerSession(int requestType,
                    if (jobStatus != rstudio::spawner::impls::Job::Status::Pending)
                    {
                       // continue checking for job's endpoints on a timer
-                      pBackoff->next();
+                      bool keepTrying = pBackoff->next();
+                      if (!keepTrying)
+                      {
+                         errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
+                      }
 
                       // cancel the stream
                       return false;
@@ -393,11 +391,37 @@ void proxyToSpawnerSession(int requestType,
 
                 }, errorHandler);
 
-               if (error)
-               {
-                  errorHandler(error);
-                  return;
-               }
+                if (error)
+                {
+                   errorHandler(error);
+                   return;
+                }
+            };
+
+            // check to see if the job has already been created (job in pending or running status)
+            // this is possible if the job was created via workspaces or some other call to the new session rpc
+            Error error = spawner::spawnerClient()->getSessionJob(sessionIdentifier, context.username, true,
+             [=](const rstudio::spawner::impls::JobPtr& pJob)
+             {
+                if (!pJob)
+                {
+                   // job has not yet been created - create it!
+                   launchSessionJob(pRequest, context, sessionIdentifier, ptrConnection->ioService(),
+                    [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
+                    {
+                       *launchedSession = true;
+                       *jobId = pJob->id;
+
+                       streamJobStatus(pJob->id);
+
+                    }, errorHandler);
+                }
+                else
+                {
+                   // session already launched
+                   *launchedSession = true;
+                   streamJobStatus(pJob->id);
+                }
 
              }, errorHandler);
          }

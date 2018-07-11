@@ -99,13 +99,18 @@ public:
 
    Error getSessionJob(const std::string& sessionIdentifier,
                        const std::string& username,
+                       bool includePending,
                        const GetJobCompletionHandler& onComplete,
                        const http::ErrorHandler& errorHandler)
    {
 
       std::vector<std::string> tags { sessionIdentifier };
 
-      return getJobs({}, {"Running"}, tags, username,
+      std::vector<std::string> statuses {"Running"};
+      if (includePending)
+         statuses.push_back("Pending");
+
+      return getJobs({}, statuses, tags, username,
        [=](const std::vector<JobPtr>& jobs)
        {
           std::vector<JobPtr> jobCopies = jobs;
@@ -138,7 +143,7 @@ public:
       // get all jobs associated with the session
       SharedThis instance = shared_from_this();
 
-      return getSessionJob(sessionIdentifier, username,
+      return getSessionJob(sessionIdentifier, username, false,
        [=](const JobPtr& pJob)
        {
           if (!pJob)
@@ -199,7 +204,7 @@ public:
       // get all jobs associated with the session
       SharedThis instance = shared_from_this();
 
-      return getSessionJob(sessionIdentifier, username,
+      return getSessionJob(sessionIdentifier, username, false,
        [=](const JobPtr& pJob)
        {
           if (!pJob)

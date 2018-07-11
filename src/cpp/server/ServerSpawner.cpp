@@ -444,10 +444,14 @@ void getSpawnerSessions(const std::string& username,
       requestUsername = options().serverUser();
    }
 
-   // include the name in the fields list because we have to check to see if
-   // the job is a session
    std::vector<std::string> fieldsCopy = fields;
-   fieldsCopy.push_back("name");
+   if (!fieldsCopy.empty())
+   {
+      // include the name in the fields list because we have to check to see if
+      // the job is a session - only do this if no fields are specified as empty
+      // fields set returns all fields on the job
+      fieldsCopy.push_back("name");
+   }
 
    Error error = s_spawnerClient->getJobs(fieldsCopy, statuses, {}, requestUsername,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
