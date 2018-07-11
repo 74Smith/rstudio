@@ -495,6 +495,7 @@ function mutateModel(model) {
     model.has_apps = model.published_apps.length > 0;
     model.has_reports = model.published_reports.length > 0;
     model.has_published = model.has_apps || model.has_reports;
+    model.short_commit = model.commit.substr(0, 8);
     return model;
 }
 function allSessionBoxes() {

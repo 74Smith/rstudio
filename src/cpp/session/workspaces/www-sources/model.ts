@@ -67,5 +67,9 @@ interface Model {
    published_apps: PublishRecord[];
    published_reports: PublishRecord[];
    spawner_sessions: boolean;
+   commit: string;
+   short_commit: string;
+   version: string;
+   build: string;
 }
 
