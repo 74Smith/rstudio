@@ -16,12 +16,10 @@
 /// <reference path="model.ts" />
 
 class LimitInput {
-   constructor(input: HTMLInputElement, hint: HTMLElement, limit: ResourceLimit, units: string) {
-      this.input = input;
-      this.hint = hint;
-      this.limit = limit;
-      this.units = units;
-
+   constructor(readonly input: HTMLInputElement, 
+               readonly hint: HTMLElement, 
+               readonly limit: ResourceLimit, 
+               readonly units: string) {
       // Validate when focus leaves the input element
       this.input.addEventListener("blur", evt => {
          this.validateInput();
@@ -66,7 +64,7 @@ class LimitInput {
       }
 
       // First, make sure it's a number
-      let num = parseInt(value);
+      let num = Number.parseFloat(value);
       if (isNaN(num)) {
          this.showError("Enter a number.");
          return false;
@@ -80,7 +78,7 @@ class LimitInput {
 
       // Validate the maximum value (but only if we have one)
       if (typeof this.limit.maxValue === "string") {
-         let max = parseInt(this.limit.maxValue);
+         let max = parseFloat(this.limit.maxValue);
          if (!isNaN(max) && num > max) {
             this.showError("Enter a maximum of " + max + " " + this.units);
             return false;
@@ -98,9 +96,4 @@ class LimitInput {
    value(): string {
       return this.input.value.trim();
    }
-
-   input: HTMLInputElement;
-   hint: HTMLElement;
-   limit: ResourceLimit;
-   units: string;
 }

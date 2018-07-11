@@ -31,7 +31,7 @@ class LimitInput {
             this.clearHint();
             return true;
         }
-        let num = parseInt(value);
+        let num = Number.parseFloat(value);
         if (isNaN(num)) {
             this.showError("Enter a number.");
             return false;
@@ -41,7 +41,7 @@ class LimitInput {
             return false;
         }
         if (typeof this.limit.maxValue === "string") {
-            let max = parseInt(this.limit.maxValue);
+            let max = parseFloat(this.limit.maxValue);
             if (!isNaN(max) && num > max) {
                 this.showError("Enter a maximum of " + max + " " + this.units);
                 return false;
@@ -55,6 +55,165 @@ class LimitInput {
     }
     value() {
         return this.input.value.trim();
+    }
+}
+class LauncherControl {
+    make() {
+        let host = document.createElement('div');
+        host.className = "form-group";
+        let label = document.createElement('label');
+        label.className = "col-sm-3 control-label";
+        label.innerText = this.label();
+        host.appendChild(label);
+        let col = document.createElement('div');
+        col.className = "col-sm-6";
+        let group = document.createElement('div');
+        group.className = "input-group";
+        col.appendChild(group);
+        host.appendChild(col);
+        this.create(col, group);
+        return host;
+    }
+}
+class QueueControl extends LauncherControl {
+    constructor(queues) {
+        super();
+        this.queues = queues;
+    }
+    create(column, group) {
+        this.select = document.createElement('select');
+        this.select.className = "form-control";
+        for (let val of this.queues) {
+            let option = document.createElement('option');
+            option.value = val;
+            option.text = val;
+            this.select.add(option);
+        }
+        group.appendChild(this.select);
+    }
+    value() {
+        return this.select.options[this.select.selectedIndex].value;
+    }
+    label() {
+        return "Queue";
+    }
+}
+class PlacementControl extends LauncherControl {
+    constructor(name, values) {
+        super();
+        this.name = name;
+        this.values = values;
+        this.select = null;
+        this.input = null;
+    }
+    label() {
+        return this.name.substr(0, 1).toUpperCase() + this.name.substr(1);
+    }
+    create(column, group) {
+        if (this.values.length > 0) {
+            let select = document.createElement('select');
+            select.className = "form-control";
+            let defaultVal = document.createElement('option');
+            defaultVal.value = "";
+            defaultVal.text = "Default";
+            select.add(defaultVal);
+            for (let val of this.values) {
+                let option = document.createElement('option');
+                option.value = val;
+                option.text = val;
+                select.add(option);
+            }
+            this.select = select;
+            group.appendChild(select);
+        }
+        else {
+            this.input = document.createElement('input');
+            this.input.type = "text";
+            this.input.className = "form-control";
+            group.appendChild(this.input);
+        }
+    }
+    constraint() {
+        let val = "";
+        if (this.input !== null)
+            val = this.input.value.trim();
+        else if (this.select !== null)
+            val = this.select.options[this.select.selectedIndex].value;
+        if (val === "")
+            return null;
+        return {
+            name: name,
+            value: val
+        };
+    }
+}
+class ResourceControl extends LauncherControl {
+    constructor(limit) {
+        super();
+        this.limit = limit;
+    }
+    resourceUnits(limitType) {
+        let units = "";
+        switch (limitType) {
+            case "cpuCount":
+                units = "CPUs";
+                break;
+            case "memory":
+            case "memorySwap":
+                units = "MB";
+                break;
+        }
+        return units;
+    }
+    label() {
+        let description = "";
+        switch (this.limit.type) {
+            case "cpuCount":
+                description = "CPUs";
+                break;
+            case "cpuTime":
+                description = "CPU Time";
+                break;
+            case "memory":
+                description = "Memory";
+                break;
+            case "memorySwap":
+                description = "Swap";
+                break;
+        }
+        return description;
+    }
+    create(column, group) {
+        let units = this.resourceUnits(this.limit.type);
+        let input = document.createElement('input');
+        input.type = "text";
+        input.className = "form-control";
+        if (typeof this.limit.defaultValue === "string") {
+            input.value = this.limit.defaultValue;
+            input.placeholder = this.limit.defaultValue + " " + units;
+        }
+        else {
+            input.placeholder = "Default";
+        }
+        group.appendChild(input);
+        if (units !== "") {
+            let unitLabel = document.createElement('div');
+            unitLabel.innerText = units;
+            unitLabel.className = "input-group-addon";
+            group.appendChild(unitLabel);
+        }
+        let hint = document.createElement('small');
+        column.appendChild(hint);
+        this.input = new LimitInput(input, hint, this.limit, units);
+    }
+    value() {
+        if (this.input.value() === "") {
+            return null;
+        }
+        return {
+            type: this.limit.type,
+            value: this.input.value()
+        };
     }
 }
 class LauncherUI {
@@ -78,19 +237,6 @@ class LauncherUI {
             this.host.innerText = xhr.statusText;
         };
         xhr.send();
-    }
-    resourceUnits(limitType) {
-        let units = "";
-        switch (limitType) {
-            case "cpuCount":
-                units = "CPUs";
-                break;
-            case "memory":
-            case "memorySwap":
-                units = "MB";
-                break;
-        }
-        return units;
     }
     renderUI(info) {
         this.info = info;
@@ -139,55 +285,9 @@ class LauncherUI {
         legend.className = 'options';
         this.options.appendChild(legend);
         for (let limit of cluster.resourceLimits) {
-            let limitGroup = document.createElement('div');
-            limitGroup.className = "form-group";
-            let description = "";
-            let units = this.resourceUnits(limit.type);
-            switch (limit.type) {
-                case "cpuCount":
-                    description = "CPUs";
-                    break;
-                case "cpuTime":
-                    description = "CPU Time";
-                    break;
-                case "memory":
-                    description = "Memory";
-                    break;
-                case "memorySwap":
-                    description = "Swap";
-                    break;
-            }
-            let resourceLabel = document.createElement('label');
-            resourceLabel.className = "col-sm-3 control-label";
-            resourceLabel.innerText = description;
-            limitGroup.appendChild(resourceLabel);
-            let inputCol = document.createElement('div');
-            inputCol.className = "col-sm-6";
-            let inputGroup = document.createElement('div');
-            inputGroup.className = "input-group";
-            let resourceInput = document.createElement('input');
-            resourceInput.type = "text";
-            resourceInput.className = "form-control";
-            inputGroup.appendChild(resourceInput);
-            if (typeof limit.defaultValue === "string") {
-                resourceInput.value = limit.defaultValue;
-                resourceInput.placeholder = limit.defaultValue + " " + units;
-            }
-            else {
-                resourceInput.placeholder = "Default";
-            }
-            if (units !== "") {
-                let resourceUnits = document.createElement('div');
-                resourceUnits.innerText = units;
-                resourceUnits.className = "input-group-addon";
-                inputGroup.appendChild(resourceUnits);
-            }
-            inputCol.appendChild(inputGroup);
-            let hint = document.createElement('small');
-            inputCol.appendChild(hint);
-            this.limits.push(new LimitInput(resourceInput, hint, limit, units));
-            limitGroup.appendChild(inputCol);
-            this.options.appendChild(limitGroup);
+            let control = new ResourceControl(limit);
+            this.limits.push(control);
+            this.options.appendChild(control.make());
         }
         let constraints = {};
         for (let constraint of cluster.placementConstraints) {
@@ -199,45 +299,14 @@ class LauncherUI {
             }
         }
         for (let constraint in constraints) {
-            let constraintGroup = document.createElement('div');
-            constraintGroup.className = "form-group";
-            let constraintLabel = document.createElement('label');
-            constraintLabel.className = "col-sm-3 control-label";
-            constraintLabel.innerText =
-                constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
-            constraintGroup.appendChild(constraintLabel);
-            let constraintCol = document.createElement('div');
-            constraintCol.className = "col-sm-6";
-            let constraintHost = document.createElement('div');
-            constraintHost.className = "input-group";
-            let constraintValue = null;
-            if (constraints[constraint].length > 0) {
-                let constraintSelect = document.createElement('select');
-                constraintSelect.className = "form-control";
-                let defaultVal = document.createElement('option');
-                defaultVal.value = "";
-                defaultVal.text = "Default";
-                constraintSelect.add(defaultVal);
-                for (let val of constraints[constraint]) {
-                    let option = document.createElement('option');
-                    option.value = val;
-                    option.text = val;
-                    constraintSelect.add(option);
-                }
-                constraintValue = constraintSelect;
-            }
-            else {
-                let constraintInput = document.createElement('input');
-                constraintInput.type = "text";
-                constraintInput.className = "form-control";
-                constraintValue = constraintInput;
-            }
-            constraintValue.setAttribute("data-name", constraint);
-            this.constraints.push(constraintValue);
-            constraintHost.appendChild(constraintValue);
-            constraintCol.appendChild(constraintHost);
-            constraintGroup.appendChild(constraintCol);
-            this.options.appendChild(constraintGroup);
+            let control = new PlacementControl(constraint, constraints[constraint]);
+            this.constraints.push(control);
+            this.options.appendChild(control.make());
+        }
+        if (cluster.queues.length > 0) {
+            let control = new QueueControl(cluster.queues);
+            this.queue = control;
+            this.options.appendChild(control.make());
         }
     }
     getLaunchSpec() {
@@ -246,7 +315,7 @@ class LauncherUI {
         spec.cluster = selected.value;
         let ok = true;
         for (let limit of this.limits) {
-            if (!limit.validateInput())
+            if (!limit.input.validateInput())
                 ok = false;
         }
         if (!ok) {
@@ -254,38 +323,23 @@ class LauncherUI {
         }
         spec.placement_constraints = new Array();
         for (let constraint of this.constraints) {
-            if (constraint.tagName === "select") {
-                let constraintSelect = constraint;
-                if (constraintSelect.selectedIndex === 0) {
-                    continue;
-                }
-                spec.placement_constraints.push({
-                    name: constraintSelect.getAttribute("data-name"),
-                    value: constraintSelect.options[constraintSelect.selectedIndex].value
-                });
-            }
-            else {
-                let constraintInput = constraint;
-                if (constraintInput.value === "") {
-                    continue;
-                }
-                spec.placement_constraints.push({
-                    name: constraintInput.getAttribute("data-name"),
-                    value: constraintInput.value
-                });
+            let placement = constraint.constraint();
+            if (placement !== null) {
+                spec.placement_constraints.push(placement);
             }
         }
         spec.resource_limits = new Array();
         for (let limit of this.limits) {
-            if (limit.value() === "") {
+            let value = limit.value();
+            if (value === null) {
                 continue;
             }
-            spec.resource_limits.push({
-                type: limit.resourceLimit().type,
-                value: limit.value()
-            });
+            spec.resource_limits.push(value);
         }
-        spec.queue = "";
+        spec.queues = [];
+        if (this.queue !== null) {
+            spec.queues.push(this.queue.value());
+        }
         spec.container_image = "";
         return spec;
     }

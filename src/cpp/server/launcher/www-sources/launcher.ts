@@ -15,6 +15,9 @@
 
 /// <reference path="model.ts" />
 /// <reference path="limit.ts" />
+/// <reference path="queue.ts" />
+/// <reference path="placement.ts" />
+/// <reference path="resource.ts" />
 
 class LauncherUI {
    constructor(host: HTMLElement) {
@@ -48,28 +51,8 @@ class LauncherUI {
       xhr.send();
    }
 
-   /**
-    * Return the units associated with the given resource limit.
-    * @param limitType The type of resource limit.
-    */
-   resourceUnits(limitType: string): string {
-      let units = "";
-      switch(limitType) {
-         case "cpuCount":
-            units = "CPUs";
-            break;
-         case "memory":
-         case "memorySwap":
-            units = "MB";
-            break;
-      }
-      return units;
-   }
-
    /** 
     * Given information about the available clusters, creates the HTML
-    * elements for interactively configuring a job.
-    * @param info Cluster information as returned from the get_info endpoint.
     */
    renderUI(info: InfoResult): void {
       this.info = info;
@@ -128,8 +111,8 @@ class LauncherUI {
       this.options.innerHTML = "";
 
       // Initialize control lists
-      this.limits = new Array<LimitInput>();
-      this.constraints = new Array<HTMLElement>();
+      this.limits = new Array<ResourceControl>();
+      this.constraints = new Array<PlacementControl>();
 
       // Short circuit when no options are available (so we don't draw an
       // empty Options group)
@@ -148,68 +131,9 @@ class LauncherUI {
 
       // Show the resource limits
       for (let limit of cluster.resourceLimits) {
-         let limitGroup = document.createElement('div');
-         limitGroup.className = "form-group";
-
-         let description = "";
-         let units = this.resourceUnits(limit.type);
-         switch(limit.type) {
-            case "cpuCount":
-               description = "CPUs";
-               break;
-            case "cpuTime":
-               description = "CPU Time";
-               break;
-            case "memory":
-               description = "Memory";
-               break;
-            case "memorySwap":
-               description = "Swap";
-               break;
-         }
-
-         // Create the label for the limit
-         let resourceLabel = document.createElement('label');
-         resourceLabel.className = "col-sm-3 control-label";
-         resourceLabel.innerText = description;
-         limitGroup.appendChild(resourceLabel);
-         
-         let inputCol = document.createElement('div');
-         inputCol.className = "col-sm-6";
-
-         let inputGroup = document.createElement('div');
-         inputGroup.className = "input-group";
-
-         // Add the control itself
-         let resourceInput = document.createElement('input');
-         resourceInput.type = "text";
-         resourceInput.className = "form-control";
-         inputGroup.appendChild(resourceInput);
-         if (typeof limit.defaultValue === "string") {
-            // Show default value if supplied
-            resourceInput.value = limit.defaultValue;
-            resourceInput.placeholder = limit.defaultValue + " " + units;
-         } else {
-            resourceInput.placeholder = "Default";
-         }
-
-         // Add the units if we have them
-         if (units !== "") {
-            let resourceUnits = document.createElement('div');
-            resourceUnits.innerText = units;
-            resourceUnits.className = "input-group-addon";
-            inputGroup.appendChild(resourceUnits);
-         }
-         inputCol.appendChild(inputGroup);
-
-         // Add an input hint
-         let hint = document.createElement('small');
-         inputCol.appendChild(hint);
-
-         this.limits.push(new LimitInput(resourceInput, hint, limit, units));
-
-         limitGroup.appendChild(inputCol);
-         this.options.appendChild(limitGroup);
+         let control = new ResourceControl(limit);
+         this.limits.push(control);
+         this.options.appendChild(control.make());
       }
 
       // Show the placement constraints; process them into a list of key/value-lists
@@ -227,55 +151,18 @@ class LauncherUI {
 
       // Add each constraint
       for (let constraint in constraints) {
-         let constraintGroup = document.createElement('div');
-         constraintGroup.className = "form-group";
-
-         let constraintLabel = document.createElement('label');
-         constraintLabel.className = "col-sm-3 control-label";
-         constraintLabel.innerText = 
-            constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
-         constraintGroup.appendChild(constraintLabel);
-
-         // Create the host element for the constraint
-         let constraintCol = document.createElement('div');
-         constraintCol.className = "col-sm-6";
-         let constraintHost = document.createElement('div');
-         constraintHost.className = "input-group";
-         let constraintValue: HTMLElement = null;
-
-         if (constraints[constraint].length > 0) {
-            // Constraint is a list; create a select box listing each constraint value
-            let constraintSelect = <HTMLSelectElement>document.createElement('select');
-            constraintSelect.className = "form-control";
-            let defaultVal = <HTMLOptionElement> document.createElement('option');
-            defaultVal.value = "";    // Provide a default (empty) choice
-            defaultVal.text = "Default";
-            constraintSelect.add(defaultVal);
-
-            for (let val of constraints[constraint]) {
-               let option = <HTMLOptionElement> document.createElement('option');
-               option.value = val;
-               option.text = val;
-               constraintSelect.add(option);
-            }
-            constraintValue = constraintSelect;
-         } else {
-            // Constraint is free-form (no defined value); create a textbox instead
-            let constraintInput = <HTMLInputElement>document.createElement('input');
-            constraintInput.type = "text";
-            constraintInput.className = "form-control";
-            constraintValue = constraintInput;
-         }
-
-         // Remember the name of this constraint (as an attribute on the element), and add it to the
-         // host
-         constraintValue.setAttribute("data-name", constraint);
-         this.constraints.push(constraintValue);
-         constraintHost.appendChild(constraintValue);
-         constraintCol.appendChild(constraintHost);
-         constraintGroup.appendChild(constraintCol);
-         this.options.appendChild(constraintGroup);
+         let control = new PlacementControl(constraint, constraints[constraint]);
+         this.constraints.push(control);
+         this.options.appendChild(control.make());
       }
+
+      // If this cluster has queues, add them
+      if (cluster.queues.length > 0) {
+         let control = new QueueControl(cluster.queues);
+         this.queue = control;
+         this.options.appendChild(control.make());
+      }
+
    }
 
    /** 
@@ -292,7 +179,7 @@ class LauncherUI {
       // Validate all resource limits, and return a null spec if invalid
       let ok = true;
       for (let limit of this.limits) {
-         if (!limit.validateInput())
+         if (!limit.input.validateInput())
             ok = false;
       }
       if (!ok) {
@@ -302,50 +189,32 @@ class LauncherUI {
       // Populate selected placement constraints
       spec.placement_constraints = new Array<PlacementConstraint>();
       for (let constraint of this.constraints) {
-         if (constraint.tagName === "select") {
-            // Selection from a list of values
-            let constraintSelect = <HTMLSelectElement> constraint;
-            if (constraintSelect.selectedIndex === 0) {
-               // The user has elected to omit this constraint (by selecting
-               // the default value)
-               continue;
-            }
-
+         let placement = constraint.constraint();
+         if (placement !== null) {
             // Insert the constraint
-            spec.placement_constraints.push({
-               name: constraintSelect.getAttribute("data-name"),
-               value: constraintSelect.options[constraintSelect.selectedIndex].value
-            });
-         } else {
-            // Free-form value entry
-            let constraintInput = <HTMLInputElement> constraint;
-            if (constraintInput.value === "") {
-               // The user has elected to omit this constraint (by not entering a value for it)
-               continue;
-            }
-            spec.placement_constraints.push({
-               name: constraintInput.getAttribute("data-name"),
-               value: constraintInput.value
-            });
+            spec.placement_constraints.push(placement);
          }
       }
 
       // Populate selected resource limits
       spec.resource_limits = new Array<ResourceLimit>();
       for (let limit of this.limits) {
-         if (limit.value() === "") {
+         let value = limit.value();
+         if (value === null) {
             // No user-entered value; the user has elected not to request
             // this resource
             continue;
          }
-         spec.resource_limits.push({
-            type: limit.resourceLimit().type,
-            value: limit.value()
-         });
+         spec.resource_limits.push(value);
       }
 
+      // Populate queues
+      spec.queues = [];
+      if (this.queue !== null) {
+         spec.queues.push(this.queue.value());
+      } 
+
       // Not currently supported
-      spec.queue = "";
       spec.container_image = "";
 
       return spec;
@@ -354,9 +223,9 @@ class LauncherUI {
    host: HTMLElement;
    options: HTMLElement;
    cluster: HTMLSelectElement;
-   limits: Array<LimitInput>;
-   constraints: Array<HTMLElement>;
-   queue: HTMLSelectElement;
+   limits: Array<ResourceControl>;
+   constraints: Array<PlacementControl>;
+   queue: QueueControl;
    info: InfoResult;
 }
 

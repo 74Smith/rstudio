@@ -48,7 +48,7 @@ interface LaunchSpec {
    cluster: string;
    container_image: string;
    placement_constraints: Array<PlacementConstraint>;
-   queue: string;
+   queues: Array<string>;
    resource_limits: Array<ResourceLimit>;
 }
 
