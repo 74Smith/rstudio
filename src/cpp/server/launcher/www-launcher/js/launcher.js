@@ -1,3 +1,62 @@
+class LimitInput {
+    constructor(input, hint, limit, units) {
+        this.input = input;
+        this.hint = hint;
+        this.limit = limit;
+        this.units = units;
+        this.input.addEventListener("blur", evt => {
+            this.validateInput();
+        });
+        this.clearHint();
+    }
+    clearHint() {
+        this.input.className = "form-control";
+        this.hint.className = "form-text text-muted";
+        if (typeof this.limit.maxValue === "string") {
+            this.hint.innerText = "Maximum " + this.limit.maxValue + " " + this.units;
+        }
+        else {
+            this.hint.style.display = "none";
+        }
+    }
+    showError(error) {
+        this.input.className = "form-control input-error";
+        this.hint.className = "form-text text-muted input-error";
+        this.hint.style.display = "";
+        this.hint.innerText = error;
+    }
+    validateInput() {
+        let value = this.input.value.trim();
+        if (value === "") {
+            this.clearHint();
+            return true;
+        }
+        let num = parseInt(value);
+        if (isNaN(num)) {
+            this.showError("Enter a number.");
+            return false;
+        }
+        if (num <= 0) {
+            this.showError("Enter a number greater than 0.");
+            return false;
+        }
+        if (typeof this.limit.maxValue === "string") {
+            let max = parseInt(this.limit.maxValue);
+            if (!isNaN(max) && num > max) {
+                this.showError("Enter a maximum of " + max + " " + this.units);
+                return false;
+            }
+        }
+        this.clearHint();
+        return true;
+    }
+    resourceLimit() {
+        return this.limit;
+    }
+    value() {
+        return this.input.value.trim();
+    }
+}
 class LauncherUI {
     constructor(host) {
         this.host = host;
@@ -32,53 +91,6 @@ class LauncherUI {
                 break;
         }
         return units;
-    }
-    clearHint(input, hint, limit) {
-        input.className = "form-control";
-        hint.className = "form-text text-muted";
-        if (typeof limit.maxValue === "string") {
-            hint.innerText = "Maximum " + limit.maxValue + " " + this.resourceUnits(limit.type);
-        }
-        else {
-            hint.style.display = "none";
-        }
-    }
-    showError(input, hint, error) {
-        input.className = "form-control input-error";
-        hint.className = "form-text text-muted input-error";
-        hint.style.display = "";
-        hint.innerText = error;
-    }
-    validateInput(input, limit) {
-        let parent = input.parentElement.parentElement;
-        let hints = parent.getElementsByTagName('small');
-        if (hints.length === 0) {
-            return true;
-        }
-        let hint = hints.item(0);
-        let value = input.value.trim();
-        if (value === "") {
-            this.clearHint(input, hint, limit);
-            return true;
-        }
-        let num = parseInt(value);
-        if (isNaN(num)) {
-            this.showError(input, hint, "Enter a number.");
-            return false;
-        }
-        if (num <= 0) {
-            this.showError(input, hint, "Enter a number greater than 0.");
-            return false;
-        }
-        if (typeof limit.maxValue === "string") {
-            let max = parseInt(limit.maxValue);
-            if (!isNaN(max) && num > max) {
-                this.showError(input, hint, "Enter a maximum of " + max + " " + this.resourceUnits(limit.type));
-                return false;
-            }
-        }
-        this.clearHint(input, hint, limit);
-        return true;
     }
     renderUI(info) {
         this.info = info;
@@ -157,11 +169,13 @@ class LauncherUI {
             resourceInput.type = "text";
             resourceInput.className = "form-control";
             inputGroup.appendChild(resourceInput);
-            resourceInput.setAttribute("data-type", limit.type);
             if (typeof limit.defaultValue === "string") {
                 resourceInput.value = limit.defaultValue;
+                resourceInput.placeholder = limit.defaultValue + " " + units;
             }
-            this.limits.push(resourceInput);
+            else {
+                resourceInput.placeholder = "Default";
+            }
             if (units !== "") {
                 let resourceUnits = document.createElement('div');
                 resourceUnits.innerText = units;
@@ -170,11 +184,8 @@ class LauncherUI {
             }
             inputCol.appendChild(inputGroup);
             let hint = document.createElement('small');
-            this.clearHint(resourceInput, hint, limit);
             inputCol.appendChild(hint);
-            resourceInput.addEventListener("blur", evt => {
-                this.validateInput(resourceInput, limit);
-            });
+            this.limits.push(new LimitInput(resourceInput, hint, limit, units));
             limitGroup.appendChild(inputCol);
             this.options.appendChild(limitGroup);
         }
@@ -233,6 +244,14 @@ class LauncherUI {
         let spec = {};
         let selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
+        let ok = true;
+        for (let limit of this.limits) {
+            if (!limit.validateInput())
+                ok = false;
+        }
+        if (!ok) {
+            return null;
+        }
         spec.placement_constraints = new Array();
         for (let constraint of this.constraints) {
             if (constraint.tagName === "select") {
@@ -258,12 +277,12 @@ class LauncherUI {
         }
         spec.resource_limits = new Array();
         for (let limit of this.limits) {
-            if (limit.value === "") {
+            if (limit.value() === "") {
                 continue;
             }
             spec.resource_limits.push({
-                type: limit.getAttribute("data-type"),
-                value: limit.value
+                type: limit.resourceLimit().type,
+                value: limit.value()
             });
         }
         spec.queue = "";

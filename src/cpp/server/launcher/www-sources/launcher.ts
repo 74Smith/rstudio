@@ -13,44 +13,8 @@
  *
  */
 
-interface PlacementConstraint {
-   name: string;
-   value?: string;
-}
-
-interface ResourceLimit {
-   type: string;
-   value?: string;
-   defaultValue?: string;
-   maxValue?: string;
-}
-
-interface Cluster {
-   name: string;
-   placementConstraints: Array<PlacementConstraint>;
-   queues: Array<string>;
-   resourceLimits: Array<ResourceLimit>;
-   supportsContainers: boolean; 
-}
-
-interface Version {
-   major: number;
-   minor: number;
-}
-
-interface InfoResult {
-   clusters: Cluster[];
-   result: boolean;
-   version: Version;
-}
-
-interface LaunchSpec {
-   cluster: string;
-   container_image: string;
-   placement_constraints: Array<PlacementConstraint>;
-   queue: string;
-   resource_limits: Array<ResourceLimit>;
-}
+/// <reference path="model.ts" />
+/// <reference path="limit.ts" />
 
 class LauncherUI {
    constructor(host: HTMLElement) {
@@ -100,76 +64,6 @@ class LauncherUI {
             break;
       }
       return units;
-   }
-
-   clearHint(input: HTMLInputElement, hint: HTMLElement, limit: ResourceLimit): void {
-      // Reset the classes
-      input.className = "form-control";
-      hint.className = "form-text text-muted";
-      if (typeof limit.maxValue === "string") {
-         // Show the maximum value as the hint if we know it
-         hint.innerText = "Maximum " + limit.maxValue + " " + this.resourceUnits(limit.type);
-      } else {
-         // If we don't have a max, hide the hint for now
-         hint.style.display = "none";
-      }
-   }
-
-   showError(input: HTMLInputElement, hint: HTMLElement, error: string): void {
-      input.className = "form-control input-error";
-      hint.className = "form-text text-muted input-error";
-      hint.style.display = "";
-      hint.innerText = error;
-   }
-
-   /**
-    * Validate an input element associated with a resource limit.
-    * @param input The input containing the value
-    * @param limit The resource limit against which the value should be checked.
-    */
-   validateInput(input: HTMLInputElement, limit: ResourceLimit): boolean {
-
-      // Locate the hint element
-      let parent = input.parentElement.parentElement;
-      let hints = parent.getElementsByTagName('small');
-      if (hints.length === 0) {
-         // If we have no hint, we can't validate.
-         return true;
-      }
-      let hint = hints.item(0);
-
-      // Trim the value and make sure that the user entered something. It's okay to enter nothing as
-      // that'll just result in default behavior
-      let value = input.value.trim();
-      if (value === "") {
-         this.clearHint(input, hint, limit);
-         return true;
-      }
-
-      // First, make sure it's a number
-      let num = parseInt(value);
-      if (isNaN(num)) {
-         this.showError(input, hint, "Enter a number.");
-         return false;
-      }
-
-      // Zero/negatives don't make any sense for any resource limit
-      if (num <= 0) {
-         this.showError(input, hint, "Enter a number greater than 0.");
-         return false;
-      }
-
-      // Validate the maximum value (but only if we have one)
-      if (typeof limit.maxValue === "string") {
-         let max = parseInt(limit.maxValue);
-         if (!isNaN(max) && num > max) {
-            this.showError(input, hint, "Enter a maximum of " + max + " " + this.resourceUnits(limit.type));
-            return false;
-         }
-      }
-
-      this.clearHint(input, hint, limit);
-      return true;
    }
 
    /** 
@@ -234,7 +128,7 @@ class LauncherUI {
       this.options.innerHTML = "";
 
       // Initialize control lists
-      this.limits = new Array<HTMLInputElement>();
+      this.limits = new Array<LimitInput>();
       this.constraints = new Array<HTMLElement>();
 
       // Short circuit when no options are available (so we don't draw an
@@ -291,16 +185,16 @@ class LauncherUI {
          resourceInput.type = "text";
          resourceInput.className = "form-control";
          inputGroup.appendChild(resourceInput);
-         resourceInput.setAttribute("data-type", limit.type);
          if (typeof limit.defaultValue === "string") {
             // Show default value if supplied
             resourceInput.value = limit.defaultValue;
+            resourceInput.placeholder = limit.defaultValue + " " + units;
+         } else {
+            resourceInput.placeholder = "Default";
          }
-         this.limits.push(resourceInput);
 
          // Add the units if we have them
-         if (units !== "")
-         {
+         if (units !== "") {
             let resourceUnits = document.createElement('div');
             resourceUnits.innerText = units;
             resourceUnits.className = "input-group-addon";
@@ -310,13 +204,9 @@ class LauncherUI {
 
          // Add an input hint
          let hint = document.createElement('small');
-         this.clearHint(resourceInput, hint, limit);
          inputCol.appendChild(hint);
 
-         // Add a validation handler on blur
-         resourceInput.addEventListener("blur", evt => {
-            this.validateInput(resourceInput, limit);
-         });
+         this.limits.push(new LimitInput(resourceInput, hint, limit, units));
 
          limitGroup.appendChild(inputCol);
          this.options.appendChild(limitGroup);
@@ -389,13 +279,25 @@ class LauncherUI {
    }
 
    /** 
-    * Returns the user's choices for job launching; intended to be called when
-    * the user clicks "OK" or similar.
+    * Returns the user's choices for job launching; intended to be called when the user clicks "OK"
+    * or similar. Returns the launch spec to be used, or null if the current state of the options is
+    * invalid.
     */
    getLaunchSpec(): LaunchSpec {
+
       let spec = <LaunchSpec>{};
       let selected = this.cluster.options[this.cluster.selectedIndex];
       spec.cluster = selected.value;
+
+      // Validate all resource limits, and return a null spec if invalid
+      let ok = true;
+      for (let limit of this.limits) {
+         if (!limit.validateInput())
+            ok = false;
+      }
+      if (!ok) {
+         return null;
+      }
 
       // Populate selected placement constraints
       spec.placement_constraints = new Array<PlacementConstraint>();
@@ -431,14 +333,14 @@ class LauncherUI {
       // Populate selected resource limits
       spec.resource_limits = new Array<ResourceLimit>();
       for (let limit of this.limits) {
-         if (limit.value === "") {
+         if (limit.value() === "") {
             // No user-entered value; the user has elected not to request
             // this resource
             continue;
          }
          spec.resource_limits.push({
-            type: limit.getAttribute("data-type"),
-            value: limit.value
+            type: limit.resourceLimit().type,
+            value: limit.value()
          });
       }
 
@@ -452,7 +354,7 @@ class LauncherUI {
    host: HTMLElement;
    options: HTMLElement;
    cluster: HTMLSelectElement;
-   limits: Array<HTMLInputElement>;
+   limits: Array<LimitInput>;
    constraints: Array<HTMLElement>;
    queue: HTMLSelectElement;
    info: InfoResult;

@@ -514,7 +514,21 @@ function launchSession() {
    let modal = $("#launcher-modal");
    let launcher = launcherUi(document.getElementById("launcher-modal-body"));
    modal.modal('show');
-   $('#launcher-modal-ok').one('click', function() {
+
+   // remove any previous handlers for the click and establish our own
+   $('#launcher-modal-ok').off();
+   $('#launcher-modal-ok').on('click', evt => {
+
+      // read the parameters for the launch; don't try to launch if we don't have any (this signals
+      // that the user has requested an invalid configuration)
+      let params = launcher.getLaunchSpec();
+      if (params === null) {
+         return;
+      }
+
+      // close the dialog while we launch asynchronously
+      modal.modal('hide');
+
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
 
@@ -526,7 +540,7 @@ function launchSession() {
                data: JSON.stringify({
                  session_url: url,
                  username: lastModel.username,
-                 launch_parameters: launcher.getLaunchSpec()
+                 launch_parameters: params
                }),
                contentType: "application/json; charset=utf-8",
                dataType: "json",
