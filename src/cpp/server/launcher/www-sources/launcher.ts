@@ -80,11 +80,15 @@ class LauncherUI {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = cluster.name;
          option.text = cluster.name;
+         if (cluster.name === info.default_cluster) {
+            // Select the default cluster 
+            option.selected = true;
+         }
          this.cluster.add(option);
       }
 
       // Change cluster options whenever cluster changes
-      this.cluster.addEventListener("select", (evt) => {
+      this.cluster.addEventListener("change", (evt) => {
          this.showClusterOptions(this.cluster.selectedIndex);
       });
 
@@ -157,7 +161,7 @@ class LauncherUI {
       }
 
       // If this cluster has queues, add them
-      if (cluster.queues.length > 0) {
+      if (cluster.queues) {
          let control = new QueueControl(cluster.queues);
          this.queue = control;
          this.options.appendChild(control.make());

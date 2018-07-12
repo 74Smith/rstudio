@@ -437,6 +437,8 @@ void getSpawnerInfo(const std::string& username,
       json::JsonRpcResponse response;
       response.setField("clusters", clusters);
       response.setField("version", version);
+      response.setField("default_cluster", getServerStringOption(kSpawnerDefaultCluster));
+
       response.setResult(true);
 
       json::setJsonRpcResponse(response, &pConnection->response());

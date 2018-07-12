@@ -42,6 +42,7 @@ interface InfoResult {
    clusters: Cluster[];
    result: boolean;
    version: Version;
+   default_cluster: string;
 }
 
 interface LaunchSpec {

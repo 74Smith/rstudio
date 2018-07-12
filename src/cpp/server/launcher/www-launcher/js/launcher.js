@@ -257,9 +257,12 @@ class LauncherUI {
             let option = document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
+            if (cluster.name === info.default_cluster) {
+                option.selected = true;
+            }
             this.cluster.add(option);
         }
-        this.cluster.addEventListener("select", (evt) => {
+        this.cluster.addEventListener("change", (evt) => {
             this.showClusterOptions(this.cluster.selectedIndex);
         });
         clusterHost.appendChild(this.cluster);
@@ -303,7 +306,7 @@ class LauncherUI {
             this.constraints.push(control);
             this.options.appendChild(control.make());
         }
-        if (cluster.queues.length > 0) {
+        if (cluster.queues) {
             let control = new QueueControl(cluster.queues);
             this.queue = control;
             this.options.appendChild(control.make());
