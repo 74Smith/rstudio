@@ -40,7 +40,7 @@ public:
 
    Error start()
    {
-      pServer_->addHandler("/", boost::bind(&SessionProxy::handleConnection, this, _1));
+      pServer_->setDefaultHandler(boost::bind(&SessionProxy::handleConnection, this, _1));
 
       Error error = pServer_->init("0.0.0.0", kSessionProxyPort);
       if (error)
@@ -61,8 +61,6 @@ private:
    {
       const http::Request& request = ptrConnection->request();
 
-      LOG_WARNING_MESSAGE("Received request " + request.uri());
-
       std::string proxyPort = request.headerValue(kRStudioSessionProxyPort);
       if (proxyPort.empty())
       {
@@ -80,8 +78,6 @@ private:
 
       // update the host for the request
       pClient->request().setHost("localhost:" + proxyPort);
-
-      LOG_WARNING_MESSAGE("Forwarding request to " + pClient->request().absoluteUri());
 
       // execute request
       pClient->execute(
@@ -113,7 +109,6 @@ private:
       }
       else
       {
-         LOG_WARNING_MESSAGE("Writing response " + response.body());
          ptrConnection->writeResponse(response);
       }
    }

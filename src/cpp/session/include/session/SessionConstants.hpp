@@ -96,7 +96,7 @@
 
 #define kServerSettingsDir "/etc/rstudio"
 
-#define kSessionProxyPort          "24530"
+#define kSessionProxyPort          "8789"
 #define kRStudioSessionProxyPort   "X-RStudio-Session-Proxy-Port"
 
 // json rpc methods we handle (the rest are delegated to the HttpServer)

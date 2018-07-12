@@ -201,6 +201,13 @@ Error initialize()
    // connect to destroyed event
    module_context::events().onDestroyed.connect(onDestroyed);
 
+   if (options().getBoolOverlayOption(kSessionProxyEnabled))
+   {
+      Error error = session_proxy::initialize();
+      if (error)
+         return error;
+   }
+
    // don't proceed if there is no session route
    if (sessionRoute().empty())
       return Success();
@@ -219,12 +226,6 @@ Error initialize()
    if (!error)
       module_context::events().onShutdown.connect(
              boost::bind(onShutdown, routeLock.removeRouteFunction()));
-
-   if (error)
-      return error;
-
-   if (options().getBoolOverlayOption(kSessionProxyEnabled))
-      error = session_proxy::initialize();
 
    return error;
 }
