@@ -16,6 +16,7 @@
 /// <reference path="model.ts" />
 /// <reference path="limit.ts" />
 /// <reference path="queue.ts" />
+/// <reference path="image.ts" />
 /// <reference path="placement.ts" />
 /// <reference path="resource.ts" />
 
@@ -167,6 +168,12 @@ class LauncherUI {
          this.options.appendChild(control.make());
       }
 
+      // If this cluster has images, add them
+      if (cluster.images) {
+         let control = new ImageControl(cluster.images, "");
+         this.image = control;
+         this.options.appendChild(control.make());
+      }
    }
 
    /** 
@@ -214,12 +221,14 @@ class LauncherUI {
 
       // Populate queues
       spec.queues = [];
-      if (this.queue !== null) {
+      if (this.queue) {
          spec.queues.push(this.queue.value());
       } 
 
-      // Not currently supported
-      spec.container_image = "";
+      // Populate container image
+      if (this.image) {
+         spec.container_image = this.image.value();
+      }
 
       return spec;
    }
@@ -230,6 +239,7 @@ class LauncherUI {
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;
    queue: QueueControl;
+   image: ImageControl;
    info: InfoResult;
 }
 

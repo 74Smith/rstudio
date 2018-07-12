@@ -98,6 +98,33 @@ class QueueControl extends LauncherControl {
         return "Queue";
     }
 }
+class ImageControl extends LauncherControl {
+    constructor(images, defaultImage) {
+        super();
+        this.images = images;
+        this.defaultImage = defaultImage;
+    }
+    create(column, group) {
+        this.select = document.createElement('select');
+        this.select.className = "form-control";
+        for (let val of this.images) {
+            let option = document.createElement('option');
+            option.value = val;
+            option.text = val;
+            if (val === this.defaultImage) {
+                option.selected = true;
+            }
+            this.select.add(option);
+        }
+        group.appendChild(this.select);
+    }
+    value() {
+        return this.select.options[this.select.selectedIndex].value;
+    }
+    label() {
+        return "Image";
+    }
+}
 class PlacementControl extends LauncherControl {
     constructor(name, values) {
         super();
@@ -311,6 +338,11 @@ class LauncherUI {
             this.queue = control;
             this.options.appendChild(control.make());
         }
+        if (cluster.images) {
+            let control = new ImageControl(cluster.images, "");
+            this.image = control;
+            this.options.appendChild(control.make());
+        }
     }
     getLaunchSpec() {
         let spec = {};
@@ -340,10 +372,12 @@ class LauncherUI {
             spec.resource_limits.push(value);
         }
         spec.queues = [];
-        if (this.queue !== null) {
+        if (this.queue) {
             spec.queues.push(this.queue.value());
         }
-        spec.container_image = "";
+        if (this.image) {
+            spec.container_image = this.image.value();
+        }
         return spec;
     }
 }

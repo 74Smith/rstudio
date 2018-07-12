@@ -29,6 +29,7 @@ interface Cluster {
    name: string;
    placementConstraints: Array<PlacementConstraint>;
    queues: Array<string>;
+   images: Array<string>;
    resourceLimits: Array<ResourceLimit>;
    supportsContainers: boolean; 
 }

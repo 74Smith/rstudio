@@ -1,0 +1,49 @@
+/*
+ * image.ts
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+/// <reference path="control.ts" />
+
+class ImageControl extends LauncherControl {
+   constructor(readonly images: Array<string>, 
+               readonly defaultImage: string) {
+      super();
+   }
+
+   create(column: HTMLElement, group: HTMLElement): void {
+      this.select = document.createElement('select');
+      this.select.className = "form-control";
+      for (let val of this.images) {
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = val;
+         option.text = val;
+         if (val === this.defaultImage) {
+            option.selected = true;
+         }
+         this.select.add(option);
+      }
+      group.appendChild(this.select);
+   }
+   
+   value(): string {
+      return this.select.options[this.select.selectedIndex].value
+   }
+
+   label(): string {
+      return "Image";
+   }
+
+   select: HTMLSelectElement;
+}
+
