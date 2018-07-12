@@ -32,6 +32,7 @@ interface Cluster {
    images: Array<string>;
    resourceLimits: Array<ResourceLimit>;
    supportsContainers: boolean; 
+   defaultImage: string;
 }
 
 interface Version {

@@ -170,7 +170,7 @@ class LauncherUI {
 
       // If this cluster has images, add them
       if (cluster.images) {
-         let control = new ImageControl(cluster.images, "");
+         let control = new ImageControl(cluster.images, cluster.defaultImage);
          this.image = control;
          this.options.appendChild(control.make());
       }

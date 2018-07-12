@@ -226,13 +226,6 @@ class ResourceControl extends LauncherControl {
         let input = document.createElement('input');
         input.type = "text";
         input.className = "form-control";
-        if (typeof this.limit.defaultValue === "string") {
-            input.value = this.limit.defaultValue;
-            input.placeholder = this.limit.defaultValue + " " + units;
-        }
-        else {
-            input.placeholder = "Default";
-        }
         group.appendChild(input);
         if (units !== "") {
             let unitLabel = document.createElement('div');
@@ -350,7 +343,7 @@ class LauncherUI {
             this.options.appendChild(control.make());
         }
         if (cluster.images) {
-            let control = new ImageControl(cluster.images, "");
+            let control = new ImageControl(cluster.images, cluster.defaultImage);
             this.image = control;
             this.options.appendChild(control.make());
         }
