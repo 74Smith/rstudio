@@ -4,16 +4,27 @@ class LimitInput {
         this.hint = hint;
         this.limit = limit;
         this.units = units;
+        if (typeof this.limit.defaultValue === "string") {
+            this.input.value = this.formatNumber(this.limit.defaultValue);
+            this.input.placeholder = this.formatNumber(this.limit.defaultValue) + " " + units;
+        }
+        else {
+            this.input.placeholder = "Default";
+        }
         this.input.addEventListener("blur", evt => {
             this.validateInput();
         });
         this.clearHint();
     }
+    formatNumber(num) {
+        let regexp = new RegExp("\.0+$", "m");
+        return num.replace(regexp, ".0");
+    }
     clearHint() {
         this.input.className = "form-control";
         this.hint.className = "form-text text-muted";
         if (typeof this.limit.maxValue === "string") {
-            this.hint.innerText = "Maximum " + this.limit.maxValue + " " + this.units;
+            this.hint.innerText = "Maximum " + this.formatNumber(this.limit.maxValue) + " " + this.units;
         }
         else {
             this.hint.style.display = "none";

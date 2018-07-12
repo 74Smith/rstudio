@@ -20,6 +20,15 @@ class LimitInput {
                readonly hint: HTMLElement, 
                readonly limit: ResourceLimit, 
                readonly units: string) {
+
+      if (typeof this.limit.defaultValue === "string") {
+         // Show default value if supplied
+         this.input.value = this.formatNumber(this.limit.defaultValue);
+         this.input.placeholder = this.formatNumber(this.limit.defaultValue) + " " + units;
+      } else {
+         this.input.placeholder = "Default";
+      }
+
       // Validate when focus leaves the input element
       this.input.addEventListener("blur", evt => {
          this.validateInput();
@@ -29,13 +38,20 @@ class LimitInput {
       this.clearHint();
    }
 
+   formatNumber(num: string): string {
+      // Strip trailing zeroes from the number for cleaner display; e.g.:
+      // 1024.0000 => 1024.0 
+      let regexp = new RegExp("\.0+$", "m");
+      return num.replace(regexp, ".0");
+   }
+
    clearHint(): void {
       // Reset the classes
       this.input.className = "form-control";
       this.hint.className = "form-text text-muted";
       if (typeof this.limit.maxValue === "string") {
          // Show the maximum value as the hint if we know it
-         this.hint.innerText = "Maximum " + this.limit.maxValue + " " + this.units;
+         this.hint.innerText = "Maximum " + this.formatNumber(this.limit.maxValue) + " " + this.units;
       } else {
          // If we don't have a max, hide the hint for now
          this.hint.style.display = "none";
