@@ -450,6 +450,30 @@ input[type="checkbox"].session-checkbox
 }
 
 /* 
+ * Launcher UI
+ */
+
+fieldset legend.options 
+{
+   font-size: 10pt;
+   font-weight: bold;
+   color: #909090;
+   text-transform: uppercase;
+   letter-spacing: 0.05em;
+}
+
+input.form-control.input-error
+{
+   background-color: #F0D0D0;
+}
+
+small.input-error
+{
+   color: #E00000;
+   font-weight: bold;
+}
+
+/* 
  * Recently published apps/reports
  */
 
