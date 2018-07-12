@@ -156,7 +156,7 @@ public:
 
          "<script>\n"
          "$(document).ready(function() {\n"
-         "   $('.%2%-data-table').on('draw.dt', function() { if (onDataTableDraw) { onDataTableDraw(); } }).dataTable({\n"
+         "   $('.%2%-data-table').on('draw.dt', function() { if (typeof onDataTableDraw !== 'undefined') { onDataTableDraw(); } }).dataTable({\n"
          "      'aaSorting': [],\n"
          "      'bProcessing': true,\n"
          "      'iDisplayLength': %4%,\n"
