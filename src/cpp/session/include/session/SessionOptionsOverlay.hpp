@@ -33,7 +33,5 @@
 #define kRVersionsJson                       "r-versions-json"
 #define kSessionProxyEnabled                 "session-proxy-enabled"
 
-#define kContainerTerminalDefaultPort        "8789"
-
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

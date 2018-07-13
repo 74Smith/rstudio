@@ -50,11 +50,6 @@ public:
       return error;
    }
 
-   void stop()
-   {
-      pServer_->stop();
-   }
-
 private:
 
    void handleConnection(boost::shared_ptr<http::AsyncConnection> ptrConnection)
@@ -127,7 +122,7 @@ private:
 
 static SessionProxy* s_sessionProxy;
 
-}  // anonymouys namespace
+}  // anonymous namespace
 
 
 Error initialize()
