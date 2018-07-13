@@ -163,12 +163,14 @@ class ImageControl extends LauncherControl {
         this.input = document.createElement('input');
         this.input.type = "text";
         this.input.className = "form-control";
+        this.group.appendChild(this.input);
         if (this.images && this.images.length > 0) {
             let more = document.createElement('a');
             more.innerText = "Show list";
             more.addEventListener('click', evt => {
                 this.buildSelect();
             });
+            this.group.appendChild(more);
         }
         else {
             if (this.defaultImage) {
@@ -178,7 +180,6 @@ class ImageControl extends LauncherControl {
                 this.input.placeholder = "Default";
             }
         }
-        this.group.appendChild(this.input);
     }
     buildFixed() {
         let fixed = document.createElement('p');

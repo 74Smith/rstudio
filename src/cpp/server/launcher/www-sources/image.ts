@@ -107,6 +107,7 @@ class ImageControl extends LauncherControl {
       this.input = document.createElement('input');
       this.input.type = "text";
       this.input.className = "form-control";
+      this.group.appendChild(this.input);
 
       if (this.images && this.images.length > 0) {
          // If we have a list of images, create a link to show them (this is effectively just a way
@@ -116,6 +117,7 @@ class ImageControl extends LauncherControl {
          more.addEventListener('click', evt => {
             this.buildSelect();
          });
+         this.group.appendChild(more);
       } else {
          // No image list present, so hint at the default image if we know it
          if (this.defaultImage) {
@@ -124,7 +126,6 @@ class ImageControl extends LauncherControl {
             this.input.placeholder = "Default";
          }
       }
-      this.group.appendChild(this.input);
    }
 
    buildFixed(): void {
