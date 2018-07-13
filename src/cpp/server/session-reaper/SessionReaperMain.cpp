@@ -277,6 +277,13 @@ int main(int argc, char * const argv[])
             ActiveSessions activeSessions(FilePath(userDirs.scratchPath));
             boost::shared_ptr<ActiveSession> activeSession = activeSessions.get(sessionId);
 
+            // it's possible we do not have permission to read the user directories
+            // (for example, if the mount is root squashed) - if this is the case,
+            // do not attempt to kill any sessions as we cannot accurately determine
+            // when the session was last used
+            if (activeSession->empty())
+               continue;
+
             // check the session's last update time
             double lastUsedMillis = activeSession->lastUsed();
 
