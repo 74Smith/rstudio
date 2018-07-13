@@ -32,6 +32,14 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 * The service account must have full cluster-admin privileges, provided by a rolebinding
 * The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming.
 
+## Setting Up Minikube
+
 See the file minikube/run-minikube.sh for a sample script to set these options within a Kubernetes cluster.
 
 To run a local Kubernetes cluster via minikube, run the minikube/run-minikube.sh script. The Kubernetes cluster must be up and running in order for the plugin to properly bootstrap.
+
+Note that the plugin communicates with Kubernetes exclusively over HTTPS. To make this work, you must trust the minikube certificates on the machine running the plugin. Here's how to do this on an Ubuntu-based machine:
+
+1. Copy `*.crt` from the `~/.minikube` folder (this folder is created on the host machine by minikube) to `/usr/local/share/ca-certificates/` on the machine running the Kubernetes plugin.
+2. Run `sudo update-ca-certificates`.
+

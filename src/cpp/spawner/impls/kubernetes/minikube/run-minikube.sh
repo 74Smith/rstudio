@@ -134,7 +134,9 @@ KUBERNETES_AUTH_SECRET=$(kubectl get serviceaccount job-spawner --namespace=rstu
 export KUBERNETES_AUTH_TOKEN=$(kubectl get secret $KUBERNETES_AUTH_SECRET --namespace=rstudio -o jsonpath='{.data.token}' \
                                | base64 -d)
 
-echo "Auth token: $KUBERNETES_AUTH_TOKEN"
-echo "API address: $(minikube ip):8443/api/v1/namespaces/rstudio"
+echo "Add the following to /etc/rstudio/spawner.kubernetes.conf:"
+echo "---"
+echo "auth-token=$KUBERNETES_AUTH_TOKEN"
+echo "api-url=https://$(minikube ip):8443"
 
 kill %1

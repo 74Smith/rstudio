@@ -66,13 +66,6 @@ class ResourceControl extends LauncherControl {
       let input = document.createElement('input');
       input.type = "text";
       input.className = "form-control";
-      if (typeof this.limit.defaultValue === "string") {
-         // Show default value if supplied
-         input.value = this.limit.defaultValue;
-         input.placeholder = this.limit.defaultValue + " " + units;
-      } else {
-         input.placeholder = "Default";
-      }
       group.appendChild(input);
 
       // Add the units if we have them

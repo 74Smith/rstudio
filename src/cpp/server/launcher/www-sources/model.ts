@@ -29,8 +29,11 @@ interface Cluster {
    name: string;
    placementConstraints: Array<PlacementConstraint>;
    queues: Array<string>;
+   images: Array<string>;
    resourceLimits: Array<ResourceLimit>;
    supportsContainers: boolean; 
+   defaultImage: string;
+   allowUnknownImages: boolean;
 }
 
 interface Version {
@@ -42,6 +45,8 @@ interface InfoResult {
    clusters: Cluster[];
    result: boolean;
    version: Version;
+   default_cluster: string;
+   default_image: string;
 }
 
 interface LaunchSpec {
