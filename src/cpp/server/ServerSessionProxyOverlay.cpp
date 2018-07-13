@@ -326,7 +326,6 @@ void proxyToSpawnerSession(int requestType,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler)
 {
-   bool containerMode = getServerBoolOption(kSpawnerSessionsUseContainers);
    boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
    boost::shared_ptr<std::string> jobId = boost::make_shared<std::string>();
 
@@ -471,32 +470,15 @@ void proxyToSpawnerSession(int requestType,
       };
 
       // fetch the available endpoints for the session
-      if (containerMode)
+      Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                                  kContainerSessionDefaultPort,
+                                                                  context.username,
+                                                                  onSessionEndpoints,
+                                                                  errorHandler);
+      if (error)
       {
-         // if we are in container mode, we need to call a different overload of getSessionEndpoints
-         // this is because we have to look up the assigned/proxy port for the session
-         Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
-                                                                     kContainerSessionDefaultPort,
-                                                                     context.username,
-                                                                     onSessionEndpoints,
-                                                                     errorHandler);
-         if (error)
-         {
-            errorHandler(error);
-            return;
-         }
-      }
-      else
-      {
-         Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
-                                                                     context.username,
-                                                                     onSessionEndpoints,
-                                                                     errorHandler);
-         if (error)
-         {
-            errorHandler(error);
-            return;
-         }
+         errorHandler(error);
+         return;
       }
    };
 
@@ -646,25 +628,36 @@ bool proxyLocalhostRequest(
    rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
-      if (getServerBoolOption(kSpawnerSessionsUseContainers))
+      // copy the request over to a new shared_ptr so we can capture it
+      boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+      pRequest->assign(request);
+
+      spawner::getIsContainerSession(sessionIdentifier, context.username,
+      [=](bool isContainerized)
       {
-         proxyLocalhostContainerRequest(request, sessionEndpoint.first, port, context,
-                                        ptrConnection, responseHandler, errorHandler);
-         return true;
-      }
+         if (isContainerized)
+         {
+            proxyLocalhostContainerRequest(*pRequest, sessionEndpoint.first, port, context,
+                                           ptrConnection, responseHandler, errorHandler);
+            return;
+         }
 
-      // set the host
-      request.setHost(sessionEndpoint.first + ":" + port);
+         // set the host
+         pRequest->setHost(sessionEndpoint.first + ":" + port);
 
-      // forward this request to the desired port, but to the IP address of the host
-      // that is running this particular session
-      boost::shared_ptr<http::IAsyncClient> pClient(
-               new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
-      pClient->request().assign(request);
+         // forward this request to the desired port, but to the IP address of the host
+         // that is running this particular session
+         boost::shared_ptr<http::IAsyncClient> pClient(
+                  new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(),
+                                                              sessionEndpoint.first,
+                                                              port));
+         pClient->request().assign(*pRequest);
 
-      // execute request
-      const std::string& baseAddress= sessionEndpoint.first;
-      pClient->execute(boost::bind(responseHandler, _1, baseAddress, pClient), errorHandler);
+         // execute request
+         const std::string& baseAddress= sessionEndpoint.first;
+         pClient->execute(boost::bind(responseHandler, _1, baseAddress, pClient), errorHandler);
+
+      }, errorHandler);
    }
    else
    {

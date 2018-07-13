@@ -175,32 +175,15 @@ void getSessionEndpoints(const std::string& sessionId,
                          const boost::function<void(const rstudio::spawner::SessionEndpoints&)>& onSuccess,
                          const http::ErrorHandler& onError)
 {
-   bool containerMode = getServerBoolOption(kSpawnerSessionsUseContainers);
-
-   if (containerMode)
+   Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId,
+                                                               kContainerSessionDefaultPort,
+                                                               requestUsername,
+                                                               onSuccess,
+                                                               onError);
+   if (error)
    {
-      Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId,
-                                                                  kContainerSessionDefaultPort,
-                                                                  requestUsername,
-                                                                  onSuccess,
-                                                                  onError);
-      if (error)
-      {
-         onError(error);
-         return;
-      }
-   }
-   else
-   {
-      Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId,
-                                                                  requestUsername,
-                                                                  onSuccess,
-                                                                  onError);
-      if (error)
-      {
-         onError(error);
-         return;
-      }
+      onError(error);
+      return;
    }
 }
 
