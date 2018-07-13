@@ -309,9 +309,10 @@ class LauncherUI {
         this.limits = new Array();
         this.constraints = new Array();
         let cluster = this.info.clusters[index];
-        if (cluster.resourceLimits.length === 0 &&
-            cluster.placementConstraints.length === 0 &&
-            cluster.queues.length === 0) {
+        if (!cluster.resourceLimits &&
+            !cluster.placementConstraints &&
+            !cluster.queues &&
+            !cluster.images) {
             return;
         }
         let legend = document.createElement('legend');
