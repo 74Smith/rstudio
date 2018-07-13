@@ -1,3 +1,327 @@
+class LimitInput {
+    constructor(input, hint, limit, units) {
+        this.input = input;
+        this.hint = hint;
+        this.limit = limit;
+        this.units = units;
+        if (typeof this.limit.defaultValue === "string") {
+            this.input.value = this.formatNumber(this.limit.defaultValue);
+            this.input.placeholder = this.formatNumber(this.limit.defaultValue) + " " + units;
+        }
+        else {
+            this.input.placeholder = "Default";
+        }
+        this.input.addEventListener("blur", evt => {
+            this.validateInput();
+        });
+        this.clearHint();
+    }
+    formatNumber(num) {
+        let regexp = new RegExp("\.0+$", "m");
+        return num.replace(regexp, ".0");
+    }
+    clearHint() {
+        this.input.className = "form-control";
+        this.hint.className = "form-text text-muted";
+        if (typeof this.limit.maxValue === "string") {
+            this.hint.innerText = "Maximum " + this.formatNumber(this.limit.maxValue) + " " + this.units;
+        }
+        else {
+            this.hint.style.display = "none";
+        }
+    }
+    showError(error) {
+        this.input.className = "form-control input-error";
+        this.hint.className = "form-text text-muted input-error";
+        this.hint.style.display = "";
+        this.hint.innerText = error;
+    }
+    validateInput() {
+        let value = this.input.value.trim();
+        if (value === "") {
+            this.clearHint();
+            return true;
+        }
+        let num = Number.parseFloat(value);
+        if (isNaN(num)) {
+            this.showError("Enter a number.");
+            return false;
+        }
+        if (num <= 0) {
+            this.showError("Enter a number greater than 0.");
+            return false;
+        }
+        if (typeof this.limit.maxValue === "string") {
+            let max = parseFloat(this.limit.maxValue);
+            if (!isNaN(max) && num > max) {
+                this.showError("Enter a maximum of " + max + " " + this.units);
+                return false;
+            }
+        }
+        this.clearHint();
+        return true;
+    }
+    resourceLimit() {
+        return this.limit;
+    }
+    value() {
+        return this.input.value.trim();
+    }
+}
+class LauncherControl {
+    make() {
+        let host = document.createElement('div');
+        host.className = "form-group";
+        let label = document.createElement('label');
+        label.className = "col-sm-3 control-label";
+        label.innerText = this.label();
+        host.appendChild(label);
+        let col = document.createElement('div');
+        col.className = "col-sm-6";
+        let group = document.createElement('div');
+        group.className = "input-group";
+        col.appendChild(group);
+        host.appendChild(col);
+        this.create(col, group);
+        return host;
+    }
+}
+class QueueControl extends LauncherControl {
+    constructor(queues) {
+        super();
+        this.queues = queues;
+    }
+    create(column, group) {
+        this.select = document.createElement('select');
+        this.select.className = "form-control";
+        for (let val of this.queues) {
+            let option = document.createElement('option');
+            option.value = val;
+            option.text = val;
+            this.select.add(option);
+        }
+        group.appendChild(this.select);
+    }
+    value() {
+        return this.select.options[this.select.selectedIndex].value;
+    }
+    label() {
+        return "Queue";
+    }
+}
+class ImageControl extends LauncherControl {
+    constructor(images, defaultImage, allowUnknown) {
+        super();
+        this.images = images;
+        this.defaultImage = defaultImage;
+        this.allowUnknown = allowUnknown;
+    }
+    create(column, group) {
+        this.group = group;
+        if (this.images && this.images.length > 0) {
+            this.buildSelect();
+        }
+        else if (this.allowUnknown) {
+            this.buildInput();
+        }
+        else if (this.defaultImage) {
+            this.buildFixed();
+        }
+    }
+    buildSelect() {
+        this.clear();
+        this.select = document.createElement('select');
+        this.select.className = "form-control";
+        let def = document.createElement('option');
+        def.value = "";
+        def.text = "Default";
+        this.select.add(def);
+        for (let val of this.images) {
+            let option = document.createElement('option');
+            option.value = val;
+            option.text = val;
+            if (val === this.defaultImage) {
+                option.selected = true;
+            }
+            this.select.add(option);
+        }
+        if (this.allowUnknown) {
+            let other = document.createElement('option');
+            other.value = "other";
+            other.text = "Other...";
+            this.select.add(other);
+            this.select.addEventListener('change', evt => {
+                if (this.select.selectedIndex === this.select.options.length - 1) {
+                    this.buildInput();
+                }
+            });
+        }
+        this.group.appendChild(this.select);
+    }
+    buildInput() {
+        this.clear();
+        this.input = document.createElement('input');
+        this.input.type = "text";
+        this.input.className = "form-control";
+        this.group.appendChild(this.input);
+        if (this.images && this.images.length > 0) {
+            let more = document.createElement('a');
+            more.innerText = "Show list";
+            more.addEventListener('click', evt => {
+                this.buildSelect();
+            });
+            this.group.appendChild(more);
+        }
+        else {
+            if (this.defaultImage) {
+                this.input.placeholder = this.defaultImage;
+            }
+            else {
+                this.input.placeholder = "Default";
+            }
+        }
+    }
+    buildFixed() {
+        let fixed = document.createElement('p');
+        if (this.defaultImage) {
+            this.fixed = this.defaultImage;
+            fixed.innerText = this.defaultImage;
+        }
+        else {
+            this.fixed = "";
+            fixed.innerText = "Default";
+        }
+        this.group.appendChild(fixed);
+    }
+    value() {
+        if (this.select)
+            return this.select.options[this.select.selectedIndex].value;
+        else if (this.input)
+            return this.input.value.trim();
+        else if (this.fixed)
+            return this.fixed;
+        return "";
+    }
+    label() {
+        return "Image";
+    }
+    clear() {
+        this.group.innerHTML = "";
+        this.select = null;
+        this.input = null;
+    }
+}
+class PlacementControl extends LauncherControl {
+    constructor(name, values) {
+        super();
+        this.name = name;
+        this.values = values;
+        this.select = null;
+        this.input = null;
+    }
+    label() {
+        return this.name.substr(0, 1).toUpperCase() + this.name.substr(1);
+    }
+    create(column, group) {
+        if (this.values.length > 0) {
+            let select = document.createElement('select');
+            select.className = "form-control";
+            let defaultVal = document.createElement('option');
+            defaultVal.value = "";
+            defaultVal.text = "Default";
+            select.add(defaultVal);
+            for (let val of this.values) {
+                let option = document.createElement('option');
+                option.value = val;
+                option.text = val;
+                select.add(option);
+            }
+            this.select = select;
+            group.appendChild(select);
+        }
+        else {
+            this.input = document.createElement('input');
+            this.input.type = "text";
+            this.input.className = "form-control";
+            group.appendChild(this.input);
+        }
+    }
+    constraint() {
+        let val = "";
+        if (this.input !== null)
+            val = this.input.value.trim();
+        else if (this.select !== null)
+            val = this.select.options[this.select.selectedIndex].value;
+        if (val === "")
+            return null;
+        return {
+            name: name,
+            value: val
+        };
+    }
+}
+class ResourceControl extends LauncherControl {
+    constructor(limit) {
+        super();
+        this.limit = limit;
+    }
+    resourceUnits(limitType) {
+        let units = "";
+        switch (limitType) {
+            case "cpuCount":
+                units = "CPUs";
+                break;
+            case "memory":
+            case "memorySwap":
+                units = "MB";
+                break;
+        }
+        return units;
+    }
+    label() {
+        let description = "";
+        switch (this.limit.type) {
+            case "cpuCount":
+                description = "CPUs";
+                break;
+            case "cpuTime":
+                description = "CPU Time";
+                break;
+            case "memory":
+                description = "Memory";
+                break;
+            case "memorySwap":
+                description = "Swap";
+                break;
+        }
+        return description;
+    }
+    create(column, group) {
+        let units = this.resourceUnits(this.limit.type);
+        let input = document.createElement('input');
+        input.type = "text";
+        input.className = "form-control";
+        group.appendChild(input);
+        if (units !== "") {
+            let unitLabel = document.createElement('div');
+            unitLabel.innerText = units;
+            unitLabel.className = "input-group-addon";
+            group.appendChild(unitLabel);
+        }
+        let hint = document.createElement('small');
+        column.appendChild(hint);
+        this.input = new LimitInput(input, hint, this.limit, units);
+    }
+    value() {
+        if (this.input.value() === "") {
+            return null;
+        }
+        return {
+            type: this.limit.type,
+            value: this.input.value()
+        };
+    }
+}
 class LauncherUI {
     constructor(host) {
         this.host = host;
@@ -29,7 +353,7 @@ class LauncherUI {
         clusterGroup.className = "form-group";
         let clusterLabel = document.createElement('label');
         clusterLabel.innerText = "Cluster";
-        clusterLabel.className = "col-sm-4 control-label";
+        clusterLabel.className = "col-sm-3 control-label";
         clusterGroup.appendChild(clusterLabel);
         let clusterHost = document.createElement('div');
         clusterHost.className = "col-sm-6 input-group";
@@ -39,9 +363,12 @@ class LauncherUI {
             let option = document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
+            if (cluster.name === info.default_cluster) {
+                option.selected = true;
+            }
             this.cluster.add(option);
         }
-        this.cluster.addEventListener("select", (evt) => {
+        this.cluster.addEventListener("change", (evt) => {
             this.showClusterOptions(this.cluster.selectedIndex);
         });
         clusterHost.appendChild(this.cluster);
@@ -52,123 +379,102 @@ class LauncherUI {
         this.host.appendChild(form);
         this.showClusterOptions(this.cluster.selectedIndex);
     }
+    hasCollection(collection) {
+        return typeof collection !== "undefined" &&
+            collection !== null &&
+            collection.length > 0;
+    }
     showClusterOptions(index) {
         this.options.innerHTML = "";
         this.limits = new Array();
         this.constraints = new Array();
         let cluster = this.info.clusters[index];
-        if (cluster.resourceLimits.length === 0 &&
-            cluster.placementConstraints.length === 0 &&
-            cluster.queues.length === 0) {
+        if (!this.hasCollection(cluster.resourceLimits) &&
+            !this.hasCollection(cluster.placementConstraints) &&
+            !this.hasCollection(cluster.queues) &&
+            !this.hasCollection(cluster.images)) {
             return;
         }
         let legend = document.createElement('legend');
         legend.innerText = 'Options';
+        legend.className = 'options';
         this.options.appendChild(legend);
-        for (let limit of cluster.resourceLimits) {
-            let limitGroup = document.createElement('div');
-            limitGroup.className = "form-group";
-            let description = "";
-            let units = "";
-            switch (limit.type) {
-                case "cpuCount":
-                    description = "CPUs";
-                    units = "CPUs";
-                    break;
-                case "cpuTime":
-                    description = "CPU Time";
-                    break;
-                case "memory":
-                    description = "Memory";
-                    units = "MB";
-                    break;
-                case "memorySwap":
-                    description = "Swap";
-                    units = "MB";
+        if (this.hasCollection(cluster.resourceLimits)) {
+            for (let limit of cluster.resourceLimits) {
+                let control = new ResourceControl(limit);
+                this.limits.push(control);
+                this.options.appendChild(control.make());
             }
-            let resourceLabel = document.createElement('label');
-            resourceLabel.className = "col-sm-3 control-label";
-            resourceLabel.innerText = description;
-            limitGroup.appendChild(resourceLabel);
-            let inputGroup = document.createElement('div');
-            inputGroup.className = "input-group col-sm-6";
-            let resourceInput = document.createElement('input');
-            resourceInput.type = "text";
-            resourceInput.className = "form-control";
-            inputGroup.appendChild(resourceInput);
-            resourceInput.setAttribute("data-type", limit.type);
-            this.limits.push(resourceInput);
-            if (units !== "") {
-                let resourceUnits = document.createElement('div');
-                resourceUnits.innerText = units;
-                resourceUnits.className = "input-group-addon";
-                inputGroup.appendChild(resourceUnits);
-            }
-            limitGroup.appendChild(inputGroup);
-            this.options.appendChild(limitGroup);
         }
-        let constraints = {};
-        for (let constraint of cluster.placementConstraints) {
-            if (typeof constraints[constraint.name] === "undefined") {
-                constraints[constraint.name] = new Array();
+        if (this.hasCollection(cluster.placementConstraints)) {
+            let constraints = {};
+            for (let constraint of cluster.placementConstraints) {
+                if (typeof constraints[constraint.name] === "undefined") {
+                    constraints[constraint.name] = new Array();
+                }
+                if (typeof constraint.value === "string") {
+                    constraints[constraint.name].push(constraint.value);
+                }
             }
-            constraints[constraint.name].push(constraint.value);
+            for (let constraint in constraints) {
+                let control = new PlacementControl(constraint, constraints[constraint]);
+                this.constraints.push(control);
+                this.options.appendChild(control.make());
+            }
         }
-        for (let constraint in constraints) {
-            let constraintGroup = document.createElement('div');
-            constraintGroup.className = "form-group";
-            let constraintLabel = document.createElement('label');
-            constraintLabel.className = "col-sm-3 control-label";
-            constraintLabel.innerText =
-                constraint.substr(0, 1).toUpperCase() + constraint.substr(1);
-            constraintGroup.appendChild(constraintLabel);
-            let constraintHost = document.createElement('div');
-            constraintHost.className = "col-sm-6 input-group";
-            let constraintValue = document.createElement('select');
-            constraintValue.className = "form-control";
-            let defaultVal = document.createElement('option');
-            defaultVal.value = "";
-            defaultVal.text = "Default";
-            constraintValue.setAttribute("data-name", constraint);
-            constraintValue.add(defaultVal);
-            for (let val of constraints[constraint]) {
-                let option = document.createElement('option');
-                option.value = val;
-                option.text = val;
-                constraintValue.add(option);
+        if (this.hasCollection(cluster.queues)) {
+            let control = new QueueControl(cluster.queues);
+            this.queue = control;
+            this.options.appendChild(control.make());
+        }
+        if (cluster.supportsContainers &&
+            (this.hasCollection(cluster.images) || cluster.allowUnknownImages || cluster.defaultImage || this.info.default_image)) {
+            let defaultImage = "";
+            if (this.info.default_image) {
+                defaultImage = this.info.default_image;
             }
-            this.constraints.push(constraintValue);
-            constraintHost.appendChild(constraintValue);
-            constraintGroup.appendChild(constraintHost);
-            this.options.appendChild(constraintGroup);
+            else if (cluster.defaultImage) {
+                defaultImage = cluster.defaultImage;
+            }
+            let control = new ImageControl(cluster.images, defaultImage, cluster.allowUnknownImages);
+            this.image = control;
+            this.options.appendChild(control.make());
         }
     }
     getLaunchSpec() {
         let spec = {};
         let selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
+        let ok = true;
+        for (let limit of this.limits) {
+            if (!limit.input.validateInput())
+                ok = false;
+        }
+        if (!ok) {
+            return null;
+        }
         spec.placement_constraints = new Array();
         for (let constraint of this.constraints) {
-            if (constraint.selectedIndex === 0) {
-                continue;
+            let placement = constraint.constraint();
+            if (placement !== null) {
+                spec.placement_constraints.push(placement);
             }
-            spec.placement_constraints.push({
-                name: constraint.getAttribute("data-name"),
-                value: constraint.options[constraint.selectedIndex].value
-            });
         }
         spec.resource_limits = new Array();
         for (let limit of this.limits) {
-            if (limit.value === "") {
+            let value = limit.value();
+            if (value === null) {
                 continue;
             }
-            spec.resource_limits.push({
-                type: limit.getAttribute("data-type"),
-                value: limit.value
-            });
+            spec.resource_limits.push(value);
         }
-        spec.queue = "";
-        spec.container_image = "";
+        spec.queues = [];
+        if (this.queue) {
+            spec.queues.push(this.queue.value());
+        }
+        if (this.image) {
+            spec.container_image = this.image.value();
+        }
         return spec;
     }
 }
@@ -323,6 +629,7 @@ function mutateModel(model) {
     model.has_apps = model.published_apps.length > 0;
     model.has_reports = model.published_reports.length > 0;
     model.has_published = model.has_apps || model.has_reports;
+    model.short_commit = model.commit.substr(0, 8);
     return model;
 }
 function allSessionBoxes() {
@@ -500,7 +807,13 @@ function launchSession() {
     let modal = $("#launcher-modal");
     let launcher = launcherUi(document.getElementById("launcher-modal-body"));
     modal.modal('show');
-    $('#launcher-modal-ok').one('click', function () {
+    $('#launcher-modal-ok').off();
+    $('#launcher-modal-ok').on('click', evt => {
+        let params = launcher.getLaunchSpec();
+        if (params === null) {
+            return;
+        }
+        modal.modal('hide');
         let request = $.ajax("new_session_url", {
             success: function (url) {
                 $.ajax("spawner_rpc/launch_session", {
@@ -508,7 +821,7 @@ function launchSession() {
                     data: JSON.stringify({
                         session_url: url,
                         username: lastModel.username,
-                        launch_parameters: launcher.getLaunchSpec()
+                        launch_parameters: params
                     }),
                     contentType: "application/json; charset=utf-8",
                     dataType: "json",

@@ -1,0 +1,170 @@
+/*
+ * image.ts
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+/// <reference path="control.ts" />
+
+/**
+ * Represents a control which allows the selection of a container image. There are four different
+ * ways this control can be rendered, depending on the circumstances:
+ *
+ * 1. Select
+ *
+ *    When the user must choose from a finite set of images, and unknown images are not allowed, we
+ *    show a select box with a list.
+ *
+ * 2. Combo
+ *
+ *    When the user can either choose from a list of images or specify their own, we draw a select,
+ *    with an "Other..." entry which puts the control into freeform entry mode. The control can be
+ *    toggled back and forth between freeform entry mode and list selection mode.
+ *
+ * 3. Freeform
+ *    
+ *    When there is no list of images, and unknown images are allowed, we draw a plain text entry
+ *    box.
+ *
+ * 4. Fixed
+ *  
+ *    If there's no list of images, and unknown images aren't allowed,  but we _do_ know the default
+ *    image, then can show the default image as a non-editable value.
+ */
+class ImageControl extends LauncherControl {
+   constructor(readonly images: Array<string>, 
+               readonly defaultImage: string, 
+               readonly allowUnknown: boolean) {
+      super();
+   }
+
+   create(column: HTMLElement, group: HTMLElement): void {
+      this.group = group;
+      if (this.images && this.images.length > 0) {
+         this.buildSelect();
+      } else if (this.allowUnknown) {
+         this.buildInput();
+      } else if (this.defaultImage) {
+         this.buildFixed();
+      }
+   }
+
+   buildSelect(): void {
+      // Clear previous inputs (for switching modes)
+      this.clear();
+
+      // If we have a list of images, build a selectbox
+      this.select = document.createElement('select');
+      this.select.className = "form-control";
+
+      // Create a default option so users can start jobs without specifying the image
+      let def = <HTMLOptionElement> document.createElement('option');
+      def.value = "";
+      def.text = "Default";
+      this.select.add(def);
+
+      // Add each specific container image to the selectbox
+      for (let val of this.images) {
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = val;
+         option.text = val;
+         if (val === this.defaultImage) {
+            option.selected = true;
+         }
+         this.select.add(option);
+      }
+
+      // If unknown images are allowed, add an option for freeform entry
+      if (this.allowUnknown) {
+         let other = <HTMLOptionElement> document.createElement('option');   
+         other.value = "other";
+         other.text = "Other...";
+         this.select.add(other);
+         this.select.addEventListener('change', evt => {
+            // When the last option is selected, show the UI for freeform entry
+            if (this.select.selectedIndex === this.select.options.length - 1) {
+               this.buildInput();
+            }
+         });
+      }
+
+      this.group.appendChild(this.select);
+   }
+
+   buildInput(): void {
+      // Clear previous inputs (for switching modes)
+      this.clear();
+
+      this.input = document.createElement('input');
+      this.input.type = "text";
+      this.input.className = "form-control";
+      this.group.appendChild(this.input);
+
+      if (this.images && this.images.length > 0) {
+         // If we have a list of images, create a link to show them (this is effectively just a way
+         // to let users undo "Other..."
+         let more = document.createElement('a');
+         more.innerText = "Show list";
+         more.addEventListener('click', evt => {
+            this.buildSelect();
+         });
+         this.group.appendChild(more);
+      } else {
+         // No image list present, so hint at the default image if we know it
+         if (this.defaultImage) {
+            this.input.placeholder = this.defaultImage;
+         } else {
+            this.input.placeholder = "Default";
+         }
+      }
+   }
+
+   buildFixed(): void {
+      let fixed = document.createElement('p');
+      if (this.defaultImage) {
+         // We know the default image; list it
+         this.fixed = this.defaultImage;
+         fixed.innerText = this.defaultImage;
+      } else {
+         // We don't know the default image; just show "Default"
+         this.fixed = "";
+         fixed.innerText = "Default";
+      }
+      this.group.appendChild(fixed);
+   }
+   
+   value(): string {
+      if (this.select)
+         return this.select.options[this.select.selectedIndex].value;
+      else if (this.input)
+         return this.input.value.trim();
+      else if (this.fixed)
+         return this.fixed;
+      return "";
+   }
+
+   label(): string {
+      return "Image";
+   }
+
+   clear(): void {
+      this.group.innerHTML = "";
+      this.select = null;
+      this.input = null;
+   }
+
+   select: HTMLSelectElement;
+   input: HTMLInputElement;
+   group: HTMLElement;
+   fixed: string;
+}
+

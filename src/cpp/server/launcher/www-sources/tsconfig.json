@@ -4,6 +4,8 @@
         "removeComments": true
     },
     "files": [
-        "launcher.ts"
+        "launcher.ts",
+        "limit.ts",
+        "model.ts"
     ]
 }

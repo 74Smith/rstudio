@@ -314,6 +314,8 @@ options(connectionObserver = list(
 })
 
 .rs.addFunction("connectionReadInstallers", function() {
+   if (!.rs.isDesktop()) return(list())
+   
    installerPaths <- .rs.connectionFiles("\\.dcf$", .rs.connectionOdbcInstallerPath())
 
    installers <- lapply(installerPaths, function(fullPath) {
@@ -872,6 +874,8 @@ options(connectionObserver = list(
    # pro drivers overlay
    installerUrl <- getOption("connections-installer", "https://drivers.rstudio.org/odbc-installer.tar.gz")
    connectionsWarning <- NULL
+
+   if (!.rs.isDesktop()) return(list())
 
    # once per session, attempt to download driver updates
    if (!is.null(installerUrl)) {

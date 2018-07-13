@@ -31,6 +31,8 @@
 #include "WorkspacesServer.hpp"
 #include "WorkspacesOptions.hpp"
 
+#include "session-config.h"
+
 #define kLoadBalancerConfig "/etc/rstudio/load-balancer"
 
 using namespace rstudio::core ;
@@ -470,6 +472,11 @@ private:
 
       // timestamp
       modelJson["timestamp"] = timestamp;
+
+      // build info
+      modelJson["version"] = RSTUDIO_VERSION;
+      modelJson["commit"] = RSTUDIO_GIT_COMMIT;
+      modelJson["build"] = RSTUDIO_BUILD_ID;
 
       return modelJson;
    }
