@@ -108,6 +108,12 @@ class LauncherUI {
       this.showClusterOptions(this.cluster.selectedIndex);
    }
 
+   hasCollection(collection: Array<any>): boolean {
+      return typeof collection !== "undefined" &&
+             collection !== null && 
+             collection.length > 0;
+   }
+
    /**
     * Redraws the cluster-specific options.
     */
@@ -122,10 +128,10 @@ class LauncherUI {
       // Short circuit when no options are available (so we don't draw an
       // empty Options group)
       let cluster = this.info.clusters[index];
-      if (!cluster.resourceLimits &&
-          !cluster.placementConstraints &&
-          !cluster.queues &&
-          !cluster.images) {
+      if (!this.hasCollection(cluster.resourceLimits) &&
+          !this.hasCollection(cluster.placementConstraints) &&
+          !this.hasCollection(cluster.queues) &&
+          !this.hasCollection(cluster.images)) {
          return;
       }
       
@@ -136,41 +142,49 @@ class LauncherUI {
       this.options.appendChild(legend);
 
       // Show the resource limits
-      for (let limit of cluster.resourceLimits) {
-         let control = new ResourceControl(limit);
-         this.limits.push(control);
-         this.options.appendChild(control.make());
+      if (this.hasCollection(cluster.resourceLimits)) {
+         for (let limit of cluster.resourceLimits) {
+            let control = new ResourceControl(limit);
+            this.limits.push(control);
+            this.options.appendChild(control.make());
+         }
       }
 
+      if (this.hasCollection(cluster.placementConstraints)) {
       // Show the placement constraints; process them into a list of key/value-lists
-      let constraints : { [key: string]: Array<string>; } = {};
-      for (let constraint of cluster.placementConstraints) {
-         if (typeof constraints[constraint.name] === "undefined") {
-            // Create the array of constraints if it doesn't exist
-            constraints[constraint.name] = new Array<string>();
+         let constraints : { [key: string]: Array<string>; } = {};
+         for (let constraint of cluster.placementConstraints) {
+            if (typeof constraints[constraint.name] === "undefined") {
+               // Create the array of constraints if it doesn't exist
+               constraints[constraint.name] = new Array<string>();
+            }
+            if (typeof constraint.value === "string") {
+               // Apply value if defined
+               constraints[constraint.name].push(constraint.value);
+            }
          }
-         if (typeof constraint.value === "string") {
-            // Apply value if defined
-            constraints[constraint.name].push(constraint.value);
+
+         // Add each constraint
+         for (let constraint in constraints) {
+            let control = new PlacementControl(constraint, constraints[constraint]);
+            this.constraints.push(control);
+            this.options.appendChild(control.make());
          }
       }
 
-      // Add each constraint
-      for (let constraint in constraints) {
-         let control = new PlacementControl(constraint, constraints[constraint]);
-         this.constraints.push(control);
-         this.options.appendChild(control.make());
-      }
-
-      // If this cluster has queues, add them
-      if (cluster.queues) {
+      if (this.hasCollection(cluster.queues)) {
+         // If this cluster has queues, add them
          let control = new QueueControl(cluster.queues);
          this.queue = control;
          this.options.appendChild(control.make());
       }
 
-      // If this cluster supports containers, build a list of images
-      if (cluster.supportsContainers) {
+      // If this cluster supports containers, we will draw UI to let the user see (and possibly
+      // choose) a container. However, in the special case where no known images are provided,
+      // unknown images aren't allowed, and no default image is provided, there's nothing for the
+      // user to see or choose from, so there's nothing to draw.
+      if (cluster.supportsContainers &&
+          (this.hasCollection(cluster.images) || cluster.allowUnknownImages || cluster.defaultImage || this.info.default_image)) {
          // No default specified
          let defaultImage = "";
 

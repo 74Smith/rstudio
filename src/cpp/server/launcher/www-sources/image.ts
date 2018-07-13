@@ -19,7 +19,7 @@
  * Represents a control which allows the selection of a container image. There are four different
  * ways this control can be rendered, depending on the circumstances:
  *
- * 1. Fixed select
+ * 1. Select
  *
  *    When the user must choose from a finite set of images, and unknown images are not allowed, we
  *    show a select box with a list.
@@ -49,7 +49,7 @@ class ImageControl extends LauncherControl {
 
    create(column: HTMLElement, group: HTMLElement): void {
       this.group = group;
-      if (this.images) {
+      if (this.images && this.images.length > 0) {
          this.buildSelect();
       } else if (this.allowUnknown) {
          this.buildInput();
@@ -108,7 +108,7 @@ class ImageControl extends LauncherControl {
       this.input.type = "text";
       this.input.className = "form-control";
 
-      if (this.images) {
+      if (this.images && this.images.length > 0) {
          // If we have a list of images, create a link to show them (this is effectively just a way
          // to let users undo "Other..."
          let more = document.createElement('a');
@@ -130,9 +130,11 @@ class ImageControl extends LauncherControl {
    buildFixed(): void {
       let fixed = document.createElement('p');
       if (this.defaultImage) {
+         // We know the default image; list it
          this.fixed = this.defaultImage;
          fixed.innerText = this.defaultImage;
       } else {
+         // We don't know the default image; just show "Default"
          this.fixed = "";
          fixed.innerText = "Default";
       }

@@ -110,12 +110,26 @@ class QueueControl extends LauncherControl {
     }
 }
 class ImageControl extends LauncherControl {
-    constructor(images, defaultImage) {
+    constructor(images, defaultImage, allowUnknown) {
         super();
         this.images = images;
         this.defaultImage = defaultImage;
+        this.allowUnknown = allowUnknown;
     }
     create(column, group) {
+        this.group = group;
+        if (this.images && this.images.length > 0) {
+            this.buildSelect();
+        }
+        else if (this.allowUnknown) {
+            this.buildInput();
+        }
+        else if (this.defaultImage) {
+            this.buildFixed();
+        }
+    }
+    buildSelect() {
+        this.clear();
         this.select = document.createElement('select');
         this.select.className = "form-control";
         let def = document.createElement('option');
@@ -131,13 +145,69 @@ class ImageControl extends LauncherControl {
             }
             this.select.add(option);
         }
-        group.appendChild(this.select);
+        if (this.allowUnknown) {
+            let other = document.createElement('option');
+            other.value = "other";
+            other.text = "Other...";
+            this.select.add(other);
+            this.select.addEventListener('change', evt => {
+                if (this.select.selectedIndex === this.select.options.length - 1) {
+                    this.buildInput();
+                }
+            });
+        }
+        this.group.appendChild(this.select);
+    }
+    buildInput() {
+        this.clear();
+        this.input = document.createElement('input');
+        this.input.type = "text";
+        this.input.className = "form-control";
+        if (this.images && this.images.length > 0) {
+            let more = document.createElement('a');
+            more.innerText = "Show list";
+            more.addEventListener('click', evt => {
+                this.buildSelect();
+            });
+        }
+        else {
+            if (this.defaultImage) {
+                this.input.placeholder = this.defaultImage;
+            }
+            else {
+                this.input.placeholder = "Default";
+            }
+        }
+        this.group.appendChild(this.input);
+    }
+    buildFixed() {
+        let fixed = document.createElement('p');
+        if (this.defaultImage) {
+            this.fixed = this.defaultImage;
+            fixed.innerText = this.defaultImage;
+        }
+        else {
+            this.fixed = "";
+            fixed.innerText = "Default";
+        }
+        this.group.appendChild(fixed);
     }
     value() {
-        return this.select.options[this.select.selectedIndex].value;
+        if (this.select)
+            return this.select.options[this.select.selectedIndex].value;
+        else if (this.input)
+            return this.input.value.trim();
+        else if (this.fixed)
+            return this.fixed;
+        return "";
     }
     label() {
         return "Image";
+    }
+    clear() {
+        this.group.innerHTML = "";
+        this.select = null;
+        this.input = null;
     }
 }
 class PlacementControl extends LauncherControl {
@@ -308,46 +378,56 @@ class LauncherUI {
         this.host.appendChild(form);
         this.showClusterOptions(this.cluster.selectedIndex);
     }
+    hasCollection(collection) {
+        return typeof collection !== "undefined" &&
+            collection !== null &&
+            collection.length > 0;
+    }
     showClusterOptions(index) {
         this.options.innerHTML = "";
         this.limits = new Array();
         this.constraints = new Array();
         let cluster = this.info.clusters[index];
-        if (!cluster.resourceLimits &&
-            !cluster.placementConstraints &&
-            !cluster.queues &&
-            !cluster.images) {
+        if (!this.hasCollection(cluster.resourceLimits) &&
+            !this.hasCollection(cluster.placementConstraints) &&
+            !this.hasCollection(cluster.queues) &&
+            !this.hasCollection(cluster.images)) {
             return;
         }
         let legend = document.createElement('legend');
         legend.innerText = 'Options';
         legend.className = 'options';
         this.options.appendChild(legend);
-        for (let limit of cluster.resourceLimits) {
-            let control = new ResourceControl(limit);
-            this.limits.push(control);
-            this.options.appendChild(control.make());
-        }
-        let constraints = {};
-        for (let constraint of cluster.placementConstraints) {
-            if (typeof constraints[constraint.name] === "undefined") {
-                constraints[constraint.name] = new Array();
-            }
-            if (typeof constraint.value === "string") {
-                constraints[constraint.name].push(constraint.value);
+        if (this.hasCollection(cluster.resourceLimits)) {
+            for (let limit of cluster.resourceLimits) {
+                let control = new ResourceControl(limit);
+                this.limits.push(control);
+                this.options.appendChild(control.make());
             }
         }
-        for (let constraint in constraints) {
-            let control = new PlacementControl(constraint, constraints[constraint]);
-            this.constraints.push(control);
-            this.options.appendChild(control.make());
+        if (this.hasCollection(cluster.placementConstraints)) {
+            let constraints = {};
+            for (let constraint of cluster.placementConstraints) {
+                if (typeof constraints[constraint.name] === "undefined") {
+                    constraints[constraint.name] = new Array();
+                }
+                if (typeof constraint.value === "string") {
+                    constraints[constraint.name].push(constraint.value);
+                }
+            }
+            for (let constraint in constraints) {
+                let control = new PlacementControl(constraint, constraints[constraint]);
+                this.constraints.push(control);
+                this.options.appendChild(control.make());
+            }
         }
-        if (cluster.queues) {
+        if (this.hasCollection(cluster.queues)) {
             let control = new QueueControl(cluster.queues);
             this.queue = control;
             this.options.appendChild(control.make());
         }
-        if (cluster.images) {
+        if (cluster.supportsContainers &&
+            (this.hasCollection(cluster.images) || cluster.allowUnknownImages || cluster.defaultImage || this.info.default_image)) {
             let defaultImage = "";
             if (this.info.default_image) {
                 defaultImage = this.info.default_image;
@@ -355,7 +435,7 @@ class LauncherUI {
             else if (cluster.defaultImage) {
                 defaultImage = cluster.defaultImage;
             }
-            let control = new ImageControl(cluster.images, defaultImage);
+            let control = new ImageControl(cluster.images, defaultImage, cluster.allowUnknownImages);
             this.image = control;
             this.options.appendChild(control.make());
         }
