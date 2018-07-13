@@ -1,7 +1,7 @@
 /*
  * WorkspacesHome.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@
 #include <server_core/SocketRpc.hpp>
 
 #include <session/SessionWorkspaces.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "WorkspacesApi.hpp"
 #include "WorkspacesServer.hpp"
@@ -392,15 +393,30 @@ private:
       json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
 
       // fulfill all pending requests then clear them
-      std::for_each(pendingRequests_.begin(),
-                    pendingRequests_.end(),
-                    boost::bind(&ModelRequestManager::fulfillRequest,
-                                this, modelJson, _1));
+      if (options().spawnerSessionsEnabled()) 
+      {
+         // TODO (jmcphers): it's possible that the job spawner is in use even if spawner sessions
+         // aren't
+
+         // when using the job spawner, request a list of jobs to add to the model
+         std::for_each(pendingRequests_.begin(),
+                       pendingRequests_.end(),
+                       boost::bind(&ModelRequestManager::requestJobModel,
+                                   this, modelJson, _1));
+      }
+      else
+      {
+         // when not using the launcher, use the model as-is
+         std::for_each(pendingRequests_.begin(),
+                       pendingRequests_.end(),
+                       boost::bind(&ModelRequestManager::emitModelJson,
+                                   this, modelJson, _1));
+      }
       pendingRequests_.clear();
    }
 
-   void fulfillRequest(const json::Object& modelJson,
-                       boost::shared_ptr<http::AsyncConnection> pConnection)
+   void emitModelJson(const json::Object& modelJson,
+                      boost::shared_ptr<http::AsyncConnection> pConnection)
    {
       pConnection->response().setNoCacheHeaders();
       pConnection->response().setContentType("application/json");
@@ -408,6 +424,57 @@ private:
       json::writeFormatted(modelJson, str);
       pConnection->response().setBody(str);
       pConnection->writeResponse();
+   }
+
+   void amendModelJson(const json::Object& modelJson,
+                       boost::shared_ptr<http::AsyncConnection> pConnection,
+                       const http::Response& response)
+   {
+      json::Value rpcResult;
+
+      // Clone the model (as it's immutable to us)
+      json::Object result = modelJson;
+      if (json::parse(response.body(), &rpcResult) && rpcResult.type() == json::ObjectType) 
+      {
+         auto it = rpcResult.get_obj().find("jobs");
+         if (it != rpcResult.get_obj().end())
+         {
+            result["jobs"] = it->second;
+         }
+         else
+         {
+            result["jobs_error"] = "No job list in output: " + response.body();
+         }
+      }
+      else
+      {
+         result["jobs_error"] = "Could not parse job list: " + response.body();
+      }
+
+      // Pass the updated model to the client
+      emitModelJson(result, pConnection);
+   }
+
+   void handleJobsRpcError(const json::Object& modelJson, 
+                           boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                           const Error& error)
+   {
+      json::Object result = modelJson;
+      result["jobs_error"] = error.summary();
+      emitModelJson(result, pConnection);
+   }
+
+   void requestJobModel(const json::Object& modelJson,
+                        boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      // ask the job spawner to return the list of jobs for this user
+      server_core::sessions::sendMethodToLocalServer(
+               pConnection,
+               "spawner_rpc/get_jobs",
+               json::Array(),
+               options().rpcSharedSecret(),
+               boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, pConnection, _1),
+               boost::bind(&ModelRequestManager::handleJobsRpcError, this, modelJson, pConnection, _1));
    }
 
    json::Object readModel(const std::string& username,
@@ -472,6 +539,10 @@ private:
 
       // timestamp
       modelJson["timestamp"] = timestamp;
+
+      // job information; empty for now (we will inject it asynchronously later)
+      modelJson["jobs"] = json::Value();
+      modelJson["jobs_error"] = json::Value();
 
       // build info
       modelJson["version"] = RSTUDIO_VERSION;
