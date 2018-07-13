@@ -274,10 +274,6 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kSpawnerSessionsCallbackAddress])
                                    ->default_value(""),
        "callback address (hostname, IP, or http url) for spawner sessions to communicate with rserver")
-      (kSpawnerSessionsUseContainers,
-       value<std::string>(&overlayOptions_[kSpawnerSessionsUseContainers])
-                                   ->default_value("0"),
-       "specified whether or not the sessions will be launched within a container")
       (kSpawnerSessionsContainerImage,
        value<std::string>(&overlayOptions_[kSpawnerSessionsContainerImage])
                                    ->default_value(""),
@@ -773,34 +769,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       {
          *pErrMsg = "Spawner SSL connections can only be used over TCP/IP";
          return false;
-      }
-
-      bool containerSessions = getServerBoolOption(kSpawnerSessionsUseContainers);
-
-      if (getServerStringOption(kSpawnerSessionsCallbackAddress).empty() &&
-          !containerSessions)
-      {
-         *pErrMsg = std::string(kSpawnerSessionsCallbackAddress) +
-                    " must be set when using spawner sessions. This should be set " +
-                    " to a reachable address that rserver is running on from any spawner node";
-         return false;
-      }
-
-      if (containerSessions &&
-          getServerBoolOption(kServerProjectSharing))
-      {
-         // automatically disable project sharing within container sessions
-         // this is not yet supported (architectural design changes need to be made to support this)
-         overlayOptions_[kServerProjectSharing] = "0";
-
-         if (!projectSharingIsDefault)
-         {
-            // the user has explicitly enabled project sharing
-            // warn them that this is not supported
-            osWarnings <<
-               "Project sharing is currently not supported when running containerized sessions. " <<
-               "It has automatically been disabled.";
-         }
       }
    }
 

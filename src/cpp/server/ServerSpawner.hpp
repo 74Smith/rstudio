@@ -35,6 +35,11 @@ void getSpawnerSessions(const std::string& username,
                         const boost::function<void(const core::json::Array&)>& onComplete,
                         const core::http::ErrorHandler& onError);
 
+core::Error getIsContainerSession(const std::string& sessionId,
+                                  const std::string& username,
+                                  const boost::function<void (bool)>& onSuccess,
+                                  const core::http::ErrorHandler& onError);
+
 core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const std::vector<std::string>& args,
                           const core::http::Request& request,

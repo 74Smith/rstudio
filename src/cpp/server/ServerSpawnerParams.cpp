@@ -102,22 +102,22 @@ void LaunchParameters::applyDefaults()
    containerImage_ = getServerStringOption(kSpawnerSessionsContainerImage);
 }
 
-std::string LaunchParameters::cluster()
+std::string LaunchParameters::cluster() const
 {
    return cluster_;
 }
 
-std::string LaunchParameters::containerImage()
+std::string LaunchParameters::containerImage() const
 {
    return containerImage_;
 }
 
-std::vector<rstudio::spawner::impls::PlacementConstraint> LaunchParameters::constraints()
+std::vector<rstudio::spawner::impls::PlacementConstraint> LaunchParameters::constraints() const
 {
    return constraints_;
 }
 
-std::vector<rstudio::spawner::impls::ResourceLimit> LaunchParameters::limits()
+std::vector<rstudio::spawner::impls::ResourceLimit> LaunchParameters::limits() const
 {
    return limits_;
 }

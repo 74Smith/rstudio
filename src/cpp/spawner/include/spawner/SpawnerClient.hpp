@@ -43,6 +43,7 @@ typedef std::pair<std::string, std::string> SessionEndpoint;
 typedef std::vector<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const json::Object&)> GetInfoCompletionHandler;
+typedef boost::function<void(const json::Object&)> GetClusterCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const JobPtr&)> GetJobCompletionHandler;
@@ -136,6 +137,7 @@ public:
    }
 
    Error getSessionEndpoints(const std::string& sessionIdentifier,
+                             const std::string& containerPort,
                              const std::string& username,
                              const GetSessionEndpointsCompletionHandler& onComplete,
                              const http::ErrorHandler& errorHandler)
@@ -152,7 +154,41 @@ public:
              return;
           }
 
-          instance->getJobSessionEndpoints(pJob->id, username, onComplete, errorHandler);
+          if (pJob->container && !pJob->container.get().image.empty())
+          {
+             int targetPort = safe_convert::stringTo(containerPort, 0);
+
+             boost::optional<int> publishedPort;
+             for (const ExposedPort& port : pJob->exposedPorts)
+             {
+                if (port.targetPort == targetPort)
+                {
+                   if (port.publishedPort)
+                   {
+                      publishedPort = port.publishedPort;
+                      break;
+                   }
+                }
+             }
+
+             if (!publishedPort)
+             {
+                LOG_ERROR_MESSAGE("Job spawner returned no exposed port for session job: " +
+                                  sessionIdentifier);
+                onComplete(SessionEndpoints());
+                return;
+             }
+
+             instance->getJobSessionEndpoints(pJob->id,
+                                              safe_convert::numberToString(publishedPort.get()),
+                                              username,
+                                              onComplete,
+                                              errorHandler);
+          }
+          else
+          {
+             instance->getJobSessionEndpoints(pJob->id, username, onComplete, errorHandler);
+          }
        }, errorHandler);
    }
 
@@ -192,54 +228,6 @@ public:
 
               onComplete(endpoints);
           }, errorHandler);
-       }, errorHandler);
-   }
-
-   Error getSessionEndpoints(const std::string& sessionIdentifier,
-                             const std::string& containerPort,
-                             const std::string& username,
-                             const GetSessionEndpointsCompletionHandler& onComplete,
-                             const http::ErrorHandler& errorHandler)
-   {
-      // get all jobs associated with the session
-      SharedThis instance = shared_from_this();
-
-      return getSessionJob(sessionIdentifier, username, false,
-       [=](const JobPtr& pJob)
-       {
-          if (!pJob)
-          {
-             onComplete(SessionEndpoints());
-             return;
-          }
-
-          int targetPort = safe_convert::stringTo(containerPort, 0);
-
-          boost::optional<int> publishedPort;
-          for (const ExposedPort& port : pJob->exposedPorts)
-          {
-             if (port.targetPort == targetPort)
-             {
-                if (port.publishedPort)
-                {
-                   publishedPort = port.publishedPort;
-                   break;
-                }
-             }
-          }
-
-          if (!publishedPort)
-          {
-             LOG_ERROR_MESSAGE("Job spawner returned no exposed port for session job: " + sessionIdentifier);
-             onComplete(SessionEndpoints());
-             return;
-          }
-
-          instance->getJobSessionEndpoints(pJob->id,
-                                           safe_convert::numberToString(publishedPort.get()),
-                                           username,
-                                           onComplete,
-                                           errorHandler);
        }, errorHandler);
    }
 
@@ -288,6 +276,31 @@ public:
 
       pClient->execute(boost::bind(&SpawnerClient::handleGetInfoResponse,
                                    shared_from_this(), _1, onComplete),
+                       errorHandler);
+
+      return Success();
+   }
+
+   Error getCluster(const std::string& cluster,
+                    const std::string& username,
+                    const GetClusterCompletionHandler& onComplete,
+                    const http::ErrorHandler& errorHandler)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
+
+      std::string requestUri = "/v1/clusters";
+
+      http::Request& req = pClient->request();
+      req.setMethod("GET");
+      req.setUri(requestUri);
+      req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+      Error error = server_core::sessions::signRequest(spawnerKey(), req, false);
+      if (error)
+         return error;
+
+      pClient->execute(boost::bind(&SpawnerClient::handleGetClustersResponse,
+                                   shared_from_this(), cluster, _1, onComplete),
                        errorHandler);
 
       return Success();
@@ -884,6 +897,61 @@ private:
       }
 
       onComplete(val.get_obj());
+   }
+
+   void handleGetClustersResponse(const std::string& clusterName,
+                                  const http::Response& response,
+                                  const GetClusterCompletionHandler& onComplete)
+   {
+      json::Value clusters;
+      if (!json::parse(response.body(), &clusters))
+      {
+         LOG_ERROR_MESSAGE("Spawner get clusters endpoint returned invalid response: " +
+                           response.statusMessage() + " " + response.body());
+         onComplete(json::Object());
+         return;
+      }
+
+      if (clusters.type() != json::ArrayType)
+      {
+         LOG_ERROR_MESSAGE("Spawner get clusters endpoint returned invalid response: " +
+                           response.statusMessage() + " " + response.body());
+         onComplete(json::Object());
+         return;
+      }
+
+      const json::Array& clustersArray = clusters.get_array();
+
+      for (const json::Value& cluster : clustersArray)
+      {
+         if (cluster.type() != json::ObjectType)
+         {
+            LOG_ERROR_MESSAGE("Spawner get clusters endpoint returned invalid object in array: " +
+                              json::write(cluster));
+            onComplete(json::Object());
+            return;
+         }
+
+         const json::Object& clusterObj = cluster.get_obj();
+
+         std::string name;
+         Error error = json::readObject(clusterObj, "name", &name);
+         if (error)
+         {
+            LOG_ERROR(error);
+            onComplete(json::Object());
+            return;
+         }
+
+         if (name == clusterName)
+         {
+            onComplete(clusterObj);
+            return;
+         }
+      }
+
+      // if we got this far, the cluster was not found
+      onComplete(json::Object());
    }
 
    void handleGetJobResponse(const http::Response& response,

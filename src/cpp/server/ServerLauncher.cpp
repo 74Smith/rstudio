@@ -249,7 +249,7 @@ std::vector<std::string> getLauncherArgs()
    return args;
 }
 
-std::vector<std::string> getSpawnerLauncherArgs(const core::system::user::User& user)
+std::vector<std::string> getSpawnerLauncherArgs()
 {
    std::vector<std::string> args = getLauncherArgs();
 
@@ -258,28 +258,6 @@ std::vector<std::string> getSpawnerLauncherArgs(const core::system::user::User& 
    // this is done so that rserver-launcher can set up the session executable
    // on the host picked by the spawner
    args.push_back("--" kLauncherStdinMode);
-
-   if (getServerBoolOption(kSpawnerSessionsUseContainers))
-   {
-      // enable stderr logging since containers have an ephemeral syslog
-      args.push_back("--log-stderr");
-
-      if (getServerBoolOption(kSpawnerSessionsCreateContainerUser))
-      {
-         // create user within the container
-         std::string uid = safe_convert::numberToString(user.userId);
-         std::string gid = safe_convert::numberToString(user.groupId);
-
-         args.push_back("--" kLauncherCreateContainerUser);
-         args.push_back("1");
-
-         args.push_back("--" kLauncherContainerUserUid);
-         args.push_back(uid);
-
-         args.push_back("--" kLauncherContainerGroupGid);
-         args.push_back(gid);
-      }
-   }
 
    return args;
 }
@@ -298,11 +276,6 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   core::system::user::User user;
-   error = core::system::user::userFromUsername(profile.context.username, &user);
-   if (error)
-      return error;
-
    http::ResponseHandler launchFunc;
    if (onLaunch)
       launchFunc = boost::bind(handleSpawnerLaunchResponse, licenseLimitedSession, profile.context.username, onLaunch, _1);
@@ -315,11 +288,11 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
    else
       errorFunc = boost::bind(handleLaunchError, licenseLimitedSession, profile.context.username, _1);
 
-   return spawner::launchSession(
-            launchProfile, getSpawnerLauncherArgs(user),
-            request,
-            launchFunc,
-            errorFunc);
+   return spawner::launchSession(launchProfile, 
+                                 getSpawnerLauncherArgs(),
+                                 request,
+                                 launchFunc,
+                                 errorFunc);
 }
 
 Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& activeSessions,
