@@ -118,6 +118,10 @@ class ImageControl extends LauncherControl {
     create(column, group) {
         this.select = document.createElement('select');
         this.select.className = "form-control";
+        let def = document.createElement('option');
+        def.value = "";
+        def.text = "Default";
+        this.select.add(def);
         for (let val of this.images) {
             let option = document.createElement('option');
             option.value = val;
@@ -344,7 +348,14 @@ class LauncherUI {
             this.options.appendChild(control.make());
         }
         if (cluster.images) {
-            let control = new ImageControl(cluster.images, cluster.defaultImage);
+            let defaultImage = "";
+            if (this.info.default_image) {
+                defaultImage = this.info.default_image;
+            }
+            else if (cluster.defaultImage) {
+                defaultImage = cluster.defaultImage;
+            }
+            let control = new ImageControl(cluster.images, defaultImage);
             this.image = control;
             this.options.appendChild(control.make());
         }

@@ -169,9 +169,21 @@ class LauncherUI {
          this.options.appendChild(control.make());
       }
 
-      // If this cluster has images, add them
-      if (cluster.images) {
-         let control = new ImageControl(cluster.images, cluster.defaultImage);
+      // If this cluster supports containers, build a list of images
+      if (cluster.supportsContainers) {
+         // No default specified
+         let defaultImage = "";
+
+         if (this.info.default_image) {
+            // If there's an server-enforced default, use it
+            defaultImage = this.info.default_image;
+         } else if (cluster.defaultImage) {
+            // Otherwise, use the default specified by the plugin (if any)
+            defaultImage = cluster.defaultImage;
+         }
+
+         let control = new ImageControl(cluster.images, 
+            defaultImage, cluster.allowUnknownImages);
          this.image = control;
          this.options.appendChild(control.make());
       }

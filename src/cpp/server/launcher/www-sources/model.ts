@@ -33,6 +33,7 @@ interface Cluster {
    resourceLimits: Array<ResourceLimit>;
    supportsContainers: boolean; 
    defaultImage: string;
+   allowUnknownImages: boolean;
 }
 
 interface Version {
@@ -45,6 +46,7 @@ interface InfoResult {
    result: boolean;
    version: Version;
    default_cluster: string;
+   default_image: string;
 }
 
 interface LaunchSpec {

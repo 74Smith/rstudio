@@ -438,6 +438,7 @@ void getSpawnerInfo(const std::string& username,
       response.setField("clusters", clusters);
       response.setField("version", version);
       response.setField("default_cluster", getServerStringOption(kSpawnerDefaultCluster));
+      response.setField("default_image", getServerStringOption(kSpawnerSessionsContainerImage));
 
       response.setResult(true);
 
