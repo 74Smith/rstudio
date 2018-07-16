@@ -250,7 +250,7 @@ input[type="checkbox"]:checked:before {
 }
 
 /* 
- * Active session list
+ * Active session/job list
  */
 
 .active-session-header
@@ -292,14 +292,14 @@ input[type="checkbox"]:checked:before {
     margin-top: 1px;
 }
 
-.session-list
+.task-list
 {
     padding-left: 0px;
     padding-bottom: 15px;
     overflow: hidden;
 }
 
-.session-list .session
+.task-list .task
 {
     height: 100px;
     border: 1px solid #c6c7ca;
@@ -311,30 +311,38 @@ input[type="checkbox"]:checked:before {
     color: #7a7a7a;
 }
 
-.session-list a:hover
+.task-list .task.Pending {
+    background: repeating-linear-gradient(45deg,
+      #ffffff,
+      #ffffff 3px,
+      #eff0f3 1px,
+      #eff0f3 4px);
+}
+
+.task-list a:hover
 {
     text-decoration: none;
 }
 
-.session-list .session:hover,
-.session-list .session.hijack
+.task-list .session:hover,
+.task-list .session.hijack
 {
     box-shadow: inset 0px 0px 2px 3px rgba(0,0,0,0.10); 
 }
 
-a.session-header
+a.task-header
 {
     padding-top: 5px;
     display: block;
     font-weight: bold;
 }
 
-a.session-header:hover
+a.task-header:hover
 {
     color: #055ece;
 }
 
-.session-icon 
+.task-icon 
 {
     float: left; 
     margin-top: 5px;
@@ -343,7 +351,7 @@ a.session-header:hover
     height: 16px;
 }
 
-input[type="checkbox"].session-checkbox
+input[type="checkbox"].task-checkbox
 {
     float: right;
     margin-top: 5px;
@@ -354,14 +362,14 @@ input[type="checkbox"].session-checkbox
     margin-bottom: 3px;
 }
 
-.session-quit
+.task-quit
 {
     float: right;
     margin-top: 3px;
     margin-right: 12px;
 }
 
-.session-info
+.task-info
 {
     clear: both;
     padding-left: 20px;
@@ -371,12 +379,12 @@ input[type="checkbox"].session-checkbox
 }
 
 
-.session-info:hover 
+.task-info:hover 
 {
     color: #7a7a7a;
 }
 
-.session-label {
+.task-label {
     display: block;
     border-bottom: 1px solid #e0e0e0;
     color: #7a7a7a;
@@ -388,7 +396,7 @@ input[type="checkbox"].session-checkbox
     color: #202020;
 }
 
-.session-info.no-label {
+.task-info.no-label {
     padding-top: 20px;
     padding-bottom: 15px;
 }
