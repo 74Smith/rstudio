@@ -1,9 +1,14 @@
 {
     "compilerOptions": {
-        "target": "ES6",
+        "target": "ES5",
         "removeComments": true
     },
     "files": [
-        "controller.ts"
+        "controller.ts", 
+        "display.ts", 
+        "filter.ts", 
+        "find.ts", 
+        "format.ts", 
+        "model.ts" 
     ]
 }

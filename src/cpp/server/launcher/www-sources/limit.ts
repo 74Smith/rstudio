@@ -80,7 +80,7 @@ class LimitInput {
       }
 
       // First, make sure it's a number
-      let num = Number.parseFloat(value);
+      let num = parseFloat(value);
       if (isNaN(num)) {
          this.showError("Enter a number.");
          return false;

@@ -42,7 +42,7 @@ class LimitInput {
             this.clearHint();
             return true;
         }
-        let num = Number.parseFloat(value);
+        let num = parseFloat(value);
         if (isNaN(num)) {
             this.showError("Enter a number.");
             return false;

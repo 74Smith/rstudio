@@ -150,7 +150,7 @@ function updateModel() {
             syncSelectAll();
 
             // reset the opacity for the session elements
-            opacityChangedSessions.forEach(function(session) {
+            Object.keys(opacityChangedSessions).forEach(session => {
                let checkBox = sessionBox(session);
                if (checkBox) {
                   let parent = checkBox.parentElement;
@@ -161,7 +161,7 @@ function updateModel() {
             // clear opacity of sessions that are being operated on
             // that have just become suspended and uncheck their boxes
             if (display.model) {
-               opacityChangedSessions.forEach(function(session) {
+               Object.keys(opacityChangedSessions).forEach(function(session) {
                   for (let i = 0; i < model.sessions.length; ++i) {
                      let modelSession = model.sessions[i];
                      if (session === modelSession.id && !modelSession.running) {
@@ -172,7 +172,7 @@ function updateModel() {
                               checkBox.checked = false;
                               let parent = checkBox.parentElement;
                               parent.style.opacity = "1.0";
-                              opacityChangedSessions.delete(checkBox.value);
+                              delete opacityChangedSessions[checkBox.value];
                            }
                         }
                      }
@@ -257,7 +257,7 @@ function getSelectedSessions(operation) {
 
 // global to track what sessions have had their opacity changed
 // we need this so we can properly restore it after a long poll
-let opacityChangedSessions = new Set();
+let opacityChangedSessions = {};
 
 function launchSession() {
    // if the spawner is disabled, launch sessions directly
@@ -385,7 +385,7 @@ function performSessionOperation(operation: string) {
          let parentElement = checkedBoxes[i].parentElement;
          parentElement.style.opacity = "0.5";
 
-         opacityChangedSessions.add(checkedBoxes[i].value);
+         opacityChangedSessions[checkedBoxes[i].value] = true;
       }
 
       window.setTimeout(function() {
@@ -396,7 +396,7 @@ function performSessionOperation(operation: string) {
                   checkBox.parentElement.style.opacity = "1.0";
                }
             }
-            opacityChangedSessions.delete(checkedBoxes[i].value);
+            delete opacityChangedSessions[checkedBoxes[i].value];
          }
        }, 30000);
 

@@ -13,7 +13,13 @@
  *
  */
 
-// add array.find() support for browsers that do not support it
+
+// Let Typescript know that we support array.find
+interface Array<T> {
+    find(predicate: (value: T, index: number, obj: Array<T>) => boolean, thisArg?: any): T | undefined;
+}
+
+// Add array.find() support for browsers that do not support it
 // https://tc39.github.io/ecma262/#sec-array.prototype.find
 if (!Array.prototype.find) {
   Object.defineProperty(Array.prototype, 'find', {
@@ -58,4 +64,3 @@ if (!Array.prototype.find) {
     }
   });
 }
-
