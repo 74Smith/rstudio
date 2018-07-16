@@ -1,0 +1,188 @@
+/*
+ * display.ts
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+/// <reference path="model.ts" />
+/// <reference path="format.ts" />
+
+class DisplayModel {
+
+   // create formatter for computing widths/reformatting values
+   static formatter = new Formatter();
+
+   constructor(model: Model) {
+
+      // align with session status description in RStudio proper
+      for (let i = 0; i < model.sessions.length; i++) {
+         model.sessions[i].idle = model.sessions[i].running && 
+                                  !model.sessions[i].executing;
+         if (model.sessions[i].display_name === "~") {
+            model.sessions[i].display_name = "(Home)";
+         }
+      }
+
+      // merge shared projects with MRU projects
+      for (let i = 0; i < model.shared_projects.length; i++) {
+         let project = model.shared_projects[i];
+
+         // see if the project already exists--if it does, don't overwrite it, but
+         // mark it as shared
+         let inMru = false;
+         for (let j = 0; j < model.projects.length; j++) {
+            if (model.projects[j].id === project.project_id) {
+               model.projects[j].is_shared = true;
+               inMru = true;
+               break;
+            }
+         }
+         if (inMru)
+            continue;
+
+         // extract project name from directory
+         let projectName = project.project_dir.substring(
+               project.project_dir.lastIndexOf("/") + 1);
+         
+         // ascertain the "last use" time for this project (for shared projects
+         // this is the time the project was shared with us)
+         let lastUsed = project.shared_at; 
+         if (project.share_times) {
+            for (let j = 0; j < project.share_times.length; j++) {
+               if (project.share_times[j].user === model.username) {
+                  lastUsed = project.share_times[j].time;
+                  break;
+               }
+            }
+         }
+
+         // add to the projects list
+         model.projects.push({
+            id:        project.project_id,
+            last_used: lastUsed,
+            name:      projectName,
+            owner:     project.project_owner,
+            path:      project.project_dir, 
+            url:       project.url,
+            is_shared: true
+         });
+      }
+
+      // sort the projects list for recency
+      model.projects.sort(function(p1, p2) {
+         return p2.last_used - p1.last_used;
+      });
+
+      // don't allow list to grow unbounded--we get a max of 15 MRU projects from
+      // the server, but after mixing in shared projects we could be left with a
+      // longer list
+      if (model.projects.length > 15) {
+        model.projects = model.projects.slice(0, 15);
+      }
+      
+      // format recent dates
+      DisplayModel.formatter.apply(model, "projects", "last_used", "last_used_formatted",
+                     DisplayModel.formatter.formatTime, [false]);
+      DisplayModel.formatter.apply(model, "projects", "last_used", "last_used_today",
+                     DisplayModel.formatter.formatToday, []);
+      DisplayModel.formatter.apply(model, "recently_published", "when", "when_formatted",
+                     DisplayModel.formatter.formatTime, [true]);
+      DisplayModel.formatter.apply(model, "sessions", "last_used", "last_used_formatted",
+                     DisplayModel.formatter.formatTime, [false]);
+
+      // format session sizes
+      DisplayModel.formatter.apply(model, "sessions", "suspend_size", "suspend_size_formatted",
+                     DisplayModel.formatter.formatSize, []);
+      
+      // table of max widths for path (the screen size thresholds are from
+      // Bootstrap's media queries); these values are duplicated in the
+      // accompanying CSS file to apply a hard limit
+      let widthThresholds = [
+        // screen size  session width  dir width
+        // -----------  -------------  ---------
+        [1200,          275,           200      ],
+        [ 992,          225,           155,     ],
+        [ 768,          275,           110      ]
+      ];
+       
+      // format all the displayed paths to fit their containers
+      let pathFont = "12px 'Lucida Sans', 'DejaVu Sans', 'Lucida Grande', " + 
+                     "'Segoe UI', Verdana, Helvetica, sans-serif";
+      for (let i = 0; i < widthThresholds.length; i++) {
+         // apply this set of widths if it matches the screen size, or if it's
+         // the lowest width for which we have sizes
+         if (window.innerWidth >= widthThresholds[i][0] ||
+             i === (widthThresholds.length - 1)) {
+            // format displayed path names in session boxes
+            DisplayModel.formatter.apply(model, "sessions", "working_dir", "working_dir_formatted", 
+                           DisplayModel.formatter.formatPath, [pathFont, widthThresholds[i][1]]);
+            DisplayModel.formatter.apply(model, "sessions", "display_name", "display_name_formatted", 
+                           DisplayModel.formatter.formatPath, ["bold " + pathFont, widthThresholds[i][1]]);
+
+            // format displayed path names in tables
+            DisplayModel.formatter.apply(model, "projects", "path", "path_formatted", 
+                           DisplayModel.formatter.formatPath, [pathFont, widthThresholds[i][2]]);
+            DisplayModel.formatter.apply(model, "recently_published", "appPath", "path_formatted", 
+                           DisplayModel.formatter.formatPath, [pathFont, widthThresholds[i][2]]);
+            break; 
+         } 
+      }
+      
+      // sort published content into apps and reports
+      model.published_apps = [];
+      model.published_reports = [];
+      for (let i = 0; i < model.recently_published.length; i++) {
+         let published = model.recently_published[i];
+
+         // heuristic for distinguishing apps from reports
+         let ext = published.appPath.substring(
+               published.appPath.lastIndexOf(".") + 1);
+         if (ext === "R" || ext === "r" || ext.length > 4) {
+            // single-file Shiny apps or directories
+            model.published_apps.push(published);
+         } else {
+            // other file extensions
+            model.published_reports.push(published);
+         }
+      }
+
+      // filter jobs; remove those which are already represented by sessions
+      model.jobs = model.jobs.filter(job => {
+         for (let session of model.sessions) {
+            for (let tag of job.tags) {
+               if (tag === session.id) {
+                  // copy job status to session
+                  session.job_status = job.status;
+
+                  return true;
+               }
+            }
+            return true;
+         }
+      });
+      
+      // mark presence/absence
+      model.has_sessions  = model.sessions.length > 0;
+      model.has_projects  = model.projects.length > 0;
+      model.has_apps      = model.published_apps.length > 0;
+      model.has_reports   = model.published_reports.length > 0;
+      model.has_published = model.has_apps || model.has_reports;
+
+      // shorten commit
+      model.short_commit  = model.commit.substr(0, 8);
+     
+      // save processed model
+      this.model = model;
+   }
+
+   model: Model;
+}

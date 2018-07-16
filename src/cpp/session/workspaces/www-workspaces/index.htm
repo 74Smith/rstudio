@@ -92,8 +92,20 @@
      </div>
      {{/has_sessions}}
    </div>
-   
    <div class="row">
+      <div class="col-md-9 col-xs-9">
+         <h3>Active Jobs</h3>
+      </div>
+   </div>
+   <div class="row">
+     {{#jobs}}
+     <div class="col-md-4 col-xs-6">
+       <div class="job">
+          {{name}}
+       </div>
+     </div>
+     {{/jobs}}
+   </div>
    <div class="col-md-8 col-xs-8">
      <div class="content-box">
        <img class="header-image" src="images/rstudio-project-large.png" />

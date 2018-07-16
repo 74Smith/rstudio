@@ -22,6 +22,7 @@ interface Session {
    executing: boolean;
    suspend_size: number;
    idle: boolean;
+   job_status: string;
 }
 
 interface RecentProject {
@@ -97,5 +98,7 @@ interface Model {
    short_commit: string;
    version: string;
    build: string;
+   timestamp: number;
 }
+
 

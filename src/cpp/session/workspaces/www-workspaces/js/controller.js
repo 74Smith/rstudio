@@ -483,155 +483,224 @@ function launcherUi(host) {
     ui.initialize();
     return ui;
 }
-let modelTimestamp = 0;
-let canvas = document.createElement("canvas");
-let ctx = canvas.getContext("2d");
-function formatPath(path, font, width) {
-    ctx.font = font;
-    let measuredWidth = ctx.measureText(path).width;
-    let parts = path.split("/");
-    let ellipsis = 0;
-    while (measuredWidth > width) {
-        if (parts.length > 4) {
-            ellipsis = 2;
-        }
-        else if (parts.length > 2) {
-            ellipsis = 1;
-        }
-        else if (parts.length === 2) {
-            ellipsis = 0;
-        }
-        else {
-            break;
-        }
-        parts.splice(ellipsis, 1, "\u2026");
-        path = parts.join("/");
-        parts.splice(ellipsis, 1);
-        measuredWidth = ctx.measureText(path).width;
-    }
-    if (measuredWidth > width && parts.length === 1) {
-        path = parts[0];
-    }
-    return path;
-}
-function formatTime(ms, inSeconds) {
-    let now = new Date();
-    let then = new Date(inSeconds ? ms * 1000 : ms);
-    if (then.toLocaleDateString() === now.toLocaleDateString())
-        return then.toLocaleTimeString();
-    else
-        return then.toLocaleDateString();
-}
-function formatToday(ms) {
-    let now = new Date();
-    let then = new Date(ms);
-    if (then.toLocaleDateString() === now.toLocaleDateString())
-        return true;
-    else
-        return false;
-}
-function formatSize(bytes) {
-    let labels = ["B", "KB", "MB", "GB", "TB", "PB"];
-    let i = 0, divisor = 1;
-    for (; (bytes / divisor) > 1024 && i < labels.length; i++)
-        divisor *= 1024;
-    return Math.round(bytes / divisor) + " " + labels[i];
-}
-function applyFormatter(model, key, inputKey, outputKey, fun, args) {
-    for (let i = 0; i < model[key].length; i++) {
-        if (model[key][i][inputKey]) {
-            model[key][i][outputKey] = fun.apply(this, [model[key][i][inputKey]].concat(args));
-        }
-    }
-}
-function mutateModel(model) {
-    for (let i = 0; i < model.sessions.length; i++) {
-        model.sessions[i].idle = model.sessions[i].running &&
-            !model.sessions[i].executing;
-        if (model.sessions[i].display_name === "~") {
-            model.sessions[i].display_name = "(Home)";
-        }
-    }
-    for (let i = 0; i < model.shared_projects.length; i++) {
-        let project = model.shared_projects[i];
-        let inMru = false;
-        for (let j = 0; j < model.projects.length; j++) {
-            if (model.projects[j].id === project.project_id) {
-                model.projects[j].is_shared = true;
-                inMru = true;
-                break;
+if (!Array.prototype.find) {
+    Object.defineProperty(Array.prototype, 'find', {
+        value: function (predicate) {
+            if (this == null) {
+                throw new TypeError('"this" is null or not defined');
             }
+            var o = Object(this);
+            var len = o.length >>> 0;
+            if (typeof predicate !== 'function') {
+                throw new TypeError('predicate must be a function');
+            }
+            var thisArg = arguments[1];
+            var k = 0;
+            while (k < len) {
+                var kValue = o[k];
+                if (predicate.call(thisArg, kValue, k, o)) {
+                    return kValue;
+                }
+                k++;
+            }
+            return undefined;
         }
-        if (inMru)
-            continue;
-        let projectName = project.project_dir.substring(project.project_dir.lastIndexOf("/") + 1);
-        let lastUsed = project.shared_at;
-        if (project.share_times) {
-            for (let j = 0; j < project.share_times.length; j++) {
-                if (project.share_times[j].user === model.username) {
-                    lastUsed = project.share_times[j].time;
-                    break;
+    });
+}
+if (!Array.prototype.filter) {
+    Array.prototype.filter = function (func, thisArg) {
+        'use strict';
+        if (!(typeof func === 'function') && this)
+            throw new TypeError();
+        var len = this.length >>> 0, res = new Array(len), t = this, c = 0, i = -1;
+        if (thisArg === undefined) {
+            while (++i !== len) {
+                if (i in this) {
+                    if (func(t[i], i, t)) {
+                        res[c++] = t[i];
+                    }
                 }
             }
         }
-        model.projects.push({
-            id: project.project_id,
-            last_used: lastUsed,
-            name: projectName,
-            owner: project.project_owner,
-            path: project.project_dir,
-            url: project.url,
-            is_shared: true
-        });
-    }
-    model.projects.sort(function (p1, p2) {
-        return p2.last_used - p1.last_used;
-    });
-    if (model.projects.length > 15) {
-        model.projects = model.projects.slice(0, 15);
-    }
-    applyFormatter(model, "projects", "last_used", "last_used_formatted", formatTime, [false]);
-    applyFormatter(model, "projects", "last_used", "last_used_today", formatToday, []);
-    applyFormatter(model, "recently_published", "when", "when_formatted", formatTime, [true]);
-    applyFormatter(model, "sessions", "last_used", "last_used_formatted", formatTime, [false]);
-    applyFormatter(model, "sessions", "suspend_size", "suspend_size_formatted", formatSize, []);
-    let widthThresholds = [
-        [1200, 275, 200],
-        [992, 225, 155,],
-        [768, 275, 110]
-    ];
-    let pathFont = "12px 'Lucida Sans', 'DejaVu Sans', 'Lucida Grande', " +
-        "'Segoe UI', Verdana, Helvetica, sans-serif";
-    for (let i = 0; i < widthThresholds.length; i++) {
-        if (window.innerWidth >= widthThresholds[i][0] ||
-            i === (widthThresholds.length - 1)) {
-            applyFormatter(model, "sessions", "working_dir", "working_dir_formatted", formatPath, [pathFont, widthThresholds[i][1]]);
-            applyFormatter(model, "sessions", "display_name", "display_name_formatted", formatPath, ["bold " + pathFont, widthThresholds[i][1]]);
-            applyFormatter(model, "projects", "path", "path_formatted", formatPath, [pathFont, widthThresholds[i][2]]);
-            applyFormatter(model, "recently_published", "appPath", "path_formatted", formatPath, [pathFont, widthThresholds[i][2]]);
-            break;
-        }
-    }
-    model.published_apps = [];
-    model.published_reports = [];
-    for (let i = 0; i < model.recently_published.length; i++) {
-        let published = model.recently_published[i];
-        let ext = published.appPath.substring(published.appPath.lastIndexOf(".") + 1);
-        if (ext === "R" || ext === "r" || ext.length > 4) {
-            model.published_apps.push(published);
-        }
         else {
-            model.published_reports.push(published);
+            while (++i !== len) {
+                if (i in this) {
+                    if (func.call(thisArg, t[i], i, t)) {
+                        res[c++] = t[i];
+                    }
+                }
+            }
+        }
+        res.length = c;
+        return res;
+    };
+}
+class Formatter {
+    constructor() {
+        let canvas = document.createElement("canvas");
+        this.ctx = canvas.getContext("2d");
+    }
+    formatPath(path, font, width) {
+        this.ctx.font = font;
+        let measuredWidth = this.ctx.measureText(path).width;
+        let parts = path.split("/");
+        let ellipsis = 0;
+        while (measuredWidth > width) {
+            if (parts.length > 4) {
+                ellipsis = 2;
+            }
+            else if (parts.length > 2) {
+                ellipsis = 1;
+            }
+            else if (parts.length === 2) {
+                ellipsis = 0;
+            }
+            else {
+                break;
+            }
+            parts.splice(ellipsis, 1, "\u2026");
+            path = parts.join("/");
+            parts.splice(ellipsis, 1);
+            measuredWidth = this.ctx.measureText(path).width;
+        }
+        if (measuredWidth > width && parts.length === 1) {
+            path = parts[0];
+        }
+        return path;
+    }
+    formatTime(ms, inSeconds) {
+        let now = new Date();
+        let then = new Date(inSeconds ? ms * 1000 : ms);
+        if (then.toLocaleDateString() === now.toLocaleDateString())
+            return then.toLocaleTimeString();
+        else
+            return then.toLocaleDateString();
+    }
+    formatToday(ms) {
+        let now = new Date();
+        let then = new Date(ms);
+        if (then.toLocaleDateString() === now.toLocaleDateString())
+            return true;
+        else
+            return false;
+    }
+    formatSize(bytes) {
+        let labels = ["B", "KB", "MB", "GB", "TB", "PB"];
+        let i = 0, divisor = 1;
+        for (; (bytes / divisor) > 1024 && i < labels.length; i++)
+            divisor *= 1024;
+        return Math.round(bytes / divisor) + " " + labels[i];
+    }
+    apply(model, key, inputKey, outputKey, fun, args) {
+        for (let i = 0; i < model[key].length; i++) {
+            if (model[key][i][inputKey]) {
+                model[key][i][outputKey] = fun.apply(this, [model[key][i][inputKey]].concat(args));
+            }
         }
     }
-    model.has_sessions = model.sessions.length > 0;
-    model.has_projects = model.projects.length > 0;
-    model.has_apps = model.published_apps.length > 0;
-    model.has_reports = model.published_reports.length > 0;
-    model.has_published = model.has_apps || model.has_reports;
-    model.short_commit = model.commit.substr(0, 8);
-    return model;
 }
+class DisplayModel {
+    constructor(model) {
+        for (let i = 0; i < model.sessions.length; i++) {
+            model.sessions[i].idle = model.sessions[i].running &&
+                !model.sessions[i].executing;
+            if (model.sessions[i].display_name === "~") {
+                model.sessions[i].display_name = "(Home)";
+            }
+        }
+        for (let i = 0; i < model.shared_projects.length; i++) {
+            let project = model.shared_projects[i];
+            let inMru = false;
+            for (let j = 0; j < model.projects.length; j++) {
+                if (model.projects[j].id === project.project_id) {
+                    model.projects[j].is_shared = true;
+                    inMru = true;
+                    break;
+                }
+            }
+            if (inMru)
+                continue;
+            let projectName = project.project_dir.substring(project.project_dir.lastIndexOf("/") + 1);
+            let lastUsed = project.shared_at;
+            if (project.share_times) {
+                for (let j = 0; j < project.share_times.length; j++) {
+                    if (project.share_times[j].user === model.username) {
+                        lastUsed = project.share_times[j].time;
+                        break;
+                    }
+                }
+            }
+            model.projects.push({
+                id: project.project_id,
+                last_used: lastUsed,
+                name: projectName,
+                owner: project.project_owner,
+                path: project.project_dir,
+                url: project.url,
+                is_shared: true
+            });
+        }
+        model.projects.sort(function (p1, p2) {
+            return p2.last_used - p1.last_used;
+        });
+        if (model.projects.length > 15) {
+            model.projects = model.projects.slice(0, 15);
+        }
+        DisplayModel.formatter.apply(model, "projects", "last_used", "last_used_formatted", DisplayModel.formatter.formatTime, [false]);
+        DisplayModel.formatter.apply(model, "projects", "last_used", "last_used_today", DisplayModel.formatter.formatToday, []);
+        DisplayModel.formatter.apply(model, "recently_published", "when", "when_formatted", DisplayModel.formatter.formatTime, [true]);
+        DisplayModel.formatter.apply(model, "sessions", "last_used", "last_used_formatted", DisplayModel.formatter.formatTime, [false]);
+        DisplayModel.formatter.apply(model, "sessions", "suspend_size", "suspend_size_formatted", DisplayModel.formatter.formatSize, []);
+        let widthThresholds = [
+            [1200, 275, 200],
+            [992, 225, 155,],
+            [768, 275, 110]
+        ];
+        let pathFont = "12px 'Lucida Sans', 'DejaVu Sans', 'Lucida Grande', " +
+            "'Segoe UI', Verdana, Helvetica, sans-serif";
+        for (let i = 0; i < widthThresholds.length; i++) {
+            if (window.innerWidth >= widthThresholds[i][0] ||
+                i === (widthThresholds.length - 1)) {
+                DisplayModel.formatter.apply(model, "sessions", "working_dir", "working_dir_formatted", DisplayModel.formatter.formatPath, [pathFont, widthThresholds[i][1]]);
+                DisplayModel.formatter.apply(model, "sessions", "display_name", "display_name_formatted", DisplayModel.formatter.formatPath, ["bold " + pathFont, widthThresholds[i][1]]);
+                DisplayModel.formatter.apply(model, "projects", "path", "path_formatted", DisplayModel.formatter.formatPath, [pathFont, widthThresholds[i][2]]);
+                DisplayModel.formatter.apply(model, "recently_published", "appPath", "path_formatted", DisplayModel.formatter.formatPath, [pathFont, widthThresholds[i][2]]);
+                break;
+            }
+        }
+        model.published_apps = [];
+        model.published_reports = [];
+        for (let i = 0; i < model.recently_published.length; i++) {
+            let published = model.recently_published[i];
+            let ext = published.appPath.substring(published.appPath.lastIndexOf(".") + 1);
+            if (ext === "R" || ext === "r" || ext.length > 4) {
+                model.published_apps.push(published);
+            }
+            else {
+                model.published_reports.push(published);
+            }
+        }
+        model.jobs = model.jobs.filter(job => {
+            for (let session of model.sessions) {
+                for (let tag of job.tags) {
+                    if (tag === session.id) {
+                        session.job_status = job.status;
+                        return true;
+                    }
+                }
+                return true;
+            }
+        });
+        model.has_sessions = model.sessions.length > 0;
+        model.has_projects = model.projects.length > 0;
+        model.has_apps = model.published_apps.length > 0;
+        model.has_reports = model.published_reports.length > 0;
+        model.has_published = model.has_apps || model.has_reports;
+        model.short_commit = model.commit.substr(0, 8);
+        this.model = model;
+    }
+}
+DisplayModel.formatter = new Formatter();
 function allSessionBoxes() {
     return document.querySelectorAll('input[name=sessionCheckboxes]');
 }
@@ -691,19 +760,23 @@ function pageIsHidden() {
     else
         return false;
 }
-let lastModel;
+let display;
 function updateModel() {
     cancelActiveUpdate();
-    modelXHR = $.ajax("model?timestamp=" + modelTimestamp, {
+    let timestamp = 0;
+    if (display && display.model) {
+        timestamp = display.model.timestamp;
+    }
+    modelXHR = $.ajax("model?timestamp=" + timestamp, {
         success: function (model) {
-            modelTimestamp = model.timestamp;
+            display = new DisplayModel(model);
             let checkedBoxes = selectedSessionBoxes();
             let modalShown = ($("#launcher-modal").data('bs.modal') || {}).isShown ||
                 ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
                 ($("#no-sessions-modal").data('bs.modal') || {}).isShown;
             if (!modalShown) {
                 let template = $('#viewTemplate').html();
-                let html = Mustache.to_html(template, mutateModel(model));
+                let html = Mustache.to_html(template, display.model);
                 $('#view').html(html);
                 for (let i = 0; i < checkedBoxes.length; ++i) {
                     let checkBox = sessionBox(checkedBoxes[i].value);
@@ -719,12 +792,12 @@ function updateModel() {
                         parent.style.opacity = "0.5";
                     }
                 });
-                if (lastModel) {
+                if (display.model) {
                     opacityChangedSessions.forEach(function (session) {
                         for (let i = 0; i < model.sessions.length; ++i) {
                             let modelSession = model.sessions[i];
                             if (session === modelSession.id && !modelSession.running) {
-                                let element = lastModel.sessions.find(function (value) { return value.running; });
+                                let element = display.model.sessions.find(function (value) { return value.running; });
                                 if (element) {
                                     let checkBox = sessionBox(session);
                                     if (checkBox) {
@@ -740,7 +813,6 @@ function updateModel() {
                 }
                 initBehavior();
             }
-            lastModel = model;
             if (!pageIsHidden())
                 updateModel();
         },
@@ -767,8 +839,8 @@ function handlePageVisibilty() {
     }
 }
 function getSessionObject(sessionId) {
-    if (lastModel) {
-        return lastModel.sessions.find(function (element) { return element.id === sessionId; });
+    if (display.model) {
+        return display.model.sessions.find(function (element) { return element.id === sessionId; });
     }
 }
 function getSelectedSessions(operation) {
@@ -792,7 +864,7 @@ function getSelectedSessions(operation) {
 }
 let opacityChangedSessions = new Set();
 function launchSession() {
-    if (!lastModel.spawner_sessions) {
+    if (!display.model.spawner_sessions) {
         let request = $.ajax("new_session_url", {
             success: function (url) {
                 window.location.href = url;
@@ -820,7 +892,7 @@ function launchSession() {
                     method: "POST",
                     data: JSON.stringify({
                         session_url: url,
-                        username: lastModel.username,
+                        username: display.model.username,
                         launch_parameters: params
                     }),
                     contentType: "application/json; charset=utf-8",
@@ -972,27 +1044,3 @@ $(document).ready(function () {
     updateModel();
     handlePageVisibilty();
 });
-if (!Array.prototype.find) {
-    Object.defineProperty(Array.prototype, 'find', {
-        value: function (predicate) {
-            if (this == null) {
-                throw new TypeError('"this" is null or not defined');
-            }
-            var o = Object(this);
-            var len = o.length >>> 0;
-            if (typeof predicate !== 'function') {
-                throw new TypeError('predicate must be a function');
-            }
-            var thisArg = arguments[1];
-            var k = 0;
-            while (k < len) {
-                var kValue = o[k];
-                if (predicate.call(thisArg, kValue, k, o)) {
-                    return kValue;
-                }
-                k++;
-            }
-            return undefined;
-        }
-    });
-}
