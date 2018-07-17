@@ -252,6 +252,7 @@ if(RSTUDIO_SERVER)
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionServerRpc.cpp
+      http/SessionProxy.cpp
    )
 else()
    # pro desktop-only source files
