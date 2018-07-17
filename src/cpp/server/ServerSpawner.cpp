@@ -44,6 +44,7 @@
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
+#include <session/projects/SessionProjectSharing.hpp>
 
 #include <impls/Job.hpp>
 
@@ -463,8 +464,8 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
       return Success();
    }
 
-   // container not explicitly specified and possibly and should use containers if we can
-   // need to query the cluster to determine if containers are in permissible
+   // container not explicitly specified and possibly should use containers if we can
+   // need to query the cluster to determine if containers are permissible
    return spawnerClient()->getCluster(launchParams.cluster(), username,
     [=](const json::Object& cluster) mutable
     {
@@ -488,6 +489,175 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
        onSuccess(supportsContainers);
 
     }, onError);
+}
+
+void removeCachedSessionLaunchParams(const std::string& sessionId,
+                                     const std::string& username)
+{
+   std::string key = sessionId + "." + username;
+
+   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
+   FilePath cacheDir = sharedStoragePath.complete("launch-params");
+   FilePath cacheFile = cacheDir.childPath(key);
+
+   Error error = cacheFile.removeIfExists();
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+}
+
+bool getCachedSessionLaunchParams(const std::string& sessionId,
+                                  const std::string& username,
+                                  LaunchParameters* pOutParams)
+{
+   std::string key = sessionId + "." + username;
+
+   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
+   FilePath cacheDir = sharedStoragePath.complete("launch-params");
+   FilePath cacheFile = cacheDir.childPath(key);
+
+   std::string launchParamsStr;
+   Error error = readStringFromFile(cacheFile, &launchParamsStr);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   json::Value jsonVal;
+   if (!json::parse(launchParamsStr, &jsonVal))
+   {
+      LOG_ERROR(systemError(json::errc::ParseError, ERROR_LOCATION));
+      removeCachedSessionLaunchParams(sessionId, username);
+      return false;
+   }
+
+   if (jsonVal.type() != json::ObjectType)
+   {
+      LOG_ERROR(systemError(json::errc::ParseError, ERROR_LOCATION));
+      removeCachedSessionLaunchParams(sessionId, username);
+      return false;
+   }
+
+   error = LaunchParameters::fromJson(jsonVal.get_obj(), pOutParams);
+   if (error)
+   {
+      LOG_ERROR(error);
+      removeCachedSessionLaunchParams(sessionId, username);
+      return false;
+   }
+
+   return true;
+}
+
+void cacheSessionLaunchParams(const std::string& sessionId,
+                              const std::string& username,
+                              const LaunchParameters& params)
+{
+   std::string key = sessionId + "." + username;
+
+   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
+   FilePath cacheDir = sharedStoragePath.complete("launch-params");
+
+   Error error = cacheDir.ensureDirectory();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   FilePath cacheFile = cacheDir.childPath(key);
+   json::Object paramsObj = params.toJson();
+   std::string jsonStr = json::write(paramsObj);
+
+   // note: writing to the file is not synchronized in any way
+   // because the cache is only written to when a user has interacted with a particular session
+   // via the UI and that should not happen concurrently. even if it did, the contents of the
+   // file most likely fit within a single block so a garbage write should not even occur
+   error = writeStringToFile(cacheFile, jsonStr);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+}
+
+void pruneLaunchParamCacheEntries(const boost::shared_ptr<std::vector<FilePath> >& pEntries,
+                                  const boost::function<void(void)>& onComplete)
+{
+   if (pEntries->empty())
+   {
+      onComplete();
+      return;
+   }
+
+   const FilePath& filePath = pEntries->front();
+   size_t pos = filePath.filename().find(".");
+   if (pos == std::string::npos || pos >= filePath.filename().size())
+   {
+      // invalid filename - should be [sessionId.user]
+      // skip this file
+      pEntries->erase(pEntries->begin());
+      pruneLaunchParamCacheEntries(pEntries, onComplete);
+   }
+
+   std::string sessionId = filePath.filename().substr(0, pos);
+   std::string username = filePath.filename().substr(pos + 1);
+
+   spawnerClient()->getSessionJob(sessionId, username, true,
+    [=](const rstudio::spawner::impls::JobPtr& pJob)
+    {
+       if (!pJob || pJob->status == rstudio::spawner::impls::Job::Status::Killed)
+       {
+          // session is no longer running and is safe to clear from the cache
+          removeCachedSessionLaunchParams(sessionId, username);
+       }
+
+       // keep checking to see if the other entries need pruning
+       pEntries->erase(pEntries->begin());
+       pruneLaunchParamCacheEntries(pEntries, onComplete);
+    },
+    [=](const Error& error)
+    {
+       LOG_ERROR(error);
+
+       // keep trying to prune the other entries - this might have been a transient failure
+       pEntries->erase(pEntries->begin());
+       pruneLaunchParamCacheEntries(pEntries, onComplete);
+    });
+}
+
+void onPruneLaunchParamsCacheTimer(const boost::system::error_code& ec,
+                                   const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                                   const boost::function<void(void)>& onComplete)
+{
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
+   FilePath cacheDir = sharedStoragePath.complete("launch-params");
+
+   boost::shared_ptr<std::vector<FilePath> > pChildren = boost::make_shared<std::vector<FilePath> >();
+   Error error = cacheDir.children(pChildren.get());
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   pruneLaunchParamCacheEntries(pChildren, onComplete);
+}
+
+void startLaunchParamsCachePruneTimer()
+{
+   boost::shared_ptr<boost::asio::deadline_timer> pTimer =
+         boost::make_shared<boost::asio::deadline_timer>(server::server()->ioService());
+
+   pTimer->expires_from_now(boost::posix_time::seconds(30));
+   pTimer->async_wait(boost::bind(onPruneLaunchParamsCacheTimer,
+                                  boost::asio::placeholders::error,
+                                  pTimer,
+                                  startLaunchParamsCachePruneTimer));
 }
 
 } // anonymous namespace
@@ -565,6 +735,10 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
 {
+   std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+   std::string shortSessionId = profile.context.scope.id();
+   std::string sessionIdentifier = project + profile.context.scope.id();
+
    // create defaults for launch parameters
    LaunchParameters launchParams;
 
@@ -583,12 +757,18 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          error = LaunchParameters::fromJson(paramIter->second.get_obj(), &launchParams);
          if (error)
             LOG_ERROR(error);
+
+         // cache launch params for later use by this sessio
+         cacheSessionLaunchParams(shortSessionId, profile.context.username, launchParams);
+      }
+      else
+      {
+         // launch params were not specified - attempt to use the cached launch params for the session
+         // this is necessary in cases like project switching where we need to recreate the session
+         // as it was before instead of using (possibly) nonsensical defaults
+         getCachedSessionLaunchParams(shortSessionId, profile.context.username, &launchParams);
       }
    }
-
-   std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
-   std::string shortSessionId = profile.context.scope.id();
-   std::string sessionIdentifier = project + profile.context.scope.id();
 
    // add the public key to the launcher executable environment
    // this will be forwarded to rsession when it is launched, which will allow it
@@ -657,7 +837,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           if (getServerBoolOption(kServerProjectSharing))
           {
              disabledProjectSharing = true;
-             replaceArg(kServerProjectSharing, "0", &job.args);
+             replaceArg("--" kServerProjectSharing, "0", &job.args);
+             profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
              LOG_WARNING_MESSAGE("Project sharing is currently not supported when running containerized "
                                  "sessions. It has automatically been disabled for session " +
@@ -670,7 +851,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
               getServerBoolOption(kServerProjectSharing))
           {
              disabledProjectSharing = true;
-             replaceArg(kServerProjectSharing, "0", &job.args);
+             replaceArg("--" kServerProjectSharing, "0", &job.args);
+             profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
              LOG_WARNING_MESSAGE(std::string(kSpawnerSessionsCallbackAddress) +
                                  "must be set when using spawner sessions. This should be set "
@@ -812,6 +994,7 @@ void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
                           const rstudio::spawner::SessionEndpoint& endpoint)
 {
+   std::string key = sessionId + "." + username;
    LOCK_MUTEX(s_mutex)
    {
       if (s_endpointCache.size() >= 1000)
@@ -824,7 +1007,6 @@ void cacheSessionEndpoint(const std::string& sessionId,
          s_endpointCache.erase(expiredKey);
       }
 
-      std::string key = sessionId + "." + username;
       s_keyQueue.push(key);
       s_endpointCache[key] = endpoint;
    }
@@ -838,6 +1020,9 @@ Error initialize()
    // do not initialize if the spawner has not been set up in config
    if (getServerStringOption(kSpawnerAddress).empty())
       return Success();
+
+   // start timer to continuously prune old launch params cache entries
+   startLaunchParamsCachePruneTimer();
 
    // add handler for launcher UI
    uri_handlers::addBlocking("/launcher", launcherHandler);

@@ -29,6 +29,7 @@ class LaunchParameters
 public:
    LaunchParameters();
 
+   core::json::Object toJson() const;
    static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
 
    std::string cluster() const;

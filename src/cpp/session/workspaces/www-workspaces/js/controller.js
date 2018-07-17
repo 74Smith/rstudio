@@ -196,8 +196,13 @@ class ImageControl extends LauncherControl {
     value() {
         if (this.select)
             return this.select.options[this.select.selectedIndex].value;
-        else if (this.input)
+        else if (this.input) {
+            if (this.input.value.length == 0 &&
+                this.input.placeholder.length != 0) {
+                return this.input.placeholder;
+            }
             return this.input.value.trim();
+        }
         else if (this.fixed)
             return this.fixed;
         return "";
@@ -386,6 +391,7 @@ class LauncherUI {
     }
     showClusterOptions(index) {
         this.options.innerHTML = "";
+        this.image = null;
         this.limits = new Array();
         this.constraints = new Array();
         let cluster = this.info.clusters[index];

@@ -31,6 +31,29 @@ LaunchParameters::LaunchParameters()
    applyDefaults();
 }
 
+json::Object LaunchParameters::toJson() const
+{
+   json::Object result;
+   result["cluster"] = cluster_;
+   result["container_image"] = containerImage_;
+
+   json::Array constraintsArray;
+   for (const rstudio::spawner::impls::PlacementConstraint& constraint : constraints_)
+   {
+      constraintsArray.push_back(constraint.toJson());
+   }
+   result["placement_constraints"] = constraintsArray;
+
+   json::Array limitsArray;
+   for (const rstudio::spawner::impls::ResourceLimit& limit : limits_)
+   {
+      limitsArray.push_back(limit.toJson());
+   }
+   result["resource_limits"] = limitsArray;
+
+   return result;
+}
+
 Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParameters *pOut)
 {
    // read values
@@ -38,10 +61,13 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
    json::Array limits;
    Error error = json::readObject(params, 
          "cluster",               &(pOut->cluster_),
-         "container_image",       &(pOut->containerImage_),
          "resource_limits",       &limits,
          "placement_constraints", &constraints);
 
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "container_image", std::string(), &(pOut->containerImage_));
    if (error)
       return error;
 

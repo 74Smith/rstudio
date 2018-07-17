@@ -102,21 +102,26 @@ Error UserProfiles::load()
 std::set<std::string> UserProfiles::containerImages(const std::vector<core::system::group::Group> groups,
                                                     const std::string& userName) const
 {
+   std::set<std::string> imagesSet;
+
    if (userName == "*")
-      return std::set<std::string>();
+      return imagesSet;
 
    std::string imagesStr;
    Error error = profile_.getParam(kContainerImages, &imagesStr, getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
-      return std::set<std::string>();
+      return imagesSet;
    }
+
+   if (imagesStr.empty())
+      return imagesSet;
 
    std::vector<std::string> images;
    boost::algorithm::split(images, imagesStr, boost::is_any_of(","));
 
-   std::set<std::string> imagesSet(images.begin(), images.end());
+   std::copy(images.begin(), images.end(), std::inserter(imagesSet, imagesSet.begin()));
    return imagesSet;
 }
 
