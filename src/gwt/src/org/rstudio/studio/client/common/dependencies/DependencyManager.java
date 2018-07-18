@@ -280,7 +280,6 @@ public class DependencyManager implements InstallShinyEvent.Handler,
       deps.add(Dependency.cranPackage("yaml", "2.1.5"));
       deps.add(Dependency.cranPackage("Rcpp", "0.11.5"));
       deps.add(Dependency.cranPackage("htmltools", "0.3.5"));
-      deps.add(Dependency.cranPackage("caTools", "1.14"));
       deps.add(Dependency.cranPackage("bitops", "1.0-6"));
       deps.add(Dependency.cranPackage("knitr", "1.18"));
       deps.add(Dependency.cranPackage("jsonlite", "0.9.19"));
@@ -751,7 +750,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
         "Preparing Keyring",
         "Using keyring", 
         new Dependency[] {
-           Dependency.cranPackage("keyring", "1.0.0", true)
+           Dependency.cranPackage("keyring", "1.1.0", true)
         }, 
         true, // update keyring if needed
         new CommandWithArg<Boolean>()
