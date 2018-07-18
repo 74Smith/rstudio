@@ -253,7 +253,7 @@ input[type="checkbox"]:checked:before {
  * Active session/job list
  */
 
-.active-session-header
+h3.task-header
 {
     display: inline-block;
     margin-bottom: 20px;
@@ -271,7 +271,7 @@ input[type="checkbox"]:checked:before {
     border: 0;
 }
 
-.session-tools
+.task-tools
 {
     height: 20px;
     background-color: #f1f2f6;
@@ -295,7 +295,6 @@ input[type="checkbox"]:checked:before {
 .task-list
 {
     padding-left: 0px;
-    padding-bottom: 15px;
     overflow: hidden;
 }
 
@@ -357,7 +356,7 @@ input[type="checkbox"].task-checkbox
     margin-top: 5px;
 }
 
-.session-tools-img
+.task-tools-img
 {
     margin-bottom: 3px;
 }

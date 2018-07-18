@@ -155,7 +155,10 @@ class DisplayModel {
          }
       }
 
-      // filter jobs; remove those which are already represented by sessions
+      // filter jobs; remove those which are already represented by sessions and sort into
+      // active/completed
+      model.active_jobs = [];
+      model.completed_jobs = [];
       model.jobs = model.jobs.filter(job => {
          for (let session of model.sessions) {
             for (let tag of job.tags) {
@@ -163,19 +166,35 @@ class DisplayModel {
                   // copy job status to session
                   session.job_status = job.status;
 
-                  return true;
+                  // TODO: this should return false since the job is in fact a session
                }
+            }
+
+            // sort into active/completed categories
+            switch(job.status) {
+               case "Pending":
+               case "Running":
+               case "Suspended":
+                  model.active_jobs.push(job);
+                  break;
+               case "Failed":
+               case "Finished":
+               case "Killed":
+                  model.completed_jobs.push(job);
+                  break;
             }
             return true;
          }
       });
       
       // mark presence/absence
-      model.has_sessions  = model.sessions.length > 0;
-      model.has_projects  = model.projects.length > 0;
-      model.has_apps      = model.published_apps.length > 0;
-      model.has_reports   = model.published_reports.length > 0;
-      model.has_published = model.has_apps || model.has_reports;
+      model.has_sessions       = model.sessions.length > 0;
+      model.has_projects       = model.projects.length > 0;
+      model.has_apps           = model.published_apps.length > 0;
+      model.has_reports        = model.published_reports.length > 0;
+      model.has_published      = model.has_apps || model.has_reports;
+      model.has_active_jobs    = model.active_jobs.length > 0;
+      model.has_completed_jobs = model.completed_jobs.length > 0;
 
       // shorten commit
       model.short_commit  = model.commit.substr(0, 8);

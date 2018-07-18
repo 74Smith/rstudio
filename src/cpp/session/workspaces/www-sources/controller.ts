@@ -435,22 +435,6 @@ function performSessionOperation(operation: string) {
    });
 }
 
-let sessionToolsDisplay = undefined;
-function setSessionToolsViewable(isViewable) {
-   let sessionTools = document.getElementsByName("session-tools");
-   if (isViewable) {
-      for (let i = 0; i < sessionTools.length; ++i) {
-         sessionTools[i].style.display = sessionToolsDisplay;
-      }
-   }
-   else {
-      for (let i = 0; i < sessionTools.length; ++i) {
-         sessionToolsDisplay = sessionTools[i].style.display;
-         sessionTools[i].style.display = 'none';
-      }
-   }
-}
-
 function applySelectAll() {
    let selected = $("#select-all").prop('checked');
    

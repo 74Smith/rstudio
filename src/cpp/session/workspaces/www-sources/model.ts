@@ -88,10 +88,14 @@ interface Model {
    has_apps: boolean;
    has_reports: boolean;
    has_published: boolean;
+   has_active_jobs: boolean;
+   has_completed_jobs: boolean;
    recently_published: PublishRecord[];
    published_apps: PublishRecord[];
    published_reports: PublishRecord[];
    jobs: Job[];
+   active_jobs: Job[];
+   completed_jobs: Job[];
    jobs_error: string;
    spawner_sessions: boolean;
    commit: string;

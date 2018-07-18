@@ -29,15 +29,15 @@
    
    <div class="row">
       <div class="col-md-9 col-xs-9">
-         <h3 class="active-session-header">Active Sessions</h3>
-         <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
-         <button class="session-tools" name="session-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
-         <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="session-tools-img"> Quit </img></button>
-         <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="session-tools-img"> Force Quit </img></button>
+         <h3 class="task-header">Active Sessions</h3>
+         <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="task-tools-img"> New </img></button>
+         <button class="task-tools" name="task-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
+         <button class="task-tools" name="task-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="task-tools-img"> Quit </img></button>
+         <button class="task-tools" name="task-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="task-tools-img"> Force Quit </img></button>
       </div>
       <div class="col-md-3 col-xs-3 text-right">
          {{#has_sessions}}
-         <button class="session-tools select-all" name="session-tools" onClick="toggleSelectAll()"> Select All <input type="checkbox" id="select-all" onclick="event.stopPropagation(); applySelectAll();" /></button>
+         <button class="task-tools select-all" name="task-tools" onClick="toggleSelectAll()"> Select All <input type="checkbox" id="select-all" onclick="event.stopPropagation(); applySelectAll();" /></button>
          {{/has_sessions}}
       </div>
    </div>
@@ -92,21 +92,17 @@
      </div>
      {{/has_sessions}}
    </div>
+   {{#has_active_jobs}}
    <div class="row">
       <div class="col-md-9 col-xs-9">
-         <h3>Active Jobs</h3>
+         <h3 class="task-header">Active Jobs</h3>
       </div>
    </div>
    <div class="row task-list">
-     {{#jobs}}
+     {{#active_jobs}}
      <div class="col-md-4 col-xs-6">
        <div class="job task {{status}}" data-project-url="{{url}}">
          <img src="images/job-icon.png" class="task-icon" />
-         <input class="task-checkbox" type="checkbox" value="{{id}}" onClick="syncSelectAll('jobs')" />
-         <a class="task-quit" href="javascript:performJobOperation('kill', '{{id}}');"
-            title="Quit Session">
-          <img src="images/quitSession.png" />
-         </a>
          <a class="task-header task-path-display" 
             title="{{name}}" href="{{url}}">
           {{name}}
@@ -121,8 +117,38 @@
          </a>
        </div>
      </div>
-     {{/jobs}}
+     {{/active_jobs}}
    </div>
+   {{/has_active_jobs}}
+   {{#has_completed_jobs}}
+   <div class="row">
+      <div class="col-md-9 col-xs-9">
+         <h3 class="task-header">Completed Jobs ({{completed_jobs.length}})</h3>
+         <button class="task-tools" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
+      </div>
+   </div>
+   <div class="row task-list collapse" id="completed-row">
+     {{#completed_jobs}}
+     <div class="col-md-4 col-xs-6">
+       <div class="job task {{status}}" data-project-url="{{url}}">
+         <img src="images/job-icon.png" class="task-icon" />
+         <a class="task-header task-path-display" 
+            title="{{name}}" href="{{url}}">
+          {{name}}
+         </a>
+         <a class="task-info {{^label}}no-label{{/label}}" href="{{url}}">
+           <div class="task-path-display" title="{{workingDirectory}}">
+             {{workingDirectory}}
+           </div>
+           <div>
+             {{status}}
+           </div>
+         </a>
+       </div>
+     </div>
+     {{/completed_jobs}}
+   </div>
+   {{/has_completed_jobs}}
    <div class="row">
    <div class="col-md-8 col-xs-8">
      <div class="content-box">

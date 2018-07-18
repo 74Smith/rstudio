@@ -722,6 +722,8 @@ var DisplayModel = (function () {
                 model.published_reports.push(published);
             }
         }
+        model.active_jobs = [];
+        model.completed_jobs = [];
         model.jobs = model.jobs.filter(function (job) {
             for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
                 var session = _a[_i];
@@ -729,8 +731,19 @@ var DisplayModel = (function () {
                     var tag = _c[_b];
                     if (tag === session.id) {
                         session.job_status = job.status;
-                        return true;
                     }
+                }
+                switch (job.status) {
+                    case "Pending":
+                    case "Running":
+                    case "Suspended":
+                        model.active_jobs.push(job);
+                        break;
+                    case "Failed":
+                    case "Finished":
+                    case "Killed":
+                        model.completed_jobs.push(job);
+                        break;
                 }
                 return true;
             }
@@ -740,6 +753,8 @@ var DisplayModel = (function () {
         model.has_apps = model.published_apps.length > 0;
         model.has_reports = model.published_reports.length > 0;
         model.has_published = model.has_apps || model.has_reports;
+        model.has_active_jobs = model.active_jobs.length > 0;
+        model.has_completed_jobs = model.completed_jobs.length > 0;
         model.short_commit = model.commit.substr(0, 8);
         this.model = model;
     }
@@ -1042,21 +1057,6 @@ function performSessionOperation(operation) {
     $('#session-tools-modal-cancel').one('click', function () {
         $('#session-tools-modal-ok').off();
     });
-}
-var sessionToolsDisplay = undefined;
-function setSessionToolsViewable(isViewable) {
-    var sessionTools = document.getElementsByName("session-tools");
-    if (isViewable) {
-        for (var i = 0; i < sessionTools.length; ++i) {
-            sessionTools[i].style.display = sessionToolsDisplay;
-        }
-    }
-    else {
-        for (var i = 0; i < sessionTools.length; ++i) {
-            sessionToolsDisplay = sessionTools[i].style.display;
-            sessionTools[i].style.display = 'none';
-        }
-    }
 }
 function applySelectAll() {
     var selected = $("#select-all").prop('checked');
