@@ -16,6 +16,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/FileSerializer.hpp>
+#include <core/collection/LruCache.hpp>
 #include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -68,12 +69,8 @@ namespace spawner {
 
 namespace {
 
-// cache variables
-typedef std::map<std::string, rstudio::spawner::SessionEndpoint> EndpointCache;
-typedef std::queue<std::string> KeyQueue;
-EndpointCache s_endpointCache;
-KeyQueue s_keyQueue;
-boost::mutex s_mutex;
+// endpoint cache
+collection::LruCache<std::string, rstudio::spawner::SessionEndpoint> s_endpointCache(1000);
 
 // key variables
 std::string s_publicKey;
@@ -399,7 +396,7 @@ void applyExposedPorts(rstudio::spawner::impls::Job* pJob)
 {
    // apply hard-coded ports first - these MUST always be present in a containerized session
    pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
-   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyPort, 8789));
+   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyDefaultPort, 8789));
 
    // apply user-defined exposed ports
    for (const rstudio::spawner::impls::ExposedPort& port : s_ports)
@@ -653,7 +650,7 @@ void startLaunchParamsCachePruneTimer()
    boost::shared_ptr<boost::asio::deadline_timer> pTimer =
          boost::make_shared<boost::asio::deadline_timer>(server::server()->ioService());
 
-   pTimer->expires_from_now(boost::posix_time::seconds(30));
+   pTimer->expires_from_now(boost::posix_time::minutes(30));
    pTimer->async_wait(boost::bind(onPruneLaunchParamsCacheTimer,
                                   boost::asio::placeholders::error,
                                   pTimer,
@@ -904,6 +901,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
           // turn on session proxy so random port traffic (such as shiny apps) work correctly
           profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
+          profile.config.args.push_back({"--" kSessionProxyPort, kSessionProxyDefaultPort});
 
           if (runContainerAsRoot)
           {
@@ -924,6 +922,10 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
           // tell rsession to bind on a random port
           profile.config.args.push_back({"--" kWwwPortSessionOption, "0"});
+
+          // bind session proxy to random port (since port space is likely shared)
+          profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
+          profile.config.args.push_back({"--" kSessionProxyPort, "0"});
        }
 
        // write the profile to a string, which will be written to the launcher process via stdin
@@ -977,17 +979,8 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
                               rstudio::spawner::SessionEndpoint* pOutEndpoint)
 {
-   EndpointCache::iterator iter;
-   LOCK_MUTEX(s_mutex)
-   {
-     iter = s_endpointCache.find(sessionId + "." + username);
-     if (iter == s_endpointCache.end())
-        return false;
-   }
-   END_LOCK_MUTEX
-
-   *pOutEndpoint = iter->second;
-   return true;
+   std::string key = sessionId + "." + username;
+   return s_endpointCache.get(key, pOutEndpoint);
 }
 
 void cacheSessionEndpoint(const std::string& sessionId,
@@ -995,22 +988,7 @@ void cacheSessionEndpoint(const std::string& sessionId,
                           const rstudio::spawner::SessionEndpoint& endpoint)
 {
    std::string key = sessionId + "." + username;
-   LOCK_MUTEX(s_mutex)
-   {
-      if (s_endpointCache.size() >= 1000)
-      {
-         // the cache has reached maximum size
-         // remove the oldest key from the cache
-         std::string expiredKey = s_keyQueue.front();
-         s_keyQueue.pop();
-
-         s_endpointCache.erase(expiredKey);
-      }
-
-      s_keyQueue.push(key);
-      s_endpointCache[key] = endpoint;
-   }
-   END_LOCK_MUTEX
+   s_endpointCache.insert(key, endpoint);
 }
 
 Error initialize()
