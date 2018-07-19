@@ -744,6 +744,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "Spawner SSL connections can only be used over TCP/IP";
          return false;
       }
+
+      // forcefully enable the home page since that is the preferred way
+      // for users to start spawner sessions
+      if (!getServerBoolOption(kServerUserHomePage))
+      {
+         LOG_WARNING_MESSAGE("Home page support is required for spawner sessions "
+                             "so it has automatically been enabled.");
+         overlayOptions_[kServerUserHomePage] = "1";
+      }
    }
 
    return true;

@@ -456,7 +456,11 @@ Error enqueueSessionLaunch(
       getSpawnerSessionLimit(profile.context.username,
        [&ioService, profile, pRequest, onLaunch, onError](bool licenseLimitedSession)
        {
-          return spawnerSessionLaunch(ioService, profile, *pRequest, licenseLimitedSession, onLaunch, onError);
+          Error error = spawnerSessionLaunch(ioService, profile, *pRequest,
+                                             licenseLimitedSession, onLaunch, onError);
+          if (error)
+             onError(error);
+
        }, onError);
 
       // all asynchronous errors propogated through http error handler

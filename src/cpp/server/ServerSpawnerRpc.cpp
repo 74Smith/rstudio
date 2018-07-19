@@ -273,15 +273,42 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
-   // launch the session!
-   sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request());
+   auto onError = [=](const Error& error)
+   {
+      json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   };
 
-   // let the client know the launch is underway
-   json::JsonRpcResponse resp;
-   resp.setField("success", true);
-   json::setJsonRpcResult(true, &pConnection->response());
-   pConnection->writeResponse();
+   auto onSuccess = [=](const http::Response& response)
+   {
+      // let the client know the launch is underway
+      if (response.statusCode() == http::status::Ok)
+      {
+         json::JsonRpcResponse resp;
+         resp.setField("success", true);
+         json::setJsonRpcResult(true, &pConnection->response());
+         pConnection->writeResponse();
+      }
+      else
+      {
+         onError(systemError(boost::system::errc::protocol_error,
+                             "Received invalid create job response from job spawner: " +
+                                response.statusMessage() + " " + response.body(),
+                             ERROR_LOCATION));
+      }
+   };
+
+   // launch the session!
+   error = sessionManager().launchSession(pConnection->ioService(),
+                                          context,
+                                          pConnection->request(),
+                                          onSuccess,
+                                          onError);
+   if (error)
+   {
+      onError(error);
+   }
 }
 
 void killSession(const std::string& username,

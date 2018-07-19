@@ -739,8 +739,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    // create defaults for launch parameters
    LaunchParameters launchParams;
 
-   // extract any launch parameters from the request. it's normal for there to be no parameters (in
-   // which case we'll launch the session with default parameters).
+   // extract any launch parameters from the request
    json::JsonRpcRequest req;
    Error error = json::parseJsonRpcRequest(request.body(), &req);
    if (!error)
@@ -763,7 +762,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          // launch params were not specified - attempt to use the cached launch params for the session
          // this is necessary in cases like project switching where we need to recreate the session
          // as it was before instead of using (possibly) nonsensical defaults
-         getCachedSessionLaunchParams(shortSessionId, profile.context.username, &launchParams);
+         if (!getCachedSessionLaunchParams(shortSessionId, profile.context.username, &launchParams))
+         {
+            // there were no cached launch params for this session -
+            // return an error as we cannot assume what launch configuration the user intended
+            return Error(json::errc::ParamMissing, ERROR_LOCATION);
+         }
       }
    }
 

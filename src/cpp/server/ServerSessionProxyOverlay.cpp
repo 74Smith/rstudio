@@ -29,6 +29,7 @@
 #include <server/ServerSessionProxy.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionWorkspaces.hpp>
 
 #include <spawner/SpawnerClient.hpp>
 
@@ -48,6 +49,16 @@ const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSess
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)");
 
 collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
+
+void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConnection)
+{
+   std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
+
+   http::Response& response = ptrConnection->response();
+   json::setJsonRpcRedirectError(Error(json::errc::ParamMissing, ERROR_LOCATION), homeUrl, &response);
+
+   ptrConnection->writeResponse();
+}
 
 void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
                                 const r_util::SessionContext& context,
@@ -262,14 +273,14 @@ void setSessionQuitting(const std::string& sessionIdentifier,
    END_LOCK_MUTEX
 }
 
-void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
-                      const r_util::SessionContext& context,
-                      const std::string& sessionIdentifier,
-                      boost::asio::io_service& ioService,
-                      const boost::function<void(rstudio::spawner::impls::JobPtr)> onLaunch,
-                      const http::ErrorHandler& errorHandler)
+Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
+                       const r_util::SessionContext& context,
+                       const std::string& sessionIdentifier,
+                       boost::asio::io_service& ioService,
+                       const boost::function<void(rstudio::spawner::impls::JobPtr)> onLaunch,
+                       const http::ErrorHandler& errorHandler)
 {
-   sessionManager().launchSession(ioService, context, *pRequest,
+   return sessionManager().launchSession(ioService, context, *pRequest,
     [=](const http::Response& response) mutable
     {
        // clear the quitting status of the session
@@ -408,8 +419,22 @@ void proxyToSpawnerSession(int requestType,
              {
                 if (!pJob)
                 {
+                   auto onLaunchError = [=](const Error& error)
+                   {
+                      if (error.code() == json::errc::ParamMissing)
+                      {
+                         // missing required launch params - redirect back to the homepage
+                         // so the user can properly create their session
+                         redirectToHomePage(ptrConnection);
+                         return;
+                      }
+
+                      errorHandler(error);
+                   };
+
                    // job has not yet been created - create it!
-                   launchSessionJob(pRequest, context, sessionIdentifier, ptrConnection->ioService(),
+                   Error error = launchSessionJob(pRequest, context, sessionIdentifier,
+                                                  ptrConnection->ioService(),
                     [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
                     {
                        *launchedSession = true;
@@ -417,7 +442,13 @@ void proxyToSpawnerSession(int requestType,
 
                        streamJobStatus(pJob->id);
 
-                    }, errorHandler);
+                    }, onLaunchError);
+
+                   if (error)
+                   {
+                      onLaunchError(error);
+                      return;
+                   }
                 }
                 else
                 {

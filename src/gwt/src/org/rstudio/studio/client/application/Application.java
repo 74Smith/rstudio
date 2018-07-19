@@ -216,7 +216,15 @@ public class Application implements ApplicationEventHandlers
             Debug.logError(error);
             dismissLoadingProgress.execute();
 
-            if (error.getCode() != ServerError.LICENSE_USAGE_LIMIT)
+            if (!error.getRedirectUrl().isEmpty())
+            {
+               // error is informing us that we should redirect
+               // redirect to the specified URL (as a sub URL of the site's root)
+               String redirectUrl = ApplicationUtils.getHostPageBaseURLWithoutContext(false) + 
+            		   error.getRedirectUrl();
+               navigateWindowWithDelay(redirectUrl);
+            }
+            else if (error.getCode() != ServerError.LICENSE_USAGE_LIMIT)
             {
                globalDisplay_.showErrorMessage("RStudio Initialization Error",
                                                error.getUserMessage());
