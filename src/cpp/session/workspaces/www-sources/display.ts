@@ -22,16 +22,6 @@ class DisplayModel {
    static formatter = new Formatter();
 
    constructor(model: Model) {
-
-      // align with session status description in RStudio proper
-      for (let i = 0; i < model.sessions.length; i++) {
-         model.sessions[i].idle = model.sessions[i].running && 
-                                  !model.sessions[i].executing;
-         if (model.sessions[i].display_name === "~") {
-            model.sessions[i].display_name = "(Home)";
-         }
-      }
-
       // merge shared projects with MRU projects
       for (let i = 0; i < model.shared_projects.length; i++) {
          let project = model.shared_projects[i];
@@ -160,7 +150,12 @@ class DisplayModel {
       model.active_jobs = [];
       model.completed_jobs = [];
       model.jobs = model.jobs.filter(job => {
+
+         // format date/time from ISO to locale
+         job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
+
          for (let session of model.sessions) {
+            session.job_status = null;
             for (let tag of job.tags) {
                if (tag === session.id) {
                   // copy job status to session
@@ -187,6 +182,15 @@ class DisplayModel {
          }
       });
       
+      // align with session status description in RStudio proper
+      for (let i = 0; i < model.sessions.length; i++) {
+         model.sessions[i].idle = model.sessions[i].running && 
+                                  !model.sessions[i].executing;
+         if (model.sessions[i].display_name === "~") {
+            model.sessions[i].display_name = "(Home)";
+         }
+      }
+
       // mark presence/absence
       model.has_sessions       = model.sessions.length > 0;
       model.has_projects       = model.projects.length > 0;

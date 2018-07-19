@@ -329,7 +329,7 @@ h3.task-header
     box-shadow: inset 0px 0px 2px 3px rgba(0,0,0,0.10); 
 }
 
-a.task-header
+a.task-header, span.task-header
 {
     padding-top: 5px;
     display: block;
@@ -383,6 +383,11 @@ input[type="checkbox"].task-checkbox
     color: #7a7a7a;
 }
 
+.task-status
+{
+    font-weight: bold;
+}
+
 .task-label {
     display: block;
     border-bottom: 1px solid #e0e0e0;
@@ -398,6 +403,40 @@ input[type="checkbox"].task-checkbox
 .task-info.no-label {
     padding-top: 20px;
     padding-bottom: 15px;
+}
+
+.task .bullet.idle,
+.task.Suspended .status:before {
+    color: #66686c;
+}
+
+.task.Pending .status:before {
+    color: #f4c532;
+}
+
+.task.Failed .status:before {
+    color: #ea2e2e;
+}
+
+.task.Finished .status:before {
+    color: #2eeae4;
+}
+
+.task.Running .status:before {
+    color: #3cc94c;
+}
+
+.task .status {
+    position: relative;
+}
+
+.task .status:before {
+    content: '\2022';
+    position: absolute;
+    font-weight: strong;
+    font-size: x-large;
+    left: -0.7em;
+    top: -0.3em;
 }
 
 .r-version

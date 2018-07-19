@@ -632,6 +632,10 @@ var Formatter = (function () {
             divisor *= 1024;
         return Math.round(bytes / divisor) + " " + labels[i];
     };
+    Formatter.prototype.formatISODate = function (date) {
+        var d = new Date(date);
+        return d.toLocaleDateString() + " " + d.toLocaleTimeString();
+    };
     Formatter.prototype.apply = function (model, key, inputKey, outputKey, fun, args) {
         for (var i = 0; i < model[key].length; i++) {
             if (model[key][i][inputKey]) {
@@ -643,13 +647,6 @@ var Formatter = (function () {
 }());
 var DisplayModel = (function () {
     function DisplayModel(model) {
-        for (var i = 0; i < model.sessions.length; i++) {
-            model.sessions[i].idle = model.sessions[i].running &&
-                !model.sessions[i].executing;
-            if (model.sessions[i].display_name === "~") {
-                model.sessions[i].display_name = "(Home)";
-            }
-        }
         for (var i = 0; i < model.shared_projects.length; i++) {
             var project = model.shared_projects[i];
             var inMru = false;
@@ -725,8 +722,10 @@ var DisplayModel = (function () {
         model.active_jobs = [];
         model.completed_jobs = [];
         model.jobs = model.jobs.filter(function (job) {
+            job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
             for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
                 var session = _a[_i];
+                session.job_status = null;
                 for (var _b = 0, _c = job.tags; _b < _c.length; _b++) {
                     var tag = _c[_b];
                     if (tag === session.id) {
@@ -748,6 +747,13 @@ var DisplayModel = (function () {
                 return true;
             }
         });
+        for (var i = 0; i < model.sessions.length; i++) {
+            model.sessions[i].idle = model.sessions[i].running &&
+                !model.sessions[i].executing;
+            if (model.sessions[i].display_name === "~") {
+                model.sessions[i].display_name = "(Home)";
+            }
+        }
         model.has_sessions = model.sessions.length > 0;
         model.has_projects = model.projects.length > 0;
         model.has_apps = model.published_apps.length > 0;
@@ -958,7 +964,6 @@ function launchSession() {
                     contentType: "application/json; charset=utf-8",
                     dataType: "json",
                     success: function (data) {
-                        window.setTimeout(function () { window.location.href = url; }, 0);
                     },
                     error: function (jqXHR, exception) {
                         console.log("Could not launch new session.\n" +

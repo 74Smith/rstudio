@@ -98,6 +98,11 @@ class Formatter {
       return Math.round(bytes / divisor) + " " + labels[i]; 
    }
 
+   formatISODate(date: string): string {
+      let d = new Date(date);
+      return d.toLocaleDateString() + " " + d.toLocaleTimeString();
+   }
+
    // applies a formatting function over an array of objects
    apply(model: Model, key: string, inputKey: string, outputKey: string, fun, args) {
       for (let i = 0; i < model[key].length; i++) {

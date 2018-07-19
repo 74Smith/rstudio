@@ -295,8 +295,6 @@ void launchSession(const std::string& username,
          context, pConnection->request());
 
    // let the client know the launch is underway
-   json::JsonRpcResponse resp;
-   resp.setField("success", true);
    json::setJsonRpcResult(true, &pConnection->response());
    pConnection->writeResponse();
 }
