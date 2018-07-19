@@ -145,6 +145,11 @@ class DisplayModel {
          }
       }
 
+      // initialize empty job status on all sessions
+      for (let session of model.sessions) {
+         session.job_status = null;
+      }
+
       // filter jobs; remove those which are already represented by sessions and sort into
       // active/completed
       model.active_jobs = [];
@@ -155,33 +160,34 @@ class DisplayModel {
          job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
 
          for (let session of model.sessions) {
-            session.job_status = null;
             for (let tag of job.tags) {
                if (tag === session.id) {
                   // copy job status to session
                   session.job_status = job.status;
 
                   // TODO: this should return false since the job is in fact a session
+                  break;
                }
             }
-
-            // sort into active/completed categories
-            switch(job.status) {
-               case "Pending":
-               case "Running":
-               case "Suspended":
-                  model.active_jobs.push(job);
-                  break;
-               case "Failed":
-               case "Finished":
-               case "Killed":
-                  model.completed_jobs.push(job);
-                  break;
-            }
-            return true;
          }
+
+         // sort into active/completed categories
+         switch(job.status) {
+            case "Pending":
+            case "Running":
+            case "Suspended":
+               model.active_jobs.push(job);
+               break;
+            case "Failed":
+            case "Finished":
+            case "Killed":
+               model.completed_jobs.push(job);
+               break;
+         }
+
+         return true;
       });
-      
+
       // align with session status description in RStudio proper
       for (let i = 0; i < model.sessions.length; i++) {
          model.sessions[i].idle = model.sessions[i].running && 

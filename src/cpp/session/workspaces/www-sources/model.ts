@@ -23,6 +23,9 @@ interface Session {
    suspend_size: number;
    idle: boolean;
    job_status: string;
+   r_version: string;
+   r_version_label: string;
+   r_version_home: string;
 }
 
 interface RecentProject {
@@ -59,6 +62,10 @@ interface EnvVar {
    value: string;
 }
 
+interface Container {
+   image: string;
+}
+
 interface Job {
    args: string[];
    command: string;
@@ -76,6 +83,8 @@ interface Job {
    tags: string[];
    user: string;
    workingDirectory: string;
+   container: Container;
+   resourceLimits: ResourceLimit[];
 }
 
 interface Model {
