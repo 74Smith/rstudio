@@ -26,16 +26,6 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
-def get_type_from_os(os) {
-  def type
-  if (os.contains('centos') || os.contains('suse')) {
-    type = 'RPM'
-  } else {
-    type = 'DEB'
-  }
-  return type
-}
-
 // make a nicer slack message
 rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
 if (params.RSTUDIO_VERSION_SUFFIX != 0) {
@@ -87,11 +77,11 @@ try {
                             if (params.RSTUDIO_VERSION_SUFFIX != 0) {
                                 env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
                             }
-                            sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${get_type_from_os(current_container.os)} && cd ../.."
+                            sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
                         }
                     }
                     stage('upload monitor') {
-                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${get_type_from_os(current_container.os)}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}/"
+                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}/"
                     }
                 }
             }
