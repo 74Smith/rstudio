@@ -273,6 +273,10 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
+   // launch the session!
+   sessionManager().launchSession(pConnection->ioService(),
+         context, pConnection->request());
+
    // let the client know the launch is underway
    json::setJsonRpcResult(true, &pConnection->response());
    pConnection->writeResponse();
