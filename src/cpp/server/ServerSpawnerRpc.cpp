@@ -508,6 +508,13 @@ void getJobs(const std::string& username,
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
+   // extract the fields from the request; no error handling is done here as it's expected these
+   // might not exist (in which case we'll just return all the fields)
+   json::Array requestFields;
+   std::vector<std::string> jobFields;
+   json::readObject(jsonRequest.kwparams, "fields", &requestFields);
+   json::fillVectorString(requestFields, &jobFields);
+
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    auto onComplete = [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
@@ -526,7 +533,7 @@ void getJobs(const std::string& username,
       pConnection->writeResponse();
    };
 
-   Error error = spawnerClient()->getJobs({}, {}, {}, username, onComplete, onError);
+   Error error = spawnerClient()->getJobs(jobFields, {}, {}, username, onComplete, onError);
    if (error)
    {
       onError(error);

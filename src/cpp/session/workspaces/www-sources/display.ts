@@ -155,40 +155,42 @@ class DisplayModel {
       // active/completed
       model.active_jobs = [];
       model.completed_jobs = [];
-      model.jobs = model.jobs.filter(job => {
+      if (model.jobs) {
+         model.jobs = model.jobs.filter(job => {
 
-         // format date/time from ISO to locale
-         job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
+            // format date/time from ISO to locale
+            job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
 
-         for (let session of model.sessions) {
-            for (let tag of job.tags) {
-               if (tag === session.id) {
-                  // copy job status to session
-                  session.job_status = job.status;
-                  session.pending = job.status === "Pending";
+            for (let session of model.sessions) {
+               for (let tag of job.tags) {
+                  if (tag === session.id) {
+                     // copy job status to session
+                     session.job_status = job.status;
+                     session.pending = job.status === "Pending";
 
-                  // remove the job
-                  return false;
+                     // remove the job
+                     return false;
+                  }
                }
             }
-         }
 
-         // sort into active/completed categories
-         switch(job.status) {
-            case "Pending":
-            case "Running":
-            case "Suspended":
-               model.active_jobs.push(job);
-               break;
-            case "Failed":
-            case "Finished":
-            case "Killed":
-               model.completed_jobs.push(job);
-               break;
-         }
+            // sort into active/completed categories
+            switch(job.status) {
+               case "Pending":
+               case "Running":
+               case "Suspended":
+                  model.active_jobs.push(job);
+                  break;
+               case "Failed":
+               case "Finished":
+               case "Killed":
+                  model.completed_jobs.push(job);
+                  break;
+            }
 
-         return true;
-      });
+            return true;
+         });
+      }
 
       // align with session status description in RStudio proper
       for (let i = 0; i < model.sessions.length; i++) {

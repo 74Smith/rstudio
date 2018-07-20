@@ -467,11 +467,26 @@ private:
    void requestJobModel(const json::Object& modelJson,
                         boost::shared_ptr<http::AsyncConnection> pConnection)
    {
+      // compile the list of fields to return
+      std::vector<std::string> fields {
+         "container",
+         "lastUpdateTime",
+         "name",
+         "status",
+         "submissionTime",
+         "tags",
+         "workingDirectory"
+      };
+
+      // build parameters for call
+      json::Object params;
+      params["fields"] = json::toJsonArray(fields);
+
       // ask the job spawner to return the list of jobs for this user
       server_core::sessions::sendMethodToLocalServer(
                pConnection,
                "spawner_rpc/get_jobs",
-               json::Array(),
+               params,
                options().rpcSharedSecret(),
                boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, pConnection, _1),
                boost::bind(&ModelRequestManager::handleJobsRpcError, this, modelJson, pConnection, _1));
@@ -541,7 +556,7 @@ private:
       modelJson["timestamp"] = timestamp;
 
       // job information; empty for now (we will inject it asynchronously later)
-      modelJson["jobs"] = json::Value();
+      modelJson["jobs"] = json::Array();
       modelJson["jobs_error"] = json::Value();
 
       // build info

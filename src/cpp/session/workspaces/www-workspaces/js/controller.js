@@ -729,33 +729,35 @@ var DisplayModel = (function () {
         }
         model.active_jobs = [];
         model.completed_jobs = [];
-        model.jobs = model.jobs.filter(function (job) {
-            job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
-            for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
-                var session = _a[_i];
-                for (var _b = 0, _c = job.tags; _b < _c.length; _b++) {
-                    var tag = _c[_b];
-                    if (tag === session.id) {
-                        session.job_status = job.status;
-                        session.pending = job.status === "Pending";
-                        return false;
+        if (model.jobs) {
+            model.jobs = model.jobs.filter(function (job) {
+                job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
+                for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
+                    var session = _a[_i];
+                    for (var _b = 0, _c = job.tags; _b < _c.length; _b++) {
+                        var tag = _c[_b];
+                        if (tag === session.id) {
+                            session.job_status = job.status;
+                            session.pending = job.status === "Pending";
+                            return false;
+                        }
                     }
                 }
-            }
-            switch (job.status) {
-                case "Pending":
-                case "Running":
-                case "Suspended":
-                    model.active_jobs.push(job);
-                    break;
-                case "Failed":
-                case "Finished":
-                case "Killed":
-                    model.completed_jobs.push(job);
-                    break;
-            }
-            return true;
-        });
+                switch (job.status) {
+                    case "Pending":
+                    case "Running":
+                    case "Suspended":
+                        model.active_jobs.push(job);
+                        break;
+                    case "Failed":
+                    case "Finished":
+                    case "Killed":
+                        model.completed_jobs.push(job);
+                        break;
+                }
+                return true;
+            });
+        }
         for (var i = 0; i < model.sessions.length; i++) {
             model.sessions[i].idle = model.sessions[i].running &&
                 !model.sessions[i].executing;
