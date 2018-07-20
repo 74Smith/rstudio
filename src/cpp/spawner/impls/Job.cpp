@@ -604,6 +604,9 @@ core::json::Object Job::toJson() const
    object["host"] = host;
    object["status"] = status;
 
+   if (!statusMessage.empty())
+      object["statusMessage"] = statusMessage;
+
    if (pid != boost::none)
       object["pid"] = pid.get();
 

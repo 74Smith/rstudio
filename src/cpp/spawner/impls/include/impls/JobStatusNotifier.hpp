@@ -34,7 +34,7 @@ typedef boost::function<void(const boost::unique_lock<boost::mutex>&, JobPtr)> J
 class JobStatusNotifier : public boost::enable_shared_from_this<JobStatusNotifier>
 {
 public:
-   JobStatusNotifier(JobPersistenceFunc func) : persistenceFunc_(func) {}
+   JobStatusNotifier(JobPersistenceFunc func = JobPersistenceFunc()) : persistenceFunc_(func) {}
 
    class Subscription
    {
@@ -61,8 +61,9 @@ public:
 
    void updateJobStatus(
          boost::unique_lock<boost::mutex>& jobLock,
-         JobPtr job, const char* jobStatus,
-         bool persist = true,
+         JobPtr job,
+         const char* jobStatus,
+         const std::string& statusMessage = std::string(),
          boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time());
 
 private:

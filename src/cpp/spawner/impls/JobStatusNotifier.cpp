@@ -95,8 +95,10 @@ JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotif
 }
 
 void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLock,
-                                        JobPtr job, const char* jobStatus,
-                                        bool persist, boost::posix_time::ptime invocationTime)
+                                        JobPtr job,
+                                        const char* jobStatus,
+                                        const std::string& statusMessage,
+                                        boost::posix_time::ptime invocationTime)
 {
    BOOST_ASSERT(jobLock.owns_lock());
 
@@ -108,14 +110,18 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
 
    // update job fields
    job->lastUpdateTime = invocationTime;
-   std::string previousStatus = job->status;
-   job->status = jobStatus;
 
-   if (persist && persistenceFunc_)
+   std::string previousStatus = job->status;
+   std::string previousStatusMessage = job->statusMessage;
+
+   job->status = jobStatus;
+   job->statusMessage = statusMessage;
+
+   if (persistenceFunc_)
       persistenceFunc_(jobLock, job);
 
-   // only notify if the status has changed
-   if (previousStatus != jobStatus)
+   // only notify if the status or status message has changed
+   if (previousStatus != jobStatus || previousStatusMessage != statusMessage)
    {
       // copy job id for signal lookup
       jobId = job->id;

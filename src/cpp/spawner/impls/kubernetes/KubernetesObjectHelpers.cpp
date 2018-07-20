@@ -866,6 +866,11 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
             if (type == "Failed" || type == "Complete")
                pJob->status = Job::Status::Finished;
 
+            std::string message;
+            error = json::getOptionalParam(condition, "message", std::string(), &message);
+            if (error)
+               return error;
+
             boost::posix_time::ptime transitionTime;
             error = kubernetesTimeToPTime(lastTransitionTime, &transitionTime);
             if (error)
@@ -873,7 +878,10 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
             if (latestTransitionTime.is_not_a_date_time() ||
                 transitionTime > latestTransitionTime)
+            {
+               pJob->statusMessage = message;
                latestTransitionTime = transitionTime;
+            }
          }
 
          pJob->lastUpdateTime = latestTransitionTime;

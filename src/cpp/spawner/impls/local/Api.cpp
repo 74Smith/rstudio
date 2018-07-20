@@ -552,7 +552,7 @@ void Api::submitJob(uint64_t requestId,
    saveJob(lock, pJob, false);
 
    // notify listeners that this new job has been started
-   notifier_->updateJobStatus(lock, pJob, Job::Status::Pending, true, invocationTime);
+   notifier_->updateJobStatus(lock, pJob, Job::Status::Pending, std::string(), invocationTime);
 
    // start timer to poll created process to determine when it has actually started
    // this is necessary because the desired process executes sometime in the future after
