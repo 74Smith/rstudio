@@ -1,0 +1,42 @@
+FROM opensuse:42.3
+
+# needed to build RPMs
+RUN zypper --non-interactive addrepo http://download.opensuse.org/repositories/systemsmanagement:wbem:deps/openSUSE_Leap_42.3/systemsmanagement:wbem:deps.repo
+
+# refresh repos and install required packages
+RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
+    zypper --non-interactive install -y \
+    cmake \
+    fakeroot \
+    gcc \
+    gcc-c++ \
+    libattr-devel \
+    libuser-devel \
+    libuuid-devel \
+    libXcursor-devel \
+    libXrandr-devel \
+    make \
+    openssl-devel \
+    pam-devel \
+    pango-devel \
+    python \
+    R \
+    rpm-build \
+    sudo \
+    tar \
+    unzip \
+    wget \
+    zlib-devel \
+    libuser-devel
+
+## run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
+## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
+COPY dependencies/common/install-boost /tmp/
+RUN bash /tmp/install-boost || bash /tmp/install-boost
+
+# create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
+ARG JENKINS_GID=999
+ARG JENKINS_UID=999
+RUN groupadd -g $JENKINS_GID jenkins && \
+    useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
+    echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers

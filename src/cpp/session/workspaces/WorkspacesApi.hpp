@@ -28,7 +28,8 @@ core::json::Object getConfig();
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
 
 core::Error createNewSession(const std::string& hostPageUrl,
-                             std::string* pNewSessionUrl);
+                             std::string* pNewSessionUrl,
+                             std::string* pNewSessionId);
 
 enum SessionOperationType
 {

@@ -525,19 +525,20 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
 }
 
 Error createNewSession(const std::string& hostPageUrl,
-                       std::string* pNewSessionUrl)
+                       std::string* pNewSessionUrl,
+                       std::string* pNewSessionId)
 {
    // allocate a new session
    using namespace r_util;
-   std::string id;
    ActiveSessions sessions(options().userScratchPath());
 
-   Error error = sessions.create(kProjectNone, "~", true, &id);
+   Error error = sessions.create(kProjectNone, "~", true, pNewSessionId);
    if (error)
       return error;
 
    // get the session scope
-   r_util::SessionScope scope = r_util::SessionScope::projectNone(id);
+   r_util::SessionScope scope = r_util::SessionScope::projectNone(
+         *pNewSessionId);
 
    // return the url
    *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);

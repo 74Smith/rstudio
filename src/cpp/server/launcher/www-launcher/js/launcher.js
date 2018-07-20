@@ -42,7 +42,7 @@ class LimitInput {
             this.clearHint();
             return true;
         }
-        let num = Number.parseFloat(value);
+        let num = parseFloat(value);
         if (isNaN(num)) {
             this.showError("Enter a number.");
             return false;
@@ -132,16 +132,19 @@ class ImageControl extends LauncherControl {
         this.clear();
         this.select = document.createElement('select');
         this.select.className = "form-control";
-        let def = document.createElement('option');
-        def.value = "";
-        def.text = "Default";
-        this.select.add(def);
+        if (!this.defaultImage) {
+            let def = document.createElement('option');
+            def.value = "";
+            def.text = "Default";
+            this.select.add(def);
+        }
         for (let val of this.images) {
             let option = document.createElement('option');
             option.value = val;
             option.text = val;
             if (val === this.defaultImage) {
                 option.selected = true;
+                option.text += " (default)";
             }
             this.select.add(option);
         }
