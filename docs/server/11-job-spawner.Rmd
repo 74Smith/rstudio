@@ -77,7 +77,7 @@ RUN yum install -y R
 ```
 ##### Spawner Mounts
 
-When creating containerized sessions via the Job Spawner, you will need to specify mount points as appropriate to mount the user's home drive and any other desired paths. 
+When creating containerized sessions via the Job Spawner, you will need to specify mount points as appropriate to mount the users' home drive and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
 
 To specify mount points, modify the `/etc/rstudio/spawner-mounts` file to consist of multiple mount entries separated by a blank line. The following table lists the fields that are available for each mount entry in the file.
 
@@ -95,7 +95,7 @@ An example `/etc/rstudio/spawner-mounts` file is shown below.
 */etc/rstudio/spawner-mounts*
 
 ```ini
-# User home mount
+# User home mount - This is REQUIRED for the session to run
 Host: nfs01
 Path: /home/{USER}
 MountPath: /home/{USER}
