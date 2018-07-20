@@ -66,11 +66,14 @@ class ImageControl extends LauncherControl {
       this.select = document.createElement('select');
       this.select.className = "form-control";
 
-      // Create a default option so users can start jobs without specifying the image
-      let def = <HTMLOptionElement> document.createElement('option');
-      def.value = "";
-      def.text = "Default";
-      this.select.add(def);
+      // If the default is unspecified, create a default option so users can start jobs without
+      // specifying the image
+      if (!this.defaultImage) {
+         let def = <HTMLOptionElement> document.createElement('option');
+         def.value = "";
+         def.text = "Default";
+         this.select.add(def);
+      }
 
       // Add each specific container image to the selectbox
       for (let val of this.images) {
@@ -79,6 +82,7 @@ class ImageControl extends LauncherControl {
          option.text = val;
          if (val === this.defaultImage) {
             option.selected = true;
+            option.text += " (default)";   // Indicate the default
          }
          this.select.add(option);
       }

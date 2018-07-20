@@ -22,6 +22,17 @@ interface Session {
    executing: boolean;
    suspend_size: number;
    idle: boolean;
+   job_status: string;
+   pending: boolean;
+   r_version: string;
+   r_version_label: string;
+   r_version_home: string;
+}
+
+interface NewSession {
+   url: string;
+   id: string;
+   when: number;
 }
 
 interface RecentProject {
@@ -53,6 +64,36 @@ interface PublishRecord {
    appPath: string;
 }
 
+interface EnvVar {
+   name: string;
+   value: string;
+}
+
+interface Container {
+   image: string;
+}
+
+interface Job {
+   args: string[];
+   command: string;
+   environment: EnvVar[];
+   exe: string;
+   exitCode: number;
+   host: string;
+   id: string;
+   lastUpdateTime: string;
+   name: string;
+   pid: number;
+   status: string;
+   stdin: string;
+   submissionTime: string;
+   tags: string[];
+   user: string;
+   workingDirectory: string;
+   container: Container;
+   resourceLimits: ResourceLimit[];
+}
+
 interface Model {
    username: string;
    sessions: Session[];
@@ -63,13 +104,21 @@ interface Model {
    has_apps: boolean;
    has_reports: boolean;
    has_published: boolean;
+   has_active_jobs: boolean;
+   has_completed_jobs: boolean;
    recently_published: PublishRecord[];
    published_apps: PublishRecord[];
    published_reports: PublishRecord[];
+   jobs: Job[];
+   active_jobs: Job[];
+   completed_jobs: Job[];
+   jobs_error: string;
    spawner_sessions: boolean;
    commit: string;
    short_commit: string;
    version: string;
    build: string;
+   timestamp: number;
 }
+
 

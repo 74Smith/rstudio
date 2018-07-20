@@ -1,4 +1,5 @@
 /*
+ * 
  * controller.ts
  *
  * Copyright (C) 2018 by RStudio, Inc.
@@ -15,250 +16,9 @@
 
 /// <reference path="../../../server/launcher/www-sources/launcher.ts" />
 /// <reference path="model.ts" />
-
-// timestamp to track what version of the model we've seen
-let modelTimestamp: number = 0;
-
-// canvas for measuring fonts
-let canvas: HTMLCanvasElement = document.createElement("canvas");
-let ctx: CanvasRenderingContext2D = canvas.getContext("2d");
-
-// formats a path rendered in a font so that its width doesn't exceed the given
-// upper bound. 
-function formatPath(path: string, font: string, width: number) {
-   // set the font to use while testing paths
-   ctx.font = font;
- 
-   // measure initial size and split path into pieces (consider: we could make
-   // this smarter, but slower, by measuring each piece and biasing the removal
-   // of longer path segments first)
-   let measuredWidth = ctx.measureText(path).width;
-   let parts = path.split("/");
- 
-   // remove pieces until the path is small enough
-   let ellipsis = 0;
-   while (measuredWidth > width) {
-      // position to insert ellipsis
-      if (parts.length > 4) {
-        // if there are more than four segments, remove from the middle (leaving
-        // leading segments and ending segments alone)
-        ellipsis = 2;
-      } else if (parts.length > 2) {
-        // if there are two or three segments, remove second-to-outer segments
-        ellipsis = 1;
-      } else if (parts.length === 2) {
-        // if there are only two segments, leave the last
-        ellipsis = 0;
-      } else {
-        // don't remove the last segment
-        break;
-      }
- 
-      // replace the segment with a Unicode ellipsis and create the new path
-      parts.splice(ellipsis, 1, "\u2026");
-      path = parts.join("/");
- 
-      // remove the ellipsis itself for next iteration
-      parts.splice(ellipsis, 1);
- 
-      // remeasure newly shortened path
-      measuredWidth = ctx.measureText(path).width;
-   }
-
-   // if only have one segment and we're still over, just use that
-   if (measuredWidth > width && parts.length === 1) {
-     path = parts[0];
-   }
-
-   return path;
-}
-
-// formats time (in ms since epoch) to a friendly string
-function formatTime(ms, inSeconds) {
-   // convert fractional seconds to ms
-   let now = new Date();
-   let then = new Date(inSeconds ? ms * 1000 : ms);
-   if (then.toLocaleDateString() === now.toLocaleDateString())
-      return then.toLocaleTimeString();
-   else
-      return then.toLocaleDateString();
-}
-
-// indicates whether the given time is in the current day
-function formatToday(ms): boolean {
-   let now = new Date();
-   let then = new Date(ms);
-   if (then.toLocaleDateString() === now.toLocaleDateString())
-      return true;
-   else
-      return false;
-}
-
-function formatSize(bytes): string {
-   let labels = [ "B", "KB", "MB", "GB", "TB", "PB" ];
-   let i = 0, divisor = 1;
-   for (; (bytes / divisor) > 1024 && i < labels.length; i++)
-      divisor *= 1024;
-   return Math.round(bytes / divisor) + " " + labels[i]; 
-}
-
-// applies a formatting function over an array of objects
-function applyFormatter(model, key, inputKey, outputKey, fun, args) {
-   for (let i = 0; i < model[key].length; i++) {
-      if (model[key][i][inputKey]) {
-        model[key][i][outputKey] = fun.apply(this, 
-              [model[key][i][inputKey]].concat(args));
-      }
-   }
-}
-
-// mutate the model for display in the view
-function mutateModel(model: Model) {
-
-   // align with session status description in RStudio proper
-   for (let i = 0; i < model.sessions.length; i++) {
-      model.sessions[i].idle = model.sessions[i].running && 
-                               !model.sessions[i].executing;
-      if (model.sessions[i].display_name === "~") {
-         model.sessions[i].display_name = "(Home)";
-      }
-   }
-
-   // merge shared projects with MRU projects
-   for (let i = 0; i < model.shared_projects.length; i++) {
-      let project = model.shared_projects[i];
-
-      // see if the project already exists--if it does, don't overwrite it, but
-      // mark it as shared
-      let inMru = false;
-      for (let j = 0; j < model.projects.length; j++) {
-         if (model.projects[j].id === project.project_id) {
-            model.projects[j].is_shared = true;
-            inMru = true;
-            break;
-         }
-      }
-      if (inMru)
-         continue;
-
-      // extract project name from directory
-      let projectName = project.project_dir.substring(
-            project.project_dir.lastIndexOf("/") + 1);
-      
-      // ascertain the "last use" time for this project (for shared projects
-      // this is the time the project was shared with us)
-      let lastUsed = project.shared_at; 
-      if (project.share_times) {
-         for (let j = 0; j < project.share_times.length; j++) {
-            if (project.share_times[j].user === model.username) {
-               lastUsed = project.share_times[j].time;
-               break;
-            }
-         }
-      }
-
-      // add to the projects list
-      model.projects.push({
-         id:        project.project_id,
-         last_used: lastUsed,
-         name:      projectName,
-         owner:     project.project_owner,
-         path:      project.project_dir, 
-         url:       project.url,
-         is_shared: true
-      });
-   }
-
-   // sort the projects list for recency
-   model.projects.sort(function(p1, p2) {
-      return p2.last_used - p1.last_used;
-   });
-
-   // don't allow list to grow unbounded--we get a max of 15 MRU projects from
-   // the server, but after mixing in shared projects we could be left with a
-   // longer list
-   if (model.projects.length > 15) {
-     model.projects = model.projects.slice(0, 15);
-   }
-   
-   // format recent dates
-   applyFormatter(model, "projects", "last_used", "last_used_formatted",
-                  formatTime, [false]);
-   applyFormatter(model, "projects", "last_used", "last_used_today",
-                  formatToday, []);
-   applyFormatter(model, "recently_published", "when", "when_formatted",
-                  formatTime, [true]);
-   applyFormatter(model, "sessions", "last_used", "last_used_formatted",
-                  formatTime, [false]);
-
-   // format session sizes
-   applyFormatter(model, "sessions", "suspend_size", "suspend_size_formatted",
-                  formatSize, []);
-   
-   // table of max widths for path (the screen size thresholds are from
-   // Bootstrap's media queries); these values are duplicated in the
-   // accompanying CSS file to apply a hard limit
-   let widthThresholds = [
-     // screen size  session width  dir width
-     // -----------  -------------  ---------
-     [1200,          275,           200      ],
-     [ 992,          225,           155,     ],
-     [ 768,          275,           110      ]
-   ];
-    
-   // format all the displayed paths to fit their containers
-   let pathFont = "12px 'Lucida Sans', 'DejaVu Sans', 'Lucida Grande', " + 
-                  "'Segoe UI', Verdana, Helvetica, sans-serif";
-   for (let i = 0; i < widthThresholds.length; i++) {
-      // apply this set of widths if it matches the screen size, or if it's
-      // the lowest width for which we have sizes
-      if (window.innerWidth >= widthThresholds[i][0] ||
-          i === (widthThresholds.length - 1)) {
-         // format displayed path names in session boxes
-         applyFormatter(model, "sessions", "working_dir", "working_dir_formatted", 
-                        formatPath, [pathFont, widthThresholds[i][1]]);
-         applyFormatter(model, "sessions", "display_name", "display_name_formatted", 
-                        formatPath, ["bold " + pathFont, widthThresholds[i][1]]);
-
-         // format displayed path names in tables
-         applyFormatter(model, "projects", "path", "path_formatted", 
-                        formatPath, [pathFont, widthThresholds[i][2]]);
-         applyFormatter(model, "recently_published", "appPath", "path_formatted", 
-                        formatPath, [pathFont, widthThresholds[i][2]]);
-         break; 
-      } 
-   }
-   
-   // sort published content into apps and reports
-   model.published_apps = [];
-   model.published_reports = [];
-   for (let i = 0; i < model.recently_published.length; i++) {
-      let published = model.recently_published[i];
-
-      // heuristic for distinguishing apps from reports
-      let ext = published.appPath.substring(
-            published.appPath.lastIndexOf(".") + 1);
-      if (ext === "R" || ext === "r" || ext.length > 4) {
-         // single-file Shiny apps or directories
-         model.published_apps.push(published);
-      } else {
-         // other file extensions
-         model.published_reports.push(published);
-      }
-   }
-   
-   // mark presence/absence
-   model.has_sessions  = model.sessions.length > 0;
-   model.has_projects  = model.projects.length > 0;
-   model.has_apps      = model.published_apps.length > 0;
-   model.has_reports   = model.published_reports.length > 0;
-   model.has_published = model.has_apps || model.has_reports;
-
-   // shorten commit
-   model.short_commit  = model.commit.substr(0, 8);
-  
-   return model;
-}
+/// <reference path="find.ts" />
+/// <reference path="filter.ts" />
+/// <reference path="display.ts" />
 
 function allSessionBoxes(): NodeListOf<HTMLInputElement> {
    return document.querySelectorAll('input[name=sessionCheckboxes]');
@@ -338,18 +98,45 @@ function pageIsHidden() {
       return false;
 }
 
-let lastModel: Model;
+// last observed display model
+let display: DisplayModel;
 
 // update the model 
 function updateModel() {
    
    cancelActiveUpdate();
+
+   // compute timestamp; use timestamp of last received model
+   let timestamp = 0;
+   if (display && display.model) {
+      timestamp = display.model.timestamp;
+   }
    
-   modelXHR = $.ajax("model?timestamp=" + modelTimestamp, {
+   modelXHR = $.ajax("model?timestamp=" + timestamp, {
       
       success: function(model) {
-         // update timestamp
-         modelTimestamp = model.timestamp;
+
+         // convert to a display model
+         display = new DisplayModel(model);
+
+         // if this model contains a pending session launch which is already running, navigate there
+         // immediately
+         if (pendingSession !== null) {
+            for (let session of display.model.sessions) {
+               // only fulfill requests that occurred fewer than a couple of seconds ago, and are
+               // already running
+               if (session.id === pendingSession.id &&
+                   session.job_status === "Running" &&
+                   (Date.now() - pendingSession.when) < 2000) {
+                  window.location.href = pendingSession.url;
+                  return;
+               }
+            }
+         }
+
+         // forget any pending session launch (if it didn't come back in this model refresh, we
+         // aren't interested)
+         pendingSession = null;
 
          // before updating the view, get the list of selected checkboxes
          // so we can reselect them after refreshing the view
@@ -368,7 +155,7 @@ function updateModel() {
          if (!modalShown) {
             // update view
             let template = $('#viewTemplate').html();
-            let html = Mustache.to_html(template, mutateModel(model));
+            let html = Mustache.to_html(template, display.model);
             $('#view').html(html);
 
             // recheck the boxes that were checked
@@ -383,7 +170,7 @@ function updateModel() {
             syncSelectAll();
 
             // reset the opacity for the session elements
-            opacityChangedSessions.forEach(function(session) {
+            Object.keys(opacityChangedSessions).forEach(session => {
                let checkBox = sessionBox(session);
                if (checkBox) {
                   let parent = checkBox.parentElement;
@@ -391,22 +178,21 @@ function updateModel() {
                }
             });
 
-            // clear opacity of sessions that are being operated on
-            // that have just become suspended and uncheck their boxes
-            if (lastModel)
-            {
-               opacityChangedSessions.forEach(function(session) {
+            if (display.model) {
+               // clear opacity of sessions that are being operated on
+               // that have just become suspended and uncheck their boxes
+               Object.keys(opacityChangedSessions).forEach(function(session) {
                   for (let i = 0; i < model.sessions.length; ++i) {
                      let modelSession = model.sessions[i];
                      if (session === modelSession.id && !modelSession.running) {
-                        let element = lastModel.sessions.find(function(value) { return value.running; });
+                        let element = display.model.sessions.find(function(value) { return value.running; });
                         if (element) {
                            let checkBox = sessionBox(session);
                            if (checkBox) {
                               checkBox.checked = false;
                               let parent = checkBox.parentElement;
                               parent.style.opacity = "1.0";
-                              opacityChangedSessions.delete(checkBox.value);
+                              delete opacityChangedSessions[checkBox.value];
                            }
                         }
                      }
@@ -417,8 +203,6 @@ function updateModel() {
             // initialize behaviors on new elements
             initBehavior();
          }
-
-         lastModel = model;
 
          // long poll for the model again
          if (!pageIsHidden())
@@ -457,8 +241,8 @@ function handlePageVisibilty() {
 }
 
 function getSessionObject(sessionId) {
-   if (lastModel) {
-      return lastModel.sessions.find(function(element) { return element.id === sessionId; });
+   if (display.model) {
+      return display.model.sessions.find(function(element) { return element.id === sessionId; });
    }
 }
 
@@ -491,17 +275,21 @@ function getSelectedSessions(operation) {
    return [sessionIds, filtered];
 }
 
+// global to track a session that we've allocated but hasn't launched
+let pendingSession: NewSession = null;
+
 // global to track what sessions have had their opacity changed
 // we need this so we can properly restore it after a long poll
-let opacityChangedSessions = new Set();
+let opacityChangedSessions = {};
 
 function launchSession() {
    // if the spawner is disabled, launch sessions directly
-   if (!lastModel.spawner_sessions) {
-      // allocate a new session URL
+   if (!display.model.spawner_sessions) {
+      // allocate a new session URL...
       let request = $.ajax("new_session_url", {
-         success: function(url) {
-            window.location.href = url;
+         success: function(session: NewSession) {
+            // .. and navigate there directly
+            window.location.href = session.url; 
          },
          error: function(jqXHR, exception) {
             alert("Could not get new session URL.\n" +
@@ -535,21 +323,22 @@ function launchSession() {
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
 
-         success: function(url) {
+         success: function(newSession: NewSession) {
+            newSession.when = Date.now();
             // we have a new session URL, but no session yet; invoke a session launch with the
             // desired parameters
             $.ajax("spawner_rpc/launch_session", {
                method: "POST",
                data: JSON.stringify({
-                 session_url: url,
-                 username: lastModel.username,
+                 session_url: newSession.url,
+                 username: display.model.username,
                  launch_parameters: params
                }),
                contentType: "application/json; charset=utf-8",
                dataType: "json",
-               success: function(data) {
-                  // navigate to the new URL on the next event loop
-                  window.setTimeout(() => { window.location.href = url } , 0);
+               success: function(result) {
+                  // if we launched successfully, begin waiting for the new session to appear
+                  pendingSession = newSession;
                }, 
                error: function(jqXHR, exception) {
                   // console log so we know what happened
@@ -621,7 +410,7 @@ function performSessionOperation(operation: string) {
          let parentElement = checkedBoxes[i].parentElement;
          parentElement.style.opacity = "0.5";
 
-         opacityChangedSessions.add(checkedBoxes[i].value);
+         opacityChangedSessions[checkedBoxes[i].value] = true;
       }
 
       window.setTimeout(function() {
@@ -632,7 +421,7 @@ function performSessionOperation(operation: string) {
                   checkBox.parentElement.style.opacity = "1.0";
                }
             }
-            opacityChangedSessions.delete(checkedBoxes[i].value);
+            delete opacityChangedSessions[checkedBoxes[i].value];
          }
        }, 30000);
 
@@ -669,22 +458,6 @@ function performSessionOperation(operation: string) {
    $('#session-tools-modal-cancel').one('click', function() {
       $('#session-tools-modal-ok').off();
    });
-}
-
-let sessionToolsDisplay = undefined;
-function setSessionToolsViewable(isViewable) {
-   let sessionTools = document.getElementsByName("session-tools");
-   if (isViewable) {
-      for (let i = 0; i < sessionTools.length; ++i) {
-         sessionTools[i].style.display = sessionToolsDisplay;
-      }
-   }
-   else {
-      for (let i = 0; i < sessionTools.length; ++i) {
-         sessionToolsDisplay = sessionTools[i].style.display;
-         sessionTools[i].style.display = 'none';
-      }
-   }
 }
 
 function applySelectAll() {
@@ -733,50 +506,4 @@ $(document).ready(function(){
    // restart long polling
    handlePageVisibilty();
 });
-
-// add array.find() support for browsers that do not support it
-// https://tc39.github.io/ecma262/#sec-array.prototype.find
-if (!Array.prototype.find) {
-  Object.defineProperty(Array.prototype, 'find', {
-    value: function(predicate) {
-     // 1. Let O be ? ToObject(this value).
-      if (this == null) {
-        throw new TypeError('"this" is null or not defined');
-      }
-
-      var o = Object(this);
-
-      // 2. Let len be ? ToLength(? Get(O, "length")).
-      var len = o.length >>> 0;
-
-      // 3. If IsCallable(predicate) is false, throw a TypeError exception.
-      if (typeof predicate !== 'function') {
-        throw new TypeError('predicate must be a function');
-      }
-
-      // 4. If thisArg was supplied, let T be thisArg; else let T be undefined.
-      var thisArg = arguments[1];
-
-      // 5. Let k be 0.
-      var k = 0;
-
-      // 6. Repeat, while k < len
-      while (k < len) {
-        // a. Let Pk be ! ToString(k).
-        // b. Let kValue be ? Get(O, Pk).
-        // c. Let testResult be ToBoolean(? Call(predicate, T, « kValue, k, O »)).
-        // d. If testResult is true, return kValue.
-        var kValue = o[k];
-        if (predicate.call(thisArg, kValue, k, o)) {
-          return kValue;
-        }
-        // e. Increase k by 1.
-        k++;
-      }
-
-      // 7. Return undefined.
-      return undefined;
-    }
-  });
-}
 

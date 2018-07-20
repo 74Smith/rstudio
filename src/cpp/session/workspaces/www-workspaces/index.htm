@@ -29,50 +29,57 @@
    
    <div class="row">
       <div class="col-md-9 col-xs-9">
-         <h3 class="active-session-header">Active Sessions</h3>
-         <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
-         <button class="session-tools" name="session-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
-         <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="session-tools-img"> Quit </img></button>
-         <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="session-tools-img"> Force Quit </img></button>
+         <h3 class="task-header">Active Sessions</h3>
+         <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="task-tools-img"> New </img></button>
+         <button class="task-tools" name="task-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
+         <button class="task-tools" name="task-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="task-tools-img"> Quit </img></button>
+         <button class="task-tools" name="task-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="task-tools-img"> Force Quit </img></button>
       </div>
       <div class="col-md-3 col-xs-3 text-right">
          {{#has_sessions}}
-         <button class="session-tools select-all" name="session-tools" onClick="toggleSelectAll()"> Select All <input type="checkbox" id="select-all" onclick="event.stopPropagation(); applySelectAll();" /></button>
+         <button class="task-tools select-all" name="task-tools" onClick="toggleSelectAll()"> Select All <input type="checkbox" id="select-all" onclick="event.stopPropagation(); applySelectAll();" /></button>
          {{/has_sessions}}
       </div>
    </div>
-   <div class="row session-list">
+   <div class="row task-list">
      {{#sessions}}
      <div class="col-md-4 col-xs-6">
-       <div class="session" data-project-url="{{url}}">
-         <img src="images/rstudio.png" class="session-icon" />
-         <input class="session-checkbox" type="checkbox" value="{{id}}" name="sessionCheckboxes" onClick="syncSelectAll()" />
-         <a class="session-quit" href="{{url}}?action=quit_to_home"
+       <div class="session task {{job_status}}" data-project-url="{{url}}">
+         <img src="images/session-icon.png" class="task-icon" />
+         <input class="task-checkbox" type="checkbox" value="{{id}}" name="sessionCheckboxes" onClick="syncSelectAll()" />
+         <a class="task-quit" href="{{url}}?action=quit_to_home"
             title="Quit Session">
           <img src="images/quitSession.png" />
          </a>
-         <a class="session-header session-path-display" 
+         <a class="task-header task-path-display" 
             title="{{display_name}}" href="{{url}}">
           {{display_name_formatted}}
          </a>
          {{#label}}
-           <a class="session-label" href="{{url}}">{{label}}</a>
+           <a class="task-label" href="{{url}}">{{label}}</a>
          {{/label}}
-         <a class="session-info {{^label}}no-label{{/label}}" href="{{url}}">
+         <a class="task-info {{^label}}no-label{{/label}}" href="{{url}}">
            <div class="r-version">
              R {{r_version}} {{#r_version_label}}({{r_version_label}}){{/r_version_label}}
            </div>
-           <div class="session-path-display" title="{{working_dir}}">
+           <div class="task-path-display" title="{{working_dir}}">
              {{working_dir_formatted}}
            </div>
-           {{#executing}}
-             <img src="images/progress.gif" /> Executing
-           {{/executing}}
-           {{#idle}}
-             Idle
-           {{/idle}}
+           {{#running}}
+             {{#executing}}
+               <img src="images/progress.gif" /> Executing
+             {{/executing}}
+             {{#idle}}
+               <div class="status">Idle</div> 
+             {{/idle}}
+           {{/running}}
            {{^running}}
-             Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})
+             {{#pending}}
+               <div class="status">Pending</div> 
+             {{/pending}}
+             {{^pending}}
+              <span class="glyphicon glyphicon-download-alt"></span> Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})
+             {{/pending}}
            {{/running}}
          </a>
        </div>
@@ -80,10 +87,10 @@
      {{/sessions}}
      {{^has_sessions}}
      <div class="col-md-4 col-xs-6">
-       <div class="session">
-         <img src="images/rstudio.png" class="session-icon" />
-         <a class="session-header" href="javascript:launchSession()">New Session</a>
-         <a class="session-info" href="javascript:launchSession()">
+       <div class="task">
+         <img src="images/rstudio.png" class="task-icon" />
+         <a class="task-header" href="javascript:launchSession()">New Session</a>
+         <a class="task-info" href="javascript:launchSession()">
            Create a new R session<br />
            <br />
            <br />
@@ -92,7 +99,59 @@
      </div>
      {{/has_sessions}}
    </div>
-   
+   {{#has_active_jobs}}
+   <div class="row">
+      <div class="col-md-9 col-xs-9">
+         <h3 class="task-header">Active Jobs</h3>
+      </div>
+   </div>
+   <div class="row task-list">
+     {{#active_jobs}}
+     <div class="col-md-4 col-xs-6">
+       <div class="job task {{status}}" data-project-url="{{url}}">
+         <img src="images/job-icon.png" class="task-icon" />
+         <span class="task-header task-path-display" 
+            title="{{name}}" href="{{url}}">
+          {{name}}
+         </span>
+         <span class="task-info {{^label}}no-label{{/label}}" href="{{url}}">
+           <div class="status">{{status}}</div>
+           <div>
+             {{lastUpdateTime}}
+           </div>
+         </span>
+       </div>
+     </div>
+     {{/active_jobs}}
+   </div>
+   {{/has_active_jobs}}
+   {{#has_completed_jobs}}
+   <div class="row">
+      <div class="col-md-9 col-xs-9">
+         <h3 class="task-header">Completed Jobs ({{completed_jobs.length}})</h3>
+         <button class="task-tools" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
+      </div>
+   </div>
+   <div class="row task-list collapse" id="completed-row">
+     {{#completed_jobs}}
+     <div class="col-md-4 col-xs-6">
+       <div class="job task {{status}}" data-project-url="{{url}}">
+         <img src="images/job-icon.png" class="task-icon" />
+         <span class="task-header task-path-display" 
+            title="{{name}}" href="{{url}}">
+          {{name}}
+         </span>
+         <span class="task-info {{^label}}no-label{{/label}}" href="{{url}}">
+           <div class="status">{{status}}</div>
+           <div>
+             {{lastUpdateTime}}
+           </div>
+         </span>
+       </div>
+     </div>
+     {{/completed_jobs}}
+   </div>
+   {{/has_completed_jobs}}
    <div class="row">
    <div class="col-md-8 col-xs-8">
      <div class="content-box">
