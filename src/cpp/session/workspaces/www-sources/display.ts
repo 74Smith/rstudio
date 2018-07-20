@@ -148,6 +148,7 @@ class DisplayModel {
       // initialize empty job status on all sessions
       for (let session of model.sessions) {
          session.job_status = null;
+         session.pending = false;
       }
 
       // filter jobs; remove those which are already represented by sessions and sort into
@@ -164,6 +165,7 @@ class DisplayModel {
                if (tag === session.id) {
                   // copy job status to session
                   session.job_status = job.status;
+                  session.pending = job.status === "Pending";
 
                   // TODO: this should return false since the job is in fact a session
                   break;

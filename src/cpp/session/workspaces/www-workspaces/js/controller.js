@@ -722,6 +722,7 @@ var DisplayModel = (function () {
         for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
             var session = _a[_i];
             session.job_status = null;
+            session.pending = false;
         }
         model.active_jobs = [];
         model.completed_jobs = [];
@@ -733,6 +734,7 @@ var DisplayModel = (function () {
                     var tag = _c[_b];
                     if (tag === session.id) {
                         session.job_status = job.status;
+                        session.pending = job.status === "Pending";
                         break;
                     }
                 }
@@ -840,6 +842,18 @@ function updateModel() {
     modelXHR = $.ajax("model?timestamp=" + timestamp, {
         success: function (model) {
             display = new DisplayModel(model);
+            if (pendingSession !== null) {
+                for (var _i = 0, _a = display.model.sessions; _i < _a.length; _i++) {
+                    var session = _a[_i];
+                    if (session.id === pendingSession.id &&
+                        session.job_status === "Running" &&
+                        (Date.now() - pendingSession.when) < 2000) {
+                        window.location.href = pendingSession.url;
+                        return;
+                    }
+                }
+            }
+            pendingSession = null;
             var checkedBoxes = selectedSessionBoxes();
             var modalShown = ($("#launcher-modal").data('bs.modal') || {}).isShown ||
                 ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
@@ -932,12 +946,13 @@ function getSelectedSessions(operation) {
     sessionIds = sessionIds.replace(/,+$/, "");
     return [sessionIds, filtered];
 }
+var pendingSession = null;
 var opacityChangedSessions = {};
 function launchSession() {
     if (!display.model.spawner_sessions) {
         var request = $.ajax("new_session_url", {
-            success: function (url) {
-                window.location.href = url;
+            success: function (session) {
+                window.location.href = session.url;
             },
             error: function (jqXHR, exception) {
                 alert("Could not get new session URL.\n" +
@@ -957,17 +972,19 @@ function launchSession() {
         }
         modal.modal('hide');
         var request = $.ajax("new_session_url", {
-            success: function (url) {
+            success: function (newSession) {
+                newSession.when = Date.now();
                 $.ajax("spawner_rpc/launch_session", {
                     method: "POST",
                     data: JSON.stringify({
-                        session_url: url,
+                        session_url: newSession.url,
                         username: display.model.username,
                         launch_parameters: params
                     }),
                     contentType: "application/json; charset=utf-8",
                     dataType: "json",
-                    success: function (data) {
+                    success: function (result) {
+                        pendingSession = newSession;
                     },
                     error: function (jqXHR, exception) {
                         console.log("Could not launch new session.\n" +

@@ -1,4 +1,5 @@
 /*
+ * 
  * controller.ts
  *
  * Copyright (C) 2018 by RStudio, Inc.
@@ -118,6 +119,25 @@ function updateModel() {
          // convert to a display model
          display = new DisplayModel(model);
 
+         // if this model contains a pending session launch which is already running, navigate there
+         // immediately
+         if (pendingSession !== null) {
+            for (let session of display.model.sessions) {
+               // only fulfill requests that occurred fewer than a couple of seconds ago, and are
+               // already running
+               if (session.id === pendingSession.id &&
+                   session.job_status === "Running" &&
+                   (Date.now() - pendingSession.when) < 2000) {
+                  window.location.href = pendingSession.url;
+                  return;
+               }
+            }
+         }
+
+         // forget any pending session launch (if it didn't come back in this model refresh, we
+         // aren't interested)
+         pendingSession = null;
+
          // before updating the view, get the list of selected checkboxes
          // so we can reselect them after refreshing the view
          let checkedBoxes: NodeListOf<HTMLInputElement> = selectedSessionBoxes();
@@ -158,9 +178,9 @@ function updateModel() {
                }
             });
 
-            // clear opacity of sessions that are being operated on
-            // that have just become suspended and uncheck their boxes
             if (display.model) {
+               // clear opacity of sessions that are being operated on
+               // that have just become suspended and uncheck their boxes
                Object.keys(opacityChangedSessions).forEach(function(session) {
                   for (let i = 0; i < model.sessions.length; ++i) {
                      let modelSession = model.sessions[i];
@@ -255,6 +275,9 @@ function getSelectedSessions(operation) {
    return [sessionIds, filtered];
 }
 
+// global to track a session that we've allocated but hasn't launched
+let pendingSession: NewSession = null;
+
 // global to track what sessions have had their opacity changed
 // we need this so we can properly restore it after a long poll
 let opacityChangedSessions = {};
@@ -262,10 +285,11 @@ let opacityChangedSessions = {};
 function launchSession() {
    // if the spawner is disabled, launch sessions directly
    if (!display.model.spawner_sessions) {
-      // allocate a new session URL
+      // allocate a new session URL...
       let request = $.ajax("new_session_url", {
-         success: function(url) {
-            window.location.href = url;
+         success: function(session: NewSession) {
+            // .. and navigate there directly
+            window.location.href = session.url; 
          },
          error: function(jqXHR, exception) {
             alert("Could not get new session URL.\n" +
@@ -299,21 +323,22 @@ function launchSession() {
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
 
-         success: function(url) {
+         success: function(newSession: NewSession) {
+            newSession.when = Date.now();
             // we have a new session URL, but no session yet; invoke a session launch with the
             // desired parameters
             $.ajax("spawner_rpc/launch_session", {
                method: "POST",
                data: JSON.stringify({
-                 session_url: url,
+                 session_url: newSession.url,
                  username: display.model.username,
                  launch_parameters: params
                }),
                contentType: "application/json; charset=utf-8",
                dataType: "json",
-               success: function(data) {
-                  // navigate to the new URL on the next event loop
-                  window.setTimeout(() => { window.location.href = url } , 0);
+               success: function(result) {
+                  // if we launched successfully, begin waiting for the new session to appear
+                  pendingSession = newSession;
                }, 
                error: function(jqXHR, exception) {
                   // console log so we know what happened

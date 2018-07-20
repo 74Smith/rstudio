@@ -74,12 +74,12 @@
              {{/idle}}
            {{/running}}
            {{^running}}
-             {{#job_status}}
-               <div class="status">{{job_status}}</div> 
-             {{/job_status}}
-             {{^job_status}}
+             {{#pending}}
+               <div class="status">Pending</div> 
+             {{/pending}}
+             {{^pending}}
               <span class="glyphicon glyphicon-download-alt"></span> Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})
-             {{/job_status}}
+             {{/pending}}
            {{/running}}
          </a>
        </div>

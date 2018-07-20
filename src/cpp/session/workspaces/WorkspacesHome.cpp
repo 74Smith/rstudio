@@ -633,7 +633,9 @@ void newSessionRequestHandler(
 
    // allocate the new session
    std::string newSessionURL;
-   core::Error error = api::createNewSession(hostPageUrl, &newSessionURL);
+   std::string newSessionId;
+   core::Error error = api::createNewSession(hostPageUrl, &newSessionURL,
+         &newSessionId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);
@@ -648,9 +650,17 @@ void newSessionRequestHandler(
       newSessionURL += "?" + queryString;
    }
 
-   // return the new URL in the body of the request
-   pResponse->setContentType("text/plain");
-   pResponse->setBody(newSessionURL);
+   // create result object
+   json::Object result;
+   result["url"] = newSessionURL;
+   result["id"] = newSessionId;
+
+   // return the new URL and ID
+   pResponse->setNoCacheHeaders();
+   pResponse->setContentType("application/json");
+   std::stringstream str;
+   json::write(result, str);
+   pResponse->setBody(str);
 }
 
 void shutdownSessionsRequestHandler(

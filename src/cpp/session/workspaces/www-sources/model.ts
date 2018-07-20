@@ -23,9 +23,16 @@ interface Session {
    suspend_size: number;
    idle: boolean;
    job_status: string;
+   pending: boolean;
    r_version: string;
    r_version_label: string;
    r_version_home: string;
+}
+
+interface NewSession {
+   url: string;
+   id: string;
+   when: number;
 }
 
 interface RecentProject {
