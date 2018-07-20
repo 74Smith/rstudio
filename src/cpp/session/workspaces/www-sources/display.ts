@@ -167,8 +167,8 @@ class DisplayModel {
                   session.job_status = job.status;
                   session.pending = job.status === "Pending";
 
-                  // TODO: this should return false since the job is in fact a session
-                  break;
+                  // remove the job
+                  return false;
                }
             }
          }

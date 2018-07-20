@@ -154,10 +154,12 @@ var ImageControl = (function (_super) {
         this.clear();
         this.select = document.createElement('select');
         this.select.className = "form-control";
-        var def = document.createElement('option');
-        def.value = "";
-        def.text = "Default";
-        this.select.add(def);
+        if (!this.defaultImage) {
+            var def = document.createElement('option');
+            def.value = "";
+            def.text = "Default";
+            this.select.add(def);
+        }
         for (var _i = 0, _a = this.images; _i < _a.length; _i++) {
             var val = _a[_i];
             var option = document.createElement('option');
@@ -165,6 +167,7 @@ var ImageControl = (function (_super) {
             option.text = val;
             if (val === this.defaultImage) {
                 option.selected = true;
+                option.text += " (default)";
             }
             this.select.add(option);
         }
@@ -735,7 +738,7 @@ var DisplayModel = (function () {
                     if (tag === session.id) {
                         session.job_status = job.status;
                         session.pending = job.status === "Pending";
-                        break;
+                        return false;
                     }
                 }
             }
