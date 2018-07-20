@@ -39,6 +39,7 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
    Error error = json::readObject(params, 
          "cluster",               &(pOut->cluster_),
          "container_image",       &(pOut->containerImage_),
+         "name",                  &(pOut->name_),
          "resource_limits",       &limits,
          "placement_constraints", &constraints);
 
@@ -122,6 +123,10 @@ std::vector<rstudio::spawner::impls::ResourceLimit> LaunchParameters::limits()
    return limits_;
 }
 
+std::string LaunchParameters::name() const
+{
+   return name_;
+}
 
 } // namespace spawner
 } // namespace server

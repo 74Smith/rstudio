@@ -679,7 +679,8 @@ var DisplayModel = (function () {
                 owner: project.project_owner,
                 path: project.project_dir,
                 url: project.url,
-                is_shared: true
+                is_shared: true,
+                canonical_path: project.canonical_path
             });
         }
         model.projects.sort(function (p1, p2) {
@@ -953,9 +954,17 @@ function getSelectedSessions(operation) {
 }
 var pendingSession = null;
 var opacityChangedSessions = {};
-function launchSession() {
+function launchEmptySession() {
+    launchProjectSession(display.model.empty_project_id, "~");
+}
+function launchProjectSession(projectId, workingDir) {
     if (!display.model.spawner_sessions) {
         var request = $.ajax("new_session_url", {
+            method: "POST",
+            data: {
+                project_id: projectId,
+                working_directory: workingDir
+            },
             success: function (session) {
                 window.location.href = session.url;
             },
@@ -977,6 +986,11 @@ function launchSession() {
         }
         modal.modal('hide');
         var request = $.ajax("new_session_url", {
+            method: "POST",
+            data: {
+                project_id: projectId,
+                working_directory: workingDir
+            },
             success: function (newSession) {
                 newSession.when = Date.now();
                 $.ajax("spawner_rpc/launch_session", {

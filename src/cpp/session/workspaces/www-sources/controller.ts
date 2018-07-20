@@ -282,11 +282,20 @@ let pendingSession: NewSession = null;
 // we need this so we can properly restore it after a long poll
 let opacityChangedSessions = {};
 
-function launchSession() {
+function launchEmptySession() {
+   launchProjectSession(display.model.empty_project_id, "~");
+}
+
+function launchProjectSession(projectId: string, workingDir: string) {
    // if the spawner is disabled, launch sessions directly
    if (!display.model.spawner_sessions) {
       // allocate a new session URL...
       let request = $.ajax("new_session_url", {
+         method: "POST",
+         data: <NewSessionRequest>{
+            project_id: projectId,
+            working_directory: workingDir
+         },
          success: function(session: NewSession) {
             // .. and navigate there directly
             window.location.href = session.url; 
@@ -322,7 +331,11 @@ function launchSession() {
 
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
-
+         method: "POST",
+         data: <NewSessionRequest>{
+            project_id: projectId,
+            working_directory: workingDir
+         },
          success: function(newSession: NewSession) {
             newSession.when = Date.now();
             // we have a new session URL, but no session yet; invoke a session launch with the

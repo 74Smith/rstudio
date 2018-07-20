@@ -525,6 +525,8 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
 }
 
 Error createNewSession(const std::string& hostPageUrl,
+                       const std::string& projectId,
+                       const std::string& workingDir,
                        std::string* pNewSessionUrl,
                        std::string* pNewSessionId)
 {
@@ -532,7 +534,7 @@ Error createNewSession(const std::string& hostPageUrl,
    using namespace r_util;
    ActiveSessions sessions(options().userScratchPath());
 
-   Error error = sessions.create(kProjectNone, "~", true, pNewSessionId);
+   Error error = sessions.create(projectId, workingDir, true, pNewSessionId);
    if (error)
       return error;
 

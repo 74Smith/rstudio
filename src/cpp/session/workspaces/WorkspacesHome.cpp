@@ -145,7 +145,7 @@ bool hasProjectId(const std::string& projectId,
           (it->second.get_str() == projectId);
 }
 
-void ammendProjectsWithOwner(const json::Array& sharedProjectsJson,
+void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
                              json::Array* pProjects)
 {
    BOOST_FOREACH(json::Value& valueJson, *pProjects)
@@ -179,7 +179,7 @@ void ammendProjectsWithOwner(const json::Array& sharedProjectsJson,
    }
 }
 
-void ammendProjectsWithUrl(const std::string& hostPageUrl,
+void amendProjectsWithUrl(const std::string& hostPageUrl,
                            const json::Array& sessionsJson,
                            const std::string& projectIdField,
                            json::Array* pObjects)
@@ -223,7 +223,7 @@ void ammendProjectsWithUrl(const std::string& hostPageUrl,
 }
 
 
-void ammendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
+void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
                                     const json::Array& sessionsJson,
                                     json::Array* pRecentlyPublished)
 {
@@ -520,10 +520,13 @@ private:
       Error error = api::getSharedProjects(&sharedProjectsJson);
       if (error)
          LOG_ERROR(error);
-      ammendProjectsWithUrl(hostPageUrl,
-                            sessionsJson,
-                            "project_id",
-                            &sharedProjectsJson);
+      if (!options().spawnerSessionsEnabled())
+      {
+         amendProjectsWithUrl(hostPageUrl,
+                               sessionsJson,
+                               "project_id",
+                               &sharedProjectsJson);
+      }
       modelJson["shared_projects"] = sharedProjectsJson;
 
       // recent projects
@@ -531,11 +534,14 @@ private:
       error = api::getRecentProjects(&projectsJson);
       if (error)
          LOG_ERROR(error);
-      ammendProjectsWithUrl(hostPageUrl,
-                            sessionsJson,
-                            "id",
-                            &projectsJson);
-      ammendProjectsWithOwner(sharedProjectsJson, &projectsJson);
+      if (!options().spawnerSessionsEnabled())
+      {
+         amendProjectsWithUrl(hostPageUrl,
+                               sessionsJson,
+                               "id",
+                               &projectsJson);
+      }
+      amendProjectsWithOwner(sharedProjectsJson, &projectsJson);
       modelJson["projects"] = projectsJson;
 
 
@@ -544,9 +550,9 @@ private:
       error = api::getRecentlyPublished(15, &recentlyPublishedJson);
       if (error)
          LOG_ERROR(error);
-      ammendRecentlyPublishedWithUrl(hostPageUrl,
-                                     sessionsJson,
-                                     &recentlyPublishedJson);
+      amendRecentlyPublishedWithUrl(hostPageUrl,
+                                    sessionsJson,
+                                    &recentlyPublishedJson);
       modelJson["recently_published"] = recentlyPublishedJson;
 
       // whether or not we use the spawner to create sessions
@@ -563,6 +569,9 @@ private:
       modelJson["version"] = RSTUDIO_VERSION;
       modelJson["commit"] = RSTUDIO_GIT_COMMIT;
       modelJson["build"] = RSTUDIO_BUILD_ID;
+
+      // ID for empty projects
+      modelJson["empty_project_id"] = kProjectNone;
 
       return modelJson;
    }
@@ -646,11 +655,31 @@ void newSessionRequestHandler(
    // get the host page url
    std::string hostPageUrl = request.headerValue("referer");
 
+   // default to creating a new empty session in the home directory
+   std::string projectId(kProjectNone);
+   std::string workingDir("~");
+
+   // read session creation parameters if present 
+   json::Value params;
+   if (json::parse(request.body(), &params) && params.type() == json::ObjectType)
+   {
+      // we'll use defaults if empty, but if parameters are present, enforce that they're what we
+      // expect
+      Error error = json::readObject(params.get_obj(),
+            "project_id",        &projectId,
+            "working_directory", &workingDir);
+      if (error)
+      {
+         showErrorPage(error, request, *pResponse);
+         return;
+      }
+   }
+
    // allocate the new session
    std::string newSessionURL;
    std::string newSessionId;
-   core::Error error = api::createNewSession(hostPageUrl, &newSessionURL,
-         &newSessionId);
+   core::Error error = api::createNewSession(hostPageUrl, projectId,
+         workingDir, &newSessionURL, &newSessionId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);

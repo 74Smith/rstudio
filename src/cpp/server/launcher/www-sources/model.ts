@@ -54,6 +54,7 @@ interface LaunchSpec {
    container_image: string;
    placement_constraints: Array<PlacementConstraint>;
    queues: Array<string>;
+   name: string;
    resource_limits: Array<ResourceLimit>;
 }
 

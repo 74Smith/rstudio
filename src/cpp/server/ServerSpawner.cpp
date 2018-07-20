@@ -446,10 +446,10 @@ void getSpawnerSessions(const std::string& username,
    std::vector<std::string> fieldsCopy = fields;
    if (!fieldsCopy.empty())
    {
-      // include the name in the fields list because we have to check to see if
+      // include the tag in the fields list because we have to check to see if
       // the job is a session - only do this if no fields are specified as empty
       // fields set returns all fields on the job
-      fieldsCopy.push_back("name");
+      fieldsCopy.push_back("tags");
    }
 
    Error error = s_spawnerClient->getJobs(fieldsCopy, statuses, {}, requestUsername,
@@ -459,7 +459,8 @@ void getSpawnerSessions(const std::string& username,
        for (const rstudio::spawner::impls::JobPtr& pJob : jobs)
        {
           // only report the job if it's a session
-          if (pJob->name.find("Session") == 0)
+          auto it = std::find(pJob->tags.begin(), pJob->tags.end(), kLauncherRSessionTag);
+          if (it != pJob->tags.end())
             jobsArray.push_back(pJob->toJson());
        }
 
@@ -528,7 +529,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    // set up job
    rstudio::spawner::impls::Job job;
    job.name = "Session " + sessionIdentifier;
-   job.tags = {sessionIdentifier, project, shortSessionId};
+   job.tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag };
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;

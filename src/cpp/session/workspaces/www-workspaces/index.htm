@@ -89,8 +89,8 @@
      <div class="col-md-4 col-xs-6">
        <div class="task">
          <img src="images/rstudio.png" class="task-icon" />
-         <a class="task-header" href="javascript:launchSession()">New Session</a>
-         <a class="task-info" href="javascript:launchSession()">
+         <a class="task-header" href="javascript:launchEmptySession()">New Session</a>
+         <a class="task-info" href="javascript:launchEmptySession()">
            Create a new R session<br />
            <br />
            <br />
@@ -187,7 +187,12 @@
            </td>
            <td title="{{name}}">
              <div class="project-path-display">
-               <a href="{{url}}" class="project-link">{{name}}</a>
+               {{#url}}
+                 <a href="{{url}}" class="project-link">{{name}}</a>
+               {{/url}}
+               {{^url}}
+                 <a href="javascript:launchProjectSession('{{id}}', '{{canonical_path}}')" class="project-link">{{name}}</a>
+               {{/url}}
              </div>
            </td>
            <td title="{{path}}">

@@ -57,13 +57,14 @@ class DisplayModel {
 
          // add to the projects list
          model.projects.push({
-            id:        project.project_id,
-            last_used: lastUsed,
-            name:      projectName,
-            owner:     project.project_owner,
-            path:      project.project_dir, 
-            url:       project.url,
-            is_shared: true
+            id:             project.project_id,
+            last_used:      lastUsed,
+            name:           projectName,
+            owner:          project.project_owner,
+            path:           project.project_dir, 
+            url:            project.url,
+            is_shared:      true,
+            canonical_path: project.canonical_path
          });
       }
 

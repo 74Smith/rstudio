@@ -22,3 +22,5 @@
 #define kLauncherCreateContainerUser "create-container-user"
 #define kLauncherContainerUserUid    "container-user-uid"
 #define kLauncherContainerGroupGid   "container-user-gid"
+#define kLauncherRSessionTag         "rstudio-r-session"
+
