@@ -78,7 +78,11 @@ void Options::addOverlayOptions(
       (kSessionProxyEnabled,
        value<std::string>(&overlayOptions_[kSessionProxyEnabled])
                           ->default_value("0"),
-       "enables/disables session proxy");
+       "enables/disables session proxy")
+      (kSessionProxyPort,
+       value<std::string>(&overlayOptions_[kSessionProxyPort])
+                         ->default_value("0"),
+       "port for session proxy");
 
    // get R versions json (override of R versions file for containers)
    std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);

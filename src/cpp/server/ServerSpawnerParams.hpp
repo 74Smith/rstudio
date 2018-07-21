@@ -29,12 +29,13 @@ class LaunchParameters
 public:
    LaunchParameters();
 
+   core::json::Object toJson() const;
    static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
 
-   std::string cluster();
-   std::string containerImage();
-   std::vector<rstudio::spawner::impls::PlacementConstraint> constraints();
-   std::vector<rstudio::spawner::impls::ResourceLimit> limits();
+   std::string cluster() const;
+   std::string containerImage() const;
+   std::vector<rstudio::spawner::impls::PlacementConstraint> constraints() const;
+   std::vector<rstudio::spawner::impls::ResourceLimit> limits() const;
    
 private:
    void applyDefaults();

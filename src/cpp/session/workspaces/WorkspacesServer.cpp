@@ -291,7 +291,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    }
    bool showServerHome =
       (showServerHomeSetting == kServerHomeAlways) ||
-      (showServerHomeSetting == kServerHomeSessions && sessions.size() > 1);
+      (showServerHomeSetting == kServerHomeSessions && sessions.size() > 1) ||
+      (options().spawnerSessionsEnabled()); // in spawner mode, always show the home page;
    TRACE(std::string("ShowServerHome: ") + (showServerHome ? "true" : "false"));
 
    // determine whether we are re-using sessions

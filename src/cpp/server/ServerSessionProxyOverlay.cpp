@@ -17,6 +17,7 @@
 
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/collection/LruCache.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
@@ -28,15 +29,14 @@
 #include <server/ServerSessionProxy.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionWorkspaces.hpp>
 
 #include <spawner/SpawnerClient.hpp>
 
 #include "ServerActivation.hpp"
 #include "ServerSpawner.hpp"
 
-const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
-
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
@@ -44,6 +44,21 @@ namespace session_proxy {
 namespace overlay {
 
 namespace {
+
+const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
+boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)");
+
+collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
+
+void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConnection)
+{
+   std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
+
+   http::Response& response = ptrConnection->response();
+   json::setJsonRpcRedirectError(Error(json::errc::ParamMissing, ERROR_LOCATION), homeUrl, &response);
+
+   ptrConnection->writeResponse();
+}
 
 void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
                                 const r_util::SessionContext& context,
@@ -258,14 +273,14 @@ void setSessionQuitting(const std::string& sessionIdentifier,
    END_LOCK_MUTEX
 }
 
-void launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
-                      const r_util::SessionContext& context,
-                      const std::string& sessionIdentifier,
-                      boost::asio::io_service& ioService,
-                      const boost::function<void(rstudio::spawner::impls::JobPtr)> onLaunch,
-                      const http::ErrorHandler& errorHandler)
+Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
+                       const r_util::SessionContext& context,
+                       const std::string& sessionIdentifier,
+                       boost::asio::io_service& ioService,
+                       const boost::function<void(rstudio::spawner::impls::JobPtr)> onLaunch,
+                       const http::ErrorHandler& errorHandler)
 {
-   sessionManager().launchSession(ioService, context, *pRequest,
+   return sessionManager().launchSession(ioService, context, *pRequest,
     [=](const http::Response& response) mutable
     {
        // clear the quitting status of the session
@@ -326,7 +341,6 @@ void proxyToSpawnerSession(int requestType,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler)
 {
-   bool containerMode = getServerBoolOption(kSpawnerSessionsUseContainers);
    boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
    boost::shared_ptr<std::string> jobId = boost::make_shared<std::string>();
 
@@ -405,8 +419,22 @@ void proxyToSpawnerSession(int requestType,
              {
                 if (!pJob)
                 {
+                   auto onLaunchError = [=](const Error& error)
+                   {
+                      if (error.code() == json::errc::ParamMissing)
+                      {
+                         // missing required launch params - redirect back to the homepage
+                         // so the user can properly create their session
+                         redirectToHomePage(ptrConnection);
+                         return;
+                      }
+
+                      errorHandler(error);
+                   };
+
                    // job has not yet been created - create it!
-                   launchSessionJob(pRequest, context, sessionIdentifier, ptrConnection->ioService(),
+                   Error error = launchSessionJob(pRequest, context, sessionIdentifier,
+                                                  ptrConnection->ioService(),
                     [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
                     {
                        *launchedSession = true;
@@ -414,7 +442,13 @@ void proxyToSpawnerSession(int requestType,
 
                        streamJobStatus(pJob->id);
 
-                    }, errorHandler);
+                    }, onLaunchError);
+
+                   if (error)
+                   {
+                      onLaunchError(error);
+                      return;
+                   }
                 }
                 else
                 {
@@ -471,32 +505,15 @@ void proxyToSpawnerSession(int requestType,
       };
 
       // fetch the available endpoints for the session
-      if (containerMode)
+      Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
+                                                                  kContainerSessionDefaultPort,
+                                                                  context.username,
+                                                                  onSessionEndpoints,
+                                                                  errorHandler);
+      if (error)
       {
-         // if we are in container mode, we need to call a different overload of getSessionEndpoints
-         // this is because we have to look up the assigned/proxy port for the session
-         Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
-                                                                     kContainerSessionDefaultPort,
-                                                                     context.username,
-                                                                     onSessionEndpoints,
-                                                                     errorHandler);
-         if (error)
-         {
-            errorHandler(error);
-            return;
-         }
-      }
-      else
-      {
-         Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier,
-                                                                     context.username,
-                                                                     onSessionEndpoints,
-                                                                     errorHandler);
-         if (error)
-         {
-            errorHandler(error);
-            return;
-         }
+         errorHandler(error);
+         return;
       }
    };
 
@@ -574,55 +591,97 @@ bool proxyRequest(
    return true;
 }
 
-void proxyLocalhostContainerRequest(
-      http::Request& request,
-      const std::string& address,
-      const std::string& port,
-      const r_util::SessionContext& context,
-      boost::shared_ptr<http::AsyncConnection> ptrConnection,
-      const LocalhostResponseHandler& responseHandler,
+Error getSessionProxyPort(
+      const std::string& sessionId,
+      const std::string& username,
+      const boost::function<void(bool, const std::string&)>& onComplete,
       const http::ErrorHandler& errorHandler)
 {
-   std::string project = http::util::urlEncode(context.scope.projectId().asString());
-   std::string sessionIdentifier = project + context.scope.id();
+   std::string key = sessionId + "." + username;
 
-   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
-   pRequest->assign(request);
-
-   // fetch the exposed port for the proxy port
-   Error error = spawner::spawnerClient()->getSessionEndpoints(sessionIdentifier, kSessionProxyPort, context.username,
-    [=](const rstudio::spawner::SessionEndpoints& endpoints)
-    {
-       if (endpoints.size() == 0)
-       {
-          LOG_ERROR_MESSAGE("No exposed port for container session proxy");
-          errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
-          return;
-       }
-
-       const std::string& exposedPort = endpoints.front().second;
-
-       // set the host
-       pRequest->setHost(address + ":" + exposedPort);
-
-       // set the proxying port so the session proxy knows where to forward the request
-       pRequest->setHeader(kRStudioSessionProxyPort, port);
-
-       // forward the request
-       boost::shared_ptr<http::IAsyncClient> pClient(
-                new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), address, exposedPort));
-       pClient->request().assign(*pRequest);
-
-       // execute request
-       pClient->execute(boost::bind(responseHandler, _1, address, pClient), errorHandler);
-
-    }, errorHandler);
-
-   if (error)
+   // first check to see if the proxy port is in the cache
+   std::string proxyPort;
+   if (s_sessionProxyPortCache.get(key, &proxyPort))
    {
-      errorHandler(error);
-      return;
+      onComplete(true, proxyPort);
+      return Success();
    }
+
+   // not in the cache - fetch it from the spawner
+   return spawner::spawnerClient()->getSessionJob(sessionId, username, false,
+   [=](const rstudio::spawner::impls::JobPtr& pJob)
+   {
+      if (!pJob)
+      {
+         errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
+         return;
+      }
+
+      bool isContainerized = (pJob->container && !pJob->container.get().image.empty());
+
+      if (isContainerized)
+      {
+         Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId, kSessionProxyDefaultPort, username,
+          [=](const rstudio::spawner::SessionEndpoints& endpoints)
+          {
+             if (endpoints.size() == 0)
+             {
+                LOG_ERROR_MESSAGE("No exposed port for container session proxy");
+                errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+                return;
+             }
+
+             const std::string& exposedPort = endpoints.front().second;
+             s_sessionProxyPortCache.insert(key, exposedPort);
+
+             onComplete(false, exposedPort);
+
+          }, errorHandler);
+      }
+      else
+      {
+         boost::shared_ptr<std::string> pOutput(new std::string());
+
+         Error error = spawner::spawnerClient()->getJobOutput(pJob->id, username,
+          [=](const json::Object& outputJson)
+          {
+             std::string output;
+             Error error = json::readObject(outputJson, "output", &output);
+             if (error)
+             {
+
+                LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
+                                  json::write(outputJson));
+                LOG_ERROR(error);
+
+                errorHandler(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
+                return false;
+             }
+
+             (*pOutput) += output;
+
+             boost::smatch matches ;
+             if (boost::regex_search(*pOutput, matches, s_proxyPortRegex))
+             {
+                std::string port = matches[1];
+                s_sessionProxyPortCache.insert(key, port);
+
+                onComplete(false, port);
+                return false;
+             }
+
+             // keep stream going until we get the bind location of the session proxy
+             return true;
+          }, errorHandler);
+
+         if (error)
+         {
+            errorHandler(error);
+            return;
+         }
+      }
+
+   }, errorHandler); 
 }
 
 bool proxyLocalhostRequest(
@@ -646,25 +705,51 @@ bool proxyLocalhostRequest(
    rstudio::spawner::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
-      if (getServerBoolOption(kSpawnerSessionsUseContainers))
+      // copy the request over to a new shared_ptr so we can capture it
+      boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+      pRequest->assign(request);
+
+      // get the port that the session proxy has bound to
+      Error error =  getSessionProxyPort(sessionIdentifier, context.username,
+       [=](bool fromCache, const std::string& proxyPort)
+       {
+          // set the host
+          pRequest->setHost(sessionEndpoint.first + ":" + proxyPort);
+
+          // set the proxying port so the session proxy knows where to forward the request
+          pRequest->setHeader(kRStudioSessionProxyPort, port);
+
+          // forward this request to the desired port, but to the IP address of the host
+          // that is running this particular session
+         boost::shared_ptr<http::IAsyncClient> pClient(
+                   new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(),
+                                                               sessionEndpoint.first,
+                                                               proxyPort));
+          pClient->request().assign(*pRequest);
+
+          http::ErrorHandler onError = errorHandler;
+
+          if (fromCache)
+          {
+             onError = [=](const Error& error)
+             {
+                // the port was served from cache - it is possible that it could be stale
+                // in case of error, retry the proxy operation after removing the invalid entry
+                s_sessionProxyPortCache.remove(sessionIdentifier + "." + context.username);
+                proxyLocalhostRequest(*pRequest, port, context, ptrConnection, responseHandler, errorHandler);
+             };
+          }
+
+          // execute request
+          const std::string& baseAddress= sessionEndpoint.first;
+          pClient->execute(boost::bind(responseHandler, _1, baseAddress, pClient), onError);
+       }, errorHandler);
+
+      if (error)
       {
-         proxyLocalhostContainerRequest(request, sessionEndpoint.first, port, context,
-                                        ptrConnection, responseHandler, errorHandler);
+         errorHandler(error);
          return true;
       }
-
-      // set the host
-      request.setHost(sessionEndpoint.first + ":" + port);
-
-      // forward this request to the desired port, but to the IP address of the host
-      // that is running this particular session
-      boost::shared_ptr<http::IAsyncClient> pClient(
-               new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
-      pClient->request().assign(request);
-
-      // execute request
-      const std::string& baseAddress= sessionEndpoint.first;
-      pClient->execute(boost::bind(responseHandler, _1, baseAddress, pClient), errorHandler);
    }
    else
    {

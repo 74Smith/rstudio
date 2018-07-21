@@ -149,8 +149,14 @@ class ImageControl extends LauncherControl {
    value(): string {
       if (this.select)
          return this.select.options[this.select.selectedIndex].value;
-      else if (this.input)
+      else if (this.input) {
+         if (this.input.value.length == 0 && 
+             this.input.placeholder.length != 0) {
+            // user did not change the default - use it
+            return this.input.placeholder;
+         }
          return this.input.value.trim();
+      }
       else if (this.fixed)
          return this.fixed;
       return "";
