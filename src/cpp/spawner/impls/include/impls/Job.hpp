@@ -218,6 +218,7 @@ public:
    std::vector<JobConfig> config;
    std::vector<ResourceLimit> resourceLimits;
    std::string status;
+   std::string statusMessage;
    boost::optional<pid_t> pid;
    boost::optional<int> exitCode;
    std::string command;
