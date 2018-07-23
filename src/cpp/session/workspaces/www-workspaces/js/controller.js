@@ -367,18 +367,42 @@ var LauncherUI = (function () {
         var xhr = new XMLHttpRequest();
         xhr.open('get', 'spawner_rpc/get_info');
         xhr.onload = function (evt) {
+            var result = null;
             try {
-                var info = JSON.parse(xhr.responseText);
-                _this.renderUI(info);
+                result = JSON.parse(xhr.responseText);
             }
             catch (e) {
                 _this.host.innerText = "Failed to parse result: " + xhr.responseText;
+                return;
+            }
+            if (result.hasOwnProperty("error")) {
+                console.log("Failed to execute spawner_rpc/get_info");
+                console.log(result);
+                _this.renderError(result.error);
+                return;
+            }
+            try {
+                _this.renderUI(result);
+            }
+            catch (e) {
+                _this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
             }
         };
         xhr.onerror = function (evt) {
             _this.host.innerText = xhr.statusText;
         };
         xhr.send();
+    };
+    LauncherUI.prototype.renderError = function (error) {
+        this.host.innerHTML = "";
+        var bar = document.createElement('div');
+        bar.className = "alert alert-danger";
+        bar.innerText = "Error " + error.code + ": " + error.message;
+        this.host.appendChild(bar);
+        var msg = document.createElement('p');
+        msg.innerText = error.error.category + " error " + error.error.code + ": " +
+            error.error.message;
+        this.host.appendChild(msg);
     };
     LauncherUI.prototype.renderUI = function (info) {
         var _this = this;
@@ -789,11 +813,8 @@ function sessionBox(session) {
     return document.querySelector("input[type='checkbox'][value='" + session + "']");
 }
 function initBehavior() {
-    function setSessionHighlight(href, highlight) {
-        var idx = href.lastIndexOf("?");
-        if (idx > 0)
-            href = href.substr(0, idx);
-        var matching = $("div[data-project-url='" + href + "']");
+    function setSessionHighlight(id, highlight) {
+        var matching = $("div[data-project-id='" + id + "']");
         if (highlight)
             matching.addClass("hijack");
         else
@@ -801,11 +822,11 @@ function initBehavior() {
     }
     $(".project-link").mouseover(function (evt) {
         var link = evt.target;
-        setSessionHighlight(link.href, true);
+        setSessionHighlight(link.getAttribute("data-project-id"), true);
     });
     $(".project-link").mouseout(function (evt) {
         var link = evt.target;
-        setSessionHighlight(link.href, false);
+        setSessionHighlight(link.getAttribute("data-project-id"), false);
     });
 }
 var modelXHR = null;

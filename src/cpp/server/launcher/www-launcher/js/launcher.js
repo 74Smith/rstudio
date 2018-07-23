@@ -334,12 +334,25 @@ class LauncherUI {
         const xhr = new XMLHttpRequest();
         xhr.open('get', 'spawner_rpc/get_info');
         xhr.onload = evt => {
+            let result = null;
             try {
-                let info = JSON.parse(xhr.responseText);
-                this.renderUI(info);
+                result = JSON.parse(xhr.responseText);
             }
             catch (e) {
                 this.host.innerText = "Failed to parse result: " + xhr.responseText;
+                return;
+            }
+            if (result.hasOwnProperty("error")) {
+                console.log("Failed to execute spawner_rpc/get_info");
+                console.log(result);
+                this.renderError(result.error);
+                return;
+            }
+            try {
+                this.renderUI(result);
+            }
+            catch (e) {
+                this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
             }
         };
         xhr.onerror = evt => {
@@ -347,10 +360,21 @@ class LauncherUI {
         };
         xhr.send();
     }
+    renderError(error) {
+        this.host.innerHTML = "";
+        let bar = document.createElement('div');
+        bar.className = "alert alert-danger";
+        bar.innerText = "Error " + error.code + ": " + error.message;
+        this.host.appendChild(bar);
+        let msg = document.createElement('p');
+        msg.innerText = error.error.category + " error " + error.error.code + ": " +
+            error.error.message;
+        this.host.appendChild(msg);
+    }
     renderUI(info) {
         this.info = info;
         this.host.innerHTML = "";
-        var form = document.createElement('form');
+        let form = document.createElement('form');
         form.className = "form-horizontal";
         let clusterGroup = document.createElement('div');
         clusterGroup.className = "form-group";

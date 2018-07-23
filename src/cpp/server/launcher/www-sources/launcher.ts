@@ -39,17 +39,59 @@ class LauncherUI {
       const xhr = new XMLHttpRequest();
       xhr.open('get', 'spawner_rpc/get_info');
       xhr.onload = evt => {
+         let result: Object = null;
+
+         // Parse the result
          try {
-            let info = JSON.parse(xhr.responseText)
-            this.renderUI(info);
+            result = JSON.parse(xhr.responseText);
          } catch (e) {
             this.host.innerText = "Failed to parse result: " + xhr.responseText;
+            return;
+         }
+
+         // If it looks like an error, show the error in a resonable way
+         if (result.hasOwnProperty("error")) {
+
+            // Log the result to the debug console
+            console.log("Failed to execute spawner_rpc/get_info");
+            console.log(result);
+
+            // Show error details to user
+            this.renderError((<ErrorResult>result).error);
+            return;
+         }
+
+         // Otherwise, render the result
+         try {
+            this.renderUI(<InfoResult> result);
+         } catch (e) {
+            this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
          }
       }
       xhr.onerror = evt => {
          this.host.innerText = xhr.statusText;
       }
       xhr.send();
+   }
+
+   /**
+    * Renders an error (in place of the session launch UI)
+    */
+   renderError(error: ServerError) {
+      // Clean up any previous content
+      this.host.innerHTML = "";
+
+      // Draw a bar with the server error
+      let bar = document.createElement('div');
+      bar.className = "alert alert-danger";
+      bar.innerText = "Error " + error.code + ": " + error.message;
+      this.host.appendChild(bar);
+
+      // Show the detailed error beneath
+      let msg = document.createElement('p');
+      msg.innerText = error.error.category + " error " + error.error.code + ": " +
+         error.error.message;
+      this.host.appendChild(msg);
    }
 
    /** 
@@ -60,13 +102,20 @@ class LauncherUI {
       // Clean up the loading UI
       this.host.innerHTML = "";
 
-      var form = document.createElement('form');
+      let form = document.createElement('form');
       form.className = "form-horizontal";
 
-      let clusterGroup = document.createElement('div');
-      clusterGroup.className = "form-group";
+      let nameGroup = document.createElement('div');
+      nameGroup.className = "form-group";
+      let nameLabel = document.createElement('label');
+      nameLabel.innerText = "Session Name";
+      nameLabel.className = "col-sm-3 control-label";
+      nameGroup.appendChild(nameLabel);
+
 
       // Create the label for the cluster select box
+      let clusterGroup = document.createElement('div');
+      clusterGroup.className = "form-group";
       let clusterLabel = document.createElement('label');
       clusterLabel.innerText = "Cluster";
       clusterLabel.className = "col-sm-3 control-label";

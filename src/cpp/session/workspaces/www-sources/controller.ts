@@ -33,14 +33,9 @@ function sessionBox(session: string): HTMLInputElement {
 }
 
 function initBehavior() {
-   function setSessionHighlight(href: string, highlight: boolean) {
-      // strip querystring from URL
-      let idx = href.lastIndexOf("?");
-      if (idx > 0)
-         href = href.substr(0, idx);
-        
+   function setSessionHighlight(id: string, highlight: boolean) {
       // highlight matching elements
-      let matching = $("div[data-project-url='" + href + "']");
+      let matching = $("div[data-project-id='" + id + "']");
       if (highlight)
          matching.addClass("hijack");
       else
@@ -49,12 +44,12 @@ function initBehavior() {
 
    $(".project-link").mouseover(function(evt) {
       let link: HTMLAnchorElement = <HTMLAnchorElement>evt.target;
-      setSessionHighlight(link.href, true);
+      setSessionHighlight(link.getAttribute("data-project-id"), true);
    });
 
    $(".project-link").mouseout(function(evt) {
       let link: HTMLAnchorElement = <HTMLAnchorElement>evt.target;
-      setSessionHighlight(link.href, false);
+      setSessionHighlight(link.getAttribute("data-project-id"), false);
    });
 }
 

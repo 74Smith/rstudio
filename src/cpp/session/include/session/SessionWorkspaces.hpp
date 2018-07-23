@@ -170,11 +170,13 @@ inline core::json::Array getActiveSessions(
       if (scope.isProjectNone())
       {
          sessionJson["project"] = core::json::Value();
+         sessionJson["project_id"] = kProjectNone;
          sessionJson["display_name"] = pSession->workingDir();
       }
       else
       {
          sessionJson["project"] = scope.project();
+         sessionJson["project_id"] = projectId.id();
          sessionJson["display_name"] = pSession->project();
       }
 

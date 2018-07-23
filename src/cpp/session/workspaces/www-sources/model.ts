@@ -27,6 +27,7 @@ interface Session {
    r_version: string;
    r_version_label: string;
    r_version_home: string;
+   project_id: string;
 }
 
 interface NewSessionRequest {
