@@ -20,6 +20,7 @@
 #include <server_core/http/LocalhostAsyncClient.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/http/SessionProxy.hpp>
 
 #include "SessionHttpConnectionImpl.hpp"
@@ -42,12 +43,18 @@ public:
    {
       pServer_->setDefaultHandler(boost::bind(&SessionProxy::handleConnection, this, _1));
 
-      Error error = pServer_->init("0.0.0.0", kSessionProxyPort);
+      Error error = pServer_->init("0.0.0.0", options().getOverlayOption(kSessionProxyPort));
       if (error)
          return error;
 
       error = pServer_->run();
-      return error;
+      if (error)
+         return error;
+
+      unsigned int boundPort = pServer_->localEndpoint().port();
+      std::cout << "Session proxy listening on " << boundPort << std::endl;
+
+      return Success();
    }
 
 private:
@@ -127,6 +134,9 @@ static SessionProxy* s_sessionProxy;
 
 Error initialize()
 {
+   if (!options().getBoolOverlayOption(kSessionProxyEnabled))
+      return Success();
+
    s_sessionProxy = new SessionProxy();
    return s_sessionProxy->start();
 }

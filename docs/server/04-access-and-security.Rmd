@@ -61,6 +61,7 @@ There are several special values available for the `www-frame-origin` option:
 | `any`                | Allow RStudio to load in a frame from any origin (not recommended) |
 | *my-domain.com*      | Allow RStudio to load in a frame at *my-domain.com* |
 
+To interact programmatically with RStudio Server in an IFrame, see the [Tutorial API].
 
 ## Secure Sockets (SSL) {.pro-header}
 
@@ -169,20 +170,6 @@ Finally, restart RStudio Server to begin running under the new user:
 ```bash
 sudo rstudio-server start
 ```
-
-### AppArmor
-
-On Debian and Ubuntu systems the RStudio Server process runs under an AppArmor profile (you can find more information about AppArmor here: [http://en.wikipedia.org/wiki/AppArmor](http://en.wikipedia.org/wiki/AppArmor)).
-
-If AppArmor is causing problems in your configuration you can disable it using the `server-app-armor-enabled` option. For example:
-
-*/etc/rstudio/rserver.conf*
-
-```ini
-server-app-armor-enabled=0
-```
-
-Note that there aren't known scenarios where the RStudio Server AppArmor profile causes problems so it's unlikely that you'll ever need to modify this setting. Note also that this setting will not take effect until the server is restarted.
 
 ### umask 
 

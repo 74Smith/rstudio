@@ -332,7 +332,17 @@ void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<Kubernete
 void KubernetesJobStatusWatcher::onError(const core::Error& error)
 {
    // error occured - keep retrying to connect using an exponential back-off strategy
-   LOG_ERROR(error);
+   if (error.code() != boost::asio::error::connection_reset)
+   {
+      LOG_ERROR(error);
+   }
+   else
+   {
+      util::debugLog([&]()
+      {
+         return "Pod watch connection closed";
+      });
+   }
 
    // cap the retry time at 30 seconds
    boost::posix_time::milliseconds retryTime((numFailures_ > 8) ? 30000 : ::pow(2, numFailures_) * 100);

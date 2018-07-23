@@ -1,7 +1,7 @@
 /*
- * ServerAppArmor.hpp
+ * SingleShotTimer.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -12,27 +12,22 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+package org.rstudio.core.client;
 
-#ifndef SERVER_APP_ARMOR_HPP
-#define SERVER_APP_ARMOR_HPP
+import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.Timer;
 
-#include <boost/utility.hpp>
-
-namespace rstudio {
-namespace core {
-   class Error;
+public class SingleShotTimer
+{
+   public static void fire(final int delayMs, final Command command)
+   {
+      new Timer()
+      {
+         @Override
+         public void run()
+         {
+            command.execute();
+         }
+      }.schedule(delayMs);
+   }
 }
-}
-
-namespace rstudio {
-namespace server {
-namespace app_armor {
-   
-core::Error enforceRestricted();
-
-} // namespace app_armor
-} // namespace server
-} // namespace rstudio
-
-#endif // SERVER_APP_ARMOR_HPP
-

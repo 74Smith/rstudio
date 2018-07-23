@@ -182,7 +182,10 @@ class LauncherUI {
    showClusterOptions(index: number): void {
       // Clear any previous options
       this.options.innerHTML = "";
-
+      
+      // clear out any image information for previously selected cluster
+      this.image = null;
+      
       // Initialize control lists
       this.limits = new Array<ResourceControl>();
       this.constraints = new Array<PlacementControl>();

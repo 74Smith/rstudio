@@ -1,7 +1,7 @@
 #
 # CMakeOverlay.txt
 #
-# Copyright (C) 2009-17 by RStudio, Inc.
+# Copyright (C) 2009-18 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -32,4 +32,6 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_RSESSION_STANDALONE_SCRIPT}
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_RSESSION_STANDALONE_SCRIPT}
         DESTINATION ${RSERVER_EXTRAS_SCRIPTS_DIR})
 
-
+# install tutorial API files
+set(RSERVER_EXTRAS_TUTORIAL_DIR "extras/tutorial")
+install(DIRECTORY ${RSERVER_EXTRAS_TUTORIAL_DIR} DESTINATION "extras")

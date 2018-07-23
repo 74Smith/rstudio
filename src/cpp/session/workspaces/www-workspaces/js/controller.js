@@ -223,8 +223,13 @@ var ImageControl = (function (_super) {
     ImageControl.prototype.value = function () {
         if (this.select)
             return this.select.options[this.select.selectedIndex].value;
-        else if (this.input)
+        else if (this.input) {
+            if (this.input.value.length == 0 &&
+                this.input.placeholder.length != 0) {
+                return this.input.placeholder;
+            }
             return this.input.value.trim();
+        }
         else if (this.fixed)
             return this.fixed;
         return "";
@@ -467,6 +472,7 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.showClusterOptions = function (index) {
         this.options.innerHTML = "";
+        this.image = null;
         this.limits = new Array();
         this.constraints = new Array();
         var cluster = this.info.clusters[index];
