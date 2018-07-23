@@ -802,25 +802,17 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    return getIsContainerSession(launchParams, profile.context.username,
     [=](bool isContainerSession) mutable
     {
-      // create default job name; we embed a lot of metadata here to make it easy to find the job on
-      // the back-end (the user-facing job name is stored in a tag)
-      std::string name("Session " + sessionIdentifier + " (" + profile.context.username + ")");
-      if (!launchParams.name().empty()) 
-         name += " - " + launchParams.name();
-
-      // set up job
-      rstudio::spawner::impls::Job job;
-      job.name = name;
-      job.tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
-         kLauncherRSessionNameTag ":" + launchParams.name()};
-      job.user = profile.context.username;
-      job.exe = getServerStringOption(kLauncherPath);
-      job.args = args;
+       // create default job name; we embed a lot of metadata here to make it easy to find the job on
+       // the back-end (the user-facing job name is stored in a tag)
+       std::string name("Session " + sessionIdentifier + " (" + profile.context.username + ")");
+       if (!launchParams.name().empty()) 
+          name += " - " + launchParams.name();
 
        // set up job
        rstudio::spawner::impls::Job job;
-       job.name = "Session " + sessionIdentifier;
-       job.tags = {sessionIdentifier, project, shortSessionId};
+       job.name = name;
+       job.tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
+          kLauncherRSessionNameTag ":" + launchParams.name()};
        job.user = profile.context.username;
        job.exe = getServerStringOption(kLauncherPath);
        job.args = args;
