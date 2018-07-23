@@ -326,8 +326,9 @@ class ResourceControl extends LauncherControl {
     }
 }
 class LauncherUI {
-    constructor(host) {
+    constructor(host, input) {
         this.host = host;
+        this.input = input;
     }
     initialize() {
         this.host.innerText = "Loading...";
@@ -376,6 +377,24 @@ class LauncherUI {
         this.host.innerHTML = "";
         let form = document.createElement('form');
         form.className = "form-horizontal";
+        let nameGroup = document.createElement('div');
+        nameGroup.className = "form-group";
+        let nameLabel = document.createElement('label');
+        nameLabel.innerText = "Session Name";
+        nameLabel.className = "col-sm-3 control-label";
+        nameGroup.appendChild(nameLabel);
+        let nameHost = document.createElement('div');
+        nameHost.className = "col-sm-6 input-group";
+        let nameInput = document.createElement('input');
+        nameInput.type = "text";
+        nameInput.value = this.input.default_name;
+        nameInput.placeholder = "New Session";
+        nameInput.maxLength = 30;
+        nameInput.className = "form-control";
+        nameHost.appendChild(nameInput);
+        nameGroup.appendChild(nameHost);
+        this.name = nameInput;
+        form.appendChild(nameGroup);
         let clusterGroup = document.createElement('div');
         clusterGroup.className = "form-group";
         let clusterLabel = document.createElement('label');
@@ -470,6 +489,7 @@ class LauncherUI {
     }
     getLaunchSpec() {
         let spec = {};
+        spec.name = this.name.value;
         let selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
         let ok = true;
@@ -505,8 +525,8 @@ class LauncherUI {
         return spec;
     }
 }
-function launcherUi(host) {
-    let ui = new LauncherUI(host);
+function launcherUi(host, input) {
+    let ui = new LauncherUI(host, input);
     ui.initialize();
     return ui;
 }

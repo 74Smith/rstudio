@@ -303,11 +303,21 @@ function launchProjectSession(projectId: string, workingDir: string) {
 
       return;
    }
+
+   // set the dialog title appropriately
+   let title = "New R Session";
+   let project = display.project(projectId);
+   if (project !== null) {
+      title = "New Project Session: " + project.name;
+   }
+   $('#launcher-modal-title').text(title);
    
    // we're in spawner mode, so we'll need to prompt the user to select a
    // cluster and parameters
    let modal = $("#launcher-modal");
-   let launcher = launcherUi(document.getElementById("launcher-modal-body"));
+   let launcher = launcherUi(document.getElementById("launcher-modal-body"), {
+      default_name: display.newSessionName(projectId)
+   });
    modal.modal('show');
 
    // remove any previous handlers for the click and establish our own

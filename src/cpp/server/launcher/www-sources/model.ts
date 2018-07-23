@@ -66,6 +66,10 @@ interface ErrorResult {
    error: ServerError; 
 }
 
+interface LaunchInput {
+   default_name: string;
+}
+
 interface LaunchSpec {
    cluster: string;
    container_image: string;

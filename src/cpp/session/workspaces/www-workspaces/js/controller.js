@@ -358,8 +358,9 @@ var ResourceControl = (function (_super) {
     return ResourceControl;
 }(LauncherControl));
 var LauncherUI = (function () {
-    function LauncherUI(host) {
+    function LauncherUI(host, input) {
         this.host = host;
+        this.input = input;
     }
     LauncherUI.prototype.initialize = function () {
         var _this = this;
@@ -410,6 +411,24 @@ var LauncherUI = (function () {
         this.host.innerHTML = "";
         var form = document.createElement('form');
         form.className = "form-horizontal";
+        var nameGroup = document.createElement('div');
+        nameGroup.className = "form-group";
+        var nameLabel = document.createElement('label');
+        nameLabel.innerText = "Session Name";
+        nameLabel.className = "col-sm-3 control-label";
+        nameGroup.appendChild(nameLabel);
+        var nameHost = document.createElement('div');
+        nameHost.className = "col-sm-6 input-group";
+        var nameInput = document.createElement('input');
+        nameInput.type = "text";
+        nameInput.value = this.input.default_name;
+        nameInput.placeholder = "New Session";
+        nameInput.maxLength = 30;
+        nameInput.className = "form-control";
+        nameHost.appendChild(nameInput);
+        nameGroup.appendChild(nameHost);
+        this.name = nameInput;
+        form.appendChild(nameGroup);
         var clusterGroup = document.createElement('div');
         clusterGroup.className = "form-group";
         var clusterLabel = document.createElement('label');
@@ -507,6 +526,7 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.getLaunchSpec = function () {
         var spec = {};
+        spec.name = this.name.value;
         var selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
         var ok = true;
@@ -546,8 +566,8 @@ var LauncherUI = (function () {
     };
     return LauncherUI;
 }());
-function launcherUi(host) {
-    var ui = new LauncherUI(host);
+function launcherUi(host, input) {
+    var ui = new LauncherUI(host, input);
     ui.initialize();
     return ui;
 }
@@ -759,13 +779,26 @@ var DisplayModel = (function () {
                 job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
                 for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
                     var session = _a[_i];
+                    var isSession = false;
+                    var name_1 = "";
                     for (var _b = 0, _c = job.tags; _b < _c.length; _b++) {
                         var tag = _c[_b];
                         if (tag === session.id) {
-                            session.job_status = job.status;
-                            session.pending = job.status === "Pending";
-                            return false;
+                            isSession = true;
                         }
+                        else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
+                            DisplayModel.SessionNameTag) {
+                            name_1 = tag.substr(DisplayModel.SessionNameTag.length + 1);
+                        }
+                    }
+                    if (isSession) {
+                        session.job_status = job.status;
+                        session.pending = job.status === "Pending";
+                        if (name_1.length > 0) {
+                            session.display_name = name_1;
+                            session.display_name_formatted = name_1;
+                        }
+                        return false;
                     }
                 }
                 switch (job.status) {
@@ -800,7 +833,43 @@ var DisplayModel = (function () {
         model.short_commit = model.commit.substr(0, 8);
         this.model = model;
     }
+    DisplayModel.prototype.project = function (projectId) {
+        for (var _i = 0, _a = this.model.projects; _i < _a.length; _i++) {
+            var project = _a[_i];
+            if (project.id === projectId)
+                return project;
+        }
+        return null;
+    };
+    DisplayModel.prototype.newSessionName = function (projectId) {
+        var _this = this;
+        var base = "R Session";
+        var project = this.project(projectId);
+        if (project !== null) {
+            base = project.name;
+        }
+        var isUnique = function (name) {
+            for (var _i = 0, _a = _this.model.sessions; _i < _a.length; _i++) {
+                var session = _a[_i];
+                if (name === session.display_name ||
+                    name === session.display_name_formatted ||
+                    name === session.label) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        if (isUnique(base))
+            return base;
+        for (var suffix = 2; suffix < 1000; suffix++) {
+            var candidate = base + " " + suffix;
+            if (isUnique(candidate))
+                return candidate;
+        }
+        return base;
+    };
     DisplayModel.formatter = new Formatter();
+    DisplayModel.SessionNameTag = "rstudio-r-session-name";
     return DisplayModel;
 }());
 function allSessionBoxes() {
@@ -996,8 +1065,16 @@ function launchProjectSession(projectId, workingDir) {
         });
         return;
     }
+    var title = "New R Session";
+    var project = display.project(projectId);
+    if (project !== null) {
+        title = "New Project Session: " + project.name;
+    }
+    $('#launcher-modal-title').text(title);
     var modal = $("#launcher-modal");
-    var launcher = launcherUi(document.getElementById("launcher-modal-body"));
+    var launcher = launcherUi(document.getElementById("launcher-modal-body"), {
+        default_name: display.newSessionName(projectId)
+    });
     modal.modal('show');
     $('#launcher-modal-ok').off();
     $('#launcher-modal-ok').on('click', function (evt) {

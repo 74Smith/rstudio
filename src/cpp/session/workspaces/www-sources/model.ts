@@ -15,6 +15,7 @@
 
 interface Session {
    display_name: string;
+   display_name_formatted: string;
    id: string;
    url: string;
    label: string;

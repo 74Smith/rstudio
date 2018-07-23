@@ -21,8 +21,8 @@
 /// <reference path="resource.ts" />
 
 class LauncherUI {
-   constructor(host: HTMLElement) {
-      this.host = host;
+   constructor(readonly host: HTMLElement,
+               readonly input: LaunchInput) {
    }
 
    /** 
@@ -105,13 +105,26 @@ class LauncherUI {
       let form = document.createElement('form');
       form.className = "form-horizontal";
 
+      // Create the session name input
       let nameGroup = document.createElement('div');
       nameGroup.className = "form-group";
       let nameLabel = document.createElement('label');
       nameLabel.innerText = "Session Name";
       nameLabel.className = "col-sm-3 control-label";
       nameGroup.appendChild(nameLabel);
+      let nameHost = document.createElement('div');
+      nameHost.className = "col-sm-6 input-group";
+      let nameInput = <HTMLInputElement>document.createElement('input');
+      nameInput.type = "text";
+      nameInput.value = this.input.default_name;
+      nameInput.placeholder = "New Session";
+      nameInput.maxLength = 30;
+      nameInput.className = "form-control";
+      nameHost.appendChild(nameInput);
+      nameGroup.appendChild(nameHost);
 
+      this.name = nameInput;
+      form.appendChild(nameGroup);
 
       // Create the label for the cluster select box
       let clusterGroup = document.createElement('div');
@@ -260,6 +273,10 @@ class LauncherUI {
    getLaunchSpec(): LaunchSpec {
 
       let spec = <LaunchSpec>{};
+
+      // Add name
+      spec.name = this.name.value;
+
       let selected = this.cluster.options[this.cluster.selectedIndex];
       spec.cluster = selected.value;
 
@@ -309,9 +326,9 @@ class LauncherUI {
       return spec;
    }
 
-   host: HTMLElement;
    options: HTMLElement;
    cluster: HTMLSelectElement;
+   name: HTMLInputElement;
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;
    queue: QueueControl;
@@ -319,8 +336,8 @@ class LauncherUI {
    info: InfoResult;
 }
 
-function launcherUi(host: HTMLElement) {
-   let ui = new LauncherUI(host);
+function launcherUi(host: HTMLElement, input: LaunchInput) {
+   let ui = new LauncherUI(host, input);
    ui.initialize();
    return ui;
 }
