@@ -528,6 +528,9 @@ class LauncherUI {
         if (this.image) {
             spec.container_image = this.image.value();
         }
+        else {
+            spec.container_image = "";
+        }
         return spec;
     }
 }

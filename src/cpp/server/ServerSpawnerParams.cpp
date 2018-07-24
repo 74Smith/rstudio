@@ -36,6 +36,7 @@ json::Object LaunchParameters::toJson() const
    json::Object result;
    result["cluster"] = cluster_;
    result["container_image"] = containerImage_;
+   result["name"] = name_;
 
    json::Array constraintsArray;
    for (const rstudio::spawner::impls::PlacementConstraint& constraint : constraints_)

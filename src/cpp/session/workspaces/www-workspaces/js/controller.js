@@ -568,6 +568,9 @@ var LauncherUI = (function () {
         if (this.image) {
             spec.container_image = this.image.value();
         }
+        else {
+            spec.container_image = "";
+        }
         return spec;
     };
     return LauncherUI;
@@ -1057,10 +1060,12 @@ function launchProjectSession(projectId, workingDir) {
     if (!display.model.spawner_sessions) {
         var request = $.ajax("new_session_url", {
             method: "POST",
-            data: {
+            dataType: "json",
+            contentType: "application/json",
+            data: JSON.stringify({
                 project_id: projectId,
                 working_directory: workingDir
-            },
+            }),
             success: function (session) {
                 window.location.href = session.url;
             },
@@ -1091,10 +1096,12 @@ function launchProjectSession(projectId, workingDir) {
         modal.modal('hide');
         var request = $.ajax("new_session_url", {
             method: "POST",
-            data: {
+            dataType: "json",
+            contentType: "application/json",
+            data: JSON.stringify({
                 project_id: projectId,
                 working_directory: workingDir
-            },
+            }),
             success: function (newSession) {
                 newSession.when = Date.now();
                 $.ajax("spawner_rpc/launch_session", {

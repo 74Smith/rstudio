@@ -287,10 +287,12 @@ function launchProjectSession(projectId: string, workingDir: string) {
       // allocate a new session URL...
       let request = $.ajax("new_session_url", {
          method: "POST",
-         data: <NewSessionRequest>{
+         dataType: "json",
+         contentType: "application/json",
+         data: JSON.stringify(<NewSessionRequest>{
             project_id: projectId,
             working_directory: workingDir
-         },
+         }),
          success: function(session: NewSession) {
             // .. and navigate there directly
             window.location.href = session.url; 
@@ -337,10 +339,12 @@ function launchProjectSession(projectId: string, workingDir: string) {
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
          method: "POST",
-         data: <NewSessionRequest>{
+         dataType: "json",
+         contentType: "application/json",
+         data: JSON.stringify(<NewSessionRequest>{
             project_id: projectId,
             working_directory: workingDir
-         },
+         }),
          success: function(newSession: NewSession) {
             newSession.when = Date.now();
             // we have a new session URL, but no session yet; invoke a session launch with the

@@ -571,7 +571,7 @@ private:
       modelJson["build"] = RSTUDIO_BUILD_ID;
 
       // ID for empty projects
-      modelJson["empty_project_id"] = kProjectNone;
+      modelJson["empty_project_id"] = kProjectNoneId;
 
       return modelJson;
    }

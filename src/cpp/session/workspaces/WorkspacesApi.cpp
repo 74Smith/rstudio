@@ -534,13 +534,18 @@ Error createNewSession(const std::string& hostPageUrl,
    using namespace r_util;
    ActiveSessions sessions(options().userScratchPath());
 
-   Error error = sessions.create(projectId, workingDir, true, pNewSessionId);
+   // use the working dir as the project directory (this is the only config supported by the home
+   // page). use the special project "none" for the special empty project.
+   std::string project = projectId == kProjectNoneId ? kProjectNone : workingDir;
+
+   // allocate a new session for the project
+   Error error = sessions.create(project, workingDir, true, pNewSessionId);
    if (error)
       return error;
 
    // get the session scope
-   r_util::SessionScope scope = r_util::SessionScope::projectNone(
-         *pNewSessionId);
+   r_util::SessionScope scope = r_util::SessionScope::fromProjectId(
+         ProjectId(projectId), *pNewSessionId);
 
    // return the url
    *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
