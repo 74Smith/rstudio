@@ -244,6 +244,7 @@ public:
       static constexpr const char* Failed = "Failed";
       static constexpr const char* Finished = "Finished";
       static constexpr const char* Killed = "Killed";
+      static constexpr const char* Canceled = "Canceled";
    };
 
 private:

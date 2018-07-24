@@ -746,6 +746,7 @@ constexpr const char* Job::Status::Suspended;
 constexpr const char* Job::Status::Failed;
 constexpr const char* Job::Status::Finished;
 constexpr const char* Job::Status::Killed;
+constexpr const char* Job::Status::Canceled;
 
 } // namespace impls
 } // namespace spawner

@@ -347,8 +347,11 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    }
    else
    {
-      // last update time is now - Kubernetes doesn't update this for deleted resources
-      notifier_->updateJobStatus(jobLock, pJob, Job::Status::Killed);
+      // job was deleted - this was either caused by killing the job or canceling it
+      // determine which it was based on the current status of the job
+      const char* jobStatus = (pJob->status == Job::Status::Pending ?
+                                  Job::Status::Canceled : Job::Status::Killed);
+      notifier_->updateJobStatus(jobLock, pJob, jobStatus);
    }
 }
 

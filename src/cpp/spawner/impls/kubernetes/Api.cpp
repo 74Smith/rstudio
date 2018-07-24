@@ -709,6 +709,20 @@ void Api::controlJob(uint64_t requestId,
    // perform control operation if the job is in the correct state
    switch (operation)
    {
+      case JobOperation::Cancel:
+      {
+         if (pJob->status != Job::Status::Pending)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be pending to cancel it"));
+            return;
+         }
+
+         kubernetesApi_->fullyDeleteJob(pJob->id, onSuccess, onError);
+
+         return;
+      }
       case JobOperation::Suspend:
       {
          if (pJob->status != Job::Status::Running)
