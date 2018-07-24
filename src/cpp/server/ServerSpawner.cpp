@@ -775,7 +775,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    // this will be forwarded to rsession when it is launched, which will allow it
    // to verify incoming connections/messages to ensure they are from rserver and are on
    // behalf of the user that actually owns the session
-   profile.config.environment.push_back(std::make_pair(kRStudioSigningKey, s_publicKey));
+   profile.config.environment.push_back({kRStudioSigningKey, s_publicKey});
 
    // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
    core::system::unsetenv(&profile.config.environment, kServerRpcSecretEnvVar);
@@ -789,8 +789,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                                                  http::Request(),
                                                   boost::posix_time::time_duration(24 * 365, 0, 0, 0),
                                                   "/", false);
-   profile.config.environment.push_back(std::make_pair(kRstudioRpcCookieEnvVar,
-                                        authCookie.cookieHeaderValue()));
+   profile.config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
 
    // get user details
    core::system::user::User user;
