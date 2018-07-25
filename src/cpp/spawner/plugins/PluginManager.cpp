@@ -832,6 +832,11 @@ void PluginManager::onResponse(int instanceCounter,
       // cancel request timer (if it exists)
       cancelTimer(callbackInfo->requestTimers, pluginName);
 
+      // create and call a visitor which will handle invoking
+      // the callback with the correct message pointer type
+      CallbackVisitor visitor(*this, requestId, cluster, response, callbackInfo);
+      boost::apply_visitor(visitor, callbackInfo->onResponse);
+
       // increment response count
       // if it is equal to the number of timers that were made for this request,
       // then this request is complete, so delete the callbacks
@@ -839,11 +844,6 @@ void PluginManager::onResponse(int instanceCounter,
       bool responseComplete = false;
       if (callbackInfo->clusterResponses.fetch_add(1) + 1 == callbackInfo->requestTimers.size())
          responseComplete = true;
-
-      // create and call a visitor which will handle invoking
-      // the callback with the correct message pointer type
-      CallbackVisitor visitor(*this, requestId, cluster, response, callbackInfo);
-      boost::apply_visitor(visitor, callbackInfo->onResponse);
 
       if (responseComplete)
       {
