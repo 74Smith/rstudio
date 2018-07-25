@@ -62,7 +62,6 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
    json::Array limits;
    Error error = json::readObject(params, 
          "cluster",               &(pOut->cluster_),
-         "container_image",       &(pOut->containerImage_),
          "name",                  &(pOut->name_),
          "resource_limits",       &limits,
          "placement_constraints", &constraints);
