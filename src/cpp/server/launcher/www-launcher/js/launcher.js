@@ -331,20 +331,34 @@ class ResourceControl extends LauncherControl {
     }
 }
 class LauncherUI {
-    constructor(host) {
+    constructor(host, input) {
         this.host = host;
+        this.input = input;
     }
     initialize() {
         this.host.innerText = "Loading...";
         const xhr = new XMLHttpRequest();
         xhr.open('get', 'spawner_rpc/get_info');
         xhr.onload = evt => {
+            let result = null;
             try {
-                let info = JSON.parse(xhr.responseText);
-                this.renderUI(info);
+                result = JSON.parse(xhr.responseText);
             }
             catch (e) {
                 this.host.innerText = "Failed to parse result: " + xhr.responseText;
+                return;
+            }
+            if (result.hasOwnProperty("error")) {
+                console.log("Failed to execute spawner_rpc/get_info");
+                console.log(result);
+                this.renderError(result.error);
+                return;
+            }
+            try {
+                this.renderUI(result);
+            }
+            catch (e) {
+                this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
             }
         };
         xhr.onerror = evt => {
@@ -352,11 +366,40 @@ class LauncherUI {
         };
         xhr.send();
     }
+    renderError(error) {
+        this.host.innerHTML = "";
+        let bar = document.createElement('div');
+        bar.className = "alert alert-danger";
+        bar.innerText = "Error " + error.code + ": " + error.message;
+        this.host.appendChild(bar);
+        let msg = document.createElement('p');
+        msg.innerText = error.error.category + " error " + error.error.code + ": " +
+            error.error.message;
+        this.host.appendChild(msg);
+    }
     renderUI(info) {
         this.info = info;
         this.host.innerHTML = "";
-        var form = document.createElement('form');
+        let form = document.createElement('form');
         form.className = "form-horizontal";
+        let nameGroup = document.createElement('div');
+        nameGroup.className = "form-group";
+        let nameLabel = document.createElement('label');
+        nameLabel.innerText = "Session Name";
+        nameLabel.className = "col-sm-3 control-label";
+        nameGroup.appendChild(nameLabel);
+        let nameHost = document.createElement('div');
+        nameHost.className = "col-sm-6 input-group";
+        let nameInput = document.createElement('input');
+        nameInput.type = "text";
+        nameInput.value = this.input.default_name;
+        nameInput.placeholder = "New Session";
+        nameInput.maxLength = 30;
+        nameInput.className = "form-control";
+        nameHost.appendChild(nameInput);
+        nameGroup.appendChild(nameHost);
+        this.name = nameInput;
+        form.appendChild(nameGroup);
         let clusterGroup = document.createElement('div');
         clusterGroup.className = "form-group";
         let clusterLabel = document.createElement('label');
@@ -452,6 +495,7 @@ class LauncherUI {
     }
     getLaunchSpec() {
         let spec = {};
+        spec.name = this.name.value;
         let selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = selected.value;
         let ok = true;
@@ -484,11 +528,14 @@ class LauncherUI {
         if (this.image) {
             spec.container_image = this.image.value();
         }
+        else {
+            spec.container_image = "";
+        }
         return spec;
     }
 }
-function launcherUi(host) {
-    let ui = new LauncherUI(host);
+function launcherUi(host, input) {
+    let ui = new LauncherUI(host, input);
     ui.initialize();
     return ui;
 }

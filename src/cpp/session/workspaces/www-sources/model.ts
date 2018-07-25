@@ -15,6 +15,7 @@
 
 interface Session {
    display_name: string;
+   display_name_formatted: string;
    id: string;
    url: string;
    label: string;
@@ -27,6 +28,12 @@ interface Session {
    r_version: string;
    r_version_label: string;
    r_version_home: string;
+   project_id: string;
+}
+
+interface NewSessionRequest {
+   project_id: string;
+   working_directory: string;
 }
 
 interface NewSession {
@@ -43,6 +50,7 @@ interface RecentProject {
    last_used: number;
    owner: string;
    url: string;
+   canonical_path: string;
 }
 
 interface ShareTime {
@@ -58,6 +66,7 @@ interface SharedProject {
    share_times: ShareTime[];
    project_owner: string;
    url: string;
+   canonical_path: string;
 }
 
 interface PublishRecord {
@@ -119,6 +128,7 @@ interface Model {
    version: string;
    build: string;
    timestamp: number;
+   empty_project_id: string;
 }
 
 

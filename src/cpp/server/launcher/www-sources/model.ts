@@ -49,11 +49,33 @@ interface InfoResult {
    default_image: string;
 }
 
+interface InternalError {
+   category: string;
+   code: number;
+   location: string;
+   message: string;
+}
+
+interface ServerError {
+   code: number;
+   error: InternalError;
+   message: string;
+}
+
+interface ErrorResult {
+   error: ServerError; 
+}
+
+interface LaunchInput {
+   default_name: string;
+}
+
 interface LaunchSpec {
    cluster: string;
    container_image: string;
    placement_constraints: Array<PlacementConstraint>;
    queues: Array<string>;
+   name: string;
    resource_limits: Array<ResourceLimit>;
 }
 

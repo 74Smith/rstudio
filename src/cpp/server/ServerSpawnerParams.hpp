@@ -34,6 +34,7 @@ public:
 
    std::string cluster() const;
    std::string containerImage() const;
+   std::string name() const;
    std::vector<rstudio::spawner::impls::PlacementConstraint> constraints() const;
    std::vector<rstudio::spawner::impls::ResourceLimit> limits() const;
    
@@ -42,6 +43,7 @@ private:
 
    std::string cluster_;
    std::string containerImage_;
+   std::string name_;
    std::vector<rstudio::spawner::impls::PlacementConstraint> constraints_;
    std::vector<rstudio::spawner::impls::ResourceLimit> limits_;
 };
