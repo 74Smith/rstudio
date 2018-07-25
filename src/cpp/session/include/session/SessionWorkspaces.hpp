@@ -170,11 +170,13 @@ inline core::json::Array getActiveSessions(
       if (scope.isProjectNone())
       {
          sessionJson["project"] = core::json::Value();
+         sessionJson["project_id"] = kProjectNone;
          sessionJson["display_name"] = pSession->workingDir();
       }
       else
       {
          sessionJson["project"] = scope.project();
+         sessionJson["project_id"] = projectId.id();
          sessionJson["display_name"] = pSession->project();
       }
 
@@ -392,7 +394,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       projectJson["name"] = projPath.filename();
       projectJson["path"] = project;
       projectJson["id"] = projectId.asString();
-      projectJson["canonicalPath"] = canonicalAliasedPath;
+      projectJson["canonical_path"] = canonicalAliasedPath;
       // determine last_used time if possible
       projectJson["last_used"] = json::Value();
       if (!contextIdentifier.empty())
@@ -413,7 +415,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       if (iter != uniquePaths.end())
       {
          json::Object& duplicateProjectJson = iter->second;
-         duplicateProjectJson["path"] = duplicateProjectJson["canonicalPath"];
+         duplicateProjectJson["path"] = duplicateProjectJson["canonical_path"];
       }
       else
       {

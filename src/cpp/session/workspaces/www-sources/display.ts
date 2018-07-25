@@ -21,6 +21,8 @@ class DisplayModel {
    // create formatter for computing widths/reformatting values
    static formatter = new Formatter();
 
+   static readonly SessionNameTag = "rstudio-r-session-name";
+
    constructor(model: Model) {
       // merge shared projects with MRU projects
       for (let i = 0; i < model.shared_projects.length; i++) {
@@ -57,13 +59,14 @@ class DisplayModel {
 
          // add to the projects list
          model.projects.push({
-            id:        project.project_id,
-            last_used: lastUsed,
-            name:      projectName,
-            owner:     project.project_owner,
-            path:      project.project_dir, 
-            url:       project.url,
-            is_shared: true
+            id:             project.project_id,
+            last_used:      lastUsed,
+            name:           projectName,
+            owner:          project.project_owner,
+            path:           project.project_dir, 
+            url:            project.url,
+            is_shared:      true,
+            canonical_path: project.canonical_path
          });
       }
 
@@ -162,15 +165,30 @@ class DisplayModel {
             job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
 
             for (let session of model.sessions) {
+               let isSession = false;
+               let name = "";
                for (let tag of job.tags) {
                   if (tag === session.id) {
-                     // copy job status to session
-                     session.job_status = job.status;
-                     session.pending = job.status === "Pending";
-
-                     // remove the job
-                     return false;
+                     // this job is a session!
+                     isSession = true;
+                  } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
+                     DisplayModel.SessionNameTag) {
+                     // record the name of the job
+                     name = tag.substr(DisplayModel.SessionNameTag.length + 1);
                   }
+               }
+               if (isSession) {
+                  // copy job status to session
+                  session.job_status = job.status;
+                  session.pending = job.status === "Pending";
+
+                  // copy job name if we found one
+                  if (name.length > 0) {
+                     session.display_name = name;
+                     session.display_name_formatted = name;
+                  }
+
+                  return false;
                }
             }
 
@@ -216,6 +234,52 @@ class DisplayModel {
      
       // save processed model
       this.model = model;
+   }
+
+   project(projectId: string): RecentProject {
+      for (let project of this.model.projects) {
+         if (project.id === projectId)
+            return project;
+      }
+      return null;
+   }
+
+   /**
+    * Given a project ID, suggest a name for a new session in the project.
+    */
+   newSessionName(projectId: string): string {
+      // First, find the name of the project (if there is one)
+      let base = "R Session";
+      let project = this.project(projectId);
+      if (project !== null) {
+         base = project.name;
+      }
+
+      // Tests a name for uniqueness
+      let isUnique = (name) => {
+         for (let session of this.model.sessions) {
+            if (name === session.display_name ||
+                name === session.display_name_formatted ||
+                name === session.label) {
+               return false;
+            }
+         }
+         return true;
+      };
+      
+      // If the base itself is unique, we're done
+      if (isUnique(base))
+         return base;
+
+      // Otherwise, generate a unique name by appending a suffix
+      for (let suffix = 2; suffix < 1000; suffix++) {
+         let candidate = base + " " + suffix;
+         if (isUnique(candidate)) 
+            return candidate;
+      }
+
+      // If we couldn't find any unique names, just re-use the base (this is incredibly unlikely)
+      return base;
    }
 
    model: Model;

@@ -33,14 +33,9 @@ function sessionBox(session: string): HTMLInputElement {
 }
 
 function initBehavior() {
-   function setSessionHighlight(href: string, highlight: boolean) {
-      // strip querystring from URL
-      let idx = href.lastIndexOf("?");
-      if (idx > 0)
-         href = href.substr(0, idx);
-        
+   function setSessionHighlight(id: string, highlight: boolean) {
       // highlight matching elements
-      let matching = $("div[data-project-url='" + href + "']");
+      let matching = $("div[data-project-id='" + id + "']");
       if (highlight)
          matching.addClass("hijack");
       else
@@ -49,12 +44,12 @@ function initBehavior() {
 
    $(".project-link").mouseover(function(evt) {
       let link: HTMLAnchorElement = <HTMLAnchorElement>evt.target;
-      setSessionHighlight(link.href, true);
+      setSessionHighlight(link.getAttribute("data-project-id"), true);
    });
 
    $(".project-link").mouseout(function(evt) {
       let link: HTMLAnchorElement = <HTMLAnchorElement>evt.target;
-      setSessionHighlight(link.href, false);
+      setSessionHighlight(link.getAttribute("data-project-id"), false);
    });
 }
 
@@ -282,11 +277,22 @@ let pendingSession: NewSession = null;
 // we need this so we can properly restore it after a long poll
 let opacityChangedSessions = {};
 
-function launchSession() {
+function launchEmptySession() {
+   launchProjectSession(display.model.empty_project_id, "~");
+}
+
+function launchProjectSession(projectId: string, workingDir: string) {
    // if the spawner is disabled, launch sessions directly
    if (!display.model.spawner_sessions) {
       // allocate a new session URL...
       let request = $.ajax("new_session_url", {
+         method: "POST",
+         dataType: "json",
+         contentType: "application/json",
+         data: JSON.stringify(<NewSessionRequest>{
+            project_id: projectId,
+            working_directory: workingDir
+         }),
          success: function(session: NewSession) {
             // .. and navigate there directly
             window.location.href = session.url; 
@@ -299,11 +305,21 @@ function launchSession() {
 
       return;
    }
+
+   // set the dialog title appropriately
+   let title = "New R Session";
+   let project = display.project(projectId);
+   if (project !== null) {
+      title = "New Project Session: " + project.name;
+   }
+   $('#launcher-modal-title').text(title);
    
    // we're in spawner mode, so we'll need to prompt the user to select a
    // cluster and parameters
    let modal = $("#launcher-modal");
-   let launcher = launcherUi(document.getElementById("launcher-modal-body"));
+   let launcher = launcherUi(document.getElementById("launcher-modal-body"), {
+      default_name: display.newSessionName(projectId)
+   });
    modal.modal('show');
 
    // remove any previous handlers for the click and establish our own
@@ -322,7 +338,13 @@ function launchSession() {
 
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
-
+         method: "POST",
+         dataType: "json",
+         contentType: "application/json",
+         data: JSON.stringify(<NewSessionRequest>{
+            project_id: projectId,
+            working_directory: workingDir
+         }),
          success: function(newSession: NewSession) {
             newSession.when = Date.now();
             // we have a new session URL, but no session yet; invoke a session launch with the

@@ -61,6 +61,7 @@ There are several special values available for the `www-frame-origin` option:
 | `any`                | Allow RStudio to load in a frame from any origin (not recommended) |
 | *my-domain.com*      | Allow RStudio to load in a frame at *my-domain.com* |
 
+To interact programmatically with RStudio Server in an IFrame, see the [Tutorial API].
 
 ## Secure Sockets (SSL) {.pro-header}
 

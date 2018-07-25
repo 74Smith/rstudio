@@ -30,7 +30,7 @@
    <div class="row">
       <div class="col-md-9 col-xs-9">
          <h3 class="task-header">Active Sessions</h3>
-         <button class="new-session" onClick="launchSession()"><img src="images/newSession.png" class="task-tools-img"> New </img></button>
+         <button class="new-session" onClick="launchEmptySession()"><img src="images/newSession.png" class="task-tools-img"> New </img></button>
          <button class="task-tools" name="task-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
          <button class="task-tools" name="task-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="task-tools-img"> Quit </img></button>
          <button class="task-tools" name="task-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="task-tools-img"> Force Quit </img></button>
@@ -44,7 +44,7 @@
    <div class="row task-list">
      {{#sessions}}
      <div class="col-md-4 col-xs-6">
-       <div class="session task {{job_status}}" data-project-url="{{url}}">
+       <div class="session task {{job_status}}" data-project-id="{{project_id}}">
          <img src="images/session-icon.png" class="task-icon" />
          <input class="task-checkbox" type="checkbox" value="{{id}}" name="sessionCheckboxes" onClick="syncSelectAll()" />
          <a class="task-quit" href="{{url}}?action=quit_to_home"
@@ -89,8 +89,8 @@
      <div class="col-md-4 col-xs-6">
        <div class="task">
          <img src="images/rstudio.png" class="task-icon" />
-         <a class="task-header" href="javascript:launchSession()">New Session</a>
-         <a class="task-info" href="javascript:launchSession()">
+         <a class="task-header" href="javascript:launchEmptySession()">New Session</a>
+         <a class="task-info" href="javascript:launchEmptySession()">
            Create a new R session<br />
            <br />
            <br />
@@ -108,7 +108,7 @@
    <div class="row task-list">
      {{#active_jobs}}
      <div class="col-md-4 col-xs-6">
-       <div class="job task {{status}}" data-project-url="{{url}}">
+       <div class="job task {{status}}">
          <img src="images/job-icon.png" class="task-icon" />
          <span class="task-header task-path-display" 
             title="{{name}}" href="{{url}}">
@@ -135,7 +135,7 @@
    <div class="row task-list collapse" id="completed-row">
      {{#completed_jobs}}
      <div class="col-md-4 col-xs-6">
-       <div class="job task {{status}}" data-project-url="{{url}}">
+       <div class="job task {{status}}">
          <img src="images/job-icon.png" class="task-icon" />
          <span class="task-header task-path-display" 
             title="{{name}}" href="{{url}}">
@@ -187,7 +187,12 @@
            </td>
            <td title="{{name}}">
              <div class="project-path-display">
-               <a href="{{url}}" class="project-link">{{name}}</a>
+               {{#url}}
+                 <a href="{{url}}" data-project-id="{{id}}" class="project-link">{{name}}</a>
+               {{/url}}
+               {{^url}}
+                 <a href="javascript:launchProjectSession('{{id}}', '{{canonical_path}}')" data-project-id="{{id}}" class="project-link">{{name}}</a>
+               {{/url}}
              </div>
            </td>
            <td title="{{path}}">
@@ -355,7 +360,7 @@
        <div class="modal-content">
          <div class="modal-header">
            <button type="button" class="close" data-dismiss="modal" aria-label="Cancel"><span aria-hidden="true">&times;</span></button>
-           <h4 class="modal-title">New Session</h4>
+           <h4 id="launcher-modal-title" class="modal-title">New Session</h4>
          </div>
          <div class="modal-body">
            <p id="launcher-modal-body"></p>

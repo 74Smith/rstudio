@@ -3,9 +3,11 @@ set -e
 
 # save current directory
 CURRENT_DIR=`pwd`
+PRODUCT=$1
+DISTRO=$2
 
 # create build folder if it doesn't already exist
-BUILD_FOLDER=build-Monitor-$1-$2
+BUILD_FOLDER=build-Monitor-$PRODUCT-$DISTRO
 rm -rf ${BUILD_FOLDER}
 
 mkdir -p ${BUILD_FOLDER}/src/cpp
@@ -18,24 +20,25 @@ rm -f CMakeCache.txt
 cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1
 
 # if we've already built the core libraries, copy them to save build time
-if [ -d ../build-Server-$2/src/cpp/core ]
+if [ -d ../build-Server-$DISTRO/src/cpp/core ]
 then
   rm -rf src/cpp/core
-  cp -r ../build-Server-$2/src/cpp/core src/cpp
+  cp -r ../build-Server-$DISTRO/src/cpp/core src/cpp
 fi
 
 # perform the compilation
 make
 
 # determine platform
-if [ "$2" == "DEB" ]
-then
+if [ "$DISTRO" == "precise" ]; then
   PLATFORM=debian
-else
+elif [ "$DISTRO" == "centos6" ]; then
   PLATFORM=redhat
+elif [ "$DISTRO" == "opensuse" ]; then
+  PLATFORM=suse
 fi
 
-OUTPUT_FOLDER=rsp-monitor-$1-${PLATFORM}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
+OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${PLATFORM}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
   OUTPUT_FOLDER="$OUTPUT_FOLDER-$RSTUDIO_VERSION_SUFFIX"
 fi

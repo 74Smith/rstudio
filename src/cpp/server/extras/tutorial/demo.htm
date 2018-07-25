@@ -17,26 +17,10 @@ assumes that RStudio is hosted locally at http://localhost:8787
 (if it's not you need to change this value in a couple of places
 below). 
 
-The RStudio Tutorial API is not enabled by default. To enable 
-it you should add the following entries to the config file at
-/etc/rstudio/rsession.conf:
+Configuration and usage instructions for this demo, and for the 
+Tutorial API are in the RStudio Server Professional Administration Guide:
 
-tutorial-api-enabled=1
-tutorial-api-parent-notify-enabled=1
-tutorial-api-client-origin=http://localhost:8080
-
-The tutorial-api-client-origin indicates the origin from which
-RStudio Tutorial API requests will be made (i.e. the origin
-from which this page is served from). To serve this page from
-http://localhost:8080 you can run a simple python server from
-within the directory where this example file is located:
-
-$ python -m SimpleHTTPServer 8080
-
-At this point you can load up the following URL in a web browser
-and try out various API calls:
-
-http://localhost:8080/demo.htm
+https://www.rstudio.org/links/rsp_tutorial_api
 
 -->
 <style type="text/css">
