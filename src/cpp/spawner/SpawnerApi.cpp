@@ -23,6 +23,7 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/Thread.hpp>
 
 #include <spawner/plugins/PluginManager.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
@@ -327,12 +328,15 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    // create a json array buffer to store responses as they come in
    // we do this "buffering" because we could potentially be waiting on responses
    // from multiple different clusters
-   boost::shared_ptr<json::Array> buffer(new json::Array());
+   boost::shared_ptr<json::Array> buffer = boost::make_shared<json::Array>();
+
+   // create mutex to synchronize access to the buffer - callbacks are multithreaded so we need
+   // to ensure that access to the buffer is synchronized to prevent data corruption
+   boost::shared_ptr<boost::mutex> mutex = boost::make_shared<boost::mutex>();
 
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      // append data to buffer
       BOOST_FOREACH(json::Value& val, update->jobsJson)
       {
          // overwrite the job id with our encoded version
@@ -342,14 +346,24 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
          stampClusterOnJob(update->cluster, &obj);
-         buffer->push_back(val);
+
+         // append data to buffer
+         LOCK_MUTEX(*mutex)
+         {
+            buffer->push_back(val);
+         }
+         END_LOCK_MUTEX
       }
    };
 
    OnCompleteHandler onComplete = [=]()
    {
-      // write out the entire json buffer (array of jobs)
-      writeJsonResponse(*buffer.get(), pContext);
+      LOCK_MUTEX(*mutex)
+      {
+         // write out the entire json buffer (array of jobs)
+         writeJsonResponse(*buffer.get(), pContext);
+      }
+      END_LOCK_MUTEX
    };
 
    // send request to all clusters (*) and get all jobs (*)
@@ -706,29 +720,43 @@ void getClustersImpl(boost::shared_ptr<ConnectionContext> pContext,
    // create a json array buffer to store responses as they come in
    // we do this "buffering" because we could potentially be waiting on responses
    // from multiple different clusters
-   boost::shared_ptr<json::Array> buffer(new json::Array());
+   boost::shared_ptr<json::Array> buffer = boost::make_shared<json::Array>();
+
+   // create a mutex to synchronize access to the buffer - this is necessary
+   // because callbacks are multithreaded so we need to ensure thread safety
+   // of the buffer to prevent data corruption
+   boost::shared_ptr<boost::mutex> mutex = boost::make_shared<boost::mutex>();
 
    // create response callback
    ClusterInfoResponseHandler onResponse = [=](const boost::shared_ptr<ClusterInfoResponse>& update)
    {
-      // append data to buffer
       scrubResponseObject(update->data);
-      buffer->push_back(update->data);
+
+      LOCK_MUTEX(*mutex)
+      {
+         // append data to buffer
+         buffer->push_back(update->data);
+      }
+      END_LOCK_MUTEX
    };
 
    OnCompleteHandler onComplete = [=]()
    {
-      if (parentObj.empty())
+      LOCK_MUTEX(*mutex)
       {
-         // write out the entire json buffer (array of jobs)
-         writeJsonResponse(*buffer.get(), pContext);
+         if (parentObj.empty())
+         {
+            // write out the entire json buffer (array of jobs)
+            writeJsonResponse(*buffer.get(), pContext);
+         }
+         else
+         {
+            json::Object resultObj = parentObj;
+            resultObj["clusters"] = *buffer;
+            writeJsonResponse(resultObj, pContext);
+         }
       }
-      else
-      {
-         json::Object resultObj = parentObj;
-         resultObj["clusters"] = *buffer;
-         writeJsonResponse(resultObj, pContext);
-      }
+      END_LOCK_MUTEX
    };
 
    // send request to all clusters (*)

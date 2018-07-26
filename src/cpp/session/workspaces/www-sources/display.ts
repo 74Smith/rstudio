@@ -199,6 +199,7 @@ class DisplayModel {
                case "Suspended":
                   model.active_jobs.push(job);
                   break;
+               case "Canceled":
                case "Failed":
                case "Finished":
                case "Killed":

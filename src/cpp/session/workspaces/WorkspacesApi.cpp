@@ -292,6 +292,9 @@ void handleSpawnerSessionRpcResponse(
    boost::shared_ptr<SessionInfo> sessionInfo,
    SessionOperationType opType)
 {
+   if (response.statusCode() != http::status::Ok)
+      return;
+
    if (opType != Shutdown && opType != Kill)
       return;
 
@@ -322,20 +325,18 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
 {   
    if (opType == Shutdown)
    {
-      // no next-project param
       json::Array params;
-      params.push_back("");
+      params.push_back(sessionId);
+      params.push_back(username);
 
-      // send abort method
+      // send kill method
       boost::shared_ptr<SessionInfo> state;
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));
 
-      server_core::sessions::sendMethodToSpawnerSession(
+      server_core::sessions::sendMethodToLocalServer(
                pConnection,
-               sessionId,
-               username,
-               "abort",
+               "spawner_rpc/shutdown_session",
                params,
                options().rpcSharedSecret(),
                boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),

@@ -22,6 +22,7 @@
 
 #include <server_core/DistributedEvents.hpp>
 #include <server_core/SocketRpc.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -129,6 +130,7 @@ void onSpawnerRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnectio
    LOG_ERROR(error);
 
    json::setJsonRpcError(error, &pConnection->response());
+   pConnection->response().setStatusCode(http::status::ServiceUnavailable);
    pConnection->writeResponse();
 }
 
@@ -282,7 +284,8 @@ void launchSession(const std::string& username,
    pConnection->writeResponse();
 }
 
-void killSession(const std::string& username,
+void stopSession(bool killSession,
+                 const std::string& username,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    http::Response& response = pConnection->response();
@@ -318,17 +321,45 @@ void killSession(const std::string& username,
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get the job for the session
-   error = spawnerClient()->getSessionJob(sessionId, requestUsername, false,
+   error = spawnerClient()->getSessionJob(sessionId, requestUsername, true,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
        if (pJob)
        {
-          spawnerClient()->commandJob(pJob->id, requestUsername,
-                                      rstudio::spawner::JobOperationKill,
-           [=](bool success)
-           {
-              onComplete(success);
-           }, onError);
+          bool jobRunning = (pJob->status == rstudio::spawner::Job::Status::Running);
+
+          if (jobRunning && !killSession)
+          {
+             // send abort session RPC
+             json::Array params;
+             params.push_back(sessionId);
+             params.push_back(requestUsername);
+
+             // this call gets re-routed back through this module,
+             // but invoking this helper method is easier and reduces code duplication
+             // as opposed to just invoking forwardRpcToSession ourselves
+             server_core::sessions::sendMethodToSpawnerSession(
+                      pConnection,
+                      sessionId,
+                      requestUsername,
+                      "abort",
+                      params,
+                      pConnection->request().headerValue(kServerRpcSecretHeader),
+                      boost::bind<void>(onComplete, true),
+                      onError);
+          }
+          else
+          {
+             std::string operation = (jobRunning ?
+                                         rstudio::spawner::JobOperationKill :
+                                         rstudio::spawner::JobOperationCancel);
+
+             spawnerClient()->commandJob(pJob->id, requestUsername, operation,
+              [=](bool success)
+              {
+                 onComplete(success);
+              }, onError);
+          }
        }
        else
        {
@@ -1149,8 +1180,10 @@ Error initialize()
 {
    session_rpc::addHandler("/" kRpcSpawnerSessionBaseUri "/",
                            boost::bind(&handleSessionRpc, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/shutdown_session",
+                           boost::bind(&stopSession, false, _1, _2));
    session_rpc::addHandler("/spawner_rpc/kill_session",
-                           boost::bind(&killSession, _1, _2));
+                           boost::bind(&stopSession, true, _1, _2));
    session_rpc::addHandler("/spawner_rpc/launch_session",
                            boost::bind(&launchSession, _1, _2));
    session_rpc::addHandler("/spawner_rpc/get_sessions",

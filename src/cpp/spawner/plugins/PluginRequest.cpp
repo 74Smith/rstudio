@@ -29,7 +29,8 @@ const NameToValueMap JobOperation::nameToValue =
    {"suspend", Suspend},
    {"resume", Resume},
    {"stop", Stop},
-   {"kill", Kill}
+   {"kill", Kill},
+   {"cancel", Cancel}
 };
 
 const NameToValueMap JobOutputType::nameToValue =

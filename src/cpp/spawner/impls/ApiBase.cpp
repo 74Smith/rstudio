@@ -477,7 +477,8 @@ void ApiBase::handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request)
 
       // if the job transitioned to a terminal state, stop the stream
       else if (job->status == Job::Status::Finished ||
-               job->status == Job::Status::Killed)
+               job->status == Job::Status::Killed ||
+               job->status == Job::Status::Canceled)
       {
          std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
 
