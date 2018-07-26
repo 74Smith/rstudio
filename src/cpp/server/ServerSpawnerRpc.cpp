@@ -130,7 +130,7 @@ void onSpawnerRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnectio
    LOG_ERROR(error);
 
    json::setJsonRpcError(error, &pConnection->response());
-   pConnection->response().setStatusCode(http::status::InternalServerError);
+   pConnection->response().setStatusCode(http::status::ServiceUnavailable);
    pConnection->writeResponse();
 }
 
