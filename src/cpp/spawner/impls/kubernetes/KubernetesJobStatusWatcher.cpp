@@ -179,6 +179,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    error = json::getOptionalParam(status, "containerStatuses", json::Array(), &containerStatuses);
 
    boost::posix_time::ptime lastUpdateTime;
+   std::string statusMessage;
 
    for (const json::Value& val : conditions)
    {
@@ -195,6 +196,14 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
          return;
       }
 
+      std::string message;
+      error = json::getOptionalParam(condition, "message", std::string(), &message);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
       boost::posix_time::ptime lastTransitionPtime;
       error = kubernetesTimeToPTime(lastTransitionTime, &lastTransitionPtime);
       if (error)
@@ -205,7 +214,18 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
 
       if (lastUpdateTime.is_not_a_date_time() ||
           lastTransitionPtime > lastUpdateTime)
+      {
          lastUpdateTime = lastTransitionPtime;
+         statusMessage = message;
+      }
+      else if (lastTransitionPtime == lastUpdateTime)
+      {
+         // Kubernetes frequently sends out multiple pending statuses with the same timestamp,
+         // but only one of them will contain a useful message. Check for this case to ensure
+         // we get the status message
+         if (!message.empty())
+            statusMessage = message;
+      }
    }
 
    boost::optional<int> exitCode;
@@ -263,10 +283,8 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
       }
       else if (!terminated.empty())
       {
-         std::string finishedAt;
          int code;
          error = json::readObject(terminated,
-                                  "finishedAt", &finishedAt,
                                   "exitCode", &code);
          if (error)
          {
@@ -276,12 +294,29 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
 
          exitCode = code;
 
-         boost::posix_time::ptime finishedPtime;
-         error = kubernetesTimeToPTime(finishedAt, &finishedPtime);
+         std::string finishedAt;
+         error = json::getOptionalParam(terminated, "finishedAt", std::string(), &finishedAt);
          if (error)
          {
             LOG_ERROR(error);
             return;
+         }
+
+         // get the time the container terminated - it's possible for Kubernetes to send this as null
+         // if that is the case, just assume it's now
+         boost::posix_time::ptime finishedPtime;
+         if (!finishedAt.empty())
+         {
+            error = kubernetesTimeToPTime(finishedAt, &finishedPtime);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return;
+            }
+         }
+         else
+         {
+            finishedPtime = boost::posix_time::microsec_clock::universal_time();
          }
 
          if (lastUpdateTime.is_not_a_date_time() ||
@@ -307,12 +342,16 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    {
       // pass in the last update time gathered from the json payload from Kubernetes
       // as that is the true update time
-      notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), false, lastUpdateTime);
+      notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase),
+                                 statusMessage, lastUpdateTime);
    }
    else
    {
-      // last update time is now - Kubernetes doesn't update this for deleted resources
-      notifier_->updateJobStatus(jobLock, pJob, Job::Status::Killed, false);
+      // job was deleted - this was either caused by killing the job or canceling it
+      // determine which it was based on the current status of the job
+      const char* jobStatus = (pJob->status == Job::Status::Pending ?
+                                  Job::Status::Canceled : Job::Status::Killed);
+      notifier_->updateJobStatus(jobLock, pJob, jobStatus);
    }
 }
 

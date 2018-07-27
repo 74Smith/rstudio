@@ -56,6 +56,7 @@ typedef boost::function<bool(const json::Object&)> OnJobsStatusHandler;
 typedef boost::function<bool(const json::Object&)> OnJobOutputHandler;
 typedef boost::function<bool(const json::Object&)> OnJobResourceUtilizationHandler;
 
+static const std::string JobOperationCancel   = "cancel";
 static const std::string JobOperationKill     = "kill";
 static const std::string JobOperationSuspend  = "suspend";
 static const std::string JobOperationStop     = "stop";

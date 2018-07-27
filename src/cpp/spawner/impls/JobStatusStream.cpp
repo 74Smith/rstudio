@@ -166,6 +166,8 @@ void JobStatusStream::getJobStatusJson(const JobPtr& pJob,
 {
    (*pJson)["id"] = pJob->id;
    (*pJson)["status"] = pJob->status;
+   if (!pJob->statusMessage.empty())
+      (*pJson)["statusMessage"] = pJob->statusMessage;
    (*pJson)["name"] = pJob->name;
 }
 

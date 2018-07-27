@@ -42,6 +42,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
+#include <server/launcher/LauncherConstants.hpp>
+
 #include "ServerREnvironment.hpp"
 
 #include "server-config.h"
@@ -195,14 +197,20 @@ public:
    {
       LOCK_MUTEX(mutex_)
       {
-         BOOST_FOREACH(const ptree::value_type& child, profileTree_)
+         if (!getServerBoolOption(kSpawnerSessionsEnabled))
          {
-            std::string section = boost::algorithm::trim_copy(child.first);
-            if (section == "*" && (child.second.size() != 0))
+            // only scan for the default version if spawner sessions are not enabled
+            // if spawner sessions are enabled, we don't care about the listed versions
+            // on this server node since they are not applicable
+            BOOST_FOREACH(const ptree::value_type& child, profileTree_)
             {
-               UserProfile profile = profileFromNode(child.second);
-               if (!profile.rVersion.empty())
-                  return rVersions_[profile.rVersion];
+               std::string section = boost::algorithm::trim_copy(child.first);
+               if (section == "*" && (child.second.size() != 0))
+               {
+                  UserProfile profile = profileFromNode(child.second);
+                  if (!profile.rVersion.empty())
+                     return rVersions_[profile.rVersion];
+               }
             }
          }
       }
@@ -310,9 +318,19 @@ private:
 
    void addRVersion(const std::string& rVersion)
    {
+      if (getServerBoolOption(kSpawnerSessionsEnabled))
+      {
+         // spawner session mode - we cannot verify the R version specified
+         // on this server host because sessions run on remote hosts
+         // merely record the location of this R version - all environment variable
+         // detection will be done in the rserver-launcher process on the remote host
+         // when the session is started
+         return;
+      }
+
       // add it if we don't already have it
       if (rVersions_.find(rVersion) == rVersions_.end())
-      {
+      {  
          // record the directory if that's how it's specified
          // (we'll make these available to ServerRVersions)
          FilePath rHomeDir;
@@ -485,35 +503,47 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
    // (don't do this in development mode)
    if (!mergedProfile.rVersion.empty())
    {
-      // find the best matching R version
-      r_util::RVersion profileRVersion = userProfiles().rVersion(mergedProfile.rVersion);
-      r_util::RVersion correctedRVersion = r_util::selectVersion(profileRVersion.number(),
-                                                                profileRVersion.homeDir().absolutePath(),
-                                                                versions);
-
-      // get the environment variables for this R version
-      EnvironmentVars vars = correctedRVersion.environment();
-
-      // set all environment variables
-      BOOST_FOREACH(EnvironmentVars::value_type var, vars)
+      if (!getServerBoolOption(kSpawnerSessionsEnabled))
       {
-         core::system::setenv(&(pProfile->config.environment),
-                              var.first,
-                              var.second);
+         // find the best matching R version
+         r_util::RVersion profileRVersion = userProfiles().rVersion(mergedProfile.rVersion);
+         r_util::RVersion correctedRVersion = r_util::selectVersion(profileRVersion.number(),
+                                                                   profileRVersion.homeDir().absolutePath(),
+                                                                   versions);
+
+         // get the environment variables for this R version
+         EnvironmentVars vars = correctedRVersion.environment();
+
+         // set all environment variables
+         BOOST_FOREACH(EnvironmentVars::value_type var, vars)
+         {
+            core::system::setenv(&(pProfile->config.environment),
+                                 var.first,
+                                 var.second);
+         }
+
+         // mark this as the default R version (this will override
+         // any value previously set in ServerSessionManager)
+         core::r_util::RVersion rVersion
+                              = userProfiles().rVersion(mergedProfile.rVersion);
+         if (!rVersion.empty())
+         {
+            core::system::setenv(&(pProfile->config.environment),
+                                 kRStudioDefaultRVersion,
+                                 rVersion.number());
+            core::system::setenv(&(pProfile->config.environment),
+                                 kRStudioDefaultRVersionHome,
+                                 rVersion.homeDir().absolutePath());
+         }
       }
-
-      // mark this as the default R version (this will override
-      // any value previously set in ServerSessionManager)
-      core::r_util::RVersion rVersion
-                           = userProfiles().rVersion(mergedProfile.rVersion);
-      if (!rVersion.empty())
+      else
       {
+         // since we cannot properly construct the R version environment variables here
+         // (because the session will launch on a different machine), simply stamp the
+         // version in an environment variable and let rserver-launcher figure it out
          core::system::setenv(&(pProfile->config.environment),
-                              kRStudioDefaultRVersion,
-                              rVersion.number());
-         core::system::setenv(&(pProfile->config.environment),
-                              kRStudioDefaultRVersionHome,
-                              rVersion.homeDir().absolutePath());
+                              kLauncherProfileRVersion,
+                              mergedProfile.rVersion);
       }
    }
 

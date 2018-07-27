@@ -113,7 +113,7 @@ JobStatusNotifierPtr Api::createJobStatusNotifier()
 {
    // create job status notifier with no persistence
    // no job state is cached to disk since Kubernetes API is the source of truth
-   return boost::make_shared<JobStatusNotifier>(JobPersistenceFunc());
+   return boost::make_shared<JobStatusNotifier>();
 }
 
 Error Api::bootstrap()
@@ -477,7 +477,7 @@ void Api::submitJob(uint64_t requestId,
        }
 
        // update job status for the newly created job
-       instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Pending, false);
+       instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Pending);
        instance->jobRepository_->insertJob(pJob);
 
        // send the current job status back to the client
@@ -550,8 +550,11 @@ void Api::submitJob(uint64_t requestId,
               }
            }
 
-           // stop listening to the job subscription as we no longer care about its status updates
-           instance->removeJobSubscriptionHandle(subscriptionKey);
+           if (pJob->status != Job::Status::Pending)
+           {
+              // stop listening to the job subscription as we no longer care about its status updates
+              instance->removeJobSubscriptionHandle(subscriptionKey);
+           }
         });
 
        // save the subscription handle to keep it alive
@@ -706,6 +709,20 @@ void Api::controlJob(uint64_t requestId,
    // perform control operation if the job is in the correct state
    switch (operation)
    {
+      case JobOperation::Cancel:
+      {
+         if (pJob->status != Job::Status::Pending)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be pending to cancel it"));
+            return;
+         }
+
+         kubernetesApi_->fullyDeleteJob(pJob->id, onSuccess, onError);
+
+         return;
+      }
       case JobOperation::Suspend:
       {
          if (pJob->status != Job::Status::Running)
@@ -725,7 +742,7 @@ void Api::controlJob(uint64_t requestId,
                  // kubernetes provides no way for us to truly know if the job is suspended
                  // use suspend/resume at your own risk
                  boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Suspended, false);
+                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Suspended);
                  onSuccess();
 
               }, onError);
@@ -752,7 +769,7 @@ void Api::controlJob(uint64_t requestId,
                  // kubernetes provides no way for us to truly know if the job is no longer suspended
                  // use suspend/resume at your own risk
                  boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running, false);
+                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
                  onSuccess();
 
               }, onError);
