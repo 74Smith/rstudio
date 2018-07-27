@@ -574,11 +574,23 @@ bool proxyRequest(
                             pSessionEndpoints, sessionIdentifier,
        [=](const Error& error)
        {
-          // could not connect to the cached endpoint
-          // involve the spawner APIs and fetch the other available endpoints
-          // and attempt to proxy to them
-          proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
-                                sessionIdentifier, errorHandler);
+          if (error.code() == boost::system::errc::connection_refused ||
+              error.code() == boost::system::errc::timed_out ||
+              error.code() == boost::system::errc::host_unreachable)
+          {
+             // could not connect to the cached endpoint
+             // involve the spawner APIs and fetch the other available endpoints
+             // and attempt to proxy to them
+             proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
+                                   sessionIdentifier, errorHandler);
+          }
+          else
+          {
+             // error indicates that we had successfully connected, but something went wrong
+             // (like the connection was closed) - in this case, we don't want to reproxy the request
+             // but instead invoke the original error handler
+             errorHandler(error);
+          }
        }, false);
    }
    else
