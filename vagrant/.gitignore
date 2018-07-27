@@ -7,3 +7,13 @@ vagrant_key_rsa
 vagrant_key_rsa.pub
 secure-cookie-key
 
+# folders created bringing up machine
+amazonredshift/
+hive/
+impala/
+oracle/
+postgresql/
+salesforce/
+sqlserver/
+teradata/
+
