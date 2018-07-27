@@ -250,6 +250,7 @@ tags | If populated, return only jobs that match all specified tags. | String Ar
 startTime | A time in the format `YYYY-MM-DDThh:mm:ss` indicating the earliest UTC submission time. Only jobs submitted at or after this point in time will be included in the result set. | String, optional.
 endTime | A time in the format `YYYY-MM-DDThh:mm:ss` indicating the latest UTC submission time. Only jobs submitted at or before this point in time will be included in the result set. | String, optional.
 status | Desired job status. Only jobs that match this status will be included in the result set. | String, optional.
+fields | The list of fields to return for the job(s). Return all fields if this is empty or unspecified. The `id` field must ALWAYS be returned. | String Array, optional.
 
 **JobStateResponse**
 

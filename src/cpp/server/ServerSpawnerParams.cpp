@@ -36,6 +36,7 @@ json::Object LaunchParameters::toJson() const
    json::Object result;
    result["cluster"] = cluster_;
    result["container_image"] = containerImage_;
+   result["name"] = name_;
 
    json::Array constraintsArray;
    for (const rstudio::spawner::impls::PlacementConstraint& constraint : constraints_)
@@ -61,6 +62,7 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
    json::Array limits;
    Error error = json::readObject(params, 
          "cluster",               &(pOut->cluster_),
+         "name",                  &(pOut->name_),
          "resource_limits",       &limits,
          "placement_constraints", &constraints);
 
@@ -148,6 +150,10 @@ std::vector<rstudio::spawner::impls::ResourceLimit> LaunchParameters::limits() c
    return limits_;
 }
 
+std::string LaunchParameters::name() const
+{
+   return name_;
+}
 
 } // namespace spawner
 } // namespace server

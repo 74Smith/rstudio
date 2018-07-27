@@ -201,6 +201,7 @@ Error initialize()
    // connect to destroyed event
    module_context::events().onDestroyed.connect(onDestroyed);
 
+   // start session proxy to route traffic to localhost-listening applications (like Shiny)
    Error error = session_proxy::initialize();
    if (error)
       return error;

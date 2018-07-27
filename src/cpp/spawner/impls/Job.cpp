@@ -604,6 +604,9 @@ core::json::Object Job::toJson() const
    object["host"] = host;
    object["status"] = status;
 
+   if (!statusMessage.empty())
+      object["statusMessage"] = statusMessage;
+
    if (pid != boost::none)
       object["pid"] = pid.get();
 
@@ -743,6 +746,7 @@ constexpr const char* Job::Status::Suspended;
 constexpr const char* Job::Status::Failed;
 constexpr const char* Job::Status::Finished;
 constexpr const char* Job::Status::Killed;
+constexpr const char* Job::Status::Canceled;
 
 } // namespace impls
 } // namespace spawner

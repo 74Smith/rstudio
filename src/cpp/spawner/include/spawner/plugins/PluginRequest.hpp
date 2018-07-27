@@ -69,7 +69,8 @@ struct JobOperation
       Suspend = 0,
       Resume = 1,
       Stop = 2,
-      Kill = 3
+      Kill = 3,
+      Cancel = 4
    };
 
    static const NameToValueMap nameToValue;

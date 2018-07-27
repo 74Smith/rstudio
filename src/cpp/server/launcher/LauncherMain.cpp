@@ -278,6 +278,23 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
       }
    }
 
+   // if we have a profile version of R (from /etc/rstudio/profiles),
+   // try to match it and set its environment variables so that the session launches
+   // with the correct version of R (if no overrides were specified)
+   std::string profileRVersion = core::system::getenv(profile.config.environment, kLauncherProfileRVersion);
+   if (!profileRVersion.empty())
+   {
+      LOG_INFO_MESSAGE("Restoring profile R version: " + profileRVersion);
+
+      r_util::RVersion rVersion = r_util::selectVersion(profileRVersion, std::string(), rVersions);
+      for (const std::pair<std::string, std::string>& envVar : rVersion.environment())
+      {
+         core::system::setenv(&profile.config.environment, envVar.first, envVar.second);
+      }
+
+      LOG_INFO_MESSAGE("Closest profile version match " + rVersion.number() + " restored");
+   }
+
    // initialize the session (PAM + R Versions)
    boost::shared_ptr<PAMSession> pPAM;
    core::system::ProcessConfigFilter processConfigFilter;

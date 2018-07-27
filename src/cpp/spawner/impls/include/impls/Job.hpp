@@ -218,6 +218,7 @@ public:
    std::vector<JobConfig> config;
    std::vector<ResourceLimit> resourceLimits;
    std::string status;
+   std::string statusMessage;
    boost::optional<pid_t> pid;
    boost::optional<int> exitCode;
    std::string command;
@@ -243,6 +244,7 @@ public:
       static constexpr const char* Failed = "Failed";
       static constexpr const char* Finished = "Finished";
       static constexpr const char* Killed = "Killed";
+      static constexpr const char* Canceled = "Canceled";
    };
 
 private:

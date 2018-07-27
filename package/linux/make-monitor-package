@@ -30,11 +30,11 @@ fi
 make
 
 # determine platform
-if [ "$DISTRO" == "precise" ]
+if [ "$DISTRO" == "precise" ]; then
   PLATFORM=debian
-elif [ "$DISTRO" == "centos6" ]
+elif [ "$DISTRO" == "centos6" ]; then
   PLATFORM=redhat
-elif [ "$DISTRO" == "opensuse" ]
+elif [ "$DISTRO" == "opensuse" ]; then
   PLATFORM=suse
 fi
 
