@@ -134,12 +134,7 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
 
    for (const r_util::RVersion& version : versions)
    {
-      r_util::RVersionNumber versionNumber = r_util::RVersionNumber::parse(version.number());
       LOG_INFO_MESSAGE("R version: " + version.number() + " - " + version.homeDir().absolutePath());
-      LOG_INFO_MESSAGE("Version number: " +
-                       safe_convert::numberToString(versionNumber.versionMajor()) + "." +
-                       safe_convert::numberToString(versionNumber.versionMinor()) + "." +
-                       safe_convert::numberToString(versionNumber.versionPatch()));
    }
 
    // set up environment for found system version - this ensures that
