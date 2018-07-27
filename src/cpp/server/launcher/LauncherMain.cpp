@@ -18,6 +18,7 @@
 #include <iostream>
 #include <stdio.h>
 
+#include <boost/algorithm/string.hpp>
 #include <boost/make_shared.hpp>
 
 #include <core/Error.hpp>
@@ -130,6 +131,11 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
    LOG_INFO_MESSAGE("Found " +
                     safe_convert::numberToString(versions.size()) +
                     " R versions");
+
+   for (const r_util::RVersion& version : versions)
+   {
+      LOG_INFO_MESSAGE("R version: " + version.number() + " - " + version.homeDir().absolutePath());
+   }
 
    // set up environment for found system version - this ensures that
    // if no specific R version is set for a session, the default will be properly
@@ -286,13 +292,29 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    {
       LOG_INFO_MESSAGE("Restoring profile R version: " + profileRVersion);
 
-      r_util::RVersion rVersion = r_util::selectVersion(profileRVersion, std::string(), rVersions);
-      for (const std::pair<std::string, std::string>& envVar : rVersion.environment())
+      // search for a matching R version
+      r_util::RVersion profileVersion;
+      for (const r_util::RVersion& version : rVersions)
+      {
+         if (boost::starts_with(version.homeDir().absolutePath(), profileRVersion))
+         {
+            profileVersion = version;
+            break;
+         }
+      }
+
+      // set the version's environment variables to "load" the version
+      for (const std::pair<std::string, std::string>& envVar : profileVersion.environment())
       {
          core::system::setenv(&profile.config.environment, envVar.first, envVar.second);
       }
 
-      LOG_INFO_MESSAGE("Closest profile version match " + rVersion.number() + " restored");
+      if (profileVersion.empty())
+      {
+         LOG_WARNING_MESSAGE("Could not find R version at " + profileRVersion);
+      }
+
+      LOG_INFO_MESSAGE("Profile R version " + profileVersion.number() + " restored");
    }
 
    // initialize the session (PAM + R Versions)
