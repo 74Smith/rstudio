@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 set +e
 
 sudo rstudio-server stop 2>/dev/null
