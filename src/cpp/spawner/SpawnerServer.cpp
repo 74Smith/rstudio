@@ -1,7 +1,7 @@
 /*
  * SpawnerServer.cpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@
 #include <core/text/TemplateFilter.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
+#include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
 
 #include <spawner/SpawnerApi.hpp>
@@ -34,7 +35,7 @@
 #include <spawner/SpawnerVersion.hpp>
 #include <spawner/Util.hpp>
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace spawner {
@@ -329,8 +330,8 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
       requestUser = "*";
 
    // construct connection context
-   boost::shared_ptr<ConnectionContext> context(
-            new ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1), connectionCount_));
+   boost::shared_ptr<server_core::http::ConnectionContext> context(
+            new server_core::http::ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1), connectionCount_));
 
    // log the incoming request
    util::debugLog(context, [&]() { return "Incoming request: " + request.method() + " " + request.uri(); });

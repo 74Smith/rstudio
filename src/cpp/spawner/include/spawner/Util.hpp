@@ -1,7 +1,7 @@
 /*
  * Util.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -19,9 +19,15 @@
 #include <boost/function.hpp>
 
 namespace rstudio {
+
+namespace server_core {
+   namespace http {
+      class ConnectionContext;
+   }
+}
+
 namespace spawner {
 
-class ConnectionContext;
 
 namespace util {
 
@@ -32,7 +38,7 @@ void enableDebugLogging(bool enabled);
 void debugLog(boost::function<std::string()>);
 
 // helper debug log to automatically print important connection variables
-void debugLog(const boost::shared_ptr<ConnectionContext>&, boost::function<std::string()>);
+void debugLog(const boost::shared_ptr<server_core::http::ConnectionContext>&, boost::function<std::string()>);
 
 } // namespace util
 } // namespace spawner

@@ -25,6 +25,8 @@
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
 
+#include <server_core/http/ConnectionContext.hpp>
+
 #include <spawner/plugins/PluginManager.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 #include <spawner/plugins/PluginResponse.hpp>
@@ -41,6 +43,7 @@ namespace api {
 
 using namespace rstudio::core;
 using namespace rstudio::core::http;
+using namespace rstudio::server_core::http;
 using namespace rstudio::spawner::plugins;
 
 void writeJsonResponse(const json::Value& json,
