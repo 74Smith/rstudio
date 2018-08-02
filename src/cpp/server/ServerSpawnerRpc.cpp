@@ -22,6 +22,7 @@
 
 #include <server_core/DistributedEvents.hpp>
 #include <server_core/SocketRpc.hpp>
+#include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include <server/launcher/LauncherConstants.hpp>
@@ -37,8 +38,13 @@
 #define kRpcSpawnerSessionBaseUri  "spawner_session_rpc"
 
 using namespace rstudio::core;
-using namespace rstudio::server_core;
 using namespace rstudio::server_core::distributed_events;
+
+enum StreamType
+{
+   DistEvtStream,
+   HttpStream
+};
 
 namespace rstudio {
 namespace server {
@@ -690,9 +696,10 @@ void sendStreamOperationSuccess(boost::shared_ptr<core::http::AsyncConnection> p
 }
 
 
-void startMultiJobStatusStream(boost::shared_ptr<http::AsyncConnection> pConnection,
+void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
                                const std::string& sessionId,
-                               const std::string& username)
+                               const std::string& username,
+                               StreamType streamType)
 {
    boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
@@ -712,7 +719,7 @@ void startMultiJobStatusStream(boost::shared_ptr<http::AsyncConnection> pConnect
          }
          else
          {
-            onSpawnerRpcError(pConnection, error);
+            onSpawnerRpcError(pContext->connection(), error);
          }
       };
 
@@ -720,7 +727,7 @@ void startMultiJobStatusStream(boost::shared_ptr<http::AsyncConnection> pConnect
       {
          if (!pSentSuccess->load())
          {
-            sendStreamOperationSuccess(pConnection);
+            sendStreamOperationSuccess(pContext->connection());
             *pSentSuccess = true;
          }
 
@@ -750,7 +757,7 @@ void startMultiJobStatusStream(boost::shared_ptr<http::AsyncConnection> pConnect
          payload["jobId"] = jobId;
          payload["status"] = status;
 
-         DistributedEvent event(DistEvtSpawnerJobStatusChanged, payload);
+         server_core::DistributedEvent event(server_core::DistEvtSpawnerJobStatusChanged, payload);
          emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
 
          // keep listening for updates or cancel them, based on the value
@@ -769,13 +776,13 @@ void startMultiJobStatusStream(boost::shared_ptr<http::AsyncConnection> pConnect
    if (!inserted)
    {
       // stream already exists - no need to do anything
-      sendStreamOperationSuccess(pConnection);
+      sendStreamOperationSuccess(pContext->connection());
       return;
    }
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -783,10 +790,11 @@ void startMultiJobStatusStream(boost::shared_ptr<http::AsyncConnection> pConnect
    pBackoff->next();
 }
 
-void startSingleJobStatusStream(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
                                 const std::string& sessionId,
                                 const std::string& jobId,
-                                const std::string& username)
+                                const std::string& username,
+                                StreamType streamType)
 {
    boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
@@ -806,7 +814,7 @@ void startSingleJobStatusStream(boost::shared_ptr<core::http::AsyncConnection> p
          }
          else
          {
-            onSpawnerRpcError(pConnection, error);
+            onSpawnerRpcError(pContext->connection(), error);
          }
       };
 
@@ -814,7 +822,7 @@ void startSingleJobStatusStream(boost::shared_ptr<core::http::AsyncConnection> p
       {
          if (!pSentSuccess->load())
          {
-            sendStreamOperationSuccess(pConnection);
+            sendStreamOperationSuccess(pContext->connection());
             *pSentSuccess = true;
          }
 
@@ -830,13 +838,20 @@ void startSingleJobStatusStream(boost::shared_ptr<core::http::AsyncConnection> p
             return false;
          }
 
-         // create and emit a distributed event containing the job status update details
          json::Object payload;
          payload["id"] = jobId;
          payload["status"] = jobStatus;
 
-         DistributedEvent event(DistEvtSpawnerJobStatusChanged, payload);
-         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+         if (streamType == DistEvtStream)
+         {
+            // emit a distributed event containing the job status update details
+            server_core::DistributedEvent event(server_core::DistEvtSpawnerJobStatusChanged, payload);
+            emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+         }
+         else if (streamType == HttpStream)
+         {
+            pContext->writeStreamResponse(payload, 200);
+         }
 
          // keep listening for updates or cancel them, based on the value
          // of the atomic boolean indicating whether or not the stream has been canceled
@@ -854,13 +869,13 @@ void startSingleJobStatusStream(boost::shared_ptr<core::http::AsyncConnection> p
    if (!inserted)
    {
       // stream already exists - no need to do anything
-      sendStreamOperationSuccess(pConnection);
+      sendStreamOperationSuccess(pContext->connection());
       return;
    }
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -869,7 +884,8 @@ void startSingleJobStatusStream(boost::shared_ptr<core::http::AsyncConnection> p
 }
 
 void startJobStatusStream(const std::string& username,
-                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                          StreamType streamType)
 {
    json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
@@ -883,13 +899,18 @@ void startJobStatusStream(const std::string& username,
       return;
    }
 
+   // start a new connection context
+   std::atomic<unsigned int> foo(0);
+   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(
+         pConnection, username, 0, foo);
+   
    if (!jobId.empty() && jobId != "*")
    {
-      startSingleJobStatusStream(pConnection, sessionId, username, jobId);
+      startSingleJobStatusStream(pContext, sessionId, username, jobId, streamType);
    }
    else
    {
-      startMultiJobStatusStream(pConnection, sessionId, username);
+      startMultiJobStatusStream(pContext, sessionId, username, streamType);
    }
 }
 
@@ -992,7 +1013,7 @@ void startJobOutputStream(const std::string& username,
          payload["outputType"] = outputType;
          payload["output"] = output;
 
-         DistributedEvent event(DistEvtSpawnerJobOutput, payload);
+         server_core::DistributedEvent event(server_core::DistEvtSpawnerJobOutput, payload);
          emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
 
          // keep listening for updates or cancel them, based on the value
@@ -1095,7 +1116,7 @@ void startJobResourceUtilizationStream(const std::string& username,
          json::Object payload = resourceUtil;
          payload["jobId"] = jobId;
 
-         DistributedEvent event(DistEvtSpawnerJobResourceUtilization, payload);
+         server_core::DistributedEvent event(server_core::DistEvtSpawnerJobResourceUtilization, payload);
          emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
 
          // keep listening for updates or cancel them, based on the value
@@ -1198,8 +1219,10 @@ Error initialize()
                            boost::bind(&getJobState, _1, _2));
    session_rpc::addHandler("/spawner_rpc/control_job",
                            boost::bind(&controlJob, _1, _2));
+   session_rpc::addHandler("/spawner_rpc/status_stream",
+                           boost::bind(&startJobStatusStream, _1, _2, HttpStream));
    session_rpc::addHandler("/spawner_rpc/start_status_stream",
-                           boost::bind(&startJobStatusStream, _1, _2));
+                           boost::bind(&startJobStatusStream, _1, _2, DistEvtStream));
    session_rpc::addHandler("/spawner_rpc/stop_status_stream",
                            boost::bind(&stopOutputStream, s_jobStatusListeners, _1, _2));
    session_rpc::addHandler("/spawner_rpc/start_output_stream",
