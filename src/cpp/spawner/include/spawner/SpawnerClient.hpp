@@ -35,6 +35,7 @@
 
 namespace rstudio {
 namespace spawner {
+namespace client {
 
 using namespace core;
 using namespace spawner::impls;
@@ -61,6 +62,103 @@ static const std::string JobOperationKill     = "kill";
 static const std::string JobOperationSuspend  = "suspend";
 static const std::string JobOperationStop     = "stop";
 static const std::string JobOperationResume   = "resume";
+
+typedef boost::function<void(const core::Error&)> ErrorHandler;
+
+namespace errc {
+
+enum errc_t {
+   Success = 0,
+   InvalidStatusCode = 1,
+   InvalidResponse = 2,
+   ObjectNotFound = 3
+};
+
+class SpawnerClientErrorCategory : public boost::system::error_category
+{
+public:
+   virtual const char * name() const BOOST_NOEXCEPT
+   {
+      return "spawner_client";
+   }
+
+   virtual std::string message(int ev) const
+   {
+      switch(ev)
+      {
+         case errc::Success:
+            return "Method call succeeded";
+
+         case errc::InvalidStatusCode:
+            return "Spawner service returned invalid status code";
+
+         case errc::InvalidResponse:
+            return "Spawner service returned invalid response";
+
+         case errc::ObjectNotFound:
+            return "Requested object was not found";
+
+         default:
+            BOOST_ASSERT(false);
+            return "Unknown error type";
+      }
+   }
+};
+
+} // namespace errc
+} // namespace client
+} // namespace spawner
+} // namespace rstudio
+
+namespace RSTUDIO_BOOST_NAMESPACE {
+namespace system {
+template <>
+struct is_error_code_enum<rstudio::spawner::client::errc::errc_t>
+{ static const bool value = true; };
+} // namespace system
+} // namespace boost
+
+namespace rstudio {
+namespace spawner {
+namespace client {
+namespace errc {
+
+inline boost::system::error_code make_error_code(errc_t e)
+{
+   return boost::system::error_code(e, SpawnerClientErrorCategory());
+}
+
+inline boost::system::error_condition make_error_condition(errc_t e)
+{
+   return boost::system::error_condition(e, SpawnerClientErrorCategory());
+}
+
+} // namespace errc
+
+namespace {
+
+template <typename T>
+Error clientError(const T& errc,
+                  const std::string& description,
+                  const ErrorLocation& loc)
+{
+   Error error(errc, loc);
+   error.addProperty("description", description);
+   return error;
+}
+
+template <typename T>
+Error clientError(const T& errc,
+                  const std::string& description,
+                  const ErrorLocation& loc,
+                  const Error& cause)
+{
+   Error error(errc, cause, loc);
+   error.addProperty("description", description);
+   return error;
+}
+
+} // anonymous namespace
 
 class SpawnerClient : public boost::enable_shared_from_this<SpawnerClient>
 {
@@ -103,7 +201,7 @@ public:
                        const std::string& username,
                        bool includePending,
                        const GetJobCompletionHandler& onComplete,
-                       const http::ErrorHandler& errorHandler)
+                       const ErrorHandler& errorHandler)
    {
 
       std::vector<std::string> tags { sessionIdentifier };
@@ -141,7 +239,7 @@ public:
                              const std::string& containerPort,
                              const std::string& username,
                              const GetSessionEndpointsCompletionHandler& onComplete,
-                             const http::ErrorHandler& errorHandler)
+                             const ErrorHandler& errorHandler)
    {
       // get all jobs associated with the session
       SharedThis instance = shared_from_this();
@@ -196,7 +294,7 @@ public:
    Error getJobSessionEndpoints(const std::string& jobId,
                                 const std::string& username,
                                 const GetSessionEndpointsCompletionHandler& onComplete,
-                                const http::ErrorHandler& errorHandler)
+                                const ErrorHandler& errorHandler)
    {
       SharedThis instance = shared_from_this();
 
@@ -236,7 +334,7 @@ public:
                                 const std::string& publishedPort,
                                 const std::string& username,
                                 const GetSessionEndpointsCompletionHandler& onComplete,
-                                const http::ErrorHandler& errorHandler)
+                                const ErrorHandler& errorHandler)
    {
       return getJobNetwork(jobId, username,
        [=](const std::vector<std::string>& ipAddresses)
@@ -260,7 +358,7 @@ public:
 
    Error getInfo(const std::string& username,
                  const GetInfoCompletionHandler& onComplete,
-                 const http::ErrorHandler& errorHandler)
+                 const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -276,8 +374,8 @@ public:
          return error;
 
       pClient->execute(boost::bind(&SpawnerClient::handleGetInfoResponse,
-                                   shared_from_this(), _1, onComplete),
-                       errorHandler);
+                                   shared_from_this(), _1, onComplete, onError),
+                       onError);
 
       return Success();
    }
@@ -285,7 +383,7 @@ public:
    Error getCluster(const std::string& cluster,
                     const std::string& username,
                     const GetClusterCompletionHandler& onComplete,
-                    const http::ErrorHandler& errorHandler)
+                    const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -301,8 +399,8 @@ public:
          return error;
 
       pClient->execute(boost::bind(&SpawnerClient::handleGetClustersResponse,
-                                   shared_from_this(), cluster, _1, onComplete),
-                       errorHandler);
+                                   shared_from_this(), cluster, _1, onComplete, onError),
+                       onError);
 
       return Success();
    }
@@ -311,7 +409,7 @@ public:
                      const std::vector<std::string>& fields,
                      const std::string& username,
                      const GetJobCompletionHandler& onComplete,
-                     const http::ErrorHandler& errorHandler)
+                     const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -333,8 +431,8 @@ public:
          return error;
 
       pClient->execute(boost::bind(&SpawnerClient::handleGetJobResponse,
-                                   shared_from_this(), _1, onComplete),
-                       errorHandler);
+                                   shared_from_this(), _1, onComplete, onError),
+                       onError);
 
       return Success();
    }
@@ -344,7 +442,7 @@ public:
                  const std::vector<std::string>& tags,
                  const std::string& username,
                  const GetJobsCompletionHandler& onComplete,
-                 const http::ErrorHandler& errorHandler)
+                 const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
       std::string requestUri = "/v1/jobs?";
@@ -384,15 +482,15 @@ public:
          return error;
 
       pClient->execute(boost::bind(&SpawnerClient::handleGetJobsResponse, shared_from_this(),
-                                   _1, onComplete),
-                       errorHandler);
+                                   _1, onComplete, onError),
+                       onError);
 
       return Success();
    }
 
    Error getJobsStatus(const std::string& username,
                        const OnJobsStatusHandler& onJobStatus,
-                       const http::ErrorHandler& onError)
+                       const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -422,7 +520,7 @@ public:
       pClient->execute(
        [=](const http::Response& response)
        {
-          onError(systemError(boost::system::errc::protocol_error,
+          onError(clientError(errc::InvalidResponse,
                               "Jobs status streaming endpoint returned non-stream: "
                                  + response.statusMessage() + ": " + response.body(),
                               ERROR_LOCATION));
@@ -439,7 +537,7 @@ public:
    Error getJobStatus(const std::string& jobId,
                       const std::string& username,
                       const OnJobStatusHandler& onJobStatus,
-                      const http::ErrorHandler& onError)
+                      const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -490,7 +588,7 @@ public:
       pClient->execute(
        [=](const http::Response& response)
        {
-          onError(systemError(boost::system::errc::protocol_error,
+          onError(clientError(errc::InvalidResponse,
                               "Job status streaming endpoint returned non-stream: "
                                  + response.statusMessage() + ": " + response.body(),
                               ERROR_LOCATION));
@@ -507,7 +605,7 @@ public:
    void sendRequestToEndpoints(const boost::shared_ptr<SessionEndpoints>& pEndpoints,
                                const boost::shared_ptr<const http::Request>& pRequest,
                                const http::ResponseHandler& onResponse,
-                               const http::ErrorHandler& onError)
+                               const ErrorHandler& onError)
    {
       if (pEndpoints->size() == 0)
       {
@@ -538,7 +636,7 @@ public:
                     const std::string& username,
                     const std::string& command,
                     const ControlJobCompletionHandler& onComplete,
-                    const http::ErrorHandler& errorHandler)
+                    const ErrorHandler& errorHandler)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -567,18 +665,18 @@ public:
    Error submitJob(const std::string& username,
                   const impls::Job& job,
                   const GetJobCompletionHandler& onComplete,
-                  const http::ErrorHandler& errorHandler)
+                  const ErrorHandler& onError)
    {
       http::ResponseHandler onHttp =
-            boost::bind(&SpawnerClient::handleGetJobResponse, shared_from_this(), _1, onComplete);
+            boost::bind(&SpawnerClient::handleGetJobResponse, shared_from_this(), _1, onComplete, onError);
 
-      return submitJob(username, job, onHttp, errorHandler);
+      return submitJob(username, job, onHttp, onError);
    }
 
    Error submitJob(const std::string& username,
                   const impls::Job& job,
                   const http::ResponseHandler& onComplete,
-                  const http::ErrorHandler& errorHandler)
+                  const ErrorHandler& errorHandler)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -601,7 +699,7 @@ public:
    Error getJobOutput(const std::string& jobId,
                       const std::string& username,
                       const OnJobOutputHandler& onOutput,
-                      const http::ErrorHandler& onError)
+                      const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -639,7 +737,7 @@ public:
           LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
                             response.statusMessage() + ": " + response.body());
 
-          onError(systemError(boost::system::errc::protocol_error,
+          onError(clientError(errc::InvalidResponse,
                               "Job output streaming endpoint returned non-stream: "
                                  + response.statusMessage() + ": " + response.body(),
                               ERROR_LOCATION));
@@ -656,7 +754,7 @@ public:
    Error getJobResourceUtilization(const std::string& jobId,
                                    const std::string& username,
                                    const OnJobResourceUtilizationHandler& onOutput,
-                                   const http::ErrorHandler& onError)
+                                   const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -693,7 +791,7 @@ public:
           LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
                             response.statusMessage() + ": " + response.body());
 
-          onError(systemError(boost::system::errc::protocol_error,
+          onError(clientError(errc::InvalidResponse,
                               "Job resource utilization streaming endpoint returned non-stream: "
                                  + response.statusMessage() + ": " + response.body(),
                               ERROR_LOCATION));
@@ -729,7 +827,7 @@ private:
       {
          cleanup();
 
-         onError(systemError(boost::system::errc::protocol_error,
+         onError(clientError(errc::InvalidStatusCode,
                              "Received invalid status code from jobs status stream: " +
                                 response.statusMessage(),
                              ERROR_LOCATION));
@@ -759,7 +857,7 @@ private:
          {
             cleanup();
 
-            onError(systemError(boost::system::errc::protocol_error,
+            onError(clientError(errc::InvalidResponse,
                                 "Received invalid object from stream: " +
                                    jsonStr,
                                 ERROR_LOCATION));
@@ -780,22 +878,37 @@ private:
    }
 
    void handleGetJobNetworkResponse(const http::Response& response,
-                                    const GetJobNetworkCompletionHandler& onComplete)
+                                    const GetJobNetworkCompletionHandler& onComplete,
+                                    const ErrorHandler& onError)
    {
+      if (response.statusCode() != http::status::Ok)
+      {
+         Error error = clientError(errc::InvalidStatusCode,
+                                   "Spawner job network endpoint returned invalid status: " +
+                                      response.statusMessage(),
+                                   ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+
       json::Value val;
       if (!json::parse(response.body(), &val))
       {
-         LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(std::vector<std::string>());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner job network endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
       if (val.type() != json::ObjectType)
       {
-         LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(std::vector<std::string>());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner job network endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
@@ -804,18 +917,22 @@ private:
       auto iter = responseJson.find("ipAddresses");
       if (iter == responseJson.end())
       {
-         LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(std::vector<std::string>());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner job network endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
       const json::Value& ipVal = iter->second;
       if (ipVal.type() != json::ArrayType)
       {
-         LOG_ERROR_MESSAGE("Spawner job network endpoint ipAddresses field is not an array: " +
-                           json::write(ipVal));
-         onComplete(std::vector<std::string>());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner job network endpoint ipAddresses field is not an array: " +
+                                      json::write(ipVal),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
@@ -855,7 +972,7 @@ private:
    Error getJobNetwork(const std::string& jobId,
                        const std::string& username,
                        const GetJobNetworkCompletionHandler& onComplete,
-                       const http::ErrorHandler& errorHandler)
+                       const ErrorHandler& onError)
    {
       boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient();
 
@@ -871,29 +988,44 @@ private:
          return error;
 
       pClient->execute(boost::bind(&SpawnerClient::handleGetJobNetworkResponse, shared_from_this(),
-                                   _1, onComplete),
-                       errorHandler);
+                                   _1, onComplete, onError),
+                       onError);
 
       return Success();
    }
 
    void handleGetInfoResponse(const http::Response& response,
-                              const GetInfoCompletionHandler& onComplete)
+                              const GetInfoCompletionHandler& onComplete,
+                              const ErrorHandler& onError)
    {
+      if (response.statusCode() != http::status::Ok)
+      {
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get info endpoint returned invalid status: " +
+                                      response.statusMessage(),
+                                   ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+
       json::Value val;
       if (!json::parse(response.body(), &val))
       {
-         LOG_ERROR_MESSAGE("Spawner get info endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(json::Object());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get info endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
       if (val.type() != json::ObjectType)
       {
-         LOG_ERROR_MESSAGE("Spawner get info endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(json::Object());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get info endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
@@ -902,22 +1034,37 @@ private:
 
    void handleGetClustersResponse(const std::string& clusterName,
                                   const http::Response& response,
-                                  const GetClusterCompletionHandler& onComplete)
+                                  const GetClusterCompletionHandler& onComplete,
+                                  const ErrorHandler& onError)
    {
+      if (response.statusCode() != http::status::Ok)
+      {
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get clusters endpoint returned invalid status: " +
+                                      response.statusMessage(),
+                                   ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+
       json::Value clusters;
       if (!json::parse(response.body(), &clusters))
       {
-         LOG_ERROR_MESSAGE("Spawner get clusters endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(json::Object());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get clusters endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
       if (clusters.type() != json::ArrayType)
       {
-         LOG_ERROR_MESSAGE("Spawner get clusters endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(json::Object());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get clusters endpoint returned invalid response: " +
+                                      response.statusMessage() + " " + response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
@@ -927,9 +1074,11 @@ private:
       {
          if (cluster.type() != json::ObjectType)
          {
-            LOG_ERROR_MESSAGE("Spawner get clusters endpoint returned invalid object in array: " +
-                              json::write(cluster));
-            onComplete(json::Object());
+            Error error = clientError(errc::InvalidResponse,
+                                      "Spawner get clusters endpoint returned invalid object in array: " +
+                                         json::write(cluster),
+                                      ERROR_LOCATION);
+            onError(error);
             return;
          }
 
@@ -939,8 +1088,12 @@ private:
          Error error = json::readObject(clusterObj, "name", &name);
          if (error)
          {
-            LOG_ERROR(error);
-            onComplete(json::Object());
+            Error clientErr = clientError(errc::InvalidResponse,
+                                          "Spawner get clusters endpoint returned invalid object in array: " +
+                                             json::write(cluster),
+                                          ERROR_LOCATION,
+                                          error);
+            onError(clientErr);
             return;
          }
 
@@ -952,26 +1105,41 @@ private:
       }
 
       // if we got this far, the cluster was not found
-      onComplete(json::Object());
+      onError(clientError(errc::ObjectNotFound, "Cluster not found", ERROR_LOCATION));
    }
 
    void handleGetJobResponse(const http::Response& response,
-                             const GetJobCompletionHandler& onComplete)
+                             const GetJobCompletionHandler& onComplete,
+                             const ErrorHandler& onError)
    {
+      if (response.statusCode() != http::status::Ok)
+      {
+         Error error = clientError(errc::InvalidStatusCode,
+                                   "Spawner get job endpoint returned invalid status: " +
+                                      response.statusMessage(),
+                                   ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+
       json::Value val;
       if (!json::parse(response.body(), &val))
       {
-         LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(JobPtr());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get job endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
       if (val.type() != json::ObjectType)
       {
-         LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(JobPtr());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get job endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
@@ -981,10 +1149,12 @@ private:
       Error error = Job::fromJson(jobObj, &job, false);
       if (error)
       {
-         LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid job: " +
-                           response.statusMessage() + " " + response.body());
-         LOG_ERROR(error);
-         onComplete(JobPtr());
+         Error clientErr = clientError(errc::InvalidResponse,
+                                       "Spawner get job endpoint returned invalid job: " +
+                                          response.body(),
+                                       ERROR_LOCATION,
+                                       error);
+         onError(clientErr);
          return;
       }
 
@@ -992,22 +1162,37 @@ private:
    }
 
    void handleGetJobsResponse(const http::Response& response,
-                              const GetJobsCompletionHandler& onComplete)
+                              const GetJobsCompletionHandler& onComplete,
+                              const ErrorHandler& onError)
    {
+      if (response.statusCode() != http::status::Ok)
+      {
+         Error error = clientError(errc::InvalidStatusCode,
+                                   "Spawner get jobs endpoint returned invalid status: " +
+                                      response.statusMessage(),
+                                   ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+
       json::Value val;
       if (!json::parse(response.body(), &val))
       {
-         LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(std::vector<JobPtr>());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get jobs endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
       if (val.type() != json::ArrayType)
       {
-         LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
-                           response.statusMessage() + " " + response.body());
-         onComplete(std::vector<JobPtr>());
+         Error error = clientError(errc::InvalidResponse,
+                                   "Spawner get jobs endpoint returned invalid response: " +
+                                      response.body(),
+                                   ERROR_LOCATION);
+         onError(error);
          return;
       }
 
@@ -1018,8 +1203,11 @@ private:
       {
          if (jobVal.type() != json::ObjectType)
          {
-            LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +
-                              json::write(jobVal));
+            Error error = clientError(errc::InvalidResponse,
+                                      "Spawner get jobs endpoint response contained invalid job " +
+                                         json::write(jobVal),
+                                      ERROR_LOCATION);
+            LOG_ERROR(error);
             continue;
          }
 
@@ -1029,9 +1217,12 @@ private:
          Error error = Job::fromJson(jobObj, &job, false);
          if (error)
          {
-            LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +
-                              json::write(jobVal));
-            LOG_ERROR(error);
+            Error clientErr = clientError(errc::InvalidResponse,
+                                          "Spawner get jobs endpoint response contained invalid job " +
+                                             json::write(jobVal),
+                                          ERROR_LOCATION,
+                                          error);
+            LOG_ERROR(clientErr);
             continue;
          }
 
@@ -1044,13 +1235,14 @@ private:
    void handleControlJobResponse(const http::Response& response,
                                  const ControlJobCompletionHandler& onComplete)
    {
+      // to-do: better error handling
       onComplete(response.statusCode() == http::status::Ok);
    }
 
    Error getSessionPort(const std::string& jobId,
                         const std::string& username,
                         const GetSessionPortCompletionHandler& onComplete,
-                        const http::ErrorHandler& errorHandler)
+                        const ErrorHandler& errorHandler)
    {
       SharedThis instance = shared_from_this();
       boost::shared_ptr<std::string> pOutput(new std::string());
@@ -1062,11 +1254,12 @@ private:
           Error error = json::readObject(outputJson, "output", &output);
           if (error)
           {
-             LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
-                               json::write(outputJson));
-             LOG_ERROR(error);
-
-             onComplete(std::string());
+             Error clientErr = clientError(errc::InvalidResponse,
+                                           "Could not parse output json from job output stream: " +
+                                              json::write(outputJson),
+                                           ERROR_LOCATION,
+                                           error);
+             errorHandler(clientErr);
              return false;
           }
 
@@ -1127,6 +1320,7 @@ private:
    boost::regex portRegex_;
 };
 
+} // namespace client
 } // namespace spawner
 } // namespace rstudio
 

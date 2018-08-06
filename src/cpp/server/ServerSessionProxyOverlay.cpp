@@ -64,7 +64,7 @@ void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& 
                                 const r_util::SessionContext& context,
                                 const http::Response& response,
                                 const std::string& sessionId,
-                                const rstudio::spawner::SessionEndpoint& endpoint)
+                                const rstudio::spawner::client::SessionEndpoint& endpoint)
 {
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the spawner APIs to get the address information
@@ -129,11 +129,11 @@ void proxyToSpawnerEndpoints(int requestType,
                              const boost::shared_ptr<const http::Request>& pRequest,
                              const r_util::SessionContext& context,
                              const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                             const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
+                             const boost::shared_ptr<rstudio::spawner::client::SessionEndpoints>& pSessionEndpoints,
                              const std::string& sessionIdentifier,
                              const http::ErrorHandler& errorHandler)
 {
-   rstudio::spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
+   rstudio::spawner::client::SessionEndpoint endpoint = pSessionEndpoints->back();
    pSessionEndpoints->pop_back();
 
    // construct client with or without a connection timeout depending on server setting
@@ -196,7 +196,7 @@ void proxyToSpawnerSession(int requestType,
                            const boost::shared_ptr<const http::Request>& pRequest,
                            const r_util::SessionContext& context,
                            const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                           const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
+                           const boost::shared_ptr<rstudio::spawner::client::SessionEndpoints>& pSessionEndpoints,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler,
                            bool retry = true)
@@ -205,8 +205,8 @@ void proxyToSpawnerSession(int requestType,
    auto proxyEndpoints = [=](const http::ErrorHandler& onError)
    {
       // make a modifiable copy of the passed in session endpoints
-      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints =
-            boost::make_shared<rstudio::spawner::SessionEndpoints>(*pSessionEndpoints);
+      boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pEndpoints =
+            boost::make_shared<rstudio::spawner::client::SessionEndpoints>(*pSessionEndpoints);
 
       // proxy the request
       proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection,
@@ -346,7 +346,7 @@ void proxyToSpawnerSession(int requestType,
 
    auto fetchEndpoints = [=](ExponentialBackoffPtr pBackoff)
    {
-      auto onSessionEndpoints = [=](const rstudio::spawner::SessionEndpoints& endpoints)
+      auto onSessionEndpoints = [=](const rstudio::spawner::client::SessionEndpoints& endpoints)
       {
          bool quitting = isSessionQuitting(sessionIdentifier);
 
@@ -365,8 +365,8 @@ void proxyToSpawnerSession(int requestType,
                return;
             }
 
-            boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-                     new rstudio::spawner::SessionEndpoints());
+            boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pSessionEndpoints(
+                     new rstudio::spawner::client::SessionEndpoints());
             *pSessionEndpoints = endpoints;
 
             // attempt to proxy to the session endpoints (one at a time)
@@ -564,11 +564,11 @@ bool proxyRequest(
    if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
       setSessionQuitting(sessionIdentifier, true);
 
-   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::client::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
-      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-               new rstudio::spawner::SessionEndpoints{sessionEndpoint});
+      boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pSessionEndpoints(
+               new rstudio::spawner::client::SessionEndpoints{sessionEndpoint});
 
       proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
                             pSessionEndpoints, sessionIdentifier,
@@ -634,7 +634,7 @@ Error getSessionProxyPort(
       if (isContainerized)
       {
          Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId, kSessionProxyDefaultPort, username,
-          [=](const rstudio::spawner::SessionEndpoints& endpoints)
+          [=](const rstudio::spawner::client::SessionEndpoints& endpoints)
           {
              if (endpoints.size() == 0)
              {
@@ -714,7 +714,7 @@ bool proxyLocalhostRequest(
    std::string project = http::util::urlEncode(context.scope.projectId().asString());
    std::string sessionIdentifier = project + context.scope.id();
 
-   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::client::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
       // copy the request over to a new shared_ptr so we can capture it

@@ -31,15 +31,9 @@ class SubmitJobTestAction : public TestAction,
 public:
    SubmitJobTestAction(uint32_t maxOccurrences, const std::string& username);
 
-   void start(boost::shared_ptr<SpawnerClient> pClient,
+   void start(boost::shared_ptr<client::SpawnerClient> pClient,
               const boost::function<void(TestActionPtr)>& onSuccess,
-              const boost::function<void(TestActionPtr, const Error&)>& onFailure);
-
-private:
-   TestActionPtr baseThis()
-   {
-      return boost::static_pointer_cast<TestAction>(shared_from_this());
-   }
+              const boost::function<void(TestActionPtr, const core::Error&)>& onFailure);
 };
 
 } // namespace load_test

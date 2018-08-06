@@ -44,12 +44,12 @@ std::atomic_bool s_stop(false);
 std::atomic_bool s_completed(false);
 std::atomic_uint s_numOutstanding(0);
 
-std::map<std::string, std::atomic<uint32_t> > s_actionSuccesses;
-std::map<std::string, std::atomic<uint32_t> > s_actionFailures;
+std::map<std::string, uint32_t> s_actionSuccesses;
+std::map<std::string, uint32_t> s_actionFailures;
 
 boost::asio::io_service s_ioService;
 boost::asio::io_service s_clientIoService;
-boost::shared_ptr<SpawnerClient> s_spawnerClient;
+boost::shared_ptr<client::SpawnerClient> s_spawnerClient;
 
 void signalShutdown()
 {
@@ -86,12 +86,12 @@ Error initClient()
          address = "localhost";
 
       // TCP/IP client
-      s_spawnerClient.reset(new SpawnerClient(s_clientIoService, address, config.port(), config.enableSsl()));
+      s_spawnerClient.reset(new client::SpawnerClient(s_clientIoService, address, config.port(), config.enableSsl()));
    }
    else
    {
       // Unix Domain Socket client
-      s_spawnerClient.reset(new SpawnerClient(s_clientIoService, address));
+      s_spawnerClient.reset(new client::SpawnerClient(s_clientIoService, address));
    }
 
    return Success();

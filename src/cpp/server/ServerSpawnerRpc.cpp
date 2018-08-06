@@ -135,7 +135,7 @@ void onSpawnerRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnectio
 }
 
 void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                         const rstudio::spawner::SessionEndpoints& endpoints,
+                         const rstudio::spawner::client::SessionEndpoints& endpoints,
                          const std::string& rpcMethod,
                          const std::string& requestUsername,
                          const http::ResponseHandler& onResponse,
@@ -168,13 +168,13 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
 
    // deliver RPC to session
    spawnerClient()->sendRequestToEndpoints(
-            boost::make_shared<rstudio::spawner::SessionEndpoints>(endpoints),
+            boost::make_shared<rstudio::spawner::client::SessionEndpoints>(endpoints),
             pSignedRequest, onResponse, onError);
 }
 
 void getSessionEndpoints(const std::string& sessionId,
                          const std::string& requestUsername,
-                         const boost::function<void(const rstudio::spawner::SessionEndpoints&)>& onSuccess,
+                         const boost::function<void(const rstudio::spawner::client::SessionEndpoints&)>& onSuccess,
                          const http::ErrorHandler& onError)
 {
    Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId,
@@ -221,7 +221,7 @@ void handleSessionRpc(const std::string& username,
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get tcp endpoints for the requested session
-   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::client::SessionEndpoint sessionEndpoint;
    if (getCachedSessionEndpoint(sessionId, requestUsername, &sessionEndpoint))
    {
       forwardRpcToSession(pConnection, {sessionEndpoint}, rpcMethod, requestUsername, onResponse,
@@ -326,7 +326,7 @@ void stopSession(bool killSession,
     {
        if (pJob)
        {
-          bool jobRunning = (pJob->status == rstudio::spawner::Job::Status::Running);
+          bool jobRunning = (pJob->status == rstudio::spawner::impls::Job::Status::Running);
 
           if (jobRunning && !killSession)
           {
@@ -351,8 +351,8 @@ void stopSession(bool killSession,
           else
           {
              std::string operation = (jobRunning ?
-                                         rstudio::spawner::JobOperationKill :
-                                         rstudio::spawner::JobOperationCancel);
+                                         rstudio::spawner::client::JobOperationKill :
+                                         rstudio::spawner::client::JobOperationCancel);
 
              spawnerClient()->commandJob(pJob->id, requestUsername, operation,
               [=](bool success)
@@ -491,7 +491,7 @@ void submitJob(const std::string& username,
       return;
    }
 
-   rstudio::spawner::GetJobCompletionHandler onComplete = [=](const rstudio::spawner::impls::JobPtr& pJob)
+   rstudio::spawner::client::GetJobCompletionHandler onComplete = [=](const rstudio::spawner::impls::JobPtr& pJob)
    {
       if (!pJob)
       {

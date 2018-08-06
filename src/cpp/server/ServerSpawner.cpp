@@ -70,14 +70,14 @@ namespace spawner {
 namespace {
 
 // endpoint cache
-collection::LruCache<std::string, rstudio::spawner::SessionEndpoint> s_endpointCache(1000);
+collection::LruCache<std::string, rstudio::spawner::client::SessionEndpoint> s_endpointCache(1000);
 
 // key variables
 std::string s_publicKey;
 boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 
 // client variable
-boost::shared_ptr<rstudio::spawner::SpawnerClient> s_spawnerClient;
+boost::shared_ptr<rstudio::spawner::client::SpawnerClient> s_spawnerClient;
 
 // spawner collections (for containers)
 std::vector<rstudio::spawner::impls::Mount> s_mounts;
@@ -966,10 +966,10 @@ Error sendJobSessionRequest(const http::Request& request,
       return error;
 
    error = spawnerClient()->getJobSessionEndpoints(jobId, username,
-    [=](const rstudio::spawner::SessionEndpoints& endpoints)
+    [=](const rstudio::spawner::client::SessionEndpoints& endpoints)
     {
-       boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints(
-                new rstudio::spawner::SessionEndpoints(endpoints));
+       boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pEndpoints(
+                new rstudio::spawner::client::SessionEndpoints(endpoints));
        spawnerClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
     }, onError);
 
@@ -981,14 +981,14 @@ Error signRequest(http::Request& request)
    return server_core::sessions::signRequest(getPrivateKey(), request);
 }
 
-boost::shared_ptr<rstudio::spawner::SpawnerClient> spawnerClient()
+boost::shared_ptr<rstudio::spawner::client::SpawnerClient> spawnerClient()
 {
    return s_spawnerClient;
 }
 
 bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
-                              rstudio::spawner::SessionEndpoint* pOutEndpoint)
+                              rstudio::spawner::client::SessionEndpoint* pOutEndpoint)
 {
    std::string key = sessionId + "." + username;
    return s_endpointCache.get(key, pOutEndpoint);
@@ -996,7 +996,7 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
 
 void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
-                          const rstudio::spawner::SessionEndpoint& endpoint)
+                          const rstudio::spawner::client::SessionEndpoint& endpoint)
 {
    std::string key = sessionId + "." + username;
    s_endpointCache.insert(key, endpoint);
@@ -1052,16 +1052,16 @@ Error initialize()
    if (port.empty())
    {
       s_spawnerClient.reset(
-               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
-                                                   getServerStringOption(kSpawnerAddress)));
+               new rstudio::spawner::client::SpawnerClient(server::server()->ioService(),
+                                                           getServerStringOption(kSpawnerAddress)));
    }
    else
    {
       s_spawnerClient.reset(
-               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
-                                                   getServerStringOption(kSpawnerAddress),
-                                                   port,
-                                                   getServerBoolOption(kSpawnerUseSsl)));
+               new rstudio::spawner::client::SpawnerClient(server::server()->ioService(),
+                                                           getServerStringOption(kSpawnerAddress),
+                                                           port,
+                                                           getServerBoolOption(kSpawnerUseSsl)));
    }
 
    return s_spawnerClient->initialize();

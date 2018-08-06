@@ -26,7 +26,7 @@ namespace load_test {
 static boost::random::mt19937 s_random(::time(NULL));
 
 template <typename T>
-T randomElement(const std::vector<T>& elements)
+const T& randomElement(const std::vector<T>& elements)
 {
    BOOST_ASSERT(elements.size() != 0);
 
