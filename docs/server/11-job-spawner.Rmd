@@ -110,6 +110,16 @@ ReadOnly: false
 
 It is important that each entry consists of the fields as specified above. Each field must go on its own line. There should be no empty lines between field definitions. Each entry must be separated by one full blank line (two new-line `\n` characters).
 
+It is recommended that you also mount the Shared Storage path (see [Shared Storage] for configuration) into the session container to support various RSP features. Failure to do so could cause subtle, unintended issues. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
+
+*/etc/rstudio/spawner-mounts*
+
+```ini
+Host: nfs01
+Path: /rstudio/shared-storage
+MountPath: /rstudio/shared-storage
+ReadOnly: false
+```
 
 ##### Spawner Environment
 
