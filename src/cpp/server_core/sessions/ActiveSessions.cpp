@@ -5,6 +5,8 @@
  *
  */
 
+#include <boost/algorithm/string.hpp>
+
 #include <core/DateTime.hpp>
 #include <core/Error.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -15,6 +17,8 @@
 namespace rstudio {
 namespace server_core {
 namespace sessions {
+
+#define kSessionIdTag "rstudio-r-session-id"
 
 using namespace core;
 
@@ -79,6 +83,40 @@ bool isActiveSession(const core::system::ProcessInfo& proc)
    }
 
    return true;
+}
+
+std::string getSpawnerSessionId(const json::Object& sessionObj)
+{
+   // get the session id from the job tags
+   std::vector<std::string> tags;
+   Error error = json::readObject(sessionObj, "tags", &tags);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return std::string();
+   }
+
+   std::vector<std::string>::iterator iter = std::find_if(tags.begin(), tags.end(),
+    [=](const std::string& tag)
+    {
+      return boost::starts_with(tag, kSessionIdTag);
+    });
+
+   if (iter == tags.end())
+   {
+      LOG_ERROR_MESSAGE("Could not find session id tag for session object: " + json::write(sessionObj));
+      return std::string();
+   }
+
+   size_t colonPos = iter->find(':');
+   if (colonPos == std::string::npos || colonPos == iter->size() - 1)
+   {
+      LOG_ERROR_MESSAGE("Invalid spawner session id tag " + (*iter) +
+                        " for session object: " + json::write(sessionObj));
+      return std::string();
+   }
+
+   return iter->substr(colonPos + 1);
 }
 
 } // anonymous namespace
@@ -182,9 +220,7 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
             onCompleted({});
          }
 
-         std::string sessionId = sessionObj["name"].get_str();
-         info.sessionId = sessionId.substr(sessionId.find(" ") + 1);
-
+         info.sessionId = getSpawnerSessionId(sessionObj);
          sessionInfos.push_back(info);
       }
 

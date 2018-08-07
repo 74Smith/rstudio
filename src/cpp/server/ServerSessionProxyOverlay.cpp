@@ -31,7 +31,7 @@
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
 
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 #include "ServerActivation.hpp"
 #include "ServerSpawner.hpp"
@@ -375,6 +375,16 @@ void proxyToSpawnerSession(int requestType,
                                   sessionIdentifier, errorHandler);
             return;
          }
+      };
+
+      auto onSessionEndpointsError = [=](const Error& error)
+      {
+         if (error.code() != rstudio::spawner::client::errc::ObjectNotFound)
+         {
+            // some unexpected spawner error occurred - bubble it up
+            errorHandler(error);
+            return;
+         }
 
          if (!*launchedSession)
          {
@@ -417,49 +427,53 @@ void proxyToSpawnerSession(int requestType,
             Error error = spawner::spawnerClient()->getSessionJob(sessionIdentifier, context.username, true,
              [=](const rstudio::spawner::impls::JobPtr& pJob)
              {
-                if (!pJob)
-                {
-                   auto onLaunchError = [=](const Error& error)
+                // session already launched
+                *launchedSession = true;
+                *jobId = pJob->id;
+
+                streamJobStatus(pJob->id);
+             },
+             [=](const Error& error)
+             {
+               if (error.code() == rstudio::spawner::client::errc::ObjectNotFound)
+               {
+                  auto onLaunchError = [=](const Error& error)
+                  {
+                     if (error.code() == json::errc::ParamMissing)
+                     {
+                        // missing required launch params - redirect back to the homepage
+                        // so the user can properly create their session
+                        redirectToHomePage(ptrConnection);
+                        return;
+                     }
+
+                     errorHandler(error);
+                  };
+
+                  // job has not yet been created - create it!
+                  Error error = launchSessionJob(pRequest, context, sessionIdentifier,
+                                                 ptrConnection->ioService(),
+                   [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
                    {
-                      if (error.code() == json::errc::ParamMissing)
-                      {
-                         // missing required launch params - redirect back to the homepage
-                         // so the user can properly create their session
-                         redirectToHomePage(ptrConnection);
-                         return;
-                      }
+                      *launchedSession = true;
+                      *jobId = pJob->id;
 
-                      errorHandler(error);
-                   };
+                      streamJobStatus(pJob->id);
 
-                   // job has not yet been created - create it!
-                   Error error = launchSessionJob(pRequest, context, sessionIdentifier,
-                                                  ptrConnection->ioService(),
-                    [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
-                    {
-                       *launchedSession = true;
-                       *jobId = pJob->id;
+                   }, onLaunchError);
 
-                       streamJobStatus(pJob->id);
-
-                    }, onLaunchError);
-
-                   if (error)
-                   {
-                      onLaunchError(error);
-                      return;
-                   }
-                }
-                else
-                {
-                   // session already launched
-                   *launchedSession = true;
-                   *jobId = pJob->id;
-
-                   streamJobStatus(pJob->id);
-                }
-
-             }, errorHandler);
+                  if (error)
+                  {
+                     onLaunchError(error);
+                     return;
+                  }
+               }
+               else
+               {
+                  // some other unexpected Job Spawner error has occurred
+                  errorHandler(error);
+               }
+             });
          }
          else
          {
@@ -467,14 +481,6 @@ void proxyToSpawnerSession(int requestType,
             Error error = spawner::spawnerClient()->getJobState(*jobId, {}, context.username,
              [=](const rstudio::spawner::impls::JobPtr& pJob)
              {
-                if (!pJob)
-                {
-                   // invalid job returned - simply error out
-                   errorHandler(systemError(http::status::InternalServerError,
-                                            "Invalid job returned", ERROR_LOCATION));
-                   return;
-                }
-
                 if (pJob->status == rstudio::spawner::impls::Job::Status::Finished)
                 {
                    if (handleInvalidSessionExit(requestType, pJob->exitCode.get(), context, ptrConnection))
@@ -509,7 +515,7 @@ void proxyToSpawnerSession(int requestType,
                                                                   kContainerSessionDefaultPort,
                                                                   context.username,
                                                                   onSessionEndpoints,
-                                                                  errorHandler);
+                                                                  onSessionEndpointsError);
       if (error)
       {
          errorHandler(error);
@@ -623,12 +629,6 @@ Error getSessionProxyPort(
    return spawner::spawnerClient()->getSessionJob(sessionId, username, false,
    [=](const rstudio::spawner::impls::JobPtr& pJob)
    {
-      if (!pJob)
-      {
-         errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
-         return;
-      }
-
       bool isContainerized = (pJob->container && !pJob->container.get().image.empty());
 
       if (isContainerized)
@@ -661,7 +661,6 @@ Error getSessionProxyPort(
              Error error = json::readObject(outputJson, "output", &output);
              if (error)
              {
-
                 LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
                                   json::write(outputJson));
                 LOG_ERROR(error);
@@ -693,7 +692,7 @@ Error getSessionProxyPort(
          }
       }
 
-   }, errorHandler); 
+   }, errorHandler);
 }
 
 bool proxyLocalhostRequest(

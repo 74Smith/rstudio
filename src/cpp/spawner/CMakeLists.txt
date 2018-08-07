@@ -99,6 +99,9 @@ endif()
 # impls project
 add_subdirectory(impls)
 
+# client project
+add_subdirectory(client)
+
 # utilities
 add_subdirectory(utils)
 

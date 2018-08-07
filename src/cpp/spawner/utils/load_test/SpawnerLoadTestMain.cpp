@@ -20,12 +20,14 @@
 #include <boost/thread.hpp>
 
 #include <core/http/AsyncClient.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/Thread.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
 
 #include <spawner/SpawnerConfig.hpp>
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 #include "Random.hpp"
 #include "SpawnerLoadTestOptions.hpp"

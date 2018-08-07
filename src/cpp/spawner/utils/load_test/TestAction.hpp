@@ -18,7 +18,7 @@
 
 #include <boost/function.hpp>
 
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 namespace rstudio {
 namespace spawner {

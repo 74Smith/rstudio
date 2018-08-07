@@ -23,7 +23,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 namespace rstudio {
 namespace server {
