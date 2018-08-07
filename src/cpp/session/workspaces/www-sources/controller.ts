@@ -55,12 +55,18 @@ function initBehavior() {
 
 // track current request
 let modelXHR = null;
+let statusXHR: XMLHttpRequest  = null;
 
 // cancel any existing update
 function cancelActiveUpdate() {
    if (modelXHR !== null) {
       modelXHR.abort();
       modelXHR = null;
+   }
+   
+   if (statusXHR !== null) {
+      statusXHR.abort();
+      statusXHR = null;
    }
 }
 
@@ -106,6 +112,18 @@ function updateModel() {
    if (display && display.model) {
       timestamp = display.model.timestamp;
    }
+
+   statusXHR = new XMLHttpRequest();
+   statusXHR.open('POST', 'spawner_rpc/status_stream');
+   statusXHR.setRequestHeader("Content-Type", "application/json");
+   statusXHR.onprogress = progress => {
+      console.log("job progress " + statusXHR.responseText);
+   };
+   statusXHR.send(JSON.stringify([
+         "",  // no specific session
+         "*", // all jobs
+      ]
+   ));
    
    modelXHR = $.ajax("model?timestamp=" + timestamp, {
       

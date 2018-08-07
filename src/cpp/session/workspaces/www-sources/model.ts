@@ -129,6 +129,7 @@ interface Model {
    build: string;
    timestamp: number;
    empty_project_id: string;
+   workspaces_project_id: string;
 }
 
 

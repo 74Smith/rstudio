@@ -725,7 +725,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
       auto onJobStatus = [=](const json::Object& jobStatus) -> bool
       {
-         if (!pSentSuccess->load())
+         if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
             sendStreamOperationSuccess(pContext->connection());
             *pSentSuccess = true;
@@ -757,8 +757,16 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          payload["jobId"] = jobId;
          payload["status"] = status;
 
-         server_core::DistributedEvent event(server_core::DistEvtSpawnerJobStatusChanged, payload);
-         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+         if (streamType == DistEvtStream)
+         {
+            // emit a distributed event containing the job status update details
+            server_core::DistributedEvent event(server_core::DistEvtSpawnerJobStatusChanged, payload);
+            emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+         }
+         else if (streamType == HttpStream)
+         {
+            pContext->writeStreamResponse(payload, http::status::Ok);
+         }
 
          // keep listening for updates or cancel them, based on the value
          // of the atomic boolean indicating whether or not the stream has been canceled
@@ -771,13 +779,16 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          onError(error);
    };
 
-   // register this listener
-   bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + ".*", pContinueStream);
-   if (!inserted)
+   // register this listener if persistent 
+   if (streamType == DistEvtStream)
    {
-      // stream already exists - no need to do anything
-      sendStreamOperationSuccess(pContext->connection());
-      return;
+      bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + ".*", pContinueStream);
+      if (!inserted && streamType)
+      {
+         // stream already exists - no need to do anything
+         sendStreamOperationSuccess(pContext->connection());
+         return;
+      }
    }
 
    // create an exponential backoff timer for restarting the streaming operation
@@ -820,7 +831,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
 
       auto onJobStatus = [=](const std::string& jobStatus)
       {
-         if (!pSentSuccess->load())
+         if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
             sendStreamOperationSuccess(pContext->connection());
             *pSentSuccess = true;
@@ -850,7 +861,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
          }
          else if (streamType == HttpStream)
          {
-            pContext->writeStreamResponse(payload, 200);
+            pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
          // keep listening for updates or cancel them, based on the value
@@ -866,7 +877,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
 
    // register this listener
    bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + "." + jobId, pContinueStream);
-   if (!inserted)
+   if (!inserted && streamType == DistEvtStream)
    {
       // stream already exists - no need to do anything
       sendStreamOperationSuccess(pContext->connection());
@@ -900,9 +911,9 @@ void startJobStatusStream(const std::string& username,
    }
 
    // start a new connection context
-   std::atomic<unsigned int> foo(0);
+   std::atomic<unsigned int> id(0);
    auto pContext = boost::make_shared<server_core::http::ConnectionContext>(
-         pConnection, username, 0, foo);
+         pConnection, username, 0, id);
    
    if (!jobId.empty() && jobId != "*")
    {

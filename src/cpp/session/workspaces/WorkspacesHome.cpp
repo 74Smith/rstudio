@@ -570,8 +570,9 @@ private:
       modelJson["commit"] = RSTUDIO_GIT_COMMIT;
       modelJson["build"] = RSTUDIO_BUILD_ID;
 
-      // ID for empty projects
+      // ID for empty projects and workspaces
       modelJson["empty_project_id"] = kProjectNoneId;
+      modelJson["workspaces_project_id"] = kWorkspacesId;
 
       return modelJson;
    }

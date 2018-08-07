@@ -1,7 +1,10 @@
 var __extends = (this && this.__extends) || (function () {
-    var extendStatics = Object.setPrototypeOf ||
-        ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
-        function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    }
     return function (d, b) {
         extendStatics(d, b);
         function __() { this.constructor = d; }
@@ -909,10 +912,15 @@ function initBehavior() {
     });
 }
 var modelXHR = null;
+var statusXHR = null;
 function cancelActiveUpdate() {
     if (modelXHR !== null) {
         modelXHR.abort();
         modelXHR = null;
+    }
+    if (statusXHR !== null) {
+        statusXHR.abort();
+        statusXHR = null;
     }
 }
 var hidden, visibilityChange;
@@ -945,6 +953,16 @@ function updateModel() {
     if (display && display.model) {
         timestamp = display.model.timestamp;
     }
+    statusXHR = new XMLHttpRequest();
+    statusXHR.open('POST', 'spawner_rpc/status_stream');
+    statusXHR.setRequestHeader("Content-Type", "application/json");
+    statusXHR.onprogress = function (progress) {
+        console.log("job progress " + statusXHR.responseText);
+    };
+    statusXHR.send(JSON.stringify([
+        "",
+        "*",
+    ]));
     modelXHR = $.ajax("model?timestamp=" + timestamp, {
         success: function (model) {
             display = new DisplayModel(model);
