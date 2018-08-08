@@ -19,6 +19,7 @@
 /// <reference path="find.ts" />
 /// <reference path="filter.ts" />
 /// <reference path="display.ts" />
+/// <reference path="launch.ts" />
 
 function allSessionBoxes(): NodeListOf<HTMLInputElement> {
    return document.querySelectorAll('input[name=sessionCheckboxes]');
@@ -51,6 +52,17 @@ function initBehavior() {
       let link: HTMLAnchorElement = <HTMLAnchorElement>evt.target;
       setSessionHighlight(link.getAttribute("data-project-id"), false);
    });
+
+
+   for (let modal of ["#no-sessions-modal", "#launcher-modal", "#session-tools-modal"]) {
+      $(modal).on("hidden.bs.modal", () => {
+         // the display can become stale while a modal dialog is up; if it does, then re-sync it
+         // once the dialog has been dismissed
+         if (displayStale) {
+            syncViewToModel(display);
+         }
+      });
+   }
 }
 
 // track current request
@@ -62,11 +74,6 @@ function cancelActiveUpdate() {
    if (modelXHR !== null) {
       modelXHR.abort();
       modelXHR = null;
-   }
-   
-   if (statusXHR !== null) {
-      statusXHR.abort();
-      statusXHR = null;
    }
 }
 
@@ -101,6 +108,92 @@ function pageIsHidden() {
 
 // last observed display model
 let display: DisplayModel;
+let displayStale = false;
+
+function syncViewToModel(model: DisplayModel) {
+   // check to see whether a modal is up; if it is, just mark as stale and return. this can happen
+   // easily if e.g. a dialog happens to be up when the model updates periodically. we'll re-sync
+   // the display once the dialog dismisses.
+   let backdrop = document.getElementsByClassName("modal-backdrop");
+   if (backdrop.length > 0) {
+      displayStale = true;
+      return;
+   }
+
+   // mark the display as no longer stale
+   displayStale = false;
+
+   // if this model contains a pending session launch which is already running, navigate there
+   // immediately
+   if (pendingSession !== null) {
+      for (let session of display.model.sessions) {
+         // only fulfill requests that occurred fewer than a couple of seconds ago, and are already
+         // running
+         if (session.id === pendingSession.id &&
+             session.job_status === "Running" &&
+             (Date.now() - pendingSession.when) < 2000) {
+            window.location.href = pendingSession.url;
+            return;
+         }
+      }
+   }
+
+   // forget any pending session launch (if it didn't come back in this model refresh, we
+   // aren't interested)
+   pendingSession = null;
+
+   // before updating the view, get the list of selected checkboxes
+   // so we can reselect them after refreshing the view
+   let checkedBoxes: NodeListOf<HTMLInputElement> = selectedSessionBoxes();
+
+   // update view
+   let template = $('#viewTemplate').html();
+   let html = Mustache.to_html(template, display.model);
+   $('#view').html(html);
+
+   // recheck the boxes that were checked
+   for (let i = 0; i < checkedBoxes.length; ++i) {
+      let checkBox = sessionBox(checkedBoxes[i].value);
+      if (checkBox) {
+         checkBox.checked = true;
+      }
+   }
+
+   // sync the state of the select-all box to match the newly sync'ed checkboxes
+   syncSelectAll();
+
+   // reset the opacity for the session elements
+   Object.keys(opacityChangedSessions).forEach(session => {
+      let checkBox = sessionBox(session);
+      if (checkBox) {
+         let parent = checkBox.parentElement;
+         parent.style.opacity = "0.5";
+      }
+   });
+
+   // clear opacity of sessions that are being operated on
+   // that have just become suspended and uncheck their boxes
+   Object.keys(opacityChangedSessions).forEach(session => {
+      for (let i = 0; i < model.model.sessions.length; ++i) {
+         let modelSession = model.model.sessions[i];
+         if (session === modelSession.id && !modelSession.running) {
+            let element = display.model.sessions.find(function(value) { return value.running; });
+            if (element) {
+               let checkBox = sessionBox(session);
+               if (checkBox) {
+                  checkBox.checked = false;
+                  let parent = checkBox.parentElement;
+                  parent.style.opacity = "1.0";
+                  delete opacityChangedSessions[checkBox.value];
+               }
+            }
+         }
+      }
+   });
+
+   // initialize behaviors on new elements
+   initBehavior();
+}
 
 // update the model 
 function updateModel() {
@@ -113,17 +206,65 @@ function updateModel() {
       timestamp = display.model.timestamp;
    }
 
-   statusXHR = new XMLHttpRequest();
-   statusXHR.open('POST', 'spawner_rpc/status_stream');
-   statusXHR.setRequestHeader("Content-Type", "application/json");
-   statusXHR.onprogress = progress => {
-      console.log("job progress " + statusXHR.responseText);
-   };
-   statusXHR.send(JSON.stringify([
-         "",  // no specific session
-         "*", // all jobs
-      ]
-   ));
+   // check on the status request and restart if necessary
+   if (statusXHR === null || statusXHR.readyState !== XMLHttpRequest.LOADING) {
+
+      // record number of bytes observed so far
+      let statusBytes = 0;
+
+      // define the request to invoke status streaming
+      statusXHR = new XMLHttpRequest();
+      statusXHR.open('POST', 'spawner_rpc/status_stream');
+      statusXHR.setRequestHeader("Content-Type", "application/json");
+      statusXHR.onprogress = progress => {
+         let result = statusXHR.responseText.substr(statusBytes);
+         let first = statusBytes === 0;
+         statusBytes = statusXHR.responseText.length;
+         if (first && statusBytes > 0) {
+            // the first non-empty result returned by the endpoint has the status for all the jobs;
+            // we can ignore that since we *already* have the status for all the jobs (we're just
+            // looking for updates.
+            return;
+         }
+
+         // if there's no display object to update, ignore this job status
+         if (display === null)
+            return;
+
+         // split result into lines and parse each
+         let dirty = false;
+         let lines = result.split(/\r?\n/);
+         for (let line of lines) {
+            // ignore empty lines
+            if (line.length < 1)
+               continue;
+
+            // parse the line
+            let update: JobStatusUpdate = null;
+            try {
+               update = <JobStatusUpdate> JSON.parse(line);
+            } catch(e) {
+               console.log("Can't parse job status JSON '" + line + "'");
+            }
+
+            // if we successfully parsed the line, feed it into the model
+            if (update !== null) {
+               dirty = true;
+               display.updateJobStatus(update);
+            }
+         }
+
+         // if we dirtied the model, sync it to the display
+         if (dirty) {
+            syncViewToModel(display);
+         }
+      };
+      statusXHR.send(JSON.stringify([
+            "",  // no specific session
+            "*", // all jobs
+         ]
+      ));
+   }
    
    modelXHR = $.ajax("model?timestamp=" + timestamp, {
       
@@ -132,90 +273,8 @@ function updateModel() {
          // convert to a display model
          display = new DisplayModel(model);
 
-         // if this model contains a pending session launch which is already running, navigate there
-         // immediately
-         if (pendingSession !== null) {
-            for (let session of display.model.sessions) {
-               // only fulfill requests that occurred fewer than a couple of seconds ago, and are
-               // already running
-               if (session.id === pendingSession.id &&
-                   session.job_status === "Running" &&
-                   (Date.now() - pendingSession.when) < 2000) {
-                  window.location.href = pendingSession.url;
-                  return;
-               }
-            }
-         }
-
-         // forget any pending session launch (if it didn't come back in this model refresh, we
-         // aren't interested)
-         pendingSession = null;
-
-         // before updating the view, get the list of selected checkboxes
-         // so we can reselect them after refreshing the view
-         let checkedBoxes: NodeListOf<HTMLInputElement> = selectedSessionBoxes();
-
-         // get the state of the confirmation modal
-         let modalShown: boolean = 
-              ($("#launcher-modal").data('bs.modal') || {}).isShown ||
-              ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
-              ($("#no-sessions-modal").data('bs.modal') || {}).isShown;
-
-         // if the modal is shown, don't update the view
-         // this gets around all sorts of glitchiness with refreshing
-         // the page when a modal is displayed
-         // the model will be updated next pass after the dialog is dismissed
-         if (!modalShown) {
-            // update view
-            let template = $('#viewTemplate').html();
-            let html = Mustache.to_html(template, display.model);
-            $('#view').html(html);
-
-            // recheck the boxes that were checked
-            for (let i = 0; i < checkedBoxes.length; ++i) {
-               let checkBox = sessionBox(checkedBoxes[i].value);
-               if (checkBox) {
-                  checkBox.checked = true;
-               }
-            }
-
-            // sync the state of the select-all box to match the newly sync'ed checkboxes
-            syncSelectAll();
-
-            // reset the opacity for the session elements
-            Object.keys(opacityChangedSessions).forEach(session => {
-               let checkBox = sessionBox(session);
-               if (checkBox) {
-                  let parent = checkBox.parentElement;
-                  parent.style.opacity = "0.5";
-               }
-            });
-
-            if (display.model) {
-               // clear opacity of sessions that are being operated on
-               // that have just become suspended and uncheck their boxes
-               Object.keys(opacityChangedSessions).forEach(function(session) {
-                  for (let i = 0; i < model.sessions.length; ++i) {
-                     let modelSession = model.sessions[i];
-                     if (session === modelSession.id && !modelSession.running) {
-                        let element = display.model.sessions.find(function(value) { return value.running; });
-                        if (element) {
-                           let checkBox = sessionBox(session);
-                           if (checkBox) {
-                              checkBox.checked = false;
-                              let parent = checkBox.parentElement;
-                              parent.style.opacity = "1.0";
-                              delete opacityChangedSessions[checkBox.value];
-                           }
-                        }
-                     }
-                  }
-               });
-            }
-
-            // initialize behaviors on new elements
-            initBehavior();
-         }
+         // sync the view to the model
+         syncViewToModel(display);
 
          // long poll for the model again
          if (!pageIsHidden())
@@ -351,49 +410,14 @@ function launchProjectSession(projectId: string, workingDir: string) {
          return;
       }
 
+      let sessionLauncher = new SessionLauncher(params, display.model.username, projectId,
+         workingDir);
+
       // close the dialog while we launch asynchronously
       modal.modal('hide');
 
-      // allocate a new session URL
-      let request = $.ajax("new_session_url", {
-         method: "POST",
-         dataType: "json",
-         contentType: "application/json",
-         data: JSON.stringify(<NewSessionRequest>{
-            project_id: projectId,
-            working_directory: workingDir
-         }),
-         success: function(newSession: NewSession) {
-            newSession.when = Date.now();
-            // we have a new session URL, but no session yet; invoke a session launch with the
-            // desired parameters
-            $.ajax("spawner_rpc/launch_session", {
-               method: "POST",
-               data: JSON.stringify({
-                 session_url: newSession.url,
-                 username: display.model.username,
-                 launch_parameters: params
-               }),
-               contentType: "application/json; charset=utf-8",
-               dataType: "json",
-               success: function(result) {
-                  // if we launched successfully, begin waiting for the new session to appear
-                  pendingSession = newSession;
-               }, 
-               error: function(jqXHR, exception) {
-                  // console log so we know what happened
-                  console.log("Could not launch new session.\n" +
-                        jqXHR.statusText + ": " + exception);
-               }
-            });
-         },
-
-         error: function(jqXHR, exception) {
-            if (jqXHR.statusText !== "abort") {
-               alert("Could not allocate a new session.\n" +
-                     jqXHR.statusText + ": " + exception);
-            }
-         }
+      sessionLauncher.launch((newSession: NewSession) => {
+         pendingSession = newSession;
       });
    });
 }

@@ -784,8 +784,6 @@ var DisplayModel = (function () {
             session.job_status = null;
             session.pending = false;
         }
-        model.active_jobs = [];
-        model.completed_jobs = [];
         if (model.jobs) {
             model.jobs = model.jobs.filter(function (job) {
                 job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
@@ -806,6 +804,7 @@ var DisplayModel = (function () {
                     if (isSession) {
                         session.job_status = job.status;
                         session.pending = job.status === "Pending";
+                        session.job_id = job.id;
                         if (name_1.length > 0) {
                             session.display_name = name_1;
                             session.display_name_formatted = name_1;
@@ -813,22 +812,10 @@ var DisplayModel = (function () {
                         return false;
                     }
                 }
-                switch (job.status) {
-                    case "Pending":
-                    case "Running":
-                    case "Suspended":
-                        model.active_jobs.push(job);
-                        break;
-                    case "Canceled":
-                    case "Failed":
-                    case "Finished":
-                    case "Killed":
-                        model.completed_jobs.push(job);
-                        break;
-                }
                 return true;
             });
         }
+        this.sortJobs(model);
         for (var i = 0; i < model.sessions.length; i++) {
             model.sessions[i].idle = model.sessions[i].running &&
                 !model.sessions[i].executing;
@@ -841,8 +828,6 @@ var DisplayModel = (function () {
         model.has_apps = model.published_apps.length > 0;
         model.has_reports = model.published_reports.length > 0;
         model.has_published = model.has_apps || model.has_reports;
-        model.has_active_jobs = model.active_jobs.length > 0;
-        model.has_completed_jobs = model.completed_jobs.length > 0;
         model.short_commit = model.commit.substr(0, 8);
         this.model = model;
     }
@@ -853,6 +838,48 @@ var DisplayModel = (function () {
                 return project;
         }
         return null;
+    };
+    DisplayModel.prototype.updateJobStatus = function (update) {
+        console.log(update);
+        for (var _i = 0, _a = this.model.sessions; _i < _a.length; _i++) {
+            var session = _a[_i];
+            if (session.job_id === update.jobId) {
+                session.job_status = update.status;
+                console.log("session " + session.display_name + " now " + update.status);
+                break;
+            }
+        }
+        for (var _b = 0, _c = this.model.jobs; _b < _c.length; _b++) {
+            var job = _c[_b];
+            if (job.id === update.jobId) {
+                job.status = update.status;
+                console.log("job " + job.name + " now " + update.status);
+                break;
+            }
+        }
+        this.sortJobs(this.model);
+    };
+    DisplayModel.prototype.sortJobs = function (model) {
+        model.active_jobs = [];
+        model.completed_jobs = [];
+        for (var _i = 0, _a = model.jobs; _i < _a.length; _i++) {
+            var job = _a[_i];
+            switch (job.status) {
+                case "Pending":
+                case "Running":
+                case "Suspended":
+                    model.active_jobs.push(job);
+                    break;
+                case "Canceled":
+                case "Failed":
+                case "Finished":
+                case "Killed":
+                    model.completed_jobs.push(job);
+                    break;
+            }
+        }
+        model.has_active_jobs = model.active_jobs.length > 0;
+        model.has_completed_jobs = model.completed_jobs.length > 0;
     };
     DisplayModel.prototype.newSessionName = function (projectId) {
         var _this = this;
@@ -885,6 +912,52 @@ var DisplayModel = (function () {
     DisplayModel.SessionNameTag = "rstudio-r-session-name";
     return DisplayModel;
 }());
+var SessionLauncher = (function () {
+    function SessionLauncher(params, username, projectId, workingDir) {
+        this.params = params;
+        this.username = username;
+        this.projectId = projectId;
+        this.workingDir = workingDir;
+    }
+    SessionLauncher.prototype.launch = function (onSuccess) {
+        var request = $.ajax("new_session_url", {
+            method: "POST",
+            dataType: "json",
+            contentType: "application/json",
+            data: JSON.stringify({
+                project_id: this.projectId,
+                working_directory: this.workingDir
+            }),
+            success: function (newSession) {
+                newSession.when = Date.now();
+                $.ajax("spawner_rpc/launch_session", {
+                    method: "POST",
+                    data: JSON.stringify({
+                        session_url: newSession.url,
+                        username: this.username,
+                        launch_parameters: this.params
+                    }),
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    success: function (result) {
+                        onSuccess(newSession);
+                    },
+                    error: function (jqXHR, exception) {
+                        console.log("Could not launch new session.\n" +
+                            jqXHR.statusText + ": " + exception);
+                    }
+                });
+            },
+            error: function (jqXHR, exception) {
+                if (jqXHR.statusText !== "abort") {
+                    alert("Could not allocate a new session.\n" +
+                        jqXHR.statusText + ": " + exception);
+                }
+            }
+        });
+    };
+    return SessionLauncher;
+}());
 function allSessionBoxes() {
     return document.querySelectorAll('input[name=sessionCheckboxes]');
 }
@@ -910,6 +983,14 @@ function initBehavior() {
         var link = evt.target;
         setSessionHighlight(link.getAttribute("data-project-id"), false);
     });
+    for (var _i = 0, _a = ["#no-sessions-modal", "#launcher-modal", "#session-tools-modal"]; _i < _a.length; _i++) {
+        var modal = _a[_i];
+        $(modal).on("hidden.bs.modal", function () {
+            if (displayStale) {
+                syncViewToModel(display);
+            }
+        });
+    }
 }
 var modelXHR = null;
 var statusXHR = null;
@@ -917,10 +998,6 @@ function cancelActiveUpdate() {
     if (modelXHR !== null) {
         modelXHR.abort();
         modelXHR = null;
-    }
-    if (statusXHR !== null) {
-        statusXHR.abort();
-        statusXHR = null;
     }
 }
 var hidden, visibilityChange;
@@ -947,80 +1024,114 @@ function pageIsHidden() {
         return false;
 }
 var display;
+var displayStale = false;
+function syncViewToModel(model) {
+    var backdrop = document.getElementsByClassName("modal-backdrop");
+    if (backdrop.length > 0) {
+        displayStale = true;
+        return;
+    }
+    displayStale = false;
+    if (pendingSession !== null) {
+        for (var _i = 0, _a = display.model.sessions; _i < _a.length; _i++) {
+            var session = _a[_i];
+            if (session.id === pendingSession.id &&
+                session.job_status === "Running" &&
+                (Date.now() - pendingSession.when) < 2000) {
+                window.location.href = pendingSession.url;
+                return;
+            }
+        }
+    }
+    pendingSession = null;
+    var checkedBoxes = selectedSessionBoxes();
+    var template = $('#viewTemplate').html();
+    var html = Mustache.to_html(template, display.model);
+    $('#view').html(html);
+    for (var i = 0; i < checkedBoxes.length; ++i) {
+        var checkBox = sessionBox(checkedBoxes[i].value);
+        if (checkBox) {
+            checkBox.checked = true;
+        }
+    }
+    syncSelectAll();
+    Object.keys(opacityChangedSessions).forEach(function (session) {
+        var checkBox = sessionBox(session);
+        if (checkBox) {
+            var parent_1 = checkBox.parentElement;
+            parent_1.style.opacity = "0.5";
+        }
+    });
+    Object.keys(opacityChangedSessions).forEach(function (session) {
+        for (var i = 0; i < model.model.sessions.length; ++i) {
+            var modelSession = model.model.sessions[i];
+            if (session === modelSession.id && !modelSession.running) {
+                var element = display.model.sessions.find(function (value) { return value.running; });
+                if (element) {
+                    var checkBox = sessionBox(session);
+                    if (checkBox) {
+                        checkBox.checked = false;
+                        var parent_2 = checkBox.parentElement;
+                        parent_2.style.opacity = "1.0";
+                        delete opacityChangedSessions[checkBox.value];
+                    }
+                }
+            }
+        }
+    });
+    initBehavior();
+}
 function updateModel() {
     cancelActiveUpdate();
     var timestamp = 0;
     if (display && display.model) {
         timestamp = display.model.timestamp;
     }
-    statusXHR = new XMLHttpRequest();
-    statusXHR.open('POST', 'spawner_rpc/status_stream');
-    statusXHR.setRequestHeader("Content-Type", "application/json");
-    statusXHR.onprogress = function (progress) {
-        console.log("job progress " + statusXHR.responseText);
-    };
-    statusXHR.send(JSON.stringify([
-        "",
-        "*",
-    ]));
+    if (statusXHR === null || statusXHR.readyState !== XMLHttpRequest.LOADING) {
+        var statusBytes_1 = 0;
+        statusXHR = new XMLHttpRequest();
+        statusXHR.open('POST', 'spawner_rpc/status_stream');
+        statusXHR.setRequestHeader("Content-Type", "application/json");
+        statusXHR.onprogress = function (progress) {
+            var result = statusXHR.responseText.substr(statusBytes_1);
+            var first = statusBytes_1 === 0;
+            statusBytes_1 = statusXHR.responseText.length;
+            if (first && statusBytes_1 > 0) {
+                return;
+            }
+            if (display === null)
+                return;
+            var dirty = false;
+            var lines = result.split(/\r?\n/);
+            for (var _i = 0, lines_1 = lines; _i < lines_1.length; _i++) {
+                var line = lines_1[_i];
+                if (line.length < 1)
+                    continue;
+                var update = null;
+                try {
+                    update = JSON.parse(line);
+                }
+                catch (e) {
+                    console.log("Can't parse job status JSON '" + line + "'");
+                }
+                if (update !== null) {
+                    dirty = true;
+                    display.updateJobStatus(update);
+                }
+            }
+            if (dirty) {
+                syncViewToModel(display);
+            }
+        };
+        statusXHR.send(JSON.stringify([
+            "",
+            "*",
+        ]));
+    }
     modelXHR = $.ajax("model?timestamp=" + timestamp, {
         success: function (model) {
             display = new DisplayModel(model);
-            if (pendingSession !== null) {
-                for (var _i = 0, _a = display.model.sessions; _i < _a.length; _i++) {
-                    var session = _a[_i];
-                    if (session.id === pendingSession.id &&
-                        session.job_status === "Running" &&
-                        (Date.now() - pendingSession.when) < 2000) {
-                        window.location.href = pendingSession.url;
-                        return;
-                    }
-                }
-            }
-            pendingSession = null;
-            var checkedBoxes = selectedSessionBoxes();
-            var modalShown = ($("#launcher-modal").data('bs.modal') || {}).isShown ||
-                ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
-                ($("#no-sessions-modal").data('bs.modal') || {}).isShown;
-            if (!modalShown) {
-                var template = $('#viewTemplate').html();
-                var html = Mustache.to_html(template, display.model);
-                $('#view').html(html);
-                for (var i = 0; i < checkedBoxes.length; ++i) {
-                    var checkBox = sessionBox(checkedBoxes[i].value);
-                    if (checkBox) {
-                        checkBox.checked = true;
-                    }
-                }
-                syncSelectAll();
-                Object.keys(opacityChangedSessions).forEach(function (session) {
-                    var checkBox = sessionBox(session);
-                    if (checkBox) {
-                        var parent_1 = checkBox.parentElement;
-                        parent_1.style.opacity = "0.5";
-                    }
-                });
-                if (display.model) {
-                    Object.keys(opacityChangedSessions).forEach(function (session) {
-                        for (var i = 0; i < model.sessions.length; ++i) {
-                            var modelSession = model.sessions[i];
-                            if (session === modelSession.id && !modelSession.running) {
-                                var element = display.model.sessions.find(function (value) { return value.running; });
-                                if (element) {
-                                    var checkBox = sessionBox(session);
-                                    if (checkBox) {
-                                        checkBox.checked = false;
-                                        var parent_2 = checkBox.parentElement;
-                                        parent_2.style.opacity = "1.0";
-                                        delete opacityChangedSessions[checkBox.value];
-                                    }
-                                }
-                            }
-                        }
-                    });
-                }
-                initBehavior();
-            }
+            syncViewToModel(display);
             if (!pageIsHidden())
                 updateModel();
         },
@@ -1112,41 +1223,10 @@ function launchProjectSession(projectId, workingDir) {
         if (params === null) {
             return;
         }
+        var sessionLauncher = new SessionLauncher(params, display.model.username, projectId, workingDir);
         modal.modal('hide');
-        var request = $.ajax("new_session_url", {
-            method: "POST",
-            dataType: "json",
-            contentType: "application/json",
-            data: JSON.stringify({
-                project_id: projectId,
-                working_directory: workingDir
-            }),
-            success: function (newSession) {
-                newSession.when = Date.now();
-                $.ajax("spawner_rpc/launch_session", {
-                    method: "POST",
-                    data: JSON.stringify({
-                        session_url: newSession.url,
-                        username: display.model.username,
-                        launch_parameters: params
-                    }),
-                    contentType: "application/json; charset=utf-8",
-                    dataType: "json",
-                    success: function (result) {
-                        pendingSession = newSession;
-                    },
-                    error: function (jqXHR, exception) {
-                        console.log("Could not launch new session.\n" +
-                            jqXHR.statusText + ": " + exception);
-                    }
-                });
-            },
-            error: function (jqXHR, exception) {
-                if (jqXHR.statusText !== "abort") {
-                    alert("Could not allocate a new session.\n" +
-                        jqXHR.statusText + ": " + exception);
-                }
-            }
+        sessionLauncher.launch(function (newSession) {
+            pendingSession = newSession;
         });
     });
 }

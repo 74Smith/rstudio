@@ -29,6 +29,7 @@ interface Session {
    r_version_label: string;
    r_version_home: string;
    project_id: string;
+   job_id: string;
 }
 
 interface NewSessionRequest {
@@ -103,6 +104,11 @@ interface Job {
    resourceLimits: ResourceLimit[];
 }
 
+interface JobStatusUpdate {
+   jobId: string;
+   status: string;
+}
+
 interface Model {
    username: string;
    sessions: Session[];
@@ -131,5 +137,4 @@ interface Model {
    empty_project_id: string;
    workspaces_project_id: string;
 }
-
 

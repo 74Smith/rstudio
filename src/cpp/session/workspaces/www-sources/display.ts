@@ -156,8 +156,6 @@ class DisplayModel {
 
       // filter jobs; remove those which are already represented by sessions and sort into
       // active/completed
-      model.active_jobs = [];
-      model.completed_jobs = [];
       if (model.jobs) {
          model.jobs = model.jobs.filter(job => {
 
@@ -181,6 +179,7 @@ class DisplayModel {
                   // copy job status to session
                   session.job_status = job.status;
                   session.pending = job.status === "Pending";
+                  session.job_id = job.id;
 
                   // copy job name if we found one
                   if (name.length > 0) {
@@ -191,25 +190,12 @@ class DisplayModel {
                   return false;
                }
             }
-
-            // sort into active/completed categories
-            switch(job.status) {
-               case "Pending":
-               case "Running":
-               case "Suspended":
-                  model.active_jobs.push(job);
-                  break;
-               case "Canceled":
-               case "Failed":
-               case "Finished":
-               case "Killed":
-                  model.completed_jobs.push(job);
-                  break;
-            }
-
             return true;
          });
       }
+
+      // sort jobs into active/completed
+      this.sortJobs(model);
 
       // align with session status description in RStudio proper
       for (let i = 0; i < model.sessions.length; i++) {
@@ -226,8 +212,6 @@ class DisplayModel {
       model.has_apps           = model.published_apps.length > 0;
       model.has_reports        = model.published_reports.length > 0;
       model.has_published      = model.has_apps || model.has_reports;
-      model.has_active_jobs    = model.active_jobs.length > 0;
-      model.has_completed_jobs = model.completed_jobs.length > 0;
 
       // shorten commit
       model.short_commit  = model.commit.substr(0, 8);
@@ -236,12 +220,71 @@ class DisplayModel {
       this.model = model;
    }
 
+   // if we successfully parsed the line, feed it into the model
    project(projectId: string): RecentProject {
       for (let project of this.model.projects) {
          if (project.id === projectId)
             return project;
       }
       return null;
+   }
+
+   /**
+    * Given a job status update, update the model to incorporate the job's new status (including the
+    * status of any associated session.
+    */
+   updateJobStatus(update: JobStatusUpdate): void {
+      console.log(update);
+      // update the status of any session associated with this job
+      for (let session of this.model.sessions) {
+         if (session.job_id === update.jobId) {
+            session.job_status = update.status;
+            console.log("session " + session.display_name + " now " + update.status);
+            break;
+         }
+      }
+
+      // update the job itself
+      for (let job of this.model.jobs) {
+         if (job.id === update.jobId) {
+            job.status = update.status;
+            console.log("job " + job.name + " now " + update.status);
+            break;
+         }
+      }
+
+      // re-sort the jobs (we might need to make an active job completed or vice versa)
+      this.sortJobs(this.model);
+   }
+
+   /**
+    * Sort all of the jobs in the display model into active/completed categories.
+    */ 
+   sortJobs(model: Model): void {
+      // start with empty arrays
+      model.active_jobs = [];
+      model.completed_jobs = [];
+
+      for (let job of model.jobs) {
+         // sort into active/completed categories
+         switch(job.status) {
+            case "Pending":
+            case "Running":
+            case "Suspended":
+               model.active_jobs.push(job);
+               break;
+            case "Canceled":
+            case "Failed":
+            case "Finished":
+            case "Killed":
+               model.completed_jobs.push(job);
+               break;
+         }
+      }
+
+      // mark presence/absence
+      model.has_active_jobs    = model.active_jobs.length > 0;
+      model.has_completed_jobs = model.completed_jobs.length > 0;
    }
 
    /**
