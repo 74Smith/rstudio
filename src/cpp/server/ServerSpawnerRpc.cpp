@@ -790,6 +790,15 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          return;
       }
    }
+   else if (streamType == HttpStream)
+   {
+      // for http streaming, just terminate when the connection does
+      pContext->setConnectionClosedCallback(
+         [=]()
+         {
+            pContinueStream->store(false);
+         });
+   }
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
