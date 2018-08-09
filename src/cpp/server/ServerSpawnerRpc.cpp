@@ -779,9 +779,9 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          onError(error);
    };
 
-   // register this listener if persistent 
    if (streamType == DistEvtStream)
    {
+      // register this listener
       bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + ".*", pContinueStream);
       if (!inserted && streamType)
       {
@@ -884,13 +884,25 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
          onError(error);
    };
 
-   // register this listener
-   bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + "." + jobId, pContinueStream);
-   if (!inserted && streamType == DistEvtStream)
+   if (streamType == DistEvtStream)
    {
-      // stream already exists - no need to do anything
-      sendStreamOperationSuccess(pContext->connection());
-      return;
+      // register this listener
+      bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + "." + jobId, pContinueStream);
+      if (!inserted)
+      {
+         // stream already exists - no need to do anything
+         sendStreamOperationSuccess(pContext->connection());
+         return;
+      }
+   }
+   else if (streamType == HttpStream)
+   {
+      // for http streaming, just terminate when the connection does
+      pContext->setConnectionClosedCallback(
+         [=]()
+         {
+            pContinueStream->store(false);
+         });
    }
 
    // create an exponential backoff timer for restarting the streaming operation
