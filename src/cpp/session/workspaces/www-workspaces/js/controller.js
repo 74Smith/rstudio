@@ -1031,7 +1031,7 @@ function pageIsHidden() {
     else
         return false;
 }
-var display;
+var display = null;
 var displayStale = false;
 function syncViewToModel(model) {
     var backdrop = document.getElementsByClassName("modal-backdrop");
@@ -1053,6 +1053,11 @@ function syncViewToModel(model) {
     }
     pendingSession = null;
     var checkedBoxes = selectedSessionBoxes();
+    var completedClass = null;
+    var completedRow = document.getElementById("completed-row");
+    if (completedRow !== null) {
+        completedClass = completedRow.className;
+    }
     var template = $('#viewTemplate').html();
     var html = Mustache.to_html(template, display.model);
     $('#view').html(html);
@@ -1061,6 +1066,9 @@ function syncViewToModel(model) {
         if (checkBox) {
             checkBox.checked = true;
         }
+    }
+    if (completedClass !== null) {
+        document.getElementById("completed-row").className = completedClass;
     }
     syncSelectAll();
     Object.keys(opacityChangedSessions).forEach(function (session) {

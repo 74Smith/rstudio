@@ -107,7 +107,7 @@ function pageIsHidden() {
 }
 
 // last observed display model
-let display: DisplayModel;
+let display: DisplayModel = null;
 let displayStale = false;
 
 function syncViewToModel(model: DisplayModel) {
@@ -146,6 +146,14 @@ function syncViewToModel(model: DisplayModel) {
    // so we can reselect them after refreshing the view
    let checkedBoxes: NodeListOf<HTMLInputElement> = selectedSessionBoxes();
 
+   // get the CSS class names on the completed row; this preserves whether it's expanded/collapsed
+   // (note that the row won't exist on the initial build of the template)
+   let completedClass: string = null;
+   let completedRow = document.getElementById("completed-row");
+   if (completedRow !== null) {
+      completedClass = completedRow.className;
+   }
+
    // update view
    let template = $('#viewTemplate').html();
    let html = Mustache.to_html(template, display.model);
@@ -157,6 +165,11 @@ function syncViewToModel(model: DisplayModel) {
       if (checkBox) {
          checkBox.checked = true;
       }
+   }
+
+   // reapply the style to the completed jobs row
+   if (completedClass !== null) {
+      document.getElementById("completed-row").className = completedClass;
    }
 
    // sync the state of the select-all box to match the newly sync'ed checkboxes
