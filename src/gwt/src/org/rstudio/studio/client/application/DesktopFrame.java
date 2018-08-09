@@ -123,6 +123,9 @@ public interface DesktopFrame extends JavaScriptPassthrough
 
    void bringMainFrameToFront();
    void bringMainFrameBehindActive();
+   
+   void desktopRenderingEngine(CommandWithArg<String> callback);
+   void setDesktopRenderingEngine(String engine);
 
    // R version selection currently Win32 only
    void getRVersion(CommandWithArg<String> callback);
@@ -164,6 +167,12 @@ public interface DesktopFrame extends JavaScriptPassthrough
    
    void getClipboardMonitoring(CommandWithArg<Boolean> callback);
    void setClipboardMonitoring(boolean monitoring);
+   
+   void getIgnoreGpuBlacklist(CommandWithArg<Boolean> callback);
+   void setIgnoreGpuBlacklist(boolean ignore);
+   
+   void getDisableGpuDriverBugWorkarounds(CommandWithArg<Boolean> callback);
+   void setDisableGpuDriverBugWorkarounds(boolean disable);
    
    void showLicenseDialog();
    void getInitMessages(CommandWithArg<String> callback);

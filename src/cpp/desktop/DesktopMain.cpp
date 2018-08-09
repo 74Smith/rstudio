@@ -16,6 +16,7 @@
 #include <QtGui>
 #include <QDebug>
 #include <QPushButton>
+#include <QQuickWindow>
 
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
@@ -265,6 +266,48 @@ bool useRemoteDevtoolsDebugging()
 #endif
 }
 
+void initializeRenderingEngine(std::vector<char*>* pArguments)
+{
+   QString engine = desktop::options().desktopRenderingEngine();
+   if (engine.isEmpty())
+      return;
+   
+   // tell Qt which rendering engine to use
+   if (engine == QStringLiteral("auto"))
+      /* nothing to do */;
+   else if (engine == QStringLiteral("desktop"))
+   {
+      QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
+      QQuickWindow::setSceneGraphBackend(QSGRendererInterface::OpenGL);
+   }
+   else if (engine == QStringLiteral("gles"))
+   {
+      QCoreApplication::setAttribute(Qt::AA_UseOpenGLES);
+      QQuickWindow::setSceneGraphBackend(QSGRendererInterface::OpenGL);
+   }
+   else if (engine == QStringLiteral("software"))
+   {
+      QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
+      QQuickWindow::setSceneGraphBackend(QSGRendererInterface::Software);
+   }
+   
+   // tell Chromium to ignore the GPU blacklist if requested
+   bool ignore = desktop::options().ignoreGpuBlacklist();
+   if (ignore)
+   {
+      static char ignoreGpuBlacklist[] = "--ignore-gpu-blacklist";
+      pArguments->push_back(ignoreGpuBlacklist);
+   }
+   
+   // also disable driver workarounds if requested
+   bool disable = desktop::options().disableGpuDriverBugWorkarounds();
+   if (disable)
+   {
+      static char disableGpuDriverBugWorkarounds[] = "--disable-gpu-driver-bug-workarounds";
+      pArguments->push_back(disableGpuDriverBugWorkarounds);
+   }
+}
+
 } // anonymous namespace
 
 int main(int argc, char* argv[])
@@ -273,7 +316,10 @@ int main(int argc, char* argv[])
 
    try
    {
+      static std::vector<char*> arguments(argv, argv + argc);
+      
       initializeLang();
+      initializeRenderingEngine(&arguments);
       
       if (useRemoteDevtoolsDebugging())
       {
@@ -308,9 +354,6 @@ int main(int argc, char* argv[])
 
       // set application attributes
       QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-      
-      // prepare command line arguments
-      static std::vector<char*> arguments(argv, argv + argc);
       
       // enable viewport meta (allows us to control / restrict
       // certain touch gestures)

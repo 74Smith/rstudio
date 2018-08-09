@@ -49,6 +49,9 @@ public:
    QString portNumber() const;
    QString newPortNumber();
    std::string localPeer() const; // derived from portNumber
+   
+   QString desktopRenderingEngine() const;
+   void setDesktopRenderingEngine(QString engine);
 
    QString proportionalFont() const;
    QString fixedWidthFont() const;
@@ -62,6 +65,12 @@ public:
 
    bool clipboardMonitoring() const;
    void setClipboardMonitoring(bool monitoring);
+   
+   bool ignoreGpuBlacklist() const;
+   void setIgnoreGpuBlacklist(bool ignore);
+   
+   bool disableGpuDriverBugWorkarounds() const;
+   void setDisableGpuDriverBugWorkarounds(bool disable);
 
 #ifdef _WIN32
    // If "", then use automatic detection

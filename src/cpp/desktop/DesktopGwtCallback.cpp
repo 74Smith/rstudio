@@ -221,12 +221,16 @@ FilePath userHomePath()
    return core::system::userHomePath("R_USER|HOME");
 }
 
+#ifndef Q_OS_MAC
+
 QString createAliasedPath(const QString& path)
 {
    std::string aliased = FilePath::createAliasedPath(
          FilePath(path.toUtf8().constData()), userHomePath());
    return QString::fromUtf8(aliased.c_str());
 }
+
+#endif
 
 QString resolveAliasedPath(const QString& path)
 {
@@ -958,6 +962,16 @@ void GwtCallback::bringMainFrameBehindActive()
    desktop::moveWindowBeneath(QApplication::activeWindow(), pMainWindow_);
 }
 
+QString GwtCallback::desktopRenderingEngine()
+{
+   return desktop::options().desktopRenderingEngine();
+}
+
+void GwtCallback::setDesktopRenderingEngine(QString engine)
+{
+   desktop::options().setDesktopRenderingEngine(engine);
+}
+
 QString GwtCallback::filterText(QString text)
 {
    // Ace doesn't do well with NFD Unicode text. To repro on
@@ -1274,8 +1288,7 @@ double GwtCallback::getZoomLevel()
 
 void GwtCallback::setZoomLevel(double zoomLevel)
 {
-   options().setZoomLevel(zoomLevel);
-   desktopInfo().setZoomLevel(zoomLevel);
+   pOwner_->setZoomLevel(zoomLevel);
 }
 
 void GwtCallback::zoomIn()
@@ -1334,6 +1347,26 @@ bool GwtCallback::getClipboardMonitoring()
 void GwtCallback::setClipboardMonitoring(bool monitoring)
 {
    options().setClipboardMonitoring(monitoring);
+}
+
+bool GwtCallback::getIgnoreGpuBlacklist()
+{
+   return options().ignoreGpuBlacklist();
+}
+
+void GwtCallback::setIgnoreGpuBlacklist(bool ignore)
+{
+   options().setIgnoreGpuBlacklist(ignore);
+}
+
+bool GwtCallback::getDisableGpuDriverBugWorkarounds()
+{
+   return options().disableGpuDriverBugWorkarounds();
+}
+
+void GwtCallback::setDisableGpuDriverBugWorkarounds(bool disable)
+{
+   options().setDisableGpuDriverBugWorkarounds(disable);
 }
 
 void GwtCallback::showLicenseDialog()

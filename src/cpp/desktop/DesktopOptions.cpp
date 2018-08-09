@@ -125,6 +125,15 @@ std::string Options::localPeer() const
    return localPeer_;
 }
 
+QString Options::desktopRenderingEngine() const
+{
+   return settings_.value(QStringLiteral("desktop.renderingEngine")).toString();
+}
+
+void Options::setDesktopRenderingEngine(QString engine)
+{
+   settings_.setValue(QStringLiteral("desktop.renderingEngine"), engine);
+}
 
 namespace {
 QString findFirstMatchingFont(const QStringList& fonts,
@@ -267,6 +276,28 @@ bool Options::clipboardMonitoring() const
 void Options::setClipboardMonitoring(bool monitoring)
 {
    settings_.setValue(QString::fromUtf8("clipboard.monitoring"), monitoring);
+}
+
+bool Options::ignoreGpuBlacklist() const
+{
+   QVariant ignore = settings_.value(QStringLiteral("general.ignoreGpuBlacklist"), false);
+   return ignore.toBool();
+}
+
+void Options::setIgnoreGpuBlacklist(bool ignore)
+{
+   settings_.setValue(QStringLiteral("general.ignoreGpuBlacklist"), ignore);
+}
+
+bool Options::disableGpuDriverBugWorkarounds() const
+{
+   QVariant disable = settings_.value(QStringLiteral("general.disableGpuDriverBugWorkarounds"), false);
+   return disable.toBool();
+}
+
+void Options::setDisableGpuDriverBugWorkarounds(bool disable)
+{
+   settings_.setValue(QStringLiteral("general.disableGpuDriverBugWorkarounds"), disable);
 }
 
 #ifdef _WIN32

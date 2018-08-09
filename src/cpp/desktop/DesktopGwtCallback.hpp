@@ -163,6 +163,9 @@ public Q_SLOTS:
 
    void bringMainFrameToFront();
    void bringMainFrameBehindActive();
+   
+   QString desktopRenderingEngine();
+   void setDesktopRenderingEngine(QString engine);
 
    QString filterText(QString text);
 
@@ -198,6 +201,12 @@ public Q_SLOTS:
 
    bool getClipboardMonitoring();
    void setClipboardMonitoring(bool monitoring);
+   
+   bool getIgnoreGpuBlacklist();
+   void setIgnoreGpuBlacklist(bool ignore);
+   
+   bool getDisableGpuDriverBugWorkarounds();
+   void setDisableGpuDriverBugWorkarounds(bool disable);
 
    void showLicenseDialog();
    QString getInitMessages();
