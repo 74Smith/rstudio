@@ -18,13 +18,9 @@
 
 #include <boost/function.hpp>
 
-namespace rstudio {
+#include "Routing.hpp"
 
-namespace server_core {
-   namespace http {
-      class ConnectionContext;
-   }
-}
+namespace rstudio {
 
 namespace spawner {
 
@@ -38,7 +34,7 @@ void enableDebugLogging(bool enabled);
 void debugLog(boost::function<std::string()>);
 
 // helper debug log to automatically print important connection variables
-void debugLog(const boost::shared_ptr<server_core::http::ConnectionContext>&, boost::function<std::string()>);
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>&, boost::function<std::string()>);
 
 } // namespace util
 } // namespace spawner

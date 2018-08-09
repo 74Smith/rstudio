@@ -15,29 +15,28 @@
 
 #include <spawner/Routing.hpp>
 #include <tests/TestThat.hpp>
-#include <server_core/http/ConnectionContext.hpp>
 
 namespace rstudio {
 namespace spawner {
 
-void staticV1Handler(boost::shared_ptr<server_core::http::ConnectionContext> pContext, int* pVersion)
+void staticV1Handler(boost::shared_ptr<RoutingConnectionContext> pContext, int* pVersion)
 {
    *pVersion = 1;
 }
 
-void staticV2Handler(boost::shared_ptr<server_core::http::ConnectionContext> pContext, int* pVersion)
+void staticV2Handler(boost::shared_ptr<RoutingConnectionContext> pContext, int* pVersion)
 {
    *pVersion = 2;
 }
 
-void dynamicV1Handler(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
+void dynamicV1Handler(boost::shared_ptr<RoutingConnectionContext> pContext,
                       const PathParams& params, PathParams* pParams, int* pVersion)
 {
    *pParams = params;
    *pVersion = 1;
 }
 
-void dynamicV2Handler(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
+void dynamicV2Handler(boost::shared_ptr<RoutingConnectionContext> pContext,
                       const PathParams& params, PathParams* pParams, int* pVersion)
 {
    *pParams = params;
@@ -95,11 +94,11 @@ context("RoutingTests")
       handlers.addStatic(handler2);
 
       AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/path", 1);
-      func(boost::shared_ptr<server_core::http::ConnectionContext>());
+      func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 1);
 
       func = handlers.handlerFor("GET", "/test/path", 2);
-      func(boost::shared_ptr<server_core::http::ConnectionContext>());
+      func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 2);
    }
 
@@ -121,13 +120,13 @@ context("RoutingTests")
       handlers.addDynamic(handler2);
 
       AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/5/path", 1);
-      func(boost::shared_ptr<server_core::http::ConnectionContext>());
+      func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 1);
       CHECK(params.size() == 1);
       CHECK(params.getParam("dynamic") == "5");
 
       func = handlers.handlerFor("GET", "/test/25/path", 2);
-      func(boost::shared_ptr<server_core::http::ConnectionContext>());
+      func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 2);
       CHECK(params.size() == 1);
       CHECK(params.getParam("dynamic") == "25");

@@ -1,7 +1,7 @@
 /*
  * SpawnerApi.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -17,8 +17,6 @@
 #define SPAWNER_API_HPP
 
 #include <boost/shared_ptr.hpp>
-
-#include <server_core/http/ConnectionContext.hpp>
 
 #include <spawner/Routing.hpp>
 
@@ -51,21 +49,21 @@ struct ApiError
 namespace v1 {
 
 // job endpoints
-void createJob(boost::shared_ptr<server_core::http::ConnectionContext> pContext);
-void getJobs(boost::shared_ptr<server_core::http::ConnectionContext> pContext);
-void getJobStatuses(boost::shared_ptr<server_core::http::ConnectionContext> pContext);
-void getJob(boost::shared_ptr<server_core::http::ConnectionContext> pContext, const PathParams& params);
-void getJobStatus(boost::shared_ptr<server_core::http::ConnectionContext> pContext, const PathParams& params);
-void controlJob(boost::shared_ptr<server_core::http::ConnectionContext> pContext, const PathParams& params);
-void getJobOutput(boost::shared_ptr<server_core::http::ConnectionContext> pContext, const PathParams& params);
-void getJobResourceUtilization(boost::shared_ptr<server_core::http::ConnectionContext> pContext, const PathParams& params);
-void getJobNetwork(boost::shared_ptr<server_core::http::ConnectionContext> pContext, const PathParams& params);
+void createJob(boost::shared_ptr<RoutingConnectionContext> pContext);
+void getJobs(boost::shared_ptr<RoutingConnectionContext> pContext);
+void getJobStatuses(boost::shared_ptr<RoutingConnectionContext> pContext);
+void getJob(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params);
+void getJobStatus(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params);
+void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params);
+void getJobOutput(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params);
+void getJobResourceUtilization(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params);
+void getJobNetwork(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params);
 
 // cluster endpoints
-void getClusters(boost::shared_ptr<server_core::http::ConnectionContext> pContext);
+void getClusters(boost::shared_ptr<RoutingConnectionContext> pContext);
 
 // misc endpoints
-void getInfo(boost::shared_ptr<server_core::http::ConnectionContext> pContext);
+void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext);
 
 // used to encode/decode our base-64 encoded job ID into the cluster it belongs to and the
 // actual ID used by the cluster

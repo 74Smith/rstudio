@@ -672,9 +672,7 @@ void proxyRequest(
    bool streaming = boost::algorithm::ends_with(ptrConnection->request().uri(), "stream");
    if (streaming)
    {
-      std::atomic<unsigned int> id(0);
-      pContext = boost::make_shared<server_core::http::ConnectionContext>(
-            ptrConnection, "server", 0, id);
+      pContext = boost::make_shared<server_core::http::ConnectionContext>(ptrConnection);
    }
 
    pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),

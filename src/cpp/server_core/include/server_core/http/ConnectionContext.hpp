@@ -38,14 +38,9 @@ namespace http {
 class ConnectionContext : public boost::enable_shared_from_this<ConnectionContext>
 {
 public:
-   ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
-                     const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount);
-
-   ~ConnectionContext();
+   ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection);
 
    boost::shared_ptr<core::http::AsyncConnection> connection() const { return connection_; }
-   const std::string& user() const { return user_; }
-   uint64_t id() const { return id_; }
 
    void setConnectionClosedCallback(boost::function<void(void)> onClose);
 
@@ -68,9 +63,6 @@ private:
    };
 
    boost::shared_ptr<core::http::AsyncConnection> connection_;
-   std::string user_;
-   uint64_t id_;
-   std::atomic<unsigned int>& connectionCount_;
    std::atomic<bool> closed_;
    WriteState writeState_;
    boost::function<void(void)> onClose_;

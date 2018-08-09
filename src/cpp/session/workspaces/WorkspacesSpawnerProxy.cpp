@@ -90,9 +90,7 @@ void proxySpawnerRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
    bool streaming = boost::algorithm::ends_with(request.uri(), "stream");
    if (streaming)
    {
-      std::atomic<unsigned int> id(0);
-      pContext = boost::make_shared<server_core::http::ConnectionContext>(
-            pConnection, "proxy", 0, id);
+      pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
    }
 
    server_core::sessions::sendMethodToLocalServer(

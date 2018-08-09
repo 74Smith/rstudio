@@ -26,7 +26,6 @@
 #include <core/text/TemplateFilter.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
-#include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
 
 #include <spawner/SpawnerApi.hpp>
@@ -330,8 +329,8 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
       requestUser = "*";
 
    // construct connection context
-   boost::shared_ptr<server_core::http::ConnectionContext> context(
-            new server_core::http::ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1), connectionCount_));
+   boost::shared_ptr<RoutingConnectionContext> context(
+            new RoutingConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1), connectionCount_));
 
    // log the incoming request
    util::debugLog(context, [&]() { return "Incoming request: " + request.method() + " " + request.uri(); });

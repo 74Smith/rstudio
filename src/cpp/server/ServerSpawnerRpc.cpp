@@ -920,9 +920,7 @@ void startJobStatusStream(const std::string& username,
    }
 
    // start a new connection context
-   std::atomic<unsigned int> id(0);
-   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(
-         pConnection, username, 0, id);
+   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
    
    if (!jobId.empty() && jobId != "*")
    {

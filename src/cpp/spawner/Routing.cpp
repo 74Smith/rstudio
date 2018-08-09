@@ -29,6 +29,21 @@ namespace spawner {
 using namespace rstudio::core;
 using namespace rstudio::core::http;
 
+RoutingConnectionContext::RoutingConnectionContext(
+         const boost::shared_ptr<core::http::AsyncConnection>& connection,
+         const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount):
+   ConnectionContext(connection), connectionCount_(connectionCount), user_(user), id_(id)
+{
+  // increment connection counter
+  connectionCount_.fetch_add(1);
+}
+
+RoutingConnectionContext::~RoutingConnectionContext()
+{
+  // decrement connection counter
+  connectionCount_.fetch_sub(1);
+}
+
 void PathParams::insert(const std::string& key, const std::string& value)
 {
    params_.insert(std::make_pair(key, value));

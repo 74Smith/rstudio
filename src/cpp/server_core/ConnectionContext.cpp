@@ -32,20 +32,10 @@ bool isFinalChunk(const std::string& chunk)
 using namespace rstudio::core;
 using namespace rstudio::core::http;
 
-ConnectionContext::ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
-                                     const std::string& user, uint64_t id,
-                                     std::atomic<unsigned int>& connectionCount) :
-   connection_(connection), user_(user), id_(id), connectionCount_(connectionCount), closed_(false),
+ConnectionContext::ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection) :
+   connection_(connection), closed_(false),
    writeState_(WriteState::Initial)
 {
-  // increment connection counter
-  connectionCount_.fetch_add(1);
-}
-
-ConnectionContext::~ConnectionContext()
-{
-  // decrement connection counter
-  connectionCount_.fetch_sub(1);
 }
 
 void ConnectionContext::setConnectionClosedCallback(boost::function<void(void)> onClose)

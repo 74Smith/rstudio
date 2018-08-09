@@ -25,6 +25,22 @@
 namespace rstudio {
 namespace spawner {
 
+class RoutingConnectionContext : public server_core::http::ConnectionContext
+{
+public:
+   RoutingConnectionContext(
+         const boost::shared_ptr<core::http::AsyncConnection>& connection,
+         const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount);
+   ~RoutingConnectionContext();
+
+   const std::string& user() const { return user_; }
+   uint64_t id() const { return id_; }
+private:
+   std::atomic<unsigned int>& connectionCount_;
+   std::string user_;
+   uint64_t id_;
+};
+
 // Path Param storage for an incoming request
 class PathParams
 {
@@ -43,10 +59,10 @@ private:
 // base rest uri handler. used in the static case and also used to generically refer to any
 // rest uri handler function
 typedef
-boost::function<void(boost::shared_ptr<server_core::http::ConnectionContext>)> AsyncRestUriHandlerFunction;
+boost::function<void(boost::shared_ptr<RoutingConnectionContext>)> AsyncRestUriHandlerFunction;
 
 // dynamic rest uri handler. used for dynamic endpoints which contain variables
-typedef boost::function<void(boost::shared_ptr<server_core::http::ConnectionContext>,
+typedef boost::function<void(boost::shared_ptr<RoutingConnectionContext>,
                              const PathParams&)> AsyncDynamicRestUriHandlerFunction;
 
 // a uri handler for a specific version of an endpoint

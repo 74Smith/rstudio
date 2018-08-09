@@ -17,8 +17,6 @@
 
 #include <core/system/Crypto.hpp>
 
-#include <server_core/http/ConnectionContext.hpp>
-
 #include <spawner/Routing.hpp>
 #include <spawner/Util.hpp>
 
@@ -44,7 +42,7 @@ void debugLog(boost::function<std::string()> func)
    LOG_DEBUG_MESSAGE(func());
 }
 
-void debugLog(const boost::shared_ptr<server_core::http::ConnectionContext>& context, boost::function<std::string()> func)
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, boost::function<std::string()> func)
 {
    if (!s_debug) return;
 
