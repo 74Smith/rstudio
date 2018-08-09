@@ -840,24 +840,31 @@ var DisplayModel = (function () {
         return null;
     };
     DisplayModel.prototype.updateJobStatus = function (update) {
-        console.log(update);
+        var dirty = false;
         for (var _i = 0, _a = this.model.sessions; _i < _a.length; _i++) {
             var session = _a[_i];
             if (session.job_id === update.jobId) {
-                session.job_status = update.status;
-                console.log("session " + session.display_name + " now " + update.status);
+                if (session.job_status !== update.status) {
+                    session.job_status = update.status;
+                    dirty = true;
+                }
                 break;
             }
         }
         for (var _b = 0, _c = this.model.jobs; _b < _c.length; _b++) {
             var job = _c[_b];
             if (job.id === update.jobId) {
-                job.status = update.status;
-                console.log("job " + job.name + " now " + update.status);
+                if (job.status !== update.status) {
+                    job.status = update.status;
+                    dirty = true;
+                }
                 break;
             }
         }
-        this.sortJobs(this.model);
+        if (dirty) {
+            this.sortJobs(this.model);
+        }
+        return dirty;
     };
     DisplayModel.prototype.sortJobs = function (model) {
         model.active_jobs = [];
@@ -920,13 +927,14 @@ var SessionLauncher = (function () {
         this.workingDir = workingDir;
     }
     SessionLauncher.prototype.launch = function (onSuccess) {
+        var that = this;
         var request = $.ajax("new_session_url", {
             method: "POST",
             dataType: "json",
             contentType: "application/json",
             data: JSON.stringify({
-                project_id: this.projectId,
-                working_directory: this.workingDir
+                project_id: that.projectId,
+                working_directory: that.workingDir
             }),
             success: function (newSession) {
                 newSession.when = Date.now();
@@ -934,8 +942,8 @@ var SessionLauncher = (function () {
                     method: "POST",
                     data: JSON.stringify({
                         session_url: newSession.url,
-                        username: this.username,
-                        launch_parameters: this.params
+                        username: that.username,
+                        launch_parameters: that.params
                     }),
                     contentType: "application/json; charset=utf-8",
                     dataType: "json",
@@ -1094,11 +1102,7 @@ function updateModel() {
         statusXHR.setRequestHeader("Content-Type", "application/json");
         statusXHR.onprogress = function (progress) {
             var result = statusXHR.responseText.substr(statusBytes_1);
-            var first = statusBytes_1 === 0;
             statusBytes_1 = statusXHR.responseText.length;
-            if (first && statusBytes_1 > 0) {
-                return;
-            }
             if (display === null)
                 return;
             var dirty = false;
@@ -1115,8 +1119,7 @@ function updateModel() {
                     console.log("Can't parse job status JSON '" + line + "'");
                 }
                 if (update !== null) {
-                    dirty = true;
-                    display.updateJobStatus(update);
+                    dirty = dirty || display.updateJobStatus(update);
                 }
             }
             if (dirty) {

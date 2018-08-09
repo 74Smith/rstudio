@@ -218,14 +218,7 @@ function updateModel() {
       statusXHR.setRequestHeader("Content-Type", "application/json");
       statusXHR.onprogress = progress => {
          let result = statusXHR.responseText.substr(statusBytes);
-         let first = statusBytes === 0;
          statusBytes = statusXHR.responseText.length;
-         if (first && statusBytes > 0) {
-            // the first non-empty result returned by the endpoint has the status for all the jobs;
-            // we can ignore that since we *already* have the status for all the jobs (we're just
-            // looking for updates.
-            return;
-         }
 
          // if there's no display object to update, ignore this job status
          if (display === null)
@@ -249,8 +242,7 @@ function updateModel() {
 
             // if we successfully parsed the line, feed it into the model
             if (update !== null) {
-               dirty = true;
-               display.updateJobStatus(update);
+               dirty = dirty || display.updateJobStatus(update);
             }
          }
 

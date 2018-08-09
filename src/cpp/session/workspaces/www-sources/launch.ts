@@ -26,14 +26,15 @@ class SessionLauncher {
    }
 
    launch(onSuccess: (NewSession) => void): void {
+      let that = this;
       // allocate a new session URL
       let request = $.ajax("new_session_url", {
          method: "POST",
          dataType: "json",
          contentType: "application/json",
          data: JSON.stringify(<NewSessionRequest>{
-            project_id: this.projectId,
-            working_directory: this.workingDir
+            project_id: that.projectId,
+            working_directory: that.workingDir
          }),
          success: function(newSession: NewSession) {
             newSession.when = Date.now();
@@ -43,8 +44,8 @@ class SessionLauncher {
                method: "POST",
                data: JSON.stringify({
                  session_url: newSession.url,
-                 username: this.username,
-                 launch_parameters: this.params
+                 username: that.username,
+                 launch_parameters: that.params
                }),
                contentType: "application/json; charset=utf-8",
                dataType: "json",

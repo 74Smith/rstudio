@@ -232,14 +232,18 @@ class DisplayModel {
    /**
     * Given a job status update, update the model to incorporate the job's new status (including the
     * status of any associated session.
+    *
+    * Returns true if the change dirtied the model (i.e. if any actual status change was made)
     */
-   updateJobStatus(update: JobStatusUpdate): void {
-      console.log(update);
+   updateJobStatus(update: JobStatusUpdate): boolean {
+      let dirty = false;
       // update the status of any session associated with this job
       for (let session of this.model.sessions) {
          if (session.job_id === update.jobId) {
-            session.job_status = update.status;
-            console.log("session " + session.display_name + " now " + update.status);
+            if (session.job_status !== update.status) {
+               session.job_status = update.status;
+               dirty = true;
+            }
             break;
          }
       }
@@ -247,14 +251,21 @@ class DisplayModel {
       // update the job itself
       for (let job of this.model.jobs) {
          if (job.id === update.jobId) {
-            job.status = update.status;
-            console.log("job " + job.name + " now " + update.status);
+            if (job.status !== update.status) {
+               job.status = update.status;
+               dirty = true;
+            }
             break;
          }
       }
 
-      // re-sort the jobs (we might need to make an active job completed or vice versa)
-      this.sortJobs(this.model);
+      // re-sort the jobs if we dirtied the model; (we might need to make an active job completed or
+      // vice versa)
+      if (dirty) {
+         this.sortJobs(this.model);
+      }
+
+      return dirty;
    }
 
    /**
