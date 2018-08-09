@@ -51,9 +51,12 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
    return systemError(boost::system::errc::protocol_error,
                       "Invalid line in " kConfigFile " config file: " + line +
-                      "; Lines must either be section headers or a value within a section.",
+                         "; Lines must either be section headers or a value within a section.",
                       location);
 }
+
+// static shared pointer to hold singleton config instance
+boost::shared_ptr<Config> s_config;
 
 } // anonymous namespace
 
@@ -136,12 +139,23 @@ private:
    {
       // cluster params
       ConfigParams params;
-      params.addConfigParam<std::string>(kConfigClusterType, &cluster->type_, "type of the cluster");
-      params.addConfigParam<std::string>(kConfigClusterExe, &cluster->pluginFile_, "location of plugin executable");
-      params.addConfigParam<std::string>(kConfigClusterName, &cluster->name_, "friendly name of the cluster");
-      params.addConfigParam<std::set<std::string > >(kConfigClusterAllowedGroups, &cluster->allowedGroups_,
-                                         "list of groups allowed to access the cluster",
-                                         std::set<std::string>());
+      params.addConfigParam<std::string>(kConfigClusterType,
+                                         &cluster->type_,
+                                         "type of the cluster");
+      params.addConfigParam<std::string>(kConfigClusterExe,
+                                         &cluster->pluginFile_,
+                                         "location of plugin executable");
+      params.addConfigParam<std::string>(kConfigClusterConfigFile,
+                                         &cluster->configFile_,
+                                         "location of plugin config file",
+                                         std::string());
+      params.addConfigParam<std::string>(kConfigClusterName,
+                                         &cluster->name_,
+                                         "friendly name of the cluster");
+      params.addConfigParam<std::set<std::string > >(kConfigClusterAllowedGroups,
+                                                     &cluster->allowedGroups_,
+                                                     "list of groups allowed to access the cluster",
+                                                     std::set<std::string>());
 
       return params;
    }
@@ -395,10 +409,44 @@ Error Config::validate()
    return pImpl_->validate();
 }
 
+Error useFileConfig(const std::string& file)
+{
+   if (s_config)
+   {
+      return systemError(boost::system::errc::operation_not_permitted,
+                         "Configuration type already set",
+                         ERROR_LOCATION);
+   }
+
+   s_config.reset(new FileConfig(file));
+   return Success();
+}
+
+Error useMemoryConfig(const std::string& configStr)
+{
+   if (s_config)
+   {
+      return systemError(boost::system::errc::operation_not_permitted,
+                         "Configuration type already set",
+                         ERROR_LOCATION);
+   }
+
+   s_config.reset(new MemoryConfig(configStr));
+   return Success();
+}
+
 Config& config()
 {
-   static FileConfig instance(kConfigFile);
-   return instance;
+   if (!s_config)
+   {
+      // no configuration type explicitly set
+      // return default file config
+      Error error = useFileConfig(kConfigFile);
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   return *s_config;
 }
 
 core::Error FileConfig::load(std::vector<std::string>* pLines)

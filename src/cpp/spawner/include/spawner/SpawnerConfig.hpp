@@ -96,7 +96,13 @@ private:
    std::string config_;
 };
 
+// config initialization - used to set which configuration type is used
+// call this before accessing config singleton
+core::Error useFileConfig(const std::string& file);
+core::Error useMemoryConfig(const std::string& configStr);
+
 // singleton file-based config
+// if no use config methods (above) are called, will use the default file config
 Config& config();
 
 } // namespace spawner

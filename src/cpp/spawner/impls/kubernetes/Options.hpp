@@ -58,6 +58,7 @@ public:
    unsigned int podWatchTimeoutSeconds() const { return podWatchTimeoutSeconds_; }
    const std::string& apiUrl() const { return apiUrl_; }
    const std::string& authToken() const { return authToken_; }
+   const std::string& profileConfig() const { return profileConfig_; }
 
 private:
    std::string scratchPath_;
@@ -69,6 +70,7 @@ private:
    unsigned int podWatchTimeoutSeconds_;
    std::string apiUrl_;
    std::string authToken_;
+   std::string profileConfig_;
 };
 
 } // namespace kubernetes

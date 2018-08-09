@@ -170,6 +170,9 @@ void registerTestActions()
    TestActionPtr pAction = boost::make_shared<SubmitJobTestAction>(options().maxJobs(), user);
    s_testActions.push_back(pAction);
 
+   pAction = boost::make_shared<GetJobsTestAction>(user);
+   s_testActions.push_back(pAction);
+
    // start requests per second refresh timer
    boost::shared_ptr<boost::asio::deadline_timer> pTimer =
          boost::make_shared<boost::asio::deadline_timer>(s_ioService, boost::posix_time::seconds(1));

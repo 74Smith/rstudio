@@ -23,8 +23,8 @@ namespace spawner {
 namespace utils {
 namespace load_test {
 
-GetJobsTestAction::GetJobsTestAction(uint32_t maxOccurrences, const std::string& username) :
-   TestAction("GetJobsTestAction", maxOccurrences, username)
+GetJobsTestAction::GetJobsTestAction(const std::string& username) :
+   TestAction("GetJobsTestAction", 0, username)
 {
 }
 

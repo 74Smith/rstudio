@@ -28,6 +28,7 @@ set (SPAWNER_IMPLS_SOURCE_FILES
    JobStatusStream.cpp
    OutputStream.cpp
    ResourceUtilizationStream.cpp
+   Util.cpp
 )
 
 # include directories

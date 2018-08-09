@@ -20,6 +20,8 @@
 #include <spawner/ConfigConstants.hpp>
 #include <spawner/plugins/Plugin.hpp>
 
+#include <impls/Util.hpp>
+
 #include "Constants.hpp"
 #include "Options.hpp"
 
@@ -38,7 +40,9 @@ Options& options()
 
 core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& osWarnings)
 {
-   using namespace boost::program_options ;
+   using namespace boost::program_options;
+
+   std::string configFile = getConfigFileOption(argc, argv);
 
    options_description program("program");
    program.add_options()
@@ -72,11 +76,12 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "special unprivileged mode - does not change user, runs without root, no impersonation, single user");
 
    // define program options
-   FilePath defaultConfigPath("/etc/rstudio/spawner.local.conf");
-   std::string configFile = defaultConfigPath.exists() ?
-                                 defaultConfigPath.absolutePath() : "";
-   program_options::OptionsDescription optionsDesc("rstudio-local-spawner",
-                                                         configFile);
+   if (configFile.empty())
+   {
+      FilePath defaultConfigPath("/etc/rstudio/spawner.local.conf");
+      configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
+   }
+   program_options::OptionsDescription optionsDesc("rstudio-local-spawner", configFile);
 
    // register command line and file sources for config parsing
    optionsDesc.commandLine.add(program);
