@@ -38,7 +38,7 @@ public:
    UserProfiles();
    virtual ~UserProfiles() {}
 
-   core::Error load();
+   core::Error load(const std::string& file);
 
    std::set<std::string> containerImages(const std::vector<core::system::group::Group> groups,
                                          const std::string& userName) const;

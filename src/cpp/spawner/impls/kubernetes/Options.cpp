@@ -20,6 +20,8 @@
 #include <spawner/ConfigConstants.hpp>
 #include <spawner/plugins/Plugin.hpp>
 
+#include <impls/Util.hpp>
+
 #include "Constants.hpp"
 #include "Options.hpp"
 
@@ -38,9 +40,9 @@ Options& options()
 
 core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& osWarnings)
 {
-   using namespace boost::program_options ;
+   using namespace boost::program_options;
 
-   std::string placementConstraintsStr;
+   std::string configFile = getConfigFileOption(argc, argv);
 
    options_description program("program");
    program.add_options()
@@ -71,12 +73,17 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "auth token to use for authenticating with Kubernetes")
       ("pod-watch-timeout-seconds",
        value<unsigned int>(&podWatchTimeoutSeconds_)->default_value(300), // 5 minutes
-       "timeout for pod watch endpoint - recommended to have a proactive timeout to prevent hung streams");
+       "timeout for pod watch endpoint - recommended to have a proactive timeout to prevent hung streams")
+      ("profile-config",
+       value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
+       "path to profile configuration");
 
    // define program options
-   FilePath defaultConfigPath("/etc/rstudio/spawner.kubernetes.conf");
-   std::string configFile = defaultConfigPath.exists() ?
-                                 defaultConfigPath.absolutePath() : "";
+   if (configFile.empty())
+   {
+      FilePath defaultConfigPath("/etc/rstudio/spawner.kubernetes.conf");
+      configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
+   }
    program_options::OptionsDescription optionsDesc("rstudio-kubernetes-spawner", configFile);
 
    // register command line and file sources for config parsing
@@ -95,7 +102,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       if (error)
       {
          // if the scratch path does not exist, fail out
-         osWarnings << "Invalid scratch path - please ensure that it exists ";
+         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
          return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
       }
 
@@ -106,8 +113,17 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       if (error)
       {
          osWarnings << "Could not set permissions on scratch path - "
-                       "it is recommended to set them to rwxr-xr-x";
+                       "it is recommended to set them to rwxr-xr-x" << std::endl;
          return ProgramStatus(true, error.code().value());
+      }
+   }
+
+   if (profileConfig_ != kProfilesDefaultFile)
+   {
+      if (!FilePath(profileConfig_).exists())
+      {
+         osWarnings << "Specified profiles path " << profileConfig_ <<
+                       " does not exist. Profiles will not be loaded" << std::endl;
       }
    }
 

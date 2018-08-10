@@ -37,6 +37,7 @@ namespace spawner {
 #define kConfigScratchPath              "scratch-path"
 #define kConfigClusterType              "type"
 #define kConfigClusterExe               "exe"
+#define kConfigClusterConfigFile        "config-file"
 #define kConfigClusterName              "name"
 #define kConfigClusterAllowedGroups     "allowed-groups"
 #define kConfigHeartbeatIntervalSeconds "heartbeat-interval-seconds"

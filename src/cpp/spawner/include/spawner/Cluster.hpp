@@ -34,12 +34,14 @@ public:
    std::string type() const { return type_; }
    std::string name() const { return name_; }
    core::FilePath pluginFile() const  { return core::FilePath(pluginFile_); }
+   std::string configFile() const { return configFile_; }
    std::set<std::string> allowedGroups() { return allowedGroups_; }
 
 private:
    std::string type_;
    std::string name_;
    std::string pluginFile_;
+   std::string configFile_;
    std::set<std::string> allowedGroups_;
 
    friend class Config;

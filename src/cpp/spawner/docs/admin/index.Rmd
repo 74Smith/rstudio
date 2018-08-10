@@ -49,11 +49,12 @@ There should be one [server] section in the configuration file (see sample confi
 
 There should be one [cluster] section in the configuration file per cluster to connect to / plugin to load (see sample config below).
 
-| Config Option | Description                                                    | Required (Y/N) | Default Value |
-| ------------- | -------------------------------------------------------------- | -------------- | ------------- |
-| name          | Friendly name of the cluster                                   | **Y**          |               | 
-| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          |               |
-| exe           | Path to the plugin executable for this cluster                 | **Y**          |               |
+| Config Option | Description                                                    | Required (Y/N) | Default Value 					  |
+| ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
+| name          | Friendly name of the cluster                                   | **Y**          |               				          | 
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          |               				          |
+| exe           | Path to the plugin executable for this cluster                 | **Y**          |                                                       |
+| config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
 
 ### Sample Configuration
 
@@ -113,13 +114,14 @@ It is recommended not to change the default values which come from the Job Spawn
 | scratch-path      | Scratch directory where the plugins writes temporary state                                                                   | **N**          | /var/lib/rstudio-spawner |
 | job-expiry-hours  | Number of hours before completed jobs are removed from the system                                                            | **N**          | 24                 |
 | placement-constraints | Available placement constraints in the form of `key1:value1,key2:value2,...` where the `:value` part is optional to indicate free-form fields | **N** |        |
+| profile-config    | Path to the user and group profiles configuration file (explained in more detail below).                                     | **N** | /etc/rstudio/spawner.kubernetes.profiles.conf |
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token        | The auth token for the job-spawner service account. This is used to authenticate with the Kubernetes API.                    | **Y** |                             |           
 | pod-watch-timeout-seconds | Number of seconds before the pod watch call to Kubernetes stops. This is to help prevent job status updates from hanging in some environments. It is recommended to keep the default, but it can be raised if job status hangs are not apparent, or turned off by setting this to 0. | **N** | 300 |
 
 ##### User and Group Profiles
 
-The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/spawner.kubernetes.profiles.conf`. These are entirely optional.
+The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/spawner.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
 
 Profiles are divided into sections of three different types:
 

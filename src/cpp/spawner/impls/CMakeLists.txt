@@ -28,6 +28,7 @@ set (SPAWNER_IMPLS_SOURCE_FILES
    JobStatusStream.cpp
    OutputStream.cpp
    ResourceUtilizationStream.cpp
+   Util.cpp
 )
 
 # include directories
@@ -46,20 +47,24 @@ target_link_libraries(rstudio-spawner-impls-lib
 )
 
 # define executable (for running unit tests)
-if (RSTUDIO_UNIT_TESTS_ENABLED)
+#
+#if (RSTUDIO_UNIT_TESTS_ENABLED)
+#
+#   file(GLOB_RECURSE SPAWNER_IMPLS_TEST_FILES "tests/*Tests.cpp")
+#
+#   add_executable(spawner-impls-tests
+#      tests/TestMain.cpp
+#      ${SPAWNER_IMPLS_SOURCE_FILES}
+#      ${SPAWNER_IMPLS_TEST_FILES}
+#      ${CORE_HEADER_FILES}
+#      ${SPAWNER_HEADER_FILES}
+#   )
 
-   file(GLOB_RECURSE SPAWNER_IMPLS_TEST_FILES "tests/*Tests.cpp")
-
-   #add_executable(local-spawner-tests
-   #   ${SPAWNER_SOURCE_FILES}
-   #   ${SPAWNER_TEST_FILES}
-   #   ${CORE_HEADER_FILES}
-   #)
-
-   #target_link_libraries(local-spawner-tests
-   #   rstudio-core
-   #)
-endif()
+#   target_link_libraries(spawner-impls-tests
+#      rstudio-core
+#      rstudio-spawner-impls-lib
+#   )
+#endif()
 
 # cluster impl directories
 add_subdirectory(local)

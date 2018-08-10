@@ -32,7 +32,6 @@ using namespace core;
 #define kMemoryDefault                "default-mem-mb"
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
-#define kConfFile                     "/etc/rstudio/spawner.kubernetes.profiles.conf"
 
 namespace {
 
@@ -87,14 +86,14 @@ UserProfiles::UserProfiles()
     });
 }
 
-Error UserProfiles::load()
+Error UserProfiles::load(const std::string& file)
 {
-   FilePath confFile(kConfFile);
+   FilePath confFile(file);
 
    // optionally load the profile - profiles are not required
    // as all options have sane defaults
    if (confFile.exists())
-      return profile_.load(FilePath(kConfFile));
+      return profile_.load(confFile);
 
    return Success();
 }

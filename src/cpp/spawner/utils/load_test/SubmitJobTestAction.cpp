@@ -28,20 +28,21 @@ SubmitJobTestAction::SubmitJobTestAction(uint32_t maxOccurrences, const std::str
 {
 }
 
-void SubmitJobTestAction::start(boost::shared_ptr<SpawnerClient> pClient,
+void SubmitJobTestAction::start(boost::shared_ptr<client::SpawnerClient> pClient,
                                 const boost::function<void(TestActionPtr)>& onSuccess,
-                                const boost::function<void(TestActionPtr, const Error&)>& onFailure)
+                                const boost::function<void(TestActionPtr, const core::Error&)>& onFailure)
 {
    spawner::impls::Job job;
    job.name = "Load Test Job";
    job.cluster = randomElement(spawner::config().clusters())->name();
    job.user = username_;
    job.command = "for i in `seq 1 30`; do echo 'hello' && sleep 1; done";
-   http::ResponseHandler responseHandler = boost::bind(onSuccess, baseThis());
+
+   client::GetJobCompletionHandler onComplete = boost::bind(onSuccess, BASE_THIS());
    pClient->submitJob(username_,
                       job,
-                      responseHandler,
-                      boost::bind(onFailure, baseThis(), _1));
+                      onComplete,
+                      boost::bind(onFailure, BASE_THIS(), _1));
 }
 
 } // namespace load_test

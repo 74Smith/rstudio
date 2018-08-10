@@ -233,6 +233,12 @@ std::vector<std::string> Plugin::buildProcessArgs()
       safe_convert::numberToString(heartbeatIntervalSec_)
    };
 
+   if (!cluster_->configFile().empty())
+   {
+      args.push_back(kConfigOption kConfigClusterConfigFile);
+      args.push_back(cluster_->configFile());
+   }
+
    return args;
 }
 

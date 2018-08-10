@@ -95,7 +95,7 @@ int main(int argc, char** argv)
    // load user profiles
    boost::shared_ptr<impls::kubernetes::UserProfiles> pProfiles =
          boost::make_shared<impls::kubernetes::UserProfiles>();
-   Error error = pProfiles->load();
+   Error error = pProfiles->load(options.profileConfig());
    if (error)
    {
       LOG_ERROR(error);
