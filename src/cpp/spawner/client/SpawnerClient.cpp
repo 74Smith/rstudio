@@ -77,6 +77,37 @@ Error statusError(int statusCode,
    return error;
 }
 
+bool handleInvalidStatusResponse(const http::Response& response,
+                                 const ErrorLocation& errorLocation,
+                                 const ErrorHandler& onError)
+{
+   if (response.statusCode() != http::status::Ok)
+   {
+      onError(statusError(response.statusCode(),
+                          "Invalid status code: " + response.statusMessage(),
+                          ERROR_LOCATION));
+      return true;
+   }
+
+   return false;
+}
+
+bool handleNotFoundResponse(const std::string& jobId,
+                            const http::Response& response,
+                            const ErrorLocation& errorLocation,
+                            const ErrorHandler& onError)
+{
+   if (response.statusCode() == http::status::NotFound)
+   {
+      onError(clientError(errc::ObjectNotFound,
+                          "Job " + jobId + " not found",
+                          errorLocation));
+      return true;
+   }
+
+   return false;
+}
+
 } // anonymous namespace
 
 SpawnerClient::SpawnerClient(boost::asio::io_service& ioService_,
@@ -252,15 +283,17 @@ Error SpawnerClient::getJobSessionEndpoints(const std::string& jobId,
                                             const std::string& publishedPort,
                                             const std::string& username,
                                             const GetSessionEndpointsCompletionHandler& onComplete,
-                                            const ErrorHandler& errorHandler)
+                                            const ErrorHandler& onError)
 {
    return getJobNetwork(jobId, username,
     [=](const std::vector<std::string>& ipAddresses)
     {
        if (ipAddresses.size() == 0)
        {
-          LOG_ERROR_MESSAGE("Job spawner returned no IP addresses for job id " + jobId);
-          onComplete(SessionEndpoints());
+          Error error = clientError(errc::ObjectNotFound,
+                                    "Job spawner returned no IP addresses for job id " + jobId,
+                                    ERROR_LOCATION);
+          onError(error);
           return;
        }
 
@@ -271,7 +304,7 @@ Error SpawnerClient::getJobSessionEndpoints(const std::string& jobId,
        }
 
        onComplete(endpoints);
-    }, errorHandler);
+    }, onError);
 }
 
 Error SpawnerClient::getInfo(const std::string& username,
@@ -506,13 +539,7 @@ Error SpawnerClient::getJobStatus(const std::string& jobId,
    pClient->execute(
     [=](const http::Response& response)
     {
-       if (response.statusCode() == http::status::NotFound)
-       {
-          onError(clientError(errc::ObjectNotFound,
-                              "Job status stream returned job " + jobId + " not found",
-                              ERROR_LOCATION));
-       }
-       else
+       if (!handleNotFoundResponse(jobId, response, ERROR_LOCATION, onError))
        {
           onError(clientError(errc::InvalidResponse,
                               "Job status streaming endpoint returned non-stream: "
@@ -660,18 +687,8 @@ Error SpawnerClient::getJobOutput(const std::string& jobId,
    pClient->execute(
     [=](const http::Response& response)
     {
-       if (response.statusCode() == http::status::NotFound)
-       {
-          onError(clientError(errc::ObjectNotFound,
-                              "Output stream returned job " + jobId + " not found",
-                              ERROR_LOCATION));
-          return;
-       }
-
-       // if this response handler is called, we did not receive a chunked encoding response
-       // this means that something went wrong, so log an error
-       LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
-                         response.statusMessage() + ": " + response.body());
+       if (handleNotFoundResponse(jobId, response, ERROR_LOCATION, onError))
+         return;
 
        onError(clientError(errc::InvalidResponse,
                            "Job output streaming endpoint returned non-stream: "
@@ -722,18 +739,8 @@ Error SpawnerClient::getJobResourceUtilization(const std::string& jobId,
    pClient->execute(
     [=](const http::Response& response)
     {
-       if (response.statusCode() == http::status::NotFound)
-       {
-          onError(clientError(errc::ObjectNotFound,
-                              "Job resource utilization stream returned job " + jobId + " not found",
-                              ERROR_LOCATION));
+       if (handleNotFoundResponse(jobId, response, ERROR_LOCATION, onError))
           return;
-       }
-
-       // if this response handler is called, we did not receive a chunked encoding response
-       // this means that something went wrong, so log an error
-       LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
-                         response.statusMessage() + ": " + response.body());
 
        onError(clientError(errc::InvalidResponse,
                            "Job resource utilization streaming endpoint returned non-stream: "
@@ -771,8 +778,7 @@ void SpawnerClient::chunkHandler(const http::Response& response,
       cleanup();
 
       onError(statusError(response.statusCode(),
-                          "Received invalid status code from jobs status stream: " +
-                             response.statusMessage(),
+                          "Invalid status code: " + response.statusMessage(),
                           ERROR_LOCATION));
       return;
    }
@@ -825,26 +831,11 @@ void SpawnerClient::handleGetJobNetworkResponse(const http::Response& response,
                                                 const GetJobNetworkCompletionHandler& onComplete,
                                                 const ErrorHandler& onError)
 {
-   if (response.statusCode() != http::status::Ok)
-   {
-      Error error;
-      if (response.statusCode() == http::status::NotFound)
-      {
-         error = clientError(errc::ObjectNotFound,
-                             "Spawner job network endpoint returned job " + jobId + " not found",
-                             ERROR_LOCATION);
-      }
-      else
-      {
-         error = statusError(response.statusCode(),
-                             "Spawner job network endpoint returned invalid status: " +
-                                response.statusMessage(),
-                             ERROR_LOCATION);
-      }
-
-      onError(error);
+   if (handleNotFoundResponse(jobId, response, ERROR_LOCATION, onError))
       return;
-   }
+
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
+      return;
 
    json::Value val;
    if (!json::parse(response.body(), &val))
@@ -952,15 +943,8 @@ void SpawnerClient::handleGetInfoResponse(const http::Response& response,
                                           const GetInfoCompletionHandler& onComplete,
                                           const ErrorHandler& onError)
 {
-   if (response.statusCode() != http::status::Ok)
-   {
-      Error error = statusError(response.statusCode(),
-                                "Spawner get info endpoint returned invalid status: " +
-                                   response.statusMessage(),
-                                ERROR_LOCATION);
-      onError(error);
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
       return;
-   }
 
    json::Value val;
    if (!json::parse(response.body(), &val))
@@ -991,15 +975,8 @@ void SpawnerClient::handleGetClustersResponse(const std::string& clusterName,
                                               const GetClusterCompletionHandler& onComplete,
                                               const ErrorHandler& onError)
 {
-   if (response.statusCode() != http::status::Ok)
-   {
-      Error error = statusError(response.statusCode(),
-                                "Spawner get clusters endpoint returned invalid status: " +
-                                   response.statusMessage(),
-                                ERROR_LOCATION);
-      onError(error);
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
       return;
-   }
 
    json::Value clusters;
    if (!json::parse(response.body(), &clusters))
@@ -1067,26 +1044,11 @@ void SpawnerClient::handleGetJobResponse(const http::Response& response,
                                          const GetJobCompletionHandler& onComplete,
                                          const ErrorHandler& onError)
 {
-   if (response.statusCode() != http::status::Ok)
-   {
-      Error error;
-      if (response.statusCode() == http::status::NotFound)
-      {
-         error = clientError(errc::ObjectNotFound,
-                             "Spawner get job endpoint returned job " + jobId + " not found",
-                             ERROR_LOCATION);
-      }
-      else
-      {
-         error = statusError(response.statusCode(),
-                             "Spawner get job endpoint returned invalid status: " +
-                                response.statusMessage(),
-                             ERROR_LOCATION);
-      }
-
-      onError(error);
+   if (handleNotFoundResponse(jobId, response, ERROR_LOCATION, onError))
       return;
-   }
+
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
+      return;
 
    json::Value val;
    if (!json::parse(response.body(), &val))
@@ -1131,15 +1093,8 @@ void SpawnerClient::handleGetJobsResponse(const http::Response& response,
                                           const GetJobsCompletionHandler& onComplete,
                                           const ErrorHandler& onError)
 {
-   if (response.statusCode() != http::status::Ok)
-   {
-      Error error = statusError(response.statusCode(),
-                                "Spawner get jobs endpoint returned invalid status: " +
-                                   response.statusMessage(),
-                                ERROR_LOCATION);
-      onError(error);
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
       return;
-   }
 
    json::Value val;
    if (!json::parse(response.body(), &val))
@@ -1203,26 +1158,11 @@ void SpawnerClient::handleControlJobResponse(const http::Response& response,
                                              const ControlJobCompletionHandler& onComplete,
                                              const ErrorHandler& onError)
 {
-   if (response.statusCode() != http::status::Ok)
-   {
-      Error error;
-      if (response.statusCode() == http::status::NotFound)
-      {
-         error = clientError(errc::ObjectNotFound,
-                             "Spawner control job endpoint returned job " + jobId + " not found",
-                             ERROR_LOCATION);
-      }
-      else
-      {
-         error = statusError(response.statusCode(),
-                             "Spawner control job endpoint returned invalid status: " +
-                                response.statusMessage(),
-                             ERROR_LOCATION);
-      }
-
-      onError(error);
+   if (handleNotFoundResponse(jobId, response, ERROR_LOCATION, onError))
       return;
-   }
+
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
+      return;
 
    onComplete();
 }
