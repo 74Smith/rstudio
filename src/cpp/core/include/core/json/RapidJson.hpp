@@ -67,12 +67,6 @@ public:
       copy(other);
    }
 
-   ValueWrapper(ValueWrapper&& other) :
-      ValueWrapper()
-   {
-      move(std::move(other));
-   }
-
    ValueWrapper(rapidjson::Value& value,
                 boost::shared_ptr<rapidjson::Document> pDocument = boost::shared_ptr<rapidjson::Document>()) :
       pDocument_(pDocument),
@@ -84,12 +78,6 @@ public:
    ValueWrapper& operator=(const ValueWrapper& other)
    {
       copy(other);
-      return *this;
-   }
-
-   ValueWrapper& operator=(ValueWrapper&& other)
-   {
-      move(std::move(other));
       return *this;
    }
 
@@ -117,12 +105,6 @@ private:
    {
       // full copy of the other generic value object
       get_impl().CopyFrom(other.get_impl(), get_document().GetAllocator());
-   }
-
-   void move(ValueWrapper&& other)
-   {
-      pDocument_ = std::move(other.pDocument_);
-      *pValue_ = *other.pValue_;
    }
 
    bool needDelete_;
@@ -197,15 +179,6 @@ public:
    Value(const ValueWrapper& other) :
       ValueWrapper(other) {}
 
-   Value(Value&& other) :
-      ValueWrapper(std::move(other)) {}
-
-   Value(Object&& other) :
-      ValueWrapper(std::move(other)) {}
-
-   Value(Array&& other) :
-      ValueWrapper(std::move(other)) {}
-
    bool operator==(const Value& other) const
    {
       return get_impl() == other.get_impl();
@@ -227,25 +200,6 @@ public:
    Value& operator=(const Array& other)
    {
       ValueWrapper::operator=(other);
-      return *this;
-   }
-
-   // move assignment
-   Value& operator=(Value&& other)
-   {
-      ValueWrapper::operator=(std::move(other));
-      return *this;
-   }
-
-   Value& operator=(Object&& other)
-   {
-      ValueWrapper::operator=(std::move(other));
-      return *this;
-   }
-
-   Value& operator=(Array&& other)
-   {
-      ValueWrapper::operator=(std::move(other));
       return *this;
    }
 
@@ -328,9 +282,6 @@ public:
       Object(const Object& other) :
          ValueWrapper(other) {}
 
-      Object(Object&& other) :
-         ValueWrapper(std::move(other)) {}
-
       Object(rapidjson::Value& value) :
          ValueWrapper(value) {}
 
@@ -355,13 +306,6 @@ public:
       Object& operator=(const Object& other)
       {
          ValueWrapper::operator=(other);
-         return *this;
-      }
-
-      // move assignment
-      Object& operator=(Object&& other)
-      {
-         ValueWrapper::operator=(std::move(other));
          return *this;
       }
 
@@ -437,7 +381,7 @@ public:
          if (iter == get_impl().MemberEnd())
             return end();
 
-         return iterator(*this, get_impl().MemberEnd() - iter);
+         return iterator(*this, iter - get_impl().MemberBegin());
       }
 
       iterator begin() const { return iterator(*this, 0); }
@@ -468,8 +412,8 @@ public:
          get_impl().SetArray();
       }
 
-      Array(const Array& other) : ValueWrapper(other) {}
-      Array(Array&& other) : ValueWrapper(std::move(other)) {}
+      Array(const Array& other) :
+         ValueWrapper(other) {}
 
       Array(rapidjson::Value& value) :
          ValueWrapper(value) {}
@@ -478,13 +422,6 @@ public:
       Array& operator=(const Array& other)
       {
          ValueWrapper::operator=(other);
-         return *this;
-      }
-
-      // move assignment
-      Array& operator=(Array&& other)
-      {
-         ValueWrapper::operator=(std::move(other));
          return *this;
       }
 
@@ -548,7 +485,14 @@ public:
 
       void push_back(const Value& value)
       {
-         get_impl().PushBack(value.get_impl(), get_document().GetAllocator());
+         // fully copy the array value first
+         // this is required because we need the array's document to be used
+         // for all allocations
+         rapidjson::Value copyVal;
+         copyVal.CopyFrom(value.get_impl(), get_document().GetAllocator());
+
+         // push the value into the array
+         get_impl().PushBack(copyVal, get_document().GetAllocator());
       }
 
       void clear()
@@ -586,6 +530,8 @@ bool isType(const Value& value)
       return value.type() == NumberType && value.get_impl().IsUint();
    else if (boost::is_same<T, int64_t>::value)
       return value.type() == NumberType && value.get_impl().IsInt64();
+   else if (boost::is_same<T, uint64_t>::value)
+      return value.type() == NumberType && value.get_impl().IsUint64();
    else if (boost::is_same<T, unsigned long>::value)
       return value.type() == NumberType && value.get_impl().IsUint();
    else if (boost::is_same<T, double>::value)
@@ -616,7 +562,8 @@ template <typename T>
 int asJsonType(const T& object,
                boost::true_type)
 {
-   return object.type();
+   return 0;
+   //return object.type();
 }
 
 template <typename T>

@@ -85,6 +85,12 @@ const char* Value::get_value<const char*>() const
    return get_impl().GetString();
 }
 
+template <>
+std::string Value::get_value<std::string>() const
+{
+   return std::string(get_impl().GetString(), get_impl().GetStringLength());
+}
+
 Value toJsonString(const std::string& val)
 {
    return Value(val);
