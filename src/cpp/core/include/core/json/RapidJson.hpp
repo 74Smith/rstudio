@@ -562,8 +562,7 @@ template <typename T>
 int asJsonType(const T& object,
                boost::true_type)
 {
-   return 0;
-   //return object.type();
+   return object.type();
 }
 
 template <typename T>
@@ -586,7 +585,7 @@ int asJsonType(const bool& object,
                boost::false_type);
 
 template <typename T>
-struct is_json_type : public boost::is_same<T, int>
+struct is_json_type : public boost::is_same<T, Value>
 {
 };
 

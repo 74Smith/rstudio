@@ -168,7 +168,7 @@ TEST_CASE("RapidJson")
       REQUIRE(array[1].get_obj()["2"].get_int() == 2);
    }
 
-   SECTION("Can serialize / deserialize json object with helpers")
+   SECTION("Can serialize / deserialize complex json object with helpers")
    {
       json::Object object;
       object["a"] = true;
@@ -201,6 +201,15 @@ TEST_CASE("RapidJson")
 
       json::Object obj3;
       obj3["nestedValue"] = 9876.324;
+      json::Object obj4;
+      obj4["a"] = "Inner object a";
+      json::Array innerArray;
+      innerArray.push_back(1);
+      innerArray.push_back(5);
+      innerArray.push_back(6);
+      obj4["b"] = innerArray;
+      obj4["c"] = 3;
+      obj3["inner"] = obj4;
       object["i"] = obj3;
 
       std::string json = json::write(object);
@@ -269,6 +278,32 @@ TEST_CASE("RapidJson")
       REQUIRE_FALSE(error);
       REQUIRE(b1 == "b1");
       REQUIRE(b2 == 2);
+
+      double nestedValue;
+      json::Object innerObj;
+
+      error = json::readObject(i,
+                               "nestedValue", &nestedValue,
+                               "inner", &innerObj);
+      REQUIRE_FALSE(error);
+      REQUIRE(nestedValue == Approx(9876.324));
+
+      std::string innerA;
+      json::Array innerB;
+      int innerC;
+
+      error = json::readObject(innerObj,
+                               "a", &innerA,
+                               "b", &innerB,
+                               "c", &innerC);
+
+      REQUIRE_FALSE(error);
+      REQUIRE(innerA == "Inner object a");
+      REQUIRE(innerB.size() == 3);
+      REQUIRE(innerB[0].get_int() == 1);
+      REQUIRE(innerB[1].get_int() == 5);
+      REQUIRE(innerB[2].get_int() == 6);
+      REQUIRE(innerC == 3);
    }
 }
 
