@@ -1,0 +1,755 @@
+/*
+ * RapidJson.hpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef CORE_JSON_RAPID_JSON_HPP
+#define CORE_JSON_RAPID_JSON_HPP
+
+#define RAPIDJSON_HAS_STDSTRING 1
+
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+#include <iosfwd>
+
+#include <core/Error.hpp>
+#include <core/Log.hpp>
+
+#include <boost/type_traits/is_same.hpp>
+#include <boost/optional.hpp>
+
+#include <core/json/rapidjson/document.h>
+#include <core/json/rapidjson/rapidjson.h>
+
+namespace rstudio {
+namespace core {
+namespace rapid_json {
+
+// alias json_spirit type constants
+extern rapidjson::Type ObjectType;
+extern rapidjson::Type ArrayType;
+extern rapidjson::Type StringType;
+extern rapidjson::Type TrueType;
+extern rapidjson::Type FalseType;
+extern rapidjson::Type NumberType;
+extern rapidjson::Type NullType;
+
+class ValueWrapper
+{
+public:
+   ValueWrapper() :
+      pValue_(new rapidjson::Value()),
+      needDelete_(true)
+   {
+   }
+
+   virtual ~ValueWrapper()
+   {
+      if (needDelete_)
+         delete pValue_;
+   }
+
+   ValueWrapper(const ValueWrapper& other) :
+      ValueWrapper()
+   {
+      copy(other);
+   }
+
+   ValueWrapper(ValueWrapper&& other) :
+      ValueWrapper()
+   {
+      move(std::move(other));
+   }
+
+   ValueWrapper(rapidjson::Value& value,
+                boost::shared_ptr<rapidjson::Document> pDocument = boost::shared_ptr<rapidjson::Document>()) :
+      pDocument_(pDocument),
+      pValue_(&value),
+      needDelete_(false)
+   {
+   }
+
+   ValueWrapper& operator=(const ValueWrapper& other)
+   {
+      copy(other);
+      return *this;
+   }
+
+   ValueWrapper& operator=(ValueWrapper&& other)
+   {
+      move(std::move(other));
+      return *this;
+   }
+
+   rapidjson::Document& get_document() const
+   {
+      // create document on the fly
+      // not needed in many cases, so save time
+      // by only creating it when accessed
+      if (!pDocument_)
+      {
+         pDocument_.reset(new rapidjson::Document());
+      }
+
+      return *pDocument_;
+   }
+
+   rapidjson::Value& get_impl() const { return *pValue_; }
+
+protected:
+   mutable boost::shared_ptr<rapidjson::Document> pDocument_;
+   rapidjson::Value* pValue_;
+
+private:
+   void copy(const ValueWrapper& other)
+   {
+      // full copy of the other generic value object
+      get_impl().CopyFrom(other.get_impl(), get_document().GetAllocator());
+   }
+
+   void move(ValueWrapper&& other)
+   {
+      pDocument_ = std::move(other.pDocument_);
+      *pValue_ = *other.pValue_;
+   }
+
+   bool needDelete_;
+};
+
+class Value : public ValueWrapper
+{
+public:
+   class Object;
+   class Array;
+
+   Value() :
+      ValueWrapper() {}
+
+   Value(rapidjson::Value& value,
+         boost::shared_ptr<rapidjson::Document> pDocument = boost::shared_ptr<rapidjson::Document>()) :
+      ValueWrapper(value, pDocument) {}
+
+   Value(const char* value) :
+      ValueWrapper()
+   {
+      // copy string into document-allocated buffer
+      get_impl().SetString(value, get_document().GetAllocator());
+   }
+
+   Value(const std::string& value) :
+      ValueWrapper()
+   {
+      // copy string into document-allocated buffer
+      get_impl().SetString(value, get_document().GetAllocator());
+   }
+
+   Value(bool value) :
+      ValueWrapper()
+   {
+      get_impl().SetBool(value);
+   }
+
+   Value(int value) :
+      ValueWrapper()
+   {
+      get_impl().SetInt(value);
+   }
+
+   Value(int64_t value) :
+      ValueWrapper()
+   {
+      get_impl().SetInt64(value);
+   }
+
+   Value(uint64_t value) :
+      ValueWrapper()
+   {
+      get_impl().SetUint64(value);
+   }
+
+   Value(double value) :
+      ValueWrapper()
+   {
+      get_impl().SetDouble(value);
+   }
+
+   Value(const Value& other) :
+      ValueWrapper(other) {}
+
+   Value(const Object& other) :
+      ValueWrapper(other) {}
+
+   Value(const Array& other) :
+      ValueWrapper(other) {}
+
+   Value(const ValueWrapper& other) :
+      ValueWrapper(other) {}
+
+   Value(Value&& other) :
+      ValueWrapper(std::move(other)) {}
+
+   Value(Object&& other) :
+      ValueWrapper(std::move(other)) {}
+
+   Value(Array&& other) :
+      ValueWrapper(std::move(other)) {}
+
+   bool operator==(const Value& other) const
+   {
+      return get_impl() == other.get_impl();
+   }
+
+   // copy assignment
+   Value& operator=(const Value& other)
+   {
+      ValueWrapper::operator=(other);
+      return *this;
+   }
+
+   Value& operator=(const Object& other)
+   {
+      ValueWrapper::operator=(other);
+      return *this;
+   }
+
+   Value& operator=(const Array& other)
+   {
+      ValueWrapper::operator=(other);
+      return *this;
+   }
+
+   // move assignment
+   Value& operator=(Value&& other)
+   {
+      ValueWrapper::operator=(std::move(other));
+      return *this;
+   }
+
+   Value& operator=(Object&& other)
+   {
+      ValueWrapper::operator=(std::move(other));
+      return *this;
+   }
+
+   Value& operator=(Array&& other)
+   {
+      ValueWrapper::operator=(std::move(other));
+      return *this;
+   }
+
+   rapidjson::Type type() const
+   {
+      return get_impl().GetType();
+   }
+
+   bool is_uint64() const
+   {
+      return get_impl().IsUint64();
+   }
+
+   bool is_null() const
+   {
+      return get_impl().IsNull();
+   }
+
+   const char* get_str() const
+   {
+      return get_impl().GetString();
+   }
+
+   Object get_obj() const
+   {
+      return Object(get_impl());
+   }
+
+   Array get_array() const
+   {
+      return Array(get_impl());
+   }
+
+   bool get_bool() const
+   {
+      return get_impl().GetBool();
+   }
+
+   int get_int() const
+   {
+      return get_impl().GetInt();
+   }
+
+   int64_t get_int64() const
+   {
+      return get_impl().GetInt64();
+   }
+
+   uint64_t get_uint64() const
+   {
+      return get_impl().GetUint64();
+   }
+
+   double get_real() const
+   {
+      return get_impl().GetDouble();
+   }
+
+   template< typename T > T get_value() const;
+
+   size_t size() const
+   {
+      return get_impl().Size();
+   }
+
+   void clear()
+   {
+      return get_impl().Clear();
+   }
+
+   class Object : public ValueWrapper
+   {
+   public:
+      Object() :
+         ValueWrapper()
+      {
+         get_impl().SetObject();
+      }
+
+      Object(const Object& other) :
+         ValueWrapper(other) {}
+
+      Object(Object&& other) :
+         ValueWrapper(std::move(other)) {}
+
+      Object(rapidjson::Value& value) :
+         ValueWrapper(value) {}
+
+      Value operator[](const std::string& name) const
+      {
+         rapidjson::Value& impl = get_impl();
+
+         auto memberIter = impl.FindMember(name);
+         if (memberIter == impl.MemberEnd())
+         {
+            // member does not yet exist - create it
+            rapidjson::Value nameValue(name.c_str(), get_document().GetAllocator());
+            impl.AddMember(nameValue, rapidjson::Value(), get_document().GetAllocator());
+
+            memberIter = impl.FindMember(name);
+         }
+
+         return Value(memberIter->value, pDocument_);
+      }
+
+      // copy assignment
+      Object& operator=(const Object& other)
+      {
+         ValueWrapper::operator=(other);
+         return *this;
+      }
+
+      // move assignment
+      Object& operator=(Object&& other)
+      {
+         ValueWrapper::operator=(std::move(other));
+         return *this;
+      }
+
+      class Member
+      {
+      public:
+         friend class Object;
+         const std::string& name() const { return name_; }
+         Value value() const { return wrapper_; }
+
+      private:
+         Member() {}
+         Member(const std::string& name, ValueWrapper value) :
+            name_(name), wrapper_(value) {}
+
+         std::string name_;
+         ValueWrapper wrapper_;
+      };
+
+      friend class iterator;
+      class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
+                                           Member,                            // value_type
+                                           long,                              // difference_type
+                                           const Member*,                     // pointer
+                                           Member>                            // reference
+      {
+      public:
+         explicit iterator(const Object& parent, long num = 0) :
+            parent_(parent), num_(num) {}
+
+         iterator& operator++()
+         {
+            if (num_ < parent_.get_impl().MemberCount())
+               ++num_;
+
+            return *this;
+         }
+
+         iterator operator++(int)
+         {
+            iterator retval = *this;
+            ++(*this);
+            return retval;
+         }
+
+         bool operator==(iterator other) const
+         {
+            return num_ == other.num_;
+         }
+
+         bool operator!=(iterator other) const
+         {
+            return !(*this == other);
+         }
+
+         reference operator*() const
+         {
+            if (num_ >= parent_.get_impl().MemberCount())
+               return Member();
+
+            auto iter = parent_.get_impl().MemberBegin() + num_;
+            return Member(iter->name.GetString(), ValueWrapper(iter->value, parent_.pDocument_));
+         }
+
+      private:
+         const Object& parent_;
+         long num_;
+      };
+
+      iterator find(const std::string& name) const
+      {
+         auto iter = get_impl().FindMember(name);
+         if (iter == get_impl().MemberEnd())
+            return end();
+
+         return iterator(*this, get_impl().MemberEnd() - iter);
+      }
+
+      iterator begin() const { return iterator(*this, 0); }
+      iterator end() const { return iterator(*this, size()); }
+
+      bool erase(const std::string& name)
+      {
+         return get_impl().EraseMember(name);
+      }
+
+      void clear()
+      {
+         return get_impl().Clear();
+      }
+
+      size_t size() const
+      {
+         return get_impl().MemberCount();
+      }
+   };
+
+   class Array : public ValueWrapper
+   {
+   public:
+      Array() :
+         ValueWrapper()
+      {
+         get_impl().SetArray();
+      }
+
+      Array(const Array& other) : ValueWrapper(other) {}
+      Array(Array&& other) : ValueWrapper(std::move(other)) {}
+
+      Array(rapidjson::Value& value) :
+         ValueWrapper(value) {}
+
+      // copy assignment
+      Array& operator=(const Array& other)
+      {
+         ValueWrapper::operator=(other);
+         return *this;
+      }
+
+      // move assignment
+      Array& operator=(Array&& other)
+      {
+         ValueWrapper::operator=(std::move(other));
+         return *this;
+      }
+
+      Value operator[](size_t index) const
+      {
+         rapidjson::Value& value = get_impl()[index];
+         return Value(value, pDocument_);
+      }
+
+      class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
+                                           Value,                             // value_type
+                                           long,                              // difference_type
+                                           const Value*,                      // pointer
+                                           Value>                             // reference
+      {
+      public:
+         explicit iterator(const Array& parent, long num = 0) :
+            parent_(parent), num_(num) {}
+
+         iterator& operator++()
+         {
+            if (num_ < parent_.get_impl().Size())
+               ++num_;
+
+            return *this;
+         }
+
+         iterator operator++(int)
+         {
+            iterator retval = *this;
+            ++(*this);
+            return retval;
+         }
+
+         bool operator==(iterator other) const
+         {
+            return num_ == other.num_;
+         }
+
+         bool operator!=(iterator other) const
+         {
+            return !(*this == other);
+         }
+
+         reference operator*() const
+         {
+            if (num_ >= parent_.get_impl().Size())
+               return Value();
+
+            auto iter = parent_.get_impl().Begin() + num_;
+            return Value(*iter, parent_.pDocument_);
+         }
+
+      private:
+         const Array& parent_;
+         long num_;
+      };
+
+      iterator begin() const { return iterator(*this, 0); }
+      iterator end() const { return iterator(*this, get_impl().Size()); }
+
+      void push_back(const Value& value)
+      {
+         get_impl().PushBack(value.get_impl(), get_document().GetAllocator());
+      }
+
+      void clear()
+      {
+         get_impl().Clear();
+      }
+
+      size_t size() const
+      {
+         return get_impl().Size();
+      }
+   };
+};
+
+typedef Value::Array Array;
+typedef Value::Object Object;
+typedef Value::Object::Member Member;
+
+template <typename T>
+bool isType(const Value& value) 
+{ 
+   if (value.is_null())
+      return false;
+   else if (boost::is_same<T, Object>::value)
+      return value.type() == ObjectType;
+   else if (boost::is_same<T, Array>::value)
+      return value.type() == ArrayType;
+   else if (boost::is_same<T, std::string>::value)
+      return value.type() == StringType;
+   else if (boost::is_same<T, bool>::value)
+      return value.type() == TrueType || value.type() == FalseType;
+   else if (boost::is_same<T, int>::value)
+      return value.type() == NumberType && value.get_impl().IsInt();
+   else if (boost::is_same<T, unsigned int>::value)
+      return value.type() == NumberType && value.get_impl().IsUint();
+   else if (boost::is_same<T, int64_t>::value)
+      return value.type() == NumberType && value.get_impl().IsInt64();
+   else if (boost::is_same<T, unsigned long>::value)
+      return value.type() == NumberType && value.get_impl().IsUint();
+   else if (boost::is_same<T, double>::value)
+      return value.type() == NumberType && value.get_impl().IsDouble();
+   else
+      return false;
+}
+
+inline std::string typeAsString(int type)
+{
+   if (type == ObjectType)
+      return "<Object>";
+   else if (type == ArrayType)
+      return "<Array>";
+   else if (type == StringType)
+      return "<String>";
+   else if (type == TrueType || type == FalseType)
+      return "<Boolean>";
+   else if (type == NumberType)
+      return "<Number>";
+   else
+      return "<unknown>";
+}
+
+namespace detail {
+
+template <typename T>
+int asJsonType(const T& object,
+               boost::true_type)
+{
+   return object.type();
+}
+
+template <typename T>
+int asJsonType(const T& object,
+               boost::false_type)
+{
+   if (boost::is_same<T, int>::value)
+      return NumberType;
+   else if (boost::is_same<T, double>::value)
+      return NumberType;
+   else if (boost::is_same<T, std::string>::value)
+      return StringType;
+   
+   LOG_ERROR_MESSAGE("Unexpected type");
+   return NullType;
+}
+
+template <>
+int asJsonType(const bool& object,
+               boost::false_type);
+
+template <typename T>
+struct is_json_type : public boost::is_same<T, int>
+{
+};
+
+} // namespace detail
+
+template <typename T>
+int asJsonType(const T& object)
+{
+   return detail::asJsonType(
+            object,
+            detail::is_json_type<T>());
+}
+
+inline std::string typeAsString(const Value& value)
+{
+   if (value.is_null())
+      return "<null>";
+   return typeAsString(value.type());
+}
+
+inline void logIncompatibleTypes(const Value& value,
+                                 const int expectedType,
+                                 const ErrorLocation& location)
+{
+   if (value.type() != expectedType)
+   {
+      log::logErrorMessage("Invalid JSON type: expected '" +
+                           typeAsString(expectedType) + "', got '" +
+                           typeAsString(value.type()) + "'",
+                           location);
+   }
+}
+
+namespace detail {
+
+template <typename T>
+inline Value toJsonValue(const T& val)
+{
+   return Value(val);
+}
+
+template <typename T>
+inline Value toJsonValue(const boost::optional<T>& val)
+{
+   return val ? Value(*val) : Value();
+}
+
+} // namespace detail
+
+template <typename T>
+inline Value toJsonValue(const T& val)
+{
+   return detail::toJsonValue(val);
+}
+
+inline Value toJsonValue(const boost::optional<std::string>& val)
+{
+   return val ? Value(*val) : Value();
+}
+
+Value toJsonString(const std::string& val);
+
+// NOTE: we can't use the templatized version for bool because
+// some compilers specialize std::vector<bool> such that the
+// concept check for std::copy fails
+inline Array toJsonArray(const std::vector<bool>& val)
+{
+   Array results;
+   for (size_t i=0; i < val.size(); ++i)
+      results.push_back(val[i] ? true : false);
+   return results;
+}
+
+template<typename T>
+Array toJsonArray(const std::vector<T>& val)
+{
+   Array results;
+   std::copy(val.begin(), val.end(), std::back_inserter(results));
+   return results;
+}
+
+template<typename T>
+Array toJsonArray(const std::set<T>& val)
+{
+   Array results;
+   std::copy(val.begin(), val.end(), std::back_inserter(results));
+   return results;
+}
+
+Object toJsonObject(const std::vector<std::pair<std::string,std::string> >& options);
+
+std::vector<std::pair<std::string,std::string> > optionsFromJson(const Object& optionsJson);
+
+
+bool fillSetString(const Array& array, std::set<std::string>* pSet);
+bool fillVectorString(const Array& array, std::vector<std::string>* pVector);
+bool fillVectorInt(const Array& array, std::vector<int>* pVector);
+bool fillMap(const Object& array, std::map< std::string, std::vector<std::string> >* pMap);
+
+bool parse(const std::string& input, Value* pValue);
+
+void write(const Value& value, std::ostream& os);
+void writeFormatted(const Value& value, std::ostream& os);
+
+std::string write(const Value& value);
+std::string writeFormatted(const Value& value);
+
+} // namespace rapid_json
+} // namespace core
+} // namespace rstudio
+
+#endif // CORE_JSON_RAPID_JSON_HPP
+
