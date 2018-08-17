@@ -178,11 +178,7 @@ bool fillMap(const Object& object, std::map< std::string, std::vector<std::strin
 
 bool parse(const std::string& input, Value* pValue)
 {
-   if (pValue->get_document().Parse(input.c_str()).HasParseError())
-      return false;
-
-   pValue->get_impl() = pValue->get_document().GetObject();
-   return true;
+   return pValue->parse(input);
 }
 
 void write(const Value& value, std::ostream& os)

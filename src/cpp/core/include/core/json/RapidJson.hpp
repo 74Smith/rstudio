@@ -57,8 +57,7 @@ public:
 
    virtual ~ValueWrapper()
    {
-      if (needDelete_)
-         delete pValue_;
+      freeValue();
    }
 
    ValueWrapper(const ValueWrapper& other) :
@@ -94,6 +93,22 @@ public:
       return *pDocument_;
    }
 
+   bool parse(const std::string& input)
+   {
+      if (get_document().Parse(input.c_str()).HasParseError())
+         return false;
+
+      // if we have already allocated a value, we need to delete it first
+      // we are about to change the pointer to a different address,
+      // so we need to make sure we don't leak any memory
+      freeValue();
+
+      // when parsing, we want the actual value to BE the document
+      // therefore, we just set its pointer to the document's address
+      pValue_ = pDocument_.get();
+      return true;
+   }
+
    rapidjson::Value& get_impl() const { return *pValue_; }
 
 protected:
@@ -105,6 +120,15 @@ private:
    {
       // full copy of the other generic value object
       get_impl().CopyFrom(other.get_impl(), get_document().GetAllocator());
+   }
+
+   void freeValue()
+   {
+      if (needDelete_)
+      {
+         delete pValue_;
+         needDelete_ = false;
+      }
    }
 
    bool needDelete_;
