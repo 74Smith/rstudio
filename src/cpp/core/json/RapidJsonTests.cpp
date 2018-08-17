@@ -26,53 +26,6 @@ namespace json = rapid_json;
 
 TEST_CASE("RapidJson")
 {
-   SECTION("rapidjson library test")
-   {
-      rapidjson::Document doc;
-      rapidjson::Value value(rapidjson::kObjectType);
-
-      value.AddMember("a", rapidjson::Value("Hello"), doc.GetAllocator());
-      value.AddMember("b", rapidjson::Value("world"), doc.GetAllocator());
-      value.AddMember("c", rapidjson::Value(25), doc.GetAllocator());
-
-      rapidjson::Value array(rapidjson::kArrayType);
-      array.PushBack(1, doc.GetAllocator());
-      array.PushBack(2, doc.GetAllocator());
-      array.PushBack(3, doc.GetAllocator());
-
-      value.AddMember("d", array, doc.GetAllocator());
-
-      rapidjson::Value innerObj(rapidjson::kObjectType);
-      innerObj.AddMember("a", rapidjson::Value("Inner hello"), doc.GetAllocator());
-
-      value.AddMember("e", innerObj, doc.GetAllocator());
-
-      std::string expected = "{\"a\":\"Hello\",\"b\":\"world\",\"c\":25,\"d\":[1,2,3],\"e\":{\"a\":\"Inner hello\"}}";
-      std::string serialized = json::write(json::Value(value));
-      REQUIRE(serialized == expected);
-   }
-
-   SECTION("rapidjson array of objects")
-   {
-      rapidjson::Document doc;
-      rapidjson::Value value(rapidjson::kArrayType);
-
-      rapidjson::Value obj1(rapidjson::kObjectType);
-      obj1.AddMember("1", rapidjson::Value("obj1"), doc.GetAllocator());
-      obj1.AddMember("2", rapidjson::Value(1), doc.GetAllocator());
-
-      rapidjson::Value obj2(rapidjson::kObjectType);
-      obj2.AddMember("1", rapidjson::Value("obj2"), doc.GetAllocator());
-      obj2.AddMember("2", rapidjson::Value(2), doc.GetAllocator());
-
-      value.PushBack(obj1, doc.GetAllocator());
-      value.PushBack(obj2, doc.GetAllocator());
-
-      std::string expected = "[{\"1\":\"obj1\",\"2\":1},{\"1\":\"obj2\",\"2\":2}]";
-      std::string serialized = json::write(json::Value(value));
-      REQUIRE(serialized == expected);
-   }
-
    SECTION("Can construct simple json object")
    {
       json::Object obj;

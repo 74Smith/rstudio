@@ -29,6 +29,7 @@
 
 #include <boost/type_traits/is_same.hpp>
 #include <boost/optional.hpp>
+#include <boost/weak_ptr.hpp>
 
 #include <core/json/rapidjson/document.h>
 #include <core/json/rapidjson/rapidjson.h>
@@ -50,7 +51,8 @@ class ValueWrapper
 {
 public:
    ValueWrapper() :
-      pValue_(new rapidjson::Value()),
+      pAllocator_(get_allocator()),
+      pValue_(new rapidjson::Document(pAllocator_.get())),
       needDelete_(true)
    {
    }
@@ -66,9 +68,15 @@ public:
       copy(other);
    }
 
-   ValueWrapper(rapidjson::Value& value,
-                boost::shared_ptr<rapidjson::Document> pDocument = boost::shared_ptr<rapidjson::Document>()) :
-      pDocument_(pDocument),
+   ValueWrapper(ValueWrapper&& other) :
+      pAllocator_(get_allocator()),
+      needDelete_(true)
+   {
+      move(std::move(other));
+   }
+
+   ValueWrapper(rapidjson::Document& value) :
+      pAllocator_(get_allocator()),
       pValue_(&value),
       needDelete_(false)
    {
@@ -80,46 +88,63 @@ public:
       return *this;
    }
 
-   rapidjson::Document& get_document() const
+   ValueWrapper& operator=(ValueWrapper&& other)
    {
-      // create document on the fly
-      // not needed in many cases, so save time
-      // by only creating it when accessed
-      if (!pDocument_)
-      {
-         pDocument_.reset(new rapidjson::Document());
-      }
+      move(std::move(other));
+      return *this;
+   }
 
-      return *pDocument_;
+   typedef rapidjson::MemoryPoolAllocator<rapidjson::CrtAllocator> Allocator;
+   static thread_local boost::weak_ptr<Allocator> s_allocator;
+   static boost::shared_ptr<Allocator> get_allocator()
+   {
+      // in rapidjson, all values that are associated
+      // with one another (e.g. the values that make up a json "document")
+      // must share an allocator object for heap allocations
+      // to ensure that the json can properly be serialized
+      //
+      // create a thread-local static allocator that will be used by
+      // all json instances within this thread, destroying it
+      // when there are no more references to reclaim allocated heap memory
+      // as rapidjson memory allocators never free until destroyed
+      //
+      // allocator must be thread-local becacuse it is not thread-safe
+      if (boost::shared_ptr<Allocator> pAllocator = s_allocator.lock())
+      {
+         return pAllocator;
+      }
+      else
+      {
+         boost::shared_ptr<Allocator> pAlloc(new Allocator());
+         s_allocator = pAlloc;
+         return pAlloc;
+      }
    }
 
    bool parse(const std::string& input)
    {
-      if (get_document().Parse(input.c_str()).HasParseError())
-         return false;
-
-      // if we have already allocated a value, we need to delete it first
-      // we are about to change the pointer to a different address,
-      // so we need to make sure we don't leak any memory
-      freeValue();
-
-      // when parsing, we want the actual value to BE the document
-      // therefore, we just set its pointer to the document's address
-      pValue_ = pDocument_.get();
-      return true;
+      return !get_impl().Parse(input.c_str()).HasParseError();
    }
 
-   rapidjson::Value& get_impl() const { return *pValue_; }
+   rapidjson::Document& get_impl() const { return *pValue_; }
 
 protected:
-   mutable boost::shared_ptr<rapidjson::Document> pDocument_;
-   rapidjson::Value* pValue_;
+   boost::shared_ptr<rapidjson::MemoryPoolAllocator<> > pAllocator_;
+   rapidjson::Document* pValue_;
 
 private:
    void copy(const ValueWrapper& other)
    {
       // full copy of the other generic value object
-      get_impl().CopyFrom(other.get_impl(), get_document().GetAllocator());
+      get_impl().CopyFrom(other.get_impl(), *pAllocator_);
+   }
+
+   void move(ValueWrapper&& other)
+   {
+      // rapidjson copy is a move operation
+      // only move the underlying value (and none of the document members)
+      // because we do not want to move the allocators (as they are the same and rapidjson cannot handle this)
+      static_cast<rapidjson::Value&>(get_impl()) = static_cast<rapidjson::Value&>(other.get_impl());
    }
 
    void freeValue()
@@ -141,24 +166,37 @@ public:
    class Array;
 
    Value() :
-      ValueWrapper() {}
+      ValueWrapper()
+   {
+   }
 
-   Value(rapidjson::Value& value,
-         boost::shared_ptr<rapidjson::Document> pDocument = boost::shared_ptr<rapidjson::Document>()) :
-      ValueWrapper(value, pDocument) {}
+   Value(const ValueWrapper& other) :
+      ValueWrapper(other)
+   {
+   }
+
+   Value(ValueWrapper&& other) :
+      ValueWrapper(std::move(other))
+   {
+   }
+
+   Value(rapidjson::Document& doc) :
+      ValueWrapper(doc)
+   {
+   }
 
    Value(const char* value) :
       ValueWrapper()
    {
       // copy string into document-allocated buffer
-      get_impl().SetString(value, get_document().GetAllocator());
+      get_impl().SetString(value, *pAllocator_);
    }
 
    Value(const std::string& value) :
       ValueWrapper()
    {
       // copy string into document-allocated buffer
-      get_impl().SetString(value, get_document().GetAllocator());
+      get_impl().SetString(value, *pAllocator_);
    }
 
    Value(bool value) :
@@ -191,40 +229,21 @@ public:
       get_impl().SetDouble(value);
    }
 
-   Value(const Value& other) :
-      ValueWrapper(other) {}
+   Value& operator=(const ValueWrapper& other)
+   {
+      ValueWrapper::operator=(other);
+      return *this;
+   }
 
-   Value(const Object& other) :
-      ValueWrapper(other) {}
-
-   Value(const Array& other) :
-      ValueWrapper(other) {}
-
-   Value(const ValueWrapper& other) :
-      ValueWrapper(other) {}
+   Value& operator=(ValueWrapper&& other)
+   {
+      ValueWrapper::operator=(std::move(other));
+      return *this;
+   }
 
    bool operator==(const Value& other) const
    {
       return get_impl() == other.get_impl();
-   }
-
-   // copy assignment
-   Value& operator=(const Value& other)
-   {
-      ValueWrapper::operator=(other);
-      return *this;
-   }
-
-   Value& operator=(const Object& other)
-   {
-      ValueWrapper::operator=(other);
-      return *this;
-   }
-
-   Value& operator=(const Array& other)
-   {
-      ValueWrapper::operator=(other);
-      return *this;
    }
 
    rapidjson::Type type() const
@@ -303,34 +322,48 @@ public:
          get_impl().SetObject();
       }
 
-      Object(const Object& other) :
-         ValueWrapper(other) {}
+      Object(Object& other) :
+         ValueWrapper(other)
+      {
+      }
 
-      Object(rapidjson::Value& value) :
-         ValueWrapper(value) {}
+      Object(rapidjson::Document& doc) :
+         ValueWrapper(doc)
+      {
+      }
+
+      Object(Object&& other) :
+         ValueWrapper(std::move(other))
+      {
+      }
+
+      Object& operator=(const Object& other)
+      {
+         ValueWrapper::operator=(other);
+         return *this;
+      }
+
+      Object& operator=(Object&& other)
+      {
+         ValueWrapper::operator=(std::move(other));
+         return *this;
+      }
 
       Value operator[](const std::string& name) const
       {
-         rapidjson::Value& impl = get_impl();
+         rapidjson::Document& impl = get_impl();
 
          auto memberIter = impl.FindMember(name);
          if (memberIter == impl.MemberEnd())
          {
             // member does not yet exist - create it
-            rapidjson::Value nameValue(name.c_str(), get_document().GetAllocator());
-            impl.AddMember(nameValue, rapidjson::Value(), get_document().GetAllocator());
+            rapidjson::Value nameValue(name.c_str(), *pAllocator_);
+            impl.AddMember(nameValue, rapidjson::Document(), *pAllocator_);
 
             memberIter = impl.FindMember(name);
          }
 
-         return Value(memberIter->value, pDocument_);
-      }
-
-      // copy assignment
-      Object& operator=(const Object& other)
-      {
-         ValueWrapper::operator=(other);
-         return *this;
+         return Value(static_cast<rapidjson::Document&>(memberIter->value));
       }
 
       class Member
@@ -391,7 +424,7 @@ public:
                return Member();
 
             auto iter = parent_.get_impl().MemberBegin() + num_;
-            return Member(iter->name.GetString(), ValueWrapper(iter->value, parent_.pDocument_));
+            return Member(iter->name.GetString(), ValueWrapper(static_cast<rapidjson::Document&>(iter->value)));
          }
 
       private:
@@ -436,23 +469,37 @@ public:
          get_impl().SetArray();
       }
 
+      Array(rapidjson::Document& doc) :
+         ValueWrapper(doc)
+      {
+      }
+
       Array(const Array& other) :
-         ValueWrapper(other) {}
+         ValueWrapper(other)
+      {
+      }
 
-      Array(rapidjson::Value& value) :
-         ValueWrapper(value) {}
+      Array(Array&& other) :
+         ValueWrapper(std::move(other))
+      {
+      }
 
-      // copy assignment
       Array& operator=(const Array& other)
       {
          ValueWrapper::operator=(other);
          return *this;
       }
 
+      Array& operator=(Array&& other)
+      {
+         ValueWrapper::operator=(std::move(other));
+         return *this;
+      }
+
       Value operator[](size_t index) const
       {
          rapidjson::Value& value = get_impl()[index];
-         return Value(value, pDocument_);
+         return Value(static_cast<rapidjson::Document&>(value));
       }
 
       class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
@@ -496,7 +543,7 @@ public:
                return Value();
 
             auto iter = parent_.get_impl().Begin() + num_;
-            return Value(*iter, parent_.pDocument_);
+            return Value(static_cast<rapidjson::Document&>(*iter));
          }
 
       private:
@@ -509,14 +556,7 @@ public:
 
       void push_back(const Value& value)
       {
-         // fully copy the array value first
-         // this is required because we need the array's document to be used
-         // for all allocations
-         rapidjson::Value copyVal;
-         copyVal.CopyFrom(value.get_impl(), get_document().GetAllocator());
-
-         // push the value into the array
-         get_impl().PushBack(copyVal, get_document().GetAllocator());
+         get_impl().PushBack(value.get_impl(), *pAllocator_);
       }
 
       void clear()
