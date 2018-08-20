@@ -69,8 +69,7 @@ public:
    }
 
    ValueWrapper(ValueWrapper&& other) :
-      pAllocator_(get_allocator()),
-      needDelete_(true)
+      ValueWrapper()
    {
       move(std::move(other));
    }
@@ -303,16 +302,6 @@ public:
 
    template< typename T > T get_value() const;
 
-   size_t size() const
-   {
-      return get_impl().Size();
-   }
-
-   void clear()
-   {
-      return get_impl().Clear();
-   }
-
    class Object : public ValueWrapper
    {
    public:
@@ -322,7 +311,7 @@ public:
          get_impl().SetObject();
       }
 
-      Object(Object& other) :
+      Object(const Object& other) :
          ValueWrapper(other)
       {
       }
@@ -390,8 +379,20 @@ public:
                                            Member>                            // reference
       {
       public:
-         explicit iterator(const Object& parent, long num = 0) :
+         friend class Object;
+
+         explicit iterator(Object& parent, long num = 0) :
             parent_(parent), num_(num) {}
+
+         iterator(const iterator& other) :
+            parent_(other.parent_), num_(other.num_) {}
+
+         iterator& operator=(const iterator& other)
+         {
+            parent_ = other.parent_;
+            num_ = other.num_;
+            return *this;
+         }
 
          iterator& operator++()
          {
@@ -428,7 +429,7 @@ public:
          }
 
       private:
-         const Object& parent_;
+         Object& parent_;
          long num_;
       };
 
@@ -438,25 +439,46 @@ public:
          if (iter == get_impl().MemberEnd())
             return end();
 
-         return iterator(*this, iter - get_impl().MemberBegin());
+         return iterator(const_cast<Object&>(*this), iter - get_impl().MemberBegin());
       }
 
-      iterator begin() const { return iterator(*this, 0); }
-      iterator end() const { return iterator(*this, size()); }
+      iterator begin() const { return iterator(const_cast<Object&>(*this), 0); }
+      iterator end() const { return iterator(const_cast<Object&>(*this), size()); }
 
       bool erase(const std::string& name)
       {
          return get_impl().EraseMember(name);
       }
 
+      iterator erase(const iterator& iter)
+      {
+         rapidjson::Value::Object::ConstMemberIterator citer = get_impl().MemberBegin() + iter.num_;
+         return iterator(*this, get_impl().EraseMember(citer) - get_impl().MemberBegin());
+      }
+
       void clear()
       {
-         return get_impl().Clear();
+         get_impl().SetObject();
       }
 
       size_t size() const
       {
          return get_impl().MemberCount();
+      }
+
+      void insert(const Member& member)
+      {
+         (*this)[member.name()] = member.value();
+      }
+
+      bool empty() const
+      {
+         return get_impl().ObjectEmpty() == 0;
+      }
+
+      bool contains(const std::string& name) const
+      {
+         return get_impl().HasMember(name);
       }
    };
 
@@ -567,6 +589,21 @@ public:
       size_t size() const
       {
          return get_impl().Size();
+      }
+
+      bool empty() const
+      {
+         return get_impl().Empty();
+      }
+
+      Value at(size_t pos) const
+      {
+         return (*this)[pos];
+      }
+
+      Value front() const
+      {
+         return (*this)[0];
       }
    };
 };
@@ -712,30 +749,25 @@ inline Value toJsonValue(const boost::optional<std::string>& val)
 
 Value toJsonString(const std::string& val);
 
-// NOTE: we can't use the templatized version for bool because
-// some compilers specialize std::vector<bool> such that the
-// concept check for std::copy fails
-inline Array toJsonArray(const std::vector<bool>& val)
+template<typename T>
+Array toJsonArray(const std::vector<T>& vector)
 {
    Array results;
-   for (size_t i=0; i < val.size(); ++i)
-      results.push_back(val[i] ? true : false);
+   for (const T& val : vector)
+   {
+      results.push_back(val);
+   }
    return results;
 }
 
 template<typename T>
-Array toJsonArray(const std::vector<T>& val)
+Array toJsonArray(const std::set<T>& set)
 {
    Array results;
-   std::copy(val.begin(), val.end(), std::back_inserter(results));
-   return results;
-}
-
-template<typename T>
-Array toJsonArray(const std::set<T>& val)
-{
-   Array results;
-   std::copy(val.begin(), val.end(), std::back_inserter(results));
+   for (const T& val : set)
+   {
+      results.push_back(val);
+   }
    return results;
 }
 
