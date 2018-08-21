@@ -1,7 +1,7 @@
 /*
  * SessionProcessConfigFilter.hpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -55,7 +55,7 @@ inline void matchAndRestoreVersion(
    LOG_INFO_MESSAGE("Matching and restoring R version " + rVersion + " " + rHomeDir);
 
    using namespace core::r_util;
-   if (!rVersion.empty() && !rHomeDir.empty())
+   if (!rVersion.empty())
    {
       // find the best matching R version
       RVersion version = selectVersion(rVersion, rHomeDir, versions);
@@ -156,9 +156,10 @@ inline void restoreRVersion(const std::string& projectFile,
    std::string projectDir = FilePath::createAliasedPath(projectDirPath,
                                                         userHomePath);
 
+   FilePath sharedProjectScratchPath = projectDirPath.complete(".Rproj.user").complete("shared");
    std::string rVersion, rHomeDir;
-   verSettings.readProjectLastRVersion(projectDir, &rVersion, &rHomeDir);
-   if (!rVersion.empty() && !rHomeDir.empty())
+   verSettings.readProjectLastRVersion(projectDir, sharedProjectScratchPath, &rVersion, &rHomeDir);
+   if (!rVersion.empty())
    {
       matchAndRestoreVersion(rVersion, rHomeDir, versions, pConfig);
       return;
