@@ -611,7 +611,9 @@ public:
 
       void push_back(const Value& value)
       {
-         get_impl().PushBack(value.get_impl(), s_allocator);
+         // note: pass a copy as array push back is a move operation in rapidjson
+         Value copy(value);
+         get_impl().PushBack(copy.get_impl(), s_allocator);
       }
 
       void clear()

@@ -125,7 +125,7 @@ context("KubernetesObjectHelpersTests")
             "                        ],"
             "                       \"args\": ["
             "                           \"-c\","
-            "                           \"import time\nwhile True:\n   i=5+5\n   time.sleep(1)\""
+            "                           \"import time\\nwhile True:\\n   i=5+5\\n   time.sleep(1)\""
             "                        ],"
             "                       \"workingDir\": \"/root\","
             "                       \"ports\": ["
