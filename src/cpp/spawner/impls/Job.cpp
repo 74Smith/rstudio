@@ -24,6 +24,7 @@ namespace spawner {
 namespace impls {
 
 using namespace core;
+namespace json = rapid_json;
 
 namespace {
 
@@ -64,7 +65,7 @@ Error parseError(const std::string& objectName,
    return err;
 }
 
-Error ExposedPort::fromJson(const core::json::Object &json, ExposedPort* pOut)
+Error ExposedPort::fromJson(const json::Object &json, ExposedPort* pOut)
 {
    Error error = json::readObject(json,
                                   "targetPort", &pOut->targetPort);
@@ -84,7 +85,7 @@ Error ExposedPort::fromJson(const core::json::Object &json, ExposedPort* pOut)
    return parseError("exposedPort", json, error);
 }
 
-core::json::Object ExposedPort::toJson() const
+json::Object ExposedPort::toJson() const
 {
    json::Object object;
    object["targetPort"] = targetPort;
@@ -134,7 +135,7 @@ Error Mount::fromJson(const json::Object &json, Mount *pOut)
    }
    else
    {
-      Error paramError = Error(json::errc::ParamMissing, ERROR_LOCATION);
+      Error paramError = Error(core::json::errc::ParamMissing, ERROR_LOCATION);
       paramError.addProperty("description",
                              "One of hostMount or nfsMount required");
       return parseError("mount", json, paramError);
@@ -147,7 +148,7 @@ Error Mount::fromJson(const json::Object &json, Mount *pOut)
    return Success();
 }
 
-core::json::Object Mount::toJson() const
+json::Object Mount::toJson() const
 {
    json::Object object;
    object["mountPath"] = mountPath;
@@ -165,7 +166,7 @@ Error HostMount::fromJson(const json::Object &json, HostMount *pOut)
    return parseError("hostMount", json, error);
 }
 
-core::json::Object HostMount::toJson() const
+json::Object HostMount::toJson() const
 {
    json::Object object;
    object["path"] = path;
@@ -180,7 +181,7 @@ Error NfsMount::fromJson(const json::Object &json, NfsMount *pOut)
    return parseError("nfsMount", json, error);
 }
 
-core::json::Object NfsMount::toJson() const
+json::Object NfsMount::toJson() const
 {
    json::Object object;
    object["host"] = host;
@@ -197,7 +198,7 @@ Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
    return parseError("jobConfig", json, error);
 }
 
-core::json::Object JobConfig::toJson() const
+json::Object JobConfig::toJson() const
 {
    json::Object object;
    object["name"] = name;
@@ -213,7 +214,7 @@ Error ResourceLimit::fromJson(const json::Object &json, ResourceLimit *pOut)
    return parseError("resourceLimit", json, error);
 }
 
-core::json::Object ResourceLimit::toJson() const
+json::Object ResourceLimit::toJson() const
 {
    json::Object object;
    object["type"] = type;
@@ -337,7 +338,7 @@ Error Job::fromJson(const json::Object &jobJson,
    if (error)
       return error;
 
-   if (jobJson.count("exitCode") != 0)
+   if (jobJson.contains("exitCode"))
    {
       int exitCode;
       error = json::getOptionalParam(jobJson, "exitCode", -1, &exitCode);
@@ -386,7 +387,7 @@ Error Job::fromJson(const json::Object &jobJson,
        (!job->container || job->container.get().image.empty()) &&
        validate)
    {
-      Error paramError = Error(json::errc::ParamMissing, ERROR_LOCATION);
+      Error paramError = Error(core::json::errc::ParamMissing, ERROR_LOCATION);
       paramError.addProperty("description",
                              "Must specify one of command, exe, or container.image");
       return paramError;
@@ -411,7 +412,7 @@ Error Job::fromJson(const json::Object &jobJson,
                                                    "%Y-%m-%dT%H:%M:%S%F",
                                                    &job->lastUpdateTime))
       {
-         return Error(json::errc::ParseError, ERROR_LOCATION);
+         return Error(core::json::errc::ParseError, ERROR_LOCATION);
       }
    }
 
@@ -426,7 +427,7 @@ Error Job::fromJson(const json::Object &jobJson,
                                                    "%Y-%m-%dT%H:%M:%S%F",
                                                    &job->submissionTime))
       {
-         return Error(json::errc::ParseError, ERROR_LOCATION);
+         return Error(core::json::errc::ParseError, ERROR_LOCATION);
       }
    }
 
@@ -440,7 +441,7 @@ Error Job::fromJson(const json::Object &jobJson,
       return error;
 
    if (!json::fillVectorString(argsJson, &job->args))
-      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+      return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
    json::Array environmentJson;
    error = json::getOptionalParam(jobJson, "environment", json::Array(), &environmentJson);
@@ -494,7 +495,7 @@ Error Job::fromJson(const json::Object &jobJson,
    for (const json::Value& value : queuesJson)
    {
       if (value.type() != json::StringType)
-         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
       job->queues.push_back(value.get_str());
    }
@@ -507,7 +508,7 @@ Error Job::fromJson(const json::Object &jobJson,
    for (const json::Value& value : exposedPortsJson)
    {
       if (value.type() != json::ObjectType)
-         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
       ExposedPort port;
       error = ExposedPort::fromJson(value.get_obj(), &port);
@@ -525,7 +526,7 @@ Error Job::fromJson(const json::Object &jobJson,
    for (const json::Value& value : mountsJson)
    {
       if (value.type() != json::ObjectType)
-         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
       Mount mount;
       error = Mount::fromJson(value.get_obj(), &mount);
@@ -543,7 +544,7 @@ Error Job::fromJson(const json::Object &jobJson,
    for (const json::Value& value : configJson)
    {
       if (value.type() != json::ObjectType)
-         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
       JobConfig config;
       error = JobConfig::fromJson(value.get_obj(), &config);
@@ -561,7 +562,7 @@ Error Job::fromJson(const json::Object &jobJson,
    for (const json::Value& value : resourceLimitsJson)
    {
       if (value.type() != json::ObjectType)
-         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
       ResourceLimit limit;
       error = ResourceLimit::fromJson(value.get_obj(), &limit);
@@ -579,7 +580,7 @@ Error Job::fromJson(const json::Object &jobJson,
    for (const json::Value& value : tagsJson)
    {
       if (value.type() != json::StringType)
-         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
       job->tags.push_back(value.get_str());
    }
@@ -587,7 +588,7 @@ Error Job::fromJson(const json::Object &jobJson,
    return Success();
 }
 
-core::json::Object Job::toJson() const
+json::Object Job::toJson() const
 {
    json::Object object;
    object["id"] = id;

@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <spawner/plugins/PluginRequest.hpp>
@@ -23,6 +23,7 @@ namespace spawner {
 namespace plugins {
 
 using namespace core;
+namespace json = rapid_json;
 
 const NameToValueMap JobOperation::nameToValue =
 {
@@ -220,7 +221,7 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
    if (!fieldsJson.empty())
    {
       fields = std::set<std::string>();
-      core::json::fillSetString(fieldsJson, &fields.get());
+      json::fillSetString(fieldsJson, &fields.get());
    }
 
    json::Array tagsJson;
@@ -234,7 +235,7 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
    if (!tagsJson.empty())
    {
       tags = std::vector<std::string>();
-      core::json::fillVectorString(tagsJson, &tags.get());
+      json::fillVectorString(tagsJson, &tags.get());
    }
 
    std::string st;
@@ -270,7 +271,7 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
    if (!statusesJson.empty())
    {
       std::vector<std::string> statusesTemp;
-      core::json::fillVectorString(statusesJson, &statusesTemp);
+      json::fillVectorString(statusesJson, &statusesTemp);
       statuses = statusesTemp;
    }
 }

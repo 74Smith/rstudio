@@ -15,7 +15,7 @@
 
 #include <boost/date_time.hpp>
 
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <spawner/Util.hpp>
@@ -29,6 +29,7 @@ namespace impls {
 namespace kubernetes {
 
 using namespace rstudio::core;
+namespace json = rapid_json;
 
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
@@ -58,7 +59,7 @@ Error KubernetesJobStatusWatcher::initialize()
 }
 
 void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
-                                                     const core::json::Object& podUpdate)
+                                                     const json::Object& podUpdate)
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
@@ -66,7 +67,7 @@ void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<Kuber
    }
 }
 
-void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate)
+void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
 {
    numFailures_ = 0;
    util::debugLog([&]() { return "Received pod update"; });

@@ -20,21 +20,26 @@
 #include <boost/logic/tribool.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/Json.hpp>
+#include <core/json/RapidJson.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace plugins {
 
+namespace json = core::rapid_json;
+
 struct PluginMessage
 {
 public:
-   PluginMessage() : messageType_(0), isCorrectType_(boost::indeterminate), isValid_(true) {}
+   PluginMessage() :
+      messageType_(0),
+      isCorrectType_(boost::indeterminate),
+      isValid_(true) {}
 
    virtual int messageType() const = 0;
    virtual bool isValid();
 
-   core::json::Object data;
+   json::Object data;
 
 protected:
    int messageType_;

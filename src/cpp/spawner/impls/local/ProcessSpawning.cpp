@@ -17,6 +17,7 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <core/json/Json.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Environment.hpp>
@@ -73,8 +74,8 @@ std::string createSandboxLaunchProfile(const std::string& username,
    profile.config.stdInput = stdin;
 
    // serialize to json
-   json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
-   return json::write(profileJson);
+   core::json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
+   return core::json::write(profileJson);
 }
 
 std::vector<std::string> buildSandboxArgs(bool isShellCommand,

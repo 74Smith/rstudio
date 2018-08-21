@@ -24,6 +24,7 @@ namespace impls {
 
 using namespace core;
 using namespace plugins;
+namespace json = rapid_json;
 
 JobStatusStream::JobStatusStream(const JobRepositoryPtr& jobRepo,
                                  const boost::shared_ptr<JobStatusNotifier>& notifier,

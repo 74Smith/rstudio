@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
@@ -29,6 +29,8 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace spawner {
 namespace plugins {
+
+namespace json = rapid_json;
 
 boost::shared_ptr<Plugin> pluginFactory(boost::asio::io_service& ioService,
                                         const boost::shared_ptr<Cluster>& cluster,
@@ -537,25 +539,19 @@ context("PluginManagerTests")
       CHECK(sequences.size() == 1);
 
       int seqId;
-      json::Object sequence = sequences.at(0).get_obj();
-      CHECK_FALSE(json::readObject(sequence, "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.at(0).get_obj(), "seqId", &seqId));
       CHECK(seqId == 1);
-
-      CHECK_FALSE(json::readObject(responses.at(0), "sequences", &sequences));
-      CHECK(sequences.size() == 1);
 
       CHECK_FALSE(json::readObject(responses.at(1), "sequences", &sequences));
       CHECK(sequences.size() == 1);
 
-      sequence = sequences.at(0).get_obj();
-      CHECK_FALSE(json::readObject(sequence, "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.at(0).get_obj(), "seqId", &seqId));
       CHECK(seqId == 2);
 
       CHECK_FALSE(json::readObject(responses.at(2), "sequences", &sequences));
       CHECK(sequences.size() == 1);
 
-      sequence = sequences.at(0).get_obj();
-      CHECK_FALSE(json::readObject(sequence, "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.at(0).get_obj(), "seqId", &seqId));
       CHECK(seqId == 3);
 
       manager->stop();

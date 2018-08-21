@@ -15,7 +15,7 @@
 
 #include <boost/foreach.hpp>
 
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <spawner/plugins/PluginResponse.hpp>
@@ -25,6 +25,7 @@ namespace spawner {
 namespace plugins {
 
 using namespace rstudio::core;
+namespace json = rapid_json;
 
 PluginResponse::PluginResponse(int messageType, uint64_t requestId, uint64_t responseId) :
    requestId(requestId), responseId(responseId)
@@ -134,9 +135,9 @@ HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
 }
 
 ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
-                                         const core::json::Array& queues, const core::json::Array& config,
-                                         const core::json::Array& resourceLimits,
-                                         const core::json::Array& placementConstraints) :
+                                         const json::Array& queues, const json::Array& config,
+                                         const json::Array& resourceLimits,
+                                         const json::Array& placementConstraints) :
    PluginResponse(ResponseType::ClusterInfoResponse, requestId, responseId)
 {
    data["supportsContainers"] = supportsContainers;
@@ -147,12 +148,12 @@ ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId
 }
 
 ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
-                                         const core::json::Array& queues, const core::json::Array& config,
-                                         const core::json::Array& resourceLimits,
-                                         const core::json::Array& containerImages,
+                                         const json::Array& queues, const json::Array& config,
+                                         const json::Array& resourceLimits,
+                                         const json::Array& containerImages,
                                          const std::string& defaultImage,
                                          bool allowUnknownImages,
-                                         const core::json::Array& placementConstraints) :
+                                         const json::Array& placementConstraints) :
    PluginResponse(ResponseType::ClusterInfoResponse, requestId, responseId)
 {
    data["supportsContainers"] = supportsContainers;
@@ -183,7 +184,7 @@ BootstrapResponse::BootstrapResponse(uint64_t requestId, uint64_t responseId) :
 {
 }
 
-BootstrapResponse::BootstrapResponse(const core::json::Object& json) :
+BootstrapResponse::BootstrapResponse(const json::Object& json) :
    PluginResponse(json)
 {
 }
@@ -204,14 +205,14 @@ Job::Job(const json::Object& json)
    valid = true;
 }
 
-JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job) :
+JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const json::Object& job) :
    PluginResponse(ResponseType::JobStateResponse, requestId, responseId)
 {
    jobsJson.push_back(job);
    data["jobs"] = jobsJson;
 }
 
-JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Array& jobs) :
+JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const json::Array& jobs) :
    PluginResponse(ResponseType::JobStateResponse, requestId, responseId)
 {
    jobsJson = jobs;
@@ -434,15 +435,15 @@ JobNetworkResponse::JobNetworkResponse(const json::Object& json) :
    {
       if (val.type() != json::StringType)
       {
-         LOG_ERROR(Error(json::errc::ParamTypeMismatch, ERROR_LOCATION));
+         LOG_ERROR(Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION));
          isValid_ = false;
          return;
       }
    }
 
-   if (!core::json::fillVectorString(ipAddrs, &ipAddresses))
+   if (!json::fillVectorString(ipAddrs, &ipAddresses))
    {
-      LOG_ERROR(Error(json::errc::ParamInvalid, ERROR_LOCATION));
+      LOG_ERROR(Error(core::json::errc::ParamInvalid, ERROR_LOCATION));
       isValid_ = false;
    }
 }

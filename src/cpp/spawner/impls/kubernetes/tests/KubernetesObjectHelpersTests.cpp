@@ -20,6 +20,7 @@
 #include <tests/TestThat.hpp>
 
 using namespace rstudio::core;
+namespace json = rapid_json;
 
 namespace rstudio {
 namespace spawner {

@@ -18,7 +18,7 @@
 #include <boost/asio.hpp>
 #include <boost/foreach.hpp>
 
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/Log.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
@@ -32,6 +32,7 @@ namespace impls {
 
 using namespace core;
 using namespace plugins;
+namespace json = rapid_json;
 
 FrameworkCommunicator::FrameworkCommunicator(unsigned int heartbeatIntervalSeconds,
                                              unsigned int numThreads,

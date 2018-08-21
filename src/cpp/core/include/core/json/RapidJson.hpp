@@ -27,8 +27,9 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 
-#include <boost/type_traits/is_same.hpp>
 #include <boost/optional.hpp>
+#include <boost/thread.hpp>
+#include <boost/type_traits/is_same.hpp>
 #include <boost/weak_ptr.hpp>
 
 #include <core/json/rapidjson/document.h>
@@ -47,12 +48,14 @@ extern rapidjson::Type FalseType;
 extern rapidjson::Type NumberType;
 extern rapidjson::Type NullType;
 
+typedef rapidjson::GenericDocument<rapidjson::UTF8<>, rapidjson::CrtAllocator> DocumentType;
+typedef rapidjson::GenericValue<rapidjson::UTF8<>, rapidjson::CrtAllocator> ValueType;
+
 class ValueWrapper
 {
 public:
    ValueWrapper() :
-      pAllocator_(get_allocator()),
-      pValue_(new rapidjson::Document(pAllocator_.get())),
+      pValue_(new DocumentType(&s_allocator)),
       needDelete_(true)
    {
    }
@@ -74,8 +77,7 @@ public:
       move(std::move(other));
    }
 
-   ValueWrapper(rapidjson::Document& value) :
-      pAllocator_(get_allocator()),
+   ValueWrapper(DocumentType& value) :
       pValue_(&value),
       needDelete_(false)
    {
@@ -93,49 +95,26 @@ public:
       return *this;
    }
 
-   typedef rapidjson::MemoryPoolAllocator<rapidjson::CrtAllocator> Allocator;
-   static thread_local boost::weak_ptr<Allocator> s_allocator;
-   static boost::shared_ptr<Allocator> get_allocator()
-   {
-      // in rapidjson, all values that are associated
-      // with one another (e.g. the values that make up a json "document")
-      // must share an allocator object for heap allocations
-      // to ensure that the json can properly be serialized
-      //
-      // create a thread-local static allocator that will be used by
-      // all json instances within this thread, destroying it
-      // when there are no more references to reclaim allocated heap memory
-      // as rapidjson memory allocators never free until destroyed
-      //
-      // allocator must be thread-local becacuse it is not thread-safe
-      if (boost::shared_ptr<Allocator> pAllocator = s_allocator.lock())
-      {
-         return pAllocator;
-      }
-      else
-      {
-         boost::shared_ptr<Allocator> pAlloc(new Allocator());
-         s_allocator = pAlloc;
-         return pAlloc;
-      }
-   }
+   // static allocator that will be shared by all rapidjson classes
+   // this allocator is thread-safe and allows us to eliminate the need
+   // for passing around a special allocator between related json objects ("documents")
+   static rapidjson::CrtAllocator s_allocator;
 
    bool parse(const std::string& input)
    {
       return !get_impl().Parse(input.c_str()).HasParseError();
    }
 
-   rapidjson::Document& get_impl() const { return *pValue_; }
+   DocumentType& get_impl() const { return *pValue_; }
 
 protected:
-   boost::shared_ptr<rapidjson::MemoryPoolAllocator<> > pAllocator_;
-   rapidjson::Document* pValue_;
+   rapidjson::GenericDocument<rapidjson::UTF8<>, rapidjson::CrtAllocator>* pValue_;
 
 private:
    void copy(const ValueWrapper& other)
    {
       // full copy of the other generic value object
-      get_impl().CopyFrom(other.get_impl(), *pAllocator_);
+      get_impl().CopyFrom(other.get_impl(), s_allocator);
    }
 
    void move(ValueWrapper&& other)
@@ -143,7 +122,7 @@ private:
       // rapidjson copy is a move operation
       // only move the underlying value (and none of the document members)
       // because we do not want to move the allocators (as they are the same and rapidjson cannot handle this)
-      static_cast<rapidjson::Value&>(get_impl()) = static_cast<rapidjson::Value&>(other.get_impl());
+      static_cast<ValueType&>(get_impl()) = static_cast<ValueType&>(other.get_impl());
    }
 
    void freeValue()
@@ -179,7 +158,7 @@ public:
    {
    }
 
-   Value(rapidjson::Document& doc) :
+   Value(DocumentType& doc) :
       ValueWrapper(doc)
    {
    }
@@ -188,14 +167,25 @@ public:
       ValueWrapper()
    {
       // copy string into document-allocated buffer
-      get_impl().SetString(value, *pAllocator_);
+      get_impl().SetString(value, s_allocator);
+   }
+
+   Value& operator=(const char* value)
+   {
+      get_impl().SetString(value, s_allocator);
+      return *this;
    }
 
    Value(const std::string& value) :
       ValueWrapper()
    {
-      // copy string into document-allocated buffer
-      get_impl().SetString(value, *pAllocator_);
+      get_impl().SetString(value, s_allocator);
+   }
+
+   Value& operator=(const std::string& value)
+   {
+      get_impl().SetString(value, s_allocator);
+      return *this;
    }
 
    Value(bool value) :
@@ -204,10 +194,22 @@ public:
       get_impl().SetBool(value);
    }
 
+   Value& operator=(bool value)
+   {
+      get_impl().SetBool(value);
+      return *this;
+   }
+
    Value(int value) :
       ValueWrapper()
    {
       get_impl().SetInt(value);
+   }
+
+   Value& operator=(int value)
+   {
+      get_impl().SetInt(value);
+      return *this;
    }
 
    Value(int64_t value) :
@@ -216,16 +218,34 @@ public:
       get_impl().SetInt64(value);
    }
 
+   Value& operator=(int64_t value)
+   {
+      get_impl().SetInt64(value);
+      return *this;
+   }
+
    Value(uint64_t value) :
       ValueWrapper()
    {
       get_impl().SetUint64(value);
    }
 
+   Value& operator=(uint64_t value)
+   {
+      get_impl().SetUint64(value);
+      return *this;
+   }
+
    Value(double value) :
       ValueWrapper()
    {
       get_impl().SetDouble(value);
+   }
+
+   Value& operator=(double value)
+   {
+      get_impl().SetDouble(value);
+      return *this;
    }
 
    Value& operator=(const ValueWrapper& other)
@@ -316,7 +336,7 @@ public:
       {
       }
 
-      Object(rapidjson::Document& doc) :
+      Object(DocumentType& doc) :
          ValueWrapper(doc)
       {
       }
@@ -340,19 +360,19 @@ public:
 
       Value operator[](const std::string& name) const
       {
-         rapidjson::Document& impl = get_impl();
+         DocumentType& impl = get_impl();
 
          auto memberIter = impl.FindMember(name);
          if (memberIter == impl.MemberEnd())
          {
             // member does not yet exist - create it
-            rapidjson::Value nameValue(name.c_str(), *pAllocator_);
-            impl.AddMember(nameValue, rapidjson::Document(), *pAllocator_);
+            ValueType nameValue(name.c_str(), s_allocator);
+            impl.AddMember(nameValue, DocumentType(), s_allocator);
 
             memberIter = impl.FindMember(name);
          }
 
-         return Value(static_cast<rapidjson::Document&>(memberIter->value));
+         return Value(static_cast<DocumentType&>(memberIter->value));
       }
 
       class Member
@@ -425,7 +445,7 @@ public:
                return Member();
 
             auto iter = parent_.get_impl().MemberBegin() + num_;
-            return Member(iter->name.GetString(), ValueWrapper(static_cast<rapidjson::Document&>(iter->value)));
+            return Member(iter->name.GetString(), ValueWrapper(static_cast<DocumentType&>(iter->value)));
          }
 
       private:
@@ -452,7 +472,8 @@ public:
 
       iterator erase(const iterator& iter)
       {
-         rapidjson::Value::Object::ConstMemberIterator citer = get_impl().MemberBegin() + iter.num_;
+         rapidjson::GenericMemberIterator<false, rapidjson::UTF8<>, rapidjson::CrtAllocator> citer =
+               get_impl().MemberBegin() + iter.num_;
          return iterator(*this, get_impl().EraseMember(citer) - get_impl().MemberBegin());
       }
 
@@ -473,7 +494,7 @@ public:
 
       bool empty() const
       {
-         return get_impl().ObjectEmpty() == 0;
+         return get_impl().ObjectEmpty();
       }
 
       bool contains(const std::string& name) const
@@ -491,7 +512,7 @@ public:
          get_impl().SetArray();
       }
 
-      Array(rapidjson::Document& doc) :
+      Array(DocumentType& doc) :
          ValueWrapper(doc)
       {
       }
@@ -520,8 +541,8 @@ public:
 
       Value operator[](size_t index) const
       {
-         rapidjson::Value& value = get_impl()[index];
-         return Value(static_cast<rapidjson::Document&>(value));
+         ValueType& value = get_impl()[index];
+         return Value(static_cast<DocumentType&>(value));
       }
 
       class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
@@ -565,7 +586,7 @@ public:
                return Value();
 
             auto iter = parent_.get_impl().Begin() + num_;
-            return Value(static_cast<rapidjson::Document&>(*iter));
+            return Value(static_cast<DocumentType&>(*iter));
          }
 
       private:
@@ -578,7 +599,7 @@ public:
 
       void push_back(const Value& value)
       {
-         get_impl().PushBack(value.get_impl(), *pAllocator_);
+         get_impl().PushBack(value.get_impl(), s_allocator);
       }
 
       void clear()
@@ -747,7 +768,6 @@ inline Value toJsonValue(const boost::optional<std::string>& val)
    return val ? Value(*val) : Value();
 }
 
-Value toJsonString(const std::string& val);
 
 template<typename T>
 Array toJsonArray(const std::vector<T>& vector)

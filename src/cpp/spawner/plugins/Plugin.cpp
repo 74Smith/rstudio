@@ -19,8 +19,7 @@
 #include <boost/thread.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/Json.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
@@ -36,6 +35,7 @@ namespace plugins {
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
+namespace json = rapid_json;
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
                const PluginCallbacks& callbacks) :

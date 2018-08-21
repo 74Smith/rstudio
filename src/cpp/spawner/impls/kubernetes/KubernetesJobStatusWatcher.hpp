@@ -26,6 +26,8 @@ namespace spawner {
 namespace impls {
 namespace kubernetes {
 
+namespace json = core::rapid_json;
+
 class KubernetesJobStatusWatcher : public boost::enable_shared_from_this<KubernetesJobStatusWatcher>
 {
 public:
@@ -48,8 +50,8 @@ private:
    KubernetesApi::StreamHandle streamHandle_;
 
    static void onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
-                                   const core::json::Object& podUpdate);
-   void onPodUpdate(const core::json::Object& podUpdate);
+                                   const json::Object& podUpdate);
+   void onPodUpdate(const json::Object& podUpdate);
 
    static void onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                const core::Error& error);

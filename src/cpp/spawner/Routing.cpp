@@ -28,6 +28,7 @@ namespace spawner {
 
 using namespace rstudio::core;
 using namespace rstudio::core::http;
+namespace json = core::rapid_json;
 
 ConnectionContext::ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
                                      const std::string& user, uint64_t id,

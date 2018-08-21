@@ -29,6 +29,7 @@ namespace spawner {
 namespace impls {
 
 using namespace core;
+namespace json = rapid_json;
 
 Error ApiBase::init()
 {
@@ -272,13 +273,13 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
       std::set<std::string> fields = optionalFields.get();
       fields.insert("id");
 
-      for (json::Value& jobJson : jobsJson)
+      for (json::Value jobJson : jobsJson)
       {
-         json::Object& jobObj = jobJson.get_obj();
+         json::Object jobObj = jobJson.get_obj();
 
          for (auto iter = jobObj.begin(); iter != jobObj.end();)
          {
-            if (fields.count(iter->first) == 0)
+            if (fields.count((*iter).name()) == 0)
             {
                iter = jobObj.erase(iter);
             }

@@ -23,7 +23,7 @@
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/Util.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/Environment.hpp>
@@ -64,6 +64,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
+namespace json = rapid_json;
 
 namespace rstudio {
 namespace server {
@@ -466,10 +467,10 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
    // container not explicitly specified and possibly should use containers if we can
    // need to query the cluster to determine if containers are permissible
    return spawnerClient()->getCluster(launchParams.cluster(), username,
-    [=](const json::Object& cluster) mutable
+    [=](const rapid_json::Object& cluster) mutable
     {
        bool supportsContainers;
-       Error error = json::getOptionalParam(cluster, "supportsContainers", false, &supportsContainers);
+       Error error = rapid_json::getOptionalParam(cluster, "supportsContainers", false, &supportsContainers);
        if (error)
        {
           onError(error);
@@ -514,17 +515,17 @@ bool getCachedSessionLaunchParams(const std::string& sessionId,
       return false;
    }
 
-   json::Value jsonVal;
-   if (!json::parse(launchParamsStr, &jsonVal))
+   rapid_json::Value jsonVal;
+   if (!rapid_json::parse(launchParamsStr, &jsonVal))
    {
-      LOG_ERROR(systemError(json::errc::ParseError, ERROR_LOCATION));
+      LOG_ERROR(systemError(core::json::errc::ParseError, ERROR_LOCATION));
       removeCachedSessionLaunchParams(sessionId, username);
       return false;
    }
 
-   if (jsonVal.type() != json::ObjectType)
+   if (jsonVal.type() != rapid_json::ObjectType)
    {
-      LOG_ERROR(systemError(json::errc::ParseError, ERROR_LOCATION));
+      LOG_ERROR(systemError(core::json::errc::ParseError, ERROR_LOCATION));
       removeCachedSessionLaunchParams(sessionId, username);
       return false;
    }
@@ -557,8 +558,8 @@ void cacheSessionLaunchParams(const std::string& sessionId,
    }
 
    FilePath cacheFile = cacheDir.childPath(key);
-   json::Object paramsObj = params.toJson();
-   std::string jsonStr = json::write(paramsObj);
+   rapid_json::Object paramsObj = params.toJson();
+   std::string jsonStr = rapid_json::write(paramsObj);
 
    // note: writing to the file is not synchronized in any way
    // because the cache is only written to when a user has interacted with a particular session
@@ -664,7 +665,7 @@ void startLaunchParamsCachePruneTimer()
 void getSpawnerSessions(const std::string& username,
                         const std::vector<std::string>& fields,
                         const std::vector<std::string>& statuses,
-                        const boost::function<void(const json::Array&)>& onComplete,
+                        const boost::function<void(const rapid_json::Array&)>& onComplete,
                         const http::ErrorHandler& onError)
 {
    std::string requestUsername = username;
@@ -689,7 +690,7 @@ void getSpawnerSessions(const std::string& username,
    Error error = spawnerClient()->getJobs(fieldsCopy, statuses, {}, requestUsername,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
-       json::Array jobsArray;
+       rapid_json::Array jobsArray;
        for (const rstudio::spawner::impls::JobPtr& pJob : jobs)
        {
           // only report the job if it's a session
@@ -734,17 +735,17 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    LaunchParameters launchParams;
 
    // extract any launch parameters from the request
-   json::JsonRpcRequest req;
-   Error error = json::parseJsonRpcRequest(request.body(), &req);
+   rapid_json::JsonRpcRequest req;
+   Error error = rapid_json::parseJsonRpcRequest(request.body(), &req);
    if (!error)
    {
       // no error checking here since we'll just use defaults for missing values
-      json::Value jsonParams;
+      rapid_json::Value jsonParams;
       auto paramIter = req.kwparams.find("launch_parameters");
       if (paramIter != req.kwparams.end() &&
-          paramIter->second.type() == json::ObjectType)
+          (*paramIter).value().type() == rapid_json::ObjectType)
       {
-         error = LaunchParameters::fromJson(paramIter->second.get_obj(), &launchParams);
+         error = LaunchParameters::fromJson((*paramIter).value().get_obj(), &launchParams);
          if (error)
             LOG_ERROR(error);
 
@@ -760,7 +761,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          {
             // there were no cached launch params for this session -
             // return an error as we cannot assume what launch configuration the user intended
-            return Error(json::errc::ParamMissing, ERROR_LOCATION);
+            return Error(core::json::errc::ParamMissing, ERROR_LOCATION);
          }
       }
    }
@@ -933,7 +934,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        }
 
        // write the profile to a string, which will be written to the launcher process via stdin
-       std::string profileStr = json::write(r_util::sessionLaunchProfileToJson(profile));
+       std::string profileStr = core::json::write(r_util::sessionLaunchProfileToJson(profile));
        job.stdin = profileStr;
 
        // set special r versions path env var so multiple r versions can be resolved in rserver-launcher

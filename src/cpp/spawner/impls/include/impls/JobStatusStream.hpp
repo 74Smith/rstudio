@@ -24,7 +24,7 @@
 #include <boost/thread/shared_mutex.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 
 #include <impls/Job.hpp>
 #include <impls/JobRepository.hpp>
@@ -35,8 +35,10 @@ namespace rstudio {
 namespace spawner {
 namespace impls {
 
+namespace json = core::rapid_json;
+
 typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
-                             core::json::Object& object)> OnJobStatusStreamDataFunc;
+                             json::Object& object)> OnJobStatusStreamDataFunc;
 
 class JobStatusStream : public boost::enable_shared_from_this<JobStatusStream>
 {
@@ -87,7 +89,7 @@ private:
                             const JobPtr& pJob);
 
    void getJobStatusJson(const JobPtr& pJob,
-                         core::json::Object* pJson);
+                         json::Object* pJson);
 };
 
 } // namespace impls

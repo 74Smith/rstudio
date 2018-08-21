@@ -21,6 +21,7 @@
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/posix/stream_descriptor.hpp>
 #include <boost/thread/thread.hpp>
+#include <boost/variant.hpp>
 
 #include <spawner/plugins/PluginHeartbeatTimer.hpp>
 #include <spawner/plugins/PluginMessageHandler.hpp>

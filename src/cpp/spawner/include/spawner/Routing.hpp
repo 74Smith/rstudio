@@ -24,10 +24,12 @@
 
 #include <core/http/Response.hpp>
 #include <core/http/AsyncUriHandler.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 
 namespace rstudio {
 namespace spawner {
+
+namespace json = core::rapid_json;
 
 // connection context which stores information about the connection in addition
 // to the connetion pointer itself. used for invocation of all rest uris
@@ -45,7 +47,7 @@ public:
 
    void setConnectionClosedCallback(boost::function<void(void)> onClose);
 
-   void writeStreamResponse(const core::json::Value& response, int statusCode,
+   void writeStreamResponse(const json::Value& response, int statusCode,
                             const std::string& contentType = "application/json");
 
    void writeStreamResponse(const std::string& output, int statusCode,

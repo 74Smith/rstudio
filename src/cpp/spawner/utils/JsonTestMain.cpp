@@ -228,7 +228,7 @@ void writeTest(size_t iterCount, char** args)
 
 void printUsage()
 {
-   std::cerr << "Usage: json-test [iteration count] [test name] [test args...]" << std::endl;
+   std::cerr << "Usage: json-test [test name] [iteration count] [test args...]" << std::endl;
 }
 
 int main(int argc, char** argv)

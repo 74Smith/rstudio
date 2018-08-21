@@ -31,6 +31,7 @@
 
 using namespace rstudio::core;
 using namespace rstudio::spawner::impls;
+namespace json = rapid_json;
 
 namespace rstudio {
 namespace spawner {
@@ -871,7 +872,7 @@ void SpawnerClient::handleGetJobNetworkResponse(const http::Response& response,
       return;
    }
 
-   const json::Value& ipVal = iter->second;
+   json::Value ipVal = (*iter).value();
    if (ipVal.type() != json::ArrayType)
    {
       Error error = clientError(errc::InvalidResponse,

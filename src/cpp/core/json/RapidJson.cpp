@@ -31,7 +31,7 @@ rapidjson::Type FalseType = rapidjson::Type::kFalseType;
 rapidjson::Type NumberType = rapidjson::Type::kNumberType;
 rapidjson::Type NullType = rapidjson::Type::kNullType;
 
-thread_local boost::weak_ptr<ValueWrapper::Allocator> ValueWrapper::s_allocator;
+rapidjson::CrtAllocator ValueWrapper::s_allocator;
 
 template <>
 Object Value::get_value<Object>() const

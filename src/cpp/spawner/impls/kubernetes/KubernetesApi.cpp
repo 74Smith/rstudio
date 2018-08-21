@@ -27,6 +27,7 @@ namespace impls {
 namespace kubernetes {
 
 using namespace rstudio::core;
+namespace json = rapid_json;
 
 KubernetesApi::KubernetesApi(boost::asio::io_service& ioService,
                              const std::string& baseUrl,

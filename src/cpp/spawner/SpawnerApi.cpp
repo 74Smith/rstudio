@@ -20,7 +20,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
@@ -42,6 +42,7 @@ namespace api {
 using namespace rstudio::core;
 using namespace rstudio::core::http;
 using namespace rstudio::spawner::plugins;
+namespace json = rapid_json;
 
 void writeJsonResponse(const json::Value& json,
                        const boost::shared_ptr<ConnectionContext>& pContext,
@@ -237,7 +238,7 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
    }
 
    // read job object from body
-   json::Object& job = val.get_obj();
+   json::Object job = val.get_obj();
 
    std::string cluster;
    Error error = json::readObject(job, "cluster", &cluster);
@@ -252,12 +253,12 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      BOOST_FOREACH(json::Value& val, update->jobsJson)
+      BOOST_FOREACH(json::Value val, update->jobsJson)
       {
          // return the first job in the array
          // currently this endpoint only supports submitting one job,
          // so that means the only job to be returned would be that which was submitted
-         json::Object& obj = val.get_obj();
+         json::Object obj = val.get_obj();
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
@@ -337,10 +338,11 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      BOOST_FOREACH(json::Value& val, update->jobsJson)
+      for (const json::Value& val : update->jobsJson)
       {
+         json::Object obj = val.get_obj();
+
          // overwrite the job id with our encoded version
-         json::Object& obj = val.get_obj();
          scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
@@ -445,11 +447,11 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      BOOST_FOREACH(json::Value& val, update->jobsJson)
+      for (const json::Value& val : update->jobsJson)
       {
          // return the first job in the array
          // there SHOULD only be one job in the array (since this request was for only one job)
-         json::Object& obj = val.get_obj();
+         json::Object obj = val.get_obj();
          scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
@@ -535,7 +537,7 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
    }
 
    // get job control object from request body
-   json::Object& payload = val.get_obj();
+   json::Object payload = val.get_obj();
 
    std::string op;
    Error error = json::readObject(payload, "operation", &op);
