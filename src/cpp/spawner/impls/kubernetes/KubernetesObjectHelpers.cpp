@@ -331,10 +331,11 @@ void jobToKubernetesJobObject(JobPtr pJob,
       json::Object volumeMount;
 
       volumeMount["mountPath"] = mount.mountPath;
+
       volumeMount["name"] = "mount" + safe_convert::numberToString(i);
       volumeMount["readOnly"] = mount.readOnly;
 
-      volume["name"] = volumeMount["name"];
+      volume["name"] = volumeMount["name"].get_str();
       boost::apply_visitor(MountVisitor(volume), mount.mount);
 
       volumes.push_back(volume);

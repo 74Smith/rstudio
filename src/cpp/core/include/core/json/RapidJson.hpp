@@ -346,6 +346,12 @@ public:
       {
       }
 
+      // convert to value (cast operator)
+      operator Value() const
+      {
+         return Value(get_impl());
+      }
+
       Object& operator=(const Object& other)
       {
          ValueWrapper::operator=(other);
@@ -401,7 +407,7 @@ public:
       public:
          friend class Object;
 
-         explicit iterator(Object& parent, long num = 0) :
+         explicit iterator(const Object* parent, long num = 0) :
             parent_(parent), num_(num) {}
 
          iterator(const iterator& other) :
@@ -416,7 +422,7 @@ public:
 
          iterator& operator++()
          {
-            if (num_ < parent_.get_impl().MemberCount())
+            if (num_ < parent_->get_impl().MemberCount())
                ++num_;
 
             return *this;
@@ -441,15 +447,15 @@ public:
 
          reference operator*() const
          {
-            if (num_ >= parent_.get_impl().MemberCount())
+            if (num_ >= parent_->get_impl().MemberCount())
                return Member();
 
-            auto iter = parent_.get_impl().MemberBegin() + num_;
+            auto iter = parent_->get_impl().MemberBegin() + num_;
             return Member(iter->name.GetString(), ValueWrapper(static_cast<DocumentType&>(iter->value)));
          }
 
       private:
-         Object& parent_;
+         const Object* parent_;
          long num_;
       };
 
@@ -459,11 +465,11 @@ public:
          if (iter == get_impl().MemberEnd())
             return end();
 
-         return iterator(const_cast<Object&>(*this), iter - get_impl().MemberBegin());
+         return iterator(this, iter - get_impl().MemberBegin());
       }
 
-      iterator begin() const { return iterator(const_cast<Object&>(*this), 0); }
-      iterator end() const { return iterator(const_cast<Object&>(*this), size()); }
+      iterator begin() const { return iterator(this, 0); }
+      iterator end() const { return iterator(this, size()); }
 
       bool erase(const std::string& name)
       {
@@ -474,7 +480,7 @@ public:
       {
          rapidjson::GenericMemberIterator<false, rapidjson::UTF8<>, rapidjson::CrtAllocator> citer =
                get_impl().MemberBegin() + iter.num_;
-         return iterator(*this, get_impl().EraseMember(citer) - get_impl().MemberBegin());
+         return iterator(this, get_impl().EraseMember(citer) - get_impl().MemberBegin());
       }
 
       void clear()
@@ -527,6 +533,12 @@ public:
       {
       }
 
+      // convert to value (cast operator)
+      operator Value() const
+      {
+         return Value(get_impl());
+      }
+
       Array& operator=(const Array& other)
       {
          ValueWrapper::operator=(other);
@@ -552,12 +564,12 @@ public:
                                            Value>                             // reference
       {
       public:
-         explicit iterator(const Array& parent, long num = 0) :
+         explicit iterator(const Array* parent, long num = 0) :
             parent_(parent), num_(num) {}
 
          iterator& operator++()
          {
-            if (num_ < parent_.get_impl().Size())
+            if (num_ < parent_->get_impl().Size())
                ++num_;
 
             return *this;
@@ -582,20 +594,20 @@ public:
 
          reference operator*() const
          {
-            if (num_ >= parent_.get_impl().Size())
+            if (num_ >= parent_->get_impl().Size())
                return Value();
 
-            auto iter = parent_.get_impl().Begin() + num_;
+            auto iter = parent_->get_impl().Begin() + num_;
             return Value(static_cast<DocumentType&>(*iter));
          }
 
       private:
-         const Array& parent_;
+         const Array* parent_;
          long num_;
       };
 
-      iterator begin() const { return iterator(*this, 0); }
-      iterator end() const { return iterator(*this, get_impl().Size()); }
+      iterator begin() const { return iterator(this, 0); }
+      iterator end() const { return iterator(this, get_impl().Size()); }
 
       void push_back(const Value& value)
       {
