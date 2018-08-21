@@ -165,8 +165,15 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
    statuses.push_back("running");
    if (includePending)
       statuses.push_back("pending");
-
    params.push_back(statuses);
+
+   json::Array fields;
+   fields.push_back("user");
+   fields.push_back("submissionTime");
+   fields.push_back("pid");
+   fields.push_back("tags");
+   params.push_back(fields);
+
    params.push_back("*");
 
    auto onResponse = [=](const http::Response& response)
@@ -213,7 +220,7 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
          }
 
          if (!date_time::parseUtcTimeFromFormatString(startTime,
-                                                      "%Y-%m-%dT%H:%M:%S%F",
+                                                      "%Y-%m-%dT%H:%M:%S%FZ",
                                                       &info.startTime))
          {
             LOG_ERROR(Error(json::errc::ParseError, ERROR_LOCATION));

@@ -406,8 +406,9 @@ void getSessions(const std::string& username,
 
    // read request params
    json::Array requestStatuses;
+   json::Array requestFields;
    std::string requestUsername;
-   Error error = json::readParams(jsonRequest.params, &requestStatuses, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &requestStatuses, &requestFields, &requestUsername);
    if (error)
    {
       json::setJsonRpcError(error, &response);
@@ -419,6 +420,17 @@ void getSessions(const std::string& username,
    if (!json::fillVectorString(requestStatuses, &statuses))
    {
       json::setJsonRpcError(json::errors::typeMismatch(requestStatuses,
+                                                       json::ArrayType,
+                                                       ERROR_LOCATION),
+                            &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::vector<std::string> fields;
+   if (!json::fillVectorString(requestFields, &fields))
+   {
+      json::setJsonRpcError(json::errors::typeMismatch(requestFields,
                                                        json::ArrayType,
                                                        ERROR_LOCATION),
                             &response);
@@ -441,7 +453,7 @@ void getSessions(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
-   getSpawnerSessions(requestUsername, {}, statuses, onComplete, onError);
+   getSpawnerSessions(requestUsername, fields, statuses, onComplete, onError);
 }
 
 void getSpawnerInfo(const std::string& username,
