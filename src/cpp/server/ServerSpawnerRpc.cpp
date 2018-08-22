@@ -438,17 +438,6 @@ void getSessions(const std::string& username,
       return;
    }
 
-   std::vector<std::string> fields;
-   if (!json::fillVectorString(requestFields, &fields))
-   {
-      json::setJsonRpcError(json::errors::typeMismatch(requestFields,
-                                                       json::ArrayType,
-                                                       ERROR_LOCATION),
-                            &response);
-      pConnection->writeResponse();
-      return;
-   }
-
    if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
       return;
 
