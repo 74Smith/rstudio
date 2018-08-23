@@ -247,6 +247,14 @@ public:
       static constexpr const char* Finished = "Finished";
       static constexpr const char* Killed = "Killed";
       static constexpr const char* Canceled = "Canceled";
+
+      static bool isTerminal(const std::string& status)
+      {
+         return status == Failed   ||
+                status == Finished ||
+                status == Killed   ||
+                status == Canceled;
+      }
    };
 
 private:

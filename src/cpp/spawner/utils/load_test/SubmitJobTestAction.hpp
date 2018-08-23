@@ -18,6 +18,8 @@
 
 #include <boost/enable_shared_from_this.hpp>
 
+#include <impls/JobRepository.hpp>
+
 #include "TestAction.hpp"
 
 namespace rstudio {
@@ -29,11 +31,16 @@ class SubmitJobTestAction : public TestAction,
                             public boost::enable_shared_from_this<SubmitJobTestAction>
 {
 public:
-   SubmitJobTestAction(uint32_t maxOccurrences, const std::string& username);
+   SubmitJobTestAction(const impls::JobRepositoryPtr& jobs,
+                       uint32_t maxOccurrences,
+                       const std::string& username);
 
    void start(boost::shared_ptr<client::SpawnerClient> pClient,
               const boost::function<void(TestActionPtr)>& onSuccess,
               const boost::function<void(TestActionPtr, const core::Error&)>& onFailure);
+
+private:
+   impls::JobRepositoryPtr jobs_;
 };
 
 } // namespace load_test

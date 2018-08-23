@@ -1,5 +1,5 @@
 /*
- * SubmitJobTestAction.cpp
+ * GetJobsTestAction.cpp
  *
  * Copyright (C) 2018 by RStudio, Inc.
  *

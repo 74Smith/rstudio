@@ -18,6 +18,10 @@
 
 #include "TestAction.hpp"
 #include "SubmitJobTestAction.hpp"
+#include "GetInfoTestAction.hpp"
+#include "GetJobTestAction.hpp"
 #include "GetJobsTestAction.hpp"
+#include "GetJobOutputStreamTestAction.hpp"
+#include "GetJobStatusStreamTestAction.hpp"
 
 #endif // SPAWNER_UTILS_LOAD_TEST_TEST_ACTIONS_HPP

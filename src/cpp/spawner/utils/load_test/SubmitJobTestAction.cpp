@@ -23,8 +23,11 @@ namespace spawner {
 namespace utils {
 namespace load_test {
 
-SubmitJobTestAction::SubmitJobTestAction(uint32_t maxOccurrences, const std::string& username) :
-   TestAction("SubmitJob", maxOccurrences, username)
+SubmitJobTestAction::SubmitJobTestAction(const impls::JobRepositoryPtr& jobs,
+                                         uint32_t maxOccurrences,
+                                         const std::string& username) :
+   TestAction("SubmitJob", maxOccurrences, username),
+   jobs_(jobs)
 {
 }
 
@@ -32,13 +35,18 @@ void SubmitJobTestAction::start(boost::shared_ptr<client::SpawnerClient> pClient
                                 const boost::function<void(TestActionPtr)>& onSuccess,
                                 const boost::function<void(TestActionPtr, const core::Error&)>& onFailure)
 {
-   spawner::impls::Job job;
+   impls::Job job;
    job.name = "Load Test Job";
    job.cluster = randomElement(spawner::config().clusters())->name();
    job.user = username_;
-   job.command = "for i in `seq 1 30`; do echo 'hello' && sleep 1; done";
+   job.command = "for i in `seq 1 30`; do echo \"$i\" && sleep 1; done";
 
-   client::GetJobCompletionHandler onComplete = boost::bind(onSuccess, BASE_THIS());
+   client::GetJobCompletionHandler onComplete = [=](const spawner::impls::JobPtr& pJob)
+   {
+      jobs_->insertJob(pJob);
+      onSuccess(BASE_THIS());
+   };
+
    pClient->submitJob(username_,
                       job,
                       onComplete,

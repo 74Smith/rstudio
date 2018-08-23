@@ -31,7 +31,11 @@ include_directories(
 
 # define executables
 add_executable(spawner-load-test
+   GetInfoTestAction.cpp
+   GetJobTestAction.cpp
    GetJobsTestAction.cpp
+   GetJobOutputStreamTestAction.cpp
+   GetJobStatusStreamTestAction.cpp
    SpawnerLoadTestMain.cpp
    SpawnerLoadTestOptions.cpp
    SubmitJobTestAction.cpp
