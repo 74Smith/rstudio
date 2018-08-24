@@ -47,10 +47,7 @@ bool isJobRunning(const JobPtr& pJob)
    ProcessInfo info;
    Error error = core::system::processInfo(pJob->pid.get(), &info);
    if (error)
-   {
-      LOG_ERROR(error);
       return false;
-   }
 
    return info.exe == "sh";
 }

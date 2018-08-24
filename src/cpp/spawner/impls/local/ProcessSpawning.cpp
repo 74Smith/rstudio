@@ -199,10 +199,10 @@ Error runCommand(const std::string& command, const std::vector<std::string>& arg
    // create a launch profile, which is required by rsandbox to supply various options
    std::string launchProfile = createSandboxLaunchProfile(username);
 
-
    // spawn a synchronous rsandbox child process
    ProcessOptions options;
    options.threadSafe = true;
+   options.terminateChildren = true;
    core::system::SyncChildProcess child(s_sandboxPath, sandboxArgs, options);
 
    // run the child and write the launch profile to stdin
@@ -241,6 +241,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
    // set up process options
    ProcessOptions options;
    options.threadSafe = true;
+   options.terminateChildren = true;
 
    // add current PATH to environment if it is not explicitly set
    // users would assume that they have some sort of default PATH to work with
@@ -303,48 +304,39 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
 }
 
 Error terminateAsyncChild(const std::string& username,
-                          const boost::shared_ptr<AsioAsyncChildProcess> &child)
+                          const boost::shared_ptr<AsioAsyncChildProcess>& child)
 {
-
-
    return killProcess(child->pid(), username, SIGTERM);
 }
 
 Error killProcess(pid_t pid, const std::string& username, int signal)
 {
-   // terminate the process by shelling out and invoking the kill command
+   // terminate the process by forking and invoking kill
    // this must be done instead of simply calling terminate on the process object
    // because we are running as an unprivileged user and the child process(es)
    // are running as the impersonated user - on most Posix implementations,
    // the parent is not allowed to send the kill command directly
    // unless the real user ids match, which they do not in this case
 
-   std::vector<ProcessInfo> children;
-   Error error = core::system::getChildProcesses(pid, &children);
-   if (error)
-      return error;
-
-   // build a string of pids to kill
-   std::string pids = safe_convert::numberToString(pid) + " ";
-   for (const ProcessInfo& info : children)
+   auto killFunc = [=]()
    {
-      pids += safe_convert::numberToString(info.pid) + " ";
-   }
-   pids = string_utils::trimWhitespace(pids);
+      // child process func - perform kill
+      // we must ONLY use async signal-safe functions here
+      // because we are running in a multi-threaded environment
 
-   // kill them
-   ProcessResult result;
-   error = runCommand("kill -s " + safe_convert::numberToString(signal) +
-                      " " + pids, username, &result);
-   if (error)
-      return error;
+      if (::kill(-pid, signal) == -1)
+      {
+         // if the process doesn't exist, treat the kill as a success
+         if (errno == ESRCH)
+            return 0;
 
-   // do not error out if there was no process at the time we tried to kill it
-   // that just means our child has already exited
-   if (result.exitStatus != 0 && result.stdErr.find("No such process") == std::string::npos)
-      return systemError(result.exitStatus, "Could not kill processes: " + pids, ERROR_LOCATION);
+         return errno;
+      }
 
-   return Success();
+      return 0;
+   };
+
+   return core::system::forkAndRun(killFunc, username);
 }
 
 void setUnprivilegedMode(bool unprivileged)

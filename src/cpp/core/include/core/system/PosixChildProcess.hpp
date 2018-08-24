@@ -79,6 +79,9 @@ private:
    boost::shared_ptr<Impl> pAsioImpl_;
 };
 
+Error forkAndRun(const boost::function<int(void)>& func,
+                 const std::string& runAs = std::string());
+
 } // namespace system
 } // namespace core
 } // namespace rstudio
