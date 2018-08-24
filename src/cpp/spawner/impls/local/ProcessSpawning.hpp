@@ -56,11 +56,11 @@ runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
                 boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
 
 core::Error
-terminateAsyncChild(const std::string& username,
-                    const boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
+terminateAsyncChild(const boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
 
 core::Error
-killProcess(pid_t pid, const std::string& username, int signal);
+killProcess(pid_t pid,
+            int signal);
 
 // controls whether or not to launch rsandbox in unprivileged mode
 // necessary for running within docker containers

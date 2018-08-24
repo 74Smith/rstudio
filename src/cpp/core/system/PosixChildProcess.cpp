@@ -1627,19 +1627,11 @@ pid_t AsioAsyncChildProcess::pid() const
    return pAsioImpl_->pid();
 }
 
-Error forkAndRun(const boost::function<int()>& func,
-                 const std::string& runAs)
+namespace {
+
+Error forkAndRunImpl(const boost::function<int(void)>& func,
+                     const boost::optional<user::User>& user)
 {
-   user::User user;
-
-   if (!runAs.empty())
-   {
-      // get uid of user to switch to
-      Error error = user::userFromUsername(runAs, &user);
-      if (error)
-         return error;
-   }
-
    pid_t pid = ::fork();
    if (pid < 0)
       return systemError(errno, ERROR_LOCATION);
@@ -1647,9 +1639,13 @@ Error forkAndRun(const boost::function<int()>& func,
    if (pid == 0)
    {
       // child process
-      if (!runAs.empty())
+      // ensure we only call async-signal safe kernel functions and do not allocate any heap memory
+
+      // check to see if we need to modify our process UID
+      if (user)
       {
-         // if we are not currently root, we need to escalate first before attempting to drop privilege
+         // if we are not currently root, we need to escalate first before attempting to change users
+         // note that if we cannot escalate (real user is not root) then we do not try to
          if (!effectiveUserIsRoot() && realUserIsRoot())
          {
             int res = signal_safe::restoreRoot();
@@ -1657,10 +1653,14 @@ Error forkAndRun(const boost::function<int()>& func,
                ::_exit(res);
          }
 
-         // drop privilege to match UID of user
-         int res = signal_safe::permanentlyDropPriv(user.userId);
-         if (res != 0)
-            ::_exit(res);
+         if (user.get().userId != 0)
+         {
+            // non root user requested
+            // drop privilege to match UID of requested user
+            int res = signal_safe::permanentlyDropPriv(user.get().userId);
+            if (res != 0)
+               ::_exit(res);
+         }
       }
 
       // execute supplied func
@@ -1690,6 +1690,35 @@ Error forkAndRun(const boost::function<int()>& func,
          return Success();
       }
    }
+}
+
+} // anonymous namespace
+Error forkAndRun(const boost::function<int(void)>& func,
+                 const std::string& runAs)
+{
+   boost::optional<user::User> optionalUser;
+
+   if (!runAs.empty())
+   {
+      // get uid of user to switch to
+      user::User user;
+      Error error = user::userFromUsername(runAs, &user);
+      if (error)
+         return error;
+
+      optionalUser = user;
+   }
+
+   return forkAndRunImpl(func, optionalUser);
+}
+
+Error forkAndRunPrivileged(const boost::function<int(void)>& func)
+{
+   user::User user = {};
+   user.userId = 0;
+   boost::optional<user::User> optionalUser = user;
+
+   return forkAndRunImpl(func, optionalUser);
 }
 
 } // namespace system

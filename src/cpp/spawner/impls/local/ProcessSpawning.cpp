@@ -303,13 +303,13 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                           empty, empty, empty, empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 
-Error terminateAsyncChild(const std::string& username,
-                          const boost::shared_ptr<AsioAsyncChildProcess>& child)
+Error terminateAsyncChild(const boost::shared_ptr<AsioAsyncChildProcess>& child)
 {
-   return killProcess(child->pid(), username, SIGTERM);
+   return killProcess(child->pid(), SIGTERM);
 }
 
-Error killProcess(pid_t pid, const std::string& username, int signal)
+Error killProcess(pid_t pid,
+                  int signal)
 {
    // terminate the process by forking and invoking kill
    // this must be done instead of simply calling terminate on the process object
@@ -336,7 +336,11 @@ Error killProcess(pid_t pid, const std::string& username, int signal)
       return 0;
    };
 
-   return core::system::forkAndRun(killFunc, username);
+   // run the kill function as root user
+   // if we are running in single user (non privileged) mode, then the kill
+   // function will simply be run as the current user
+   // (which is what we want, since the process belongs to this executing user)
+   return core::system::forkAndRunPrivileged(killFunc);
 }
 
 void setUnprivilegedMode(bool unprivileged)

@@ -54,6 +54,21 @@ void GetJobOutputStreamTestAction::start(boost::shared_ptr<client::SpawnerClient
 
    auto onOutput = [=](const core::rapid_json::Object& json) mutable
    {
+      if (json.empty())
+      {
+         if (*output == expectedOutput)
+         {
+            onSuccess(BASE_THIS());
+            return false;
+         }
+
+         onFailure(BASE_THIS(),
+                   core::systemError(boost::system::errc::protocol_error,
+                                     "Stream ended but output was incomplete",
+                                     ERROR_LOCATION));
+         return false;
+      }
+
       std::string outputType, outputStr;
       core::Error error = core::rapid_json::readObject(json,
                                                        "outputType", &outputType,
@@ -72,11 +87,6 @@ void GetJobOutputStreamTestAction::start(boost::shared_ptr<client::SpawnerClient
       }
 
       *output += outputStr;
-      if (*output == expectedOutput)
-      {
-         onSuccess(BASE_THIS());
-         return false;
-      }
 
       // keep streaming
       return true;
