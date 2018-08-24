@@ -124,9 +124,6 @@ r_util::GlobalActiveSession& getGlobalActiveSession()
 
 void onInit(bool newSession)
 {
-   // create a system entry for this session
-   createGlobalActiveSession();
-
    // start listening for admin notifications
    // this is done after the session initializes
    // so that we make sure that any ready notifications
@@ -191,6 +188,9 @@ Error initialize()
       error.setExpected();
       return error;
    }
+
+   // create a system entry for this session
+   createGlobalActiveSession();
 
    // connect to init event
    module_context::events().afterSessionInitHook.connect(onInit);
