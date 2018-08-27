@@ -203,7 +203,7 @@ Error Api::bootstrap()
                // job is still running - kill it
                // we have to do this because we cannot reattach to the process
                // without much ptrace hacking effort and we have presumably already lost output
-               error = process_spawning::killProcess(pJob->pid.get(), pJob->user, SIGKILL);
+               error = process_spawning::killProcess(pJob->pid.get(), SIGKILL);
                if (error)
                {
                   LOG_ERROR(error);
@@ -599,7 +599,7 @@ void Api::controlJob(uint64_t requestId,
             return;
          }
 
-         error = process_spawning::killProcess(pid, pJob->user, SIGSTOP);
+         error = process_spawning::killProcess(pid, SIGSTOP);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Suspended);
 
@@ -615,7 +615,7 @@ void Api::controlJob(uint64_t requestId,
             return;
          }
 
-         error = process_spawning::killProcess(pid, pJob->user, SIGTERM);
+         error = process_spawning::killProcess(pid, SIGTERM);
 
          // do not update the job status here - when it exits it will be updated
          break;
@@ -630,7 +630,7 @@ void Api::controlJob(uint64_t requestId,
             return;
          }
 
-         error = process_spawning::killProcess(pid, pJob->user, SIGKILL);
+         error = process_spawning::killProcess(pid, SIGKILL);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Killed);
 
@@ -646,7 +646,7 @@ void Api::controlJob(uint64_t requestId,
             return;
          }
 
-         error = process_spawning::killProcess(pid, pJob->user, SIGCONT);
+         error = process_spawning::killProcess(pid, SIGCONT);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
 
