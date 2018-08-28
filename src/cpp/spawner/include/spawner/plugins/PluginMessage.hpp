@@ -31,6 +31,8 @@ struct PluginMessage
 public:
    PluginMessage() : messageType_(0), isCorrectType_(boost::indeterminate), isValid_(true) {}
 
+   virtual ~PluginMessage() {}
+
    virtual int messageType() const = 0;
    virtual bool isValid();
 
