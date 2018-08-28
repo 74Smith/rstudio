@@ -1262,6 +1262,28 @@ public class Source implements InsertSourceHandler,
    }
    
    @Handler
+   public void onNewStanDoc()
+   {
+      final Command onStanInstalled = () -> {
+         newSourceDocWithTemplate(
+               FileTypeRegistry.STAN,
+               "",
+               "stan.stan",
+               Position.create(31, 0),
+               (EditingTarget target) ->
+               {
+
+               });
+      };
+            
+            
+      dependencyManager_.withStan(
+            "Creating Stan script",
+            "Creating Stan scripts",
+            onStanInstalled);
+   }
+   
+   @Handler
    public void onNewD3Doc()
    {
       newSourceDocWithTemplate(

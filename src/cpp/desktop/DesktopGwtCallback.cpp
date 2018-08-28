@@ -1325,8 +1325,17 @@ void GwtCallback::setBackgroundColor(QJsonArray rgbColor)
    
    QColor color = QColor::fromRgb(red, green, blue);
    pOwner_->webPage()->setBackgroundColor(color);
+   changeTitleBarColor(red, green, blue);
 #endif
 }
+
+#ifndef Q_OS_MAC
+
+void GwtCallback::changeTitleBarColor(int red, int green, int blue)
+{
+}
+
+#endif
 
 void GwtCallback::syncToEditorTheme(bool isDark)
 {

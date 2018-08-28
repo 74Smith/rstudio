@@ -23,6 +23,7 @@
 #import <AppKit/NSSavePanel.h>
 #import <AppKit/NSButton.h>
 #import <AppKit/NSImage.h>
+#import <Cocoa/Cocoa.h>
 
 #include <core/FilePath.hpp>
 #include <core/Macros.hpp>
@@ -460,7 +461,32 @@ void GwtCallback::showPptPresentation(QString qPath)
    }
 }
 
+void GwtCallback::changeTitleBarColor(int red, int green, int blue) {
+    const int kAverageColor = pow(127.0, 2.0) * 3;
+    const int kBrightColor = pow(217.0, 2.0) * 3;
+
+    WId winId = pOwner_->asWidget()->effectiveWinId();
+    if (winId == 0) return;
+    NSView* view = (NSView*)winId;
+    NSWindow* window = [view window];
+    // we need to set `wantsLayer` to make sure the title color is set correctly
+    // https://github.com/rstudio/rstudio/pull/3365#issuecomment-415845021
+    view.wantsLayer = YES;
+    if (pow(red, 2.) + pow(green, 2.) + pow(blue, 2.) < kAverageColor) {
+        window.appearance = [NSAppearance appearanceNamed: NSAppearanceNameVibrantDark];
+    } else {
+        window.appearance = [NSAppearance appearanceNamed: NSAppearanceNameVibrantLight];
+    }
+    if (pow(red, 2.) + pow(green, 2.) + pow(blue, 2.) > kBrightColor) {
+       // do not change title bar color if the background is very light
+        window.titlebarAppearsTransparent = NO;
+        window.backgroundColor = [NSColor colorWithCalibratedWhite: 1.0 alpha: 1.];
+    } else {
+        window.titlebarAppearsTransparent = YES;
+        window.backgroundColor = [NSColor colorWithRed:red/255. green:green/255. blue:blue/255. alpha:1.];
+    }
+}
+
 
 RS_END_NAMESPACE(desktop)
 RS_END_NAMESPACE(rstudio)
-
