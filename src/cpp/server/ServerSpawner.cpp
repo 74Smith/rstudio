@@ -408,11 +408,6 @@ void applyExposedPorts(rstudio::spawner::impls::Job* pJob)
    }
 }
 
-bool spawnerEnabled()
-{
-   return activation::spawnerEnabled();
-}
-
 bool spawnerSessionsEnabled()
 {
    return getServerBoolOption(kSpawnerSessionsEnabled);
