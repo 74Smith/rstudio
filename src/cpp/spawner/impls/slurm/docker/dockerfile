@@ -1,0 +1,67 @@
+FROM ubuntu:xenial
+
+ARG SLURM_V=17.11.9-2
+ARG SLURM_MD5=f0d0fbc730a0f7d1fa02081e2c514ee8
+ARG MUNGE_V=0.5.13
+
+# Get WGet and add the slurm user plus the needed directories
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y wget \
+        gcc \
+        libssl-dev \
+        make \
+        bzip2 \
+        python \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -ms /bin/bash slurm \
+    && mkdir -p /var/spool/slurm/slurmd \
+    && chown -R slurm /var/spool/slurm
+
+COPY --chown=slurm munge.key /etc/munge/munge.key
+
+# Get & install munged separately, but before slurm. It seems less likely to change.
+RUN wget -O munge.tar.gz https://github.com/dun/munge/archive/munge-${MUNGE_V}.tar.gz \
+    && mkdir -p munge \
+    && tar -zxf munge.tar.gz -C munge/ --strip-components=1 \
+    && cd munge \
+    && ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --with-crypto-lib=openssl \
+    && make \
+    && make install \
+    && cd .. \
+    && rm -rf munge \
+    && rm -f munge.tar.gz \
+    && chown -R slurm /etc/munge \
+        /var/lib/munge \
+        /var/log/munge \
+        /var/run/munge \
+    && chmod 400 /etc/munge/munge.key 
+
+# Get & install slurm separately in case we update the version.
+RUN wget -O slurm.tar.bz2 https://download.schedmd.com/slurm/slurm-${SLURM_V}.tar.bz2 \
+    && echo ${SLURM_MD5}  slurm.tar.bz2 | md5sum -c \
+    && mkdir -p slurm \
+    && tar --bzip -xf slurm.tar.bz2 -C slurm/ --strip-components=1 \
+    && cd slurm \
+    && ./configure \
+    && make \
+    && make install \
+    && cd .. \
+    && rm -rf slurm \
+    && rm -f slurm.tar.bz
+
+# Add the slurm configuration file.
+COPY slurm.conf /usr/local/etc/slurm.conf
+
+# Make the slurm user
+USER slurm
+WORKDIR /home/slurm
+
+# Add the entrypoint script and make it executable
+COPY --chown=slurm docker_entrypoint.sh docker_entrypoint.sh
+RUN chmod 755 docker_entrypoint.sh
+
+# TODO: Add RSP here, since it is the most likely to change.
+
+# Start munged and slurmd
+CMD /bin/bash ./docker_entrypoint.sh
