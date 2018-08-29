@@ -36,4 +36,5 @@ GPATH
 GRTAGS
 GSYMS
 GTAGS
+src/cpp/spawner/impls/slurm/docker/slurm.conf
 
