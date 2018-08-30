@@ -58,6 +58,7 @@ USER slurm
 WORKDIR /home/slurm
 
 # Add the entrypoint script and make it executable
+COPY --chown=slurm check_node_up.py check_node_up.py
 COPY --chown=slurm docker_entrypoint.sh docker_entrypoint.sh
 RUN chmod 755 docker_entrypoint.sh
 

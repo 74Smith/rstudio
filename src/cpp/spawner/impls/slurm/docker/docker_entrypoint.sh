@@ -19,7 +19,7 @@ if [[ $status -ne 0 ]]; then
     exit $status
 fi
 
-# TODO: determine if there's anything else that can go wrong that I should check for.
+host_name=hostname
 
 # Check that both process are still running
 while sleep 60; do
@@ -35,6 +35,15 @@ while sleep 60; do
         exit 1
     elif [[ $slurmd_status -ne 0 ]]; then
         echo "slurmd has stopped unexpectedly."
+        cat /var/spool/slurm/slurmd/LOG_slurmd.log
+        exit 1
+    fi
+
+    python check_node_up.py
+    node_registration_status=$?
+    if [[ $node_registration_status -ne 0 ]]; then
+        echo "slurmd failed to register with slurmctld"
+        cat /var/spool/slurm/slurmd/LOG_slurmd.log
         exit 1
     fi
 done
