@@ -1,8 +1,10 @@
-FROM ubuntu:xenial
+FROM ubuntu:14.04
 
 ARG SLURM_V=17.11.9-2
 ARG SLURM_MD5=f0d0fbc730a0f7d1fa02081e2c514ee8
 ARG MUNGE_V=0.5.13
+ARG SLURM_UID
+ARG SLURM_GID
 
 # Get WGet and add the slurm user plus the needed directories
 RUN apt-get update \
@@ -14,7 +16,8 @@ RUN apt-get update \
         bzip2 \
         python \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd -ms /bin/bash slurm \
+    && groupadd -g ${SLURM_GID} slurm \
+    && useradd -u ${SLURM_UID} -g ${SLURM_GID} -ms /bin/bash slurm \
     && mkdir -p /var/spool/slurm/slurmd \
     && chown -R slurm /var/spool/slurm
 

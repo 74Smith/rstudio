@@ -3,7 +3,7 @@
 # This script is based of the example provided in the docker documentation: https://docs.docker.com/config/containers/multi-service_container/
 
 # Start munged
-/etc/init.d/munge start
+/usr/sbin/munged
 status=$?
 if [[ $status -ne 0 ]]; then
     echo "Failed to start munged: $status"
