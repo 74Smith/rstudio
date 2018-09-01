@@ -37,4 +37,5 @@ GRTAGS
 GSYMS
 GTAGS
 src/cpp/spawner/impls/slurm/docker/slurm.conf
+src/cpp/spawner/impls/slurm/docker/container-contents/slurm.conf
 
