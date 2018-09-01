@@ -1,4 +1,4 @@
-FROM ubuntu:14.04
+FROM ubuntu:xenial
 
 ARG SLURM_V=17.11.9-2
 ARG SLURM_MD5=f0d0fbc730a0f7d1fa02081e2c514ee8
@@ -21,7 +21,7 @@ RUN apt-get update \
     && mkdir -p /var/spool/slurm/slurmd \
     && chown -R slurm /var/spool/slurm
 
-COPY --chown=slurm munge.key /etc/munge/munge.key
+COPY --chown=slurm container-contents/munge.key /etc/munge/munge.key
 
 # Get & install munged separately, but before slurm. It seems less likely to change.
 RUN wget -O munge.tar.gz https://github.com/dun/munge/archive/munge-${MUNGE_V}.tar.gz \
@@ -54,15 +54,14 @@ RUN wget -O slurm.tar.bz2 https://download.schedmd.com/slurm/slurm-${SLURM_V}.ta
     && rm -f slurm.tar.bz
 
 # Add the slurm configuration file.
-COPY slurm.conf /usr/local/etc/slurm.conf
+COPY container-contents/slurm.conf /usr/local/etc/slurm.conf
 
 # Make the slurm user
 USER slurm
 WORKDIR /home/slurm
 
 # Add the entrypoint script and make it executable
-COPY --chown=slurm check_node_up.py check_node_up.py
-COPY --chown=slurm docker_entrypoint.sh docker_entrypoint.sh
+COPY --chown=slurm container-contents/ ./
 RUN chmod 755 docker_entrypoint.sh
 
 # TODO: Add RSP here, since it is the most likely to change.
