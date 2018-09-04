@@ -38,7 +38,7 @@ namespace diagnostics {
 
 using namespace rparser;
 
-static const ParseOptions s_parseOptions(true, true, true, true, true);
+static const ParseOptions s_parseOptions(true, true, true, true, true, true);
 
 using namespace core;
 using namespace core::r_util;
@@ -274,6 +274,8 @@ context("Diagnostics")
       EXPECT_NO_LINT("foo(!!! abc)");
       
       EXPECT_NO_LINT("function() { i <- 1; function() { data[i] } }");
+      
+      EXPECT_LINT("list(a <- 1, b <- 2)");
    }
    
    lintRStudioRFiles();

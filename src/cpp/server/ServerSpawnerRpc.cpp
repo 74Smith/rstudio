@@ -13,6 +13,7 @@
  *
  */
 
+#include <boost/algorithm/string.hpp>
 #include <boost/make_shared.hpp>
 
 #include <core/ExponentialBackoff.hpp>
@@ -136,12 +137,32 @@ void onSpawnerRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnectio
    LOG_ERROR(error);
 
    json::setJsonRpcError(error, &pConnection->response());
-   pConnection->response().setStatusCode(http::status::ServiceUnavailable);
+
+   if (error.code() == rstudio::spawner::client::errc::InvalidStatusCode)
+   {
+      // invalid status code from spawner upstream - stamp the request status code
+      // to flow error information to caller
+      std::string statusCodeStr = error.getProperty("statusCode");
+      pConnection->response().setStatusCode(safe_convert::stringTo<int>(statusCodeStr,
+                                                                        http::status::InternalServerError));
+   }
+   else if (error.code() == rstudio::spawner::client::errc::ObjectNotFound)
+   {
+      // not found error (maps to 404)
+      pConnection->response().setStatusCode(http::status::NotFound);
+   }
+   else
+   {
+      // generic error indicating that the spawner is not properly accessible
+      // (parse errors / communication errors)
+      pConnection->response().setStatusCode(http::status::ServiceUnavailable);
+   }
+
    pConnection->writeResponse();
 }
 
 void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                         const rstudio::spawner::SessionEndpoints& endpoints,
+                         const rstudio::spawner::client::SessionEndpoints& endpoints,
                          const std::string& rpcMethod,
                          const std::string& requestUsername,
                          const http::ResponseHandler& onResponse,
@@ -174,13 +195,13 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
 
    // deliver RPC to session
    spawnerClient()->sendRequestToEndpoints(
-            boost::make_shared<rstudio::spawner::SessionEndpoints>(endpoints),
+            boost::make_shared<rstudio::spawner::client::SessionEndpoints>(endpoints),
             pSignedRequest, onResponse, onError);
 }
 
 void getSessionEndpoints(const std::string& sessionId,
                          const std::string& requestUsername,
-                         const boost::function<void(const rstudio::spawner::SessionEndpoints&)>& onSuccess,
+                         const boost::function<void(const rstudio::spawner::client::SessionEndpoints&)>& onSuccess,
                          const http::ErrorHandler& onError)
 {
    Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId,
@@ -227,7 +248,7 @@ void handleSessionRpc(const std::string& username,
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
    // get tcp endpoints for the requested session
-   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::client::SessionEndpoint sessionEndpoint;
    if (getCachedSessionEndpoint(sessionId, requestUsername, &sessionEndpoint))
    {
       forwardRpcToSession(pConnection, {sessionEndpoint}, rpcMethod, requestUsername, onResponse,
@@ -314,11 +335,10 @@ void stopSession(bool killSession,
    if (!validateSpawnerRpcAuth(pConnection, username, requestUsername))
       return;
 
-   auto onComplete = [=](bool success)
+   auto onComplete = [=]()
    {
-      // return whether or not the kill was successful
       json::JsonRpcResponse response;
-      response.setField("success", success);
+      response.setField("success", true);
 
       json::setJsonRpcResult(true, &pConnection->response());
       pConnection->writeResponse();
@@ -330,48 +350,49 @@ void stopSession(bool killSession,
    error = spawnerClient()->getSessionJob(sessionId, requestUsername, true,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
-       if (pJob)
+      bool jobRunning = (pJob->status == rstudio::spawner::impls::Job::Status::Running);
+
+      if (jobRunning && !killSession)
+      {
+         // send abort session RPC
+         json::Array params;
+         params.push_back(sessionId);
+         params.push_back(requestUsername);
+
+         // this call gets re-routed back through this module,
+         // but invoking this helper method is easier and reduces code duplication
+         // as opposed to just invoking forwardRpcToSession ourselves
+         server_core::sessions::sendMethodToSpawnerSession(
+                  pConnection,
+                  sessionId,
+                  requestUsername,
+                  "abort",
+                  params,
+                  pConnection->request().headerValue(kServerRpcSecretHeader),
+                  boost::bind<void>(onComplete),
+                  onError);
+      }
+      else
+      {
+         std::string operation = (jobRunning ?
+                                     rstudio::spawner::client::JobOperationKill :
+                                     rstudio::spawner::client::JobOperationCancel);
+
+         spawnerClient()->commandJob(pJob->id, requestUsername, operation, onComplete, onError);
+      }
+    },
+    [=](const Error& error)
+    {
+       if (error.code() == rstudio::spawner::client::errc::ObjectNotFound)
        {
-          bool jobRunning = (pJob->status == rstudio::spawner::Job::Status::Running);
-
-          if (jobRunning && !killSession)
-          {
-             // send abort session RPC
-             json::Array params;
-             params.push_back(sessionId);
-             params.push_back(requestUsername);
-
-             // this call gets re-routed back through this module,
-             // but invoking this helper method is easier and reduces code duplication
-             // as opposed to just invoking forwardRpcToSession ourselves
-             server_core::sessions::sendMethodToSpawnerSession(
-                      pConnection,
-                      sessionId,
-                      requestUsername,
-                      "abort",
-                      params,
-                      pConnection->request().headerValue(kServerRpcSecretHeader),
-                      boost::bind<void>(onComplete, true),
-                      onError);
-          }
-          else
-          {
-             std::string operation = (jobRunning ?
-                                         rstudio::spawner::JobOperationKill :
-                                         rstudio::spawner::JobOperationCancel);
-
-             spawnerClient()->commandJob(pJob->id, requestUsername, operation,
-              [=](bool success)
-              {
-                 onComplete(success);
-              }, onError);
-          }
+          // if the session job was not found, we will tell the client it has been
+          // stopped successfully (since it isn't running in the first place)
+          onComplete();
+          return;
        }
-       else
-       {
-          onComplete(false);
-       }
-    }, onError);
+
+       onError(error);
+    });
 
    if (error)
    {
@@ -391,8 +412,9 @@ void getSessions(const std::string& username,
 
    // read request params
    json::Array requestStatuses;
+   json::Array requestFields;
    std::string requestUsername;
-   Error error = json::readParams(jsonRequest.params, &requestStatuses, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &requestStatuses, &requestFields, &requestUsername);
    if (error)
    {
       json::setJsonRpcError(error, &response);
@@ -404,6 +426,17 @@ void getSessions(const std::string& username,
    if (!json::fillVectorString(requestStatuses, &statuses))
    {
       json::setJsonRpcError(json::errors::typeMismatch(requestStatuses,
+                                                       json::ArrayType,
+                                                       ERROR_LOCATION),
+                            &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::vector<std::string> fields;
+   if (!json::fillVectorString(requestFields, &fields))
+   {
+      json::setJsonRpcError(json::errors::typeMismatch(requestFields,
                                                        json::ArrayType,
                                                        ERROR_LOCATION),
                             &response);
@@ -426,7 +459,7 @@ void getSessions(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onSpawnerRpcError, pConnection, _1);
 
-   getSpawnerSessions(requestUsername, {}, statuses, onComplete, onError);
+   getSpawnerSessions(requestUsername, fields, statuses, onComplete, onError);
 }
 
 void getSpawnerInfo(const std::string& username,
@@ -497,7 +530,7 @@ void submitJob(const std::string& username,
       return;
    }
 
-   rstudio::spawner::GetJobCompletionHandler onComplete = [=](const rstudio::spawner::impls::JobPtr& pJob)
+   rstudio::spawner::client::GetJobCompletionHandler onComplete = [=](const rstudio::spawner::impls::JobPtr& pJob)
    {
       if (!pJob)
       {
@@ -619,10 +652,10 @@ void controlJob(const std::string& username,
       return;
    }
 
-   auto onComplete = [=](bool success)
+   auto onComplete = [=]()
    {
       json::JsonRpcResponse response;
-      response.setResult(success);
+      response.setResult(true);
 
       json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
@@ -1211,12 +1244,6 @@ void getSessionResourceUtilization(const std::string& username,
    error = spawnerClient()->getSessionJob(sessionId, requestUsername, false,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
-       if (!pJob)
-       {
-          onError(systemError(boost::system::errc::protocol_error, "Job not found", ERROR_LOCATION));
-          return;
-       }
-
        // start the stream
        Error error = spawnerClient()->getJobResourceUtilization(pJob->id, requestUsername, onResourceOutput, onError);
        if (error)

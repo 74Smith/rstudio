@@ -31,6 +31,7 @@
 
 #include <session/projects/SessionProjectSharing.hpp>
 
+#include "load_balancer/LoadBalancer.hpp"
 #include "ServerActivation.hpp"
 #include "ServerSessionRpc.hpp"
 
@@ -195,9 +196,9 @@ Error initialize()
    bool hasSharedStorage = !getServerPathOption(kSharedStoragePath).empty();
    bool projectSharingEnabled = getServerBoolOption(kServerProjectSharing);
 
-   // currently only shared projects and spawner sessions perform session RPCs
+   // rpc socket only needed if project sharing, load balancing, or spawner sessions are in use
    if (hasSharedStorage &&
-      (projectSharingEnabled || spawnerSessionsEnabled()))
+      (projectSharingEnabled || load_balancer::isLoadBalanced() || spawnerSessionsEnabled()))
 
    {
       // create the async server instance

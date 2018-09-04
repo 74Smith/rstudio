@@ -191,6 +191,7 @@ include_directories(
    ${SESSION_SOURCE_DIR}/include
    ${SPAWNER_SOURCE_DIR}/include
    ${SPAWNER_IMPLS_SOURCE_DIR}/include
+   ${SPAWNER_CLIENT_SOURCE_DIR}/include
 )
 
 # define executable
@@ -209,6 +210,7 @@ target_link_libraries(rserver
    rstudio-server-core
    rstudio-monitor
    rstudio-spawner-impls-lib
+   rstudio-spawner-client-lib
    ${SERVER_SYSTEM_LIBRARIES}
 )
 

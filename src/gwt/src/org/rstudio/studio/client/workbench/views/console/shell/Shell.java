@@ -584,7 +584,11 @@ public class Shell implements ConsoleHistoryAddedEvent.Handler,
             restoreFocus_ = true;
             processCommandEntry();
          }
-         else if (keyCode == KeyCodes.KEY_ESCAPE && modifiers == 0)
+         else if (
+               (keyCode == KeyCodes.KEY_ESCAPE && modifiers == 0) ||
+               (BrowseCap.isMacintoshDesktop() && (
+                     modifiers == KeyboardShortcut.CTRL &&
+                     keyCode == KeyCodes.KEY_C)))
          {
             event.preventDefault();
 

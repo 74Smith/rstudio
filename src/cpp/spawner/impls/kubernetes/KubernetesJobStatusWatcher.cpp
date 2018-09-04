@@ -130,6 +130,13 @@ void KubernetesJobStatusWatcher::onPodUpdate(const core::json::Object& podUpdate
    JobPtr pJob = jobRepository_->getJobById(jobName, "*");
    if (!pJob)
    {
+      // if this is a deleted event, the pod/job was deleted from the system
+      // which explains why we do not have it (as we likely pruned it)
+      // in this case, do not attempt to fetch it from Kubernetes since it's no longer there
+      // (and we no longer want it, anyway)
+      if (type == "DELETED")
+         return;
+
       LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by pod watch: " + jobName);
 
       SharedThis instance = shared_from_this();

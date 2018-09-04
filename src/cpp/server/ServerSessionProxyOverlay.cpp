@@ -31,7 +31,7 @@
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
 
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 #include "ServerActivation.hpp"
 #include "ServerSpawner.hpp"
@@ -64,7 +64,7 @@ void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& 
                                 const r_util::SessionContext& context,
                                 const http::Response& response,
                                 const std::string& sessionId,
-                                const rstudio::spawner::SessionEndpoint& endpoint)
+                                const rstudio::spawner::client::SessionEndpoint& endpoint)
 {
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the spawner APIs to get the address information
@@ -129,11 +129,11 @@ void proxyToSpawnerEndpoints(int requestType,
                              const boost::shared_ptr<const http::Request>& pRequest,
                              const r_util::SessionContext& context,
                              const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                             const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
+                             const boost::shared_ptr<rstudio::spawner::client::SessionEndpoints>& pSessionEndpoints,
                              const std::string& sessionIdentifier,
                              const http::ErrorHandler& errorHandler)
 {
-   rstudio::spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
+   rstudio::spawner::client::SessionEndpoint endpoint = pSessionEndpoints->back();
    pSessionEndpoints->pop_back();
 
    // construct client with or without a connection timeout depending on server setting
@@ -196,7 +196,7 @@ void proxyToSpawnerSession(int requestType,
                            const boost::shared_ptr<const http::Request>& pRequest,
                            const r_util::SessionContext& context,
                            const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                           const boost::shared_ptr<rstudio::spawner::SessionEndpoints>& pSessionEndpoints,
+                           const boost::shared_ptr<rstudio::spawner::client::SessionEndpoints>& pSessionEndpoints,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler,
                            bool retry = true)
@@ -205,8 +205,8 @@ void proxyToSpawnerSession(int requestType,
    auto proxyEndpoints = [=](const http::ErrorHandler& onError)
    {
       // make a modifiable copy of the passed in session endpoints
-      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints =
-            boost::make_shared<rstudio::spawner::SessionEndpoints>(*pSessionEndpoints);
+      boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pEndpoints =
+            boost::make_shared<rstudio::spawner::client::SessionEndpoints>(*pSessionEndpoints);
 
       // proxy the request
       proxyToSpawnerEndpoints(requestType, pRequest, context, ptrConnection,
@@ -346,7 +346,7 @@ void proxyToSpawnerSession(int requestType,
 
    auto fetchEndpoints = [=](ExponentialBackoffPtr pBackoff)
    {
-      auto onSessionEndpoints = [=](const rstudio::spawner::SessionEndpoints& endpoints)
+      auto onSessionEndpoints = [=](const rstudio::spawner::client::SessionEndpoints& endpoints)
       {
          bool quitting = isSessionQuitting(sessionIdentifier);
 
@@ -365,14 +365,24 @@ void proxyToSpawnerSession(int requestType,
                return;
             }
 
-            boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-                     new rstudio::spawner::SessionEndpoints());
+            boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pSessionEndpoints(
+                     new rstudio::spawner::client::SessionEndpoints());
             *pSessionEndpoints = endpoints;
 
             // attempt to proxy to the session endpoints (one at a time)
             // failing out if all of them fail
             proxyToSpawnerSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
                                   sessionIdentifier, errorHandler);
+            return;
+         }
+      };
+
+      auto onSessionEndpointsError = [=](const Error& error)
+      {
+         if (error.code() != rstudio::spawner::client::errc::ObjectNotFound)
+         {
+            // some unexpected spawner error occurred - bubble it up
+            errorHandler(error);
             return;
          }
 
@@ -417,49 +427,53 @@ void proxyToSpawnerSession(int requestType,
             Error error = spawner::spawnerClient()->getSessionJob(sessionIdentifier, context.username, true,
              [=](const rstudio::spawner::impls::JobPtr& pJob)
              {
-                if (!pJob)
-                {
-                   auto onLaunchError = [=](const Error& error)
+                // session already launched
+                *launchedSession = true;
+                *jobId = pJob->id;
+
+                streamJobStatus(pJob->id);
+             },
+             [=](const Error& error)
+             {
+               if (error.code() == rstudio::spawner::client::errc::ObjectNotFound)
+               {
+                  auto onLaunchError = [=](const Error& error)
+                  {
+                     if (error.code() == json::errc::ParamMissing)
+                     {
+                        // missing required launch params - redirect back to the homepage
+                        // so the user can properly create their session
+                        redirectToHomePage(ptrConnection);
+                        return;
+                     }
+
+                     errorHandler(error);
+                  };
+
+                  // job has not yet been created - create it!
+                  Error error = launchSessionJob(pRequest, context, sessionIdentifier,
+                                                 ptrConnection->ioService(),
+                   [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
                    {
-                      if (error.code() == json::errc::ParamMissing)
-                      {
-                         // missing required launch params - redirect back to the homepage
-                         // so the user can properly create their session
-                         redirectToHomePage(ptrConnection);
-                         return;
-                      }
+                      *launchedSession = true;
+                      *jobId = pJob->id;
 
-                      errorHandler(error);
-                   };
+                      streamJobStatus(pJob->id);
 
-                   // job has not yet been created - create it!
-                   Error error = launchSessionJob(pRequest, context, sessionIdentifier,
-                                                  ptrConnection->ioService(),
-                    [=](const rstudio::spawner::impls::JobPtr& pJob) mutable
-                    {
-                       *launchedSession = true;
-                       *jobId = pJob->id;
+                   }, onLaunchError);
 
-                       streamJobStatus(pJob->id);
-
-                    }, onLaunchError);
-
-                   if (error)
-                   {
-                      onLaunchError(error);
-                      return;
-                   }
-                }
-                else
-                {
-                   // session already launched
-                   *launchedSession = true;
-                   *jobId = pJob->id;
-
-                   streamJobStatus(pJob->id);
-                }
-
-             }, errorHandler);
+                  if (error)
+                  {
+                     onLaunchError(error);
+                     return;
+                  }
+               }
+               else
+               {
+                  // some other unexpected Job Spawner error has occurred
+                  errorHandler(error);
+               }
+             });
          }
          else
          {
@@ -467,14 +481,6 @@ void proxyToSpawnerSession(int requestType,
             Error error = spawner::spawnerClient()->getJobState(*jobId, {}, context.username,
              [=](const rstudio::spawner::impls::JobPtr& pJob)
              {
-                if (!pJob)
-                {
-                   // invalid job returned - simply error out
-                   errorHandler(systemError(http::status::InternalServerError,
-                                            "Invalid job returned", ERROR_LOCATION));
-                   return;
-                }
-
                 if (pJob->status == rstudio::spawner::impls::Job::Status::Finished)
                 {
                    if (handleInvalidSessionExit(requestType, pJob->exitCode.get(), context, ptrConnection))
@@ -509,7 +515,7 @@ void proxyToSpawnerSession(int requestType,
                                                                   kContainerSessionDefaultPort,
                                                                   context.username,
                                                                   onSessionEndpoints,
-                                                                  errorHandler);
+                                                                  onSessionEndpointsError);
       if (error)
       {
          errorHandler(error);
@@ -564,11 +570,11 @@ bool proxyRequest(
    if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
       setSessionQuitting(sessionIdentifier, true);
 
-   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::client::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
-      boost::shared_ptr<rstudio::spawner::SessionEndpoints> pSessionEndpoints(
-               new rstudio::spawner::SessionEndpoints{sessionEndpoint});
+      boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pSessionEndpoints(
+               new rstudio::spawner::client::SessionEndpoints{sessionEndpoint});
 
       proxyToSpawnerSession(requestType, pRequest, context, ptrConnection,
                             pSessionEndpoints, sessionIdentifier,
@@ -623,18 +629,12 @@ Error getSessionProxyPort(
    return spawner::spawnerClient()->getSessionJob(sessionId, username, false,
    [=](const rstudio::spawner::impls::JobPtr& pJob)
    {
-      if (!pJob)
-      {
-         errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
-         return;
-      }
-
       bool isContainerized = (pJob->container && !pJob->container.get().image.empty());
 
       if (isContainerized)
       {
          Error error = spawner::spawnerClient()->getSessionEndpoints(sessionId, kSessionProxyDefaultPort, username,
-          [=](const rstudio::spawner::SessionEndpoints& endpoints)
+          [=](const rstudio::spawner::client::SessionEndpoints& endpoints)
           {
              if (endpoints.size() == 0)
              {
@@ -661,7 +661,6 @@ Error getSessionProxyPort(
              Error error = json::readObject(outputJson, "output", &output);
              if (error)
              {
-
                 LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
                                   json::write(outputJson));
                 LOG_ERROR(error);
@@ -693,7 +692,7 @@ Error getSessionProxyPort(
          }
       }
 
-   }, errorHandler); 
+   }, errorHandler);
 }
 
 bool proxyLocalhostRequest(
@@ -714,7 +713,7 @@ bool proxyLocalhostRequest(
    std::string project = http::util::urlEncode(context.scope.projectId().asString());
    std::string sessionIdentifier = project + context.scope.id();
 
-   rstudio::spawner::SessionEndpoint sessionEndpoint;
+   rstudio::spawner::client::SessionEndpoint sessionEndpoint;
    if (spawner::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
    {
       // copy the request over to a new shared_ptr so we can capture it

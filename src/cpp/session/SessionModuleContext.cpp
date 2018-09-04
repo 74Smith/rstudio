@@ -1,7 +1,7 @@
 /*
  * SessionModuleContext.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -981,6 +981,18 @@ FilePath sharedScratchPath()
       return userScratchPath();
 }
 
+FilePath sharedProjectScratchPath()
+{
+   if (projects::projectContext().hasProject())
+   {
+      return sharedScratchPath();
+   }
+   else
+   {
+      return FilePath();
+   }
+}
+
 FilePath sessionScratchPath()
 {
    r_util::ActiveSession& active = activeSession();
@@ -1791,6 +1803,10 @@ bool fileListingFilter(const core::FileInfo& fileInfo)
       return true;
    }
    else if (name == ".travis.yml")
+   {
+      return true;
+   }
+   else if (name == ".gitlab-ci.yml")
    {
       return true;
    }

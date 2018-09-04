@@ -240,13 +240,45 @@ public class GeneralPreferencesPane extends PreferencesPane
       
       if (Desktop.isDesktop())
       {
-         Label osIntegrationLabel = headerLabel("OS Integration (quit required)");
+         Label osLabel = headerLabel("OS Integration (quit required)");
          if (!firstHeader)
-            spacedBefore(osIntegrationLabel);
-         advanced.add(osIntegrationLabel);
+            spacedBefore(osLabel);
+         advanced.add(osLabel);
          firstHeader = false;
+         
+         renderingEngineWidget_ = new SelectWidget("Rendering engine:", new String[] {});
+         renderingEngineWidget_.addChoice("Auto-detect (recommended)", ENGINE_AUTO);
+         renderingEngineWidget_.addChoice("Desktop OpenGL", ENGINE_DESKTOP);
+         if (BrowseCap.isLinuxDesktop())
+         {
+            renderingEngineWidget_.addChoice("OpenGL for Embedded Systems", ENGINE_GLES);
+         }
+         renderingEngineWidget_.addChoice("Software", ENGINE_SOFTWARE);
+         advanced.add(spaced(renderingEngineWidget_));
+         
+         Desktop.getFrame().desktopRenderingEngine((String engine) -> {
+            if (StringUtil.isNullOrEmpty(engine))
+               return;
+            renderingEngineWidget_.setValue(engine);
+            renderingEngine_ = engine;
+         });
+         
+         ignoreGpuBlacklist_ = new CheckBox("Ignore GPU blacklist");
+         advanced.add(lessSpaced(ignoreGpuBlacklist_));
+         Desktop.getFrame().getIgnoreGpuBlacklist((Boolean ignore) -> {
+            desktopGpuBlacklist_ = ignore;
+            ignoreGpuBlacklist_.setValue(ignore);
+         });
+         
+         disableGpuDriverBugWorkarounds_ = new CheckBox("Disable GPU driver bug workarounds");
+         advanced.add(lessSpaced(disableGpuDriverBugWorkarounds_));
+         Desktop.getFrame().getDisableGpuDriverBugWorkarounds((Boolean disable) -> {
+            desktopDisableGpuDriverBugWorkarounds_ = disable;
+            disableGpuDriverBugWorkarounds_.setValue(disable);
+         });
+         
          enableAccessibility_ = new CheckBox("Enable DOM accessibility");
-         advanced.add(spaced(enableAccessibility_));
+         advanced.add(lessSpaced(enableAccessibility_));
          Desktop.getFrame().getEnableAccessibility(enabled -> 
          {
             desktopAccessibility_ = enabled;
@@ -256,7 +288,7 @@ public class GeneralPreferencesPane extends PreferencesPane
          if (BrowseCap.isLinuxDesktop())
          {
             clipboardMonitoring_ = new CheckBox("Enable X11 clipboard monitoring");
-            advanced.add(clipboardMonitoring_);
+            advanced.add(lessSpaced(clipboardMonitoring_));
             Desktop.getFrame().getClipboardMonitoring(monitoring ->
             {
                desktopMonitoring_ = monitoring;
@@ -264,6 +296,8 @@ public class GeneralPreferencesPane extends PreferencesPane
             });
          }
       }
+      
+      
       
       Label otherLabel = headerLabel("Other");
       if (!firstHeader)
@@ -378,14 +412,43 @@ public class GeneralPreferencesPane extends PreferencesPane
           desktopAccessibility_ != enableAccessibility_.getValue())
       {
          // set accessibility property if changed
-         Desktop.getFrame().setEnableAccessibility(enableAccessibility_.getValue());
+         boolean desktopAccessibility = enableAccessibility_.getValue();
+         desktopAccessibility_ = desktopAccessibility;
+         Desktop.getFrame().setEnableAccessibility(desktopAccessibility);
       }
       
       if (clipboardMonitoring_ != null &&
           desktopMonitoring_ != clipboardMonitoring_.getValue())
       {
          // set monitoring property if changed
-         Desktop.getFrame().setClipboardMonitoring(clipboardMonitoring_.getValue());
+         boolean desktopMonitoring = clipboardMonitoring_.getValue();
+         desktopMonitoring_ = desktopMonitoring;
+         Desktop.getFrame().setClipboardMonitoring(desktopMonitoring);
+      }
+      
+      if (renderingEngineWidget_ != null &&
+          !StringUtil.equals(renderingEngineWidget_.getValue(), renderingEngine_))
+      {
+         // set desktop renderer when changed
+         String renderingEngine = renderingEngineWidget_.getValue();
+         renderingEngine_ = renderingEngine;
+         Desktop.getFrame().setDesktopRenderingEngine(renderingEngine);
+      }
+      
+      if (ignoreGpuBlacklist_ != null &&
+          desktopGpuBlacklist_ != ignoreGpuBlacklist_.getValue())
+      {
+         boolean ignore = ignoreGpuBlacklist_.getValue();
+         desktopGpuBlacklist_ = ignore;
+         Desktop.getFrame().setIgnoreGpuBlacklist(ignore);
+      }
+      
+      if (disableGpuDriverBugWorkarounds_ != null &&
+          desktopDisableGpuDriverBugWorkarounds_ != disableGpuDriverBugWorkarounds_.getValue())
+      {
+         boolean disable = disableGpuDriverBugWorkarounds_.getValue();
+         desktopDisableGpuDriverBugWorkarounds_ = disable;
+         Desktop.getFrame().setDisableGpuDriverBugWorkarounds(disable);
       }
  
       if (saveWorkspace_.isEnabled())
@@ -438,7 +501,7 @@ public class GeneralPreferencesPane extends PreferencesPane
    {
       return "General";
    }
-
+   
    private RVersionSpec getDefaultRVersion()
    {
       if (rServerRVersion_ != null)
@@ -455,8 +518,15 @@ public class GeneralPreferencesPane extends PreferencesPane
          return false;
    }
    
+   private static final String ENGINE_AUTO        = "auto";
+   private static final String ENGINE_DESKTOP     = "desktop";
+   private static final String ENGINE_GLES        = "gles";
+   private static final String ENGINE_SOFTWARE    = "software";
+   
    private boolean desktopAccessibility_ = false;
    private boolean desktopMonitoring_ = false;
+   private boolean desktopGpuBlacklist_ = false;
+   private boolean desktopDisableGpuDriverBugWorkarounds_ = false;
    
    private final FileSystemContext fsContext_;
    private final FileDialogs fileDialogs_;
@@ -465,6 +535,10 @@ public class GeneralPreferencesPane extends PreferencesPane
    private CheckBox reuseSessionsForProjectLinks_ = null;
    private CheckBox enableAccessibility_ = null;
    private CheckBox clipboardMonitoring_ = null;
+   private CheckBox ignoreGpuBlacklist_ = null;
+   private CheckBox disableGpuDriverBugWorkarounds_ = null;
+   private SelectWidget renderingEngineWidget_ = null;
+   private String renderingEngine_ = null;
    private SelectWidget showServerHomePage_;
    private SelectWidget saveWorkspace_;
    private TextBoxWithButton rVersion_;

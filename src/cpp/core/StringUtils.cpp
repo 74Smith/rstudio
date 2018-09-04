@@ -44,6 +44,22 @@ namespace rstudio {
 namespace core {
 namespace string_utils {
 
+bool isTruthy(const std::string& string,
+              bool valueIfEmpty)
+{
+   // allow user-configurable behavior for empty strings
+   if (string.empty())
+      return valueIfEmpty;
+   
+   // check for special 'falsy' values
+   std::string lower = toLower(string);
+   if (lower == "0" || lower == "false")
+      return false;
+   
+   // assume all other values are 'truthy'
+   return true;
+}
+
 bool isSubsequence(std::string const& self,
                    std::string const& other,
                    std::string::size_type other_n)

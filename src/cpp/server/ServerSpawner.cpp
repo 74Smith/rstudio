@@ -60,6 +60,8 @@
 #define kSpawnerEnvFile            "/etc/rstudio/spawner-env"
 #define kSpawnerPortsFile          "/etc/rstudio/spawner-ports"
 
+#define kSessionIdTag              "rstudio-r-session-id"
+
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 
@@ -70,14 +72,14 @@ namespace spawner {
 namespace {
 
 // endpoint cache
-collection::LruCache<std::string, rstudio::spawner::SessionEndpoint> s_endpointCache(1000);
+collection::LruCache<std::string, rstudio::spawner::client::SessionEndpoint> s_endpointCache(1000);
 
 // key variables
 std::string s_publicKey;
 boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 
 // client variable
-boost::shared_ptr<rstudio::spawner::SpawnerClient> s_spawnerClient;
+boost::shared_ptr<rstudio::spawner::client::SpawnerClient> s_spawnerClient;
 
 // spawner collections (for containers)
 std::vector<rstudio::spawner::impls::Mount> s_mounts;
@@ -466,14 +468,6 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
    return spawnerClient()->getCluster(launchParams.cluster(), username,
     [=](const json::Object& cluster) mutable
     {
-       if (cluster.empty())
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "Cluster " + launchParams.cluster() + " not found",
-                              ERROR_LOCATION));
-          return;
-       }
-
        bool supportsContainers;
        Error error = json::getOptionalParam(cluster, "supportsContainers", false, &supportsContainers);
        if (error)
@@ -482,9 +476,7 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
           return;
        }
 
-
        onSuccess(supportsContainers);
-
     }, onError);
 }
 
@@ -604,7 +596,7 @@ void pruneLaunchParamCacheEntries(const boost::shared_ptr<std::vector<FilePath> 
    spawnerClient()->getSessionJob(sessionId, username, true,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
-       if (!pJob || pJob->status == rstudio::spawner::impls::Job::Status::Killed)
+       if (pJob->status == rstudio::spawner::impls::Job::Status::Killed)
        {
           // session is no longer running and is safe to clear from the cache
           removeCachedSessionLaunchParams(sessionId, username);
@@ -616,9 +608,19 @@ void pruneLaunchParamCacheEntries(const boost::shared_ptr<std::vector<FilePath> 
     },
     [=](const Error& error)
     {
-       LOG_ERROR(error);
+       if (error.code() == rstudio::spawner::client::errc::ObjectNotFound)
+       {
+          // session is no longer running - job does not exist
+          // remove it from the cache
+          removeCachedSessionLaunchParams(sessionId, username);
+       }
+       else
+       {
+          // unexpected error
+          LOG_ERROR(error);
+       }
 
-       // keep trying to prune the other entries - this might have been a transient failure
+       // keep trying to prune the other entries
        pEntries->erase(pEntries->begin());
        pruneLaunchParamCacheEntries(pEntries, onComplete);
     });
@@ -684,7 +686,7 @@ void getSpawnerSessions(const std::string& username,
       fieldsCopy.push_back("tags");
    }
 
-   Error error = s_spawnerClient->getJobs(fieldsCopy, statuses, {}, requestUsername,
+   Error error = spawnerClient()->getJobs(fieldsCopy, statuses, {}, requestUsername,
     [=](const std::vector<rstudio::spawner::impls::JobPtr>& jobs)
     {
        json::Array jobsArray;
@@ -714,16 +716,7 @@ Error getIsContainerSession(const std::string& sessionId,
    return spawnerClient()->getSessionJob(sessionId, username, true,
     [=](const rstudio::spawner::impls::JobPtr& pJob)
     {
-       if (!pJob)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "Session " + sessionId + " does not exist",
-                              ERROR_LOCATION));
-          return;
-       }
-
        onSuccess(pJob->container && !pJob->container.get().image.empty());
-
     }, onError);
 }
 
@@ -812,7 +805,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        rstudio::spawner::impls::Job job;
        job.name = name;
        job.tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
-          kLauncherRSessionNameTag ":" + launchParams.name()};
+                   kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
        job.user = profile.context.username;
        job.exe = getServerStringOption(kLauncherPath);
        job.args = args;
@@ -966,10 +959,10 @@ Error sendJobSessionRequest(const http::Request& request,
       return error;
 
    error = spawnerClient()->getJobSessionEndpoints(jobId, username,
-    [=](const rstudio::spawner::SessionEndpoints& endpoints)
+    [=](const rstudio::spawner::client::SessionEndpoints& endpoints)
     {
-       boost::shared_ptr<rstudio::spawner::SessionEndpoints> pEndpoints(
-                new rstudio::spawner::SessionEndpoints(endpoints));
+       boost::shared_ptr<rstudio::spawner::client::SessionEndpoints> pEndpoints(
+                new rstudio::spawner::client::SessionEndpoints(endpoints));
        spawnerClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
     }, onError);
 
@@ -981,14 +974,14 @@ Error signRequest(http::Request& request)
    return server_core::sessions::signRequest(getPrivateKey(), request);
 }
 
-boost::shared_ptr<rstudio::spawner::SpawnerClient> spawnerClient()
+boost::shared_ptr<rstudio::spawner::client::SpawnerClient> spawnerClient()
 {
    return s_spawnerClient;
 }
 
 bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
-                              rstudio::spawner::SessionEndpoint* pOutEndpoint)
+                              rstudio::spawner::client::SessionEndpoint* pOutEndpoint)
 {
    std::string key = sessionId + "." + username;
    return s_endpointCache.get(key, pOutEndpoint);
@@ -996,7 +989,7 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
 
 void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
-                          const rstudio::spawner::SessionEndpoint& endpoint)
+                          const rstudio::spawner::client::SessionEndpoint& endpoint)
 {
    std::string key = sessionId + "." + username;
    s_endpointCache.insert(key, endpoint);
@@ -1052,16 +1045,16 @@ Error initialize()
    if (port.empty())
    {
       s_spawnerClient.reset(
-               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
-                                                   getServerStringOption(kSpawnerAddress)));
+               new rstudio::spawner::client::SpawnerClient(server::server()->ioService(),
+                                                           getServerStringOption(kSpawnerAddress)));
    }
    else
    {
       s_spawnerClient.reset(
-               new rstudio::spawner::SpawnerClient(server::server()->ioService(),
-                                                   getServerStringOption(kSpawnerAddress),
-                                                   port,
-                                                   getServerBoolOption(kSpawnerUseSsl)));
+               new rstudio::spawner::client::SpawnerClient(server::server()->ioService(),
+                                                           getServerStringOption(kSpawnerAddress),
+                                                           port,
+                                                           getServerBoolOption(kSpawnerUseSsl)));
    }
 
    return s_spawnerClient->initialize();

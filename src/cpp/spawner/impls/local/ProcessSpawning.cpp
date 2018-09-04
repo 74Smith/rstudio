@@ -115,6 +115,14 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
       redirectStdErrToStdOut = (stderrFile == stdoutFile);
    }
 
+   // if this is a shell command and we are redirecting the output, wrap everything in ()
+   // this will make sure any compound statements are properly redirected
+   if (isShellCommand &&
+       (redirectStdOut || redirectStdErr || redirectStdErrToStdOut))
+   {
+      shellCommand = "(" + shellCommand + ")";
+   }
+
    if (redirectStdOut)
       shellCommand += " > " + shell_utils::escape(stdoutFile);
 

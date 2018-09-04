@@ -22,6 +22,7 @@ file(GLOB_RECURSE SPAWNER_LOAD_TEST_HEADER_FILES "include" "*.h*")
 include_directories(
    ${SPAWNER_LOAD_TEST_SOURCE_DIR}/include
    ${SPAWNER_IMPLS_SOURCE_DIR}/include
+   ${SPAWNER_CLIENT_SOURCE_DIR}/include
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
    ${SERVER_CORE_SOURCE_DIR}/include
@@ -30,6 +31,7 @@ include_directories(
 
 # define executables
 add_executable(spawner-load-test
+   GetJobsTestAction.cpp
    SpawnerLoadTestMain.cpp
    SpawnerLoadTestOptions.cpp
    SubmitJobTestAction.cpp
@@ -41,5 +43,6 @@ target_link_libraries(spawner-load-test
    rstudio-server-core
    rstudio-spawner-lib
    rstudio-spawner-impls-lib
+   rstudio-spawner-client-lib
 )
 

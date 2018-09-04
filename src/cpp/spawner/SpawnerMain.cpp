@@ -95,7 +95,19 @@ int main (int argc, char * const argv[])
    addLogWriter(boost::shared_ptr<LogWriter>(
                    new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelInfo)));
 
-   // read program options
+   // read spawner options
+   if (argc > 2)
+   {
+      std::cout << "Usage: rstudio-spawner [optional path to config file]" << std::endl;
+      return EXIT_FAILURE;
+   }
+   else if (argc == 2)
+   {
+      // executable called with configuration path specified
+      // override the default configuration
+      spawner::useFileConfig(argv[1]);
+   }
+
    spawner::Config& config = spawner::config();
    Error error = config.read();
    if (error)

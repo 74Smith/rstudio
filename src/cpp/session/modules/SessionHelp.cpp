@@ -15,6 +15,8 @@
 
 #include "SessionHelp.hpp"
 
+#include "SessionThemes.hpp"
+
 #include <algorithm>
 
 #include <boost/regex.hpp>
@@ -68,7 +70,7 @@ namespace {
 
 // save computed help url prefix for comparison in rHelpUrlHandler
 const char * const kHelpLocation = "/help";
-const char * const kPythonLocation = "/python";
+const std::string kPythonLocation = "/python";
 const char * const kCustomLocation = "/custom";
 const char * const kSessionLocation = "/session";
 
@@ -860,14 +862,7 @@ void handleSessionRequest(const http::Request& request, http::Response* pRespons
 
    // return the file
    pResponse->setCacheWithRevalidationHeaders();
-   if (tempFilePath.mimeContentType() == "text/html")
-   {
-      pResponse->setCacheableFile(tempFilePath, request);
-   }
-   else
-   {
-      pResponse->setCacheableFile(tempFilePath, request);
-   }
+   pResponse->setCacheableFile(tempFilePath, request);
 }
 
 void handlePythonHelpRequest(const http::Request& request,
@@ -952,6 +947,9 @@ Error initialize()
       (bind(registerRBrowseUrlHandler, handleLocalHttpUrl))
       (bind(registerRBrowseFileHandler, handleRShowDocFile))
       (bind(registerUriHandler, kHelpLocation, handleHelpRequest))
+      (bind(registerUriHandler, kPythonLocation + "/" + themes::kDefaultThemeLocation, themes::handleDefaultThemeRequest))
+      (bind(registerUriHandler, kPythonLocation + "/" + themes::kGlobalCustomThemeLocation, themes::handleGlobalCustomThemeRequest))
+      (bind(registerUriHandler, kPythonLocation + "/" + themes::kLocalCustomThemeLocation, themes::handleLocalCustomThemeRequest))
       (bind(registerUriHandler, kPythonLocation, handlePythonHelpRequest))
       (bind(sourceModuleRFile, "SessionHelp.R"));
    Error error = initBlock.execute();

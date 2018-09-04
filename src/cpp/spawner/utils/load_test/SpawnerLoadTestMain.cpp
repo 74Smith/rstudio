@@ -20,12 +20,14 @@
 #include <boost/thread.hpp>
 
 #include <core/http/AsyncClient.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/Thread.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
 
 #include <spawner/SpawnerConfig.hpp>
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 #include "Random.hpp"
 #include "SpawnerLoadTestOptions.hpp"
@@ -44,12 +46,12 @@ std::atomic_bool s_stop(false);
 std::atomic_bool s_completed(false);
 std::atomic_uint s_numOutstanding(0);
 
-std::map<std::string, std::atomic<uint32_t> > s_actionSuccesses;
-std::map<std::string, std::atomic<uint32_t> > s_actionFailures;
+std::map<std::string, uint32_t> s_actionSuccesses;
+std::map<std::string, uint32_t> s_actionFailures;
 
 boost::asio::io_service s_ioService;
 boost::asio::io_service s_clientIoService;
-boost::shared_ptr<SpawnerClient> s_spawnerClient;
+boost::shared_ptr<client::SpawnerClient> s_spawnerClient;
 
 void signalShutdown()
 {
@@ -86,12 +88,12 @@ Error initClient()
          address = "localhost";
 
       // TCP/IP client
-      s_spawnerClient.reset(new SpawnerClient(s_clientIoService, address, config.port(), config.enableSsl()));
+      s_spawnerClient.reset(new client::SpawnerClient(s_clientIoService, address, config.port(), config.enableSsl()));
    }
    else
    {
       // Unix Domain Socket client
-      s_spawnerClient.reset(new SpawnerClient(s_clientIoService, address));
+      s_spawnerClient.reset(new client::SpawnerClient(s_clientIoService, address));
    }
 
    return Success();
@@ -166,6 +168,9 @@ void registerTestActions()
       user = core::system::username();
 
    TestActionPtr pAction = boost::make_shared<SubmitJobTestAction>(options().maxJobs(), user);
+   s_testActions.push_back(pAction);
+
+   pAction = boost::make_shared<GetJobsTestAction>(user);
    s_testActions.push_back(pAction);
 
    // start requests per second refresh timer

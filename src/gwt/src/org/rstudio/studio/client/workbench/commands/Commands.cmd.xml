@@ -53,6 +53,7 @@ well as menu structures (for main menu and popup menus).
             <cmd refid="newTextDoc"/>
             <cmd refid="newCppDoc"/>
             <cmd refid="newPythonDoc"/>
+            <cmd refid="newStanDoc"/>
             <cmd refid="newD3Doc"/>
             <cmd refid="newSqlDoc"/>
             <separator/>
@@ -504,15 +505,15 @@ well as menu structures (for main menu and popup menus).
          <menu label="Dia_gnostics">
             <cmd refid="showRequestLog"/>
             <cmd refid="showLogFiles"/>
+            <cmd refid="showGpuDiagnostics"/>
             <cmd refid="updateCredentials"/>
             <cmd refid="diagnosticsReport"/>
             <cmd refid="openDeveloperConsole"/>
             <cmd refid="reloadUi"/>
             <separator/>
-            <cmd refid="toggleEditorTokenInfo"/>
-            <separator/>
             <cmd refid="debugDumpContents"/>
             <cmd refid="debugImportDump"/>
+            <cmd refid="toggleEditorTokenInfo"/>
             <cmd refid="raiseException"/>
 -           <cmd refid="raiseException2"/>
          </menu>
@@ -858,6 +859,11 @@ well as menu structures (for main menu and popup menus).
    <cmd id="newPythonDoc"
         menuLabel="_Python Script"
         desc="Create a new Python script"
+        rebindable="false"/>
+        
+   <cmd id="newStanDoc"
+        menuLabel="_Stan Script"
+        desc="Create a new Stan script"
         rebindable="false"/>
         
    <cmd id="newD3Doc"
@@ -1942,7 +1948,8 @@ well as menu structures (for main menu and popup menus).
         desc="Sync PDF view to editor location (Ctrl+Click)"/>
 
    <cmd id="checkSpelling"
-        menuLabel="Check _Spelling..."/>
+	    menuLabel="Check _Spelling..."
+	    desc="Check spelling in document"/>
 
    <cmd id="newFolder"
         label="Create a New Folder..."
@@ -3173,6 +3180,10 @@ well as menu structures (for main menu and popup menus).
         menuLabel="_Manage Accounts..."
         desc="Connect or disconnect accounts"
         visible="false"
+        rebindable="false"/>
+        
+   <cmd id="showGpuDiagnostics"
+        menuLabel="Show GPU Diagnostics"
         rebindable="false"/>
         
    <cmd id="toggleEditorTokenInfo"

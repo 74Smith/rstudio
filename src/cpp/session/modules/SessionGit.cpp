@@ -215,9 +215,34 @@ std::string gitBin()
 }
 #endif
 
+std::string gitText(const ShellArgs& args)
+{
+   std::stringstream ss;
+
+   ss << ">>> ";
+
+   if (s_gitExePath.empty())
+      ss << "git ";
+   else
+      ss << s_gitExePath << " ";
+
+   std::string arguments = core::algorithm::join(args, " ");
+   ss << arguments << "\n";
+
+   return ss.str();
+}
+
 bool waitForIndexLock(const FilePath& workingDir)
 {
    using namespace boost::posix_time;
+   
+   // allow user to opt-out (primarily for debugging issues that may be due
+   // to erroneous attempts to wait for a lockfile)
+   bool wait = string_utils::isTruthy(
+            core::system::getenv("RSTUDIO_GIT_WAIT_FOR_INDEX_LOCK"),
+            true);
+   if (!wait)
+      return true;
    
    // count the number of retries (avoid getting stuck in wait loops when
    // an index.lock file exists and is never cleaned up)
@@ -296,6 +321,10 @@ Error gitExec(const ShellArgs& args,
    options.detachProcess = true;
 #endif
 
+   std::string log = core::system::getenv("RSTUDIO_GIT_LOG");
+   if (string_utils::isTruthy(log))
+      std::cout << gitText(args);
+
 #ifdef _WIN32
       return runProgram(gitBin(),
                         args.args(),
@@ -308,23 +337,6 @@ Error gitExec(const ShellArgs& args,
                         options,
                         pResult);
 #endif
-}
-
-std::string gitText(const ShellArgs& args)
-{
-   std::stringstream ss;
-   
-   ss << ">>> ";
-   
-   if (s_gitExePath.empty())
-      ss << "git ";
-   else
-      ss << s_gitExePath << " ";
-   
-   std::string arguments = core::algorithm::join(args, " ");
-   ss << arguments << "\n";
-   
-   return ss.str();
 }
 
 bool commitIsMatch(const std::vector<std::string>& patterns,
@@ -3008,10 +3020,10 @@ Error augmentGitIgnore(const FilePath& gitIgnoreFile)
          return error;
 
       std::vector<std::string> filesToIgnore;
-      
-      if (!regex_utils::search(strIgnore, boost::regex(R"(^\.Rproj\.user$)")))
+
+      if (!regex_utils::search(strIgnore, boost::regex(R"(^\.Rproj\.user/?$)")))
          filesToIgnore.push_back(".Rproj.user");
-      
+
       if (session::options().packageOutputInPackageFolder())
       {
          // add any missing exclusions for package build/check output

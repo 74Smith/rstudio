@@ -16,4 +16,6 @@
 #ifndef SPAWNER_IMPLS_KUBERNETES_CONSTANTS_HPP
 #define SPAWNER_IMPLS_KUBERNETES_CONSTANTS_HPP
 
+#define kProfilesDefaultFile "/etc/rstudio/spawner.kubernetes.profiles.conf"
+
 #endif // SPAWNER_IMPLS_KUBERNETES_CONSTANTS_HPP

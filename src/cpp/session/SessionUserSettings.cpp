@@ -405,6 +405,9 @@ void UserSettings::updatePrefsCache(const json::Object& prefs) const
    bool checkArgumentsToRFunctionCalls = readPref<bool>(prefs, "check_arguments_to_r_function_calls", false);
    pCheckArgumentsToRFunctionCalls_.reset(new bool(checkArgumentsToRFunctionCalls));
 
+   bool checkUnexpectedAssignmentInFunctionCall = readPref<bool>(prefs, "check_unexpected_assignment_in_function_call", false);
+   pCheckUnexpectedAssignmentInFunctionCall_.reset(new bool(checkUnexpectedAssignmentInFunctionCall));
+   
    bool warnIfNoSuchVariableInScope = readPref<bool>(prefs, "warn_if_no_such_variable_in_scope", false);
    pWarnIfNoSuchVariableInScope_.reset(new bool(warnIfNoSuchVariableInScope));
 
@@ -531,6 +534,11 @@ bool UserSettings::lintRFunctionCalls() const
 bool UserSettings::checkArgumentsToRFunctionCalls() const
 {
    return readUiPref<bool>(pCheckArgumentsToRFunctionCalls_);
+}
+
+bool UserSettings::checkUnexpectedAssignmentInFunctionCall() const
+{
+   return readUiPref<bool>(pCheckUnexpectedAssignmentInFunctionCall_);
 }
 
 bool UserSettings::warnIfNoSuchVariableInScope() const
@@ -870,13 +878,29 @@ void UserSettings::setVcsEnabled(bool enabled)
    settings_.set("vcsEnabled", enabled);
 }
 
+namespace {
+
+FilePath settingPath(const std::string& dir)
+{
+   if (dir.empty())
+      return FilePath();
+
+   FilePath resolved = module_context::resolveAliasedPath(dir);
+
+   // fix an issue introduced where the home directory
+   // would be serialized as the setting path when it should
+   // have been empty
+   if (resolved == module_context::userHomePath())
+      return FilePath();
+   else
+      return resolved;
+}
+
+} // end anonymous namespace
+
 FilePath UserSettings::gitExePath() const
 {
-   std::string dir = settings_.get("vcsGitExePath");
-   if (!dir.empty())
-      return module_context::resolveAliasedPath(dir);
-   else
-      return FilePath();
+   return settingPath(settings_.get("vcsGitExePath"));
 }
 
 void UserSettings::setGitExePath(const FilePath& gitExePath)
@@ -886,11 +910,7 @@ void UserSettings::setGitExePath(const FilePath& gitExePath)
 
 FilePath UserSettings::svnExePath() const
 {
-   std::string dir = settings_.get("vcsSvnExePath");
-   if (!dir.empty())
-      return module_context::resolveAliasedPath(dir);
-   else
-      return FilePath();
+   return settingPath(settings_.get("vcsSvnExePath"));
 }
 
 void UserSettings::setSvnExePath(const FilePath& svnExePath)
@@ -900,11 +920,7 @@ void UserSettings::setSvnExePath(const FilePath& svnExePath)
 
 FilePath UserSettings::vcsTerminalPath() const
 {
-   std::string dir = settings_.get("vcsTerminalPath");
-   if (!dir.empty())
-      return module_context::resolveAliasedPath(dir);
-   else
-      return FilePath();
+   return settingPath(settings_.get("vcsTerminalPath"));
 }
 
 void UserSettings::setVcsTerminalPath(const FilePath& terminalPath)

@@ -184,6 +184,7 @@ import org.rstudio.studio.client.workbench.views.help.model.HelpInfo;
 import org.rstudio.studio.client.workbench.views.history.model.HistoryEntry;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLaunchSpec;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
+import org.rstudio.studio.client.workbench.views.output.lint.model.AceAnnotation;
 import org.rstudio.studio.client.workbench.views.output.lint.model.LintItem;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInstallContext;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageState;
@@ -1029,6 +1030,38 @@ public class RemoteServer implements Server
             .get();
       
       sendRequest(RPC_SCOPE, PYTHON_GO_TO_HELP, params, requestCallback);
+   }
+   
+   public void stanGetCompletions(String line,
+                                  ServerRequestCallback<Completions> requestCallback)
+   {
+      JSONArray params = new JSONArrayBuilder()
+            .add(line)
+            .get();
+      
+      sendRequest(RPC_SCOPE, STAN_GET_COMPLETIONS, params, requestCallback);
+   }
+   
+   public void stanGetArguments(String function,
+                                ServerRequestCallback<String> requestCallback)
+   {
+      JSONArray params = new JSONArrayBuilder()
+            .add(function)
+            .get();
+      
+      sendRequest(RPC_SCOPE, STAN_GET_ARGUMENTS, params, requestCallback);
+   }
+   
+   public void stanRunDiagnostics(String filename,
+                                  boolean useSourceDatabase,
+                                  ServerRequestCallback<JsArray<AceAnnotation>> requestCallback)
+   {
+      JSONArray params = new JSONArrayBuilder()
+            .add(filename)
+            .add(useSourceDatabase)
+            .get();
+      
+      sendRequest(RPC_SCOPE, STAN_RUN_DIAGNOSTICS, params, requestCallback);
    }
    
    public void getHelpAtCursor(String line, int cursorPos,
@@ -2256,7 +2289,6 @@ public class RemoteServer implements Server
    {
       sendRequest(RPC_SCOPE, "get_minimal_source_path", path, callback);
    }
-
    
    @Override
    public void getShinyCapabilities(
@@ -5544,6 +5576,19 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, REMOVE_THEME, params, callback);
    }
 
+   @Override
+   public void replaceCommentHeader(String command,
+                                    String path,
+                                    String code,
+                                    ServerRequestCallback<String> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(command));
+      params.set(1, new JSONString(path));
+      params.set(2, new JSONString(code));
+      sendRequest(RPC_SCOPE, REPLACE_COMMENT_HEADER, params, callback);
+   }
+
    private String clientId_;
    private String clientVersion_ = "";
    private String userHomePath_;
@@ -5852,6 +5897,10 @@ public class RemoteServer implements Server
    private static final String PYTHON_GO_TO_DEFINITION = "python_go_to_definition";
    private static final String PYTHON_GO_TO_HELP = "python_go_to_help";
    
+   private static final String STAN_GET_COMPLETIONS = "stan_get_completions";
+   private static final String STAN_GET_ARGUMENTS = "stan_get_arguments";
+   private static final String STAN_RUN_DIAGNOSTICS = "stan_run_diagnostics";
+   
    private static final String GET_CPP_CAPABILITIES = "get_cpp_capabilities";
    private static final String INSTALL_BUILD_TOOLS = "install_build_tools";
    private static final String START_BUILD = "start_build";
@@ -5989,4 +6038,6 @@ public class RemoteServer implements Server
    private static final String GET_THEMES = "get_themes";
    private static final String ADD_THEME = "add_theme";
    private static final String REMOVE_THEME = "remove_theme";
+
+   private static final String REPLACE_COMMENT_HEADER = "replace_comment_header";
 }

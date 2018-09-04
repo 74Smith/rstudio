@@ -23,7 +23,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 namespace rstudio {
 namespace server {
@@ -54,15 +54,15 @@ core::Error sendJobSessionRequest(const core::http::Request& request,
 
 core::Error signRequest(core::http::Request& request);
 
-boost::shared_ptr<rstudio::spawner::SpawnerClient> spawnerClient();
+boost::shared_ptr<rstudio::spawner::client::SpawnerClient> spawnerClient();
 
 bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
-                              rstudio::spawner::SessionEndpoint* pOutEndpoint);
+                              rstudio::spawner::client::SessionEndpoint* pOutEndpoint);
 
 void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
-                          const rstudio::spawner::SessionEndpoint& endpoint);
+                          const rstudio::spawner::client::SessionEndpoint& endpoint);
 
 core::Error initialize();
 

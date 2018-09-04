@@ -91,22 +91,22 @@ var MarkdownHighlightRules = function() {
     // handle highlighting for *abc*, _abc_ separately, as pandoc's
     // parser is a bit more strict about where '_' can appear
     var strongUnderscore = {
-        token: ["text", "constant.numeric"],
+        token: ["text", "constant.numeric.text"],
         regex: "(\\s+|^)(__\\S.+?\\S__)\\b"
     };
 
     var emphasisUnderscore = {
-        token: ["text", "constant.language.boolean"],
+        token: ["text", "constant.language.boolean.text"],
         regex: "(\\s+|^)(_(?=[^\\s_])(?:(?:\\\\.)|(?:[^\\s_\\\\]))*?_)\\b"
     };
 
     var strongStars = {
-        token: ["constant.numeric"],
+        token: ["constant.numeric.text"],
         regex: "([*][*]\\S.+?\\S[*][*])"
     };
 
     var emphasisStars = {
-        token: ["constant.language.boolean"],
+        token: ["constant.language.boolean.text"],
         regex: "([*](?=[^\\s*])(?:(?:\\\\.)|(?:[^\\s*\\\\]))*?[*])"
     };
 
@@ -115,6 +115,9 @@ var MarkdownHighlightRules = function() {
         "basic" : [{
             token : "constant.language.escape",
             regex : /\\[\\`*_{}\[\]()#+\-.!]/
+        }, { // latex-style inverted question mark
+            token : "text",
+            regex : /[?]`/
         }, { // inline r code
             token : "support.function.inline_r_chunk",
             regex : "`r (?:.*?[^`])`"
@@ -153,6 +156,9 @@ var MarkdownHighlightRules = function() {
            token : "empty_line",
            regex : '^\\s*$',
            next: "allowBlock"
+        }, { // latex-style inverted question mark
+            token : "text",
+            regex : /[?]`/
         }, { // inline r code
             token : "support.function.inline_r_chunk",
             regex : "`r (?:.*?[^`])`"
@@ -286,7 +292,7 @@ var MarkdownHighlightRules = function() {
            regex: "-->",
            next: "start"
         }, {
-           defaultToken: "comment"
+           defaultToken: "comment.text"
         }],
        
         // code block
@@ -341,6 +347,9 @@ var MarkdownHighlightRules = function() {
         }, {
             token : "constant.language.escape",
             regex : /\\[\\`*_{}\[\]()#+\-.!]/
+        }, { // latex-style inverted question mark
+            token : "text",
+            regex : /[?]`/
         }, { // inline r code
             token : "support.function.inline_r_chunk",
             regex : "`r (?:.*?[^`])`"

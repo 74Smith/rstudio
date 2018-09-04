@@ -16,6 +16,7 @@
 #include <QtGui>
 #include <QDebug>
 #include <QPushButton>
+#include <QQuickWindow>
 
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
@@ -40,6 +41,10 @@
 #include "DesktopProgressActivator.hpp"
 #include "DesktopNetworkProxyFactory.hpp"
 #include "DesktopActivationOverlay.hpp"
+
+#ifdef _WIN32
+#include <Windows.h>
+#endif
 
 QProcess* pRSessionProcess;
 QString sharedSecret;
@@ -265,6 +270,83 @@ bool useRemoteDevtoolsDebugging()
 #endif
 }
 
+QString inferDefaultRenderingEngine()
+{
+#ifndef _WIN32
+   return QStringLiteral("auto");
+#else
+
+   // prefer software rendering for certain graphics cards
+   std::vector<std::string> blacklist = {
+      "Intel HD Graphics 520",
+      "Intel HD Graphics 530",
+      "Intel HD Graphics 620",
+      "Intel HD Graphics 630",
+   };
+
+   DISPLAY_DEVICE device;
+   device.cb = sizeof(DISPLAY_DEVICE);
+
+   DWORD i = 0;
+   while (::EnumDisplayDevices(NULL, i++, &device, 0))
+   {
+      // skip non-primary device
+      if ((device.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) == 0)
+         continue;
+
+      // check for unsupported device
+      std::string deviceString(device.DeviceString);
+      for (auto&& item : blacklist)
+         if (deviceString.find(item) != std::string::npos)
+            return QStringLiteral("software");
+   }
+
+   return QStringLiteral("auto");
+#endif
+}
+
+void initializeRenderingEngine(std::vector<char*>* pArguments)
+{
+   QString engine = desktop::options().desktopRenderingEngine();
+
+   if (engine.isEmpty() || engine == QStringLiteral("auto"))
+   {
+      engine = inferDefaultRenderingEngine();
+   }
+
+   if (engine == QStringLiteral("desktop"))
+   {
+      QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
+      QQuickWindow::setSceneGraphBackend(QSGRendererInterface::OpenGL);
+   }
+   else if (engine == QStringLiteral("gles"))
+   {
+      QCoreApplication::setAttribute(Qt::AA_UseOpenGLES);
+      QQuickWindow::setSceneGraphBackend(QSGRendererInterface::OpenGL);
+   }
+   else if (engine == QStringLiteral("software"))
+   {
+      QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
+      QQuickWindow::setSceneGraphBackend(QSGRendererInterface::Software);
+   }
+   
+   // tell Chromium to ignore the GPU blacklist if requested
+   bool ignore = desktop::options().ignoreGpuBlacklist();
+   if (ignore)
+   {
+      static char ignoreGpuBlacklist[] = "--ignore-gpu-blacklist";
+      pArguments->push_back(ignoreGpuBlacklist);
+   }
+   
+   // also disable driver workarounds if requested
+   bool disable = desktop::options().disableGpuDriverBugWorkarounds();
+   if (disable)
+   {
+      static char disableGpuDriverBugWorkarounds[] = "--disable-gpu-driver-bug-workarounds";
+      pArguments->push_back(disableGpuDriverBugWorkarounds);
+   }
+}
+
 } // anonymous namespace
 
 int main(int argc, char* argv[])
@@ -273,7 +355,20 @@ int main(int argc, char* argv[])
 
    try
    {
+      static std::vector<char*> arguments(argv, argv + argc);
+
+#ifndef RSTUDIO_PACKAGE_BUILD
+      // fix-up for development builds run from 'desktop' folder
+      QDir pwd = QDir::current();
+      if (pwd.path().endsWith(QStringLiteral("/desktop")))
+      {
+         pwd.cdUp();
+         QDir::setCurrent(pwd.path());
+      }
+#endif
+      
       initializeLang();
+      initializeRenderingEngine(&arguments);
       
       if (useRemoteDevtoolsDebugging())
       {
@@ -308,9 +403,6 @@ int main(int argc, char* argv[])
 
       // set application attributes
       QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-      
-      // prepare command line arguments
-      static std::vector<char*> arguments(argv, argv + argc);
       
       // enable viewport meta (allows us to control / restrict
       // certain touch gestures)

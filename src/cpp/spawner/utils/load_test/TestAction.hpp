@@ -18,7 +18,7 @@
 
 #include <boost/function.hpp>
 
-#include <spawner/SpawnerClient.hpp>
+#include <client/SpawnerClient.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -33,9 +33,9 @@ public:
 
    std::string name() const { return name_; }
 
-   virtual void start(boost::shared_ptr<SpawnerClient>,
+   virtual void start(boost::shared_ptr<client::SpawnerClient>,
                       const boost::function<void(boost::shared_ptr<TestAction>)>&,
-                      const boost::function<void(boost::shared_ptr<TestAction>, const Error&)>&) = 0;
+                      const boost::function<void(boost::shared_ptr<TestAction>, const core::Error&)>&) = 0;
 
    uint32_t maxOccurrences() const { return maxOccurrences_; }
 
@@ -48,6 +48,11 @@ protected:
 };
 
 typedef boost::shared_ptr<TestAction> TestActionPtr;
+
+#define BASE_THIS()                                              \
+(                                                                \
+   boost::static_pointer_cast<TestAction>(shared_from_this())    \
+)
 
 } // namespace load_test
 } // namespace utils

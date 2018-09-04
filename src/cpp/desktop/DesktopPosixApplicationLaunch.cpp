@@ -20,8 +20,6 @@
 #include <core/system/Environment.hpp>
 #include <core/r_util/RUserData.hpp>
 
-#include <boost/foreach.hpp>
-
 #include <QKeyEvent>
 
 namespace rstudio {
@@ -39,48 +37,59 @@ PosixApplication* app()
 class MacEventFilter : public QObject
 {
 public:
-   MacEventFilter(QObject* parent)
+   explicit MacEventFilter(QObject* parent)
       : QObject(parent)
    {
    }
    
 protected:
-   bool eventFilter(QObject* pObject, QEvent* pEvent)
+   bool eventFilter(QObject* object, QEvent* event) override
    {
-      if (pEvent->type() == QEvent::KeyPress)
+      if (event->type() == QEvent::KeyPress)
       {
-         auto* pKeyEvent = static_cast<QKeyEvent*>(pEvent);
-         auto modifiers = pKeyEvent->modifiers();
+         auto* keyEvent = static_cast<QKeyEvent*>(event);
+         auto modifiers = keyEvent->modifiers();
          
-         // translate backtab to regular tab
-         if (pKeyEvent->key() == Qt::Key_Backtab)
+         // Through a series of unfortunate events, Qt fails to translate
+         // Ctrl keypresses to Meta, and vice versa. pressing Ctrl, therefore,
+         // sends a key event where the 'ctrlKey' property is true, but the
+         // associated keyCode is 91, and the key pressed is 'Meta'. Ace fails
+         // to discover a printable key with keycode 91, so tries calling
+         // String.fromCharCode() to figure out what character should be used
+         // instead; this key happens to be '['. This leads to Ace receiving the
+         // equivalent of a Ctrl+[ keypress, which Ace then interprets as an
+         // outdent request (with the default keybindings).
+         //
+         // We'll just swallow bare modifier keypresses since we don't actually
+         // use these for anything (they're only ever handled in conjunction
+         // with other keypresses; ie, as modifiers)
+         if (keyEvent->key() == Qt::Key_Meta &&
+             modifiers == Qt::META)
          {
-            auto* pTabEvent = new QKeyEvent(
-                     pKeyEvent->type(),
-                     Qt::Key_Tab,
-                     pKeyEvent->modifiers() | Qt::ShiftModifier);
-            QCoreApplication::postEvent(pObject, pTabEvent);
+            return true;
+         }
+         else if (keyEvent->key() == Qt::Key_Control &&
+                  modifiers == Qt::CTRL)
+         {
             return true;
          }
          
-         // fix up modifiers
-         if (modifiers.testFlag(Qt::MetaModifier) &&
-             !modifiers.testFlag(Qt::ControlModifier))
+         // convert Backtab into Shift+Tab -- this is necessary for focus
+         // switching as the default browser behavior doesn't understand
+         // the Qt 'Backtab' key event
+         if (keyEvent->key() == Qt::Key_Backtab)
          {
-            modifiers |= Qt::ControlModifier;
-            modifiers &= ~Qt::MetaModifier;
-            pKeyEvent->setModifiers(modifiers);
+            auto* event = new QKeyEvent(
+                     QEvent::KeyPress,
+                     Qt::Key_Tab,
+                     modifiers | Qt::ShiftModifier);
+            QCoreApplication::postEvent(object, event);
+            return true;
          }
-         else if (modifiers.testFlag(Qt::ControlModifier) &&
-                  !modifiers.testFlag(Qt::MetaModifier))
-         {
-            modifiers |= Qt::MetaModifier;
-            modifiers &= ~Qt::ControlModifier;
-            pKeyEvent->setModifiers(modifiers);
-         }
+         
       }
       
-      return QObject::eventFilter(pObject, pEvent);
+      return QObject::eventFilter(object, event);
    }
 };
 
@@ -103,11 +112,10 @@ void ApplicationLaunch::init(QString appName,
                              boost::scoped_ptr<ApplicationLaunch>* ppAppLaunch)
 {
    // Immediately stuffed into scoped_ptr
-   PosixApplication* pSingleApplication = new PosixApplication(appName,
-                                                               argc,
-                                                               argv);
+   auto* pSingleApplication = new PosixApplication(appName, argc, argv);
+
    // create app launch instance
-   pSingleApplication->setApplicationName(appName);
+   PosixApplication::setApplicationName(appName);
    ppApp->reset(pSingleApplication);
 
    ppAppLaunch->reset(new ApplicationLaunch());
@@ -155,7 +163,7 @@ void ApplicationLaunch::launchRStudio(const std::vector<std::string>& args,
                                       const std::string& initialDir)
 {
    QStringList argList;
-   BOOST_FOREACH(const std::string& arg, args)
+   for (const std::string& arg : args)
    {
       argList.append(QString::fromStdString(arg));
    }

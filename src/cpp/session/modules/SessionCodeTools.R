@@ -676,12 +676,17 @@
 
 .rs.addJsonRpcHandler("execute_r_code", function(code)
 {
-   .envir <- parent.frame(2)
-   result <- .rs.withTimeLimit(2, fail = "", envir = .envir, {
+   # allow 2 seconds to execute code
+   setTimeLimit(elapsed = 2, transient = TRUE)
+   on.exit(setTimeLimit(), add = TRUE)
    
+   # evaluate requested code
+   envir <- parent.frame(2)
+   result <- .rs.tryCatch({
+      
       output <- capture.output(
          evaled <- suppressWarnings(
-            eval(parse(text = code), envir = .envir)
+            eval(parse(text = code), envir = envir)
          )
       )
       
@@ -690,9 +695,12 @@
       else
          deparse(evaled)
       
-      paste(as.character(object), collapse = "\n")
    })
-   .rs.scalar(result)
+   
+   if (inherits(result, "error"))
+      return(.rs.scalar(""))
+   
+   .rs.scalar(paste(as.character(object), collapse = "\n"))
 })
 
 .rs.addJsonRpcHandler("is_function", function(nameString, envString)
@@ -2241,4 +2249,45 @@
    
 })
 
+# like strsplit, but doesn't omit a trailing last entry as in e.g.
+#
+#    > strsplit("a.b.", ".", fixed = TRUE)
+#    [[1]]
+#    [1] "a" "b"
+#
+# also unlists the string by default (as the most common usage is to
+# split a single string)
+.rs.addFunction("strsplit", function(x, pattern, ..., simplify = TRUE)
+{
+   m <- gregexpr(pattern, x, ...)
+   matches <- regmatches(x, m, invert = TRUE)
+   if (simplify && length(matches) == 1)
+      matches[[1]]
+   else
+      matches
+})
 
+.rs.addJsonRpcHandler("replace_comment_header", function(command, path, code)
+{
+   .rs.scalar(
+      paste(
+         deparse(
+            do.call(
+               "substitute",
+               args = list(
+                  eval(
+                     parse(
+                        text = paste("quote(", command, ")", sep = "")
+                     )
+                  ),
+                  list(
+                     .code = code,
+                     .file = path
+                  )
+               )
+            )
+         ),
+         collapse = ""
+      )
+   )
+})
