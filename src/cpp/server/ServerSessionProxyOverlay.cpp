@@ -17,6 +17,7 @@
 
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/ChunkProxy.hpp>
 #include <core/collection/LruCache.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
@@ -169,6 +170,8 @@ void proxyToSpawnerEndpoints(int requestType,
    }
 
    // proxy the request
+   boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(ptrConnection));
+   chunkProxy->proxy(pClient);
    pClient->execute(boost::bind(handleSpawnerProxyResponse, ptrConnection, context, _1, sessionIdentifier, endpoint),
    [=](const Error& error)
    {

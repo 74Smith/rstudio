@@ -18,6 +18,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/http/AsyncClient.hpp>
+#include <core/http/ChunkProxy.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
@@ -45,7 +46,7 @@ struct WriteContext : public boost::enable_shared_from_this<WriteContext>
 {
    WriteContext(boost::shared_ptr<http::AsyncConnection> pConnection,
                 boost::shared_ptr<http::IAsyncClient> pClient) :
-      pConnection(pConnection), pClient(pClient), wroteHeaders(false)
+      pConnection(pConnection), pClient(pClient)
    {
    }
 
@@ -74,9 +75,6 @@ struct WriteContext : public boost::enable_shared_from_this<WriteContext>
 
    boost::shared_ptr<http::AsyncConnection> pConnection;
    boost::shared_ptr<http::IAsyncClient> pClient;
-   boost::mutex mutex;
-   std::queue<std::string> writeBuffer;
-   bool wroteHeaders;
    char readBuff_[1];
 };
 
@@ -162,108 +160,6 @@ void onSpawnerError(const Error& error,
    pConnection->writeError(error);
 }
 
-void writeChunk(boost::shared_ptr<WriteContext> pConnection);
-
-void onChunkWrote(const boost::system::error_code& ec,
-                  boost::shared_ptr<WriteContext> pContext)
-{
-   if (ec)
-   {
-      LOG_ERROR(Error(ec, ERROR_LOCATION));
-      return;
-   }
-
-   LOCK_MUTEX(pContext->mutex)
-   {
-      bool lastChunk = pContext->writeBuffer.front().empty();
-      pContext->writeBuffer.pop();
-
-      if (lastChunk)
-      {
-         // we wrote the last chunk - close connection
-         pContext->pConnection->close();
-         return;
-      }
-   }
-   END_LOCK_MUTEX
-
-   // keep writing any queued chunks until we're empty
-   writeChunk(pContext);
-}
-
-void writeChunk(boost::shared_ptr<WriteContext> pContext)
-{
-   LOCK_MUTEX(pContext->mutex)
-   {
-      if (pContext->writeBuffer.empty())
-         return;
-
-      const std::string& chunk = pContext->writeBuffer.front();
-      std::string formattedChunk = http::util::formatMessageAsHttpChunk(chunk);
-
-      std::vector<boost::asio::const_buffer> buffers;
-      buffers.emplace_back(formattedChunk.c_str(), formattedChunk.size());
-
-      pContext->pConnection->asyncWrite(buffers,
-                                        boost::bind(onChunkWrote,
-                                                    boost::asio::placeholders::error,
-                                                    pContext));
-   }
-   END_LOCK_MUTEX
-}
-
-void onHeadersWrote(const boost::system::error_code& ec,
-                    boost::shared_ptr<WriteContext> pContext)
-{
-   if (ec)
-   {
-      LOG_ERROR(Error(ec, ERROR_LOCATION));
-      return;
-   }
-
-   // write the first chunk
-   writeChunk(pContext);
-}
-
-void onSpawnerChunk(const http::Response& response,
-                    const std::string& chunk,
-                    boost::shared_ptr<WriteContext> pContext)
-{
-   bool beginWrite = false;
-
-   LOCK_MUTEX(pContext->mutex)
-   {
-      if (!pContext->wroteHeaders)
-      {
-         // queue the chunk
-         pContext->writeBuffer.emplace(chunk);
-
-         // write the response headers and first chunk
-         http::Response& resp = pContext->pConnection->response();
-         resp.assign(response);
-
-         pContext->pConnection->writeResponseHeaders(boost::bind(onHeadersWrote, boost::asio::placeholders::error, pContext));
-         pContext->wroteHeaders = true;
-      }
-      else
-      {
-         // queue the chunk
-         pContext->writeBuffer.emplace(chunk);
-         if (pContext->writeBuffer.size() == 1)
-         {
-            // we're the only chunk in the buffer, so we need to initiate a write
-            beginWrite = true;
-         }
-      }
-   }
-   END_LOCK_MUTEX
-
-   if (beginWrite)
-   {
-      writeChunk(pContext);
-   }
-}
-
 void onRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
    const http::Request& request = pConnection->request();
@@ -303,9 +199,10 @@ void onRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    pContext->read();
 
    // proxy the request
+   boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(pConnection));
+   chunkProxy->proxy(pClient);
    pClient->execute(boost::bind(onSpawnerResponse, _1, pConnection),
-                    boost::bind(onSpawnerError, _1, pConnection),
-                    boost::bind(onSpawnerChunk, _1, _2, pContext));
+                    boost::bind(onSpawnerError, _1, pConnection));
 }
 
 Error initServer()

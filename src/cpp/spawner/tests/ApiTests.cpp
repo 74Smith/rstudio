@@ -561,6 +561,8 @@ context("ApiTests")
 
          if (chunks.size() == 5)
             s_condition.notify_all();
+
+         return true;
       };
 
       client->execute(boost::bind(ensureResponseCode, _1, http::status::Ok, &success, nullptr),
@@ -661,6 +663,8 @@ context("ApiTests")
             chunks.push_back(chunk);
          else
             s_condition.notify_all();
+
+         return true;
       };
 
       client->execute(boost::bind(ensureResponseCode, _1, http::status::Ok, &success, nullptr),

@@ -481,6 +481,7 @@ Error SpawnerClient::getJobsStatus(const std::string& username,
     [=](const http::Response& response, const std::string& chunk)
     {
        chunkHandler(response, chunk, pChunkBuffer, cleanup, onJobStatus, onError);
+       return true;
     });
 
    return Success();
@@ -552,6 +553,7 @@ Error SpawnerClient::getJobStatus(const std::string& jobId,
     [=](const http::Response& response, const std::string& chunk)
     {
        chunkHandler(response, chunk, pChunkBuffer, cleanup, onData, onError);
+       return true;
     });
 
    return Success();
@@ -700,6 +702,7 @@ Error SpawnerClient::getJobOutput(const std::string& jobId,
     [=](const http::Response& resp, const std::string& chunk) mutable
     {
        chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
+       return true;
     });
 
    return Success();
@@ -752,6 +755,7 @@ Error SpawnerClient::getJobResourceUtilization(const std::string& jobId,
     [=](const http::Response& resp, const std::string& chunk) mutable
     {
        chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
+       return true;
     });
 
    return Success();

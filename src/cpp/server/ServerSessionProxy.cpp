@@ -45,6 +45,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/Util.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/ChunkProxy.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/PosixUser.hpp>
@@ -658,6 +659,9 @@ void proxyRequest(
     // assign request
     pClient->request().assign(*pRequest);
 
+    // proxy the request
+    boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(ptrConnection));
+    chunkProxy->proxy(pClient);
     pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),
                      errorHandler);
 }

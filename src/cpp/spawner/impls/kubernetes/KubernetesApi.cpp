@@ -784,7 +784,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
           onError(systemError(boost::system::errc::connection_reset,
                               "watchPods: connection closed",
                               ERROR_LOCATION));
-          return;
+          return true;
        }
 
        // acquire lock - this callback can run on multiple threads and accesses a non-temporary string
@@ -818,11 +818,13 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
              onError(systemError(boost::system::errc::protocol_error,
                                  "watchpods: received non-json object chunk: " + chunk,
                                  ERROR_LOCATION));
-             return;
+             return true;
           }
 
           onWatchUpdateHandler(value.get_obj());
        }
+
+       return true;
     });
 
    return boost::make_shared<StreamHandleImpl>(pClient);
@@ -864,6 +866,8 @@ KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podNa
        util::debugLog([&]() { return "Received watchPodLogs chunk: " + chunk; });
 
        onLogOutput(chunk);
+
+       return true;
     });
 
    return boost::make_shared<StreamHandleImpl>(pClient);
