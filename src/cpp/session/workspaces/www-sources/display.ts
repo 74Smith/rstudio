@@ -242,6 +242,16 @@ class DisplayModel {
          if (session.job_id === update.jobId) {
             if (session.job_status !== update.status) {
                session.job_status = update.status;
+
+               // update running/pending status from job status; these are computed values used to
+               // draw the correct UI in the Mustache template
+               session.pending = update.status === "Pending";
+               if (update.status === "Running") {
+                  // when a session transitions to the running state, mark it as running and idle
+                  // (actual execution status will need to be loaded in our next full refresh)
+                  session.running = true;
+                  session.idle = true;
+               }
                dirty = true;
             }
             break;

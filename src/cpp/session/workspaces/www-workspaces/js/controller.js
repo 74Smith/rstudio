@@ -846,6 +846,11 @@ var DisplayModel = (function () {
             if (session.job_id === update.jobId) {
                 if (session.job_status !== update.status) {
                     session.job_status = update.status;
+                    session.pending = update.status === "Pending";
+                    if (update.status === "Running") {
+                        session.running = true;
+                        session.idle = true;
+                    }
                     dirty = true;
                 }
                 break;
