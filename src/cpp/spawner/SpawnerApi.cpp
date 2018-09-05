@@ -44,7 +44,7 @@ using namespace rstudio::core::http;
 using namespace rstudio::spawner::plugins;
 
 void writeJsonResponse(const json::Value& json,
-                       const boost::shared_ptr<ConnectionContext>& pContext,
+                       const boost::shared_ptr<RoutingConnectionContext>& pContext,
                        int httpStatus = http::status::Ok)
 {
    const boost::shared_ptr<AsyncConnection>& connection = pContext->connection();
@@ -81,7 +81,7 @@ void writeJsonResponse(const json::Value& json,
 }
 
 void writeErrorResponse(const ApiError& error,
-                        const boost::shared_ptr<ConnectionContext>& pContext)
+                        const boost::shared_ptr<RoutingConnectionContext>& pContext)
 {
    // serialize the error
    json::Object response;
@@ -183,7 +183,7 @@ void stampClusterOnJob(const std::string& cluster, json::Object* pObj)
 }
 
 bool getJobIdAndClusterFromPathParams(const PathParams& params,
-                                      const boost::shared_ptr<ConnectionContext> pContext,
+                                      const boost::shared_ptr<RoutingConnectionContext> pContext,
                                       std::string* pOutCluster, std::string* pOutId)
 {
    // get job id from path
@@ -208,13 +208,13 @@ bool getJobIdAndClusterFromPathParams(const PathParams& params,
 
 // create error callback
 void errorCallback(const boost::shared_ptr<ErrorResponse>& error,
-                   boost::shared_ptr<ConnectionContext> pContext)
+                   boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
                                error->errorMessage), pContext);
 }
 
-void connectionClosedCallback(boost::shared_ptr<ConnectionContext> pContext,
+void connectionClosedCallback(boost::shared_ptr<RoutingConnectionContext> pContext,
                               StreamCancellationHandle cancelHandle)
 {
    util::debugLog(pContext, [] {return "Streaming connection closed";});
@@ -222,7 +222,7 @@ void connectionClosedCallback(boost::shared_ptr<ConnectionContext> pContext,
 }
 
 // job endpoints
-void createJob(boost::shared_ptr<ConnectionContext> pContext)
+void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    const boost::shared_ptr<http::AsyncConnection>& connection = pContext->connection();
    const http::Request& request = connection->request();
@@ -278,7 +278,7 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
    }
 }
 
-void getJobs(boost::shared_ptr<ConnectionContext> pContext)
+void getJobs(boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    const Request& request = pContext->connection()->request();
 
@@ -379,7 +379,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    }
 }
 
-void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
+void getJobStatuses(boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    // create response callback
    JobStatusResponseHandler onResponse =
@@ -422,7 +422,7 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
    pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
-void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJob(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params)
 {
    const Request& request = pContext->connection()->request();
 
@@ -471,7 +471,7 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
    }
 }
 
-void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJobStatus(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params)
 {
    // get cluster and real job ids
    std::string cluster;
@@ -520,7 +520,7 @@ void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParam
    pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
-void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params)
 {
    const boost::shared_ptr<http::AsyncConnection>& connection = pContext->connection();
    const http::Request& request = connection->request();
@@ -581,7 +581,7 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
    }
 }
 
-void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJobOutput(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params)
 {
    // get cluster and real job ids
    std::string cluster;
@@ -640,7 +640,7 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
    pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
-void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJobResourceUtilization(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params)
 {
    // get cluster and real job ids
    std::string cluster;
@@ -682,7 +682,7 @@ void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, co
    pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
-void getJobNetwork(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJobNetwork(boost::shared_ptr<RoutingConnectionContext> pContext, const PathParams& params)
 {
    // get cluster and real job ids
    std::string cluster;
@@ -714,7 +714,7 @@ void getJobNetwork(boost::shared_ptr<ConnectionContext> pContext, const PathPara
 
 
 // cluster endpoints
-void getClustersImpl(boost::shared_ptr<ConnectionContext> pContext,
+void getClustersImpl(boost::shared_ptr<RoutingConnectionContext> pContext,
                      const json::Object& parentObj = json::Object())
 {
    // create a json array buffer to store responses as they come in
@@ -771,13 +771,13 @@ void getClustersImpl(boost::shared_ptr<ConnectionContext> pContext,
    }
 }
 
-void getClusters(boost::shared_ptr<ConnectionContext> pContext)
+void getClusters(boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    getClustersImpl(pContext);
 }
 
 // misc endpoints
-void getInfo(boost::shared_ptr<ConnectionContext> pContext)
+void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    json::Object responseObj;
 

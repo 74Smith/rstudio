@@ -53,6 +53,7 @@
 #include <core/json/JsonRpc.hpp>
 
 #include <server_core/http/LocalhostAsyncClient.hpp>
+#include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -191,6 +192,14 @@ void handleProxyResponse(
 
    // write the response
    ptrConnection->writeResponse(response);
+}
+
+void handleProxyStream(boost::shared_ptr<server_core::http::ConnectionContext> pContext, 
+      const core::http::Response& response,
+      const std::string& content)
+{
+   // forward chunk response to connection context
+   pContext->writeStreamResponse(content, response.statusCode(), response.contentType());
 }
 
 void rewriteLocalhostAddressHeader(const std::string& headerName,
@@ -647,19 +656,30 @@ void proxyRequest(
    // create client
    // if the user is available on the system pass in the uid for validation to ensure
    // that we only connect to the socket if it was created by the user
-    boost::shared_ptr<http::IAsyncClient> pClient(new http::LocalStreamAsyncClient(
-                                                     ptrConnection->ioService(),
-                                                     streamPath, false, validateUid));
+   boost::shared_ptr<http::IAsyncClient> pClient(new http::LocalStreamAsyncClient(
+                                                    ptrConnection->ioService(),
+                                                    streamPath, false, validateUid));
 
-    // setup retry context
-    if (!connectionRetryProfile.empty())
-       pClient->setConnectionRetryProfile(connectionRetryProfile);
+   // setup retry context
+   if (!connectionRetryProfile.empty())
+      pClient->setConnectionRetryProfile(connectionRetryProfile);
 
-    // assign request
-    pClient->request().assign(*pRequest);
+   // assign request
+   pClient->request().assign(*pRequest);
 
-    pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),
-                     errorHandler);
+   // if streaming, create a connection context to hold state as results are returned
+   boost::shared_ptr<server_core::http::ConnectionContext> pContext;
+   bool streaming = boost::algorithm::ends_with(ptrConnection->request().uri(), "stream");
+   if (streaming)
+   {
+      pContext = boost::make_shared<server_core::http::ConnectionContext>(ptrConnection);
+   }
+
+   pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),
+                    errorHandler,
+                    streaming ?
+                       boost::bind(handleProxyStream, pContext, _1, _2) :
+                       core::http::ChunkHandler());
 }
 
 // function used to periodically validate that the user is valid (has an

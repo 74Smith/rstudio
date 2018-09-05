@@ -1,7 +1,7 @@
 /*
  * Routing.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,73 +16,29 @@
 #ifndef SPAWNER_ROUTING_HPP
 #define SPAWNER_ROUTING_HPP
 
-#include <atomic>
-#include <queue>
-
-#include <boost/enable_shared_from_this.hpp>
-#include <boost/thread/mutex.hpp>
-
 #include <core/http/Response.hpp>
 #include <core/http/AsyncUriHandler.hpp>
 #include <core/json/JsonRpc.hpp>
 
+#include <server_core/http/ConnectionContext.hpp>
+
 namespace rstudio {
 namespace spawner {
 
-// connection context which stores information about the connection in addition
-// to the connetion pointer itself. used for invocation of all rest uris
-class ConnectionContext : public boost::enable_shared_from_this<ConnectionContext>
+class RoutingConnectionContext : public server_core::http::ConnectionContext
 {
 public:
-   ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
-                     const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount);
+   RoutingConnectionContext(
+         const boost::shared_ptr<core::http::AsyncConnection>& connection,
+         const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount);
+   ~RoutingConnectionContext();
 
-   ~ConnectionContext();
-
-   boost::shared_ptr<core::http::AsyncConnection> connection() const { return connection_; }
    const std::string& user() const { return user_; }
    uint64_t id() const { return id_; }
-
-   void setConnectionClosedCallback(boost::function<void(void)> onClose);
-
-   void writeStreamResponse(const core::json::Value& response, int statusCode,
-                            const std::string& contentType = "application/json");
-
-   void writeStreamResponse(const std::string& output, int statusCode,
-                            const std::string& contentType = "text/plain");
-
-   void endStream();
-
 private:
-   enum class WriteState
-   {
-      Initial = 0,
-      SendingHeaders = 1,
-      HeadersSent = 2,
-      SendingLastChunk = 3,
-      LastChunkSent = 4
-   };
-
-   boost::shared_ptr<core::http::AsyncConnection> connection_;
+   std::atomic<unsigned int>& connectionCount_;
    std::string user_;
    uint64_t id_;
-   std::atomic<unsigned int>& connectionCount_;
-   std::atomic<bool> closed_;
-   WriteState writeState_;
-   boost::function<void(void)> onClose_;
-   char readBuff_[1];
-
-   // write synchronoization
-   // necessary for streaming writes
-   boost::mutex mutex_;
-   std::queue<std::string> writeBuffer_;
-
-   void onRead(const boost::system::error_code& ec, size_t read);
-   void onWrite(const boost::system::error_code& ec);
-   void writeNext(const boost::unique_lock<boost::mutex>& lock);
-
-   void writeStreamResponseImpl(const std::string& rawData, int statusCode = core::http::status::Ok,
-                                const std::string& contentType = "");
 };
 
 // Path Param storage for an incoming request
@@ -103,10 +59,10 @@ private:
 // base rest uri handler. used in the static case and also used to generically refer to any
 // rest uri handler function
 typedef
-boost::function<void(boost::shared_ptr<ConnectionContext>)> AsyncRestUriHandlerFunction;
+boost::function<void(boost::shared_ptr<RoutingConnectionContext>)> AsyncRestUriHandlerFunction;
 
 // dynamic rest uri handler. used for dynamic endpoints which contain variables
-typedef boost::function<void(boost::shared_ptr<ConnectionContext>,
+typedef boost::function<void(boost::shared_ptr<RoutingConnectionContext>,
                              const PathParams&)> AsyncDynamicRestUriHandlerFunction;
 
 // a uri handler for a specific version of an endpoint
