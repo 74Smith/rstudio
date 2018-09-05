@@ -745,9 +745,6 @@ void Response::setStreamFile(const FilePath& filePath,
       setContentEncoding(kDeflateEncoding);
       compressionType = CompressionType::Deflate;
    }
-#else
-   // never compress on win32
-   removeHeader("Content-Encoding");
 #endif
 
    // streaming will be performed via chunked encoding
