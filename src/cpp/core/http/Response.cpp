@@ -732,15 +732,18 @@ void Response::setStreamFile(const FilePath& filePath,
 
 #ifndef _WIN32
    // gzip if possible (never on win32)
-   if (request.acceptsEncoding(kDeflateEncoding))
-   {
-      setContentEncoding(kDeflateEncoding);
-      compressionType = CompressionType::Deflate;
-   }
-   else if (request.acceptsEncoding(kGzipEncoding))
+   // we prefer the inferior gzip to deflate
+   // because older browsers (like IE11) claim to support
+   // deflate but in actuality cannot handle it!
+   if (request.acceptsEncoding(kGzipEncoding))
    {
       setContentEncoding(kGzipEncoding);
       compressionType = CompressionType::Gzip;
+   }
+   else if (request.acceptsEncoding(kDeflateEncoding))
+   {
+      setContentEncoding(kDeflateEncoding);
+      compressionType = CompressionType::Deflate;
    }
 #else
    // never compress on win32
