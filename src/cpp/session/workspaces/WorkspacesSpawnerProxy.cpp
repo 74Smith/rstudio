@@ -25,6 +25,7 @@
 #include <session/SessionWorkspaces.hpp>
 
 #include <server_core/SocketRpc.hpp>
+#include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "WorkspacesSpawnerProxy.hpp"
@@ -51,10 +52,21 @@ void handleSpawnerRpcError(
 
 void handleSpawnerRpcResponse(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
-   const http::Response& response)
+   const core::http::Response& response)
 {
    // forward response to client
    pConnection->writeResponse(response);
+}
+
+bool handleSpawnerRpcStream(
+   boost::shared_ptr<server_core::http::ConnectionContext> pContext,
+   const core::http::Response& response,
+   const std::string& content)
+{
+   // all the spawner endpoints return JSON, so don't bother to parse (just pass the text through as
+   // JSON)
+   pContext->writeStreamResponse(content, core::http::status::Ok, "application/json");
+   return true;
 }
 
 } // anonymous namespace
@@ -67,17 +79,31 @@ void proxySpawnerRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
    // attempt to extract parameters from the request; if we're succesful, use them; it's normal for
    // this to fail when e.g. the request body is empty, in which case we'll pass an empty set of
    // parameters.
-   if (!json::parse(request.body(), &params)) {
+   if (!json::parse(request.body(), &params))
+   {
       params = json::Array();
    }
-   
+
+   std::string method = core::http::util::pathAfterPrefix(request, kWorkspacesSpawnerRpc);
+
+   // if this is a streaming method, create a connection context
+   boost::shared_ptr<server_core::http::ConnectionContext> pContext;
+   bool streaming = boost::algorithm::ends_with(request.uri(), "stream");
+   if (streaming)
+   {
+      pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+   }
+
    server_core::sessions::sendMethodToLocalServer(
             pConnection,
-            "spawner_rpc" + http::util::pathAfterPrefix(request, kWorkspacesSpawnerRpc),
+            "spawner_rpc" + method,
             params,
             options().rpcSharedSecret(),
             boost::bind(handleSpawnerRpcResponse, pConnection, _1),
-            boost::bind(handleSpawnerRpcError, pConnection, _1));
+            boost::bind(handleSpawnerRpcError, pConnection, _1),
+            streaming ? 
+               boost::bind(handleSpawnerRpcStream, pContext, _1, _2) :
+               core::http::ChunkHandler());
 }
 
 } // namespace workspaces

@@ -1,7 +1,7 @@
 /*
  * Util.cpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2018 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -42,7 +42,7 @@ void debugLog(boost::function<std::string()> func)
    LOG_DEBUG_MESSAGE(func());
 }
 
-void debugLog(const boost::shared_ptr<ConnectionContext>& context, boost::function<std::string()> func)
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, boost::function<std::string()> func)
 {
    if (!s_debug) return;
 

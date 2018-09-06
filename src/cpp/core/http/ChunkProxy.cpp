@@ -143,8 +143,9 @@ void ChunkProxy::onChunkWrote(const boost::system::error_code& ec)
 
       if (lastChunk)
       {
-         // we wrote the last chunk - close connection
+         // we wrote the last chunk - close connections
          pClientConnection_->close();
+         pServerConnection_->close();
          return;
       }
 
@@ -158,10 +159,13 @@ bool ChunkProxy::handleError(const boost::system::error_code& ec)
 {
    if (ec)
    {
-      LOG_ERROR(Error(ec, ERROR_LOCATION));
+      Error error(ec, ERROR_LOCATION);
 
-      // close the server connection to stop the proxying stream since the client
-      // is experiencing errors (likely due to connection close)
+      if (!http::isConnectionTerminatedError(error))
+         LOG_ERROR(error);
+
+      // close both connections to stop all data transfer
+      pClientConnection_->close();
       pServerConnection_->close();
       return true;
    }

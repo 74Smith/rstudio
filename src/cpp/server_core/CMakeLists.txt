@@ -29,6 +29,7 @@ set (SERVER_CORE_SOURCE_FILES
 
 # pro-specific source files
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
+   ConnectionContext.cpp
    DistributedEvents.cpp
    SecureDictionary.cpp
    sessions/ActiveSessions.cpp
