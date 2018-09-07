@@ -156,6 +156,7 @@
    <div class="col-md-8 col-xs-8">
      <div class="content-box">
        <img class="header-image" src="images/rstudio-project-large.png" />
+       {{^spawner_sessions}}
        <div class="button-bar">
          <a href="{{open_project_url}}">
            <img src="images/openProject.png" class="open-project-icon"/>
@@ -167,6 +168,7 @@
            <span>New Project</span>
          </a>
        </div>
+       {{/spawner_sessions}}
        <h3>Projects</h3>
        <table>
          <tr>

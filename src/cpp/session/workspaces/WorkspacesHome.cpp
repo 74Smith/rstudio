@@ -98,7 +98,7 @@ std::string idleSessionUrl(const json::Array& sessionsJson)
 
 std::string newSessionUrl(const std::string& hostPageUrl)
 {
-   return hostPageUrl + "new_session";
+   return hostPageUrl + "new_session_url";
 }
 
 bool reuseSessionsForProjectLinks()
