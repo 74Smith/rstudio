@@ -169,9 +169,6 @@ class DisplayModel {
       for (let i = 0; i < model.sessions.length; i++) {
          model.sessions[i].idle = model.sessions[i].running && 
                                   !model.sessions[i].executing;
-         if (model.sessions[i].display_name === "~") {
-            model.sessions[i].display_name = "(Home)";
-         }
       }
 
       // mark presence/absence

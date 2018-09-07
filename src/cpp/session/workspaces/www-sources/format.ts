@@ -21,7 +21,11 @@ class Formatter {
 
    // formats a path rendered in a font so that its width doesn't exceed the given
    // upper bound. 
-   formatPath(path: string, font: string, width: number) {
+   formatPath(path: string, font: string, width: number): string {
+      // easy shortcut: if the path is a tilde, use (Home) to align with RStudio proper
+      if (path === "~")
+         return "(Home)";
+
       // set the font to use while testing paths
       this.ctx.font = font;
     

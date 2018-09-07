@@ -641,6 +641,8 @@ var Formatter = (function () {
         this.ctx = canvas.getContext("2d");
     }
     Formatter.prototype.formatPath = function (path, font, width) {
+        if (path === "~")
+            return "(Home)";
         this.ctx.font = font;
         var measuredWidth = this.ctx.measureText(path).width;
         var parts = path.split("/");
@@ -794,9 +796,6 @@ var DisplayModel = (function () {
         for (var i = 0; i < model.sessions.length; i++) {
             model.sessions[i].idle = model.sessions[i].running &&
                 !model.sessions[i].executing;
-            if (model.sessions[i].display_name === "~") {
-                model.sessions[i].display_name = "(Home)";
-            }
         }
         model.has_sessions = model.sessions.length > 0;
         model.has_projects = model.projects.length > 0;
