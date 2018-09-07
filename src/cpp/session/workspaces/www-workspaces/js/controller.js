@@ -706,6 +706,7 @@ var Formatter = (function () {
 }());
 var DisplayModel = (function () {
     function DisplayModel(model) {
+        var _this = this;
         for (var i = 0; i < model.shared_projects.length; i++) {
             var project = model.shared_projects[i];
             var inMru = false;
@@ -786,33 +787,7 @@ var DisplayModel = (function () {
         }
         if (model.jobs) {
             model.jobs = model.jobs.filter(function (job) {
-                job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
-                for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
-                    var session = _a[_i];
-                    var isSession = false;
-                    var name_1 = "";
-                    for (var _b = 0, _c = job.tags; _b < _c.length; _b++) {
-                        var tag = _c[_b];
-                        if (tag === session.id) {
-                            isSession = true;
-                        }
-                        else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
-                            DisplayModel.SessionNameTag) {
-                            name_1 = tag.substr(DisplayModel.SessionNameTag.length + 1);
-                        }
-                    }
-                    if (isSession) {
-                        session.job_status = job.status;
-                        session.pending = job.status === "Pending";
-                        session.job_id = job.id;
-                        if (name_1.length > 0) {
-                            session.display_name = name_1;
-                            session.display_name_formatted = name_1;
-                        }
-                        return false;
-                    }
-                }
-                return true;
+                return !_this.bindSessionJob(model, job);
             });
         }
         this.sortJobs(model);
@@ -838,6 +813,43 @@ var DisplayModel = (function () {
                 return project;
         }
         return null;
+    };
+    DisplayModel.prototype.bindSessionJob = function (model, job) {
+        job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
+        for (var _i = 0, _a = model.sessions; _i < _a.length; _i++) {
+            var session = _a[_i];
+            var isSession = false;
+            var name_1 = "";
+            for (var _b = 0, _c = job.tags; _b < _c.length; _b++) {
+                var tag = _c[_b];
+                if (tag === session.id) {
+                    isSession = true;
+                }
+                else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
+                    DisplayModel.SessionNameTag) {
+                    name_1 = tag.substr(DisplayModel.SessionNameTag.length + 1);
+                }
+            }
+            if (isSession) {
+                if (typeof (session.job_start_time) === "string") {
+                    var jobDate = new Date(job.submissionTime);
+                    var sessionDate = new Date(session.job_start_time);
+                    if (sessionDate > jobDate) {
+                        return true;
+                    }
+                }
+                session.job_status = job.status;
+                session.pending = job.status === "Pending";
+                session.job_id = job.id;
+                session.job_start_time = job.submissionTime;
+                if (name_1.length > 0) {
+                    session.display_name = name_1;
+                    session.display_name_formatted = name_1;
+                }
+                return true;
+            }
+        }
+        return false;
     };
     DisplayModel.prototype.updateJobStatus = function (update) {
         var dirty = false;

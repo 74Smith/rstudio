@@ -158,39 +158,7 @@ class DisplayModel {
       // active/completed
       if (model.jobs) {
          model.jobs = model.jobs.filter(job => {
-
-            // format date/time from ISO to locale
-            job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
-
-            for (let session of model.sessions) {
-               let isSession = false;
-               let name = "";
-               for (let tag of job.tags) {
-                  if (tag === session.id) {
-                     // this job is a session!
-                     isSession = true;
-                  } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
-                     DisplayModel.SessionNameTag) {
-                     // record the name of the job
-                     name = tag.substr(DisplayModel.SessionNameTag.length + 1);
-                  }
-               }
-               if (isSession) {
-                  // copy job status to session
-                  session.job_status = job.status;
-                  session.pending = job.status === "Pending";
-                  session.job_id = job.id;
-
-                  // copy job name if we found one
-                  if (name.length > 0) {
-                     session.display_name = name;
-                     session.display_name_formatted = name;
-                  }
-
-                  return false;
-               }
-            }
-            return true;
+            return !this.bindSessionJob(model, job);
          });
       }
 
@@ -227,6 +195,58 @@ class DisplayModel {
             return project;
       }
       return null;
+   }
+
+   // given a model and a job, bind the job to the correct session. returns true if the job was
+   // bound to a session.
+   bindSessionJob(model: Model, job: Job): boolean {
+      // format date/time from ISO to locale
+      job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
+
+      // look at each session to find a compatible one
+      for (let session of model.sessions) {
+         let isSession = false;
+         let name = "";
+         for (let tag of job.tags) {
+            if (tag === session.id) {
+               // this job is a session!
+               isSession = true;
+            } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
+               DisplayModel.SessionNameTag) {
+               // record the name of the job
+               name = tag.substr(DisplayModel.SessionNameTag.length + 1);
+            }
+         }
+         if (isSession) {
+            // it's possible for a session to be associated with multiple jobs. make sure we're not
+            // binding the wrong job to the session by checking that we're the most recent job if
+            // the session is already bound to a job.
+            if (typeof(session.job_start_time) === "string") {
+               let jobDate = new Date(job.submissionTime);
+               let sessionDate = new Date(session.job_start_time);
+               if (sessionDate > jobDate) {
+                  // this job was once bound to the session, but the session is now bound to a newer
+                  // job; bail early.
+                  return true;
+               }
+            }
+
+            // copy job status to session
+            session.job_status = job.status;
+            session.pending = job.status === "Pending";
+            session.job_id = job.id;
+            session.job_start_time = job.submissionTime;
+
+            // copy job name if we found one
+            if (name.length > 0) {
+               session.display_name = name;
+               session.display_name_formatted = name;
+            }
+
+            return true;
+         }
+      }
+      return false;
    }
 
    /**
