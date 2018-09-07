@@ -653,22 +653,15 @@ void handleEvent(const DistributedEvent& event,
 void newSessionRequestHandler(
          const http::Request& request, core::http::Response* pResponse)
 {
-   json::Value launchParams;
    json::Value body;
 
-   // read request arguments if any
-   if (json::parse(request.body(), &body) && 
-       json::isType<json::Object>(body))
-   {
-      json::readObject(body.get_obj(), "launch_parameters", &launchParams);
-   }
-   
    // get the host page url
    std::string hostPageUrl = request.headerValue("referer");
 
    // default to creating a new empty session in the home directory
    std::string projectId(kProjectNone);
    std::string workingDir("~");
+   json::Value launchParams;
 
    // read session creation parameters if present 
    json::Value params;
@@ -676,7 +669,8 @@ void newSessionRequestHandler(
    {
       // we'll use defaults if empty, but if parameters are present, enforce that they're what we
       // expect
-      Error error = json::readObject(params.get_obj(),
+      auto paramObj = params.get_obj();
+      Error error = json::readObject(paramObj,
             "project_id",        &projectId,
             "working_directory", &workingDir);
       if (error)
@@ -684,13 +678,20 @@ void newSessionRequestHandler(
          showErrorPage(error, request, *pResponse);
          return;
       }
+
+      // read launch parameters if present
+      auto it = paramObj.find("launch_parameters");
+      if (it != paramObj.end())
+      {
+         launchParams = it->second;
+      }
    }
 
    // allocate the new session
    std::string newSessionURL;
    std::string newSessionId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, &newSessionURL, &newSessionId);
+         workingDir, launchParams, &newSessionURL, &newSessionId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);

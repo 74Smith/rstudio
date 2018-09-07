@@ -259,9 +259,9 @@ public:
          writeProperty("label", label);
    }
 
-   json::Value launchParameters() const;
+   json::Value launchParameters() const
    {
-      if (!empty)
+      if (!empty())
          return readJsonProperty("launch-parameters");
       else
          return json::Value();
@@ -381,11 +381,20 @@ public:
                       const std::string& working,
                       std::string* pId) const
    {
-      return create(project, working, true, pId);
+      return create(project, working, core::json::Value(), true, pId);
    }
 
    core::Error create(const std::string& project,
                       const std::string& working,
+                      bool initial,
+                      std::string* pId) const
+   {
+      return create(project, working, core::json::Value(), initial, pId);
+   }
+
+   core::Error create(const std::string& project,
+                      const std::string& working,
+                      const core::json::Value& launchParams,
                       bool initial,
                       std::string* pId) const;
 

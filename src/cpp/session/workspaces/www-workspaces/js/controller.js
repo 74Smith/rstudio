@@ -950,7 +950,8 @@ var SessionLauncher = (function () {
             contentType: "application/json",
             data: JSON.stringify({
                 project_id: that.projectId,
-                working_directory: that.workingDir
+                working_directory: that.workingDir,
+                launch_parameters: that.params
             }),
             success: function (newSession) {
                 newSession.when = Date.now();

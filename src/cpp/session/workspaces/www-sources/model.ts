@@ -36,6 +36,7 @@ interface Session {
 interface NewSessionRequest {
    project_id: string;
    working_directory: string;
+   launch_parameters: LaunchSpec
 }
 
 interface NewSession {

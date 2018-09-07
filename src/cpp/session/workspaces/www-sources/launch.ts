@@ -34,7 +34,8 @@ class SessionLauncher {
          contentType: "application/json",
          data: JSON.stringify(<NewSessionRequest>{
             project_id: that.projectId,
-            working_directory: that.workingDir
+            working_directory: that.workingDir,
+            launch_parameters: that.params
          }),
          success: function(newSession: NewSession) {
             newSession.when = Date.now();

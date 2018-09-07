@@ -528,6 +528,7 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
 Error createNewSession(const std::string& hostPageUrl,
                        const std::string& projectId,
                        const std::string& workingDir,
+                       const json::Value& launchParams,
                        std::string* pNewSessionUrl,
                        std::string* pNewSessionId)
 {
@@ -540,7 +541,7 @@ Error createNewSession(const std::string& hostPageUrl,
    std::string project = projectId == kProjectNoneId ? kProjectNone : workingDir;
 
    // allocate a new session for the project
-   Error error = sessions.create(project, workingDir, true, pNewSessionId);
+   Error error = sessions.create(project, workingDir, launchParams, true, pNewSessionId);
    if (error)
       return error;
 

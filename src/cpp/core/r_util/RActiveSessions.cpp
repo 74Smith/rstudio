@@ -69,14 +69,14 @@ std::string ActiveSession::readProperty(const std::string& name) const
    }
 }
 
-void ActiveSession::writeJsonProperty(const std::string& name, const core::json::Value& value)
+void ActiveSession::writeJsonProperty(const std::string& name, const core::json::Value& value) const
 {
    std::stringstream oss;
    json::writeFormatted(value, oss);
    writeProperty(name, oss.str());
 }
 
-core::json::Value ActiveSession::readJsonProperty(const std::string& name)
+core::json::Value ActiveSession::readJsonProperty(const std::string& name) const
 {
    json::Value value;
    std::string s = readProperty(name);
@@ -92,6 +92,7 @@ core::json::Value ActiveSession::readJsonProperty(const std::string& name)
 
 Error ActiveSessions::create(const std::string& project,
                              const std::string& workingDir,
+                             const json::Value& launchParams,
                              bool initial,
                              std::string* pId) const
 {
@@ -118,6 +119,10 @@ Error ActiveSessions::create(const std::string& project,
    activeSession.setInitial(initial);
    activeSession.setLastUsed();
    activeSession.setRunning(false);
+   if (launchParams.type() == json::ObjectType)
+   {
+      activeSession.setLaunchParameters(launchParams);
+   }
 
    // return the id
    *pId = id;
