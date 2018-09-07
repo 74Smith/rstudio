@@ -337,6 +337,8 @@ a.task-header, span.task-header
     padding-top: 5px;
     display: block;
     font-weight: bold;
+    text-overflow: ellipsis;
+    overflow: hidden;
 }
 
 a.task-header:hover
@@ -408,25 +410,34 @@ input[type="checkbox"].task-checkbox
     padding-bottom: 15px;
 }
 
-.task .bullet.idle,
 .task.Suspended .status:before {
+    content: '\e025';
     color: #66686c;
 }
 
 .task.Pending .status:before {
+    content: '\e082';
     color: #f4c532;
 }
 
 .task.Failed .status:before {
+    content: '\e083';
     color: #ea2e2e;
 }
 
 .task.Finished .status:before {
+    content: '\e084';
     color: #2eeae4;
 }
 
 .task.Running .status:before {
+    content: '\e029';
     color: #3cc94c;
+}
+
+.task.Running .status.idle:before {
+    content: '\e023';
+    color: #66686c;
 }
 
 .task .status {
@@ -434,12 +445,13 @@ input[type="checkbox"].task-checkbox
 }
 
 .task .status:before {
-    content: '\2022';
     position: absolute;
-    font-weight: strong;
-    font-size: x-large;
-    left: -0.7em;
-    top: -0.3em;
+    font-weight: 400;
+    font-family: 'Glyphicons Halflings';
+    font-style: normal;
+    font-size: 12px;
+    left: -18px;
+    top: 0;
 }
 
 .r-version

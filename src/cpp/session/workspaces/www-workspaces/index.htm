@@ -70,7 +70,7 @@
                <img src="images/progress.gif" /> Executing
              {{/executing}}
              {{#idle}}
-               <div class="status">Idle</div> 
+               <div class="status idle">Idle</div> 
              {{/idle}}
            {{/running}}
            {{^running}}
@@ -78,7 +78,7 @@
                <div class="status">Pending</div> 
              {{/pending}}
              {{^pending}}
-              <span class="glyphicon glyphicon-download-alt"></span> Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})
+              <div class="status">Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})</div>
              {{/pending}}
            {{/running}}
          </a>
