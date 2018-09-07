@@ -410,7 +410,8 @@ input[type="checkbox"].task-checkbox
     padding-bottom: 15px;
 }
 
-.task.Suspended .status:before {
+.task.Suspended .status:before,
+.task.Finished .status.suspended:before {
     content: '\e025';
     color: #66686c;
 }
