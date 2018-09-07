@@ -67,10 +67,10 @@
            </div>
            {{#running}}
              {{#executing}}
-               <img src="images/progress.gif" /> Executing
+               <div class="status executing">Executing</div>
              {{/executing}}
              {{#idle}}
-               <div class="status">Idle</div> 
+               <div class="status idle">Idle</div> 
              {{/idle}}
            {{/running}}
            {{^running}}
@@ -78,7 +78,7 @@
                <div class="status">Pending</div> 
              {{/pending}}
              {{^pending}}
-              <span class="glyphicon glyphicon-download-alt"></span> Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})
+              <div class="status suspended">Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})</div>
              {{/pending}}
            {{/running}}
          </a>
@@ -156,6 +156,7 @@
    <div class="col-md-8 col-xs-8">
      <div class="content-box">
        <img class="header-image" src="images/rstudio-project-large.png" />
+       {{^spawner_sessions}}
        <div class="button-bar">
          <a href="{{open_project_url}}">
            <img src="images/openProject.png" class="open-project-icon"/>
@@ -167,6 +168,7 @@
            <span>New Project</span>
          </a>
        </div>
+       {{/spawner_sessions}}
        <h3>Projects</h3>
        <table>
          <tr>

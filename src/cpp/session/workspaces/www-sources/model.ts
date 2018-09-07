@@ -30,6 +30,7 @@ interface Session {
    r_version_home: string;
    project_id: string;
    job_id: string;
+   job_start_time: string;
 }
 
 interface NewSessionRequest {
