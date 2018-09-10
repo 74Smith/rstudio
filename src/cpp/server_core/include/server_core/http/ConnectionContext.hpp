@@ -27,14 +27,16 @@
 
 #include <core/http/Response.hpp>
 #include <core/http/AsyncUriHandler.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 
 namespace rstudio {
 namespace server_core {
 namespace http {
 
+namespace json = core::rapid_json;
+
 // connection context which stores information about the connection in addition
-// to the connetion pointer itself. used for invocation of all rest uris
+// to the connetion pointer itself
 class ConnectionContext : public boost::enable_shared_from_this<ConnectionContext>
 {
 public:
@@ -44,10 +46,12 @@ public:
 
    void setConnectionClosedCallback(boost::function<void(void)> onClose);
 
-   void writeStreamResponse(const core::json::Value& response, int statusCode,
+   void writeStreamResponse(const json::Value& response,
+                            int statusCode,
                             const std::string& contentType = "application/json");
 
-   void writeStreamResponse(const std::string& output, int statusCode,
+   void writeStreamResponse(const std::string& output,
+                            int statusCode,
                             const std::string& contentType = "text/plain");
 
    void endStream();
@@ -77,7 +81,8 @@ private:
    void onWrite(const boost::system::error_code& ec);
    void writeNext(const boost::unique_lock<boost::mutex>& lock);
 
-   void writeStreamResponseImpl(const std::string& rawData, int statusCode = core::http::status::Ok,
+   void writeStreamResponseImpl(const std::string& rawData,
+                                int statusCode = core::http::status::Ok,
                                 const std::string& contentType = "");
 };
 

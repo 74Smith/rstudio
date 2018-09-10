@@ -17,6 +17,7 @@
 
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/ChunkProxy.hpp>
 #include <core/collection/LruCache.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
@@ -55,7 +56,7 @@ void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConne
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
 
    http::Response& response = ptrConnection->response();
-   json::setJsonRpcRedirectError(Error(json::errc::ParamMissing, ERROR_LOCATION), homeUrl, &response);
+   core::json::setJsonRpcRedirectError(Error(core::json::errc::ParamMissing, ERROR_LOCATION), homeUrl, &response);
 
    ptrConnection->writeResponse();
 }
@@ -91,15 +92,15 @@ bool handleInvalidSessionExit(int requestType,
       {
          case RequestType::Rpc:
          {
-            json::Object clJson;
+            rapid_json::Object clJson;
             clJson["scope_path"] = r_util::urlPathForSessionScope(context.scope);
             clJson["scope_state"] = safe_convert::numberToString(
                      exitCode - SESSION_EXIT_CODE_OFFSET);
             clJson["project"] = context.scope.project();
             clJson["id"] = context.scope.id();
-            json::JsonRpcResponse jsonRpcResponse ;
-            jsonRpcResponse.setError(json::errc::InvalidSession, clJson);
-            json::setJsonRpcResponse(jsonRpcResponse, &(ptrConnection->response()));
+            rapid_json::JsonRpcResponse jsonRpcResponse ;
+            jsonRpcResponse.setError(core::json::errc::InvalidSession, clJson);
+            rapid_json::setJsonRpcResponse(jsonRpcResponse, &(ptrConnection->response()));
             break;
          }
          case RequestType::Content:
@@ -112,7 +113,7 @@ bool handleInvalidSessionExit(int requestType,
          }
          case RequestType::Events:
          {
-            json::setJsonRpcError(json::errc::Unavailable, &(ptrConnection->response()));
+            rapid_json::setJsonRpcError(core::json::errc::Unavailable, &(ptrConnection->response()));
             break;
          }
       }
@@ -169,6 +170,8 @@ void proxyToSpawnerEndpoints(int requestType,
    }
 
    // proxy the request
+   boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(ptrConnection));
+   chunkProxy->proxy(pClient);
    pClient->execute(boost::bind(handleSpawnerProxyResponse, ptrConnection, context, _1, sessionIdentifier, endpoint),
    [=](const Error& error)
    {
@@ -287,28 +290,28 @@ Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
        setSessionQuitting(sessionIdentifier, false);
 
        // parse the response to get the returned job id
-       json::Value val;
-       if (!json::parse(response.body(), &val))
+       rapid_json::Value val;
+       if (!rapid_json::parse(response.body(), &val))
        {
           LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
 
           sessionManager().removePendingLaunch(context);
-          errorHandler(systemError(json::errc::ParamTypeMismatch,
+          errorHandler(systemError(core::json::errc::ParamTypeMismatch,
                                    "Invalid launch response", ERROR_LOCATION));
           return;
        }
 
-       if (val.type() != json::ObjectType)
+       if (val.type() != rapid_json::ObjectType)
        {
           LOG_ERROR_MESSAGE("Spawner launch returned invalid response: " + response.body());
 
           sessionManager().removePendingLaunch(context);
-          errorHandler(systemError(json::errc::ParamTypeMismatch,
+          errorHandler(systemError(core::json::errc::ParamTypeMismatch,
                                    "Invalid launch response", ERROR_LOCATION));
           return;
        }
 
-       const json::Object& jobObj = val.get_obj();
+       const rapid_json::Object& jobObj = val.get_obj();
        rstudio::spawner::impls::JobPtr job;
 
        Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job, false);
@@ -317,7 +320,7 @@ Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
           LOG_ERROR_MESSAGE("Spawner launch returned invalid job: " + response.body());
 
           sessionManager().removePendingLaunch(context);
-          errorHandler(systemError(json::errc::ParamTypeMismatch,
+          errorHandler(systemError(core::json::errc::ParamTypeMismatch,
                                    "Invalid launch response", ERROR_LOCATION));
           return;
        }
@@ -439,7 +442,7 @@ void proxyToSpawnerSession(int requestType,
                {
                   auto onLaunchError = [=](const Error& error)
                   {
-                     if (error.code() == json::errc::ParamMissing)
+                     if (error.code() == core::json::errc::ParamMissing)
                      {
                         // missing required launch params - redirect back to the homepage
                         // so the user can properly create their session
@@ -655,14 +658,14 @@ Error getSessionProxyPort(
          boost::shared_ptr<std::string> pOutput(new std::string());
 
          Error error = spawner::spawnerClient()->getJobOutput(pJob->id, username,
-          [=](const json::Object& outputJson)
+          [=](const rapid_json::Object& outputJson)
           {
              std::string output;
-             Error error = json::readObject(outputJson, "output", &output);
+             Error error = rapid_json::readObject(outputJson, "output", &output);
              if (error)
              {
                 LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
-                                  json::write(outputJson));
+                                  rapid_json::write(outputJson));
                 LOG_ERROR(error);
 
                 errorHandler(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));

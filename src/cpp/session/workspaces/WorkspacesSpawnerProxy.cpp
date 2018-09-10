@@ -58,7 +58,7 @@ void handleSpawnerRpcResponse(
    pConnection->writeResponse(response);
 }
 
-void handleSpawnerRpcStream(
+bool handleSpawnerRpcStream(
    boost::shared_ptr<server_core::http::ConnectionContext> pContext,
    const core::http::Response& response,
    const std::string& content)
@@ -66,6 +66,7 @@ void handleSpawnerRpcStream(
    // all the spawner endpoints return JSON, so don't bother to parse (just pass the text through as
    // JSON)
    pContext->writeStreamResponse(content, core::http::status::Ok, "application/json");
+   return true;
 }
 
 } // anonymous namespace

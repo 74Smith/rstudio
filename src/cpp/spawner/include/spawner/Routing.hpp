@@ -18,13 +18,17 @@
 
 #include <core/http/Response.hpp>
 #include <core/http/AsyncUriHandler.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 
 #include <server_core/http/ConnectionContext.hpp>
 
 namespace rstudio {
 namespace spawner {
 
+namespace json = core::rapid_json;
+
+// connection context which stores information about the connection in addition
+// to the connetion pointer itself. used for invocation of all rest uris
 class RoutingConnectionContext : public server_core::http::ConnectionContext
 {
 public:
@@ -35,6 +39,7 @@ public:
 
    const std::string& user() const { return user_; }
    uint64_t id() const { return id_; }
+
 private:
    std::atomic<unsigned int>& connectionCount_;
    std::string user_;
@@ -53,8 +58,6 @@ private:
    typedef std::map<std::string, std::string> PathParamsMap;
    PathParamsMap params_;
 };
-
-
 
 // base rest uri handler. used in the static case and also used to generically refer to any
 // rest uri handler function

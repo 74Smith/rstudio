@@ -195,14 +195,6 @@ void handleProxyResponse(
    ptrConnection->writeResponse(response);
 }
 
-void handleProxyStream(boost::shared_ptr<server_core::http::ConnectionContext> pContext, 
-      const core::http::Response& response,
-      const std::string& content)
-{
-   // forward chunk response to connection context
-   pContext->writeStreamResponse(content, response.statusCode(), response.contentType());
-}
-
 void rewriteLocalhostAddressHeader(const std::string& headerName,
                                    const http::Request& originalRequest,
                                    const std::string& port,

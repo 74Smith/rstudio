@@ -17,7 +17,7 @@
 #define RSTUDIO_SPAWNER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
 
 #include <core/Error.hpp>
-#include <core/json/Json.hpp>
+#include <core/json/RapidJson.hpp>
 
 #include <impls/Job.hpp>
 
@@ -26,27 +26,29 @@ namespace spawner {
 namespace impls {
 namespace kubernetes {
 
+namespace json = core::rapid_json;
+
 core::Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
                                   boost::posix_time::ptime* pOutTime);
 
 const char* kubernetesPhaseToJobStatus(const std::string phase);
 
 void jobToKubernetesServiceObject(JobPtr pJob,
-                                  core::json::Object* pKubernetesServiceObj);
+                                  json::Object* pKubernetesServiceObj);
 
 void jobToKubernetesJobObject(JobPtr pJob,
-                              core::json::Object* pKubernetesJobObj);
+                              json::Object* pKubernetesJobObj);
 
-core::Error jobNameFromKubernetesJobResponse(const core::json::Object& kubernetesResponse,
+core::Error jobNameFromKubernetesJobResponse(const json::Object& kubernetesResponse,
                                              std::string* pName);
 
-core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob,
+core::Error kubernetesJobObjectToJob(const json::Object& kubernetesJob,
                                      JobPtr* ppOutJob);
 
 core::Error fillJobWithKubernetesServiceData(JobPtr pJob,
-                                             const core::json::Object& kubernetesService);
+                                             const json::Object& kubernetesService);
 
-core::Error getPodNameFromPodObject(const core::json::Object& pod, std::string* pOut);
+core::Error getPodNameFromPodObject(const json::Object& pod, std::string* pOut);
 
 double getKubernetesMultiplier(const std::string& multiplierStr);
 

@@ -31,6 +31,7 @@
 
 using namespace rstudio::core;
 using namespace boost::posix_time;
+namespace json = rapid_json;
 
 namespace rstudio {
 namespace spawner {

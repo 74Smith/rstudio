@@ -213,7 +213,7 @@ void LocalOutputStream::stopChildProcesses()
 
    if (stdoutChild_)
    {
-      Error error = process_spawning::terminateAsyncChild(user_, stdoutChild_);
+      Error error = process_spawning::terminateAsyncChild(stdoutChild_);
       if (error)
          LOG_ERROR(error);
 
@@ -223,7 +223,7 @@ void LocalOutputStream::stopChildProcesses()
 
    if (stderrChild_)
    {
-      Error error = process_spawning::terminateAsyncChild(user_, stderrChild_);
+      Error error = process_spawning::terminateAsyncChild(stderrChild_);
       if (error)
          LOG_ERROR(error);
 

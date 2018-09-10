@@ -24,14 +24,16 @@
 #include <boost/thread/mutex.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/system/PosixProcess.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
 
-typedef boost::function<void(core::json::Object& object, bool complete)> OnOutputStreamDataFunc;
+namespace json = core::rapid_json;
+
+typedef boost::function<void(json::Object& object, bool complete)> OnOutputStreamDataFunc;
 typedef boost::function<void()> OnOutputStreamErrorFunc;
 
 enum class ProcessOutputType

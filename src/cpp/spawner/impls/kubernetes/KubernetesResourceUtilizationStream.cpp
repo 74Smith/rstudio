@@ -16,7 +16,7 @@
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
@@ -28,6 +28,7 @@ namespace impls {
 namespace kubernetes {
 
 using namespace core;
+namespace json = rapid_json;
 
 KubernetesResourceUtilizationStream::KubernetesResourceUtilizationStream(const std::string& jobId,
                                                                          uint64_t requestId,
@@ -106,7 +107,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
            const json::Value& val = containers.front();
            if (val.type() != json::ObjectType)
            {
-              instance->onError(Error(json::errc::ParamTypeMismatch, ERROR_LOCATION));
+              instance->onError(Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION));
               return;
            }
 

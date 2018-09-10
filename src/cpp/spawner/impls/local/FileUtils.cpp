@@ -30,6 +30,7 @@ namespace local {
 
 using namespace core;
 using namespace core::system;
+namespace json = rapid_json;
 
 FileUtils::FileUtils(const FilePath& scratchPath, bool saveUnspecifiedOutput) :
    scratchPath_(scratchPath), saveUnspecifiedOutput_(saveUnspecifiedOutput)

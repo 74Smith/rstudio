@@ -25,12 +25,14 @@ include_directories(
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
    ${SERVER_CORE_SOURCE_DIR}/include
+   ${EXT_SOURCE_DIR}
 )
 
 
 # define executables
 add_executable(mkcookie MkCookieMain.cpp)
 add_executable(spawner-proxy SpawnerProxyMain.cpp)
+add_executable(json-test JsonTestMain.cpp)
 
 # define link params
 target_link_libraries(mkcookie
@@ -42,6 +44,10 @@ target_link_libraries(spawner-proxy
    rstudio-core
    rstudio-server-core
    rstudio-spawner-lib
+)
+
+target_link_libraries(json-test
+   rstudio-core
 )
 
 add_subdirectory(load_test)

@@ -27,11 +27,12 @@ namespace rstudio {
 namespace spawner {
 namespace client {
 
+namespace json = core::rapid_json;
 typedef std::pair<std::string, std::string> SessionEndpoint;
 typedef std::vector<SessionEndpoint> SessionEndpoints;
 
-typedef boost::function<void(const core::json::Object&)> GetInfoCompletionHandler;
-typedef boost::function<void(const core::json::Object&)> GetClusterCompletionHandler;
+typedef boost::function<void(const json::Object&)> GetInfoCompletionHandler;
+typedef boost::function<void(const json::Object&)> GetClusterCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const impls::JobPtr&)> GetJobCompletionHandler;
@@ -40,9 +41,9 @@ typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsComple
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
 typedef boost::function<void()> ControlJobCompletionHandler;
 typedef boost::function<bool(const std::string&)> OnJobStatusHandler;
-typedef boost::function<bool(const core::json::Object&)> OnJobsStatusHandler;
-typedef boost::function<bool(const core::json::Object&)> OnJobOutputHandler;
-typedef boost::function<bool(const core::json::Object&)> OnJobResourceUtilizationHandler;
+typedef boost::function<bool(const json::Object&)> OnJobsStatusHandler;
+typedef boost::function<bool(const json::Object&)> OnJobOutputHandler;
+typedef boost::function<bool(const json::Object&)> OnJobResourceUtilizationHandler;
 
 static const std::string JobOperationCancel   = "cancel";
 static const std::string JobOperationKill     = "kill";
@@ -233,7 +234,7 @@ private:
                      const std::string& chunk,
                      boost::shared_ptr<std::string> pChunkBuffer,
                      const boost::function<void(void)>& cleanup,
-                     const boost::function<bool(const core::json::Object&)>& onData,
+                     const boost::function<bool(const json::Object&)>& onData,
                      const boost::function<void(const core::Error&)>& onError);
 
    void handleGetJobNetworkResponse(const core::http::Response& response,

@@ -36,6 +36,7 @@ namespace kubernetes {
 
 using namespace core;
 using namespace plugins;
+namespace json = rapid_json;
 
 namespace {
 

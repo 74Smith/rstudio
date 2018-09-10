@@ -21,7 +21,7 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 
 #include <client/SpawnerClient.hpp>
 
@@ -32,7 +32,7 @@ namespace spawner {
 void getSpawnerSessions(const std::string& username,
                         const std::vector<std::string>& fields,
                         const std::vector<std::string>& statuses,
-                        const boost::function<void(const core::json::Array&)>& onComplete,
+                        const boost::function<void(const core::rapid_json::Array&)>& onComplete,
                         const core::http::ErrorHandler& onError);
 
 core::Error getIsContainerSession(const std::string& sessionId,

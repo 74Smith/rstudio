@@ -20,6 +20,7 @@
 #include <tests/TestThat.hpp>
 
 using namespace rstudio::core;
+namespace json = rapid_json;
 
 namespace rstudio {
 namespace spawner {
@@ -124,7 +125,7 @@ context("KubernetesObjectHelpersTests")
             "                        ],"
             "                       \"args\": ["
             "                           \"-c\","
-            "                           \"import time\nwhile True:\n   i=5+5\n   time.sleep(1)\""
+            "                           \"import time\\nwhile True:\\n   i=5+5\\n   time.sleep(1)\""
             "                        ],"
             "                       \"workingDir\": \"/root\","
             "                       \"ports\": ["

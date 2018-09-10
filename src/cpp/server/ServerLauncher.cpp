@@ -378,17 +378,17 @@ void getSpawnerSessionLimit(const std::string& username,
    }
 
    server::spawner::getSpawnerSessions("*", {"user"}, {"Pending", "Running"},
-    [=](const json::Array& jobs)
+    [=](const rapid_json::Array& jobs)
     {
        // each entry is  an active session (pending or running state)
        std::vector<server_core::sessions::SessionInfo> sessionInfos;
-       for (json::Array::const_iterator it = jobs.begin(); it != jobs.end(); ++it)
+       for (rapid_json::Array::iterator it = jobs.begin(); it != jobs.end(); ++it)
        {
-          const json::Object& jobObj = it->get_obj();
+          const rapid_json::Object& jobObj = (*it).get_obj();
 
           server_core::sessions::SessionInfo info;
 
-          Error error = json::readObject(jobObj, "user", &info.username);
+          Error error = rapid_json::readObject(jobObj, "user", &info.username);
           if (error)
           {
              onError(error);

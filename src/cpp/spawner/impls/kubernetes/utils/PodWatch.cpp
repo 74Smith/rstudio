@@ -52,10 +52,11 @@ int main(int argc, char** argv)
        {
           LOG_WARNING_MESSAGE("Server sent final chunk");
           ioService.stop();
-          return;
+          return true;
        }
 
        std::cout << chunk << std::endl;
+       return true;
     });
 
    // register signal handlers to stop process

@@ -29,6 +29,8 @@
 #include <spawner/SpawnerConfig.hpp>
 #include <client/SpawnerClient.hpp>
 
+#include <impls/JobRepository.hpp>
+
 #include "Random.hpp"
 #include "SpawnerLoadTestOptions.hpp"
 #include "TestActions.hpp"
@@ -36,6 +38,7 @@
 using namespace rstudio;
 using namespace rstudio::core;
 using namespace rstudio::spawner;
+using namespace rstudio::spawner::impls;
 using namespace rstudio::spawner::utils::load_test;
 
 namespace {
@@ -111,6 +114,10 @@ void onSuccess(TestActionPtr pAction)
    LOCK_MUTEX(s_mutex)
    {
       ++(s_actionSuccesses[pAction->name()]);
+      if (s_actionFailures.count(pAction->name()) == 0)
+      {
+         s_actionFailures[pAction->name()] = 0;
+      }
    }
    END_LOCK_MUTEX
 }
@@ -129,8 +136,37 @@ void onError(TestActionPtr pAction,
    LOCK_MUTEX(s_mutex)
    {
       ++(s_actionFailures[pAction->name()]);
+      if (s_actionSuccesses.count(pAction->name()) == 0)
+      {
+         s_actionSuccesses[pAction->name()] = 0;
+      }
    }
    END_LOCK_MUTEX
+}
+
+void printStatistics()
+{
+   for (const std::pair<std::string, uint>& pair : s_actionSuccesses)
+   {
+      uint actionSuccesses = pair.second;
+      const std::string& testName = pair.first;
+
+      uint actionFailures = 0;
+      auto iter = s_actionFailures.find(pair.first);
+      if (iter != s_actionFailures.end())
+         actionFailures = iter->second;
+
+      double percentageSuccessful = (double)actionSuccesses / (double)(actionSuccesses + actionFailures) * 100.0;
+      double percentageFailure = 100.0 - percentageSuccessful;
+
+      std::string percentageSuccessfulStr = safe_convert::numberToString(percentageSuccessful);
+      std::string percentageFailureStr = safe_convert::numberToString(percentageFailure);
+
+      LOG_INFO_MESSAGE(testName + " - " + safe_convert::numberToString(actionSuccesses) +
+                       " successful (" + percentageSuccessfulStr + "%)");
+      LOG_INFO_MESSAGE(testName + " - " +  safe_convert::numberToString(actionFailures) +
+                       " failures (" + percentageFailureStr + "%)");
+   }
 }
 
 std::vector<TestActionPtr> s_testActions;
@@ -167,11 +203,14 @@ void registerTestActions()
    if (user.empty())
       user = core::system::username();
 
-   TestActionPtr pAction = boost::make_shared<SubmitJobTestAction>(options().maxJobs(), user);
-   s_testActions.push_back(pAction);
+   JobRepositoryPtr repo = boost::make_shared<JobRepository>();
 
-   pAction = boost::make_shared<GetJobsTestAction>(user);
-   s_testActions.push_back(pAction);
+   s_testActions.push_back(boost::make_shared<GetInfoTestAction>(user));
+   s_testActions.push_back(boost::make_shared<GetJobsTestAction>(user));
+   s_testActions.push_back(boost::make_shared<GetJobTestAction>(repo, user));
+   s_testActions.push_back(boost::make_shared<GetJobStatusStreamTestAction>(repo, user));
+   s_testActions.push_back(boost::make_shared<GetJobOutputStreamTestAction>(repo, user));
+   s_testActions.push_back(boost::make_shared<SubmitJobTestAction>(repo, options().maxJobs(), user));
 
    // start requests per second refresh timer
    boost::shared_ptr<boost::asio::deadline_timer> pTimer =
@@ -353,5 +392,8 @@ int main(int argc, char** argv)
    }
 
    LOG_INFO_MESSAGE("Load test exiting...");
+
+   printStatistics();
+
    return EXIT_SUCCESS;
 }

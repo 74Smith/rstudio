@@ -18,7 +18,7 @@
 #include <boost/regex.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/json/JsonRpc.hpp>
+#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 
@@ -34,6 +34,7 @@ namespace impls {
 namespace kubernetes {
 
 using namespace rstudio::core;
+namespace json = rapid_json;
 
 namespace {
 
@@ -330,10 +331,11 @@ void jobToKubernetesJobObject(JobPtr pJob,
       json::Object volumeMount;
 
       volumeMount["mountPath"] = mount.mountPath;
+
       volumeMount["name"] = "mount" + safe_convert::numberToString(i);
       volumeMount["readOnly"] = mount.readOnly;
 
-      volume["name"] = volumeMount["name"];
+      volume["name"] = volumeMount["name"].get_str();
       boost::apply_visitor(MountVisitor(volume), mount.mount);
 
       volumes.push_back(volume);
@@ -529,26 +531,26 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   for (const std::pair<std::string, json::Value>& pair : jobAnnotations)
+   for (const json::Member& member : jobAnnotations)
    {
-      if (pair.second.type() != json::StringType)
+      if (member.value().type() != json::StringType)
          continue;
 
-      if (pair.first.find("USER_TAG") == 0)
+      if (member.name().find("USER_TAG") == 0)
       {
-         pJob->tags.push_back(pair.second.get_str());
+         pJob->tags.push_back(member.value().get_str());
       }
-      else if (pair.first == "user")
+      else if (member.name() == "user")
       {
-         pJob->user = pair.second.get_str();
+         pJob->user = member.value().get_str();
       }
-      else if (pair.first == "name")
+      else if (member.name() == "name")
       {
-         pJob->name = pair.second.get_str();
+         pJob->name = member.value().get_str();
       }
-      else if (pair.first == "stdin")
+      else if (member.name() == "stdin")
       {
-         pJob->stdin = pair.second.get_str();
+         pJob->stdin = member.value().get_str();
       }
    }
 
@@ -641,16 +643,16 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   for (const std::pair<std::string, json::Value>& pair : nodeSelector)
+   for (const json::Member& member : nodeSelector)
    {
-      if (pair.second.type() != json::StringType)
+      if (member.value().type() != json::StringType)
       {
-         LOG_ERROR_MESSAGE("Invalid nodeSelector value: " + json::write(pair.second));
+         LOG_ERROR_MESSAGE("Invalid nodeSelector value: " + json::write(member.value()));
          continue;
       }
 
-      const std::string& constraintValue = pair.second.get_str();
-      pJob->placementConstraints.emplace_back(pair.first, constraintValue);
+      std::string constraintValue = member.value().get_str();
+      pJob->placementConstraints.emplace_back(member.name(), std::move(constraintValue));
    }
 
    json::Array containers;
