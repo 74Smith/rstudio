@@ -72,8 +72,8 @@ uint32_t users();
 // Get number of allowed concurrent active sessions for this license
 uint32_t sessions();
 
-// Returns whether or not usage of the Job Spawner is allowed
-bool spawnerEnabled();
+// Returns whether or not usage of the Job Launcher is allowed
+bool launcherEnabled();
 
 } // namespace activation
 } // namespace core

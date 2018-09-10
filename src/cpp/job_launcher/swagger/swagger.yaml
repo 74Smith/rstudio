@@ -1,0 +1,604 @@
+swagger: "2.0"
+info:
+  description: "API documentation for the RStudio Job Launcher."
+  version: "0.1"
+  title: "Job Launcher"
+  contact:
+    email: "karl@rstudio.com"
+basePath: "/v1"
+tags:
+- name: "jobs"
+  description: "View, submit, and interact with jobs"
+- name: "clusters"
+  description: "Get information about available clusters"
+- name: "info"
+  description: "Information about the Job Launcher service."
+schemes:
+- "http"
+paths:
+  /jobs:
+    post:
+      tags:
+      - "jobs"
+      summary: "Submits a new job"
+      operationId: "submitJob"
+      consumes:
+      - "application/json"
+      produces:
+      - "application/json"
+      parameters:
+      - in: "body"
+        name: "body"
+        description: "Job object to submit"
+        required: true
+        schema:
+          $ref: "#/definitions/Job"
+      responses:
+        200:
+          description: "Job successfully submitted and is pending launch"
+          schema:
+            $ref: "#/definitions/Job"
+        400:
+          description: "Invalid job"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+    get:
+      tags:
+      - "jobs"
+      summary: "Gets all job entries matching the specified filtering criteria"
+      operationId: "getJobs"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "tag"
+        in: "query"
+        type: "string"
+        description: "Required tag(s) to filter on. Only jobs that match the specified tag(s) will be returned"
+      - name: "startTime"
+        in: "query"
+        description: "Desired start submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
+        type: "string"
+        format: "date-time"
+      - in: "query"
+        name: "endTime"
+        description: "Desired end submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
+        type: "string"
+        format: "date-time"
+      responses:
+        200:
+          description: "Array of jobs matching the filter criteria."
+          schema:
+            type: "array"
+            items:
+              $ref: "#/definitions/Job"
+  /jobs/status:
+    get:
+      tags:
+      - "jobs"
+      summary: "Returns a stream of changing job statuses"
+      description: "This endpoint can be used to stream all job statuses for the user in real-time. Whenever a job changes status, it is emitted in real-time, allowing you to get updates on every job for the user."
+      operationId: "streamJobStatuses"
+      produces:
+      - "application/json"
+      responses:
+        200:
+          description: "Newline-separated list of job status objects. This endpoint never completes and streams data indefinitely."
+          schema:
+            $ref: "#/definitions/JobStatusObject"
+  /jobs/{jobId}:
+    get:
+      tags:
+      - "jobs"
+      summary: "Returns the current state of the job"
+      operationId: "getJobById"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "jobId"
+        in: "path"
+        description: "ID of job"
+        required: true
+        type: "string"
+      responses:
+        200:
+          description: "Job"
+          schema:
+            $ref: "#/definitions/Job"
+        404:
+          description: "Job not found"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /jobs/{jobId}/status:
+    get:
+      tags:
+      - "jobs"
+      summary: "Gets a stream which signals the current status of the job when it changes in real-time. This stream continues until it is canceled by the calller."
+      operationId: "getJobStatus"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "jobId"
+        in: "path"
+        description: "ID of job"
+        required: true
+        type: "string"
+      responses:
+        200:
+          description: "Newline-separated list of job status objects. This endpoint never completes and streams data indefinitely."
+          schema:
+            $ref: "#/definitions/JobStatusObject"
+        404:
+          description: "Job not found"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /jobs/{jobId}/control:
+    post:
+      tags:
+      - "jobs"
+      summary: "Controls the job, allowing you to change its status"
+      description: "This endpoint allows you to control the status of a job. For example, you can suspend running jobs, kill, or resume them."
+      operationId: "controlJob"
+      consumes:
+      - "applicatiom/json"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "jobId"
+        in: "path"
+        description: "ID of job"
+        required: true
+        type: "string"
+      - name: "body"
+        in: "body"
+        schema:
+          $ref: "#/definitions/JobControl"
+        required: true
+      responses:
+        200:
+          description: "Control command successfully processed"
+          schema:
+            $ref: "#/definitions/JobControlStatus"
+        400:
+          description: "Invalid control command"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+        404:
+          description: "Job not found"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /jobs/{jobId}/output:
+    get:
+      tags:
+      - "jobs"
+      summary: "Gets the output (stdout and/or stderr) of the job"
+      description: "This endpoint prints all currently received output from the job, then streams new output of the job as it occurs. The stream does not finish until the job either finishes, fails, or is killed."
+      operationId: "getOutput"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "jobId"
+        in: "path"
+        description: "ID of job"
+        required: true
+        type: "string"
+      - name: "type"
+        in: "query"
+        description: "Desired output type. Can be one of stdout, stderr, or both"
+        required: false
+        type: "string"
+      responses:
+        200:
+          description: "Job output objects as output is collected, one per line."
+          schema:
+            $ref: "#/definitions/JobOutput"
+        404:
+          description: "Job not found"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /jobs/{jobId}/resourceUtilization:
+    get:
+      tags:
+      - "jobs"
+      summary: "Gets the current utilization (CPU/Memory) of the job"
+      description: "This endpoint returns the most recent resource utilization of the job, then streams updates as they are available. The stream does not finish until the job either finishes, fails, or is killed."
+      operationId: "getResourceUtilization"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "jobId"
+        in: "path"
+        description: "ID of job"
+        required: true
+        type: "string"
+      responses:
+        200:
+          description: "Resource utilization objects representing the latest resource utilization, one per line."
+          schema:
+            $ref: "#/definitions/ResourceUtilization"
+        404:
+          description: "Job not found"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /jobs/{jobId}/network:
+    get:
+      tags:
+      - "jobs"
+      summary: "Gets the network information for the host running the specified job"
+      description: "This endpoint returns the network information of the host that is running the specified job, allowing a means to discover endpoints to connect to the services exposed by the job."
+      operationId: "getNetwork"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "jobId"
+        in: "path"
+        description: "ID of job"
+        required: true
+        type: "string"
+      responses:
+        200:
+          description: "Network object representing the network info for the host running the job."
+          schema:
+            $ref: "#/definitions/NetworkInfo"
+        404:
+          description: "Job not found"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /clusters:
+    get:
+      tags:
+      - "clusters"
+      summary: "Gets information about available clusters"
+      operationId: "getClusters"
+      consumes:
+      - "application/json"
+      produces:
+      - "application/json"
+      responses:
+        200:
+          description: "Array of clusters"
+          schema:
+            type: "array"
+            items:
+              $ref: "#/definitions/Cluster"
+        400:
+          description: "Invalid job"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
+  /info:
+    get:
+      tags:
+      - "info"
+      summary: "Gets information about the Job Launcher service"
+      operationId: "getInfo"
+      consumes:
+      - "application/json"
+      produces:
+      - "application/json"
+      responses:
+        200:
+          description: "Service info"
+          schema:
+            $ref: "#/definitions/ServiceInfo"
+definitions:
+  Container:
+    type: "object"
+    required:
+    - "image"
+    properties:
+      image:
+        type: "string"
+        description: "Container image to use"
+      runAsUserId:
+        type: "integer"
+        format: "int32"
+        description: "The user ID to run as within the container. Defaults to the container specified user"
+      runAsGroupId:
+        type: "integer"
+        format: "int32"
+        description: "The group ID to run as within the container. Defaults to the container specified gid"
+  Cluster:
+    type: "object"
+    required:
+    - "name"
+    - "type"
+    properties:
+      type:
+        type: "string"
+        description: "Type of the cluster (ex: LSF, Mesos, etc.)"
+      name:
+        type: "string"
+        description: "Name of the cluster"
+      queues:
+        type: "array"
+        items:
+          type: "string"
+        description: "Available submission queues for the cluster. Only applicable to batch systems like LSF."
+      supportsContainers:
+        type: "boolean"
+        description: "Indicates whether this cluster supports containerization of jobs (like Docker)."
+      config:
+        type: "array"
+        items:
+          $ref: "#/definitions/JobConfig"
+        description: "Job configuration options that are only applicable to this cluster type."
+      resourceLimits:
+        type: "array"
+        items:
+          $ref: "#/definitions/ResourceLimitType"
+        description: "Resource limits configurable for the cluster. Only some of the resource limits are applicable to each type of cluster."
+  EnvironmentValue:
+    type: "object"
+    properties:
+      name:
+        type: "string"
+        description: "Name of the environment variable"
+      value:
+        type: "string"
+        description: "Value of the environment variable"
+  ExposedPort:
+    type: "object"
+    properties:
+      targetPort:
+        type: integer
+        description: "Port being used from the point-of-view of the process running on a container"
+      publishedPort:
+        type: integer
+        description: "Port that is exposed on the container host for the target port"
+  ErrorResponse:
+    type: "object"
+    properties:
+      code:
+        type: "integer"
+        format: "int32"
+        description: "Error code for the failed operation"
+      message:
+        type: "string"
+        description: "String description of the error"
+  Job:
+    type: "object"
+    properties:
+      id:
+        type: "string"
+        description: "Unique ID of the job, guaranteed to be unique between users and clusters. This is not used when submitting jobs and is filled in by the API once the cluster system has assigned the job and ID."
+      name:
+        type: "string"
+        description: "Friendly name of the job for descriptive purposes"
+      cluster:
+        type: "string"
+        description: "Name of the cluster this job belongs to. Required for job submission."
+      user:
+        type: "string"
+        description: "Username of the job owner"
+      queues:
+        type: "array"
+        items:
+          type: "string"
+        description: "Candidate queues for submission of a job. Only applicable to batch systems such as LSF."
+      workingDirectory:
+        type: "string"
+        description: "Starting working directory of the job"
+      container:
+        $ref: "#/definitions/Container"
+        description: "Only applicable to systems that support containers."
+      host:
+        type: "string"
+        description: "The host that the job is running on, or the desired host during job submission."
+      placementConstraints:
+        type: "array"
+        items:
+          $ref: "#/definitions/PlacementConstraint"
+      exposedPorts:
+        type: "array"
+        items:
+          $ref: "#/definitions/ExposedPort"
+        description: "The ports that are exposed by services running on a container. Only applicable to systems that support containers."
+      mounts:
+        type: "array"
+        items:
+          $ref: "#/definitions/Mount"
+        description: "Mount points"
+      config:
+        type: "array"
+        items:
+          $ref: "#/definitions/JobConfig"
+        description: "Additional job configuration only applicable to this cluster type. Possible values are exposed by the /clusters endpoint."
+      resourceLimits:
+        type: "array"
+        items:
+          $ref: "#/definitions/ResourceLimit"
+        description: "Resource limits to use when submitting a job."
+      status:
+        $ref: "#/definitions/JobStatus"
+      exitCode:
+        type: integer
+        description: "The exit code of the job. This is null until the job has run to completion."
+      command:
+        type: "string"
+        description: "The command to run within the job. This is executed via the system shell. Only one of command or exe should be specified."
+      exe:
+        type: "string"
+        description: "The (fully pathed) executable to run within the job. Only one of command or exe should be specified."
+      args:
+        type: "array"
+        items:
+          type: "string"
+        description: "Array of arguments to pass to the command or executable."
+      tags:
+        type: "array"
+        items:
+          type: "string"
+        description: "Array of user-defined tags to label and aid in searching for this job."
+      stdin:
+        type: "string"
+        description: "Data to be written to stdin when the job process is launched."
+      environment:
+        type: "array"
+        items:
+          $ref: "#/definitions/EnvironmentValue"
+      stdoutFile:
+        type: "string"
+        description: "Filepath to store standard output of job to. Will be created if it doesn't exist."
+      stderrFile:
+        type: "string"
+        description: "Filepath to store standard error of job to. Will be created if it doesn't exist."
+      lastUpdateTime:
+        type: "string"
+        description: "ISO-8601 datetime string of when the job was last updated/changed state."
+      submissionTime:
+        type: "string"
+        description: "ISO-8601 datetime string of when the job was submitted."
+  JobControl:
+    type: "object"
+    properties:
+      operation:
+        type: "string"
+        enum: [Suspend, Resume, Stop, Kill]
+        description: "The desired operation to perform on a job. Suspend and resume are used to pause/resume execution of the processes without stopping them. Stop is used to gracefully stop a process (think SIGTERM) whereas kill is used to forcefully stop a process (think SIGKILL)."
+  JobControlStatus:
+    type: "object"
+    properties:
+      statusMessage:
+        type: "string"
+        description: "Status message indicating detailed information about the processing of the submitted control request."
+      operationComplete:
+        type: "boolean"
+        description: "Indicates whether or not the job control operation completed immediately. A value of false indicates that processing is occurring asynchronously."
+  JobConfig:
+    type: "object"
+    properties:
+      name:
+        type: "string"
+        description: "Name of the job config. This will be displayed to clients to allow configuration of specific clusters."
+      valueType:
+        type: "string"
+        enum: [string, int, float, enum]
+        description: "Data type of the config value."
+      value:
+        type: "string"
+        description: "Config value as the type specified in config.valueType encoded as a string."
+  JobOutput:
+    type: "object"
+    properties:
+      outputType:
+        type: "string"
+        enum: [stdout, stderr, mixed]
+        description: "Type of output. Note that if stdout and stderr are redirected to the same file, it will be impossible to determine what the type of output is and it will be returned as mixed."
+      output:
+        type: "string"
+        description: "The next chunk of output for the given type."
+  JobStatus:
+    type: "string"
+    enum: [Pending, Running, Suspended, Failed, Finished, Killed]
+    description: "The current status of the job."
+  JobStatusObject:
+    type: "object"
+    properties:
+      id:
+        type: "string"
+        description: "The ID of the job."
+      status:
+        $ref: "#/definitions/JobStatus"
+      reason:
+        type: "string"
+        description: "The reason the job is in the status it is in, if available."
+  Mount:
+    type: "object"
+    required: ["mountPath"]
+    properties:
+      readOnly:
+        type: "boolean"
+        description: "Whether or not the mount point is read-only."
+      mountPath:
+        type: "string"
+        description: "Destination path where the mount should be mounted to"
+      hostMount:
+        $ref: "#/definitions/HostMount"
+      nfsMount:
+        $ref: "#/definitions/NfsMount"
+  HostMount:
+    type: "object"
+    required: ["path"]
+    properties:
+      path:
+        type: "string"
+        description: "The source path of the mount"
+  NfsMount:
+    type: "object"
+    required: ["host", "path"]
+    properties:
+      host:
+        type: "string"
+        description: "Host name or IP address of the NFS server"
+      path:
+        type: "string"
+        description: "NFS path to mount"
+  NetworkInfo:
+    type: "object"
+    properties:
+      host:
+        type: "string"
+        description: "Hosname of the host that the job is running on."
+      ipAddresses:
+        type: "array"
+        items:
+          type: "string"
+        description: "The IP Addresses of the host (excluding local addresses)"
+  PlacementConstraint:
+    type: "object"
+    properties:
+      name:
+        type: "string"
+        description: "Name of the placement constraint"
+      value:
+        type: "string"
+        description: "Value of the constraint which must be present configured on the node for the job to be placed on it"
+  ResourceLimit:
+    type: "object"
+    properties:
+      type:
+        $ref: "#/definitions/ResourceLimitType"
+      value:
+        type: "string"
+        description: "The formatted value of the resource limit. More documentation to come on this."
+      defaultValue:
+        type: "string"
+        description: "The default amount of a resource that will be applied for a submitted job if none is specified. Only present on /info and /cluster responses. Should not be used when submitting a job."
+      maxValue:
+        type: "string"
+        description: "The maxmimum allowed amount of a resource that may be requested for a submitted job. If the value is higher than the maximum allowed, the job will be declined. Only present on /info and /cluster responses. Should not be used when submitting a job."
+  ResourceLimitType:
+    type: "string"
+    enum: [cpuCount, cpuFrequency, cpuSet, cpuTime, memory, memorySwap]
+    description: "The type of the resource limit."
+  ServiceInfo:
+    type: "object"
+    properties: 
+      version:
+        $ref: "#/definitions/ServiceVersion"
+  ResourceUtilization:
+    type: "object"
+    description: "Resource utilization of a given job. Some clusters do not support reporting of all types. Unsupported types will not be present in the returned payload."
+    properties:
+      cpuPercent:
+        type: "number"
+        description: "Current CPU percent used by the job."
+      cpuTime:
+        type: "number"
+        description: "Total number of elapsed CPU seconds used by the job."
+      residentMemory:
+        type: "number"
+        description: "Total amount of resident memory used by the job in MB."
+      virtualMemory:
+        type: "number"
+        description: "Total amount of virtual memory used by the job in MB."
+  ServiceVersion:
+    type: "object"
+    description: "Version of the running service."
+    properties:
+      major:
+        type: "integer"
+        description: "Major version number."
+      minor:
+        type: "integer"
+        description: "Minor version number."
+    

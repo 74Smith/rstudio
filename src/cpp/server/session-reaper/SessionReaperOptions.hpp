@@ -1,7 +1,7 @@
 /*
  * SessionReaperOptions.hpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -57,16 +57,16 @@ public:
       return multiSession_;
    }
 
-   bool spawnerSessions() const
+   bool launcherSessions() const
    {
-      return spawnerSessions_;
+      return launcherSessions_;
    }
 
 private:
    std::string globalSessionsDir_;
    std::string sharedStoragePath_;
    bool multiSession_;
-   bool spawnerSessions_;
+   bool launcherSessions_;
 };
 
 } // namespace launcher

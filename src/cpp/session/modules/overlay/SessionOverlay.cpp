@@ -28,7 +28,7 @@
 #include "ProjectSharing.hpp"
 #include "ConsoleAudit.hpp"
 #include "TutorialApi.hpp"
-#include "JobSpawner.hpp"
+#include "JobLauncher.hpp"
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionServerRpc.hpp>
@@ -81,7 +81,7 @@ Error initialize()
          (modules::project_sharing::initialize)
          (modules::audit::console::initialize)
          (modules::tutorial_api::initialize)
-         (modules::job_spawner::initialize)
+         (modules::job_launcher::initialize)
          (initializeDistributedEvents)
          (server_rpc::initialize);
 

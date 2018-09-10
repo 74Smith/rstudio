@@ -1,7 +1,7 @@
 /*
  * SessionReaperMain.cpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -111,7 +111,7 @@ bool waitForProcessToExit(pid_t pid)
    return false;
 }
 
-bool killSpawnerSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
+bool killLauncherSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
 {
    // build kill rpc request
    json::Array params;
@@ -125,7 +125,7 @@ bool killSpawnerSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
    // send rpc request
    json::Value result;
    Error error = socket_rpc::invokeRpc(FilePath(kRStudioServerLocalStream),
-                                       "/spawner_rpc/kill_session",
+                                       "/job_launcher_rpc/kill_session",
                                        rpcJson,
                                        &result);
 
@@ -193,8 +193,8 @@ bool killLocalSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
 
 bool killSession(const boost::shared_ptr<GlobalActiveSession>& session)
 {
-   if (options().spawnerSessions())
-      return killSpawnerSession(session);
+   if (options().launcherSessions())
+      return killLauncherSession(session);
 
    return killLocalSession(session);
 }

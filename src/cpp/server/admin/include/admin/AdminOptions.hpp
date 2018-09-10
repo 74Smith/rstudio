@@ -100,9 +100,9 @@ public:
       return monitorLogUseServerTimeZone_;
    }
 
-   bool spawnerSessions() const
+   bool launcherSessions() const
    {
-      return spawnerSessions_;
+      return launcherSessions_;
    }
 
    const std::string& rpcSharedSecret() const
@@ -120,7 +120,7 @@ private:
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;
    bool monitorLogUseServerTimeZone_;
-   bool spawnerSessions_;
+   bool launcherSessions_;
    std::string rpcSharedSecret_;
 };
 

@@ -230,46 +230,46 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kLauncherWwwPath])
                                          ->default_value("www-launcher"),
        "path to launcher www files")
-      (kSpawnerAddress,
-       value<std::string>(&overlayOptions_[kSpawnerAddress])
+      (kLauncherAddress,
+       value<std::string>(&overlayOptions_[kLauncherAddress])
                                    ->default_value(""),
-       "spawner address (local unix domain socket file or ip address)")
-      (kSpawnerPort,
-       value<std::string>(&overlayOptions_[kSpawnerPort])
+       "launcher address (local unix domain socket file or ip address)")
+      (kLauncherPort,
+       value<std::string>(&overlayOptions_[kLauncherPort])
                                    ->default_value(""),
-       "spawner port (if not using unix domain socket)")
-      (kSpawnerUseSsl,
-       value<std::string>(&overlayOptions_[kSpawnerUseSsl])
+       "launcher port (if not using unix domain socket)")
+      (kLauncherUseSsl,
+       value<std::string>(&overlayOptions_[kLauncherUseSsl])
                                    ->default_value("0"),
-       "use ssl connection to spawner (if not using unix domain socket)")
-      (kSpawnerSessionsEnabled,
-       value<std::string>(&overlayOptions_[kSpawnerSessionsEnabled])
+       "use ssl connection to launcher (if not using unix domain socket)")
+      (kLauncherSessionsEnabled,
+       value<std::string>(&overlayOptions_[kLauncherSessionsEnabled])
                                    ->default_value("0"),
-       "create new sessions using the Job Spawner")
-      (kSpawnerDefaultCluster,
-       value<std::string>(&overlayOptions_[kSpawnerDefaultCluster])
+       "create new sessions using the Job Launcher")
+      (kLauncherDefaultCluster,
+       value<std::string>(&overlayOptions_[kLauncherDefaultCluster])
                                    ->default_value(""),
-       "default Spawner cluster to spawn jobs in")
-      (kSpawnerSessionsCallbackAddress,
-       value<std::string>(&overlayOptions_[kSpawnerSessionsCallbackAddress])
+       "default launcher cluster to spawn jobs in")
+      (kLauncherSessionsCallbackAddress,
+       value<std::string>(&overlayOptions_[kLauncherSessionsCallbackAddress])
                                    ->default_value(""),
-       "callback address (hostname, IP, or http url) for spawner sessions to communicate with rserver")
-      (kSpawnerSessionsContainerImage,
-       value<std::string>(&overlayOptions_[kSpawnerSessionsContainerImage])
+       "callback address (hostname, IP, or http url) for launcher sessions to communicate with rserver")
+      (kLauncherSessionsContainerImage,
+       value<std::string>(&overlayOptions_[kLauncherSessionsContainerImage])
                                    ->default_value(""),
-       "container image to use for default-created spawner sessions")
-      (kSpawnerSessionsContainerRunAsRoot,
-       value<std::string>(&overlayOptions_[kSpawnerSessionsContainerRunAsRoot])
+       "container image to use for default-created launcher sessions")
+      (kLauncherSessionsContainerRunAsRoot,
+       value<std::string>(&overlayOptions_[kLauncherSessionsContainerRunAsRoot])
                                    ->default_value("1"),
        "whether to run the session containers as root. uses the requesting user's UID if not")
-      (kSpawnerSessionsCreateContainerUser,
-       value<std::string>(&overlayOptions_[kSpawnerSessionsCreateContainerUser])
+      (kLauncherSessionsCreateContainerUser,
+       value<std::string>(&overlayOptions_[kLauncherSessionsCreateContainerUser])
                                    ->default_value("0"),
-       "whether to create a user for the container's owner when running spawner session containers")
-      (kSpawnerSessionsConnectionTimeoutSeconds,
-       value<std::string>(&overlayOptions_[kSpawnerSessionsConnectionTimeoutSeconds])
+       "whether to create a user for the container's owner when running launcher session containers")
+      (kLauncherSessionsConnectionTimeoutSeconds,
+       value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])
                                    ->default_value("3"),
-       "connection timeout when establishing a connection to a spawner session");
+       "connection timeout when establishing a connection to a launcher session");
 
    pRSession->add_options()
        (kRSessionExecCommand,
@@ -727,29 +727,29 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
    }
 
-   // validation if spawner sessions are enabled
-   if (getServerBoolOption(kSpawnerSessionsEnabled))
+   // validation if launcher sessions are enabled
+   if (getServerBoolOption(kLauncherSessionsEnabled))
    {
-      bool isIpAddress = http::util::isIpAddress(getServerStringOption(kSpawnerAddress));
-      std::string port = getServerStringOption(kSpawnerPort);
+      bool isIpAddress = http::util::isIpAddress(getServerStringOption(kLauncherAddress));
+      std::string port = getServerStringOption(kLauncherPort);
 
       if (isIpAddress && port.empty())
       {
-         *pErrMsg = "IP Address specified for Spawner address but no port was specified.";
+         *pErrMsg = "IP Address specified for launcher address but no port was specified.";
          return false;
       }
 
-      if (port.empty() && getServerBoolOption(kSpawnerUseSsl))
+      if (port.empty() && getServerBoolOption(kLauncherUseSsl))
       {
-         *pErrMsg = "Spawner SSL connections can only be used over TCP/IP";
+         *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
          return false;
       }
 
       // forcefully enable the home page since that is the preferred way
-      // for users to start spawner sessions
+      // for users to start launcher sessions
       if (!getServerBoolOption(kServerUserHomePage))
       {
-         LOG_WARNING_MESSAGE("Home page support is required for spawner sessions "
+         LOG_WARNING_MESSAGE("Home page support is required for launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerUserHomePage] = "1";
       }
