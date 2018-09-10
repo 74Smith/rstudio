@@ -9,7 +9,7 @@ groupadd -r rstudio-server
 
 # create softlink to admin script in /usr/sbin
 ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server /usr/sbin/rstudio-server
-ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-spawner.sh /usr/bin/rstudio-spawner
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher.sh /usr/bin/rstudio-launcher
 
 # create config directory and default config files
 mkdir -p /etc/rstudio
@@ -29,9 +29,9 @@ if ! test -f /etc/rstudio/r-versions
 then
   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/r-versions /etc/rstudio/
 fi
-if ! test -f /etc/rstudio/spawner.conf
+if ! test -f /etc/rstudio/launcher.conf
 then
-  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/spawner.conf /etc/rstudio/
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/launcher.conf /etc/rstudio/
 fi
 
 
@@ -79,39 +79,39 @@ if test "$INIT_SYSTEM" = "systemd"
 then
    systemctl stop rstudio-server.service 2>/dev/null
    systemctl disable rstudio-server.service 2>/dev/null
-   systemctl stop rstudio-spawner.service 2>/dev/null
-   systemctl disable rstudio-spawner.service 2>/dev/null
+   systemctl stop rstudio-launcher.service 2>/dev/null
+   systemctl disable rstudio-launcher.service 2>/dev/null
 
    cp ${CMAKE_INSTALL_PREFIX}/extras/systemd/rstudio-server.service /etc/systemd/system/rstudio-server.service
-   cp ${CMAKE_INSTALL_PREFIX}/extras/systemd/rstudio-spawner.service /etc/systemd/system/rstudio-spawner.service
+   cp ${CMAKE_INSTALL_PREFIX}/extras/systemd/rstudio-launcher.service /etc/systemd/system/rstudio-launcher.service
 
    systemctl daemon-reload
    systemctl enable rstudio-server.service
    systemctl start rstudio-server.service
-   # note: we do not automatically enable/start the spawner as most configurations will not use it
+   # note: we do not automatically enable/start the launcher as most configurations will not use it
 
    sleep 1
    systemctl --no-pager status rstudio-server.service
 elif test $LSB_RELEASE = "Ubuntu" && test "$INIT_SYSTEM" = "upstart"
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/upstart/rstudio-server.conf /etc/init/
-   cp ${CMAKE_INSTALL_PREFIX}/extras/upstart/rstudio-spawner.conf /etc/init/
+   cp ${CMAKE_INSTALL_PREFIX}/extras/upstart/rstudio-launcher.conf /etc/init/
 
    initctl reload-configuration
 
    initctl stop rstudio-server 2>/dev/null
    initctl start rstudio-server
-   # note: we do not automatically enable/start the spawner as most configurations will not use it
+   # note: we do not automatically enable/start the launcher as most configurations will not use it
 else
    cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/debian/rstudio-server /etc/init.d/
    chmod +x /etc/init.d/rstudio-server
-   cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/debian/rstudio-spawner /etc/init.d/
-   chmod +x /etc/init.d/rstudio-spawner
+   cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/debian/rstudio-launcher /etc/init.d/
+   chmod +x /etc/init.d/rstudio-launcher
 
    update-rc.d rstudio-server defaults
    /etc/init.d/rstudio-server stop  2>/dev/null
    /etc/init.d/rstudio-server start
-   # note: we do not automatically enable/start the spawner as most configurations will not use it
+   # note: we do not automatically enable/start the launcher as most configurations will not use it
 fi
 
 # clear error termination state

@@ -244,7 +244,7 @@ LicenseState parseLicenseState(const std::string& output)
       return LicenseState::evaluation(daysLeft, licensee, 
             0, // unlimited users 
             0, // unlimited sessions,
-            true, // enable spawner
+            true, // enable launcher
             code);
 
    }
@@ -274,13 +274,13 @@ LicenseState parseLicenseState(const std::string& output)
       }
       uint32_t sessions = safe_convert::stringTo(concurrentSessions, 0);
 
-      std::string spawnerEnabledStr;
-      error = json::getOptionalParam(statusJson, "enable-spawner", std::string(), &spawnerEnabledStr);
+      std::string launcherEnabledStr;
+      error = json::getOptionalParam(statusJson, "enable-launcher", std::string(), &launcherEnabledStr);
       if (error)
       {
          LOG_ERROR(error);
       }
-      bool spawnerEnabled = spawnerEnabledStr == "1";
+      bool launcherEnabled = launcherEnabledStr == "1";
 
       // enforce expiration field
       if (expiration.is_not_a_date_time())
@@ -289,7 +289,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee, users, sessions, spawnerEnabled, code);
+      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code);
    }
    else if (status == "expired")
    {
@@ -416,10 +416,10 @@ uint32_t sessions()
    return state.sessions;
 }
 
-bool spawnerEnabled()
+bool launcherEnabled()
 {
    LicenseState state = s_licenseState.get();
-   return state.spawnerEnabled;
+   return state.launcherEnabled;
 }
 
 } // namespace activation

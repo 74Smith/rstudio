@@ -393,12 +393,12 @@ private:
       json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
 
       // fulfill all pending requests then clear them
-      if (options().spawnerSessionsEnabled()) 
+      if (options().launcherSessionsEnabled())
       {
-         // TODO (jmcphers): it's possible that the job spawner is in use even if spawner sessions
+         // TODO (jmcphers): it's possible that the job launcher is in use even if launcher sessions
          // aren't
 
-         // when using the job spawner, request a list of jobs to add to the model
+         // when using the job launcher, request a list of jobs to add to the model
          std::for_each(pendingRequests_.begin(),
                        pendingRequests_.end(),
                        boost::bind(&ModelRequestManager::requestJobModel,
@@ -482,10 +482,10 @@ private:
       json::Object params;
       params["fields"] = json::toJsonArray(fields);
 
-      // ask the job spawner to return the list of jobs for this user
+      // ask the job launcher to return the list of jobs for this user
       server_core::sessions::sendMethodToLocalServer(
                pConnection,
-               "spawner_rpc/get_jobs",
+               "job_launcher_rpc/get_jobs",
                params,
                options().rpcSharedSecret(),
                boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, pConnection, _1),
@@ -520,7 +520,7 @@ private:
       Error error = api::getSharedProjects(&sharedProjectsJson);
       if (error)
          LOG_ERROR(error);
-      if (!options().spawnerSessionsEnabled())
+      if (!options().launcherSessionsEnabled())
       {
          amendProjectsWithUrl(hostPageUrl,
                                sessionsJson,
@@ -534,7 +534,7 @@ private:
       error = api::getRecentProjects(&projectsJson);
       if (error)
          LOG_ERROR(error);
-      if (!options().spawnerSessionsEnabled())
+      if (!options().launcherSessionsEnabled())
       {
          amendProjectsWithUrl(hostPageUrl,
                                sessionsJson,
@@ -555,8 +555,8 @@ private:
                                     &recentlyPublishedJson);
       modelJson["recently_published"] = recentlyPublishedJson;
 
-      // whether or not we use the spawner to create sessions
-      modelJson["spawner_sessions"] = options().spawnerSessionsEnabled();
+      // whether or not we use the launcher to create sessions
+      modelJson["launcher_sessions"] = options().launcherSessionsEnabled();
 
       // timestamp
       modelJson["timestamp"] = timestamp;
@@ -596,10 +596,10 @@ ModelRequestManager& modelRequestManager()
 
 bool shouldSendDistributedEvent()
 {
-   // do not send distributed event if we are using spawner sessions
+   // do not send distributed event if we are using launcher sessions
    // since they are not tied directly to the rserver machines
    return FilePath(kLoadBalancerConfig).exists() &&
-          !options().spawnerSessionsEnabled();
+          !options().launcherSessionsEnabled();
 }
 
 } // anonymous namespace

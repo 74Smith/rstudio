@@ -59,18 +59,18 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kTimeoutSessionKillOption])
                           ->default_value("0"),
        "session timeout kill (hours)")
-      (kSpawnerSessionOption,
-       value<std::string>(&overlayOptions_[kSpawnerSessionOption])
+      (kLauncherSessionOption,
+       value<std::string>(&overlayOptions_[kLauncherSessionOption])
                           ->default_value("0"),
-         "spawner session mode")
+         "launcher session mode")
       (kRServerAddress,
        value<std::string>(&overlayOptions_[kRServerAddress])
                           ->default_value(""),
-       "rserver address to connect to for RPCs (used in spawner mode)")
+       "rserver address to connect to for RPCs (used in launcher mode)")
       (kRServerTcpPort,
        value<std::string>(&overlayOptions_[kRServerTcpPort])
                           ->default_value(""),
-       "rserver port to connect to for RPCs (used in spawner mode)")
+       "rserver port to connect to for RPCs (used in launcher mode)")
       (kCloudFolderEnabled,
        value<std::string>(&overlayOptions_[kCloudFolderEnabled])
                           ->default_value("0"),

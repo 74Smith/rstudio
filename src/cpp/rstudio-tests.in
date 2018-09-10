@@ -102,14 +102,14 @@ then
     checkUnitTestFailure
 fi
 
-if [ -e ${CMAKE_CURRENT_BINARY_DIR}/spawner ]
+if [ -e ${CMAKE_CURRENT_BINARY_DIR}/launcher ]
 then
-   echo Running 'spawner' tests...
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/spawner-tests -s
+   echo Running 'launcher' tests...
+   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/launcher/launcher-tests -s
    checkUnitTestFailure
 
-   echo Running 'local spawner' tests
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/impls/local/local-spawner-tests -s
+   echo Running 'local launcher' tests
+   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/launcher/impls/local/local-launcher-tests -s
    checkUnitTestFailure
 fi
 

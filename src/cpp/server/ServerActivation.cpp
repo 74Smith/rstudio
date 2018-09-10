@@ -47,14 +47,14 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
-void ensureSpawnerPermitted()
+void ensureLauncherPermitted()
 {
-   // check to ensure that spawner sessions are not enabled if this license
-   // does not allow usage of the spawner - if they are, spit out a warning
-   if (!core::activation::spawnerEnabled() && getServerBoolOption(kSpawnerSessionsEnabled))
+   // check to ensure that launcher sessions are not enabled if this license
+   // does not allow usage of the launcher - if they are, spit out a warning
+   if (!core::activation::launcherEnabled() && getServerBoolOption(kLauncherSessionsEnabled))
    {
-      LOG_WARNING_MESSAGE("Configuration spawner-sessions-enabled set but license "
-                          "does not permit usage of the Job Spawner. "
+      LOG_WARNING_MESSAGE("Configuration " kLauncherSessionsEnabled " set but license "
+                          "does not permit usage of the Job Launcher. "
                           "Sessions will be launched locally.");
    }
 }
@@ -77,7 +77,7 @@ bool updateLicenseState()
 
 void onLicenseAcquired()
 {
-   ensureSpawnerPermitted();
+   ensureLauncherPermitted();
 }
 
 void acquireLicense()
@@ -102,9 +102,9 @@ bool allowProductUsage()
    return core::activation::allowProductUsage(kGracePeriodDays);
 }
 
-bool spawnerEnabled()
+bool launcherEnabled()
 {
-   return core::activation::spawnerEnabled();
+   return core::activation::launcherEnabled();
 }
 
 bool expirationFilter(const core::http::Request& request,
@@ -140,7 +140,7 @@ Error initialize()
    {
       // update license state
       updateLicenseState();
-      ensureSpawnerPermitted();
+      ensureLauncherPermitted();
 
       // schedule periodic additional updates
       scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(

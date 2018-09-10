@@ -111,9 +111,9 @@ public:
       return firstProjectTemplatePath_;
    }
 
-   bool spawnerSessionsEnabled() const
+   bool launcherSessionsEnabled() const
    {
-      return spawnerSessionsEnabled_ == "1";
+      return launcherSessionsEnabled_ == "1";
    }
 
 private:
@@ -130,7 +130,7 @@ private:
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
 
-   std::string spawnerSessionsEnabled_;
+   std::string launcherSessionsEnabled_;
 };
 
 } // namespace workspaces

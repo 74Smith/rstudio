@@ -182,9 +182,9 @@ std::string upstreamVersion()
    return version;
 }
 
-bool spawnerSessionsEnabled()
+bool launcherSessionsEnabled()
 {
-   return getServerBoolOption(kSpawnerSessionsEnabled);
+   return getServerBoolOption(kLauncherSessionsEnabled);
 }
 
 void handleLoginAsUser(const std::string& username,
@@ -237,7 +237,7 @@ void handleLoginAsUser(const std::string& username,
                            loginAsUsername));
 
    std::string path;
-   if (!spawnerSessionsEnabled())
+   if (!launcherSessionsEnabled())
    {
       // determiene the path for this pid
       if (!pid.empty())
@@ -319,8 +319,8 @@ Error initialize()
       args.push_back(options().wwwFrameOrigin());
       args.push_back("--" kAdminMonitorLogUseServerTimeZone);
       args.push_back(options().getOverlayOption(kAdminMonitorLogUseServerTimeZone));
-      args.push_back("--" kSpawnerSessionsEnabled);
-      args.push_back(spawnerSessionsEnabled() ? "1" : "0");
+      args.push_back("--" kLauncherSessionsEnabled);
+      args.push_back(launcherSessionsEnabled() ? "1" : "0");
 
       // environment
       core::system::Options environment;

@@ -42,7 +42,7 @@ struct LicenseState
         leaseResponse(false),
         users(0),
         sessions(0),
-        spawnerEnabled(false)
+        launcherEnabled(false)
    {
    }
 
@@ -52,7 +52,7 @@ struct LicenseState
                                   const std::string& licensee,
                                   uint32_t concurrentUsers,
                                   uint32_t concurrentSessions,
-                                  bool spawnerEnabled,
+                                  bool launcherEnabled,
                                   LicError code)
    {
       LicenseState state;
@@ -61,7 +61,7 @@ struct LicenseState
       state.licensee = licensee;
       state.users = concurrentUsers;
       state.sessions = concurrentSessions;
-      state.spawnerEnabled = spawnerEnabled;
+      state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
       return state;
    }
@@ -71,7 +71,7 @@ struct LicenseState
          const std::string& licensee,
          uint32_t concurrentUsers,
          uint32_t concurrentSessions,
-         bool spawnerEnabled,
+         bool launcherEnabled,
          LicError code)
    {
       LicenseState state;
@@ -80,7 +80,7 @@ struct LicenseState
       state.licensee = licensee;
       state.users = concurrentUsers;
       state.sessions = concurrentSessions;
-      state.spawnerEnabled = spawnerEnabled;
+      state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
       return state;
    }
@@ -129,8 +129,8 @@ struct LicenseState
    // number of allowed concurrent active sessions
    uint32_t sessions;
 
-   // whether or not the spawner is enabled
-   bool spawnerEnabled;
+   // whether or not the launcher is enabled
+   bool launcherEnabled;
 };
 
 } // namespace activation

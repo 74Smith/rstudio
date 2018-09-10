@@ -286,7 +286,7 @@ void handleSessionRpcResponse(
    }
 }
 
-void handleSpawnerSessionRpcResponse(
+void handleLauncherSessionRpcResponse(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const http::Response& response,
    boost::shared_ptr<SessionInfo> sessionInfo,
@@ -317,11 +317,11 @@ void handleSessionRpcError(
    LOG_ERROR(error);
 }
 
-Error doSpawnerSessionOperation(const std::string& sessionId,
-                                const SessionInfo* pInfoPtr,
-                                SessionOperationType opType,
-                                const std::string& username,
-                                boost::shared_ptr<core::http::AsyncConnection> pConnection)
+Error doLauncherSessionOperation(const std::string& sessionId,
+                                 const SessionInfo* pInfoPtr,
+                                 SessionOperationType opType,
+                                 const std::string& username,
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {   
    if (opType == Shutdown)
    {
@@ -336,10 +336,10 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
 
       server_core::sessions::sendMethodToLocalServer(
                pConnection,
-               "spawner_rpc/shutdown_session",
+               "job_launcher_rpc/shutdown_session",
                params,
                options().rpcSharedSecret(),
-               boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+               boost::bind(handleLauncherSessionRpcResponse, pConnection, _1, state, opType),
                boost::bind(handleSessionRpcError, pConnection, _1));
    }
    else if (opType == Kill)
@@ -355,10 +355,10 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
 
       server_core::sessions::sendMethodToLocalServer(
                pConnection,
-               "spawner_rpc/kill_session",
+               "job_launcher_rpc/kill_session",
                params,
                options().rpcSharedSecret(),
-               boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+               boost::bind(handleLauncherSessionRpcResponse, pConnection, _1, state, opType),
                boost::bind(handleSessionRpcError, pConnection, _1));
    }
    else if (opType == Suspend)
@@ -371,14 +371,14 @@ Error doSpawnerSessionOperation(const std::string& sessionId,
       if (pInfoPtr)
          state.reset(new SessionInfo(*pInfoPtr));
 
-      server_core::sessions::sendMethodToSpawnerSession(
+      server_core::sessions::sendMethodToLauncherSession(
                pConnection,
                sessionId,
                username,
                "suspend_session",
                params,
                options().rpcSharedSecret(),
-               boost::bind(handleSpawnerSessionRpcResponse, pConnection, _1, state, opType),
+               boost::bind(handleLauncherSessionRpcResponse, pConnection, _1, state, opType),
                boost::bind(handleSessionRpcError, pConnection, _1));
    }
 
@@ -492,8 +492,8 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
                                  const std::string& username,
                                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   bool spawnerSessions = options().spawnerSessionsEnabled();
-   auto opFunc = spawnerSessions ? doSpawnerSessionOperation : doSessionOperation;
+   bool launcherSessions = options().launcherSessionsEnabled();
+   auto opFunc = launcherSessions ? doLauncherSessionOperation : doSessionOperation;
 
    std::vector<SessionInfo> sessions;
    Error error = getActiveSessionObjects(username, sessions);

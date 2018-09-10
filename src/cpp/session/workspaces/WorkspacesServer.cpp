@@ -35,7 +35,7 @@
 
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
-#include "WorkspacesSpawnerProxy.hpp"
+#include "WorkspacesLauncherProxy.hpp"
 
 #include "workspaces-config.h"
 
@@ -292,7 +292,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    bool showServerHome =
       (showServerHomeSetting == kServerHomeAlways) ||
       (showServerHomeSetting == kServerHomeSessions && sessions.size() > 1) ||
-      (options().spawnerSessionsEnabled()); // in spawner mode, always show the home page;
+      (options().launcherSessionsEnabled()); // in launcher mode, always show the home page
    TRACE(std::string("ShowServerHome: ") + (showServerHome ? "true" : "false"));
 
    // determine whether we are re-using sessions
@@ -702,7 +702,7 @@ Error Server::init()
       httpServer_.addHandler(kDistributedEventsEndpoint,
                              distributed_events::fireDistributedEventAsync);
 
-      httpServer_.addHandler(kWorkspacesSpawnerRpc, proxySpawnerRequest);
+      httpServer_.addHandler(kWorkspacesLauncherRpc, proxyLauncherRequest);
 
       error = distributed_events::initializeAsync(home::handleEvent);
       if (error)

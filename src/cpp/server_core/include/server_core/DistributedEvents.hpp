@@ -1,7 +1,7 @@
 /*
  * DistributedEvents.hpp
  *
- * Copyright (C) 2017-18 by RStudio, Inc.
+ * Copyright (C) 2017-18-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -66,9 +66,9 @@ enum DistEvtType
    DistEvtPamPasswordUpdated,
    DistEvtPamPasswordRemoved,
    DistEvtSuspendSessions,
-   DistEvtSpawnerJobStatusChanged,
-   DistEvtSpawnerJobOutput,
-   DistEvtSpawnerJobResourceUtilization
+   DistEvtLauncherJobStatusChanged,
+   DistEvtLauncherJobOutput,
+   DistEvtLauncherJobResourceUtilization
 };
 
 class DistributedEvent
@@ -109,7 +109,9 @@ private:
    std::string origin_;
 };
 
-typedef boost::function<void (const DistributedEvent&, boost::shared_ptr<core::http::AsyncConnection>)> DistributedEventAsyncHandler;
+typedef boost::function<void (const DistributedEvent&,
+                              boost::shared_ptr<core::http::AsyncConnection>)>
+   DistributedEventAsyncHandler;
 typedef boost::function<void (const DistributedEvent&)> DistributedEventSyncHandler;
 
 namespace distributed_events {
