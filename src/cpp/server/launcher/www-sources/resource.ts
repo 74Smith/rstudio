@@ -94,5 +94,9 @@ class ResourceControl extends LauncherControl {
       };
    }
 
+   set(value: string): void {
+      this.input.set(value);
+   }
+
    input: LimitInput;
 }

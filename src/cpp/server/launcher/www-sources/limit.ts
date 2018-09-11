@@ -112,4 +112,8 @@ class LimitInput {
    value(): string {
       return this.input.value.trim();
    }
+
+   set(value: string): void {
+      this.input.value = value;
+   }
 }

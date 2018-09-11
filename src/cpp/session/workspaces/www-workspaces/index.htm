@@ -47,18 +47,18 @@
        <div class="session task {{job_status}}" data-project-id="{{project_id}}">
          <img src="images/session-icon.png" class="task-icon" />
          <input class="task-checkbox" type="checkbox" value="{{id}}" name="sessionCheckboxes" onClick="syncSelectAll()" />
-         <a class="task-quit" href="{{url}}?action=quit_to_home"
+         <a class="task-quit" href="{{quit_url}}"
             title="Quit Session">
           <img src="images/quitSession.png" />
          </a>
          <a class="task-header task-path-display" 
-            title="{{display_name}}" href="{{url}}">
+            title="{{display_name}}" href="{{launch_url}}">
           {{display_name_formatted}}
          </a>
          {{#label}}
-           <a class="task-label" href="{{url}}">{{label}}</a>
+           <a class="task-label" href="{{launch_url}}">{{label}}</a>
          {{/label}}
-         <a class="task-info {{^label}}no-label{{/label}}" href="{{url}}">
+         <a class="task-info {{^label}}no-label{{/label}}" href="{{launch_url}}">
            <div class="r-version">
              R {{r_version}} {{#r_version_label}}({{r_version_label}}){{/r_version_label}}
            </div>

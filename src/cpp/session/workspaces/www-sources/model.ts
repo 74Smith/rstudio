@@ -18,6 +18,8 @@ interface Session {
    display_name_formatted: string;
    id: string;
    url: string;
+   launch_url: string;
+   quit_url: string;
    label: string;
    running: boolean;
    executing: boolean;
@@ -31,6 +33,8 @@ interface Session {
    project_id: string;
    job_id: string;
    job_start_time: string;
+   launch_parameters: LaunchSpec;
+   working_dir: string;
 }
 
 interface NewSessionRequest {

@@ -165,10 +165,19 @@ class DisplayModel {
       // sort jobs into active/completed
       this.sortJobs(model);
 
-      // align with session status description in RStudio proper
-      for (let i = 0; i < model.sessions.length; i++) {
-         model.sessions[i].idle = model.sessions[i].running && 
-                                  !model.sessions[i].executing;
+      for (let session of model.sessions) {
+         // align with session status description in RStudio proper
+         session.idle = session.running && !session.executing;
+
+         if (!session.running && !session.pending && model.spawner_sessions) {
+            // the session is suspended, and we're using spawner sessions, so we need to spawn a new
+            // job to resume it. update the URL accordingly.
+            session.launch_url = "javascript:resumeSession('" + session.id + "')";
+            session.quit_url = "javascript:quitSession('" + session.id + "')";
+         } else {
+            session.launch_url = session.url;
+            session.quit_url = session.url + "?action=quit_to_home";
+         }
       }
 
       // mark presence/absence
@@ -185,11 +194,24 @@ class DisplayModel {
       this.model = model;
    }
 
-   // if we successfully parsed the line, feed it into the model
+   /**
+    * Given a project ID, return the project itself, or null if the project ID is unknown.
+    */
    project(projectId: string): RecentProject {
       for (let project of this.model.projects) {
          if (project.id === projectId)
             return project;
+      }
+      return null;
+   }
+
+   /**
+    * Given a session ID, return the session itself, or null if the session ID is unknown.
+    */
+   session(sessionId: string): Session {
+      for (let session of this.model.sessions) {
+         if (session.id === sessionId)
+            return session;
       }
       return null;
    }

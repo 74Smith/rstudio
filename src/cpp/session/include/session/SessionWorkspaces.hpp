@@ -192,6 +192,7 @@ inline core::json::Array getActiveSessions(
       sessionJson["label"] = pSession->label();
       sessionJson["suspend_size"] = static_cast<boost::int64_t>(
             pSession->running() ? 0 : pSession->suspendSize());
+      sessionJson["launch_parameters"] = pSession->launchParameters();
 
       // add to sessions
       sessionsJson.push_back(sessionJson);

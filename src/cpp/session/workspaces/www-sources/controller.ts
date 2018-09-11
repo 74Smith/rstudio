@@ -363,6 +363,54 @@ function launchEmptySession() {
    launchProjectSession(display.model.empty_project_id, "~");
 }
 
+function resumeSession(sessionId: string): void {
+   // find the given session ID in the model
+   let session = display.session(sessionId);
+   if (session === null) {
+      alert("No session '" + sessionId + "' found.");
+      return;
+   }
+
+   $('#launcher-modal-title').text("Resume Session");
+   $('#launcher-modal-ok').text("Resume Session");
+   let modal = $("#launcher-modal");
+   let launcher = launcherUi(document.getElementById("launcher-modal-body"), {
+      default_name: session.display_name,
+      launch_spec: session.launch_parameters
+   });
+   modal.modal('show');
+   launchWhenConfirmed(launcher, session.id, session.project_id, session.working_dir);
+}
+
+function launchWhenConfirmed(launcher: LauncherUI, sessionId: string, projectId: string, workingDir: string): void {
+   // remove any previous handlers for the click and establish our own
+   $('#launcher-modal-ok').off();
+   $('#launcher-modal-ok').on('click', evt => {
+
+      // read the parameters for the launch; don't try to launch if we don't have any (this signals
+      // that the user has requested an invalid configuration)
+      let params = launcher.getLaunchSpec();
+      if (params === null) {
+         return;
+      }
+
+      let sessionLauncher = new SessionLauncher(params, display.model.username, projectId,
+         workingDir);
+
+      // close the dialog while we launch asynchronously
+      let modal = $("#launcher-modal");
+      modal.modal('hide');
+
+      // launch/resume as appropriate
+      let launchComplete = (newSession: NewSession) => { pendingSession = newSession };
+      if (sessionId === null) {
+         sessionLauncher.launch(launchComplete);
+      } else {
+         sessionLauncher.relaunch(display.session(sessionId), launchComplete);
+      }
+   });
+}
+
 function launchProjectSession(projectId: string, workingDir: string) {
    // if the spawner is disabled, launch sessions directly
    if (!display.model.spawner_sessions) {
@@ -390,41 +438,24 @@ function launchProjectSession(projectId: string, workingDir: string) {
 
    // set the dialog title appropriately
    let title = "New R Session";
+   let ok = "Start Session";
    let project = display.project(projectId);
    if (project !== null) {
       title = "New Project Session: " + project.name;
+      ok = "Start Project";
    }
    $('#launcher-modal-title').text(title);
+   $('#launcher-modal-ok').text(ok);
    
    // we're in spawner mode, so we'll need to prompt the user to select a
    // cluster and parameters
    let modal = $("#launcher-modal");
    let launcher = launcherUi(document.getElementById("launcher-modal-body"), {
-      default_name: display.newSessionName(projectId)
+      default_name: display.newSessionName(projectId),
+      launch_spec: null
    });
    modal.modal('show');
-
-   // remove any previous handlers for the click and establish our own
-   $('#launcher-modal-ok').off();
-   $('#launcher-modal-ok').on('click', evt => {
-
-      // read the parameters for the launch; don't try to launch if we don't have any (this signals
-      // that the user has requested an invalid configuration)
-      let params = launcher.getLaunchSpec();
-      if (params === null) {
-         return;
-      }
-
-      let sessionLauncher = new SessionLauncher(params, display.model.username, projectId,
-         workingDir);
-
-      // close the dialog while we launch asynchronously
-      modal.modal('hide');
-
-      sessionLauncher.launch((newSession: NewSession) => {
-         pendingSession = newSession;
-      });
-   });
+   launchWhenConfirmed(launcher, null /* New session */, projectId, workingDir);
 }
 
 function performSessionOperation(operation: string) {
