@@ -94,7 +94,8 @@ FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
    // check user-level verify config file
    licenseFile = findLicenseFile(core::system::userSettingsPath(
                                         core::system::userHomePath("R_USER|HOME"),
-                                        LICENSE_MANAGER_USER_VERIFY_CONFIG));
+                                        LICENSE_MANAGER_USER_VERIFY_CONFIG,
+                                        false /*ensureDirectory*/));
    if (licenseFile.exists())
       return licenseFile;
 
