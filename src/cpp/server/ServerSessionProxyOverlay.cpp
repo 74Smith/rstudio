@@ -518,7 +518,8 @@ void proxyToLauncherSession(int requestType,
                                                                         kContainerSessionDefaultPort,
                                                                         context.username,
                                                                         onSessionEndpoints,
-                                                                        onSessionEndpointsError);
+                                                                        onSessionEndpointsError,
+                                                                        true);
       if (error)
       {
          errorHandler(error);

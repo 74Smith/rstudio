@@ -151,7 +151,8 @@ public:
                                    const std::string& containerPort,
                                    const std::string& username,
                                    const GetSessionEndpointsCompletionHandler& onComplete,
-                                   const ErrorHandler& onError);
+                                   const ErrorHandler& onError,
+                                   bool requirePortBound = false);
 
    core::Error getJobSessionEndpoints(const std::string& jobId,
                                       const std::string& username,
@@ -162,7 +163,8 @@ public:
                                       const std::string& publishedPort,
                                       const std::string& username,
                                       const GetSessionEndpointsCompletionHandler& onComplete,
-                                      const ErrorHandler& onError);
+                                      const ErrorHandler& onError,
+                                      bool requirePortBound = false);
 
    core::Error getInfo(const std::string& username,
                        const GetInfoCompletionHandler& onComplete,
