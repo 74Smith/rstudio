@@ -68,7 +68,7 @@ class SessionLauncher {
       let that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
-      $.ajax("spawner_rpc/launch_session", {
+      $.ajax("job_launcher_rpc/launch_session", {
          method: "POST",
          data: JSON.stringify({
            session_url: newSession.url,

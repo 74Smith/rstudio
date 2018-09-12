@@ -20,6 +20,7 @@
 namespace rstudio {
 namespace server_core {
 namespace http {
+
 namespace {
 
 bool isFinalChunk(const std::string& chunk)
@@ -31,9 +32,11 @@ bool isFinalChunk(const std::string& chunk)
 
 using namespace rstudio::core;
 using namespace rstudio::core::http;
+namespace json = core::rapid_json;
 
 ConnectionContext::ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection) :
-   connection_(connection), closed_(false),
+   connection_(connection),
+   closed_(false),
    writeState_(WriteState::Initial)
 {
 }
@@ -75,13 +78,15 @@ void ConnectionContext::onRead(const boost::system::error_code& ec, size_t read)
    }
 }
 
-void ConnectionContext::writeStreamResponse(const json::Value& json, int statusCode,
-                                           const std::string& contentType)
+void ConnectionContext::writeStreamResponse(const json::Value& json,
+                                            int statusCode,
+                                            const std::string& contentType)
 {
    writeStreamResponseImpl(json::write(json) + "\n", statusCode, contentType);
 }
 
-void ConnectionContext::writeStreamResponse(const std::string& output, int statusCode,
+void ConnectionContext::writeStreamResponse(const std::string& output,
+                                            int statusCode,
                                             const std::string& contentType)
 {
    writeStreamResponseImpl(output, statusCode, contentType);
@@ -92,7 +97,8 @@ void ConnectionContext::endStream()
    writeStreamResponseImpl(std::string());
 }
 
-void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int statusCode,
+void ConnectionContext::writeStreamResponseImpl(const std::string& rawData,
+                                                int statusCode,
                                                 const std::string& contentType)
 {
    bool beginWriting = false;

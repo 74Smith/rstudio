@@ -214,6 +214,7 @@ set (SESSION_SOURCE_FILES
    modules/rmarkdown/RMarkdownPresentation.cpp
    modules/rmarkdown/RMarkdownTemplates.cpp
    modules/shiny/SessionShiny.cpp
+   modules/sql/SessionSql.cpp
    modules/stan/SessionStan.cpp
    modules/tex/SessionCompilePdf.cpp
    modules/tex/SessionCompilePdfSupervisor.cpp
@@ -250,7 +251,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
       modules/overlay/SessionOverlay.cpp
-      modules/overlay/JobSpawner.cpp
+      modules/overlay/JobLauncher.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionServerRpc.cpp

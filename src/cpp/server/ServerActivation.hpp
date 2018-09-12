@@ -34,7 +34,7 @@ namespace activation {
 
 bool allowProductUsage();
 
-bool spawnerEnabled();
+bool launcherEnabled();
 
 bool expirationFilter(const core::http::Request& request,
                       core::http::Response* pResponse);

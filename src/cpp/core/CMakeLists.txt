@@ -80,6 +80,8 @@ set (CORE_SOURCE_FILES
    libclang/Utils.cpp
    json/Json.cpp
    json/JsonRpc.cpp
+   json/RapidJson.cpp
+   json/RapidJsonRpc.cpp
    json/spirit/json_spirit_reader.cpp
    json/spirit/json_spirit_value.cpp
    json/spirit/json_spirit_writer.cpp
@@ -88,6 +90,7 @@ set (CORE_SOURCE_FILES
    http/Message.cpp
    http/MultipartRelated.cpp
    http/ChunkParser.cpp
+   http/ChunkProxy.cpp
    http/Request.cpp
    http/RequestParser.cpp
    http/Response.cpp

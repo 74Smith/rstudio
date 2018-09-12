@@ -45,6 +45,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/Util.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/ChunkProxy.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/PosixUser.hpp>
@@ -192,14 +193,6 @@ void handleProxyResponse(
 
    // write the response
    ptrConnection->writeResponse(response);
-}
-
-void handleProxyStream(boost::shared_ptr<server_core::http::ConnectionContext> pContext, 
-      const core::http::Response& response,
-      const std::string& content)
-{
-   // forward chunk response to connection context
-   pContext->writeStreamResponse(content, response.statusCode(), response.contentType());
 }
 
 void rewriteLocalhostAddressHeader(const std::string& headerName,
@@ -667,19 +660,11 @@ void proxyRequest(
    // assign request
    pClient->request().assign(*pRequest);
 
-   // if streaming, create a connection context to hold state as results are returned
-   boost::shared_ptr<server_core::http::ConnectionContext> pContext;
-   bool streaming = boost::algorithm::ends_with(ptrConnection->request().uri(), "stream");
-   if (streaming)
-   {
-      pContext = boost::make_shared<server_core::http::ConnectionContext>(ptrConnection);
-   }
-
+   // proxy the request
+   boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(ptrConnection));
+   chunkProxy->proxy(pClient);
    pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),
-                    errorHandler,
-                    streaming ?
-                       boost::bind(handleProxyStream, pContext, _1, _2) :
-                       core::http::ChunkHandler());
+                    errorHandler);
 }
 
 // function used to periodically validate that the user is valid (has an

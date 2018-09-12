@@ -134,7 +134,7 @@ interface Model {
    active_jobs: Job[];
    completed_jobs: Job[];
    jobs_error: string;
-   spawner_sessions: boolean;
+   launcher_sessions: boolean;
    commit: string;
    short_commit: string;
    version: string;

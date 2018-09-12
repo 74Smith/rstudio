@@ -169,7 +169,7 @@ class DisplayModel {
          // align with session status description in RStudio proper
          session.idle = session.running && !session.executing;
 
-         if (!session.running && !session.pending && model.spawner_sessions) {
+         if (!session.running && !session.pending && model.launcher_sessions) {
             // the session is suspended, and we're using spawner sessions, so we need to spawn a new
             // job to resume it. update the URL accordingly.
             session.launch_url = "javascript:resumeSession('" + session.id + "')";

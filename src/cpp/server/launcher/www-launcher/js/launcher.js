@@ -338,7 +338,7 @@ class LauncherUI {
     initialize() {
         this.host.innerText = "Loading...";
         const xhr = new XMLHttpRequest();
-        xhr.open('get', 'spawner_rpc/get_info');
+        xhr.open('get', 'job_launcher_rpc/get_info');
         xhr.onload = evt => {
             let result = null;
             try {
@@ -349,7 +349,7 @@ class LauncherUI {
                 return;
             }
             if (result.hasOwnProperty("error")) {
-                console.log("Failed to execute spawner_rpc/get_info");
+                console.log("Failed to execute job_launcher_rpc/get_info");
                 console.log(result);
                 this.renderError(result.error);
                 return;

@@ -38,7 +38,7 @@
 #include "ServerAdmin.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerNginx.hpp"
-#include "ServerLauncher.hpp"
+#include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerProxyAuth.hpp"
@@ -49,7 +49,7 @@
 #include "ServerRVersions.hpp"
 #include "ServerAcls.hpp"
 #include "ServerSessionRpc.hpp"
-#include "ServerSpawner.hpp"
+#include "ServerJobLauncher.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 
@@ -101,10 +101,10 @@ FilePath getGlobalSessionsDir()
    return activeSessionsDir;
 }
 
-bool spawnerSessionsEnabled()
+bool launcherSessionsEnabled()
 {
-   return getServerBoolOption(kSpawnerSessionsEnabled) &&
-          activation::spawnerEnabled();
+   return getServerBoolOption(kLauncherSessionsEnabled) &&
+          activation::launcherEnabled();
 }
 
 bool deleteStaleSessions()
@@ -129,8 +129,8 @@ bool deleteStaleSessions()
    args.push_back(options().getOverlayOption(kSessionSharedStoragePath));
    args.push_back("--server-multiple-sessions");
    args.push_back(options().getOverlayOption(kServerMultiSession));
-   args.push_back("--spawner-sessions-enabled");
-   args.push_back(spawnerSessionsEnabled() ? "1" : "0");
+   args.push_back("--launcher-sessions-enabled");
+   args.push_back(launcherSessionsEnabled() ? "1" : "0");
 
    system::Options env;
    env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));
@@ -202,7 +202,7 @@ Error initialize()
       (server::admin::initialize)
       (server::monitor::initialize)
       (server::nginx::initialize)
-      (server::launcher::initialize)
+      (server::session_launcher::initialize)
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
       (server::session_exec::initialize)
@@ -212,7 +212,7 @@ Error initialize()
       (server::session_rpc::initialize)
       (server::acls::initialize)
       (server::distributed_events::initialize)
-      (server::spawner::initialize);
+      (server::job_launcher::initialize);
    return exec.execute();
 }
 
@@ -265,7 +265,7 @@ void shutdown()
 
 bool requireLocalR()
 {
-   return !getServerBoolOption(kSpawnerSessionsEnabled);
+   return !getServerBoolOption(kLauncherSessionsEnabled);
 }
 
 } // namespace overlay

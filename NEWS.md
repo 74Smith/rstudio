@@ -24,7 +24,14 @@
 
 ### SQL
 
+* Improved autocompletion support in SQL files / chunks
 * Author SQL queries in RStudio and preview in the SQL Results pane
+
+### Stan
+
+* Improved autocompletion support in Stan files / chunks
+* Implemented document outline for Stan files
+* Local Stan workers can now be interrupted
 
 ### Testing
 

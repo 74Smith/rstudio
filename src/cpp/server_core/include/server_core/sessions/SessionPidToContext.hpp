@@ -291,7 +291,7 @@ inline void sendMethodToSession(
                        responseHandler, errorHandler, chunkHandler);
 }
 
-inline void sendMethodToSpawnerSession(
+inline void sendMethodToLauncherSession(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const std::string& sessionId,
    const std::string& username,
@@ -303,17 +303,17 @@ inline void sendMethodToSpawnerSession(
    core::http::ChunkHandler chunkHandler = core::http::ChunkHandler())
 {
    // get the stream path for rserver
-   // all spawner rpcs are routed through the server process
+   // all job launcher rpcs are routed through the server process
    // so that the proper request signing can be done
    //
    // note: we use the rserver.socket here instead of the rpc socket
-   // because in spawner mode, the rpc socket does not exist
+   // because in job launcher mode, the rpc socket does not exist
    // this is because sessions must connect back via TCP since
    // sessions exist on different nodes than the server process
    // and nginx proxies http requests to the main socket
    core::FilePath streamPath = core::FilePath(kRStudioServerLocalStream);
 
-   std::string url = "/spawner_session_rpc/" + username + "/" + sessionId + "/";
+   std::string url = "/job_launcher_session_rpc/" + username + "/" + sessionId + "/";
    sendMethodToSession(streamPath, url, pConnection, method, params,
                        responseHandler, errorHandler, chunkHandler, rpcSecret);
 }
