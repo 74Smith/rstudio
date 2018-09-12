@@ -316,9 +316,65 @@ Error terminateAsyncChild(const boost::shared_ptr<AsioAsyncChildProcess>& child)
    return killProcess(child->pid(), SIGTERM);
 }
 
-Error killProcess(pid_t pid,
-                  int signal)
+namespace {
+
+Error killProcessAndChildren(pid_t pid,
+                             int signal)
 {
+   std::vector<ProcessInfo> children;
+   Error error = core::system::getChildProcesses(pid, &children);
+   if (error)
+      return error;
+
+   auto killFunc = [=]()
+   {
+      // child process func - perform kill
+      // we must ONLY use async signal-safe functions here
+      // because we are running in a multi-threaded environment
+
+      // store the last kill error - since we are killing multiple processes
+      // we only care if any of them failed to consider this a partial failure
+      int err = 0;
+
+      // kill the main process
+      if (::kill(pid, signal) == -1)
+      {
+         // if the process doesn't exist, treat the kill as a success
+         if (errno != ESRCH)
+            err = errno;
+      }
+
+      // kill all of the children
+      for (size_t i = 0; i < children.size(); ++i)
+      {
+         const ProcessInfo& info = children.at(i);
+
+         if (::kill(info.pid, signal) == -1)
+         {
+            if (errno != ESRCH)
+               err = errno;
+         }
+      }
+
+      return err;
+   };
+
+   // run the kill function as root user
+   // if we are running in single user (non privileged) mode, then the kill
+   // function will simply be run as the current user
+   // (which is what we want, since the process belongs to this executing user)
+   return core::system::forkAndRunPrivileged(killFunc);
+}
+
+} // anonymous namespace
+
+Error killProcess(pid_t pid,
+                  int signal,
+                  bool ensureChildrenKilled)
+{
+   if (ensureChildrenKilled)
+      return killProcessAndChildren(pid, signal);
+
    // terminate the process by forking and invoking kill
    // this must be done instead of simply calling terminate on the process object
    // because we are running as an unprivileged user and the child process(es)

@@ -58,9 +58,14 @@ runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
 core::Error
 terminateAsyncChild(const boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
 
+// kills a process and its children
+// if ensureChildrenKilled, instead of relying on the process group
+// to kill children, the actual process tree is walked to ensure that children
+// that have changed their pgid are killed as well. this is more expensive!
 core::Error
 killProcess(pid_t pid,
-            int signal);
+            int signal,
+            bool ensureChildrenKilled = false);
 
 // controls whether or not to launch rsandbox in unprivileged mode
 // necessary for running within docker containers
