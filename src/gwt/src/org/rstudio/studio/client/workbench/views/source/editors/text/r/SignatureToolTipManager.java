@@ -385,7 +385,9 @@ public class SignatureToolTipManager
       Position endPos = endCursor.getCurrentTokenPosition();
       TokenIterator startCursor = cursor.clone();
       Token lookbehind = startCursor.peekBwd(1);
-      if (lookbehind.valueEquals("::") || lookbehind.valueEquals(":::"))
+      if (lookbehind != null && (
+            lookbehind.valueEquals("::") ||
+            lookbehind.valueEquals(":::")))
       {
          if (!startCursor.moveToPreviousToken())
             return;
@@ -446,13 +448,16 @@ public class SignatureToolTipManager
           uiPrefs_.showFunctionTooltipOnIdle().getGlobalValue() &&
           !cursor.valueEquals("("))
       {
-         cursor.findTokenBwd("(", true);
+         cursor.findTokenValueBwd("(", true);
       }
       
       Token lookahead = cursor.peekFwd(1);
-      if (lookahead.valueEquals("::") || lookahead.valueEquals(":::"))
-         if (!cursor.moveToNextToken())
-            return;
+      if (lookahead != null)
+      {
+         if (lookahead.valueEquals("::") || lookahead.valueEquals(":::"))
+            if (!cursor.moveToNextToken())
+               return;
+      }
       
       if (cursor.valueEquals("::") || cursor.valueEquals(":::"))
          if (!cursor.moveToNextToken())
@@ -518,7 +523,9 @@ public class SignatureToolTipManager
       
       // If this is a namespaced function call, then append that context.
       Token lookbehind = cursor.peekBwd(1);
-      if (lookbehind.valueEquals("::") || lookbehind.valueEquals(":::"))
+      if (lookbehind != null && (
+            lookbehind.valueEquals("::") ||
+            lookbehind.valueEquals(":::")))
       {
          // Do-while loop just to allow 'break' for control flow
          do
