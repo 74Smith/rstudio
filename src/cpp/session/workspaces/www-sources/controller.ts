@@ -227,7 +227,7 @@ function updateModel() {
 
       // define the request to invoke status streaming
       statusXHR = new XMLHttpRequest();
-      statusXHR.open('POST', 'spawner_rpc/status_stream');
+      statusXHR.open('POST', 'job_launcher_rpc/status_stream');
       statusXHR.setRequestHeader("Content-Type", "application/json");
       statusXHR.onprogress = progress => {
          let result = statusXHR.responseText.substr(statusBytes);
@@ -364,8 +364,8 @@ function launchEmptySession() {
 }
 
 function launchProjectSession(projectId: string, workingDir: string) {
-   // if the spawner is disabled, launch sessions directly
-   if (!display.model.spawner_sessions) {
+   // if the job launcher is disabled, launch sessions directly
+   if (!display.model.launcher_sessions) {
       // allocate a new session URL...
       let request = $.ajax("new_session_url", {
          method: "POST",
@@ -396,7 +396,7 @@ function launchProjectSession(projectId: string, workingDir: string) {
    }
    $('#launcher-modal-title').text(title);
    
-   // we're in spawner mode, so we'll need to prompt the user to select a
+   // we're in launcher mode, so we'll need to prompt the user to select a
    // cluster and parameters
    let modal = $("#launcher-modal");
    let launcher = launcherUi(document.getElementById("launcher-modal-body"), {

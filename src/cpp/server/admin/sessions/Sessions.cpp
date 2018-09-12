@@ -102,8 +102,8 @@ void activeSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions
    }
 }
 
-void activeSpawnerSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
-                                                std::vector<SessionInfo>* pSessions)
+void activeLauncherSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
+                                                 std::vector<SessionInfo>* pSessions)
 {
    for (const server_core::sessions::SessionInfo& session : sessions)
    {

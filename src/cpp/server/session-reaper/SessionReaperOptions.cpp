@@ -1,7 +1,7 @@
 /*
  * SessionReaperOptions.cpp
  *
- * Copyright (C) 2017 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -45,9 +45,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("server-multiple-sessions",
        value<bool>(&multiSession_),
        "multi session mode")
-      ("spawner-sessions-enabled",
-       value<bool>(&spawnerSessions_),
-       "spawner sessions mode");
+      ("launcher-sessions-enabled",
+       value<bool>(&launcherSessions_),
+       "launcher sessions mode");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-session-reaper");

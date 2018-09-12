@@ -94,16 +94,16 @@
 
 #define kServerSessionReaperPath                    "rserver-session-reaper"
 
-#define kSpawnerAddress                             "spawner-address"
-#define kSpawnerPort                                "spawner-port"
-#define kSpawnerUseSsl                              "spawner-use-ssl"
-#define kSpawnerSessionsEnabled                     "spawner-sessions-enabled"
-#define kSpawnerDefaultCluster                      "spawner-default-cluster"
-#define kSpawnerSessionsCallbackAddress             "spawner-sessions-callback-address"
-#define kSpawnerSessionsContainerImage              "spawner-sessions-container-image"
-#define kSpawnerSessionsContainerRunAsRoot          "spawner-sessions-container-run-as-root"
-#define kSpawnerSessionsCreateContainerUser         "spawner-sessions-create-container-user"
-#define kSpawnerSessionsConnectionTimeoutSeconds    "spawner-sessions-connection-timeout-seconds"
+#define kLauncherAddress                             "launcher-address"
+#define kLauncherPort                                "launcher-port"
+#define kLauncherUseSsl                              "launcher-use-ssl"
+#define kLauncherSessionsEnabled                     "launcher-sessions-enabled"
+#define kLauncherDefaultCluster                      "launcher-default-cluster"
+#define kLauncherSessionsCallbackAddress             "launcher-sessions-callback-address"
+#define kLauncherSessionsContainerImage              "launcher-sessions-container-image"
+#define kLauncherSessionsContainerRunAsRoot          "launcher-sessions-container-run-as-root"
+#define kLauncherSessionsCreateContainerUser         "launcher-sessions-create-container-user"
+#define kLauncherSessionsConnectionTimeoutSeconds    "launcher-sessions-connection-timeout-seconds"
 
 namespace rstudio {
 namespace core {

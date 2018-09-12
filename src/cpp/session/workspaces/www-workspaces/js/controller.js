@@ -1,10 +1,7 @@
 var __extends = (this && this.__extends) || (function () {
-    var extendStatics = function (d, b) {
-        extendStatics = Object.setPrototypeOf ||
-            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
-            function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
-        return extendStatics(d, b);
-    }
+    var extendStatics = Object.setPrototypeOf ||
+        ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+        function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
     return function (d, b) {
         extendStatics(d, b);
         function __() { this.constructor = d; }
@@ -374,7 +371,7 @@ var LauncherUI = (function () {
         var _this = this;
         this.host.innerText = "Loading...";
         var xhr = new XMLHttpRequest();
-        xhr.open('get', 'spawner_rpc/get_info');
+        xhr.open('get', 'job_launcher_rpc/get_info');
         xhr.onload = function (evt) {
             var result = null;
             try {
@@ -385,7 +382,7 @@ var LauncherUI = (function () {
                 return;
             }
             if (result.hasOwnProperty("error")) {
-                console.log("Failed to execute spawner_rpc/get_info");
+                console.log("Failed to execute job_launcher_rpc/get_info");
                 console.log(result);
                 _this.renderError(result.error);
                 return;
@@ -954,7 +951,7 @@ var SessionLauncher = (function () {
             }),
             success: function (newSession) {
                 newSession.when = Date.now();
-                $.ajax("spawner_rpc/launch_session", {
+                $.ajax("job_launcher_rpc/launch_session", {
                     method: "POST",
                     data: JSON.stringify({
                         session_url: newSession.url,
@@ -1122,7 +1119,7 @@ function updateModel() {
     if (statusXHR === null || statusXHR.readyState !== XMLHttpRequest.LOADING) {
         var statusBytes_1 = 0;
         statusXHR = new XMLHttpRequest();
-        statusXHR.open('POST', 'spawner_rpc/status_stream');
+        statusXHR.open('POST', 'job_launcher_rpc/status_stream');
         statusXHR.setRequestHeader("Content-Type", "application/json");
         statusXHR.onprogress = function (progress) {
             var result = statusXHR.responseText.substr(statusBytes_1);
@@ -1214,7 +1211,7 @@ function launchEmptySession() {
     launchProjectSession(display.model.empty_project_id, "~");
 }
 function launchProjectSession(projectId, workingDir) {
-    if (!display.model.spawner_sessions) {
+    if (!display.model.launcher_sessions) {
         var request = $.ajax("new_session_url", {
             method: "POST",
             dataType: "json",

@@ -25,7 +25,7 @@
 #define kTutorialApiClientOrigin             "tutorial-api-client-origin"
 #define kNfs4Domain                          "nfs4-domain"
 #define kTimeoutSessionKillOption            "session-timeout-kill-hours"
-#define kSpawnerSessionOption                "spawner-session"
+#define kLauncherSessionOption               "launcher-session"
 #define kRServerAddress                      "rserver-address"
 #define kRServerTcpPort                      "rserver-tcp-port"
 #define kCloudFolderEnabled                  "cloud-folder-enabled"

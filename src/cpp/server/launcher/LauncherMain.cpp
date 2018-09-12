@@ -65,7 +65,7 @@ void executePrivileged(boost::function<void()> func)
    using namespace rstudio::core::system;
 
    // only assume privilege if we are not in stdin mode
-   // stdin mode (used for the Job Spawner), runs this process as the session user
+   // stdin mode (used for the Job Launcher), runs this process as the session user
    // and is not privileged
    if (!options().stdinMode())
    {
@@ -114,7 +114,7 @@ std::vector<core::r_util::RVersion> readRVersions()
 
 std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& profile)
 {
-   // spawner sessions - scan the node for R versions if the server-specified versions
+   // job launcher sessions - scan the node for R versions if the server-specified versions
    // do not exist (such as if we are running in a container)
    std::vector<r_util::RVersion> versions = readRVersions();
 
@@ -235,8 +235,8 @@ void launchSession(r_util::SessionLaunchProfile& profile,
    pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pPAM));
 }
 
-Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
-                           const std::vector<r_util::RVersion>& rVersions)
+Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
+                               const std::vector<r_util::RVersion>& rVersions)
 {
    // default runAsUser - run as whoever we were launched as
    std::string runAsUser;
@@ -323,7 +323,7 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    Error error = setupSession(profile, rVersions, pPAM, &processConfigFilter);
    if (error)
    {
-      // if PAM initialization fails, continue anyway (we consider it best effort for the Job Spawner)
+      // if PAM initialization fails, continue anyway (we consider it best effort for the Job Launcher)
       LOG_ERROR(error);
    }
 
@@ -331,7 +331,7 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
    profile.config.args.push_back(std::make_pair("--" kVerifySignaturesSessionOption, "1"));
    profile.config.args.push_back(std::make_pair("--" kStandaloneSessionOption, "1"));
-   profile.config.args.push_back(std::make_pair("--" kSpawnerSessionOption, "1"));
+   profile.config.args.push_back(std::make_pair("--" kLauncherSessionOption, "1"));
    profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
 
    if (options().logStderr())
@@ -416,8 +416,8 @@ int main(int argc, char * const argv[])
       }
       else
       {
-         // stdin mode - used when spawning sessions through the Job Spawner
-         // this current Launcher executable has been launched on some node in a cluster by the Job Spawner
+         // stdin mode - used when spawning sessions through the Job Launcher
+         // this current Launcher executable has been launched on some node in a cluster by the Job Launcher
          // spawn the rsession process from information obtained via stdin
 
          // read profile json from stdin
@@ -445,7 +445,7 @@ int main(int argc, char * const argv[])
          r_util::SessionLaunchProfile profile =
                            r_util::sessionLaunchProfileFromJson(inputJson);
 
-         error = launchSpawnerSession(profile, readRVersions(profile));
+         error = launchJobLauncherSession(profile, readRVersions(profile));
          if (error)
          {
             LOG_ERROR(error);

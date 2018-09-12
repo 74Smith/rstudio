@@ -36,16 +36,16 @@ struct SessionInfo
 
 core::Error getActiveSessions(std::vector<SessionInfo>* pSessions);
 
-core::Error getActiveSpawnerSessions(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                                     boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
-                                     const std::string& rpcKey,
-                                     bool includePending = false);
+core::Error getActiveLauncherSessions(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                      boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
+                                      const std::string& rpcKey,
+                                      bool includePending = false);
 
-core::Error getSpawnerSessionUtilization(const std::string& sessionId,
-                                         const std::string& username,
-                                         boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                                         boost::function<void(const core::json::Object&)> onUtilization,
-                                         const std::string& rpcKey);
+core::Error getLauncherSessionUtilization(const std::string& sessionId,
+                                          const std::string& username,
+                                          boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                          boost::function<void(const core::json::Object&)> onUtilization,
+                                          const std::string& rpcKey);
 
 } // namespace sessions
 } // namespace server_core

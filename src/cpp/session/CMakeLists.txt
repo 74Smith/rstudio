@@ -251,7 +251,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
       modules/overlay/SessionOverlay.cpp
-      modules/overlay/JobSpawner.cpp
+      modules/overlay/JobLauncher.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionServerRpc.cpp

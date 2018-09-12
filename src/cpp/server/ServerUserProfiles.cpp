@@ -197,10 +197,10 @@ public:
    {
       LOCK_MUTEX(mutex_)
       {
-         if (!getServerBoolOption(kSpawnerSessionsEnabled))
+         if (!getServerBoolOption(kLauncherSessionsEnabled))
          {
-            // only scan for the default version if spawner sessions are not enabled
-            // if spawner sessions are enabled, we don't care about the listed versions
+            // only scan for the default version if launcher sessions are not enabled
+            // if launcher sessions are enabled, we don't care about the listed versions
             // on this server node since they are not applicable
             BOOST_FOREACH(const ptree::value_type& child, profileTree_)
             {
@@ -318,9 +318,9 @@ private:
 
    void addRVersion(const std::string& rVersion)
    {
-      if (getServerBoolOption(kSpawnerSessionsEnabled))
+      if (getServerBoolOption(kLauncherSessionsEnabled))
       {
-         // spawner session mode - we cannot verify the R version specified
+         // job launcher session mode - we cannot verify the R version specified
          // on this server host because sessions run on remote hosts
          // merely record the location of this R version - all environment variable
          // detection will be done in the rserver-launcher process on the remote host
@@ -503,7 +503,7 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
    // (don't do this in development mode)
    if (!mergedProfile.rVersion.empty())
    {
-      if (!getServerBoolOption(kSpawnerSessionsEnabled))
+      if (!getServerBoolOption(kLauncherSessionsEnabled))
       {
          // find the best matching R version
          r_util::RVersion profileRVersion = userProfiles().rVersion(mergedProfile.rVersion);
