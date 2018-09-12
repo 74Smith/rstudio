@@ -21,6 +21,11 @@
 /// <reference path="display.ts" />
 /// <reference path="launch.ts" />
 
+enum ModelUpdate {
+   UpdateInitial,
+   UpdateResume
+}
+
 function allSessionBoxes(): NodeListOf<HTMLInputElement> {
    return document.querySelectorAll('input[name=sessionCheckboxes]');
 }
@@ -186,37 +191,40 @@ function syncViewToModel(model: DisplayModel) {
 
    // clear opacity of sessions that are being operated on
    // that have just become suspended and uncheck their boxes
-   Object.keys(opacityChangedSessions).forEach(session => {
-      for (let i = 0; i < model.model.sessions.length; ++i) {
-         let modelSession = model.model.sessions[i];
-         if (session === modelSession.id && !modelSession.running) {
-            let element = display.model.sessions.find(function(value) { return value.running; });
-            if (element) {
-               let checkBox = sessionBox(session);
-               if (checkBox) {
-                  checkBox.checked = false;
-                  let parent = checkBox.parentElement;
-                  parent.style.opacity = "1.0";
-                  delete opacityChangedSessions[checkBox.value];
-               }
-            }
+   for (let session of Object.keys(opacityChangedSessions)) {
+      // look up the session object
+      let modelSession = display.session(session);
+      if (modelSession === null)
+         continue;
+
+      // if it's not running, it's been successfully suspended now.
+      if (!modelSession.running) {
+         let checkBox = sessionBox(session);
+         if (checkBox) {
+            checkBox.checked = false;
+            let parent = checkBox.parentElement;
+            parent.style.opacity = "1.0";
          }
+
+         delete opacityChangedSessions[session];
       }
-   });
+   };
 
    // initialize behaviors on new elements
    initBehavior();
 }
 
 // update the model 
-function updateModel() {
+function updateModel(type: ModelUpdate): void {
    
    cancelActiveUpdate();
 
-   // compute timestamp; use timestamp of last received model
    let timestamp = 0;
-   if (display && display.model) {
-      timestamp = display.model.timestamp;
+   if (type == ModelUpdate.UpdateResume) {
+      // use timestamp of last received model when resuming
+      if (display && display.model) {
+         timestamp = display.model.timestamp;
+      }
    }
 
    // check on the status request and restart if necessary
@@ -283,7 +291,7 @@ function updateModel() {
 
          // long poll for the model again
          if (!pageIsHidden())
-            updateModel();
+            updateModel(ModelUpdate.UpdateResume);
       },
         
       error: function(jqXHR, exception) {
@@ -309,7 +317,7 @@ function handlePageVisibilty() {
             if (pageIsHidden()) {
                cancelActiveUpdate();
             } else {
-               updateModel();
+               updateModel(ModelUpdate.UpdateResume);
             }
          }, 
          false
@@ -402,7 +410,14 @@ function launchWhenConfirmed(launcher: LauncherUI, sessionId: string, projectId:
       modal.modal('hide');
 
       // launch/resume as appropriate
-      let launchComplete = (newSession: NewSession) => { pendingSession = newSession };
+      let launchComplete = (newSession: NewSession) => { 
+          // record the session as pending
+          pendingSession = newSession;
+
+          // trigger an full model refresh so that pending job status appears immediately
+          updateModel(ModelUpdate.UpdateInitial);
+      };
+
       if (sessionId === null) {
          sessionLauncher.launch(launchComplete);
       } else {
@@ -600,10 +615,9 @@ function syncSelectAll() {
 $(document).ready(function(){
    // update the model (updateModel will call itslef
    // back to long poll for model changes)
-   updateModel();
+   updateModel(ModelUpdate.UpdateInitial);
    
    // register for page visibilty changes to stop and 
    // restart long polling
    handlePageVisibilty();
 });
-

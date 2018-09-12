@@ -1085,6 +1085,11 @@ var SessionLauncher = (function () {
     };
     return SessionLauncher;
 }());
+var ModelUpdate;
+(function (ModelUpdate) {
+    ModelUpdate[ModelUpdate["UpdateInitial"] = 0] = "UpdateInitial";
+    ModelUpdate[ModelUpdate["UpdateResume"] = 1] = "UpdateResume";
+})(ModelUpdate || (ModelUpdate = {}));
 function allSessionBoxes() {
     return document.querySelectorAll('input[name=sessionCheckboxes]');
 }
@@ -1197,30 +1202,31 @@ function syncViewToModel(model) {
             parent_1.style.opacity = "0.5";
         }
     });
-    Object.keys(opacityChangedSessions).forEach(function (session) {
-        for (var i = 0; i < model.model.sessions.length; ++i) {
-            var modelSession = model.model.sessions[i];
-            if (session === modelSession.id && !modelSession.running) {
-                var element = display.model.sessions.find(function (value) { return value.running; });
-                if (element) {
-                    var checkBox = sessionBox(session);
-                    if (checkBox) {
-                        checkBox.checked = false;
-                        var parent_2 = checkBox.parentElement;
-                        parent_2.style.opacity = "1.0";
-                        delete opacityChangedSessions[checkBox.value];
-                    }
-                }
+    for (var _b = 0, _c = Object.keys(opacityChangedSessions); _b < _c.length; _b++) {
+        var session = _c[_b];
+        var modelSession = display.session(session);
+        if (modelSession === null)
+            continue;
+        if (!modelSession.running) {
+            var checkBox = sessionBox(session);
+            if (checkBox) {
+                checkBox.checked = false;
+                var parent_2 = checkBox.parentElement;
+                parent_2.style.opacity = "1.0";
             }
+            delete opacityChangedSessions[session];
         }
-    });
+    }
+    ;
     initBehavior();
 }
-function updateModel() {
+function updateModel(type) {
     cancelActiveUpdate();
     var timestamp = 0;
-    if (display && display.model) {
-        timestamp = display.model.timestamp;
+    if (type == ModelUpdate.UpdateResume) {
+        if (display && display.model) {
+            timestamp = display.model.timestamp;
+        }
     }
     if (statusXHR === null || statusXHR.readyState !== XMLHttpRequest.LOADING) {
         var statusBytes_1 = 0;
@@ -1263,7 +1269,7 @@ function updateModel() {
             display = new DisplayModel(model);
             syncViewToModel(display);
             if (!pageIsHidden())
-                updateModel();
+                updateModel(ModelUpdate.UpdateResume);
         },
         error: function (jqXHR, exception) {
             if (jqXHR.statusText !== "abort") {
@@ -1282,7 +1288,7 @@ function handlePageVisibilty() {
                 cancelActiveUpdate();
             }
             else {
-                updateModel();
+                updateModel(ModelUpdate.UpdateResume);
             }
         }, false);
     }
@@ -1342,7 +1348,10 @@ function launchWhenConfirmed(launcher, sessionId, projectId, workingDir) {
         var sessionLauncher = new SessionLauncher(params, display.model.username, projectId, workingDir);
         var modal = $("#launcher-modal");
         modal.modal('hide');
-        var launchComplete = function (newSession) { pendingSession = newSession; };
+        var launchComplete = function (newSession) {
+            pendingSession = newSession;
+            updateModel(ModelUpdate.UpdateInitial);
+        };
         if (sessionId === null) {
             sessionLauncher.launch(launchComplete);
         }
@@ -1499,6 +1508,6 @@ function syncSelectAll() {
     return true;
 }
 $(document).ready(function () {
-    updateModel();
+    updateModel(ModelUpdate.UpdateInitial);
     handlePageVisibilty();
 });
