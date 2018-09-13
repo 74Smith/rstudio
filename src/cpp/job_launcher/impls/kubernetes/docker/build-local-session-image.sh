@@ -17,11 +17,8 @@ rpmDir=$(dirname $rpm)
 
 # build RPM by running docker-compile
 if [ $skipCompile = false ]; then
-   read -sp 'Enter github credentials [username:password]: ' DOCKER_GITHUB_LOGIN
-   echo
-   export DOCKER_GITHUB_LOGIN
-
    cd $rspDir/docker
+   export CMAKE_BUILD_TYPE="Debug"
    sudo -E ./docker-compile.sh centos6-x86_64 server
 fi
 
