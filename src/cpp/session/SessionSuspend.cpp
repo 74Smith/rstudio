@@ -137,10 +137,14 @@ void handleUSR2(int unused)
 {
    // note whether R was interrupted
    if (console_input::executing())
+   {
       s_forceSuspendInterruptedR = 1;
 
-   // set the r interrupt flag (always)
-   rstudio::r::exec::setInterruptsPending(true);
+      // set the r interrupt flag to interrupt running user computation
+      // we only want to interrupt user code, since we are running under the assumption
+      // that internal R code is important and executes in a timely manner
+      rstudio::r::exec::setInterruptsPending(true);
+   }
 
    // note that a suspend is being forced. 
    s_forceSuspend = 1;
