@@ -10,7 +10,7 @@ properties([
                 string(name: 'RSTUDIO_VERSION_MINOR',  defaultValue: '1', description: 'RStudio Minor Version'),
                 string(name: 'RSTUDIO_VERSION_PATCH',  defaultValue: '0', description: 'RStudio Patch Version'),
                 string(name: 'RSTUDIO_VERSION_SUFFIX', defaultValue: '0', description: 'RStudio Pro Suffix Version'),
-                string(name: 'SLACK_CHANNEL', defaultValue: '@steve', description: 'Slack channel to publish build message.')
+                string(name: 'SLACK_CHANNEL', defaultValue: '@karl', description: 'Slack channel to publish build message.')
                 ])
 ])
 
@@ -35,7 +35,10 @@ try {
         node('docker') {
           stage('prepare swagger docs container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/launcher-docs', docker_context: 'src/cpp/job_launcher/docs/swagger/', build_args: jenkins_user_build_args())
+            container = pullBuildPush(image_name: 'jenkins/launcher-docs',
+                                      image_tag: 'swagger',
+                                      docker_context: 'src/cpp/job_launcher/docs/swagger/', 
+                                      build_args: jenkins_user_build_args())
           }
           stage('build swagger docs') {
             container.inside() {
@@ -49,7 +52,10 @@ try {
           }
           stage('prepare admin docs container') {
             prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/launcher-docs', docker_context: 'src/cpp/job_launcher/docs/admin/', build_args: jenkins_user_build_args())
+            container = pullBuildPush(image_name: 'jenkins/launcher-docs', 
+                                      image_tag: 'admin',
+                                      docker_context: 'src/cpp/job_launcher/docs/admin/', 
+                                      build_args: jenkins_user_build_args())
           }
           stage('build admin docs') {
             container.inside() {
