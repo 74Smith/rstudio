@@ -189,6 +189,11 @@ class DisplayModel {
 
       // shorten commit
       model.short_commit  = model.commit.substr(0, 8);
+
+      // sort sessions according to creation time
+      model.sessions.sort((a: Session, b: Session) => {
+         return a.created - b.created;
+      });
      
       // save processed model
       this.model = model;

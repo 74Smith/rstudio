@@ -886,6 +886,9 @@ var DisplayModel = (function () {
         model.has_reports = model.published_reports.length > 0;
         model.has_published = model.has_apps || model.has_reports;
         model.short_commit = model.commit.substr(0, 8);
+        model.sessions.sort(function (a, b) {
+            return a.created - b.created;
+        });
         this.model = model;
     }
     DisplayModel.prototype.project = function (projectId) {
