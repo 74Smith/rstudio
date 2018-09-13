@@ -35,6 +35,8 @@ interface Session {
    job_start_time: string;
    launch_parameters: LaunchSpec;
    working_dir: string;
+   created: number;
+   last_used: number;
 }
 
 interface NewSessionRequest {

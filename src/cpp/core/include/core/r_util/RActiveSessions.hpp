@@ -124,28 +124,22 @@ public:
 
    double lastUsed() const
    {
-      if (!empty())
-      {
-         std::string value = readProperty("last-used");
-         if (!value.empty())
-            return safe_convert::stringTo<double>(value, 0);
-         else
-            return 0;
-      }
-      else
-      {
-         return 0;
-      }
+      return timestampProperty("last-used");
    }
 
    void setLastUsed()
    {
-      if (!empty())
-      {
-         double now = date_time::millisecondsSinceEpoch();
-         std::string value = safe_convert::numberToString(now);
-         writeProperty("last-used", value);
-      }
+      setTimestampProperty("last-used");
+   }
+
+   double created() const
+   {
+      return timestampProperty("created");
+   }
+
+   void setCreated()
+   {
+      setTimestampProperty("created");
    }
 
    bool executing() const
@@ -343,6 +337,33 @@ public:
    }
 
 private:
+
+   void setTimestampProperty(const std::string& property)
+   {
+      if (!empty())
+      {
+         double now = date_time::millisecondsSinceEpoch();
+         std::string value = safe_convert::numberToString(now);
+         writeProperty(property, value);
+      }
+   }
+
+   double timestampProperty(const std::string& property) const
+   {
+      if (!empty())
+      {
+         std::string value = readProperty(property);
+         if (!value.empty())
+            return safe_convert::stringTo<double>(value, 0);
+         else
+            return 0;
+      }
+      else
+      {
+         return 0;
+      }
+   }
+
 
    void setRunning(bool running)
    {

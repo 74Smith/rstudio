@@ -119,6 +119,7 @@ Error ActiveSessions::create(const std::string& project,
    activeSession.setInitial(initial);
    activeSession.setLastUsed();
    activeSession.setRunning(false);
+   activeSession.setCreated();
    if (launchParams.type() == json::ObjectType)
    {
       activeSession.setLaunchParameters(launchParams);
