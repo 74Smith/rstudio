@@ -981,6 +981,9 @@ var DisplayModel = (function () {
         model.completed_jobs = [];
         for (var _i = 0, _a = model.jobs; _i < _a.length; _i++) {
             var job = _a[_i];
+            var session = job.tags.find(function (s) { return s === "rstudio-r-session"; });
+            if (typeof (session) !== "undefined")
+                continue;
             switch (job.status) {
                 case "Pending":
                 case "Running":

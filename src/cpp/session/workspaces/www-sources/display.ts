@@ -154,8 +154,7 @@ class DisplayModel {
          session.pending = false;
       }
 
-      // filter jobs; remove those which are already represented by sessions and sort into
-      // active/completed
+      // filter jobs; remove those which are already represented by sessions
       if (model.jobs) {
          model.jobs = model.jobs.filter(job => {
             return !this.bindSessionJob(model, job);
@@ -331,6 +330,11 @@ class DisplayModel {
       model.completed_jobs = [];
 
       for (let job of model.jobs) {
+         // ignore this job if it's already represented by an R session
+         let session = job.tags.find((s: string) => { return s === "rstudio-r-session" });
+         if (typeof(session) !== "undefined")
+            continue;
+         
          // sort into active/completed categories
          switch(job.status) {
             case "Pending":
