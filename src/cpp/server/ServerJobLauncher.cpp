@@ -46,6 +46,7 @@
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
+#include <session/SessionRoute.hpp>
 
 #include <impls/Job.hpp>
 
@@ -927,6 +928,16 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
           profile.config.args.push_back({"--" kSessionProxyPort, "0"});
        }
+
+       // set session route lock - this is necessary for the session code to think it's
+       // in a load-balanced scenario, which it is: spawner sessions run on arbitrary nodes
+       // so the session process needs to be sensitive to this architecture
+       // (in particular it is important for the session to not treat pids as reliable indicators
+       // of liveness of OTHER sessions - see LinkBasedFileLock for example)
+       session::SessionRoute route(profile.context.scope, "127.0.0.1");
+       core::system::setenv(&profile.config.environment,
+                            kRStudioSessionRoute,
+                            session::routeToString(route));
 
        // write the profile to a string, which will be written to the launcher process via stdin
        std::string profileStr = core::json::write(r_util::sessionLaunchProfileToJson(profile));
