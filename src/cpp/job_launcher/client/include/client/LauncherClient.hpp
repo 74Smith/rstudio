@@ -29,7 +29,7 @@ namespace client {
 
 namespace json = core::rapid_json;
 typedef std::pair<std::string, std::string> SessionEndpoint;
-typedef std::vector<SessionEndpoint> SessionEndpoints;
+typedef std::list<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const json::Object&)> GetInfoCompletionHandler;
 typedef boost::function<void(const json::Object&)> GetClusterCompletionHandler;

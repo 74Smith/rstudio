@@ -690,6 +690,9 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeNewSessionUrl,
                                      home::newSessionRequestHandler);
 
+      httpServer_.addBlockingHandler(kWorkspacesHomeDeleteSessionDir,
+                                     home::deleteSessionDirRequestHandler);
+
       httpServer_.addHandler(kWorkspacesHomeShutdownSessions,
                              home::shutdownSessionsRequestHandler);
 

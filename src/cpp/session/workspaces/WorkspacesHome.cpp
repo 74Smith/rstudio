@@ -23,6 +23,8 @@
 
 #include <core/json/Json.hpp>
 
+#include <core/r_util/RUserData.hpp>
+
 #include <server_core/SocketRpc.hpp>
 
 #include <session/SessionWorkspaces.hpp>
@@ -706,6 +708,39 @@ void newSessionRequestHandler(
    std::stringstream str;
    json::write(result, str);
    pResponse->setBody(str);
+}
+
+void deleteSessionDirRequestHandler(
+         const http::Request& request, core::http::Response* pResponse)
+{
+   std::string sessionId;
+
+   // read params
+   json::Value params;
+   if (json::parse(request.body(), &params) && params.type() == json::ObjectType)
+   {
+      Error error = json::readObject(params.get_obj(), "session_id", &sessionId);
+      if (error)
+      {
+         LOG_ERROR(error);
+         pResponse->setError(error);
+         return;
+      }
+   }
+
+   // delete session directory
+   r_util::ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
+
+   Error error = pSession->destroy();
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+
+   pResponse->setStatusCode(http::status::Ok);
 }
 
 void shutdownSessionsRequestHandler(

@@ -134,8 +134,8 @@ void proxyToLauncherEndpoints(int requestType,
                               const std::string& sessionIdentifier,
                               const http::ErrorHandler& errorHandler)
 {
-   rstudio::job_launcher::client::SessionEndpoint endpoint = pSessionEndpoints->back();
-   pSessionEndpoints->pop_back();
+   rstudio::job_launcher::client::SessionEndpoint endpoint = pSessionEndpoints->front();
+   pSessionEndpoints->pop_front();
 
    // construct client with or without a connection timeout depending on server setting
    // the purpose of the connection timeout is to prevent unreachable hosts from stalling

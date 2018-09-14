@@ -600,8 +600,8 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
       return;
    }
 
-   SessionEndpoint endpoint = pEndpoints->back();
-   pEndpoints->pop_back();
+   SessionEndpoint endpoint = pEndpoints->front();
+   pEndpoints->pop_front();
 
    // create async client
    boost::shared_ptr<http::IAsyncClient> pClient(
