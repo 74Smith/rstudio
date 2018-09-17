@@ -411,10 +411,61 @@ void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pC
    Error error = server_core::sessions::getLauncherSessionUtilization(
             pConnection->request().queryParamValue("sessionId"),
             pConnection->request().queryParamValue("username"),
-            pConnection, onResponse, rstudio::admin::options().rpcSharedSecret());
+            pConnection, onResponse, admin::options().rpcSharedSecret());
 
    if (error)
       onError(error);
+}
+
+void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Value result;
+   Error error = server_core::socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
+                                                    "/user-licensing-limits",
+                                                    json::Object(),
+                                                    &result);
+   if (!error)
+   {
+      json::JsonRpcResponse response;
+      if (response.parse(result, &response) &&
+          response.result().type() == json::ObjectType)
+      {
+         const json::Object& licenseLimits = response.result().get_obj();
+
+         int maxUsers = 0, maxSessions = 0, currentUsers = 0, currentSessions = 0;
+         error = json::readObject(licenseLimits,
+                                  "maxUsers", &maxUsers,
+                                  "maxSessions", &maxSessions,
+                                  "currentUsers", &currentUsers,
+                                  "currentSessions", &currentSessions);
+         if (!error)
+         {
+            json::Object responseObj;
+            responseObj["maxUsers"] = maxUsers;
+            responseObj["maxSessions"] = maxSessions;
+            responseObj["currentUsers"] = currentUsers;
+            responseObj["currentSessions"] = currentSessions;
+
+            pConnection->response().setBody(json::write(responseObj));
+            pConnection->writeResponse();
+         }
+         else
+         {
+            pConnection->writeError(error);
+            LOG_ERROR(error);
+         }
+      }
+      else
+      {
+         pConnection->writeError(Error(json::errc::ParseError, ERROR_LOCATION));
+         LOG_ERROR_MESSAGE("user-licensing-limits RPC returned invalid object: " + json::write(result));
+      }
+   }
+   else
+   {
+      pConnection->writeError(error);
+      LOG_ERROR(error);
+   }
 }
 
 Error renderSessions(const core::http::Request& request, std::ostream& ostr)
@@ -424,7 +475,7 @@ Error renderSessions(const core::http::Request& request, std::ostream& ostr)
    bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
    bool canLogin = admin::utils::canLoginAsUser(request);
 
-   bool launcherSessions = rstudio::admin::options().launcherSessions();
+   bool launcherSessions = admin::options().launcherSessions();
    vars["datatable"] = SessionsDataTable(isSuperuser,
                                          canLogin,
                                          launcherSessions).tableHTML();
@@ -438,10 +489,13 @@ Error renderSessions(const core::http::Request& request, std::ostream& ostr)
 
 Error initializeSessionsPage()
 {
+   server_core::socket_rpc::initializeSecret(admin::options().rpcSharedSecret());
+
    admin::addHandler("sessions-data-source", sessionsDataSourceHandler);
    admin::addHandler("suspend-session", suspendSessionHandler);
    admin::addHandler("terminate-session", terminateSessionHandler);
    admin::addHandler("session-utilization", sessionUtilizationHandler);
+   admin::addHandler("license-usage", licenseUsageHandler);
 
    admin::addPageHandler("sessions", renderSessions);
 
