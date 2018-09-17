@@ -154,8 +154,7 @@ class DisplayModel {
          session.pending = false;
       }
 
-      // filter jobs; remove those which are already represented by sessions and sort into
-      // active/completed
+      // filter jobs; remove those which are already represented by sessions
       if (model.jobs) {
          model.jobs = model.jobs.filter(job => {
             return !this.bindSessionJob(model, job);
@@ -165,10 +164,19 @@ class DisplayModel {
       // sort jobs into active/completed
       this.sortJobs(model);
 
-      // align with session status description in RStudio proper
-      for (let i = 0; i < model.sessions.length; i++) {
-         model.sessions[i].idle = model.sessions[i].running && 
-                                  !model.sessions[i].executing;
+      for (let session of model.sessions) {
+         // align with session status description in RStudio proper
+         session.idle = session.running && !session.executing;
+
+         if (!session.running && !session.pending && model.launcher_sessions) {
+            // the session is suspended, and we're using spawner sessions, so we need to spawn a new
+            // job to resume it. update the URL accordingly.
+            session.launch_url = "javascript:resumeSession('" + session.id + "')";
+            session.quit_url = "javascript:quitSession('" + session.id + "')";
+         } else {
+            session.launch_url = session.url;
+            session.quit_url = session.url + "?action=quit_to_home";
+         }
       }
 
       // mark presence/absence
@@ -180,16 +188,34 @@ class DisplayModel {
 
       // shorten commit
       model.short_commit  = model.commit.substr(0, 8);
+
+      // sort sessions according to creation time
+      model.sessions.sort((a: Session, b: Session) => {
+         return a.created - b.created;
+      });
      
       // save processed model
       this.model = model;
    }
 
-   // if we successfully parsed the line, feed it into the model
+   /**
+    * Given a project ID, return the project itself, or null if the project ID is unknown.
+    */
    project(projectId: string): RecentProject {
       for (let project of this.model.projects) {
          if (project.id === projectId)
             return project;
+      }
+      return null;
+   }
+
+   /**
+    * Given a session ID, return the session itself, or null if the session ID is unknown.
+    */
+   session(sessionId: string): Session {
+      for (let session of this.model.sessions) {
+         if (session.id === sessionId)
+            return session;
       }
       return null;
    }
@@ -304,6 +330,11 @@ class DisplayModel {
       model.completed_jobs = [];
 
       for (let job of model.jobs) {
+         // ignore this job if it's already represented by an R session
+         let session = job.tags.find((s: string) => { return s === "rstudio-r-session" });
+         if (typeof(session) !== "undefined")
+            continue;
+         
          // sort into active/completed categories
          switch(job.status) {
             case "Pending":

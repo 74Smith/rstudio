@@ -36,6 +36,15 @@ class QueueControl extends LauncherControl {
       return this.select.options[this.select.selectedIndex].value
    }
 
+   set(value: string): void {
+      for (let i = 0; i < this.select.options.length; i++) {
+         if (this.select.options[i].value === value) {
+            this.select.selectedIndex = i;
+            break;
+         }
+      }
+   }
+
    label(): string {
       return "Queue";
    }

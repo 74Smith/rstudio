@@ -25,6 +25,7 @@
 #include <core/http/Util.hpp>
 #include <core/json/RapidJsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
+#include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/FileMode.hpp>

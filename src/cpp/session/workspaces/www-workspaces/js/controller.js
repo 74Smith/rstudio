@@ -78,6 +78,9 @@ var LimitInput = (function () {
     LimitInput.prototype.value = function () {
         return this.input.value.trim();
     };
+    LimitInput.prototype.set = function (value) {
+        this.input.value = value;
+    };
     return LimitInput;
 }());
 var LauncherControl = (function () {
@@ -122,6 +125,14 @@ var QueueControl = (function (_super) {
     };
     QueueControl.prototype.value = function () {
         return this.select.options[this.select.selectedIndex].value;
+    };
+    QueueControl.prototype.set = function (value) {
+        for (var i = 0; i < this.select.options.length; i++) {
+            if (this.select.options[i].value === value) {
+                this.select.selectedIndex = i;
+                break;
+            }
+        }
     };
     QueueControl.prototype.label = function () {
         return "Queue";
@@ -234,6 +245,19 @@ var ImageControl = (function (_super) {
             return this.fixed;
         return "";
     };
+    ImageControl.prototype.set = function (value) {
+        if (this.select !== null) {
+            for (var i = 0; i < this.select.options.length; i++) {
+                if (this.select.options[i].value === value) {
+                    this.select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+        else if (this.input !== null) {
+            this.input.value = value;
+        }
+    };
     ImageControl.prototype.label = function () {
         return "Image";
     };
@@ -294,6 +318,19 @@ var PlacementControl = (function (_super) {
             name: name,
             value: val
         };
+    };
+    PlacementControl.prototype.set = function (value) {
+        if (this.input !== null) {
+            this.input.value = value;
+        }
+        else if (this.select !== null) {
+            for (var i = 0; i < this.select.options.length; i++) {
+                if (this.select.options[i].value === value) {
+                    this.select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
     };
     return PlacementControl;
 }(LauncherControl));
@@ -359,6 +396,9 @@ var ResourceControl = (function (_super) {
             type: this.limit.type,
             value: this.input.value()
         };
+    };
+    ResourceControl.prototype.set = function (value) {
+        this.input.set(value);
     };
     return ResourceControl;
 }(LauncherControl));
@@ -449,8 +489,15 @@ var LauncherUI = (function () {
             var option = document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
-            if (cluster.name === info.default_cluster) {
-                option.selected = true;
+            if (this.resuming()) {
+                if (cluster.name === this.input.launch_spec.cluster) {
+                    option.selected = true;
+                }
+            }
+            else {
+                if (cluster.name === info.default_cluster) {
+                    option.selected = true;
+                }
             }
             this.cluster.add(option);
         }
@@ -492,12 +539,21 @@ var LauncherUI = (function () {
                 var control = new ResourceControl(limit);
                 this.limits.push(control);
                 this.options.appendChild(control.make());
+                if (this.resuming()) {
+                    for (var _b = 0, _c = this.input.launch_spec.resource_limits; _b < _c.length; _b++) {
+                        var l = _c[_b];
+                        if (l.type === limit.type) {
+                            control.set(l.value);
+                            break;
+                        }
+                    }
+                }
             }
         }
         if (this.hasCollection(cluster.placementConstraints)) {
             var constraints = {};
-            for (var _b = 0, _c = cluster.placementConstraints; _b < _c.length; _b++) {
-                var constraint = _c[_b];
+            for (var _d = 0, _e = cluster.placementConstraints; _d < _e.length; _d++) {
+                var constraint = _e[_d];
                 if (typeof constraints[constraint.name] === "undefined") {
                     constraints[constraint.name] = new Array();
                 }
@@ -509,12 +565,24 @@ var LauncherUI = (function () {
                 var control = new PlacementControl(constraint, constraints[constraint]);
                 this.constraints.push(control);
                 this.options.appendChild(control.make());
+                if (this.resuming()) {
+                    for (var _f = 0, _g = this.input.launch_spec.placement_constraints; _f < _g.length; _f++) {
+                        var p = _g[_f];
+                        if (p.name === constraint) {
+                            control.set(p.value);
+                            break;
+                        }
+                    }
+                }
             }
         }
         if (this.hasCollection(cluster.queues)) {
             var control = new QueueControl(cluster.queues);
             this.queue = control;
             this.options.appendChild(control.make());
+            if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {
+                control.set(this.input.launch_spec.queues[0]);
+            }
         }
         if (cluster.supportsContainers &&
             (this.hasCollection(cluster.images) || cluster.allowUnknownImages || cluster.defaultImage || this.info.default_image)) {
@@ -528,6 +596,9 @@ var LauncherUI = (function () {
             var control = new ImageControl(cluster.images, defaultImage, cluster.allowUnknownImages);
             this.image = control;
             this.options.appendChild(control.make());
+            if (this.resuming()) {
+                control.set(this.input.launch_spec.container_image);
+            }
         }
     };
     LauncherUI.prototype.getLaunchSpec = function () {
@@ -572,6 +643,10 @@ var LauncherUI = (function () {
             spec.container_image = "";
         }
         return spec;
+    };
+    LauncherUI.prototype.resuming = function () {
+        return typeof (this.input.launch_spec) !== "undefined" &&
+            this.input.launch_spec !== null;
     };
     return LauncherUI;
 }());
@@ -790,9 +865,17 @@ var DisplayModel = (function () {
             });
         }
         this.sortJobs(model);
-        for (var i = 0; i < model.sessions.length; i++) {
-            model.sessions[i].idle = model.sessions[i].running &&
-                !model.sessions[i].executing;
+        for (var _b = 0, _c = model.sessions; _b < _c.length; _b++) {
+            var session = _c[_b];
+            session.idle = session.running && !session.executing;
+            if (!session.running && !session.pending && model.launcher_sessions) {
+                session.launch_url = "javascript:resumeSession('" + session.id + "')";
+                session.quit_url = "javascript:quitSession('" + session.id + "')";
+            }
+            else {
+                session.launch_url = session.url;
+                session.quit_url = session.url + "?action=quit_to_home";
+            }
         }
         model.has_sessions = model.sessions.length > 0;
         model.has_projects = model.projects.length > 0;
@@ -800,6 +883,9 @@ var DisplayModel = (function () {
         model.has_reports = model.published_reports.length > 0;
         model.has_published = model.has_apps || model.has_reports;
         model.short_commit = model.commit.substr(0, 8);
+        model.sessions.sort(function (a, b) {
+            return a.created - b.created;
+        });
         this.model = model;
     }
     DisplayModel.prototype.project = function (projectId) {
@@ -807,6 +893,14 @@ var DisplayModel = (function () {
             var project = _a[_i];
             if (project.id === projectId)
                 return project;
+        }
+        return null;
+    };
+    DisplayModel.prototype.session = function (sessionId) {
+        for (var _i = 0, _a = this.model.sessions; _i < _a.length; _i++) {
+            var session = _a[_i];
+            if (session.id === sessionId)
+                return session;
         }
         return null;
     };
@@ -884,6 +978,9 @@ var DisplayModel = (function () {
         model.completed_jobs = [];
         for (var _i = 0, _a = model.jobs; _i < _a.length; _i++) {
             var job = _a[_i];
+            var session = job.tags.find(function (s) { return s === "rstudio-r-session"; });
+            if (typeof (session) !== "undefined")
+                continue;
             switch (job.status) {
                 case "Pending":
                 case "Running":
@@ -963,35 +1060,12 @@ var SessionLauncher = (function () {
             contentType: "application/json",
             data: JSON.stringify({
                 project_id: that.projectId,
-                working_directory: that.workingDir
+                working_directory: that.workingDir,
+                launch_parameters: that.params
             }),
             success: function (newSession) {
                 newSession.when = Date.now();
-                $.ajax("job_launcher_rpc/launch_session", {
-                    method: "POST",
-                    data: JSON.stringify({
-                        session_url: newSession.url,
-                        username: that.username,
-                        launch_parameters: that.params
-                    }),
-                    contentType: "application/json; charset=utf-8",
-                    dataType: "json",
-                    success: function (result) {
-                        if (typeof result.error === "undefined") {
-                            onSuccess(newSession);
-                            return;
-                        }
-                        that.deleteSessionDir(newSession.id);
-                        var error = result.error;
-                        var errorMessage = that.getErrorMessage(error);
-                        alert("Could not launch session.\n" + errorMessage);
-                    },
-                    error: function (jqXHR, exception) {
-                        that.deleteSessionDir(newSession.id);
-                        console.log("Could not launch new session.\n" +
-                            jqXHR.statusText + ": " + exception);
-                    }
-                });
+                that.launchSession(newSession, onSuccess);
             },
             error: function (jqXHR, exception) {
                 if (jqXHR.statusText !== "abort") {
@@ -1001,8 +1075,47 @@ var SessionLauncher = (function () {
             }
         });
     };
+    SessionLauncher.prototype.relaunch = function (session, onSuccess) {
+        this.launchSession({
+            url: session.url,
+            id: session.id,
+            when: Date.now()
+        }, onSuccess);
+    };
+    SessionLauncher.prototype.launchSession = function (newSession, onSuccess) {
+        var that = this;
+        $.ajax("job_launcher_rpc/launch_session", {
+            method: "POST",
+            data: JSON.stringify({
+                session_url: newSession.url,
+                username: that.username,
+                launch_parameters: that.params
+            }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (result) {
+                if (typeof result.error === "undefined") {
+                    onSuccess(newSession);
+                    return;
+                }
+                that.deleteSessionDir(newSession.id);
+                var error = result.error;
+                var errorMessage = that.getErrorMessage(error);
+                alert("Could not launch session.\n" + errorMessage);
+            },
+            error: function (jqXHR, exception) {
+                console.log("Could not launch new session.\n" +
+                    jqXHR.statusText + ": " + exception);
+            }
+        });
+    };
     return SessionLauncher;
 }());
+var ModelUpdate;
+(function (ModelUpdate) {
+    ModelUpdate[ModelUpdate["UpdateInitial"] = 0] = "UpdateInitial";
+    ModelUpdate[ModelUpdate["UpdateResume"] = 1] = "UpdateResume";
+})(ModelUpdate || (ModelUpdate = {}));
 function allSessionBoxes() {
     return document.querySelectorAll('input[name=sessionCheckboxes]');
 }
@@ -1115,30 +1228,31 @@ function syncViewToModel(model) {
             parent_1.style.opacity = "0.5";
         }
     });
-    Object.keys(opacityChangedSessions).forEach(function (session) {
-        for (var i = 0; i < model.model.sessions.length; ++i) {
-            var modelSession = model.model.sessions[i];
-            if (session === modelSession.id && !modelSession.running) {
-                var element = display.model.sessions.find(function (value) { return value.running; });
-                if (element) {
-                    var checkBox = sessionBox(session);
-                    if (checkBox) {
-                        checkBox.checked = false;
-                        var parent_2 = checkBox.parentElement;
-                        parent_2.style.opacity = "1.0";
-                        delete opacityChangedSessions[checkBox.value];
-                    }
-                }
+    for (var _b = 0, _c = Object.keys(opacityChangedSessions); _b < _c.length; _b++) {
+        var session = _c[_b];
+        var modelSession = display.session(session);
+        if (modelSession === null)
+            continue;
+        if (!modelSession.running) {
+            var checkBox = sessionBox(session);
+            if (checkBox) {
+                checkBox.checked = false;
+                var parent_2 = checkBox.parentElement;
+                parent_2.style.opacity = "1.0";
             }
+            delete opacityChangedSessions[session];
         }
-    });
+    }
+    ;
     initBehavior();
 }
-function updateModel() {
+function updateModel(type) {
     cancelActiveUpdate();
     var timestamp = 0;
-    if (display && display.model) {
-        timestamp = display.model.timestamp;
+    if (type == ModelUpdate.UpdateResume) {
+        if (display && display.model) {
+            timestamp = display.model.timestamp;
+        }
     }
     if (statusXHR === null || statusXHR.readyState !== XMLHttpRequest.LOADING) {
         var statusBytes_1 = 0;
@@ -1181,7 +1295,7 @@ function updateModel() {
             display = new DisplayModel(model);
             syncViewToModel(display);
             if (!pageIsHidden())
-                updateModel();
+                updateModel(ModelUpdate.UpdateResume);
         },
         error: function (jqXHR, exception) {
             if (jqXHR.statusText !== "abort") {
@@ -1200,7 +1314,7 @@ function handlePageVisibilty() {
                 cancelActiveUpdate();
             }
             else {
-                updateModel();
+                updateModel(ModelUpdate.UpdateResume);
             }
         }, false);
     }
@@ -1234,6 +1348,44 @@ var opacityChangedSessions = {};
 function launchEmptySession() {
     launchProjectSession(display.model.empty_project_id, "~");
 }
+function resumeSession(sessionId) {
+    var session = display.session(sessionId);
+    if (session === null) {
+        alert("No session '" + sessionId + "' found.");
+        return;
+    }
+    $('#launcher-modal-title').text("Resume Session");
+    $('#launcher-modal-ok').text("Resume Session");
+    var modal = $("#launcher-modal");
+    var launcher = launcherUi(document.getElementById("launcher-modal-body"), {
+        default_name: session.display_name,
+        launch_spec: session.launch_parameters
+    });
+    modal.modal('show');
+    launchWhenConfirmed(launcher, session.id, session.project_id, session.working_dir);
+}
+function launchWhenConfirmed(launcher, sessionId, projectId, workingDir) {
+    $('#launcher-modal-ok').off();
+    $('#launcher-modal-ok').on('click', function (evt) {
+        var params = launcher.getLaunchSpec();
+        if (params === null) {
+            return;
+        }
+        var sessionLauncher = new SessionLauncher(params, display.model.username, projectId, workingDir);
+        var modal = $("#launcher-modal");
+        modal.modal('hide');
+        var launchComplete = function (newSession) {
+            pendingSession = newSession;
+            updateModel(ModelUpdate.UpdateInitial);
+        };
+        if (sessionId === null) {
+            sessionLauncher.launch(launchComplete);
+        }
+        else {
+            sessionLauncher.relaunch(display.session(sessionId), launchComplete);
+        }
+    });
+}
 function launchProjectSession(projectId, workingDir) {
     if (!display.model.launcher_sessions) {
         var request = $.ajax("new_session_url", {
@@ -1255,28 +1407,21 @@ function launchProjectSession(projectId, workingDir) {
         return;
     }
     var title = "New R Session";
+    var ok = "Start Session";
     var project = display.project(projectId);
     if (project !== null) {
         title = "New Project Session: " + project.name;
+        ok = "Start Project";
     }
     $('#launcher-modal-title').text(title);
+    $('#launcher-modal-ok').text(ok);
     var modal = $("#launcher-modal");
     var launcher = launcherUi(document.getElementById("launcher-modal-body"), {
-        default_name: display.newSessionName(projectId)
+        default_name: display.newSessionName(projectId),
+        launch_spec: null
     });
     modal.modal('show');
-    $('#launcher-modal-ok').off();
-    $('#launcher-modal-ok').on('click', function (evt) {
-        var params = launcher.getLaunchSpec();
-        if (params === null) {
-            return;
-        }
-        var sessionLauncher = new SessionLauncher(params, display.model.username, projectId, workingDir);
-        modal.modal('hide');
-        sessionLauncher.launch(function (newSession) {
-            pendingSession = newSession;
-        });
-    });
+    launchWhenConfirmed(launcher, null, projectId, workingDir);
 }
 function performSessionOperation(operation) {
     var ret = getSelectedSessions(operation);
@@ -1389,6 +1534,6 @@ function syncSelectAll() {
     return true;
 }
 $(document).ready(function () {
-    updateModel();
+    updateModel(ModelUpdate.UpdateInitial);
     handlePageVisibilty();
 });
