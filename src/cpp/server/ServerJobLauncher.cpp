@@ -15,8 +15,9 @@
 
 #include <boost/algorithm/string.hpp>
 
-#include <core/FileSerializer.hpp>
 #include <core/collection/LruCache.hpp>
+#include <core/FileLock.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -930,15 +931,13 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           profile.config.args.push_back({"--" kSessionProxyPort, "0"});
        }
 
-       // set session route lock - this is necessary for the session code to think it's
-       // in a load-balanced scenario, which it is: spawner sessions run on arbitrary nodes
-       // so the session process needs to be sensitive to this architecture
-       // (in particular it is important for the session to not treat pids as reliable indicators
-       // of liveness of OTHER sessions - see LinkBasedFileLock for example)
-       session::SessionRoute route(profile.context.scope, "127.0.0.1");
+       // set file locking to distributed mode - this is necessary for the session fie locks
+       // to play nicely in a distributed manner
+       // (it is important for the session to not treat pids as reliable indicators
+       // of liveness of OTHER sessions - see LinkBasedFileLock)
        core::system::setenv(&profile.config.environment,
-                            kRStudioSessionRoute,
-                            session::routeToString(route));
+                            kRStudioDistributedLockingEnabled,
+                            "1");
 
        // write the profile to a string, which will be written to the launcher process via stdin
        std::string profileStr = core::json::write(r_util::sessionLaunchProfileToJson(profile));
