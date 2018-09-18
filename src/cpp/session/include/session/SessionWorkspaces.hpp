@@ -47,7 +47,7 @@
 #define kWorkspacesHomeSuspendSessions          kWorkspacesPath "/suspend_sessions"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
-#define kWorkspacesSpawnerRpc               kWorkspacesPath "/spawner_rpc"
+#define kWorkspacesLauncherRpc              kWorkspacesPath "/job_launcher_rpc"
 
 namespace rstudio {
 namespace session {
@@ -192,6 +192,8 @@ inline core::json::Array getActiveSessions(
       sessionJson["label"] = pSession->label();
       sessionJson["suspend_size"] = static_cast<boost::int64_t>(
             pSession->running() ? 0 : pSession->suspendSize());
+      sessionJson["launch_parameters"] = pSession->launchParameters();
+      sessionJson["created"] = pSession->created();
 
       // add to sessions
       sessionsJson.push_back(sessionJson);

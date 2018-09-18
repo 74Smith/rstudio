@@ -45,6 +45,7 @@ import com.google.gwt.user.client.ui.ScrollPanel;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
+import org.rstudio.core.client.AceSupport;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
@@ -85,6 +86,7 @@ import org.rstudio.studio.client.workbench.views.console.shell.assist.Delegating
 import org.rstudio.studio.client.workbench.views.console.shell.assist.NullCompletionManager;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.PythonCompletionManager;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.RCompletionManager;
+import org.rstudio.studio.client.workbench.views.console.shell.assist.SqlCompletionManager;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.StanCompletionManager;
 import org.rstudio.studio.client.workbench.views.console.shell.editor.InputEditorDisplay;
 import org.rstudio.studio.client.workbench.views.console.shell.editor.InputEditorPosition;
@@ -257,6 +259,8 @@ public class AceEditor implements DocDisplay,
                               {
                                  public void onLoaded()
                                  {
+                                    AceSupport.initialize();
+                                    
                                     if (command != null)
                                        command.execute();
                                  }
@@ -459,6 +463,16 @@ public class AceEditor implements DocDisplay,
                   case AceEditorCommandEvent.ADD_CURSOR_ABOVE:           addCursorAbove();           break;
                   case AceEditorCommandEvent.ADD_CURSOR_BELOW:           addCursorBelow();           break;
                   case AceEditorCommandEvent.INSERT_SNIPPET:             onInsertSnippet();          break;
+                  case AceEditorCommandEvent.MOVE_LINES_UP:              moveLinesUp();              break;
+                  case AceEditorCommandEvent.MOVE_LINES_DOWN:            moveLinesDown();            break;
+                  case AceEditorCommandEvent.EXPAND_TO_LINE:             expandToLine();             break;
+                  case AceEditorCommandEvent.COPY_LINES_DOWN:            copyLinesDown();            break;
+                  case AceEditorCommandEvent.JOIN_LINES:                 joinLines();                break;
+                  case AceEditorCommandEvent.REMOVE_LINE:                removeLine();               break;
+                  case AceEditorCommandEvent.SPLIT_INTO_LINES:           splitIntoLines();           break;
+                  case AceEditorCommandEvent.BLOCK_INDENT:               blockIndent();              break;
+                  case AceEditorCommandEvent.BLOCK_OUTDENT:              blockOutdent();             break;
+                  case AceEditorCommandEvent.REINDENT:                   reindent();                 break;
                   }
                }
             });
@@ -687,7 +701,7 @@ public class AceEditor implements DocDisplay,
                            CompletionManager completionManager)
    {
       fileType_ = fileType;
-      updateLanguage(completionManager);
+      updateLanguage(completionManager, null);
    }
 
    @Override
@@ -747,13 +761,9 @@ public class AceEditor implements DocDisplay,
                {
                   managers.put(DocumentMode.Mode.PYTHON, new PythonCompletionManager(
                         editor,
-                        editor,
                         new CompletionPopupPanel(),
                         server_,
-                        new Filter(),
-                        context_,
-                        editor,
-                        false));
+                        context_));
                }
                
                // C++ completion manager
@@ -763,6 +773,16 @@ public class AceEditor implements DocDisplay,
                         editor,
                         new Filter(),
                         cppContext_));
+               }
+               
+               // SQL completion manager
+               if (fileType_.isSql() || fileType_.isRmd())
+               {
+                  managers.put(DocumentMode.Mode.SQL, new SqlCompletionManager(
+                        editor,
+                        new CompletionPopupPanel(),
+                        server_,
+                        context_));
                }
                
                // Stan completion manager
@@ -781,11 +801,19 @@ public class AceEditor implements DocDisplay,
       {
          completionManager = new NullCompletionManager();
       }
+      
+      ScopeTreeManager scopeTreeManager = null;
+      
+      if (fileType_.isStan())
+      {
+         scopeTreeManager = new StanScopeTreeManager(this);
+      }
 
-      updateLanguage(completionManager);
+      updateLanguage(completionManager, scopeTreeManager);
    }
 
-   private void updateLanguage(CompletionManager completionManager)
+   private void updateLanguage(CompletionManager completionManager,
+                               ScopeTreeManager scopeTreeManager)
    {
       clearLint();
       if (fileType_ == null)
@@ -797,7 +825,14 @@ public class AceEditor implements DocDisplay,
          completionManager_ = null;
       }
       
+      if (scopes_ != null)
+      {
+         scopes_.detach();
+         scopes_ = null;
+      }
+      
       completionManager_ = completionManager;
+      scopes_ = scopeTreeManager;
 
       updateKeyboardHandlers();
       syncCompletionPrefs();
@@ -2233,17 +2268,22 @@ public class AceEditor implements DocDisplay,
       return widget_.addFocusHandler(handler);
    }
    
-   public Scope getCurrentScope()
-   {
-      return getSession().getMode().getCodeModel().getCurrentScope(
-            getCursorPosition());
-   }
-   
    public Scope getScopeAtPosition(Position position)
    {
-      return getSession().getMode().getCodeModel().getCurrentScope(position);
+      if (hasCodeModelScopeTree())
+         return getSession().getMode().getCodeModel().getCurrentScope(position);
+      
+      if (scopes_ != null)
+         return scopes_.getScopeAt(position);
+      
+      return null;
    }
 
+   public Scope getCurrentScope()
+   {
+      return getScopeAtPosition(getCursorPosition());
+   }
+   
    @Override
    public String getNextLineIndent()
    {
@@ -2441,7 +2481,7 @@ public class AceEditor implements DocDisplay,
       return getSession().getMode().hasCodeModel();
    }
 
-   public boolean hasScopeTree()
+   public boolean hasCodeModelScopeTree()
    {
       return hasCodeModel() && getCodeModel().hasScopes();
    }
@@ -2449,13 +2489,13 @@ public class AceEditor implements DocDisplay,
    public void buildScopeTree()
    {
       // Builds the scope tree as a side effect
-      if (hasScopeTree())
+      if (hasCodeModelScopeTree())
          getScopeTree();
    }
    
    public int buildScopeTreeUpToRow(int row)
    {
-      if (!hasScopeTree())
+      if (!hasCodeModelScopeTree())
          return 0;
       
       return getSession().getMode().getRCodeModel().buildScopeTreeUpToRow(row);
@@ -2463,7 +2503,13 @@ public class AceEditor implements DocDisplay,
 
    public JsArray<Scope> getScopeTree()
    {
-      return getSession().getMode().getCodeModel().getScopeTree();
+      if (hasCodeModelScopeTree())
+         return getSession().getMode().getCodeModel().getScopeTree();
+      
+      if (scopes_ != null)
+         return scopes_.getScopeTree();
+      
+      return JavaScriptObject.createArray().cast();
    }
 
    @Override
@@ -2536,6 +2582,42 @@ public class AceEditor implements DocDisplay,
    public void addCursorBelow()
    {
       widget_.getEditor().execCommand("addCursorBelow");
+   }
+
+   @Override
+   public void moveLinesUp()
+   {
+      widget_.getEditor().execCommand("movelinesup");
+   }
+
+   @Override
+   public void moveLinesDown()
+   {
+      widget_.getEditor().execCommand("movelinesdown");
+   }
+
+   @Override
+   public void expandToLine()
+   {
+      widget_.getEditor().execCommand("expandtoline");
+   }
+
+   @Override
+   public void copyLinesDown()
+   {
+      widget_.getEditor().execCommand("copylinesdown");
+   }
+
+   @Override
+   public void joinLines()
+   {
+      widget_.getEditor().execCommand("joinlines");
+   }
+
+   @Override
+   public void removeLine()
+   {
+      widget_.getEditor().execCommand("removeline");
    }
 
    @Override
@@ -2802,7 +2884,14 @@ public class AceEditor implements DocDisplay,
    
    public boolean isScopeTreeReady(int row)
    {
-      return backgroundTokenizer_.isReady(row);
+      // NOTE: 'hasScopeTree()' implies JavaScript-side scope tree
+      if (hasCodeModelScopeTree())
+         return backgroundTokenizer_.isReady(row);
+      
+      if (scopes_ != null)
+         return scopes_.isReady(row);
+      
+      return false;
    }
    
    public HandlerRegistration addScopeTreeReadyHandler(ScopeTreeReadyEvent.Handler handler)
@@ -2810,6 +2899,11 @@ public class AceEditor implements DocDisplay,
       return handlers_.addHandler(ScopeTreeReadyEvent.TYPE, handler);
    }
 
+   public HandlerRegistration addActiveScopeChangedHandler(ActiveScopeChangedEvent.Handler handler)
+   {
+      return handlers_.addHandler(ActiveScopeChangedEvent.TYPE, handler);
+   }
+   
    public HandlerRegistration addRenderFinishedHandler(RenderFinishedEvent.Handler handler)
    {
       return widget_.addHandler(handler, RenderFinishedEvent.TYPE);
@@ -3582,6 +3676,11 @@ public class AceEditor implements DocDisplay,
       return widget_.getEditor().getLastVisibleRow();
    }
 
+   public void blockIndent()
+   {
+      widget_.getEditor().blockIndent();
+   }
+
    public void blockOutdent()
    {
       widget_.getEditor().blockOutdent();
@@ -3901,8 +4000,11 @@ public class AceEditor implements DocDisplay,
             @Override
             public void onDocumentChanged(DocumentChangedEvent event)
             {
-               row_ = event.getEvent().getRange().getStart().getRow();
-               timer_.schedule(DELAY_MS);
+               if (editor_.hasCodeModelScopeTree())
+               {
+                  row_ = event.getEvent().getRange().getStart().getRow();
+                  timer_.schedule(DELAY_MS);
+               }
             }
          });
       }
@@ -3974,6 +4076,7 @@ public class AceEditor implements DocDisplay,
    private final SnippetHelper snippets_;
    private ScrollAnimator scrollAnimator_;
    private CompletionManager completionManager_;
+   private ScopeTreeManager scopes_;
    private CodeToolsServerOperations server_;
    private UIPrefs uiPrefs_;
    private CollabEditor collab_;

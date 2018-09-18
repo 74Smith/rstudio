@@ -169,6 +169,8 @@ import org.rstudio.studio.client.workbench.views.connections.model.Field;
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionInfo;
 import org.rstudio.studio.client.workbench.views.console.model.ProcessBufferChunk;
+import org.rstudio.studio.client.workbench.views.console.shell.assist.PythonCompletionContext;
+import org.rstudio.studio.client.workbench.views.console.shell.assist.SqlCompletionParseContext;
 import org.rstudio.studio.client.workbench.views.environment.dataimport.DataImportOptions;
 import org.rstudio.studio.client.workbench.views.environment.dataimport.model.DataImportAssembleResponse;
 import org.rstudio.studio.client.workbench.views.environment.dataimport.model.DataImportPreviewResponse;
@@ -999,10 +1001,12 @@ public class RemoteServer implements Server
    }
    
    public void pythonGetCompletions(String line,
+                                    PythonCompletionContext context,
                                     ServerRequestCallback<Completions> requestCallback)
    {
       JSONArray params = new JSONArrayBuilder()
             .add(line)
+            .add(context)
             .get();
       
       sendRequest(RPC_SCOPE, PYTHON_GET_COMPLETIONS, params, requestCallback);
@@ -1062,6 +1066,20 @@ public class RemoteServer implements Server
             .get();
       
       sendRequest(RPC_SCOPE, STAN_RUN_DIAGNOSTICS, params, requestCallback);
+   }
+   
+   public void sqlGetCompletions(String line,
+                                 String connection,
+                                 SqlCompletionParseContext context,
+                                 ServerRequestCallback<Completions> requestCallback)
+   {
+      JSONArray params = new JSONArrayBuilder()
+            .add(line)
+            .add(connection)
+            .add(context)
+            .get();
+      
+      sendRequest(RPC_SCOPE, SQL_GET_COMPLETIONS, params, requestCallback);
    }
    
    public void getHelpAtCursor(String line, int cursorPos,
@@ -2289,7 +2307,6 @@ public class RemoteServer implements Server
    {
       sendRequest(RPC_SCOPE, "get_minimal_source_path", path, callback);
    }
-
    
    @Override
    public void getShinyCapabilities(
@@ -5577,6 +5594,19 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, REMOVE_THEME, params, callback);
    }
 
+   @Override
+   public void replaceCommentHeader(String command,
+                                    String path,
+                                    String code,
+                                    ServerRequestCallback<String> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(command));
+      params.set(1, new JSONString(path));
+      params.set(2, new JSONString(code));
+      sendRequest(RPC_SCOPE, REPLACE_COMMENT_HEADER, params, callback);
+   }
+
    private String clientId_;
    private String clientVersion_ = "";
    private String userHomePath_;
@@ -5889,6 +5919,8 @@ public class RemoteServer implements Server
    private static final String STAN_GET_ARGUMENTS = "stan_get_arguments";
    private static final String STAN_RUN_DIAGNOSTICS = "stan_run_diagnostics";
    
+   private static final String SQL_GET_COMPLETIONS = "sql_get_completions";
+   
    private static final String GET_CPP_CAPABILITIES = "get_cpp_capabilities";
    private static final String INSTALL_BUILD_TOOLS = "install_build_tools";
    private static final String START_BUILD = "start_build";
@@ -6026,4 +6058,6 @@ public class RemoteServer implements Server
    private static final String GET_THEMES = "get_themes";
    private static final String ADD_THEME = "add_theme";
    private static final String REMOVE_THEME = "remove_theme";
+
+   private static final String REPLACE_COMMENT_HEADER = "replace_comment_header";
 }

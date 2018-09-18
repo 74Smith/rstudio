@@ -98,7 +98,7 @@ std::string idleSessionUrl(const json::Array& sessionsJson)
 
 std::string newSessionUrl(const std::string& hostPageUrl)
 {
-   return hostPageUrl + "new_session";
+   return hostPageUrl + "new_session_url";
 }
 
 bool reuseSessionsForProjectLinks()
@@ -393,12 +393,12 @@ private:
       json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
 
       // fulfill all pending requests then clear them
-      if (options().spawnerSessionsEnabled()) 
+      if (options().launcherSessionsEnabled())
       {
-         // TODO (jmcphers): it's possible that the job spawner is in use even if spawner sessions
+         // TODO (jmcphers): it's possible that the job launcher is in use even if launcher sessions
          // aren't
 
-         // when using the job spawner, request a list of jobs to add to the model
+         // when using the job launcher, request a list of jobs to add to the model
          std::for_each(pendingRequests_.begin(),
                        pendingRequests_.end(),
                        boost::bind(&ModelRequestManager::requestJobModel,
@@ -482,10 +482,10 @@ private:
       json::Object params;
       params["fields"] = json::toJsonArray(fields);
 
-      // ask the job spawner to return the list of jobs for this user
+      // ask the job launcher to return the list of jobs for this user
       server_core::sessions::sendMethodToLocalServer(
                pConnection,
-               "spawner_rpc/get_jobs",
+               "job_launcher_rpc/get_jobs",
                params,
                options().rpcSharedSecret(),
                boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, pConnection, _1),
@@ -520,7 +520,7 @@ private:
       Error error = api::getSharedProjects(&sharedProjectsJson);
       if (error)
          LOG_ERROR(error);
-      if (!options().spawnerSessionsEnabled())
+      if (!options().launcherSessionsEnabled())
       {
          amendProjectsWithUrl(hostPageUrl,
                                sessionsJson,
@@ -534,7 +534,7 @@ private:
       error = api::getRecentProjects(&projectsJson);
       if (error)
          LOG_ERROR(error);
-      if (!options().spawnerSessionsEnabled())
+      if (!options().launcherSessionsEnabled())
       {
          amendProjectsWithUrl(hostPageUrl,
                                sessionsJson,
@@ -555,8 +555,8 @@ private:
                                     &recentlyPublishedJson);
       modelJson["recently_published"] = recentlyPublishedJson;
 
-      // whether or not we use the spawner to create sessions
-      modelJson["spawner_sessions"] = options().spawnerSessionsEnabled();
+      // whether or not we use the launcher to create sessions
+      modelJson["launcher_sessions"] = options().launcherSessionsEnabled();
 
       // timestamp
       modelJson["timestamp"] = timestamp;
@@ -570,8 +570,9 @@ private:
       modelJson["commit"] = RSTUDIO_GIT_COMMIT;
       modelJson["build"] = RSTUDIO_BUILD_ID;
 
-      // ID for empty projects
+      // ID for empty projects and workspaces
       modelJson["empty_project_id"] = kProjectNoneId;
+      modelJson["workspaces_project_id"] = kWorkspacesId;
 
       return modelJson;
    }
@@ -595,10 +596,10 @@ ModelRequestManager& modelRequestManager()
 
 bool shouldSendDistributedEvent()
 {
-   // do not send distributed event if we are using spawner sessions
+   // do not send distributed event if we are using launcher sessions
    // since they are not tied directly to the rserver machines
    return FilePath(kLoadBalancerConfig).exists() &&
-          !options().spawnerSessionsEnabled();
+          !options().launcherSessionsEnabled();
 }
 
 } // anonymous namespace
@@ -652,12 +653,15 @@ void handleEvent(const DistributedEvent& event,
 void newSessionRequestHandler(
          const http::Request& request, core::http::Response* pResponse)
 {
+   json::Value body;
+
    // get the host page url
    std::string hostPageUrl = request.headerValue("referer");
 
    // default to creating a new empty session in the home directory
    std::string projectId(kProjectNone);
    std::string workingDir("~");
+   json::Value launchParams;
 
    // read session creation parameters if present 
    json::Value params;
@@ -665,7 +669,8 @@ void newSessionRequestHandler(
    {
       // we'll use defaults if empty, but if parameters are present, enforce that they're what we
       // expect
-      Error error = json::readObject(params.get_obj(),
+      auto paramObj = params.get_obj();
+      Error error = json::readObject(paramObj,
             "project_id",        &projectId,
             "working_directory", &workingDir);
       if (error)
@@ -673,13 +678,20 @@ void newSessionRequestHandler(
          showErrorPage(error, request, *pResponse);
          return;
       }
+
+      // read launch parameters if present
+      auto it = paramObj.find("launch_parameters");
+      if (it != paramObj.end())
+      {
+         launchParams = it->second;
+      }
    }
 
    // allocate the new session
    std::string newSessionURL;
    std::string newSessionId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, &newSessionURL, &newSessionId);
+         workingDir, launchParams, &newSessionURL, &newSessionId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);

@@ -30,7 +30,7 @@ set(WORKSPACES_SOURCE_FILES
    WorkspacesMain.cpp
    WorkspacesOptions.cpp
    WorkspacesServer.cpp
-   WorkspacesSpawnerProxy.cpp
+   WorkspacesLauncherProxy.cpp
 )
 
 # set include directories

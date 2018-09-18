@@ -203,6 +203,7 @@ inline void sendMethodToSession(
    const core::json::Value& params,
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler,
+   core::http::ChunkHandler chunkHandler,
    const std::string& rpcSecret = std::string())
 {
    // build rpc call
@@ -225,7 +226,17 @@ inline void sendMethodToSession(
    sessionRequest.setMethod("POST");
    sessionRequest.setUri(baseUri + method);
    sessionRequest.setHeader("Accept", "application/json");
-   sessionRequest.setHeader("Connection", "close");
+
+   if (chunkHandler.empty())
+   {
+      // there's no handler for individual chunks so close the connection once we're done
+      sessionRequest.setHeader("Connection", "close");
+   }
+   else
+   {
+      // we have a chunk handler, keep the connection alive for chunked encoding
+      sessionRequest.setHeader("Connection", "keep-alive");
+   }
 
    if (!rpcSecret.empty())
       sessionRequest.setHeader(kServerRpcSecretHeader, rpcSecret);
@@ -233,7 +244,7 @@ inline void sendMethodToSession(
    sessionRequest.setContentType("application/json");
    sessionRequest.setBody(ostr.str());
 
-   pClient->execute(responseHandler, errorHandler);
+   pClient->execute(responseHandler, errorHandler, chunkHandler);
 }
 
 } // anonymous namespace
@@ -244,7 +255,8 @@ inline void sendMethodToLocalServer(
    const core::json::Value& params,
    const std::string& rpcSecret,
    core::http::ResponseHandler responseHandler,
-   core::http::ErrorHandler errorHandler)
+   core::http::ErrorHandler errorHandler,
+   core::http::ChunkHandler chunkHandler = core::http::ChunkHandler())
 {
    // note: requieres RPC secret because any user
    // can connect to rserver socket
@@ -254,7 +266,7 @@ inline void sendMethodToLocalServer(
 
    std::string url = "/";
    sendMethodToSession(streamPath, url, pConnection, method, params,
-                       responseHandler, errorHandler, rpcSecret);
+                       responseHandler, errorHandler, chunkHandler, rpcSecret);
 }
 
 inline void sendMethodToSession(
@@ -264,7 +276,8 @@ inline void sendMethodToSession(
    const core::json::Value& params,
    pid_t pid,
    core::http::ResponseHandler responseHandler,
-   core::http::ErrorHandler errorHandler)
+   core::http::ErrorHandler errorHandler,
+   core::http::ChunkHandler chunkHandler = core::http::ChunkHandler())
 {
    // get the session's stream path
    std::string pidStr = core::safe_convert::numberToString<pid_t>(pid);
@@ -275,10 +288,10 @@ inline void sendMethodToSession(
    }
 
    sendMethodToSession(streamPath, "/rpc/", pConnection, method, params,
-                       responseHandler, errorHandler);
+                       responseHandler, errorHandler, chunkHandler);
 }
 
-inline void sendMethodToSpawnerSession(
+inline void sendMethodToLauncherSession(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const std::string& sessionId,
    const std::string& username,
@@ -286,22 +299,23 @@ inline void sendMethodToSpawnerSession(
    const core::json::Value& params,
    const std::string& rpcSecret,
    core::http::ResponseHandler responseHandler,
-   core::http::ErrorHandler errorHandler)
+   core::http::ErrorHandler errorHandler,
+   core::http::ChunkHandler chunkHandler = core::http::ChunkHandler())
 {
    // get the stream path for rserver
-   // all spawner rpcs are routed through the server process
+   // all job launcher rpcs are routed through the server process
    // so that the proper request signing can be done
    //
    // note: we use the rserver.socket here instead of the rpc socket
-   // because in spawner mode, the rpc socket does not exist
+   // because in job launcher mode, the rpc socket does not exist
    // this is because sessions must connect back via TCP since
    // sessions exist on different nodes than the server process
    // and nginx proxies http requests to the main socket
    core::FilePath streamPath = core::FilePath(kRStudioServerLocalStream);
 
-   std::string url = "/spawner_session_rpc/" + username + "/" + sessionId + "/";
+   std::string url = "/job_launcher_session_rpc/" + username + "/" + sessionId + "/";
    sendMethodToSession(streamPath, url, pConnection, method, params,
-                       responseHandler, errorHandler, rpcSecret);
+                       responseHandler, errorHandler, chunkHandler, rpcSecret);
 }
 
 } // namespace sessions

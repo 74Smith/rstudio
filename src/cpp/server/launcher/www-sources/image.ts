@@ -162,6 +162,19 @@ class ImageControl extends LauncherControl {
       return "";
    }
 
+   set(value: string): void {
+      if (this.select !== null) {
+         for (let i = 0; i < this.select.options.length; i++) {
+            if (this.select.options[i].value === value) {
+               this.select.selectedIndex = i;
+               break;
+            }
+         }
+      } else if (this.input !== null) {
+         this.input.value = value;
+      } 
+   }
+
    label(): string {
       return "Image";
    }

@@ -37,10 +37,10 @@ namespace workspaces {
 
 namespace {
 
-bool spawnerSessionsEnabled()
+bool launcherSessionsEnabled()
 {
-   return getServerBoolOption(kSpawnerSessionsEnabled) &&
-          activation::spawnerEnabled();
+   return getServerBoolOption(kLauncherSessionsEnabled) &&
+          activation::launcherEnabled();
 }
 
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
@@ -73,10 +73,10 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
                  getServerStringOption(kServerProjectSharing))
       );
 
-      // spawner sessions enabled
+      // launcher sessions enabled
       pProfile->config.args.push_back(
-         std::make_pair("--" kSpawnerSessionsEnabled,
-                 spawnerSessionsEnabled() ? "1" : "0")
+         std::make_pair("--" kLauncherSessionsEnabled,
+                 launcherSessionsEnabled() ? "1" : "0")
       );
    }
 

@@ -34,9 +34,9 @@ endif()
 # if(NOT EXISTS "${RSTUDIO_DEPENDENCIES_DIR}/common/rmarkdown")
 #   message(FATAL_ERROR "rmarkdown package not found (re-run install-dependencies script to install)")
 # endif()
-# if(NOT EXISTS "${RSTUDIO_DEPENDENCIES_DIR}/common/rsconnect")
-#   message(FATAL_ERROR "rsconnect package not found (re-run install-dependencies script to install)")
-# endif()
+if(NOT EXISTS "${RSTUDIO_DEPENDENCIES_DIR}/common/rsconnect")
+  message(FATAL_ERROR "rsconnect package not found (re-run install-dependencies script to install)")
+endif()
 
 # verify libclang is installed (Windows only)
 if(WIN32)
@@ -166,6 +166,7 @@ set (SESSION_SOURCE_FILES
    modules/connections/ConnectionHistory.cpp
    modules/connections/ConnectionsIndexer.cpp
    modules/connections/SessionConnections.cpp
+   modules/customsource/SessionCustomSource.cpp
    modules/data/SessionData.cpp
    modules/data/DataViewer.cpp
    modules/environment/EnvironmentMonitor.cpp
@@ -213,6 +214,7 @@ set (SESSION_SOURCE_FILES
    modules/rmarkdown/RMarkdownPresentation.cpp
    modules/rmarkdown/RMarkdownTemplates.cpp
    modules/shiny/SessionShiny.cpp
+   modules/sql/SessionSql.cpp
    modules/stan/SessionStan.cpp
    modules/tex/SessionCompilePdf.cpp
    modules/tex/SessionCompilePdfSupervisor.cpp
@@ -249,7 +251,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
       modules/overlay/SessionOverlay.cpp
-      modules/overlay/JobSpawner.cpp
+      modules/overlay/JobLauncher.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionServerRpc.cpp
@@ -518,9 +520,9 @@ install(FILES ${PANDOC_FILES}
 #         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/R/packages)
 
 # install rsconnect package
-#file(GLOB RSCONNECT_PACKAGE "${RSTUDIO_DEPENDENCIES_DIR}/common/rsconnect*.tar.gz")
-#install(FILES ${RSCONNECT_PACKAGE}
-#        DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/R/packages)
+file(GLOB RSCONNECT_PACKAGE "${RSTUDIO_DEPENDENCIES_DIR}/common/rsconnect*.tar.gz")
+install(FILES ${RSCONNECT_PACKAGE}
+        DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/R/packages)
 
 # install PDF.js
 install(DIRECTORY "resources/pdfjs"
@@ -544,9 +546,6 @@ install(DIRECTORY "resources/profiler"
 
 # install libclang
 if(WIN32)
-   file(GLOB LIBCLANG_32_FILES "${LIBCLANG_DIR}/x86/*")
-   install(PROGRAMS ${LIBCLANG_32_FILES}
-           DESTINATION  ${RSTUDIO_INSTALL_BIN}/rsclang/x86)
    file(GLOB LIBCLANG_64_FILES "${LIBCLANG_DIR}/x86_64/*")
    install(PROGRAMS ${LIBCLANG_64_FILES}
            DESTINATION  ${RSTUDIO_INSTALL_BIN}/rsclang/x86_64)

@@ -37,7 +37,7 @@ class LauncherUI {
 
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
-      xhr.open('get', 'spawner_rpc/get_info');
+      xhr.open('get', 'job_launcher_rpc/get_info');
       xhr.onload = evt => {
          let result: Object = null;
 
@@ -53,7 +53,7 @@ class LauncherUI {
          if (result.hasOwnProperty("error")) {
 
             // Log the result to the debug console
-            console.log("Failed to execute spawner_rpc/get_info");
+            console.log("Failed to execute job_launcher_rpc/get_info");
             console.log(result);
 
             // Show error details to user
@@ -143,9 +143,16 @@ class LauncherUI {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = cluster.name;
          option.text = cluster.name;
-         if (cluster.name === info.default_cluster) {
-            // Select the default cluster 
-            option.selected = true;
+         if (this.resuming()) {
+            // Reading an existing launch spec, use its cluster
+            if (cluster.name === this.input.launch_spec.cluster) {
+               option.selected = true;
+            }
+         } else {
+            // We're not reading an existing launch spec, so select the default cluster
+            if (cluster.name === info.default_cluster) {
+               option.selected = true;
+            }
          }
          this.cluster.add(option);
       }
@@ -212,6 +219,16 @@ class LauncherUI {
             let control = new ResourceControl(limit);
             this.limits.push(control);
             this.options.appendChild(control.make());
+
+            // Copy resource settings from previous launch spec if applicable
+            if (this.resuming()) {
+               for (let l of this.input.launch_spec.resource_limits) {
+                  if (l.type === limit.type) {
+                     control.set(l.value);
+                     break;
+                  }
+               }
+            }
          }
       }
 
@@ -234,6 +251,16 @@ class LauncherUI {
             let control = new PlacementControl(constraint, constraints[constraint]);
             this.constraints.push(control);
             this.options.appendChild(control.make());
+
+            // Copy constraint settings from previous launch spec if applicable
+            if (this.resuming()) {
+               for (let p of this.input.launch_spec.placement_constraints) {
+                  if (p.name === constraint) {
+                     control.set(p.value);
+                     break;
+                  }
+               }
+            }
          }
       }
 
@@ -242,6 +269,11 @@ class LauncherUI {
          let control = new QueueControl(cluster.queues);
          this.queue = control;
          this.options.appendChild(control.make());
+
+         // Copy first queue settings from previous launch spec if applicable
+         if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {
+            control.set(this.input.launch_spec.queues[0]);
+         }
       }
 
       // If this cluster supports containers, we will draw UI to let the user see (and possibly
@@ -265,6 +297,10 @@ class LauncherUI {
             defaultImage, cluster.allowUnknownImages);
          this.image = control;
          this.options.appendChild(control.make());
+
+         if (this.resuming()) {
+            control.set(this.input.launch_spec.container_image);
+         }
       }
    }
 
@@ -329,6 +365,11 @@ class LauncherUI {
       }
 
       return spec;
+   }
+
+   resuming(): boolean {
+      return typeof(this.input.launch_spec) !== "undefined" &&
+             this.input.launch_spec !== null;
    }
 
    options: HTMLElement;

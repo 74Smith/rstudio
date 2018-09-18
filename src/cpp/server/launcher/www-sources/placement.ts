@@ -69,6 +69,21 @@ class PlacementControl extends LauncherControl {
       };
    }
 
+   set(value: string): void {
+      if (this.input !== null) {
+         // Text input: inject value directly
+         this.input.value = value;
+      } else if (this.select !== null) {
+         // Select input: look for a matching value and select it
+         for (let i = 0; i < this.select.options.length; i++) {
+            if (this.select.options[i].value === value) {
+               this.select.selectedIndex = i;
+               break;
+            }
+         }
+      }
+   }
+
    select: HTMLSelectElement = null;
    input: HTMLInputElement = null;
 }

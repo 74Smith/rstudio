@@ -373,7 +373,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
          core::system::getenv(kRStudioDisableProjectSharing).empty() &&
          !options.getOverlayOption(kSessionSharedStoragePath).empty();
 
-   sessionInfo["spawner_session"] = options.getBoolOverlayOption(kSpawnerSessionOption);
+   sessionInfo["launcher_session"] = options.getBoolOverlayOption(kLauncherSessionOption);
 
    sessionInfo["environment_state"] = modules::environment::environmentStateAsJson();
    sessionInfo["error_state"] = modules::errors::errorStateAsJson();

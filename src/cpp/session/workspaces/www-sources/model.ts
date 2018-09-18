@@ -18,6 +18,8 @@ interface Session {
    display_name_formatted: string;
    id: string;
    url: string;
+   launch_url: string;
+   quit_url: string;
    label: string;
    running: boolean;
    executing: boolean;
@@ -29,11 +31,18 @@ interface Session {
    r_version_label: string;
    r_version_home: string;
    project_id: string;
+   job_id: string;
+   job_start_time: string;
+   launch_parameters: LaunchSpec;
+   working_dir: string;
+   created: number;
+   last_used: number;
 }
 
 interface NewSessionRequest {
    project_id: string;
    working_directory: string;
+   launch_parameters: LaunchSpec
 }
 
 interface NewSession {
@@ -103,6 +112,11 @@ interface Job {
    resourceLimits: ResourceLimit[];
 }
 
+interface JobStatusUpdate {
+   jobId: string;
+   status: string;
+}
+
 interface Model {
    username: string;
    sessions: Session[];
@@ -122,13 +136,13 @@ interface Model {
    active_jobs: Job[];
    completed_jobs: Job[];
    jobs_error: string;
-   spawner_sessions: boolean;
+   launcher_sessions: boolean;
    commit: string;
    short_commit: string;
    version: string;
    build: string;
    timestamp: number;
    empty_project_id: string;
+   workspaces_project_id: string;
 }
-
 

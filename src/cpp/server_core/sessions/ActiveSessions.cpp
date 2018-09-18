@@ -85,7 +85,7 @@ bool isActiveSession(const core::system::ProcessInfo& proc)
    return true;
 }
 
-std::string getSpawnerSessionId(const json::Object& sessionObj)
+std::string getLauncherSessionId(const json::Object& sessionObj)
 {
    // get the session id from the job tags
    std::vector<std::string> tags;
@@ -111,7 +111,7 @@ std::string getSpawnerSessionId(const json::Object& sessionObj)
    size_t colonPos = iter->find(':');
    if (colonPos == std::string::npos || colonPos == iter->size() - 1)
    {
-      LOG_ERROR_MESSAGE("Invalid spawner session id tag " + (*iter) +
+      LOG_ERROR_MESSAGE("Invalid launcher session id tag " + (*iter) +
                         " for session object: " + json::write(sessionObj));
       return std::string();
    }
@@ -154,10 +154,10 @@ Error getActiveSessions(std::vector<SessionInfo>* pSessions)
    return Success();
 }
 
-Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnection,
-                               boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
-                               const std::string& rpcKey,
-                               bool includePending)
+Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnection,
+                                boost::function<void(const std::vector<SessionInfo>&)> onCompleted,
+                                const std::string& rpcKey,
+                                bool includePending)
 {
    json::Array params;
 
@@ -227,7 +227,7 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
             onCompleted({});
          }
 
-         info.sessionId = getSpawnerSessionId(sessionObj);
+         info.sessionId = getLauncherSessionId(sessionObj);
          sessionInfos.push_back(info);
       }
 
@@ -241,7 +241,7 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
    };
 
    server_core::sessions::sendMethodToLocalServer(pConnection,
-                                                  "spawner_rpc/get_sessions",
+                                                  "job_launcher_rpc/get_sessions",
                                                   params,
                                                   rpcKey,
                                                   onResponse,
@@ -249,11 +249,11 @@ Error getActiveSpawnerSessions(boost::shared_ptr<http::AsyncConnection> pConnect
    return Success();
 }
 
-Error getSpawnerSessionUtilization(const std::string& sessionId,
-                                   const std::string& username,
-                                   boost::shared_ptr<http::AsyncConnection> pConnection,
-                                   boost::function<void(const json::Object&)> onUtilization,
-                                   const std::string& rpcKey)
+Error getLauncherSessionUtilization(const std::string& sessionId,
+                                    const std::string& username,
+                                    boost::shared_ptr<http::AsyncConnection> pConnection,
+                                    boost::function<void(const json::Object&)> onUtilization,
+                                    const std::string& rpcKey)
 {
    json::Array params;
    params.push_back(sessionId);
@@ -280,7 +280,7 @@ Error getSpawnerSessionUtilization(const std::string& sessionId,
    };
 
    server_core::sessions::sendMethodToLocalServer(pConnection,
-                                                  "spawner_rpc/get_session_resource_utilization",
+                                                  "job_launcher_rpc/get_session_resource_utilization",
                                                   params,
                                                   rpcKey,
                                                   onResponse,

@@ -19,6 +19,11 @@
 // compilation problem
 #include <boost/asio/io_service.hpp>
 
+#ifndef _WIN32
+#include <sys/types.h>
+#include <unistd.h>
+#endif
+
 #include <string>
 #include <vector>
 #include <queue>
@@ -153,6 +158,7 @@
 #include "modules/build/SessionBuild.hpp"
 #include "modules/clang/SessionClang.hpp"
 #include "modules/connections/SessionConnections.hpp"
+#include "modules/customsource/SessionCustomSource.hpp"
 #include "modules/data/SessionData.hpp"
 #include "modules/environment/SessionEnvironment.hpp"
 #include "modules/jobs/SessionJobs.hpp"
@@ -164,6 +170,7 @@
 #include "modules/rmarkdown/SessionRMarkdown.hpp"
 #include "modules/rmarkdown/SessionRmdNotebook.hpp"
 #include "modules/shiny/SessionShiny.hpp"
+#include "modules/sql/SessionSql.hpp"
 #include "modules/stan/SessionStan.hpp"
 #include "modules/viewer/SessionViewer.hpp"
 #include "modules/SessionDiagnostics.hpp"
@@ -277,6 +284,28 @@ bool s_destroySession = false;
 // did we fail to coerce the charset to UTF-8
 bool s_printCharsetWarning = false;
 
+#ifdef _WIN32
+
+BOOL CALLBACK handleConsoleCtrl(DWORD type)
+{
+   switch (type)
+   {
+   case CTRL_C_EVENT:
+   case CTRL_BREAK_EVENT:
+      rstudio::r::exec::setInterruptsPending(true);
+      return true;
+   default:
+      return false;
+   }
+}
+
+#endif
+
+void handleINT(int)
+{
+   rstudio::r::exec::setInterruptsPending(true);
+}
+
 void detectChanges(module_context::ChangeSource source)
 {
    module_context::events().onDetectChanges(source);
@@ -332,24 +361,36 @@ Error registerSignalHandlers()
    using boost::bind;
    using namespace rstudio::core::system;
 
+   ExecBlock registerBlock;
+
+#ifdef _WIN32
+   // accept Ctrl + C interrupts
+   ::SetConsoleCtrlHandler(NULL, FALSE);
+
+   // register console control handler
+   ::SetConsoleCtrlHandler(handleConsoleCtrl, TRUE);
+#endif
+   
+   // SIGINT: set interrupt flag on R session
+   registerBlock.addFunctions()
+         (bind(handleSignal, SigInt, handleINT));
+   
    // USR1 and USR2: perform suspend in server mode
    if (rsession::options().programMode() == kSessionProgramModeServer)
    {
-      ExecBlock registerBlock ;
       registerBlock.addFunctions()
          (bind(handleSignal, SigUsr1, suspend::handleUSR1))
          (bind(handleSignal, SigUsr2, suspend::handleUSR2));
-      return registerBlock.execute();
    }
    // USR1 and USR2: ignore in desktop mode
    else
    {
-      ExecBlock registerBlock ;
       registerBlock.addFunctions()
          (bind(ignoreSignal, SigUsr1))
          (bind(ignoreSignal, SigUsr2));
-      return registerBlock.execute();
    }
+   
+   return registerBlock.execute();
 }
 
 
@@ -490,6 +531,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
       (modules::rmarkdown::templates::initialize)
       (modules::rpubs::initialize)
       (modules::shiny::initialize)
+      (modules::sql::initialize)
       (modules::stan::initialize)
       (modules::plumber::initialize)
       (modules::source::initialize)
@@ -524,6 +566,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
       (modules::tests::initialize)
       (modules::jobs::initialize)
       (modules::themes::initialize)
+      (modules::customsource::initialize)
 
       // workers
       (workers::web_request::initialize)
@@ -864,12 +907,23 @@ void rShowFile(const std::string& title, const FilePath& filePath, bool del)
 {
    if (rsession::options().programMode() == kSessionProgramModeServer)
    {
+      // for files in the temporary directory, show as content
+      //
+      // (perform this check first to handle case where
+      // tempdir lives within the user's home directory)
+      if (filePath.isWithin(module_context::tempDir()))
+      {
+         module_context::showContent(title, filePath);
+      }
+      
       // for files in the user's home directory and pdfs use an external browser
-      if (module_context::isVisibleUserFile(filePath) ||
+      else if (module_context::isVisibleUserFile(filePath) ||
           (filePath.extensionLowerCase() == ".pdf"))
       {
          module_context::showFile(filePath);
       }
+      
+      // otherwise, show as content
       else
       {
          module_context::showContent(title, filePath);
@@ -1559,6 +1613,11 @@ int main (int argc, char * const argv[])
       Error error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
+      
+      // move to own process group
+#ifndef _WIN32
+      ::setpgrp();
+#endif
 
       // get main thread id (used to distinguish forks which occur
       // from the main thread vs. child threads)

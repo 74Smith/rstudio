@@ -154,69 +154,28 @@ class DisplayModel {
          session.pending = false;
       }
 
-      // filter jobs; remove those which are already represented by sessions and sort into
-      // active/completed
-      model.active_jobs = [];
-      model.completed_jobs = [];
+      // filter jobs; remove those which are already represented by sessions
       if (model.jobs) {
          model.jobs = model.jobs.filter(job => {
-
-            // format date/time from ISO to locale
-            job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
-
-            for (let session of model.sessions) {
-               let isSession = false;
-               let name = "";
-               for (let tag of job.tags) {
-                  if (tag === session.id) {
-                     // this job is a session!
-                     isSession = true;
-                  } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
-                     DisplayModel.SessionNameTag) {
-                     // record the name of the job
-                     name = tag.substr(DisplayModel.SessionNameTag.length + 1);
-                  }
-               }
-               if (isSession) {
-                  // copy job status to session
-                  session.job_status = job.status;
-                  session.pending = job.status === "Pending";
-
-                  // copy job name if we found one
-                  if (name.length > 0) {
-                     session.display_name = name;
-                     session.display_name_formatted = name;
-                  }
-
-                  return false;
-               }
-            }
-
-            // sort into active/completed categories
-            switch(job.status) {
-               case "Pending":
-               case "Running":
-               case "Suspended":
-                  model.active_jobs.push(job);
-                  break;
-               case "Canceled":
-               case "Failed":
-               case "Finished":
-               case "Killed":
-                  model.completed_jobs.push(job);
-                  break;
-            }
-
-            return true;
+            return !this.bindSessionJob(model, job);
          });
       }
 
-      // align with session status description in RStudio proper
-      for (let i = 0; i < model.sessions.length; i++) {
-         model.sessions[i].idle = model.sessions[i].running && 
-                                  !model.sessions[i].executing;
-         if (model.sessions[i].display_name === "~") {
-            model.sessions[i].display_name = "(Home)";
+      // sort jobs into active/completed
+      this.sortJobs(model);
+
+      for (let session of model.sessions) {
+         // align with session status description in RStudio proper
+         session.idle = session.running && !session.executing;
+
+         if (!session.running && !session.pending && model.launcher_sessions) {
+            // the session is suspended, and we're using spawner sessions, so we need to spawn a new
+            // job to resume it. update the URL accordingly.
+            session.launch_url = "javascript:resumeSession('" + session.id + "')";
+            session.quit_url = "javascript:quitSession('" + session.id + "')";
+         } else {
+            session.launch_url = session.url;
+            session.quit_url = session.url + "?action=quit_to_home";
          }
       }
 
@@ -226,22 +185,175 @@ class DisplayModel {
       model.has_apps           = model.published_apps.length > 0;
       model.has_reports        = model.published_reports.length > 0;
       model.has_published      = model.has_apps || model.has_reports;
-      model.has_active_jobs    = model.active_jobs.length > 0;
-      model.has_completed_jobs = model.completed_jobs.length > 0;
 
       // shorten commit
       model.short_commit  = model.commit.substr(0, 8);
+
+      // sort sessions according to creation time
+      model.sessions.sort((a: Session, b: Session) => {
+         return a.created - b.created;
+      });
      
       // save processed model
       this.model = model;
    }
 
+   /**
+    * Given a project ID, return the project itself, or null if the project ID is unknown.
+    */
    project(projectId: string): RecentProject {
       for (let project of this.model.projects) {
          if (project.id === projectId)
             return project;
       }
       return null;
+   }
+
+   /**
+    * Given a session ID, return the session itself, or null if the session ID is unknown.
+    */
+   session(sessionId: string): Session {
+      for (let session of this.model.sessions) {
+         if (session.id === sessionId)
+            return session;
+      }
+      return null;
+   }
+
+   // given a model and a job, bind the job to the correct session. returns true if the job was
+   // bound to a session.
+   bindSessionJob(model: Model, job: Job): boolean {
+      // format date/time from ISO to locale
+      job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
+
+      // look at each session to find a compatible one
+      for (let session of model.sessions) {
+         let isSession = false;
+         let name = "";
+         for (let tag of job.tags) {
+            if (tag === session.id) {
+               // this job is a session!
+               isSession = true;
+            } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
+               DisplayModel.SessionNameTag) {
+               // record the name of the job
+               name = tag.substr(DisplayModel.SessionNameTag.length + 1);
+            }
+         }
+         if (isSession) {
+            // it's possible for a session to be associated with multiple jobs. make sure we're not
+            // binding the wrong job to the session by checking that we're the most recent job if
+            // the session is already bound to a job.
+            if (typeof(session.job_start_time) === "string") {
+               let jobDate = new Date(job.submissionTime);
+               let sessionDate = new Date(session.job_start_time);
+               if (sessionDate > jobDate) {
+                  // this job was once bound to the session, but the session is now bound to a newer
+                  // job; bail early.
+                  return true;
+               }
+            }
+
+            // copy job status to session
+            session.job_status = job.status;
+            session.pending = job.status === "Pending";
+            session.job_id = job.id;
+            session.job_start_time = job.submissionTime;
+
+            // copy job name if we found one
+            if (name.length > 0) {
+               session.display_name = name;
+               session.display_name_formatted = name;
+            }
+
+            return true;
+         }
+      }
+      return false;
+   }
+
+   /**
+    * Given a job status update, update the model to incorporate the job's new status (including the
+    * status of any associated session.
+    *
+    * Returns true if the change dirtied the model (i.e. if any actual status change was made)
+    */
+   updateJobStatus(update: JobStatusUpdate): boolean {
+      let dirty = false;
+      // update the status of any session associated with this job
+      for (let session of this.model.sessions) {
+         if (session.job_id === update.jobId) {
+            if (session.job_status !== update.status) {
+               session.job_status = update.status;
+
+               // update running/pending status from job status; these are computed values used to
+               // draw the correct UI in the Mustache template
+               session.pending = update.status === "Pending";
+               if (update.status === "Running") {
+                  // when a session transitions to the running state, mark it as running and idle
+                  // (actual execution status will need to be loaded in our next full refresh)
+                  session.running = true;
+                  session.idle = true;
+               }
+               dirty = true;
+            }
+            break;
+         }
+      }
+
+      // update the job itself
+      for (let job of this.model.jobs) {
+         if (job.id === update.jobId) {
+            if (job.status !== update.status) {
+               job.status = update.status;
+               dirty = true;
+            }
+            break;
+         }
+      }
+
+      // re-sort the jobs if we dirtied the model; (we might need to make an active job completed or
+      // vice versa)
+      if (dirty) {
+         this.sortJobs(this.model);
+      }
+
+      return dirty;
+   }
+
+   /**
+    * Sort all of the jobs in the display model into active/completed categories.
+    */ 
+   sortJobs(model: Model): void {
+      // start with empty arrays
+      model.active_jobs = [];
+      model.completed_jobs = [];
+
+      for (let job of model.jobs) {
+         // ignore this job if it's already represented by an R session
+         let session = job.tags.find((s: string) => { return s === "rstudio-r-session" });
+         if (typeof(session) !== "undefined")
+            continue;
+         
+         // sort into active/completed categories
+         switch(job.status) {
+            case "Pending":
+            case "Running":
+            case "Suspended":
+               model.active_jobs.push(job);
+               break;
+            case "Canceled":
+            case "Failed":
+            case "Finished":
+            case "Killed":
+               model.completed_jobs.push(job);
+               break;
+         }
+      }
+
+      // mark presence/absence
+      model.has_active_jobs    = model.active_jobs.length > 0;
+      model.has_completed_jobs = model.completed_jobs.length > 0;
    }
 
    /**

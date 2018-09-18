@@ -72,9 +72,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<bool>(&monitorLogUseServerTimeZone_)->default_value(
                    false),
        "use server time zone when displaying monitor log")
-      (kSpawnerSessionsEnabled,
-       value<bool>(&spawnerSessions_),
-       "whether spawner sessions are in use");
+      (kLauncherSessionsEnabled,
+       value<bool>(&launcherSessions_),
+       "whether launcher sessions are in use");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

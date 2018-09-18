@@ -57,7 +57,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
 
    // get socket rpc shared secret
    // used to verify authenticity of the RPC request
-   // when sending RPC to spawner sessions
+   // when sending RPC to launcher sessions
    //
    // note: env var is unset when loaded by socket_rpc
    rpcSharedSecret_ = core::system::getenv(kServerRpcSecretEnvVar);
@@ -91,9 +91,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("server-project-sharing",
           value<std::string>(&allowProjectSharing_)->default_value("1"),
           "allow project sharing")
-         ("spawner-sessions-enabled",
-          value<std::string>(&spawnerSessionsEnabled_)->default_value("0"),
-          "whether or not spawner sessions are being used");
+         ("launcher-sessions-enabled",
+          value<std::string>(&launcherSessionsEnabled_)->default_value("0"),
+          "whether or not launcher sessions are being used");
 
    // read any session options that need to be available in workspaces
    options_description session("session") ;

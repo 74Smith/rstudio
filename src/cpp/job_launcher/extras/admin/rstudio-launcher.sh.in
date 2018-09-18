@@ -1,0 +1,39 @@
+#!/bin/sh
+
+daemonCmd() {
+  INIT_SYSTEM=`cat /proc/1/comm 2>/dev/null`
+  if test "$INIT_SYSTEM" = "systemd"
+  then
+     eval "systemctl $1 rstudio-launcher.service"
+  elif test -e /etc/init/rstudio-launcher.conf
+  then
+     eval "initctl $1 rstudio-launcher"
+  else
+     eval "/etc/init.d/rstudio-launcher $1"
+  fi
+  return $?
+}
+
+case "$1" in
+    
+    status)
+        daemonCmd "status"
+        ;;
+    
+    start)
+        daemonCmd "start"
+        ;;
+
+    stop)
+        daemonCmd "stop"
+        ;;
+
+    restart)
+        daemonCmd "restart"
+        ;;
+
+    *)
+        echo $"Usage: rstudio-launcher {status|start|stop|restart}"
+        exit 2
+esac
+

@@ -317,11 +317,11 @@ else()
       include(CMakeOverlay.txt)
    endif()
 
-   # include spawner if we are in server mode
+   # include launcher if we are in server mode
    # this is included here because we want it to build with the monitor
    # and the other server included projects below are not
    if(RSTUDIO_SERVER)
-      add_subdirectory(spawner)
+      add_subdirectory(job_launcher)
    endif()
 
    # proceed if we aren't building rstudio monitor-only

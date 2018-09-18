@@ -38,10 +38,10 @@
       return outputStr;
    }
 
-   function onDataTableDraw(spawnerSessions) {
+   function onDataTableDraw(launcherSessions) {
      
-      var spawnerSessions = "#!spawnerSessions#" === "true";
-      if (!spawnerSessions)
+      var launcherSessions = "#!launcherSessions#" === "true";
+      if (!launcherSessions)
          return;
 
       var table = $('.sessions-data-table')[0].childNodes[4];

@@ -36,6 +36,12 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace desktop {
 
+QFontDatabase& fontDatabase()
+{
+   static QFontDatabase instance;
+   return instance;
+}
+
 #ifdef Q_OS_WIN
 
 void reattachConsoleIfNecessary()
@@ -116,10 +122,11 @@ bool isGnomeDesktop()
 
 QString getFixedWidthFontList()
 {
-   QFontDatabase db;
+   QFontDatabase& db = desktop::fontDatabase();
    QStringList fonts;
    for (const QString& family : db.families())
    {
+      
 #ifdef _WIN32
       // screen out annoying Qt warnings when attempting to
       // initialize incompatible fonts
@@ -362,6 +369,11 @@ double getDpiZoomScaling()
 
 #ifdef _WIN32
 
+void openFile(const QString& file)
+{
+   return openUrl(QUrl::fromLocalFile(file));
+}
+
 // on Win32 open urls using our special urlopener.exe -- this is
 // so that the shell exec is made out from under our windows "job"
 void openUrl(const QUrl& url)
@@ -408,6 +420,11 @@ QFileDialog::Options standardFileDialogOptions()
 }
 
 #else
+
+void openFile(const QString& file)
+{
+   QDesktopServices::openUrl(QUrl::fromLocalFile(file));
+}
 
 void openUrl(const QUrl& url)
 {

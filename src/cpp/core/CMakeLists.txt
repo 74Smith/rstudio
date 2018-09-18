@@ -80,6 +80,8 @@ set (CORE_SOURCE_FILES
    libclang/Utils.cpp
    json/Json.cpp
    json/JsonRpc.cpp
+   json/RapidJson.cpp
+   json/RapidJsonRpc.cpp
    json/spirit/json_spirit_reader.cpp
    json/spirit/json_spirit_value.cpp
    json/spirit/json_spirit_writer.cpp
@@ -88,6 +90,7 @@ set (CORE_SOURCE_FILES
    http/Message.cpp
    http/MultipartRelated.cpp
    http/ChunkParser.cpp
+   http/ChunkProxy.cpp
    http/Request.cpp
    http/RequestParser.cpp
    http/Response.cpp
@@ -240,6 +243,7 @@ if (UNIX)
       system/PosixChildProcessTracker.cpp
       system/PosixEnvironment.cpp
       system/PosixFileScanner.cpp
+      system/PosixInterrupts.cpp
       system/PosixLibraryLoader.cpp
       system/PosixNfs.cpp
       system/PosixParentProcessMonitor.cpp
@@ -295,6 +299,7 @@ else()
       system/Win32FileScanner.cpp
       system/RegistryKey.cpp
       system/Win32Environment.cpp
+      system/Win32Interrupts.cpp
       system/Win32LibraryLoader.cpp
       system/Win32ParentProcessMonitor.cpp
       system/Win32Pty.cpp
