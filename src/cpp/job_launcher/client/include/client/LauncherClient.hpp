@@ -29,7 +29,7 @@ namespace client {
 
 namespace json = core::rapid_json;
 typedef std::pair<std::string, std::string> SessionEndpoint;
-typedef std::vector<SessionEndpoint> SessionEndpoints;
+typedef std::list<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const json::Object&)> GetInfoCompletionHandler;
 typedef boost::function<void(const json::Object&)> GetClusterCompletionHandler;
@@ -151,7 +151,8 @@ public:
                                    const std::string& containerPort,
                                    const std::string& username,
                                    const GetSessionEndpointsCompletionHandler& onComplete,
-                                   const ErrorHandler& onError);
+                                   const ErrorHandler& onError,
+                                   bool requirePortBound = false);
 
    core::Error getJobSessionEndpoints(const std::string& jobId,
                                       const std::string& username,
@@ -162,7 +163,8 @@ public:
                                       const std::string& publishedPort,
                                       const std::string& username,
                                       const GetSessionEndpointsCompletionHandler& onComplete,
-                                      const ErrorHandler& onError);
+                                      const ErrorHandler& onError,
+                                      bool requirePortBound = false);
 
    core::Error getInfo(const std::string& username,
                        const GetInfoCompletionHandler& onComplete,

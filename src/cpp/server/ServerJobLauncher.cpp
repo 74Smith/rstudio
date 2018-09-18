@@ -15,8 +15,9 @@
 
 #include <boost/algorithm/string.hpp>
 
-#include <core/FileSerializer.hpp>
 #include <core/collection/LruCache.hpp>
+#include <core/FileLock.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/http/AsyncServer.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -47,6 +48,7 @@
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
+#include <session/SessionRoute.hpp>
 
 #include <impls/Job.hpp>
 
@@ -928,6 +930,14 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
           profile.config.args.push_back({"--" kSessionProxyPort, "0"});
        }
+
+       // set file locking to distributed mode - this is necessary for the session fie locks
+       // to play nicely in a distributed manner
+       // (it is important for the session to not treat pids as reliable indicators
+       // of liveness of OTHER sessions - see LinkBasedFileLock)
+       core::system::setenv(&profile.config.environment,
+                            kRStudioDistributedLockingEnabled,
+                            "1");
 
        // write the profile to a string, which will be written to the launcher process via stdin
        std::string profileStr = core::json::write(r_util::sessionLaunchProfileToJson(profile));

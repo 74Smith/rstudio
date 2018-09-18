@@ -148,6 +148,21 @@ void copyErrorCodeToJsonError(const boost::system::error_code& code,
    pError->operator[]("message") = code.message();
 }   
 
+void setErrorProperties(const Object& jsonError,
+                        const Error& error)
+{
+   if (error.properties().empty())
+      return;
+
+   Object properties;
+   for (const std::pair<std::string, std::string>& property : error.properties())
+   {
+      properties[property.first] = property.second;
+   }
+
+   jsonError["properties"] = properties;
+}
+
 }   
 
 void JsonRpcResponse::setAfterResponse(
@@ -178,7 +193,9 @@ void JsonRpcResponse::write(std::ostream& os) const
    rapid_json::write(response_, os);
 }
    
-void JsonRpcResponse::setError(const Error& error, const Value& clientInfo)
+void JsonRpcResponse::setError(const Error& error,
+                               const Value& clientInfo,
+                               bool includeErrorProperties)
 {
    // remove result
    response_.erase(json::kRpcResult);
@@ -188,7 +205,7 @@ void JsonRpcResponse::setError(const Error& error, const Value& clientInfo)
    
    if ( ec.category() == json::jsonRpcCategory() )
    {
-      setError(ec);
+      setError(ec, includeErrorProperties);
    }
    else
    {
@@ -218,14 +235,19 @@ void JsonRpcResponse::setError(const Error& error, const Value& clientInfo)
          jsonError["client_info"] = clientInfo;
       }
 
+      // add error properties if requested
+      if (includeErrorProperties)
+         setErrorProperties(jsonError, error);
+
       // set error
       setField(json::kRpcError, jsonError);
    }      
 }
    
-void JsonRpcResponse::setError(const Error& error)
+void JsonRpcResponse::setError(const Error& error,
+                               bool includeErrorProperties)
 {   
-   setError(error, Value());
+   setError(error, Value(), includeErrorProperties);
 }
    
 void JsonRpcResponse::setError(const boost::system::error_code& ec,
@@ -247,7 +269,7 @@ void JsonRpcResponse::setError(const boost::system::error_code& ec,
    
    // sub-error is null
    error["error"] = Value();
-   
+
    // set error
    setField(json::kRpcError, error);
 }

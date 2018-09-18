@@ -16,6 +16,17 @@
 /// <reference path="../../../server/launcher/www-sources/launcher.ts" />
 /// <reference path="model.ts" />
 
+interface ErrorProperties {
+   [propertyName: string]: string;
+}
+
+interface LaunchError {
+   code: string;
+   message: string;
+   error: LaunchError;
+   properties: ErrorProperties;
+}
+
 class SessionLauncher {
    
    constructor(readonly params: LaunchSpec,
@@ -25,9 +36,26 @@ class SessionLauncher {
    {
    }
 
-   /**
-    * Allocates a new session, and launches it.
-    */
+   getErrorMessage(error: LaunchError) : string {
+      let description = error.properties["description"];
+      let message = error.error.message || error.message || ""; 
+
+      if (typeof description === "undefined")
+         return message;
+      else
+         return `${message}: ${description}`;
+   }
+
+   deleteSessionDir(sessionId: string) {
+      // clean up session directory
+      $.ajax("delete_session_dir", {
+        method: "POST",
+        data: JSON.stringify({
+           session_id: sessionId
+        })
+     });
+   }
+
    launch(onSuccess: (NewSession) => void): void {
       let that = this;
       // allocate a new session URL
@@ -78,8 +106,17 @@ class SessionLauncher {
          contentType: "application/json; charset=utf-8",
          dataType: "json",
          success: function(result) {
-            // if we launched successfully, begin waiting for the new session to appear
-            onSuccess(newSession);
+            if (typeof result.error === "undefined") {
+               onSuccess(newSession);
+               return;
+            }
+              
+            // launched failed - cleanup session directory and notify user
+            that.deleteSessionDir(newSession.id);
+          
+            let error : LaunchError = result.error;
+            let errorMessage = that.getErrorMessage(error);
+            alert("Could not launch session.\n" + errorMessage);
          }, 
          error: function(jqXHR, exception) {
             // console log so we know what happened

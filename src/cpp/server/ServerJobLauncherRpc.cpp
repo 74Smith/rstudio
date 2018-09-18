@@ -302,13 +302,23 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
+   auto onLaunch = [=](const http::Response& response)
+   {
+      // let the client know the launch is underway
+      rapid_json::setJsonRpcResult(true, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   auto onError = [=](const Error& error)
+   {
+      // propagate error to client
+      rapid_json::setJsonRpcError(error, &pConnection->response(), true);
+      pConnection->writeResponse();
+   };
+
    // launch the session!
    sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request());
-
-   // let the client know the launch is underway
-   rapid_json::setJsonRpcResult(true, &pConnection->response());
-   pConnection->writeResponse();
+         context, pConnection->request(), onLaunch, onError);
 }
 
 void stopSession(bool killSession,

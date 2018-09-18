@@ -1,10 +1,7 @@
 var __extends = (this && this.__extends) || (function () {
-    var extendStatics = function (d, b) {
-        extendStatics = Object.setPrototypeOf ||
-            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
-            function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
-        return extendStatics(d, b);
-    }
+    var extendStatics = Object.setPrototypeOf ||
+        ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+        function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
     return function (d, b) {
         extendStatics(d, b);
         function __() { this.constructor = d; }
@@ -1039,6 +1036,22 @@ var SessionLauncher = (function () {
         this.projectId = projectId;
         this.workingDir = workingDir;
     }
+    SessionLauncher.prototype.getErrorMessage = function (error) {
+        var description = error.properties["description"];
+        var message = error.error.message || error.message || "";
+        if (typeof description === "undefined")
+            return message;
+        else
+            return message + ": " + description;
+    };
+    SessionLauncher.prototype.deleteSessionDir = function (sessionId) {
+        $.ajax("delete_session_dir", {
+            method: "POST",
+            data: JSON.stringify({
+                session_id: sessionId
+            })
+        });
+    };
     SessionLauncher.prototype.launch = function (onSuccess) {
         var that = this;
         var request = $.ajax("new_session_url", {
@@ -1081,7 +1094,14 @@ var SessionLauncher = (function () {
             contentType: "application/json; charset=utf-8",
             dataType: "json",
             success: function (result) {
-                onSuccess(newSession);
+                if (typeof result.error === "undefined") {
+                    onSuccess(newSession);
+                    return;
+                }
+                that.deleteSessionDir(newSession.id);
+                var error = result.error;
+                var errorMessage = that.getErrorMessage(error);
+                alert("Could not launch session.\n" + errorMessage);
             },
             error: function (jqXHR, exception) {
                 console.log("Could not launch new session.\n" +
