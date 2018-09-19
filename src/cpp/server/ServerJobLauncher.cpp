@@ -241,6 +241,10 @@ Error parseLauncherMountsFile()
    std::string contents;
    FilePath mountsFile(kLauncherMountsFile);
 
+   // mounts are not required - if not found just skip
+   if (!mountsFile.exists())
+      return Success();
+
    Error error = readStringFromFile(mountsFile, &contents);
    if (error)
       return error;
