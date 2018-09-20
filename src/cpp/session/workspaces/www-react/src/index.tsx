@@ -4,7 +4,7 @@ import App from './App';
 import './index.css';
 
 ReactDOM.render(
-  <App />,
+  <App empty={false}/>,
   document.getElementById('root') as HTMLElement
 );
 
