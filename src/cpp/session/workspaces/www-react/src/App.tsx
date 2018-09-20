@@ -20,6 +20,7 @@ import Session from './Session';
 interface IAppState {
    sessions: ISession[];
    select_all: boolean;
+   username: string;
 }
 
 interface IAppProps {
@@ -32,7 +33,8 @@ class App extends React.Component <IAppProps, IAppState> {
 
       this.state = {
          select_all: false,
-         sessions: []
+         sessions: [],
+         username: ""
       }
    }
 
@@ -42,9 +44,19 @@ class App extends React.Component <IAppProps, IAppState> {
             <Session session={s} key={s.id} /> )
       });
       return (
-        <div>
-           <h1>RStudio Server</h1>
-           <div>{sessions}</div>
+         <div id="view" className="container">
+         <form method="post" action="../../../auth-sign-out">
+           <input type="hidden" name="csrf-token" id="csrf-token"/>
+           <div className="header-box">
+             <img className="logo-image" src="images/rstudio-logo.png" />
+             <span className="username">
+              { this.state.username }
+              <input type="image" alt="Sign Out" src="images/signOut.png" />
+             </span>
+             <h2>RStudio Server Pro</h2>
+           </div>
+         </form>
+         <div>{sessions}</div>
         </div>
       );
    }
@@ -58,7 +70,10 @@ class App extends React.Component <IAppProps, IAppState> {
          // Parse the result
          try {
             result = JSON.parse(xhr.responseText);
-            this.setState({ sessions: result.sessions });
+            this.setState({ 
+               sessions: result.sessions,
+               username: result.username 
+            });
          } catch (e) {
             // TODO: log error
             return;
