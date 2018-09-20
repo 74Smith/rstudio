@@ -8,7 +8,7 @@ knit: bookdown::preview_chapter
 
 As you may have seen from configuring the Job Launcher, plugins are simply executables that are started by the main Job Launcher executable, `rstudio-launcher`. Once your plugin is configured as an available plugin and the `rstudio-launcher` process starts, it will execute your plugin process as a child of itself, and communicate with it via stdin/stdout. 
 
-As requests come in to the Job Spawner from RStudio products, the Job Launcher creates simple JSON-based requests and sends them to your plugin through stdin. Your plugin should respond to each request as appropriate, and send responses back to the main `rstudio-launcher` process via stdout. 
+As requests come in to the Job Launcher from RStudio products, the Job Launcher creates simple JSON-based requests and sends them to your plugin through stdin. Your plugin should respond to each request as appropriate, and send responses back to the main `rstudio-launcher` process via stdout. 
 
 ## Plugin Configuration
 
