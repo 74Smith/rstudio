@@ -24,6 +24,7 @@ interface ISession {
    running: boolean;
    executing: boolean;
    suspend_size: number;
+   suspend_size_formatted: number;
    idle: boolean;
    job_status: string;
    pending: boolean;
@@ -36,8 +37,10 @@ interface ISession {
    // TODO
    // launch_parameters: LaunchSpec;
    working_dir: string;
+   working_dir_formatted: string;
    created: number;
    last_used: number;
+   last_used_formatted: string;
 }
 
 interface INewSessionRequest {

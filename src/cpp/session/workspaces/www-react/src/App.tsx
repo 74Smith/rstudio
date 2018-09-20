@@ -45,20 +45,59 @@ class App extends React.Component <IAppProps, IAppState> {
       });
       return (
          <div id="view" className="container">
-         <form method="post" action="../../../auth-sign-out">
-           <input type="hidden" name="csrf-token" id="csrf-token"/>
-           <div className="header-box">
-             <img className="logo-image" src="images/rstudio-logo.png" />
-             <span className="username">
-              { this.state.username }
-              <input type="image" alt="Sign Out" src="images/signOut.png" />
-             </span>
-             <h2>RStudio Server Pro</h2>
-           </div>
-         </form>
-         <div>{sessions}</div>
+            <form method="post" action="../../../auth-sign-out">
+              <input type="hidden" name="csrf-token" id="csrf-token"/>
+              <div className="header-box">
+                <img className="logo-image" src="images/rstudio-logo.png" />
+                <span className="username">
+                 { this.state.username }
+                 <input type="image" alt="Sign Out" src="images/signOut.png" />
+                </span>
+                <h2>RStudio Server Pro</h2>
+              </div>
+            </form>
+            <div className="row">
+               <div className="col-md-9 col-xs-9">
+                  <h3 className="task-header">Active Sessions</h3>
+                  <button className="new-session" onClick={this.launchEmptySession}><img src="images/newSession.png" className="task-tools-img" /> New</button>
+                  <button className="task-tools" name="task-tools" onClick={this.suspendSessions}><span className="glyphicon glyphicon-download-alt" /> Suspend </button>
+                  <button className="task-tools" name="task-tools" onClick={this.shutdownSessions}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</button>
+                  <button className="task-tools" name="task-tools" onClick={this.killSessions}><img src="images/killSession.png" className="task-tools-img" /> Force Quit </button>
+               </div>
+               <div className="col-md-3 col-xs-3 text-right">
+                  ( /* TODO display only if there are sessions */ )
+                  <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" onClick={this.applySelectAll} /></button>
+               </div>
+            </div>
+            <div className="row task-list">
+               {sessions}
+            </div>
         </div>
       );
+   }
+
+   public applySelectAll() {
+      return;
+   }
+
+   public toggleSelectAll() {
+      return;
+   }
+   
+   public launchEmptySession() {
+      return;
+   }
+
+   public suspendSessions() {
+      return;
+   }
+
+   public shutdownSessions() {
+      return;
+   }
+
+   public killSessions() {
+      return;
    }
 
    public componentDidMount() {

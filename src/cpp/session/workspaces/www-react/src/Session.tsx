@@ -35,8 +35,54 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
    }
 
    public render() {
+      const session = this.state.session;
       return (
-         <li>{this.state.session.display_name}</li>
-      )
+        <div className="col-md-4 col-xs-6">
+          <div className={ "session task " + (session.job_status ? session.job_status : "") }
+               data-project-id={ session.project_id }>
+            <img src="images/session-icon.png" className="task-icon" />
+            <input className="task-checkbox" type="checkbox" 
+                   checked={ this.state.checked }
+                   name="sessionCheckboxes" onClick={ this.toggleSelect } />
+            <a className="task-quit" href={ session.quit_url }
+               title="Quit Session">
+               <img src="images/quitSession.png" />
+            </a>
+            <a className="task-header task-path-display"
+               title={ session.display_name } 
+               href={ session.launch_url }>
+             { /* TODO: should be formatted */ }
+             { session.display_name }
+            </a>
+            { session.label &&
+              ( <a className="task-label" href={ session.launch_url }>{ session.label }</a> )}
+            <a className={ "task-info " + session.label? "" : "no-label" }
+               href={ session.launch_url }>
+              <div className="r-version">
+                R { session.r_version }
+                { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
+              </div>
+              <div className="task-path-display" title={ session.working_dir }>
+                { session.working_dir_formatted }
+              </div>
+              { session.running && session.executing &&
+                  ( <div className="status executing">Executing</div> )}
+              { session.running && session.idle &&
+                  ( <div className="status idle">Idle</div> )}
+              { !session.running && session.pending && 
+                  ( <div className="status">Pending</div> )}
+              { !session.running && !session.pending &&
+                  ( <div className="status suspended">Suspended 
+                    { session.last_used_formatted }; { session.suspend_size_formatted } </div> )}
+            </a>
+          </div>
+        </div>
+      );
+   }
+
+   public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {
+      const checkbox = e.nativeEvent.fromElement;
+      this.setState({ checked: !!checkbox.getAttribute("checked") });
+      return;
    }
 }
