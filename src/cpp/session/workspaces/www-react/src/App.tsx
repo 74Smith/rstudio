@@ -14,7 +14,10 @@
  */
 
 import * as React from 'react';
+import * as ReactDOM from 'react-dom';
 import './App.css';
+import Modal from './Modal';
+import Model from './Model';
 import Session from './Session';
 
 interface IAppState {
@@ -28,8 +31,11 @@ interface IAppProps {
 }
 
 class App extends React.Component <IAppProps, IAppState> {
+   private model: Model;
+
    constructor(props: any) {
       super(props);
+      this.model = new Model();
 
       this.state = {
          select_all: false,
@@ -65,13 +71,14 @@ class App extends React.Component <IAppProps, IAppState> {
                   <button className="task-tools" name="task-tools" onClick={this.killSessions}><img src="images/killSession.png" className="task-tools-img" /> Force Quit </button>
                </div>
                <div className="col-md-3 col-xs-3 text-right">
-                  ( /* TODO display only if there are sessions */ )
+                  { /* TODO display only if there are sessions */ }
                   <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" onClick={this.applySelectAll} /></button>
                </div>
             </div>
             <div className="row task-list">
                {sessions}
             </div>
+            <div id="dialogHost" />
         </div>
       );
    }
@@ -97,37 +104,30 @@ class App extends React.Component <IAppProps, IAppState> {
    }
 
    public killSessions() {
+      const accept = () => {
+         const ele = document.getElementById("dialogHost");
+         if (ele !== null) {
+            ReactDOM.unmountComponentAtNode(ele);
+         }
+         alert("Good... good.");
+      };
+      ReactDOM.render(
+         <Modal title="Confirm session kill"
+                contents="Please, for the love of all that is good, don't do this."
+                cancellable={ true }
+                acceptText="Proceed anyway" 
+                onAccept={ accept } />
+         , document.getElementById("dialogHost"));
       return;
    }
 
    public componentDidMount() {
-      const xhr = new XMLHttpRequest();
-      xhr.open('get', 'model?timestamp=0');
-      xhr.onload = evt => {
-         let result: IModel;
-
-         // Parse the result
-         try {
-            result = JSON.parse(xhr.responseText);
-            this.setState({ 
-               sessions: result.sessions,
-               username: result.username 
-            });
-         } catch (e) {
-            // TODO: log error
-            return;
-         }
-
-         // If it looks like an error, show the error
-         if (result.hasOwnProperty("error")) {
-            // TODO: show error
-            return;
-         }
-      }
-      xhr.onerror = evt => {
-         // TODO: show error
-      }
-      xhr.send();
+      this.model.beginPoll((model: IModel) => {
+         this.setState({ 
+            sessions: model.sessions,
+            username: model.username 
+         });
+      });
    }
 }
 
