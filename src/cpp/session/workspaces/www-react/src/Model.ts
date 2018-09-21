@@ -13,8 +13,11 @@
  *
  */
 
+import DisplayModel from "./DisplayModel"
+
 export default class Model {
    private timestamp: number;
+   private model: DisplayModel;
 
    constructor() {
       this.timestamp = 0;
@@ -59,7 +62,8 @@ export default class Model {
          // Parse the result
          try {
             result = JSON.parse(xhr.responseText);
-            onData(result);
+            this.model = new DisplayModel(result);
+            onData(this.model.model);
          } catch (e) {
             // TODO: log error
             return;

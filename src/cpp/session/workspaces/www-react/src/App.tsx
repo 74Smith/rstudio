@@ -17,6 +17,7 @@ import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import './App.css';
 import Modal from './Modal';
+import { IModalProps } from './Modal';
 import Model from './Model';
 import Session from './Session';
 
@@ -42,6 +43,8 @@ class App extends React.Component <IAppProps, IAppState> {
          sessions: [],
          username: ""
       }
+
+      this.killSessions = this.killSessions.bind(this);
    }
 
    public render() {
@@ -104,20 +107,33 @@ class App extends React.Component <IAppProps, IAppState> {
    }
 
    public killSessions() {
-      const accept = () => {
+      const dismiss = (accepted: boolean) => {
+         if (accepted) {
+            alert("Good... good.");
+         } else {
+            alert("Maybe next time");
+         }
+      };
+      this.confirmDialog({
+         acceptText: "Proceed anyway",
+         cancellable: true,
+         contents: "Please, for the love of all that is good, don't do this.",
+         onDismiss: dismiss,
+         title: "Confirm session kill"
+      });
+      return;
+   }
+
+   public confirmDialog(props: IModalProps) {
+      const dismiss = (accepted: boolean) => {
          const ele = document.getElementById("dialogHost");
          if (ele !== null) {
             ReactDOM.unmountComponentAtNode(ele);
          }
-         alert("Good... good.");
+         props.onDismiss(accepted);
       };
-      ReactDOM.render(
-         <Modal title="Confirm session kill"
-                contents="Please, for the love of all that is good, don't do this."
-                cancellable={ true }
-                acceptText="Proceed anyway" 
-                onAccept={ accept } />
-         , document.getElementById("dialogHost"));
+      ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
+                      document.getElementById("dialogHost"));
       return;
    }
 

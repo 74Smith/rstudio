@@ -15,12 +15,12 @@
 
 import * as React from 'react';
 
-interface IModalProps {
+export interface IModalProps {
    title: string;
    contents: string;
    cancellable: boolean;
    acceptText: string;
-   onAccept: () => void;
+   onDismiss: (accepted: boolean) => void;
 }
 
 export default class Modal extends React.Component <IModalProps, {}> {
@@ -30,6 +30,7 @@ export default class Modal extends React.Component <IModalProps, {}> {
       super(props);
       this.show = this.show.bind(this);
       this.accept = this.accept.bind(this);
+      this.cancel = this.cancel.bind(this);
    }
 
    public render() {
@@ -48,7 +49,8 @@ export default class Modal extends React.Component <IModalProps, {}> {
                  { this.props.cancellable && 
                    ( <button type="button" 
                              className="btn btn-default" 
-                             data-dismiss="modal">Cancel</button> ) }
+                             data-dismiss="modal"
+                             onClick={this.cancel}>Cancel</button> ) }
                  <button type="button" className="btn btn-primary" onClick={this.accept}>{this.props.acceptText}</button>
                </div>
              </div>
@@ -57,8 +59,13 @@ export default class Modal extends React.Component <IModalProps, {}> {
       );
    }
 
+   public cancel() {
+      this.props.onDismiss(false);
+   }
+
    public accept() {
       $(this.ele).modal("hide");
+      this.props.onDismiss(true);
       return;
    }
 
