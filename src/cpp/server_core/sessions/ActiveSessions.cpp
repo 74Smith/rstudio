@@ -240,7 +240,7 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
       onCompleted({});
    };
 
-   server_core::sessions::sendMethodToLocalServer(pConnection,
+   server_core::sessions::sendMethodToLocalServer(pConnection->ioService(),
                                                   "job_launcher_rpc/get_sessions",
                                                   params,
                                                   rpcKey,
@@ -279,7 +279,7 @@ Error getLauncherSessionUtilization(const std::string& sessionId,
       onUtilization(json::Object());
    };
 
-   server_core::sessions::sendMethodToLocalServer(pConnection,
+   server_core::sessions::sendMethodToLocalServer(pConnection->ioService(),
                                                   "job_launcher_rpc/get_session_resource_utilization",
                                                   params,
                                                   rpcKey,

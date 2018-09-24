@@ -63,8 +63,6 @@
 #define kLauncherEnvFile           "/etc/rstudio/launcher-env"
 #define kLauncherPortsFile         "/etc/rstudio/launcher-ports"
 
-#define kSessionIdTag              "rstudio-r-session-id"
-
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 namespace json = rapid_json;

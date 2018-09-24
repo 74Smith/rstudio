@@ -486,7 +486,7 @@ private:
 
       // ask the job launcher to return the list of jobs for this user
       server_core::sessions::sendMethodToLocalServer(
-               pConnection,
+               pConnection->ioService(),
                "job_launcher_rpc/get_jobs",
                params,
                options().rpcSharedSecret(),

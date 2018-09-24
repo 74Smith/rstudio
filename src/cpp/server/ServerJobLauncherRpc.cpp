@@ -161,44 +161,6 @@ void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    pConnection->writeResponse();
 }
 
-void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                         const rstudio::job_launcher::client::SessionEndpoints& endpoints,
-                         const std::string& rpcMethod,
-                         const std::string& requestUsername,
-                         const http::ResponseHandler& onResponse,
-                         const http::ErrorHandler& onError)
-{
-   if (endpoints.size() == 0)
-   {
-      // could not find the session - is it running?
-      rapid_json::JsonRpcResponse response;
-      response.setResult(false);
-
-      rapid_json::setJsonRpcResponse(response, &pConnection->response());
-      pConnection->writeResponse();
-      return;
-   }
-
-   // adjust URI to match session RPC endpoint
-   boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
-   pSignedRequest->assign(pConnection->request());
-   pSignedRequest->setUri("/rpc/" + rpcMethod);
-   pSignedRequest->addHeader(kRStudioUserIdentityDisplay, requestUsername);
-
-   // sign the request to ensure the session accepts it
-   Error error = signRequest(*pSignedRequest);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   // deliver RPC to session
-   launcherClient()->sendRequestToEndpoints(
-            boost::make_shared<rstudio::job_launcher::client::SessionEndpoints>(endpoints),
-            pSignedRequest, onResponse, onError);
-}
-
 void getSessionEndpoints(const std::string& sessionId,
                          const std::string& requestUsername,
                          const boost::function<void(const rstudio::job_launcher::client::SessionEndpoints&)>& onSuccess,
@@ -213,6 +175,67 @@ void getSessionEndpoints(const std::string& sessionId,
    {
       onError(error);
       return;
+   }
+}
+
+void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                         const std::string& sessionId,
+                         const std::string& rpcMethod,
+                         const std::string& requestUsername,
+                         const http::ResponseHandler& onResponse,
+                         const http::ErrorHandler& onError)
+{
+   auto forwardRpc = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                         const http::ErrorHandler& errorHandler)
+   {
+      if (endpoints.size() == 0)
+      {
+         // could not find the session - is it running?
+         rapid_json::JsonRpcResponse response;
+         response.setResult(false);
+
+         rapid_json::setJsonRpcResponse(response, &pConnection->response());
+         pConnection->writeResponse();
+         return;
+      }
+
+      // adjust URI to match session RPC endpoint
+      boost::shared_ptr<http::Request> pSignedRequest = boost::make_shared<http::Request>();
+      pSignedRequest->assign(pConnection->request());
+      pSignedRequest->setUri("/rpc/" + rpcMethod);
+      pSignedRequest->addHeader(kRStudioUserIdentityDisplay, requestUsername);
+
+      // sign the request to ensure the session accepts it
+      Error error = signRequest(*pSignedRequest);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      // deliver RPC to session
+      launcherClient()->sendRequestToEndpoints(
+               boost::make_shared<rstudio::job_launcher::client::SessionEndpoints>(endpoints),
+               pSignedRequest, onResponse, errorHandler);
+   };
+
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   if (getCachedSessionEndpoint(sessionId, requestUsername, &sessionEndpoint))
+   {
+      forwardRpc({sessionEndpoint},
+       [=](const Error& error)
+       {
+          // cached endpoint no longer works - try to get latest endpoints
+          getSessionEndpoints(sessionId, requestUsername,
+                              boost::bind<void>(forwardRpc, _1, onError),
+                              onError);
+       });
+   }
+   else
+   {
+      getSessionEndpoints(sessionId, requestUsername,
+                          boost::bind<void>(forwardRpc, _1, onError),
+                          onError);
    }
 }
 
@@ -247,27 +270,7 @@ void handleSessionRpc(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
-   // get tcp endpoints for the requested session
-   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (getCachedSessionEndpoint(sessionId, requestUsername, &sessionEndpoint))
-   {
-      forwardRpcToSession(pConnection, {sessionEndpoint}, rpcMethod, requestUsername, onResponse,
-       [=](const Error& error)
-       {
-          // cached endpoint no longer works - try to get latest endpoints
-          getSessionEndpoints(sessionId, requestUsername,
-                              boost::bind(forwardRpcToSession, pConnection, _1,
-                                          rpcMethod, requestUsername, onResponse, onError),
-                              onError);
-       });
-   }
-   else
-   {
-      getSessionEndpoints(sessionId, requestUsername,
-                          boost::bind(forwardRpcToSession, pConnection, _1,
-                                      rpcMethod, requestUsername, onResponse, onError),
-                          onError);
-   }
+   forwardRpcToSession(pConnection, sessionId, rpcMethod, requestUsername, onResponse, onError);
 }
 
 void launchSession(const std::string& username,
@@ -373,7 +376,7 @@ void stopSession(bool killSession,
          // but invoking this helper method is easier and reduces code duplication
          // as opposed to just invoking forwardRpcToSession ourselves
          server_core::sessions::sendMethodToLauncherSession(
-                  pConnection,
+                  pConnection->ioService(),
                   sessionId,
                   requestUsername,
                   "abort",
@@ -395,14 +398,213 @@ void stopSession(bool killSession,
     {
        if (error.code() == rstudio::job_launcher::client::errc::ObjectNotFound)
        {
-          // if the session job was not found, we will tell the client it has been
-          // stopped successfully (since it isn't running in the first place)
-          onComplete();
+          // if the session job was not found, we will tell the client via
+          // the false result
+          rapid_json::setJsonRpcResult(false, &pConnection->response());
+          pConnection->writeResponse();
           return;
        }
 
        onError(error);
     });
+
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+}
+
+void killAllSessions(const std::string& username,
+                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   rapid_json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // read request params
+   std::string requestUsername;
+   Error error = rapid_json::readParams(jsonRequest.params, &requestUsername);
+   if (error)
+   {
+      rapid_json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   if (!validateLauncherRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   auto onComplete = [=]()
+   {
+      rapid_json::JsonRpcResponse response;
+      response.setField("success", true);
+
+      rapid_json::setJsonRpcResult(true, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   // get all session jobs
+   error = launcherClient()->getJobs({"id", "status"}, {"Pending", "Running"},
+                                     {kLauncherRSessionTag}, requestUsername,
+    [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+    {
+       boost::shared_ptr<std::atomic_uint> numComplete = boost::make_shared<std::atomic_uint>(0);
+
+       auto onKillJobComplete = [=]()
+       {
+          (*numComplete)++;
+
+          if (*numComplete == jobs.size())
+          {
+             // all kills have completed
+             onComplete();
+          }
+       };
+
+       if (jobs.size() == 0)
+       {
+          onComplete();
+          return;
+       }
+
+       for (const rstudio::job_launcher::impls::JobPtr& pJob : jobs)
+       {
+          bool jobRunning = (pJob->status == rstudio::job_launcher::impls::Job::Status::Running);
+          std::string operation = (jobRunning ?
+                                      rstudio::job_launcher::client::JobOperationKill :
+                                      rstudio::job_launcher::client::JobOperationCancel);
+
+          launcherClient()->commandJob(pJob->id, requestUsername, operation, onKillJobComplete, onError);
+       }
+
+    }, onError);
+
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+}
+
+Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob,
+                          std::string* pSessionId)
+{
+   // get the session id from the job tags
+   std::vector<std::string>::iterator iter = std::find_if(pJob->tags.begin(), pJob->tags.end(),
+    [=](const std::string& tag)
+    {
+      return boost::starts_with(tag, kSessionIdTag);
+    });
+
+   if (iter == pJob->tags.end())
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Could not find session id tag for job",
+                         ERROR_LOCATION);
+   }
+
+   size_t colonPos = iter->find(':');
+   if (colonPos == std::string::npos || colonPos == iter->size() - 1)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Invalid launcher id " + *iter,
+                         ERROR_LOCATION);
+   }
+
+   *pSessionId = iter->substr(colonPos + 1);
+   return Success();
+}
+
+void suspendAllSessions(const std::string& username,
+                        boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   rapid_json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // read request params
+   bool force = false;
+   std::string requestUsername;
+   Error error = rapid_json::readParams(jsonRequest.params, &force, &requestUsername);
+   if (error)
+   {
+      rapid_json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   if (!validateLauncherRpcAuth(pConnection, username, requestUsername))
+      return;
+
+   auto onComplete = [=]()
+   {
+      rapid_json::JsonRpcResponse response;
+      response.setField("success", true);
+
+      rapid_json::setJsonRpcResult(true, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   // get all session jobs
+   error = launcherClient()->getJobs({"id", "status", "tags"}, {"Running"},
+                                     {kLauncherRSessionTag}, requestUsername,
+    [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+    {
+       boost::shared_ptr<std::atomic_uint> numComplete = boost::make_shared<std::atomic_uint>(0);
+
+       auto onSuspendComplete = [=]()
+       {
+          (*numComplete)++;
+
+          if (*numComplete == jobs.size())
+          {
+             // all suspends have completed
+             onComplete();
+          }
+       };
+
+       if (jobs.size() == 0)
+       {
+          onComplete();
+          return;
+       }
+
+       json::Array params;
+       params.push_back(force);
+
+       for (const rstudio::job_launcher::impls::JobPtr& pJob : jobs)
+       {
+          std::string sessionId;
+          Error error = getSessionIdFromJob(pJob, &sessionId);
+          if (error)
+          {
+             LOG_ERROR(error);
+             continue;
+          }
+
+          // note: this call is rerouted through this module
+          // but it reduces boilerplate
+          server_core::sessions::sendMethodToLauncherSession(
+                   pConnection->ioService(),
+                   sessionId,
+                   requestUsername,
+                   "suspend_session",
+                   params,
+                   pConnection->request().headerValue(kServerRpcSecretHeader),
+                   boost::bind<void>(onSuspendComplete),
+                   onError);
+       }
+
+    }, onError);
 
    if (error)
    {
@@ -1284,6 +1486,10 @@ Error initialize()
                            boost::bind(&stopSession, false, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/kill_session",
                            boost::bind(&stopSession, true, _1, _2));
+   session_rpc::addHandler("/job_launcher_rpc/kill_all_sessions",
+                           boost::bind(&killAllSessions, _1, _2));
+   session_rpc::addHandler("/job_launcher_rpc/suspend_all_sessions",
+                           boost::bind(&suspendAllSessions, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/launch_session",
                            boost::bind(&launchSession, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/get_sessions",

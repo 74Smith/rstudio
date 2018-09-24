@@ -42,5 +42,6 @@ RUN rm -rf \
     /usr/lib/rstudio-server/bin/license-manager* \
     /usr/lib/rstudio-server/bin/rserver-http \
     /usr/lib/rstudio-server/bin/rstudio-server \
-    /usr/lib/rstudio-server/bin/pamtester
+    /usr/lib/rstudio-server/bin/pamtester \
+    /usr/lib/rstudio-server/bin/rpcsend
 

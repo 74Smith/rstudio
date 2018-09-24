@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 daemonCmd() {
   INIT_SYSTEM=`cat /proc/1/comm 2>/dev/null`
@@ -15,20 +15,124 @@ daemonCmd() {
 }
 
 testConfig() {
- `${CMAKE_INSTALL_PREFIX}/bin/rserver --test-config`
+  `${CMAKE_INSTALL_PREFIX}/bin/rserver --test-config`
 }
 
 verifyInstallation() {
- `${CMAKE_INSTALL_PREFIX}/bin/rserver --verify-installation=1 --server-daemonize=0`
+  `${CMAKE_INSTALL_PREFIX}/bin/rserver --verify-installation=1 --server-daemonize=0`
 }
 
+serverUser() {
+  userStr=$(sed -n /^server-user=/s/^server-user=//p /etc/rstudio/rserver.conf)
+  if [ -z "$userStr" ]; then
+    userStr="rstudio-server"
+  fi
+
+  echo "$userStr"
+}
+
+launcherSessionsEnabled() {
+  grep ^launcher-sessions-enabled=1 /etc/rstudio/rserver.conf &> /dev/null
+}
+
+killLauncherSession() {
+  echo "Killing launcher session $1"
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/kill_session" "[\"$1\", \"$(serverUser)\"]")
+  if [ $? -eq 0 ]; then
+    (echo $output | grep '"result":true') &> /dev/null
+    if [ $? -eq 0 ]; then
+      echo "Kill completed successfully"
+    else
+      echo "Session $1 not found"
+    fi
+  else
+    echo "$output"
+  fi
+}
+
+suspendLauncherSession() {
+  echo "Suspending launcher session $1"
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[false]")
+  if [ $? -eq 0 ]; then
+    (echo $output | grep "error") &> /dev/null
+    if [ $? -eq 1 ]; then
+      echo "Suspend completed successfully"
+    else
+      echo "Session $1 not found"
+    fi
+  else
+    echo "$output"
+  fi
+}
+
+forceSuspendLauncherSession() {
+  echo "Force suspending launcher session $1"
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[true]")
+  if [ $? -eq 0 ]; then
+    (echo $output | grep "error") &> /dev/null
+    if [ $? -eq 1 ]; then
+      echo "Force suspend completed successfully"
+    else
+      echo "Session $1 not found"
+    fi
+  else
+    echo "$output"
+  fi
+}
+
+suspendAllLauncherSessions() {
+  echo "Suspending all launcher sessions"
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/suspend_all_sessions" "[false, \"$(serverUser)\"]")
+  if [ $? -eq 0 ]; then
+    (echo $output | grep '"result":true') &> /dev/null
+    if [ $? -eq 0 ]; then
+      echo "Suspend all completed successfully"
+    else
+      echo "Suspend all did not complete successfully: $output"
+    fi
+  else
+    echo "$output"
+  fi
+
+}
+
+forceSuspendAllLauncherSessions() {
+  echo "Force suspending all launcher sessions"
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/suspend_all_sessions" "[true, \"$(serverUser)\"]")
+  if [ $? -eq 0 ]; then
+    (echo $output | grep '"result":true') &> /dev/null
+    if [ $? -eq 0 ]; then
+      echo "Force suspend all completed successfully"
+    else
+      echo "Force suspend all did not complete successfully: $output"
+    fi
+  else
+    echo "$output"
+  fi
+
+}
+
+killAllLauncherSessions() {
+  echo "Killing all launcher sessions"
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/kill_all_sessions" "[\"$(serverUser)\"]")
+  if [ $? -eq 0 ]; then
+    (echo $output | grep '"result":true') &> /dev/null
+    if [ $? -eq 0 ]; then
+      echo "Kill all completed successfully"
+    else
+      echo "Kill all did not complete successfully: $output"
+    fi
+  else
+    echo "$output"
+  fi
+}
 
 case "$1" in
-    
+
     status)
         daemonCmd "status"
         ;;
-    
+
     start)
         testConfig || return $?
         daemonCmd "start"
@@ -58,48 +162,84 @@ case "$1" in
         ;;
 
     suspend-session)
-        if test -n $2
-        then
-           kill -s USR1 $3 $4 $5 $6 $7 $8 $9 $2
+        if [ -n "$2" ]; then
+           if launcherSessionsEnabled; then
+              suspendLauncherSession $2
+           else
+              kill -s USR1 $3 $4 $5 $6 $7 $8 $9 $2
+           fi
         else
-           echo "Must specify PID of session to suspend"
+           if launcherSessionsEnabled; then
+              argType="ID"
+           else
+              argType="PID"
+           fi
+           echo "Must specify $argType of session to suspend"
            exit 1
         fi
         ;;
 
     suspend-all)
-        killall -s USR1 $2 $3 $4 $5 $6 $7 $8 $9 rsession
         killall -s USR1 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces 2>/dev/null
+        if launcherSessionsEnabled; then
+           suspendAllLauncherSessions
+        else
+           killall -s USR1 $2 $3 $4 $5 $6 $7 $8 $9 rsession
+        fi
         ;;
 
     force-suspend-session)
-        if test -n $2
-        then
-           kill -s USR2 $3 $4 $5 $6 $7 $8 $9 $2
+        if [ -n "$2" ]; then
+           if launcherSessionsEnabled; then
+              forceSuspendLauncherSession $2
+           else
+              kill -s USR2 $3 $4 $5 $6 $7 $8 $9 $2
+           fi
         else
-           echo "Must specify PID of session to force suspend"
+           if launcherSessionsEnabled; then
+              argType="ID"
+           else
+              argType="PID"
+           fi
+           echo "Must specify $argType of session to force suspend"
            exit 1
         fi
         ;;
 
     force-suspend-all)
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rsession
         killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rworkspaces 2>/dev/null
+        if launcherSessionsEnabled; then
+           forceSuspendAllLauncherSessions
+        else
+           killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rsession
+        fi
         ;;
 
     kill-session)
-        if test -n $2
-        then
-           kill -s KILL $3 $4 $5 $6 $7 $8 $9 $2
+        if [ -n "$2" ]; then
+           if launcherSessionsEnabled; then
+              killLauncherSession $2
+           else
+              kill -s KILL $3 $4 $5 $6 $7 $8 $9 $2
+           fi
         else
-           echo "Must specify PID of session to kill"
+           if launcherSessionsEnabled; then
+              argType="ID"
+           else
+              argType="PID"
+           fi
+           echo "Must specify $argType of session to kill"
            exit 1
         fi
         ;;
 
     kill-all)
-        killall -s KILL $2 $3 $4 $5 $6 $7 $8 $9  rsession
         killall -s KILL $2 $3 $4 $5 $6 $7 $8 $9  rworkspaces 2>/dev/null
+        if launcherSessionsEnabled; then
+           killAllLauncherSessions
+        else
+           killall -s KILL $2 $3 $4 $5 $6 $7 $8 $9  rsession
+        fi
         ;;
 
     offline)
@@ -133,6 +273,5 @@ case "$1" in
         echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|offline|online|active-sessions|version}"
         exit 2
 esac
-
 
 
