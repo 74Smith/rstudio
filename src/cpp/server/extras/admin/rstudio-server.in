@@ -162,8 +162,7 @@ case "$1" in
         ;;
 
     suspend-session)
-        if test -n $2
-        then
+        if [ -n "$2" ]; then
            if launcherSessionsEnabled; then
               suspendLauncherSession $2
            else
@@ -190,8 +189,7 @@ case "$1" in
         ;;
 
     force-suspend-session)
-        if test -n $2
-        then
+        if [ -n "$2" ]; then
            if launcherSessionsEnabled; then
               forceSuspendLauncherSession $2
            else
@@ -218,8 +216,7 @@ case "$1" in
         ;;
 
     kill-session)
-        if test -n $2
-        then
+        if [ -n "$2" ]; then
            if launcherSessionsEnabled; then
               killLauncherSession $2
            else
