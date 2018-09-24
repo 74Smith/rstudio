@@ -51,12 +51,11 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
             <a className="task-header task-path-display"
                title={ session.display_name } 
                href={ session.launch_url }>
-             { /* TODO: should be formatted */ }
-             { session.display_name }
+             { session.display_name_formatted }
             </a>
             { session.label &&
               ( <a className="task-label" href={ session.launch_url }>{ session.label }</a> )}
-            <a className={ "task-info " + session.label? "" : "no-label" }
+            <a className={ "task-info " + (session.label? "" : "no-label") }
                href={ session.launch_url }>
               <div className="r-version">
                 R { session.r_version }
