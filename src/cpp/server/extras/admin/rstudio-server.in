@@ -81,7 +81,7 @@ forceSuspendLauncherSession() {
 }
 
 suspendAllLauncherSessions() {
-  echo "Killing all launcher sessions"
+  echo "Suspending all launcher sessions"
   output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/suspend_all_sessions" "[false, \"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
@@ -170,7 +170,12 @@ case "$1" in
               kill -s USR1 $3 $4 $5 $6 $7 $8 $9 $2
            fi
         else
-           echo "Must specify PID of session to suspend"
+           if launcherSessionsEnabled; then
+              argType="ID"
+           else
+              argType="PID"
+           fi
+           echo "Must specify $argType of session to suspend"
            exit 1
         fi
         ;;
@@ -193,7 +198,12 @@ case "$1" in
               kill -s USR2 $3 $4 $5 $6 $7 $8 $9 $2
            fi
         else
-           echo "Must specify PID of session to force suspend"
+           if launcherSessionsEnabled; then
+              argType="ID"
+           else
+              argType="PID"
+           fi
+           echo "Must specify $argType of session to force suspend"
            exit 1
         fi
         ;;
@@ -216,7 +226,12 @@ case "$1" in
               kill -s KILL $3 $4 $5 $6 $7 $8 $9 $2
            fi
         else
-           echo "Must specify PID of session to kill"
+           if launcherSessionsEnabled; then
+              argType="ID"
+           else
+              argType="PID"
+           fi
+           echo "Must specify $argType of session to kill"
            exit 1
         fi
         ;;
