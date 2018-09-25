@@ -209,6 +209,16 @@ It is important that each entry consists of the fields as specified above. Each 
 
 Each R entry must be separated by one full blank line (two new-line `\n` characters). If only the path is being specified, with no label, script, or module, you may simply list the path to the installation (as in previous versions). Paths are not separated by a blank line, but they must be separate from extended definitions by a blank line (as in the above example).
 
+#### Reloading Configuration
+
+In order for the changes to the `/etc/rstudio/r-versions` file to be detected, you must either restart RStudio Server (via `sudo rstudio-server restart`) or send the `SIGHUP` message to the `rserver` process.
+
+For example, to send the `SIGHUP` signal to the `rserver` process after changing the configuration file:
+
+```ini
+ps -ef | grep rserver$ | awk '{print $2}' | sudo xargs kill -s SIGHUP
+```
+
 #### Excluding Versions
 
 If you have versions of R on your system that would normally be picked up by automatic scanning but which you'd like to exclude, the most straightforward thing to do is to disable R version scanning altogether and explicitly specify all versions you'd like to use in `/etc/rstudio/r-versions`. For example:
