@@ -72,7 +72,9 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                   ( <div className="status">Pending</div> )}
               { !session.running && !session.pending &&
                   ( <div className="status suspended">Suspended 
-                    { session.last_used_formatted }; { session.suspend_size_formatted } </div> )}
+                    { " " + session.last_used_formatted } 
+                    { session.suspend_size_formatted ? "; " + session.suspend_size_formatted : "" } 
+                    </div> )}
             </a>
           </div>
         </div>

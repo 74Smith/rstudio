@@ -126,7 +126,7 @@ export default class Formatter {
    public apply(model: IModel, key: string, inputKey: string, outputKey: string, fun: any, args: any) {
       for (const entry of model[key]) {
          if (entry[inputKey]) {
-           entry[outputKey] = fun.apply(this, [entry].concat(args));
+           entry[outputKey] = fun.apply(this, [entry[inputKey]].concat(args));
          }
       }
    }
