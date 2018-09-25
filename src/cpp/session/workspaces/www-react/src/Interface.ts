@@ -59,9 +59,12 @@ interface INewSession {
 interface IRecentProject {
    name: string;
    path: string;
+   path_formatted: string;
    id: string;
    is_shared: boolean;
    last_used: number;
+   last_used_today: boolean;
+   last_used_formatted: string;
    owner: string;
    url: string;
    canonical_path: string;
@@ -150,5 +153,6 @@ interface IModel {
    timestamp: number;
    empty_project_id: string;
    workspaces_project_id: string;
+   spawner_sessions: boolean;
 }
 

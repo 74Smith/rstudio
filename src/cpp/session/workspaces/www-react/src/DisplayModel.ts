@@ -57,15 +57,18 @@ export default class DisplayModel {
             }
          }
 
-         // add to the projects list
+         // add to the projects list; don't fill in formatted properties (we'll do that later)
          model.projects.push({
             canonical_path: project.canonical_path,
             id:             project.project_id,
             is_shared:      true,
             last_used:      lastUsed,
+            last_used_formatted: "",
+            last_used_today: false,
             name:           projectName,
             owner:          project.project_owner,
             path:           project.project_dir, 
+            path_formatted: "", 
             url:            project.url,
          });
       }

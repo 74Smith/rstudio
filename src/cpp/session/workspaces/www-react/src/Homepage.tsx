@@ -1,0 +1,207 @@
+/*
+ * App.tsx
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+import * as React from 'react';
+import * as ReactDOM from 'react-dom';
+import './App.css';
+import Modal from './Modal';
+import { IModalProps } from './Modal';
+import Project from './Project';
+import Session from './Session';
+
+interface IHomepageState {
+   select_all: boolean;
+   model: IModel;
+}
+
+interface IHomepageProps {
+   model: IModel;
+}
+
+export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
+
+   constructor(props: any) {
+      super(props);
+
+      this.state = {
+         model: props.model,
+         select_all: false
+      }
+
+      this.killSessions = this.killSessions.bind(this);
+   }
+
+   public render() {
+      const model = this.state.model;
+      const sessions = model.sessions.map((s: ISession):JSX.Element => {
+         return (
+            <Session session={s} key={s.id} /> )
+      });
+      const projects = model.projects.map((p: IRecentProject):JSX.Element => {
+          return (
+            <Project project={p} key={p.id} /> )
+      });
+      return (
+         <div id="view" className="container">
+            <form method="post" action="../../../auth-sign-out">
+              <input type="hidden" name="csrf-token" id="csrf-token"/>
+              <div className="header-box">
+                <img className="logo-image" src="images/rstudio-logo.png" />
+                <span className="username">
+                 { model.username }
+                 <input type="image" alt="Sign Out" src="images/signOut.png" />
+                </span>
+                <h2>RStudio Server Pro</h2>
+              </div>
+            </form>
+            <div className="row">
+               <div className="col-md-9 col-xs-9">
+                  <h3 className="task-header">Active Sessions</h3>
+                  <button className="new-session" onClick={this.launchEmptySession}><img src="images/newSession.png" className="task-tools-img" /> New</button>
+                  <button className="task-tools" name="task-tools" onClick={this.suspendSessions}><span className="glyphicon glyphicon-download-alt" /> Suspend </button>
+                  <button className="task-tools" name="task-tools" onClick={this.shutdownSessions}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</button>
+                  <button className="task-tools" name="task-tools" onClick={this.killSessions}><img src="images/killSession.png" className="task-tools-img" /> Force Quit </button>
+               </div>
+               <div className="col-md-3 col-xs-3 text-right">
+                  { /* TODO display only if there are sessions */ }
+                  <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" onClick={this.applySelectAll} /></button>
+               </div>
+            </div>
+            <div className="row task-list">
+               {sessions}
+            </div>
+            <div className="row">
+            <div className="col-md-8 col-xs-8">
+              <div className="content-box">
+                {model.spawner_sessions && (<div>
+                   <img className="header-image" src="images/rstudio-project-large.png" />
+                   <div className="button-bar">
+                     <a href="{{open_project_url}}">
+                       <img src="images/openProject.png" className="open-project-icon"/>
+                       <span>Open Project</span>
+                     </a>
+                     <span className="button-separator" />
+                     <a href="{{new_project_url}}">
+                       <img src="images/newProject.png" />
+                       <span>New Project</span>
+                     </a>
+                   </div>
+                  </div>)}
+                <h3>Projects</h3>
+                <table>
+                  <tr>
+                    <th colSpan={ 2 }>Recent Projects</th>
+                    <th>Directory</th>
+                    <th>Last Used</th>
+                    <th>Owner</th>
+                   </tr>
+                   {projects}
+                </table>
+                { !model.has_projects && <div>
+                  <div className="empty-projects">No projects found.</div>
+                  <div className="empty-projects-help"><a href="{{new_project_url}}">Create a new project</a>, or learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a></div>
+                  </div> }
+              </div>
+
+            <div className="col-md-4 col-xs-4">
+              <div className="content-box">
+                <img className="header-image" src="images/help-large.png" />
+                <h3>About</h3>
+                <div className="row help-content">
+                  <div className="col-lg-6 col-md-12 col-xs-12">
+                    <h4 className="help-header">
+                      <img src="images/r-2x.png" /> R Resources
+                    </h4>
+                    <ul className="list-unstyled">
+                      <li><a href="https://www.rstudio.org/links/r-online-learning" target="_blank">Learning R Online</a></li>
+                      <li><a href="https://cran.rstudio.com/web/views/" target="_blank">CRAN Task Views</a></li>
+                      <li><a href="https://stackoverflow.com/questions/tagged/r" target="_blank">R on StackOverflow</a></li>
+                      <li><a href="https://www.rstudio.org/links/help-with-r" target="_blank">Getting Help with R</a></li>
+                    </ul>
+                  </div>
+                  <div className="col-lg-6 col-md-12 col-xs-12">
+                    <h4 className="help-header">
+                      <img src="images/rstudio-2x.png" /> RStudio
+                    </h4>
+                    <ul className="list-unstyled">
+                      <li><a href="https://www.rstudio.org/links/rstudio-support" target="_blank">RStudio IDE Support</a></li>
+                      <li><a href="https://www.rstudio.org/links/cheat_sheets" target="_blank">RStudio Cheat Sheets</a></li>
+                      <li><a href="https://twitter.com/rstudiotips" target="_blank">RStudio Tip of the Day</a></li>
+                      <li><a href="https://www.rstudio.org/links/rstudio-r-packages" target="_blank">RStudio Packages</a></li>
+                      <li><a href="https://www.rstudio.org/links/rstudio-products" target="_blank">RStudio Products</a></li>
+                    </ul>
+                  </div>
+               </div>
+              </div>
+            </div>
+            </div>
+            </div>
+            <div id="dialogHost" />
+        </div>
+      );
+   }
+
+   public applySelectAll() {
+      return;
+   }
+
+   public toggleSelectAll() {
+      return;
+   }
+   
+   public launchEmptySession() {
+      return;
+   }
+
+   public suspendSessions() {
+      return;
+   }
+
+   public shutdownSessions() {
+      return;
+   }
+
+   public killSessions() {
+      const dismiss = (accepted: boolean) => {
+         if (accepted) {
+            alert("Good... good.");
+         } else {
+            alert("Maybe next time");
+         }
+      };
+      this.confirmDialog({
+         acceptText: "Proceed anyway",
+         cancellable: true,
+         contents: "Please, for the love of all that is good, don't do this.",
+         onDismiss: dismiss,
+         title: "Confirm session kill"
+      });
+      return;
+   }
+
+   public confirmDialog(props: IModalProps) {
+      const dismiss = (accepted: boolean) => {
+         const ele = document.getElementById("dialogHost");
+         if (ele !== null) {
+            ReactDOM.unmountComponentAtNode(ele);
+         }
+         props.onDismiss(accepted);
+      };
+      ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
+                      document.getElementById("dialogHost"));
+      return;
+   }
+}
+
