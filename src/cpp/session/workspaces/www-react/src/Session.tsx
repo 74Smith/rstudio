@@ -17,6 +17,7 @@ import * as React from 'react';
 
 interface ISessionProps {
    session: ISession;
+   onSelection: (selected: boolean) => void;
 }
 
 export default class Session extends React.Component <ISessionProps, {}> {
@@ -25,6 +26,7 @@ export default class Session extends React.Component <ISessionProps, {}> {
    constructor(props: any) {
       super(props);
       this.checkbox = React.createRef<HTMLInputElement>();
+      this.toggleSelect = this.toggleSelect.bind(this);
    }
 
    public render() {
@@ -76,6 +78,7 @@ export default class Session extends React.Component <ISessionProps, {}> {
    }
 
    public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {
+      this.props.onSelection(this.isSelected());
       return;
    }
 

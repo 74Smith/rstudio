@@ -32,6 +32,7 @@ interface IHomepageProps {
 
 export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
    private sessions: Array <React.RefObject<Session>>;
+   private selectAll: React.RefObject<HTMLInputElement>;
 
    constructor(props: any) {
       super(props);
@@ -43,15 +44,22 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
       this.killSessions = this.killSessions.bind(this);
       this.sessions = [];
+      this.selectAll = React.createRef<HTMLInputElement>();
    }
 
    public render() {
+      const that = this;
       const model = this.state.model;
+      this.sessions = [];
       const sessions = model.sessions.map((s: ISession):JSX.Element => {
          const ref = React.createRef<Session>();
+         const onSelection = (selected: boolean) => {
+            that.syncSelectAll();
+            return;
+         };
          this.sessions.push(ref);
          return (
-            <Session session={s} key={s.id} ref={ref} /> )
+            <Session session={s} key={s.id} ref={ref} onSelection={onSelection} /> )
       });
       const projects = model.projects.map((p: IRecentProject):JSX.Element => {
           return (
@@ -80,7 +88,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                </div>
                <div className="col-md-3 col-xs-3 text-right">
                   { /* TODO display only if there are sessions */ }
-                  <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" onClick={this.applySelectAll} /></button>
+                  <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.applySelectAll} /></button>
                </div>
             </div>
             <div className="row task-list">
@@ -212,6 +220,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
                       document.getElementById("dialogHost"));
       return;
+   }
+
+   private syncSelectAll() {
+      if (this.selectAll.current === null) {
+         return;
+      }
+      let all = true;
+      for (const session of this.sessions) {
+         if (session.current &&
+             !session.current.isSelected()) {
+            all = false;
+            break;
+         }
+      }
+      this.selectAll.current.checked = all;
    }
 
    private selectedIDs(): string[] {
