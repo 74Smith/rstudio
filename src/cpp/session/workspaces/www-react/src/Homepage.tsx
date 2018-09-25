@@ -31,6 +31,7 @@ interface IHomepageProps {
 }
 
 export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
+   private sessions: Array <React.RefObject<Session>>;
 
    constructor(props: any) {
       super(props);
@@ -41,13 +42,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       }
 
       this.killSessions = this.killSessions.bind(this);
+      this.sessions = [];
    }
 
    public render() {
       const model = this.state.model;
       const sessions = model.sessions.map((s: ISession):JSX.Element => {
+         const ref = React.createRef<Session>();
+         this.sessions.push(ref);
          return (
-            <Session session={s} key={s.id} /> )
+            <Session session={s} key={s.id} ref={ref} /> )
       });
       const projects = model.projects.map((p: IRecentProject):JSX.Element => {
           return (
@@ -148,6 +152,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             </div>
             </div>
             </div>
+            <div className="row">
+              <div className="col-md-12 text-muted">
+               RStudio Server Pro {model.version}, build {model.build} ({model.short_commit}). &copy; 2009 &ndash; 2018 RStudio, Inc. 
+              </div>
+            </div>
             <div id="dialogHost" />
         </div>
       );
@@ -174,6 +183,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
 
    public killSessions() {
+      const ids = this.selectedIDs();
       const dismiss = (accepted: boolean) => {
          if (accepted) {
             alert("Good... good.");
@@ -184,7 +194,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.confirmDialog({
          acceptText: "Proceed anyway",
          cancellable: true,
-         contents: "Please, for the love of all that is good, don't do this.",
+         contents: "Do you really want to kill sessions " + ids.join(", ") + "?",
          onDismiss: dismiss,
          title: "Confirm session kill"
       });
@@ -202,6 +212,17 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
                       document.getElementById("dialogHost"));
       return;
+   }
+
+   private selectedIDs(): string[] {
+      const ids = new Array<string>();
+      for (const session of this.sessions) {
+         if (session.current &&
+             session.current.isSelected()) {
+            ids.push(session.current.props.session.id);
+         }
+      }
+      return ids;
    }
 }
 

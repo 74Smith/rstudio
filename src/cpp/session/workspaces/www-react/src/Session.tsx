@@ -19,31 +19,25 @@ interface ISessionProps {
    session: ISession;
 }
 
-interface ISessionState {
-   session: ISession;
-   checked: boolean;
-}
+export default class Session extends React.Component <ISessionProps, {}> {
+   private checkbox: React.RefObject<HTMLInputElement>;
 
-export default class Session extends React.Component <ISessionProps, ISessionState> {
    constructor(props: any) {
       super(props);
-
-      this.state = {
-         checked: false,
-         session: this.props.session
-      }
+      this.checkbox = React.createRef<HTMLInputElement>();
    }
 
    public render() {
-      const session = this.state.session;
+      const session = this.props.session;
       return (
         <div className="col-md-4 col-xs-6">
           <div className={ "session task " + (session.job_status ? session.job_status : "") }
                data-project-id={ session.project_id }>
             <img src="images/session-icon.png" className="task-icon" />
             <input className="task-checkbox" type="checkbox" 
-                   checked={ this.state.checked }
-                   name="sessionCheckboxes" onClick={ this.toggleSelect } />
+                   name="sessionCheckboxes" 
+                   ref={this.checkbox}
+                   onClick={this.toggleSelect} />
             <a className="task-quit" href={ session.quit_url }
                title="Quit Session">
                <img src="images/quitSession.png" />
@@ -82,8 +76,17 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
    }
 
    public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {
-      const checkbox = e.nativeEvent.fromElement;
-      this.setState({ checked: !!checkbox.getAttribute("checked") });
       return;
+   }
+
+   public isSelected(): boolean {
+      return this.checkbox.current === null ? false:
+         this.checkbox.current.checked;
+   }
+
+   public setSelected(selected: boolean) {
+      if (this.checkbox.current !== null) {
+         this.checkbox.current.checked = selected;
+      }
    }
 }
