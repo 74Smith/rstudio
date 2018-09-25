@@ -98,15 +98,28 @@ void onSessionExit(int exitStatus,
 
 std::vector<core::r_util::RVersion> readRVersions()
 {
-   std::vector<r_util::RVersion> versions;
+   static std::vector<r_util::RVersion> versions;
+   static std::time_t lastWriteTime = 0;
 
    FilePath versionsPath = options().rVersionsPath();
    if (!versionsPath.empty())
    {
+      std::time_t writeTime = versionsPath.lastWriteTime();
+
+      // only re-read the file contents if they have changed
+      if (lastWriteTime != 0 && writeTime <= lastWriteTime)
+         return versions;
+
+      // clear out versions before reading into them again
+      // to overwrite instead of append
+      versions.clear();
+
       Error error = r_util::validatedReadRVersionsFromFile(versionsPath,
                                                            &versions);
       if (error)
          LOG_ERROR(error);
+
+      lastWriteTime = writeTime;
    }
 
    return versions;
@@ -202,12 +215,12 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
 }
 
 void launchSession(r_util::SessionLaunchProfile& profile,
-                        const std::vector<core::r_util::RVersion>& rVersions,
-                        rstudio::core::system::ChildProcessTracker* pChildTracker)
+                   rstudio::core::system::ChildProcessTracker* pChildTracker)
 {
    boost::shared_ptr<PAMSession> pPAM;
    core::system::ProcessConfigFilter processConfigFilter;
 
+   std::vector<core::r_util::RVersion> rVersions = readRVersions();
    Error error = setupSession(profile, rVersions, pPAM, &processConfigFilter);
    if (error)
    {
@@ -399,7 +412,7 @@ int main(int argc, char * const argv[])
 
          // setup event service
          launcher::Server server(
-             boost::bind(launchSession, _1, readRVersions(), &childTracker),
+             boost::bind(launchSession, _1, &childTracker),
              boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 
          // register async log handler

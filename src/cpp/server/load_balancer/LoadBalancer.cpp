@@ -185,17 +185,22 @@ bool isLoadBalanced()
    return FilePath(kLoadBalancerConfig).exists();
 }
 
-Error reloadConfiguration()
+bool reloadConfiguration()
 {
-   LOG_INFO_MESSAGE("Reloading load-balancer configuration");
+   LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
 
    Error error = config().read();
    if (error)
+   {
       LOG_ERROR_MESSAGE("Failed to reload load-balancer configuration");
+      LOG_ERROR(error);
+   }
    else
+   {
       LOG_INFO_MESSAGE("Successfully reloaded load-balancer configuration");
+   }
 
-   return error;
+   return !static_cast<bool>(error);
 }
 
 Error initialize()
