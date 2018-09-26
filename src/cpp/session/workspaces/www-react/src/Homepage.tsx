@@ -18,6 +18,7 @@ import * as ReactDOM from 'react-dom';
 import './App.css';
 import Modal from './Modal';
 import { IModalProps } from './Modal';
+import Model from './Model';
 import Project from './Project';
 import Session from './Session';
 
@@ -28,6 +29,7 @@ interface IHomepageState {
 
 interface IHomepageProps {
    model: IModel;
+   remote: Model;
 }
 
 export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
@@ -45,6 +47,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.killSessions = this.killSessions.bind(this);
       this.sessions = [];
       this.selectAll = React.createRef<HTMLInputElement>();
+      this.toggleSelectAll = this.toggleSelectAll.bind(this);
+      this.applySelectAll = this.applySelectAll.bind(this);
    }
 
    public render() {
@@ -171,10 +175,24 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
 
    public applySelectAll() {
-      return;
+      if (this.selectAll.current === null) {
+         return;
+      }
+      const selectAll = this.selectAll.current.checked;
+      for (const session of this.sessions) {
+         if (session.current !== null) {
+            session.current.setSelected(selectAll);
+         }
+      }
    }
 
    public toggleSelectAll() {
+      if (this.selectAll.current === null) {
+         return;
+      }
+
+      this.selectAll.current.checked = !this.selectAll.current.checked;
+      this.applySelectAll();
       return;
    }
    
@@ -194,9 +212,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       const ids = this.selectedIDs();
       const dismiss = (accepted: boolean) => {
          if (accepted) {
-            alert("Good... good.");
-         } else {
-            alert("Maybe next time");
+            this.props.remote.performSessionOp("kill", ids,
+               () => {
+                  // TODO: change opacity
+                  return;
+               },
+               (error: string) => {
+                  alert("Could not kill the selected sessions. \n" + error);
+               });
          }
       };
       this.confirmDialog({

@@ -17,10 +17,50 @@ import DisplayModel from "./DisplayModel"
 
 export default class Model {
    private timestamp: number;
+   private modelXHR: XMLHttpRequest | null;
    private model: DisplayModel;
+   private callback: ((model: IModel) => void) | null;
+   private hidden: string;
 
    constructor() {
       this.timestamp = 0;
+      this.modelXHR = null;
+      this.callback = null;
+      this.hidden = "";
+   
+      /* tslint:disable:no-string-literal */
+      // Ascertain and store the browser's hidden page API names
+      let visibilityChange = "" 
+      if (typeof document.hidden !== "undefined") {
+         this.hidden = "hidden";
+         visibilityChange = "visibilitychange";
+      } else if (typeof document["mozHidden"] !== "undefined") {
+         this.hidden = "mozHidden";
+         visibilityChange = "mozvisibilitychange";
+      } else if (typeof document["msHidden"] !== "undefined") {
+         this.hidden = "msHidden";
+         visibilityChange = "msvisibilitychange";
+      } else if (typeof document["webkitHidden"] !== "undefined") {
+         this.hidden = "webkitHidden";
+         visibilityChange = "webkitvisibilitychange";
+      }
+
+      const that = this;
+      // Register for page visibility changes if we've got them
+      if (typeof document.addEventListener !== "undefined" && 
+          typeof document[this.hidden] !== "undefined") {
+        
+         // Handle page visibility change   
+         document.addEventListener(visibilityChange, () => {
+               if (that.pageIsHidden()) {
+                  that.cancelActiveUpdate();
+               } else {
+                  that.startXHR();
+               }
+            }, 
+            false
+         );
+      }
    }
 
    public performSessionOp(op: string, sessions: string[], 
@@ -53,7 +93,16 @@ export default class Model {
       xhr.send();
    }
 
-   public beginPoll(onData: (model: IModel) => void): void {
+   public beginPoll(callback: (model: IModel) => void) {
+      this.callback = callback;
+
+      // begin a new request if we don't have one in flight
+      if (this.modelXHR === null) {
+         this.startXHR();
+      }
+   }
+
+   private startXHR(): void {
       const xhr = new XMLHttpRequest();
       xhr.open('get', 'model?timestamp=' + this.timestamp);
       xhr.onload = evt => {
@@ -63,7 +112,17 @@ export default class Model {
          try {
             result = JSON.parse(xhr.responseText);
             this.model = new DisplayModel(result);
-            onData(this.model.model);
+            if (this.callback !== null) {
+               this.callback(this.model.model);
+            }
+
+            // Save timestamp for replay
+            this.timestamp = this.model.model.timestamp;
+
+            // Long poll again if we're not hidden
+            if (!this.pageIsHidden()) {
+               this.startXHR();
+            }
          } catch (e) {
             // TODO: log error
             return;
@@ -79,5 +138,21 @@ export default class Model {
          // TODO: show error
       }
       xhr.send();
+   }
+
+   private pageIsHidden() {
+      if (typeof document[this.hidden] !== "undefined") {
+         return document[this.hidden];
+      } else {
+         return false;
+      }
+   }
+
+   // cancel any existing update
+   private cancelActiveUpdate(): void {
+      if (this.modelXHR !== null) {
+         this.modelXHR.abort();
+         this.modelXHR = null;
+      }
    }
 }

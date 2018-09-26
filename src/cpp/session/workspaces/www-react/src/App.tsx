@@ -41,7 +41,7 @@ class App extends React.Component <IAppProps, IAppState> {
    public render() {
       return this.state.model === null ?
          ( <div className="loading">Loading</div> ) :
-         ( <Homepage model={ this.state.model } /> ) 
+         ( <Homepage model={this.state.model} remote={this.model} /> ) 
    }
 
    public componentDidMount() {
