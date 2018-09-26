@@ -76,21 +76,6 @@ std::string hexEncode(const std::string& str)
    return hexStr;
 }
 
-Error hexDecode(const std::string& str, std::string* pStr)
-{
-   try
-   {
-      *pStr = boost::algorithm::unhex(str);
-      return Success();
-   }
-   catch (boost::algorithm::hex_decode_error& err)
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Could not hex decode string " + str + " - " + err.what(),
-                         ERROR_LOCATION);
-   }
-}
-
 std::string generateId()
 {
    // generate random bytes
@@ -128,24 +113,6 @@ std::string formatName(const std::string& name,
       modifiedName = modifiedName.substr(0, maxSize);
 
    return modifiedName;
-}
-
-Error decodeId(const std::string& encodedId, std::string* pStr)
-{
-   // hex-decode the string into its original base64 string
-   std::string base64;
-   Error error = hexDecode(encodedId, &base64);
-   if (error)
-      return error;
-
-   // base64 decode the base64 string
-   std::vector<unsigned char> decoded;
-   error = core::system::crypto::base64Decode(base64, &decoded);
-   if (error)
-      return error;
-
-   *pStr = std::string(decoded.begin(), decoded.end());
-   return Success();
 }
 
 } // anonymous namespace

@@ -50,6 +50,7 @@
 
 #include "ServerPAMAuth.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
 
@@ -363,20 +364,9 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
    return Success();
 }
 
-void getLauncherSessionLimit(const std::string& username,
-                             boost::function<void(bool)> onComplete,
-                             const http::ErrorHandler& onError)
+void getLauncherSessions(boost::function<void(std::vector<server_core::sessions::SessionInfo>)> onComplete,
+                         const http::ErrorHandler& onError)
 {
-   int maxUsers = core::activation::users();
-   int maxSessions = core::activation::sessions();
-
-   if (maxUsers <= 0 && maxSessions <= 0)
-   {
-      // we're done - there is no license limit in place
-      onComplete(false);
-      return;
-   }
-
    server::job_launcher::getLauncherSessions("*", {"user"}, {"Pending", "Running"},
     [=](const rapid_json::Array& jobs)
     {
@@ -398,6 +388,48 @@ void getLauncherSessionLimit(const std::string& username,
           sessionInfos.push_back(info);
        }
 
+       onComplete(sessionInfos);
+    }, onError);
+}
+
+void getSessions(boost::function<void(std::vector<server_core::sessions::SessionInfo>)> onComplete,
+                 const http::ErrorHandler& onError)
+{
+   if (useJobLauncher())
+   {
+      return getLauncherSessions(onComplete, onError);
+   }
+   else
+   {
+      std::vector<server_core::sessions::SessionInfo> activeSessions;
+      Error error = server_core::sessions::getActiveSessions(&activeSessions);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      onComplete(activeSessions);
+   }
+}
+
+void getLauncherSessionLimit(const std::string& username,
+                             boost::function<void(bool)> onComplete,
+                             const http::ErrorHandler& onError)
+{
+   int maxUsers = core::activation::users();
+   int maxSessions = core::activation::sessions();
+
+   if (maxUsers <= 0 && maxSessions <= 0)
+   {
+      // we're done - there is no license limit in place
+      onComplete(false);
+      return;
+   }
+
+   getLauncherSessions(
+    [=](const std::vector<server_core::sessions::SessionInfo>& sessionInfos)
+    {
        Error error = checkSessionLimit(sessionInfos, username);
        if (error)
        {
@@ -435,6 +467,43 @@ Error getSessionLimit(const std::string& username,
    }
 
    return Success();
+}
+
+void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   getSessions(
+    [=](const std::vector<server_core::sessions::SessionInfo>& sessions)
+    {
+       int maxUsers = core::activation::users();
+       int maxSessions = core::activation::sessions();
+
+       json::Object limits;
+       limits["maxUsers"] = maxUsers;
+       limits["maxSessions"] = maxSessions;
+       limits["currentSessions"] = sessions.size();
+
+       std::set<std::string> uniqueUsers;
+       for (const server_core::sessions::SessionInfo& session : sessions)
+       {
+          uniqueUsers.insert(session.username);
+       }
+
+       limits["currentUsers"] = uniqueUsers.size();
+
+       json::JsonRpcResponse response;
+       response.setResult(limits);
+
+       json::setJsonRpcResponse(response, &(pConnection->response()));
+       pConnection->writeResponse();
+    },
+    [=](const Error& error)
+    {
+       json::JsonRpcResponse response;
+       response.setError(error);
+
+       json::setJsonRpcResponse(response, &(pConnection->response()));
+       pConnection->writeResponse();
+    });
 }
 
 Error enqueueSessionLaunch(
@@ -564,6 +633,13 @@ Error initialize()
      args,
      environment,
      true);
+
+   // uri handler for getting latest license limits - we cannot simply
+   // pass the values to external applications on start because they can change
+   // for example, if a licensing server is used the license state may not yet
+   // even be initialized
+   session_rpc::addHandler("/user-licensing-limits",
+                           boost::bind(getUserLicensingLimits, _2));
 
    return Success();
 }

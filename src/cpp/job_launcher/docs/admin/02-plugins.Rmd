@@ -6,9 +6,9 @@ knit: bookdown::preview_chapter
 
 ## Plugin Architecture
 
-As you may have seen from configuring the Job Launcher, plugins are simply exectuables that are started by the main Job Launcher executable, `rstudio-launcher`. Once your plugin is configured as an available plugin and the `rstudio-launcher` process starts, it will execute your plugin process as a child of itself, and communicate with it via stdin/stdout. 
+As you may have seen from configuring the Job Launcher, plugins are simply executables that are started by the main Job Launcher executable, `rstudio-launcher`. Once your plugin is configured as an available plugin and the `rstudio-launcher` process starts, it will execute your plugin process as a child of itself, and communicate with it via stdin/stdout. 
 
-As requests come in to the Job Spawer from RStudio products, the Job Launcher creates simple JSON-based requests and sends them to your plugin through stdin. Your plugin should respond to each request as appropriate, and send responses back to the main `rstudio-launcher` process via stdout. 
+As requests come in to the Job Launcher from RStudio products, the Job Launcher creates simple JSON-based requests and sends them to your plugin through stdin. Your plugin should respond to each request as appropriate, and send responses back to the main `rstudio-launcher` process via stdout. 
 
 ## Plugin Configuration
 
@@ -32,9 +32,9 @@ The following sections outline the various requests and responses that can be se
 
 ### General message structure
 
-Each message has a 4-byte **big-endian** message length indicating the length of the message to be read, followed by the message payload. While not strictly necessary for communication over stdin/stdout, the message length makes it easy to deliniate message boundaries. Big-endian is chosen in order to make any potential future transition to over-network communication with plugins fairly pain free.
+Each message has a 4-byte **big-endian** message length indicating the length of the message to be read, followed by the message payload. While not strictly necessary for communication over stdin/stdout, the message length makes it easy to delineate message boundaries. Big-endian is chosen in order to make any potential future transition to over-network communication with plugins fairly pain free.
 
-Each message payload is one of three types: `PluginRequest`, `PluginResponse`, or `ErrorResponse`, which is simply a JSON object containing, at a mininum, the following fields:
+Each message payload is one of three types: `PluginRequest`, `PluginResponse`, or `ErrorResponse`, which is simply a JSON object containing, at a minimum, the following fields:
 
 **PluginRequest** (sent by the `rstudio-launcher` binary to the plugin)
 
@@ -42,7 +42,7 @@ Field name | Description
 ----------------- | ------------------------------------------------------------------------------------------------------------------
 messageType | The type ID of the message. The ID for a given message type can be found in the section for the given message.
 requestId | The monotonically increasing request ID for this request. This should be saved by the plugin for use in responses.
-username | The username of the user that initiated the request. Used for auding/security purposes. Some requests have the ability to specify `*` for this value, indicating all users' information should be returned. This can occur if a super user (admin user) makes a request, or if authorization is disabled.
+username | The username of the user that initiated the request. Used for auditing/security purposes. Some requests have the ability to specify `*` for this value, indicating all users' information should be returned. This can occur if a super user (admin user) makes a request, or if authorization is disabled.
 
 **PluginResponse** (sent by the plugin to the `rstudio-launcher` binary)
 
@@ -50,7 +50,7 @@ Field name | Description | Value
 --------------- | --------------------------------------------------------------------------------- | ---
 messageType | The type ID of the message. The ID for a given message type can be found in the section for the given message. | Int
 requestId | The request ID for the request that initiated this response. This is used by the `rstudio-launcher` binary to properly determine which response belongs to which request. | Int
-responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. Must start from 0. | Int
+responseId | The monotonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. Must start from 0. | Int
 
 **ErrorResponse** (sent by the plugin to indicate an error)
 
@@ -58,7 +58,7 @@ Field name | Description | Value
 ------------- | ---------------------------------------------------------------------------------------- | ---
 messageType | The type ID of the message. | -1
 requestId | The request ID for the request that initiated this response. This is used by the `rstudio-launcher` binary to properly determine which response belongs to which request. | Int
-responseId | The monitonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. Must start from 0. | Int
+responseId | The monotonically increasing response ID for this response. This must be properly generated for each response sent by the plugin. Must start from 0. | Int
 errorCode | The error code. More details can be found in the [Errors] section. | Int
 errorMessage | The error message. More details can be found in the [Errors] section. | String
 
@@ -218,7 +218,7 @@ Field name | Description                                                     | V
 name       | A string representing the name/key of the placement constraint. | String
 value      | A string representing a possible value for the given constraint. | String
 
-`PlacementConstraints` specify a grouping of name/value pairs that represent the available constraint name and its possible values. The value can be left empty if it is a free-entry field and not an enumeration of speficially allowed values. In the example above, we are advertising that placement can be constrained by both region and disk type, with `us` and `eu` being valid regions and `nvme` and `ssd` being valid disk types.
+`PlacementConstraints` specify a grouping of name/value pairs that represent the available constraint name and its possible values. The value can be left empty if it is a free-entry field and not an enumeration of specifically allowed values. In the example above, we are advertising that placement can be constrained by both region and disk type, with `us` and `eu` being valid regions and `nvme` and `ssd` being valid disk types.
 
 #### Submit Job
 
@@ -272,7 +272,7 @@ A job status stream allows users to stream the status of a particular job or all
 Field name | Description | Value
 ------------ | -------------------------------------------------------------------------------------------- | ------------------------------------
 messageType | | 4
-username | The name of the user requesting job information. If all users' job statuses should be streamed, this field will be "*". You must ensure the security of job objects and only allow authoirzed users access to their own jobs, as appropriate. | String
+username | The name of the user requesting job information. If all users' job statuses should be streamed, this field will be "*". You must ensure the security of job objects and only allow authorized users access to their own jobs, as appropriate. | String
 jobId | The job ID to stream status for. If all of a particular users' job statuses should be streamed, this will be "*". | String
 cancel | Flag used to indicate if the stream should be canceled. When this is set, the original `requestId` of the start of the stream will be used. | Boolean
 
@@ -458,7 +458,7 @@ output | Next chunk of output received from the job. | String
 outputType | The type of the output (see `JobOutputType`) | JobOutputType
 complete | Flag indicating whether or not the output stream is complete. Set to true if the job has and will never have more output (such as if the job is finished and the output has been fully read). | Boolean
 
-Streaming should commence similarly to job status streaming (described above), except ouput streams are only ever associated with one request and as such do not have multiple sequences per response.
+Streaming should commence similarly to job status streaming (described above), except output streams are only ever associated with one request and as such do not have multiple sequences per response.
 
 
 ### Job Resource Utilization Stream
@@ -509,7 +509,7 @@ The job network request allows users to fetch the network information about the 
 Field name | Description | Value
 ------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------
 messageType | | 8
-username | The username of the requestor. "*" if requested by a super user or auth is disabled. You must ensure that users can only view the netwowrk info of their own jobs, as appropriate. | String
+username | The username of the requestor. "*" if requested by a super user or auth is disabled. You must ensure that users can only view the network info of their own jobs, as appropriate. | String
 jobId | The ID of the job. | String
 
 

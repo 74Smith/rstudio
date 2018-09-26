@@ -25,6 +25,8 @@
 
 #include <client/LauncherClient.hpp>
 
+#define kSessionIdTag "rstudio-r-session-id"
+
 namespace rstudio {
 namespace server {
 namespace job_launcher {

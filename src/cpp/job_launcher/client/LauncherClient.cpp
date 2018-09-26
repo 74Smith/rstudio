@@ -189,7 +189,8 @@ Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
                                           const std::string& containerPort,
                                           const std::string& username,
                                           const GetSessionEndpointsCompletionHandler& onComplete,
-                                          const ErrorHandler& onError)
+                                          const ErrorHandler& onError,
+                                          bool requirePortBound)
 {
    // get all jobs associated with the session
    SharedThis instance = shared_from_this();
@@ -228,7 +229,8 @@ Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
                                            safe_convert::numberToString(publishedPort.get()),
                                            username,
                                            onComplete,
-                                           onError);
+                                           onError,
+                                           requirePortBound);
        }
        else
        {
@@ -284,8 +286,11 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
                                              const std::string& publishedPort,
                                              const std::string& username,
                                              const GetSessionEndpointsCompletionHandler& onComplete,
-                                             const ErrorHandler& onError)
+                                             const ErrorHandler& onError,
+                                             bool requirePortBound)
 {
+   SharedThis instance = shared_from_this();
+
    return getJobNetwork(jobId, username,
     [=](const std::vector<std::string>& ipAddresses)
     {
@@ -304,7 +309,32 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
           endpoints.push_back(std::make_pair(ipAddress, publishedPort));
        }
 
-       onComplete(endpoints);
+       if (requirePortBound)
+       {
+          // ensure that the session port is bound
+          // this ensures that we do not attempt to connect to the session
+          // before it is actually available - works around an issue in Kubernetes services
+          // where the connection can be hung if the application is not listening on the other end
+          // (instead of receiving ECONNREFUSED)
+          instance->getSessionPort(jobId, username,
+           [=](const std::string& port)
+           {
+              if (port.empty())
+              {
+                 Error error = clientError(errc::ObjectNotFound,
+                                           "Job Launcher returned no port for job id " + jobId,
+                                           ERROR_LOCATION);
+                 onError(error);
+                 return;
+              }
+
+              onComplete(endpoints);
+           }, onError);
+       }
+       else
+       {
+         onComplete(endpoints);
+       }
     }, onError);
 }
 
@@ -570,8 +600,8 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
       return;
    }
 
-   SessionEndpoint endpoint = pEndpoints->back();
-   pEndpoints->pop_back();
+   SessionEndpoint endpoint = pEndpoints->front();
+   pEndpoints->pop_front();
 
    // create async client
    boost::shared_ptr<http::IAsyncClient> pClient(

@@ -1033,9 +1033,12 @@ public:
       return response_[json::kRpcError];
    }
    
-   void setError(const core::Error& error);
+   void setError(const core::Error& error,
+                 bool includeErrorProperties = false);
 
-   void setError(const core::Error& error, const Value& clientInfo);
+   void setError(const core::Error& error,
+                 const Value& clientInfo,
+                 bool includeErrorProperties = false);
 
    void setError(const boost::system::error_code& ec,
                  const Value& clientInfo = Value());
@@ -1119,10 +1122,10 @@ void setJsonRpcResult(const T& result, http::Response* pResponse)
 }   
 
 template <typename T>
-void setJsonRpcError(const T& error, core::http::Response* pResponse)
+void setJsonRpcError(const T& error, core::http::Response* pResponse, bool includeErrorProperties = false)
 {   
    JsonRpcResponse jsonRpcResponse ;
-   jsonRpcResponse.setError(error);
+   jsonRpcResponse.setError(error, includeErrorProperties);
    setJsonRpcResponse(jsonRpcResponse, pResponse);
 }
 

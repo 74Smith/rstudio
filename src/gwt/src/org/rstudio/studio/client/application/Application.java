@@ -214,7 +214,7 @@ public class Application implements ApplicationEventHandlers
             Debug.logError(error);
             dismissLoadingProgress.execute();
 
-            if (!error.getRedirectUrl().isEmpty())
+            if (!StringUtil.isNullOrEmpty(error.getRedirectUrl()))
             {
                // error is informing us that we should redirect
                // redirect to the specified URL (as a sub URL of the site's root)
