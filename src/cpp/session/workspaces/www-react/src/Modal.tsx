@@ -35,7 +35,7 @@ export default class Modal extends React.Component <IModalProps, {}> {
 
    public render() {
       return (
-         <div className="modal fade" tabIndex={ -1 } role="dialog" ref={ this.show }>
+         <div className="modal fade" tabIndex={ -1 } role="dialog" ref={this.show}>
            <div className="modal-dialog" role="document">
              <div className="modal-content">
                <div className="modal-header">

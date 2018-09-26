@@ -16,6 +16,8 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import './App.css';
+import Job from './Job';
+import LaunchModal from './LaunchModal';
 import Modal from './Modal';
 import { IModalProps } from './Modal';
 import Model from './Model';
@@ -35,6 +37,7 @@ interface IHomepageProps {
 export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
    private sessions: Array <React.RefObject<Session>>;
    private selectAll: React.RefObject<HTMLInputElement>;
+   private launchModal: React.RefObject<LaunchModal>;
 
    constructor(props: any) {
       super(props);
@@ -49,6 +52,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.selectAll = React.createRef<HTMLInputElement>();
       this.toggleSelectAll = this.toggleSelectAll.bind(this);
       this.applySelectAll = this.applySelectAll.bind(this);
+      this.launchModal = React.createRef<LaunchModal>();
+      this.launchEmptySession = this.launchEmptySession.bind(this);
    }
 
    public render() {
@@ -68,6 +73,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       const projects = model.projects.map((p: IRecentProject):JSX.Element => {
           return (
             <Project project={p} key={p.id} /> )
+      });
+      const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
+          return (
+             <Job job={j} key={j.id} />);
+      });
+      const completedJobs = model.completed_jobs.map((j: IJob):JSX.Element => {
+          return (
+             <Job job={j} key={j.id} />);
       });
       return (
          <div id="view" className="container">
@@ -98,11 +111,32 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             <div className="row task-list">
                {sessions}
             </div>
+            { model.has_active_jobs && [
+               (<div className="row">
+                  <div className="col-md-9 col-xs-9">
+                     <h3 className="task-header">Active Jobs</h3>
+                  </div>
+                </div>),
+                (<div className="row task-list">
+                  {activeJobs}
+               </div>)
+            ] }
+            { model.has_completed_jobs && [(
+               <div className="row">
+                  <div className="col-md-9 col-xs-9">
+                     <h3 className="task-header">Completed Jobs ({completedJobs.length})</h3>
+                     <button className="task-tools" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
+                  </div>
+               </div>),
+               (<div className="row task-list collapse" id="completed-row">
+                  {completedJobs}
+                </div>)
+            ] }
             <div className="row">
             <div className="col-md-8 col-xs-8">
               <div className="content-box">
-                {model.spawner_sessions && (<div>
-                   <img className="header-image" src="images/rstudio-project-large.png" />
+               <img className="header-image" src="images/rstudio-project-large.png" />
+                {model.spawner_sessions && (
                    <div className="button-bar">
                      <a href="{{open_project_url}}">
                        <img src="images/openProject.png" className="open-project-icon"/>
@@ -113,8 +147,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                        <img src="images/newProject.png" />
                        <span>New Project</span>
                      </a>
-                   </div>
-                  </div>)}
+                   </div>)}
                 <h3>Projects</h3>
                 <table>
                   <tr>
@@ -170,6 +203,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
               </div>
             </div>
             <div id="dialogHost" />
+            <LaunchModal remote={this.props.remote} ref={this.launchModal} />
         </div>
       );
    }
@@ -197,6 +231,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
    
    public launchEmptySession() {
+      if (this.launchModal.current === null) {
+         return;
+      }
+      this.launchModal.current.launchProjectSession(null, "R Session");
       return;
    }
 

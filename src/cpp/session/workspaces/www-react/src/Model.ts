@@ -63,12 +63,36 @@ export default class Model {
       }
    }
 
+   public newSessionUrl(req: INewSessionRequest, 
+                        onSuccess: (newSession: INewSession) => void,
+                        onError: (error: string) => void)
+   {
+      const xhr = new XMLHttpRequest();
+      xhr.open('post', 'new_session_url');
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = evt => {
+         let result: INewSession | null = null;
+         try {
+            result = JSON.parse(xhr.responseText);
+         }
+         catch(e) {
+            // TODO: return error
+         }
+
+         // TODO: check for error
+         
+         if (result !== null) {
+            onSuccess(result);
+         } 
+      };
+      xhr.send(JSON.stringify(req));
+   }
+
    public performSessionOp(op: string, sessions: string[], 
                            onSuccess: () => void, 
                            onError: (error: string) => void) {
       const xhr = new XMLHttpRequest();
       xhr.open('get', 'model?timestamp=' + this.timestamp);
-
       xhr.onload = evt => {
          onSuccess();
       }
