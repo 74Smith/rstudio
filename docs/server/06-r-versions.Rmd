@@ -216,7 +216,7 @@ In order for the changes to the `/etc/rstudio/r-versions` file to be detected, y
 For example, to send the `SIGHUP` signal to the `rserver` process after changing the configuration file:
 
 ```ini
-ps -ef | grep rserver$ | awk '{print $2}' | sudo xargs kill -s SIGHUP
+pidof rserver | sudo xargs kill -s SIGHUP
 ```
 
 #### Excluding Versions

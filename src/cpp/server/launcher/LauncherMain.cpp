@@ -107,7 +107,9 @@ std::vector<core::r_util::RVersion> readRVersions()
       std::time_t writeTime = versionsPath.lastWriteTime();
 
       // only re-read the file contents if they have changed
-      if (lastWriteTime != 0 && writeTime <= lastWriteTime)
+      // we allow re-reads for older timestamps in case a previous version
+      // of the file is restored, such as if rolled back to a known good state
+      if (lastWriteTime != 0 && writeTime == lastWriteTime)
          return versions;
 
       // clear out versions before reading into them again
