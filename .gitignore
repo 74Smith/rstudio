@@ -37,4 +37,6 @@ GRTAGS
 GSYMS
 GTAGS
 src/cpp/spawner/impls/slurm/vagrant/*.log
+src/cpp/spawner/impls/slurm/vagrant/*.deb
+src/cpp/spawner/impls/slurm/vagrant/*.lic
 

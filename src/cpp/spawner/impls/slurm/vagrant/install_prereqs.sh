@@ -41,10 +41,10 @@ MUNGE_URL="https://github.com/dun/munge/archive/munge-${MUNGE_V}.tar.gz"
 
 # Install required packages
 # To install more software 
-TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb")
+TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base")
 echo "Installing ${TO_INSTALL[@]}..."
+apt-get update && \
 apt-get install -y ${TO_INSTALL[@]}
-
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "An error occurred while installing packages (${TO_INSTALL[@]}): ${STATUS}"
@@ -76,6 +76,15 @@ if [[ $STATUS -ne 0 ]]; then
 fi
 echo "Done."
 
+echo "Creating RStudio Server user..."
+useradd -r "rstudio-server"
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Cannot create RStudio Server user: $STATUS"
+    exit $STATUS
+fi
+echo "Done."
+
 # Install munged
 echo "Downloading and buildling munged..."
 mkdir -p temp/munge \
@@ -85,16 +94,7 @@ mkdir -p temp/munge \
 && cd munge \
 && ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --with-crypto-lib=openssl \
 && make \
-&& make install \
-&& chown -R slurm:slurm /etc/munge \
-    /var/lib/munge \
-    /var/log/munge \
-    /var/run/munge \
-&& mkdir -p /etc/munge \
-&& cd ../.. \
-&& cp /vagrant/munge.key /etc/munge/munge.key \
-&& chown slurm:slurm /etc/munge/munge.key \
-&& chmod 400 /etc/munge/munge.key
+&& make install
 
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
@@ -116,7 +116,8 @@ mkdir -p temp/slurm \
 && mkdir -p /var/spool/slurm/slurmd \
 && chown -R slurm:slurm /var/spool/slurm \
 && cd ../.. \
-&& cp /vagrant/slurm.conf /usr/local/etc/slurm.conf
+&& cp /vagrant/slurm.conf /usr/local/etc/slurm.conf \
+&& rm -rf temp/
 
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
