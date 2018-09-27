@@ -33,6 +33,7 @@ namespace server {
 namespace r_versions {
 
 core::Error initialize();
+bool reloadConfiguration();
 
 std::vector<core::r_util::RVersion> getCachedVersions();
 

@@ -21,17 +21,20 @@
 
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/Thread.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
 #include <core/r_util/RVersionsPosix.hpp>
 
 #include <core/text/DcfParser.hpp>
+#include <core/system/PosixUser.hpp>
 
 #include <server_core/RVersionsScanner.hpp>
 
 #include <session/SessionProcessConfigFilter.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -47,6 +50,9 @@ namespace server {
 namespace r_versions {
   
 namespace {
+
+boost::mutex s_versionsMutex;
+boost::shared_ptr<RVersionsScanner> s_scanner;
 
 void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 {
@@ -66,9 +72,77 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
    }
 }
 
-boost::shared_ptr<RVersionsScanner> s_scanner;
+Error scanRVersions()
+{
+   LOCK_MUTEX(s_versionsMutex)
+   {
+      // create an R version scanner to scan for versions available on this system
+      s_scanner.reset(
+               new RVersionsScanner(true,
+                                    options().rsessionWhichR(),
+                                    options().rldpathPath(),
+                                    options().rsessionLdLibraryPath(),
+                                    user_profiles::defaultRVersion(),
+                                    user_profiles::rHomeDirs()));
+
+      // scan for available R versions
+      std::vector<r_util::RVersion> versions = s_scanner->getRVersions();
+
+      // cache system/fallback R version in ServerREnvironment
+      // which is used by a few places to get the default
+      // that code is available in open source as well whereas this is not,
+      // so we cannot simply remove it entirely and redirect calls here
+      // if this code does not execute, ServerREnvironment will check for the default
+      // version itself, but if we run, we override it here as we have more pro-specific
+      // R version information
+      std::string errorMessage;
+      r_util::RVersion sysVersion;
+      bool success = s_scanner->detectSystemRVersion(&sysVersion, &errorMessage);
+      if (!success)
+      {
+         LOG_ERROR_MESSAGE(errorMessage);
+      }
+      else
+      {
+         r_environment::setRVersion(sysVersion);
+      }
+
+      // set a process config filter
+      server::setProcessConfigFilter(session::processConfigFilter(versions,
+               getServerBoolOption(kServerProjectSharing),
+               server::options().getOverlayOption(kSharedStoragePath)));
+
+      // convert to json and write to file (for later reading by
+      // the config filter for session launches and rsession for
+      // presenting a list of available versions in the IDE)
+      return r_util::writeRVersionsToFile(server::getServerPathOption(kRVersionsPath), versions);
+   }
+   END_LOCK_MUTEX
+
+   // thread error - nothing we can do here, so return success
+   // (error has already been logged)
+   return Success();
+}
 
 } //anonymous namespace
+
+bool reloadConfiguration()
+{
+   LOG_INFO_MESSAGE("Reloading R versions configuration...");
+
+   Error error = scanRVersions();
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to reload R versions configuration");
+      LOG_ERROR(error);
+   }
+   else
+   {
+      LOG_INFO_MESSAGE("Successfully reloaded R versions configuration");
+   }
+
+   return !static_cast<bool>(error);
+}
 
 Error initialize()
 {
@@ -84,53 +158,31 @@ Error initialize()
       return Success();
    }
 
-   // create an R version scanner to scan for versions available on this system
-   s_scanner.reset(
-            new RVersionsScanner(true,
-                                 options().rsessionWhichR(),
-                                 options().rldpathPath(),
-                                 options().rsessionLdLibraryPath(),
-                                 user_profiles::defaultRVersion(),
-                                 user_profiles::rHomeDirs()));
+   Error error = scanRVersions();
+   if (error)
+      LOG_ERROR(error);
 
-   // scan for available R versions
-   std::vector<r_util::RVersion> versions = s_scanner->getRVersions();
+   if (core::system::effectiveUserIsRoot())
+   {
+      // ensure versions file is owned by the server user
+      // this ensures that it can be written to even when we drop privilege
+      core::system::user::User serverUser;
+      error = core::system::user::userFromUsername(options().serverUser(), &serverUser);
+      if (error)
+         return error;
 
-   // cache system/fallback R version in ServerREnvironment
-   // which is used by a few places to get the default
-   // that code is available in open source as well whereas this is not,
-   // so we cannot simply remove it entirely and redirect calls here
-   // if this code does not execute, ServerREnvironment will check for the default
-   // version itself, but if we run, we override it here as we have more pro-specific
-   // R version information
-   std::string errorMessage;
-   r_util::RVersion sysVersion;
-   bool success = s_scanner->detectSystemRVersion(&sysVersion, &errorMessage);
-   if (!success)
-   {
-      LOG_ERROR_MESSAGE(errorMessage);
-   }
-   else
-   {
-      r_environment::setRVersion(sysVersion);
+      error = core::system::posixCall<int>(
+               boost::bind(::chown,
+                           server::getServerPathOption(kRVersionsPath).absolutePath().c_str(),
+                           serverUser.userId,
+                           serverUser.groupId),
+               ERROR_LOCATION);
+      if (error)
+         return error;
    }
 
    // install a session launch profile filter to pass along the kRVersionsPath
    sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
-
-   // set a process config filter
-   server::setProcessConfigFilter(session::processConfigFilter(versions,
-            getServerBoolOption(kServerProjectSharing),
-            server::options().getOverlayOption(kSharedStoragePath)));
-
-   // convert to json and write to file (for later reading by
-   // the config filter for session launches and rsession for
-   // presenting a list of available versions in the IDE)
-   Error error = r_util::writeRVersionsToFile(
-                           server::getServerPathOption(kRVersionsPath),
-                           versions);
-   if (error)
-      LOG_ERROR(error);
 
    // success!
    return Success();
@@ -138,7 +190,14 @@ Error initialize()
 
 std::vector<core::r_util::RVersion> getCachedVersions()
 {
-   return s_scanner->getRVersions();
+   LOCK_MUTEX(s_versionsMutex)
+   {
+      return s_scanner->getRVersions();
+   }
+   END_LOCK_MUTEX
+
+   // thread error - return no versions
+   return std::vector<core::r_util::RVersion>();
 }
 
 } // namespace r_versions
