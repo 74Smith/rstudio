@@ -54,6 +54,23 @@ launcher-sessions-container-run-as-root=0
 launcher-sessions-create-container-user=1
 ```
 
+#### Authentication
+
+RStudio Server Pro authenticates with the Job Launcher via the `secure-cookie-key` file, a secret key that is read on startup of both the launcher and RSP which is only readable by the root account. The file is present at `/etc/rstudio/secure-cookie-key`. If the Job Launcher is running on a different machine than RSP, you will need to make sure that the exact same `secure-cookie-key` file is present on both machines.
+
+To do this, create a secure cookie key file on one of the nodes like so:
+
+```
+# generate secure-cookie-key as a simple UUID
+sudo uuid > /etc/rstudio/secure-cookie-key
+
+# ensure that the cookie is only readable by root
+sudo chmod 700 /etc/rstudio/secure-cookie-key
+
+```
+
+Once this file has been created, copy it to the other node to the same location so that both services use the same key. Alternatively, you could accomplish this via a symlink to a location on a file share.
+
 #### Containerized sessions
 
 In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session). 
