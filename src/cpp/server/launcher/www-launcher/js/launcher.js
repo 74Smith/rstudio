@@ -1,73 +1,3 @@
-class LimitInput {
-    constructor(input, hint, limit, units) {
-        this.input = input;
-        this.hint = hint;
-        this.limit = limit;
-        this.units = units;
-        if (typeof this.limit.defaultValue === "string") {
-            this.input.value = this.formatNumber(this.limit.defaultValue);
-            this.input.placeholder = this.formatNumber(this.limit.defaultValue) + " " + units;
-        }
-        else {
-            this.input.placeholder = "Default";
-        }
-        this.input.addEventListener("blur", evt => {
-            this.validateInput();
-        });
-        this.clearHint();
-    }
-    formatNumber(num) {
-        let regexp = new RegExp("\.0+$", "m");
-        return num.replace(regexp, ".0");
-    }
-    clearHint() {
-        this.input.className = "form-control";
-        this.hint.className = "form-text text-muted";
-        if (typeof this.limit.maxValue === "string") {
-            this.hint.innerText = "Maximum " + this.formatNumber(this.limit.maxValue) + " " + this.units;
-        }
-        else {
-            this.hint.style.display = "none";
-        }
-    }
-    showError(error) {
-        this.input.className = "form-control input-error";
-        this.hint.className = "form-text text-muted input-error";
-        this.hint.style.display = "";
-        this.hint.innerText = error;
-    }
-    validateInput() {
-        let value = this.input.value.trim();
-        if (value === "") {
-            this.clearHint();
-            return true;
-        }
-        let num = parseFloat(value);
-        if (isNaN(num)) {
-            this.showError("Enter a number.");
-            return false;
-        }
-        if (num <= 0) {
-            this.showError("Enter a number greater than 0.");
-            return false;
-        }
-        if (typeof this.limit.maxValue === "string") {
-            let max = parseFloat(this.limit.maxValue);
-            if (!isNaN(max) && num > max) {
-                this.showError("Enter a maximum of " + max + " " + this.units);
-                return false;
-            }
-        }
-        this.clearHint();
-        return true;
-    }
-    resourceLimit() {
-        return this.limit;
-    }
-    value() {
-        return this.input.value.trim();
-    }
-}
 class LauncherControl {
     make() {
         let host = document.createElement('div');
@@ -84,29 +14,6 @@ class LauncherControl {
         host.appendChild(col);
         this.create(col, group);
         return host;
-    }
-}
-class QueueControl extends LauncherControl {
-    constructor(queues) {
-        super();
-        this.queues = queues;
-    }
-    create(column, group) {
-        this.select = document.createElement('select');
-        this.select.className = "form-control";
-        for (let val of this.queues) {
-            let option = document.createElement('option');
-            option.value = val;
-            option.text = val;
-            this.select.add(option);
-        }
-        group.appendChild(this.select);
-    }
-    value() {
-        return this.select.options[this.select.selectedIndex].value;
-    }
-    label() {
-        return "Queue";
     }
 }
 class ImageControl extends LauncherControl {
@@ -210,6 +117,19 @@ class ImageControl extends LauncherControl {
             return this.fixed;
         return "";
     }
+    set(value) {
+        if (this.select !== null) {
+            for (let i = 0; i < this.select.options.length; i++) {
+                if (this.select.options[i].value === value) {
+                    this.select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+        else if (this.input !== null) {
+            this.input.value = value;
+        }
+    }
     label() {
         return "Image";
     }
@@ -217,6 +137,110 @@ class ImageControl extends LauncherControl {
         this.group.innerHTML = "";
         this.select = null;
         this.input = null;
+    }
+}
+class LimitInput {
+    constructor(input, hint, limit, units) {
+        this.input = input;
+        this.hint = hint;
+        this.limit = limit;
+        this.units = units;
+        if (typeof this.limit.defaultValue === "string") {
+            this.input.value = this.formatNumber(this.limit.defaultValue);
+            this.input.placeholder = this.formatNumber(this.limit.defaultValue) + " " + units;
+        }
+        else {
+            this.input.placeholder = "Default";
+        }
+        this.input.addEventListener("blur", evt => {
+            this.validateInput();
+        });
+        this.clearHint();
+    }
+    formatNumber(num) {
+        let regexp = new RegExp("\.0+$", "m");
+        return num.replace(regexp, ".0");
+    }
+    clearHint() {
+        this.input.className = "form-control";
+        this.hint.className = "form-text text-muted";
+        if (typeof this.limit.maxValue === "string") {
+            this.hint.innerText = "Maximum " + this.formatNumber(this.limit.maxValue) + " " + this.units;
+        }
+        else {
+            this.hint.style.display = "none";
+        }
+    }
+    showError(error) {
+        this.input.className = "form-control input-error";
+        this.hint.className = "form-text text-muted input-error";
+        this.hint.style.display = "";
+        this.hint.innerText = error;
+    }
+    validateInput() {
+        let value = this.input.value.trim();
+        if (value === "") {
+            this.clearHint();
+            return true;
+        }
+        let num = parseFloat(value);
+        if (isNaN(num)) {
+            this.showError("Enter a number.");
+            return false;
+        }
+        if (num <= 0) {
+            this.showError("Enter a number greater than 0.");
+            return false;
+        }
+        if (typeof this.limit.maxValue === "string") {
+            let max = parseFloat(this.limit.maxValue);
+            if (!isNaN(max) && num > max) {
+                this.showError("Enter a maximum of " + max + " " + this.units);
+                return false;
+            }
+        }
+        this.clearHint();
+        return true;
+    }
+    resourceLimit() {
+        return this.limit;
+    }
+    value() {
+        return this.input.value.trim();
+    }
+    set(value) {
+        this.input.value = value;
+    }
+}
+class QueueControl extends LauncherControl {
+    constructor(queues) {
+        super();
+        this.queues = queues;
+    }
+    create(column, group) {
+        this.select = document.createElement('select');
+        this.select.className = "form-control";
+        for (let val of this.queues) {
+            let option = document.createElement('option');
+            option.value = val;
+            option.text = val;
+            this.select.add(option);
+        }
+        group.appendChild(this.select);
+    }
+    value() {
+        return this.select.options[this.select.selectedIndex].value;
+    }
+    set(value) {
+        for (let i = 0; i < this.select.options.length; i++) {
+            if (this.select.options[i].value === value) {
+                this.select.selectedIndex = i;
+                break;
+            }
+        }
+    }
+    label() {
+        return "Queue";
     }
 }
 class PlacementControl extends LauncherControl {
@@ -266,6 +290,19 @@ class PlacementControl extends LauncherControl {
             name: name,
             value: val
         };
+    }
+    set(value) {
+        if (this.input !== null) {
+            this.input.value = value;
+        }
+        else if (this.select !== null) {
+            for (let i = 0; i < this.select.options.length; i++) {
+                if (this.select.options[i].value === value) {
+                    this.select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
     }
 }
 class ResourceControl extends LauncherControl {
@@ -328,6 +365,9 @@ class ResourceControl extends LauncherControl {
             type: this.limit.type,
             value: this.input.value()
         };
+    }
+    set(value) {
+        this.input.set(value);
     }
 }
 class LauncherUI {
@@ -414,8 +454,15 @@ class LauncherUI {
             let option = document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
-            if (cluster.name === info.default_cluster) {
-                option.selected = true;
+            if (this.resuming()) {
+                if (cluster.name === this.input.launch_spec.cluster) {
+                    option.selected = true;
+                }
+            }
+            else {
+                if (cluster.name === info.default_cluster) {
+                    option.selected = true;
+                }
             }
             this.cluster.add(option);
         }
@@ -456,6 +503,14 @@ class LauncherUI {
                 let control = new ResourceControl(limit);
                 this.limits.push(control);
                 this.options.appendChild(control.make());
+                if (this.resuming()) {
+                    for (let l of this.input.launch_spec.resource_limits) {
+                        if (l.type === limit.type) {
+                            control.set(l.value);
+                            break;
+                        }
+                    }
+                }
             }
         }
         if (this.hasCollection(cluster.placementConstraints)) {
@@ -472,12 +527,23 @@ class LauncherUI {
                 let control = new PlacementControl(constraint, constraints[constraint]);
                 this.constraints.push(control);
                 this.options.appendChild(control.make());
+                if (this.resuming()) {
+                    for (let p of this.input.launch_spec.placement_constraints) {
+                        if (p.name === constraint) {
+                            control.set(p.value);
+                            break;
+                        }
+                    }
+                }
             }
         }
         if (this.hasCollection(cluster.queues)) {
             let control = new QueueControl(cluster.queues);
             this.queue = control;
             this.options.appendChild(control.make());
+            if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {
+                control.set(this.input.launch_spec.queues[0]);
+            }
         }
         if (cluster.supportsContainers &&
             (this.hasCollection(cluster.images) || cluster.allowUnknownImages || cluster.defaultImage || this.info.default_image)) {
@@ -491,6 +557,9 @@ class LauncherUI {
             let control = new ImageControl(cluster.images, defaultImage, cluster.allowUnknownImages);
             this.image = control;
             this.options.appendChild(control.make());
+            if (this.resuming()) {
+                control.set(this.input.launch_spec.container_image);
+            }
         }
     }
     getLaunchSpec() {
@@ -532,6 +601,10 @@ class LauncherUI {
             spec.container_image = "";
         }
         return spec;
+    }
+    resuming() {
+        return typeof (this.input.launch_spec) !== "undefined" &&
+            this.input.launch_spec !== null;
     }
 }
 function launcherUi(host, input) {

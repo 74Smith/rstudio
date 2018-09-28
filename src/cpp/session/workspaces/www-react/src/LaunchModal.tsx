@@ -13,6 +13,9 @@
  *
  */
 
+/* tslint:disable:no-reference */
+/// <reference path="../../../../server/launcher/www-launcher/js/launcher.d.ts" />
+
 import * as React from 'react';
 import Model from './Model'
 
@@ -72,7 +75,12 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
          ok: (project === null ? "Start Session": "Start Project"),
          title: (project === null ? "New R Session" : "New Project Session: " + project.name),
       })
-      if (this.modal.current !== null) {
+      if (this.modal.current !== null &&
+          this.body.current !== null) {
+         launcherUi(this.body.current, {
+            "default_name": defaultName,
+            "launch_spec": null
+         });
          $(this.modal.current).modal("show");
       }
    }

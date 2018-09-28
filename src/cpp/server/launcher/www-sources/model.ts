@@ -68,7 +68,7 @@ interface ErrorResult {
 
 interface LaunchInput {
    default_name: string;
-   launch_spec: LaunchSpec
+   launch_spec: LaunchSpec | null;
 }
 
 interface LaunchSpec {

@@ -1,11 +1,18 @@
 {
     "compilerOptions": {
         "target": "ES6",
-        "removeComments": true
+        "removeComments": true,
+        "declaration": true
     },
     "files": [
-        "launcher.ts",
-        "limit.ts",
-        "model.ts"
+        "control.ts", 
+        "image.ts", 
+        "launcher.ts", 
+        "limit.ts", 
+        "model.ts", 
+        "placement.ts", 
+        "queue.ts", 
+        "resource.ts"
     ]
 }
+
