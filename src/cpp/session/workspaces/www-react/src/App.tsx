@@ -15,18 +15,15 @@
 
 import * as React from 'react';
 import './App.css';
+import DisplayModel from './DisplayModel';
 import Homepage from './Homepage';
 import Model from './Model';
 
 interface IAppState {
-   model: IModel | null,
+   display: DisplayModel | null,
 }
 
-interface IAppProps {
-   empty: boolean;
-}
-
-class App extends React.Component <IAppProps, IAppState> {
+class App extends React.Component <{}, IAppState> {
    private model: Model;
 
    constructor(props: any) {
@@ -34,20 +31,20 @@ class App extends React.Component <IAppProps, IAppState> {
       this.model = new Model();
 
       this.state = {
-         model: null
+         display: null
       }
    }
 
    public render() {
-      return this.state.model === null ?
+      return this.state.display === null ?
          ( <div className="loading">Loading</div> ) :
-         ( <Homepage model={this.state.model} remote={this.model} /> ) 
+         ( <Homepage display={this.state.display} remote={this.model} /> ) 
    }
 
    public componentDidMount() {
-      this.model.beginPoll((model: IModel) => {
+      this.model.beginPoll((display: DisplayModel) => {
          this.setState({ 
-            "model": model
+            "display": display
          });
       });
    }

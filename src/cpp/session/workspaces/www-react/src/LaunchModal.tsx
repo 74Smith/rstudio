@@ -17,10 +17,13 @@
 /// <reference path="../../../../server/launcher/www-launcher/js/launcher.d.ts" />
 
 import * as React from 'react';
+import DisplayModel from "./DisplayModel"
 import Model from './Model'
+import SessionLauncher from './SessionLauncher'
 
 export interface IModalProps {
    remote: Model;
+   display: DisplayModel;
 }
 
 interface IModalState {
@@ -31,6 +34,9 @@ interface IModalState {
 export default class LaunchModal extends React.Component <IModalProps, IModalState> {
    private modal: React.RefObject<HTMLDivElement>;
    private body: React.RefObject<HTMLParagraphElement>;
+   private launcher: LauncherUI | null;
+   private project: IRecentProject | null;
+   private session: ISession | null;
 
    constructor(props: any) {
       super(props);
@@ -41,6 +47,11 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
 
       this.body = React.createRef<HTMLParagraphElement>();
       this.modal = React.createRef<HTMLDivElement>();
+      this.launcher = null;
+      this.session = null;
+      this.project = null;
+
+      this.accept = this.accept.bind(this);
       this.launchProjectSession = this.launchProjectSession.bind(this);
    }
 
@@ -60,7 +71,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
                  <button type="button" className="btn btn-default" data-dismiss="modal">
                    Cancel
                  </button>
-                 <button type="button" className="btn btn-primary" id="launcher-modal-ok">
+                 <button type="button" className="btn btn-primary" onClick={this.accept}>
                    {this.state.ok}
                  </button>
                </div>
@@ -70,6 +81,40 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       );
    }
 
+   public accept() {
+      // hide the modal if it's currently visible
+      if (this.modal.current !== null) {
+         $(this.modal.current).modal("hide");
+      }
+
+      // ignore if we weren't expecting a launch
+      if (this.launcher == null) {
+         return;
+      }
+
+      // read the parameters for the launch; don't try to launch if we don't have any (this signals
+      // that the user has requested an invalid configuration)
+      const params = this.launcher.getLaunchSpec();
+      if (params === null) {
+         return;
+      }
+      const sessionLauncher = new SessionLauncher(params, 
+         this.props.display.model.username, 
+         (this.project === null ? this.props.display.model.empty_project_id : this.project.id),
+         (this.project === null ? "~" : this.project.path));
+
+      if (this.session === null) {
+         sessionLauncher.launch();
+      } else {
+         sessionLauncher.relaunch(this.session);
+      }
+
+      // clear state for next launch
+      this.launcher = null;
+      this.project = null;
+      this.session = null;
+   }
+
    public launchProjectSession(project: IRecentProject | null, defaultName: string) {
       this.setState({
          ok: (project === null ? "Start Session": "Start Project"),
@@ -77,7 +122,8 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       })
       if (this.modal.current !== null &&
           this.body.current !== null) {
-         launcherUi(this.body.current, {
+         this.project = project;
+         this.launcher = launcherUi(this.body.current, {
             "default_name": defaultName,
             "launch_spec": null
          });

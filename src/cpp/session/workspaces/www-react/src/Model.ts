@@ -19,7 +19,7 @@ export default class Model {
    private timestamp: number;
    private modelXHR: XMLHttpRequest | null;
    private model: DisplayModel;
-   private callback: ((model: IModel) => void) | null;
+   private callback: ((model: DisplayModel) => void) | null;
    private hidden: string;
 
    constructor() {
@@ -117,7 +117,7 @@ export default class Model {
       xhr.send();
    }
 
-   public beginPoll(callback: (model: IModel) => void) {
+   public beginPoll(callback: (model: DisplayModel) => void) {
       this.callback = callback;
 
       // begin a new request if we don't have one in flight
@@ -137,7 +137,7 @@ export default class Model {
             result = JSON.parse(xhr.responseText);
             this.model = new DisplayModel(result);
             if (this.callback !== null) {
-               this.callback(this.model.model);
+               this.callback(this.model);
             }
 
             // Save timestamp for replay

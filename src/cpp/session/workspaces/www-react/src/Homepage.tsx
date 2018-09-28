@@ -17,6 +17,7 @@ import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import About from './About';
 import './App.css';
+import DisplayModel from "./DisplayModel"
 import Job from './Job';
 import LaunchModal from './LaunchModal';
 import Modal from './Modal';
@@ -31,7 +32,7 @@ interface IHomepageState {
 }
 
 interface IHomepageProps {
-   model: IModel;
+   display: DisplayModel;
    remote: Model;
 }
 
@@ -40,11 +41,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    private selectAll: React.RefObject<HTMLInputElement>;
    private launchModal: React.RefObject<LaunchModal>;
 
-   constructor(props: any) {
+   constructor(props: IHomepageProps) {
       super(props);
 
       this.state = {
-         model: props.model,
+         model: props.display.model,
          select_all: false
       }
 
@@ -175,7 +176,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
               </div>
             </div>
             <div id="dialogHost" />
-            <LaunchModal remote={this.props.remote} ref={this.launchModal} />
+            <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} />
         </div>
       );
    }
