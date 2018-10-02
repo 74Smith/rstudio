@@ -31,6 +31,6 @@ if(RSTUDIO_SERVER AND NOT RSTUDIO_SESSION_WIN64)
    add_subdirectory(server/sandbox)
 endif()
 
-if(NOT RSTUDIO_SESSION_WIN64)
+if(NOT RSTUDIO_SESSION_WIN64 AND NOT RSTUDIO_CONFIG_SESSION_ONLY)
    add_subdirectory(activation)
 endif()

@@ -1,0 +1,73 @@
+#!groovy
+
+properties([
+    disableConcurrentBuilds(),
+    buildDiscarder(logRotator(artifactDaysToKeepStr: '',
+                              artifactNumToKeepStr: '',
+                              daysToKeepStr: '',
+                              numToKeepStr: '100')),
+    parameters([string(name: 'RSTUDIO_VERSION_MAJOR',  defaultValue: '1', description: 'RStudio Major Version'),
+                string(name: 'RSTUDIO_VERSION_MINOR',  defaultValue: '1', description: 'RStudio Minor Version'),
+                string(name: 'RSTUDIO_VERSION_PATCH',  defaultValue: '0', description: 'RStudio Patch Version'),
+                string(name: 'RSTUDIO_VERSION_SUFFIX', defaultValue: '0', description: 'RStudio Pro Suffix Version'),
+                string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+                ])
+])
+
+def jenkins_user_build_args() {
+  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+}
+
+def prepareWorkspace(){ // accessory to clean workspace and checkout
+  step([$class: 'WsCleanup'])
+  checkout scm
+  sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
+}
+
+// make a nicer slack message
+rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
+if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+    rstudioVersion = "${rstudioVersion}-${params.RSTUDIO_VERSION_SUFFIX}"
+}
+
+messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
+
+try {
+    timestamps {
+        def containers = [
+          [os: 'trusty', arch: 'x86_64'],
+          [os: 'centos6', arch: 'x86_64'],
+          [os: 'opensuse', arch: 'x86_64'],
+          [os: 'debian9', arch: 'x86_64']
+        ]
+        for (int j = 0; j < containers.size(); j++) {
+            def current_container = containers[j]
+            node('docker') {
+                tage('prepare ws/container') {
+                prepareWorkspace()
+                container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'session', dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}", build_args: jenkins_user_build_args())
+            }
+            stage('build session package') {
+                container.inside() {
+                    def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} "
+                    // add version suffix if present
+                    if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+                        env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                    }
+                    sh "cd package/linux && ${env} ./make-session-package${current_container.os} && cd ../.."
+               }
+            }
+            stage('upload session') {
+                sh "aws s3 cp package/linux/build-Session-${current_container.os}/*.tar.gz s3://rstudio-ide-build/session/${current_container.os}/"
+            }
+        }
+    }
+        
+    sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
+
+} catch(err) {
+    sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} failed"
+    error("failed: ${err}")
+}
