@@ -105,7 +105,7 @@ export default class Model {
                            onSuccess: () => void, 
                            onError: (error: string) => void) {
       const xhr = new XMLHttpRequest();
-      xhr.open('get', 'model?timestamp=' + this.timestamp);
+      xhr.open('get', op + "_sessions?sessionIds=" + sessions.join(","));
       xhr.onload = evt => {
          onSuccess();
       }

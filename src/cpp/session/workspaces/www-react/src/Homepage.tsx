@@ -36,6 +36,15 @@ interface IHomepageProps {
    remote: Model;
 }
 
+enum SelectionType {
+   AllSessions,
+   RunningSessions
+}
+
+const OpenFilesWarning = 
+   "All of the open files in the sessions will be closed without saving, " +
+   "and the data in the R global environment will be lost.";
+
 export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
    private sessions: Array <React.RefObject<Session>>;
    private selectAll: React.RefObject<HTMLInputElement>;
@@ -50,6 +59,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       }
 
       this.killSessions = this.killSessions.bind(this);
+      this.suspendSessions = this.suspendSessions.bind(this);
+      this.shutdownSessions = this.shutdownSessions.bind(this);
       this.sessions = [];
       this.selectAll = React.createRef<HTMLInputElement>();
       this.toggleSelectAll = this.toggleSelectAll.bind(this);
@@ -212,18 +223,44 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
 
    public suspendSessions() {
+      this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "",
+         SelectionType.RunningSessions);
       return;
    }
 
    public shutdownSessions() {
+      this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning,
+         SelectionType.AllSessions);
       return;
    }
 
    public killSessions() {
-      const ids = this.selectedIDs();
+      this.performSessionOperation("kill", "force quit", "Force Quit Sessions", OpenFilesWarning +
+         "\n\nAdditionally, all child processes of the sessions will be killed.", 
+         SelectionType.AllSessions);
+      return;
+   }
+
+   public performSessionOperation(operation: string, verb: string, title: string, 
+                                  confirmation: string, which: SelectionType) {
+      // find IDs to perform selection on
+      const ids = this.selectedIDs(which);
+
+      // ensure the user made a selection
+      if (ids.length === 0) {
+         if (which === SelectionType.RunningSessions) {
+            alert("No running sessions selected. Please select at least running session to " +
+               verb);
+         } else {
+            alert("Please select at least one session to " + verb);
+         }
+         return;
+      }
+
+      // callback when dialog is dismissed
       const dismiss = (accepted: boolean) => {
          if (accepted) {
-            this.props.remote.performSessionOp("kill", ids,
+            this.props.remote.performSessionOp(operation, ids,
                () => {
                   // TODO: change opacity
                   return;
@@ -233,12 +270,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                });
          }
       };
+
+      // create and show confirmation dialog
       this.confirmDialog({
-         acceptText: "Proceed anyway",
-         cancellable: true,
-         contents: "Do you really want to kill sessions " + ids.join(", ") + "?",
-         onDismiss: dismiss,
-         title: "Confirm session kill"
+         "acceptText":  title,
+         "cancellable": true,
+         "contents":    "Are you sure you want to " + verb + " all of the selected R sessions? " +
+                        confirmation,
+         "onDismiss":   dismiss,
+         "title":       title
       });
       return;
    }
@@ -271,11 +311,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.selectAll.current.checked = all;
    }
 
-   private selectedIDs(): string[] {
+   private selectedIDs(kind: SelectionType): string[] {
       const ids = new Array<string>();
       for (const session of this.sessions) {
          if (session.current &&
              session.current.isSelected()) {
+            if (kind === SelectionType.RunningSessions && 
+                !session.current.props.session.running) {
+               // if we were asked for running sessions only, ignore this one
+               continue;
+            }
             ids.push(session.current.props.session.id);
          }
       }
