@@ -98,7 +98,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       if (params === null) {
          return;
       }
-      const sessionLauncher = new SessionLauncher(params, 
+      const sessionLauncher = new SessionLauncher(this.props.remote, params, 
          this.props.display.model.username, 
          (this.project === null ? this.props.display.model.empty_project_id : this.project.id),
          (this.project === null ? "~" : this.project.path));

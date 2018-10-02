@@ -15,19 +15,32 @@
 
 import DisplayModel from "./DisplayModel"
 
+interface IErrorProperties {
+   [propertyName: string]: string;
+}
+
+interface ILaunchError {
+   code: string;
+   message: string;
+   error: ILaunchError;
+   properties: IErrorProperties;
+}
+
 export default class Model {
    private timestamp: number;
    private modelXHR: XMLHttpRequest | null;
    private model: DisplayModel;
    private callback: ((model: DisplayModel) => void) | null;
    private hidden: string;
+   private pendingSession: INewSession | null; 
 
    constructor() {
       this.timestamp = 0;
       this.modelXHR = null;
       this.callback = null;
       this.hidden = "";
-   
+      this.pendingSession = null;
+      
       /* tslint:disable:no-string-literal */
       // Ascertain and store the browser's hidden page API names
       let visibilityChange = "" 
@@ -55,7 +68,7 @@ export default class Model {
                if (that.pageIsHidden()) {
                   that.cancelActiveUpdate();
                } else {
-                  that.startXHR();
+                  that.startXHR(this.timestamp);
                }
             }, 
             false
@@ -122,34 +135,93 @@ export default class Model {
 
       // begin a new request if we don't have one in flight
       if (this.modelXHR === null) {
-         this.startXHR();
+         this.startXHR(this.timestamp);
       }
    }
 
-   private startXHR(): void {
+   public launchSession(newSession: INewSession, params: LaunchSpec, username: string): void {
+      const that = this;
+      // we have a new session URL, but no session yet; invoke a session launch with the
+      // desired parameters
+      $.ajax("job_launcher_rpc/launch_session", {
+         contentType: "application/json; charset=utf-8",
+         data: JSON.stringify({
+           "launch_parameters": params,
+           "session_url":       newSession.url,
+           "username":          username,
+         }),
+         dataType: "json",
+         error: (jqXHR, exception) => {
+            alert("Could not start the session.\n" + jqXHR.statusText + "\n" + exception);
+         },
+         method: "POST",
+         success: (result) => {
+            if (typeof result.error === "undefined") {
+               that.pendingSession = newSession;
+               that.reloadModelNow();
+               return;
+            }
+              
+            // launched failed - cleanup session directory and notify user
+            that.deleteSessionDir(newSession.id);
+          
+            const error: ILaunchError = result.error;
+            const errorMessage = that.getErrorMessage(error);
+            alert("Could not launch session.\n" + errorMessage);
+         }, 
+      });
+   }
+
+   private loadModel(model: DisplayModel): void {
+      // cache reference to model
+      this.model = model;
+
+      // invoke callback if we have one
+      if (this.callback !== null) {
+         this.callback(this.model);
+      }
+
+      // save timestamp for replay
+      this.timestamp = this.model.model.timestamp;
+
+      // process pending session, if any
+      if (this.pendingSession !== null) {
+         for (const session of this.model.model.sessions) {
+            // only fulfill requests that occurred fewer than a couple of seconds ago, and are
+            // already running
+            if (session.id === this.pendingSession.id &&
+                session.job_status === "Running" &&
+                (Date.now() - this.pendingSession.when) < 2000) {
+               window.location.href = this.pendingSession.url;
+               return;
+            }
+         }
+
+         // forget any pending session launch (if it didn't come back in this model refresh,
+         // we aren't interested)
+         this.pendingSession = null;
+      }
+   }
+
+   private startXHR(timestamp: number): void {
+      const that = this;
       const xhr = new XMLHttpRequest();
-      xhr.open('get', 'model?timestamp=' + this.timestamp);
+      xhr.open('get', 'model?timestamp=' + timestamp);
       xhr.onload = evt => {
          let result: IModel;
 
-         // Parse the result
          try {
+            // Parse the result
             result = JSON.parse(xhr.responseText);
-            this.model = new DisplayModel(result);
-            if (this.callback !== null) {
-               this.callback(this.model);
-            }
-
-            // Save timestamp for replay
-            this.timestamp = this.model.model.timestamp;
-
-            // Long poll again if we're not hidden
-            if (!this.pageIsHidden()) {
-               this.startXHR();
-            }
+            that.loadModel(new DisplayModel(result));
          } catch (e) {
             // TODO: log error
             return;
+         }
+
+         // Long poll again if we're not hidden
+         if (!this.pageIsHidden()) {
+            this.startXHR(this.timestamp);
          }
 
          // If it looks like an error, show the error
@@ -177,6 +249,34 @@ export default class Model {
       if (this.modelXHR !== null) {
          this.modelXHR.abort();
          this.modelXHR = null;
+      }
+   }
+
+   // reload the model immediately
+   private reloadModelNow(): void {
+      this.cancelActiveUpdate();
+      this.startXHR(0);
+   }
+
+   private deleteSessionDir(sessionId: string) {
+      // clean up session directory
+      $.ajax("delete_session_dir", {
+        data: JSON.stringify({
+           session_id: sessionId
+        }),
+        method: "POST",
+     });
+   }
+
+   private getErrorMessage(error: ILaunchError) : string {
+      // tslint:disable:no-string-literal
+      const description = error.properties["description"]; 
+      const message = error.error.message || error.message || ""; 
+
+      if (typeof description === "undefined") {
+         return message;
+      } else {
+         return `${message}: ${description}`;
       }
    }
 }

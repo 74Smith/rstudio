@@ -16,46 +16,17 @@
 /* tslint:disable:no-reference */
 /// <reference path="../../../../server/launcher/www-launcher/js/launcher.d.ts" />
 
-interface IErrorProperties {
-   [propertyName: string]: string;
-}
+import Model from './Model'
 
-interface ILaunchError {
-   code: string;
-   message: string;
-   error: ILaunchError;
-   properties: IErrorProperties;
-}
 
 export default class SessionLauncher {
    
-   constructor(readonly params: LaunchSpec,
+   constructor(readonly remote: Model,
+               readonly params: LaunchSpec,
                readonly username: string, 
                readonly projectId: string,
                readonly workingDir: string)
    {
-   }
-
-   public getErrorMessage(error: ILaunchError) : string {
-      // tslint:disable:no-string-literal
-      const description = error.properties["description"]; 
-      const message = error.error.message || error.message || ""; 
-
-      if (typeof description === "undefined") {
-         return message;
-      } else {
-         return `${message}: ${description}`;
-      }
-   }
-
-   public deleteSessionDir(sessionId: string) {
-      // clean up session directory
-      $.ajax("delete_session_dir", {
-        data: JSON.stringify({
-           session_id: sessionId
-        }),
-        method: "POST",
-     });
    }
 
    public launch(): void {
@@ -95,36 +66,7 @@ export default class SessionLauncher {
    }
 
    public launchSession(newSession: INewSession): void {
-      const that = this;
-      // we have a new session URL, but no session yet; invoke a session launch with the
-      // desired parameters
-      $.ajax("job_launcher_rpc/launch_session", {
-         contentType: "application/json; charset=utf-8",
-         data: JSON.stringify({
-           launch_parameters: that.params,
-           session_url: newSession.url,
-           username: that.username,
-         }),
-         dataType: "json",
-         error: (jqXHR, exception) => {
-            alert("Could not start the session.\n" + jqXHR.statusText + "\n" + exception);
-         },
-         method: "POST",
-         success: (result) => {
-            if (typeof result.error === "undefined") {
-
-               // TODO: notify model and reload immediately
-               return;
-            }
-              
-            // launched failed - cleanup session directory and notify user
-            that.deleteSessionDir(newSession.id);
-          
-            const error: ILaunchError = result.error;
-            const errorMessage = that.getErrorMessage(error);
-            alert("Could not launch session.\n" + errorMessage);
-         }, 
-      });
+      this.remote.launchSession(newSession, this.params, this.username);
    }
 }
 
