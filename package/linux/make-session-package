@@ -17,8 +17,7 @@ cd ${BUILD_FOLDER}
 rm -f CMakeCache.txt
 
 # perform pre-compilation steps
-cmake ../../.. -DCMAKE_BUILD_TYPE=Release \
-               -DRSTUDIO_TARGET=Server \
+cmake ../../.. -DRSTUDIO_TARGET=Server \
                -DCMAKE_INSTALL_PREFIX="install" \
                -DRSTUDIO_CONFIG_SESSION_ONLY=1 \
                -DGWT_BIN_DIR="$BUILD_DIR/gwt/bin" \
@@ -26,7 +25,7 @@ cmake ../../.. -DCMAKE_BUILD_TYPE=Release \
                -DGWT_EXTRAS_DIR="$BUILD_DIR/gwt/extras"
 
 # perform the compilation
-make
+make ${MAKEFLAGS}
 
 OUTPUT_FOLDER=rsp-session-${DISTRO}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
@@ -50,7 +49,6 @@ cp ./install/bin/rsession-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/pandoc ${OUTPUT_FOLDER}/bin/
-cp ./install/bin/filebase ${OUTPUT_FOLDER}/bin/
  
 # copy web files
 cp -Rp ./install/www/* ${OUTPUT_FOLDER}/www/
