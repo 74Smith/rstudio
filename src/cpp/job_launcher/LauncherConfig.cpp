@@ -86,6 +86,7 @@ private:
    unsigned int heartbeatIntervalSeconds_;
    uint32_t maxMessageSize_;
    bool enableDebugLogging_;
+   bool unprivilegedMode_;
    std::string scratchPath_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
 
@@ -129,6 +130,8 @@ private:
                "maximum message size of plugin messages", DEFAULT_MAX_MESSAGE_SIZE);
       serverSettings_.addConfigParam<bool>(kConfigEnableDebugLogging, &enableDebugLogging_,
                                            "enable debug (verbose) logging", false);
+      serverSettings_.addConfigParam<bool>(kConfigUnprivilegedMode, &unprivilegedMode_,
+                                           "unprivileged mode (run as single user, no root)", false);
       serverSettings_.addConfigParam<std::string>(kConfigScratchPath, &scratchPath_,
                                                   "scratch path for storing files used by the Launcher",
                                                   "/var/lib/rstudio-launcher");
@@ -538,6 +541,11 @@ uint32_t Config::maxMessageSize() const
 bool Config::enableDebugLogging() const
 {
    return pImpl_->enableDebugLogging_;
+}
+
+bool Config::unprivilegedMode() const
+{
+   return pImpl_->unprivilegedMode_;
 }
 
 core::FilePath Config::scratchPath() const
