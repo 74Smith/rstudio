@@ -49,7 +49,7 @@ try {
         def parallel_containers = [:]
         for (int j = 0; j < containers.size(); j++) {
             def index = j
-            parallel_containers["${containers[i].os}-${containers[i].arch}"] = {
+            parallel_containers["${containers[j].os}-${containers[j].arch}"] = {
                 def current_container = containers[index]
                 node('docker') {
                     stage('prepare ws/container') {
