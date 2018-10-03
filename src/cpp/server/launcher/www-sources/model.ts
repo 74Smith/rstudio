@@ -34,6 +34,7 @@ interface Cluster {
    supportsContainers: boolean; 
    defaultImage: string;
    allowUnknownImages: boolean;
+   supports_interactive_sessions: boolean;
 }
 
 interface Version {
@@ -68,7 +69,8 @@ interface ErrorResult {
 
 interface LaunchInput {
    default_name: string;
-   launch_spec: LaunchSpec
+   launch_spec: LaunchSpec;
+   show_non_interactive_clusters: boolean;
 }
 
 interface LaunchSpec {
