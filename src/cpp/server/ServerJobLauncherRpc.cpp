@@ -688,15 +688,20 @@ void markInteractiveSessionClusters(rapid_json::Array& clusters)
 
          std::string name;
          Error error = rapid_json::readObject(clusterObj, "name", &name);
+
+         bool supportsInteractiveSessions;
+
          if (error)
          {
             LOG_ERROR(error);
-            continue;
+            supportsInteractiveSessions = false;
          }
-
-         bool supportsInteractiveSessions =
-               std::find(interactiveClusters.begin(), interactiveClusters.end(), name) !=
-               interactiveClusters.end();
+         else
+         {
+            supportsInteractiveSessions =
+                           std::find(interactiveClusters.begin(), interactiveClusters.end(), name) !=
+                           interactiveClusters.end();
+         }
 
          clusterObj["supports_interactive_sessions"] = supportsInteractiveSessions;
       }
