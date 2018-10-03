@@ -17,11 +17,13 @@ import * as React from 'react';
 
 interface IProjectProps {
    project: IRecentProject;
+   onNavigate: () => void;
 }
 
 export default class Session extends React.Component <IProjectProps, {}> {
    constructor(props: any) {
       super(props);
+      this.navigate = this.navigate.bind(this);
    }
 
    public render() {
@@ -37,24 +39,28 @@ export default class Session extends React.Component <IProjectProps, {}> {
                { project.url && 
                   <a href={project.url} 
                      data-project-id={project.id} 
-                     className="project-link">{ project.name }</a> }
-               { !!project.url &&
-                 <a href="javascript:launchProjectSession('TODO: id', 'TODO: canonical_path')" 
+                     className="project-link">{project.name}</a> }
+               { !project.url &&
+                 <a href="#" onClick={this.navigate}
                     data-project-id="{project.id}" className="project-link">{project.name}</a> }
              </div>
            </td>
            <td title={project.path}>
-             <div className="project-path-display">{ project.path_formatted }</div>
+             <div className="project-path-display">{project.path_formatted}</div>
            </td>
            <td title={project.last_used_formatted}>
              <div className="last-used-display">
                {!!project.last_used_today && <span className="visible-lg-inline">Today, </span> }
-               { project.last_used_formatted}}</div>
+               { project.last_used_formatted}</div>
            </td>
            <td title={project.owner}>
              <div className="username-display">{project.owner}</div>
            </td>
          </tr>
       );
+   }
+
+   public navigate() {
+      this.props.onNavigate();
    }
 }

@@ -91,8 +91,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                      onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}/> )
       });
       const projects = model.projects.map((p: IRecentProject):JSX.Element => {
-          return (
-            <Project project={p} key={p.id} /> )
+         const onNavigate = () => {
+            that.navigateProject(p);
+         }
+         return (
+            <Project project={p} key={p.id} onNavigate={onNavigate} /> )
       });
       const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
           return (
@@ -225,7 +228,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       if (this.launchModal.current === null) {
          return;
       }
-      this.launchModal.current.launchProjectSession(null, "R Session");
+      this.launchModal.current.launchProjectSession(null, 
+         this.props.display.newSessionName(this.state.model.empty_project_id));
       return;
    }
 
@@ -316,6 +320,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       } else {
          window.location.href = session.url;
       }
+   }
+
+   private navigateProject(project: IRecentProject): void {
+      if (this.launchModal.current === null) {
+         return;
+      }
+      this.launchModal.current.launchProjectSession(project, 
+         this.props.display.newSessionName(project.id));
    }
 
    private syncSelectAll() {
