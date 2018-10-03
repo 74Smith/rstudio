@@ -40,6 +40,7 @@ mkdir -p ${OUTPUT_FOLDER}/bin
 mkdir -p ${OUTPUT_FOLDER}/resources
 mkdir -p ${OUTPUT_FOLDER}/www
 mkdir -p ${OUTPUT_FOLDER}/www-symbolmaps
+mkdir -p ${OUTPUT_FOLDER}/R
 
 # have make copy the installation files for our convenience to our package dir
 make install
@@ -52,6 +53,7 @@ cp ./install/bin/rsession-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/pandoc ${OUTPUT_FOLDER}/bin/
+cp -Rp ./install/R ${OUTPUT_FOLDER}/
  
 # copy web files
 cp -Rp ./install/www/* ${OUTPUT_FOLDER}/www/
