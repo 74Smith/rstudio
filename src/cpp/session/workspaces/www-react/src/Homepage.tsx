@@ -65,6 +65,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.selectAll = React.createRef<HTMLInputElement>();
       this.toggleSelectAll = this.toggleSelectAll.bind(this);
       this.applySelectAll = this.applySelectAll.bind(this);
+      this.setSelectAll = this.setSelectAll.bind(this);
       this.launchModal = React.createRef<LaunchModal>();
       this.launchEmptySession = this.launchEmptySession.bind(this);
    }
@@ -128,7 +129,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                </div>
                <div className="col-md-3 col-xs-3 text-right">
                   { /* TODO display only if there are sessions */ }
-                  <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.applySelectAll} /></button>
+                  <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.setSelectAll} /></button>
                </div>
             </div>
             <div className="row task-list">
@@ -200,6 +201,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} />
         </div>
       );
+   }
+
+   public setSelectAll(event: React.MouseEvent) {
+      // prevent the event from propagating to the parent button (which would cause the button to
+      // invert the state of the checkbox again)
+      event.stopPropagation();
+
+      // apply the new state of the checkbox
+      this.applySelectAll();
    }
 
    public applySelectAll() {
