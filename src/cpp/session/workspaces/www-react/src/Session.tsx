@@ -18,6 +18,8 @@ import * as React from 'react';
 interface ISessionProps {
    session: ISession;
    onSelection: (selected: boolean) => void;
+   onQuit: () => void;
+   onNavigate: () => void;
 }
 
 export default class Session extends React.Component <ISessionProps, {}> {
@@ -27,6 +29,8 @@ export default class Session extends React.Component <ISessionProps, {}> {
       super(props);
       this.checkbox = React.createRef<HTMLInputElement>();
       this.toggleSelect = this.toggleSelect.bind(this);
+      this.quit = this.quit.bind(this);
+      this.navigate = this.navigate.bind(this);
    }
 
    public render() {
@@ -40,19 +44,19 @@ export default class Session extends React.Component <ISessionProps, {}> {
                    name="sessionCheckboxes" 
                    ref={this.checkbox}
                    onClick={this.toggleSelect} />
-            <a className="task-quit" href={ session.quit_url }
+            <a className="task-quit" onClick={this.quit}
                title="Quit Session">
                <img src="images/quitSession.png" />
             </a>
-            <a className="task-header task-path-display"
-               title={ session.display_name } 
-               href={ session.launch_url }>
+            <a className="task-header task-path-display" href="#"
+               title={session.display_name} 
+               onClick={this.navigate}>
              { session.display_name_formatted }
             </a>
             { session.label &&
               ( <a className="task-label" href={ session.launch_url }>{ session.label }</a> )}
             <a className={ "task-info " + (session.label? "" : "no-label") }
-               href={ session.launch_url }>
+               href="#" onClick={this.navigate}>
               <div className="r-version">
                 R { session.r_version }
                 { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
@@ -77,6 +81,10 @@ export default class Session extends React.Component <ISessionProps, {}> {
       );
    }
 
+   public navigate() {
+      this.props.onNavigate();
+   }
+
    public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {
       this.props.onSelection(this.isSelected());
       return;
@@ -91,5 +99,9 @@ export default class Session extends React.Component <ISessionProps, {}> {
       if (this.checkbox.current !== null) {
          this.checkbox.current.checked = selected;
       }
+   }
+
+   private quit() {
+      this.props.onQuit();
    }
 }

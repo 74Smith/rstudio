@@ -79,9 +79,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             that.syncSelectAll();
             return;
          };
+         const onQuit = () => {
+            that.quitSession(s);
+         };
+         const onNavigate = () => {
+            that.navigateSession(s);
+         };
          this.sessions.push(ref);
          return (
-            <Session session={s} key={s.id} ref={ref} onSelection={onSelection} /> )
+            <Session session={s} key={s.id} ref={ref} 
+                     onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}/> )
       });
       const projects = model.projects.map((p: IRecentProject):JSX.Element => {
           return (
@@ -294,6 +301,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
                       document.getElementById("dialogHost"));
       return;
+   }
+
+   private quitSession(session: ISession): void {
+      window.location.href = session.url + "?action=quit_to_home";
+   }
+
+   private navigateSession(session: ISession): void {
+      if (!session.running && !session.pending && this.state.model.launcher_sessions) {
+         if (this.launchModal.current === null) {
+            return;
+         }
+         this.launchModal.current.resumeSession(session);
+      } else {
+         window.location.href = session.url;
+      }
    }
 
    private syncSelectAll() {

@@ -34,8 +34,7 @@ interface ISession {
    project_id: string;
    job_id: string;
    job_start_time: string;
-   // TODO
-   // launch_parameters: LaunchSpec;
+   launch_parameters: LaunchSpec;
    working_dir: string;
    working_dir_formatted: string;
    created: number;
@@ -46,8 +45,7 @@ interface ISession {
 interface INewSessionRequest {
    project_id: string;
    working_directory: string;
-   // TODO
-   // launch_parameters: LaunchSpec
+   launch_parameters: LaunchSpec
 }
 
 interface INewSession {

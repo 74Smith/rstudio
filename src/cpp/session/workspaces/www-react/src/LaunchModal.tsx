@@ -98,10 +98,25 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       if (params === null) {
          return;
       }
+
+      // infer project ID to launch
+      let projectId = this.props.display.model.empty_project_id;
+      if (this.project !== null) {
+         projectId = this.project.id;
+      } else if (this.session !== null) {
+         projectId = this.session.working_dir;
+      }
+
+      // infer working directory
+      let workingDir = "~";
+      if (this.project !== null) {
+         workingDir = this.project.path;
+      } else if (this.session !== null) {
+         workingDir = this.session.working_dir;
+      }
+
       const sessionLauncher = new SessionLauncher(this.props.remote, params, 
-         this.props.display.model.username, 
-         (this.project === null ? this.props.display.model.empty_project_id : this.project.id),
-         (this.project === null ? "~" : this.project.path));
+         this.props.display.model.username, projectId, workingDir);
 
       if (this.session === null) {
          sessionLauncher.launch();
@@ -113,6 +128,22 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       this.launcher = null;
       this.project = null;
       this.session = null;
+   }
+
+   public resumeSession(session: ISession): void {
+      this.setState({
+         ok: "Resume Session",
+         title: "Resume Session"
+      });
+      if (this.modal.current !== null &&
+          this.body.current !== null) {
+         this.session = session;
+         this.launcher = launcherUi(this.body.current, {
+            "default_name": this.session.display_name,
+            "launch_spec": this.session.launch_parameters
+         });
+         $(this.modal.current).modal("show");
+      }
    }
 
    public launchProjectSession(project: IRecentProject | null, defaultName: string) {
