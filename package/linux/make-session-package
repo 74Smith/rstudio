@@ -12,6 +12,9 @@ mkdir -p ${BUILD_FOLDER}/src/cpp
 mkdir -p ${BUILD_FOLDER}/gwt
 mkdir -p ${BUILD_FOLDER}/install
 
+# make build directory absolute
+BUILD_FOLDER=$(readlink -f "$BUILD_FOLDER")
+
 # enter the build folder
 cd ${BUILD_FOLDER}
 rm -f CMakeCache.txt
@@ -20,9 +23,9 @@ rm -f CMakeCache.txt
 cmake ../../.. -DRSTUDIO_TARGET=Server \
                -DCMAKE_INSTALL_PREFIX="install" \
                -DRSTUDIO_CONFIG_SESSION_ONLY=1 \
-               -DGWT_BIN_DIR="$BUILD_DIR/gwt/bin" \
-               -DGWT_WWW_DIR="$BUILD_DIR/gwt/www" \
-               -DGWT_EXTRAS_DIR="$BUILD_DIR/gwt/extras"
+               -DGWT_BIN_DIR="$BUILD_FOLDER/gwt/bin" \
+               -DGWT_WWW_DIR="$BUILD_FOLDER/gwt/www" \
+               -DGWT_EXTRAS_DIR="$BUILD_FOLDER/gwt/extras"
 
 # perform the compilation
 make ${MAKEFLAGS}
