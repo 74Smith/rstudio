@@ -42,32 +42,44 @@ try {
           [os: 'opensuse', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64']
         ]
+
+        // launch jenkins agents to build in parallel
+        spotScaleSwarm layer_name: 'swarm-ide', instance_count: containers.size(), duration_seconds: 7000
+
+        def parallel_containers = [:]
         for (int j = 0; j < containers.size(); j++) {
-            def current_container = containers[j]
-            node('docker') {
-                stage('prepare ws/container') {
-                    prepareWorkspace()
-                    container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'session', dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}", build_args: jenkins_user_build_args())
-                }
-                stage('build session package') {
-                    container.inside() {
-                        def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} "
-                        // add version suffix if present
-                        if (params.RSTUDIO_VERSION_SUFFIX != 0) {
-                            env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+            def index = j
+            parallel_containers["${containers[i].os}-${containers[i].arch}"] = {
+                def current_container = containers[index]
+                node('docker') {
+                    stage('prepare ws/container') {
+                        prepareWorkspace()
+                        container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'session', dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}", build_args: jenkins_user_build_args())
+                    }
+                    stage('build session package') {
+                        container.inside() {
+                            def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} "
+                            // add version suffix if present
+                            if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+                                env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                            }
+                            sh "cd package/linux && ${env} ./make-session-package ${current_container.os} && cd ../.."
                         }
-                        sh "cd package/linux && ${env} ./make-session-package ${current_container.os} && cd ../.."
+                    }
+                    stage('upload session') {
+                        sh "aws s3 cp package/linux/build-Session-${current_container.os}/*.tar.gz s3://rstudio-ide-build/session/${current_container.os}/"
                     }
                 }
-                stage('upload session') {
-                    sh "aws s3 cp package/linux/build-Session-${current_container.os}/*.tar.gz s3://rstudio-ide-build/session/${current_container.os}/"
-                }
-             }
+            }
         }
+
+        // build in parallel!
+        parallel parallel_containers
+
+        // build successful
+        sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
     }
         
-    sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
-
 } catch(err) {
     sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} failed"
     error("failed: ${err}")
