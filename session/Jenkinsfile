@@ -37,7 +37,7 @@ messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirec
 try {
     timestamps {
         def containers = [
-          [os: 'trusty', arch: 'x86_64'],
+          [os: 'trusty', arch: 'amd64'],
           [os: 'centos6', arch: 'x86_64'],
           [os: 'opensuse', arch: 'x86_64'],
           [os: 'debian9', arch: 'x86_64']
@@ -56,7 +56,7 @@ try {
                         if (params.RSTUDIO_VERSION_SUFFIX != 0) {
                             env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
                         }
-                        sh "cd package/linux && ${env} ./make-session-package${current_container.os} && cd ../.."
+                        sh "cd package/linux && ${env} ./make-session-package ${current_container.os} && cd ../.."
                     }
                 }
                 stage('upload session') {
