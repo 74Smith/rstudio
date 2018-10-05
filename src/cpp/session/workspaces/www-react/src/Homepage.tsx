@@ -28,7 +28,6 @@ import Session from './Session';
 
 interface IHomepageState {
    select_all: boolean;
-   model: IModel;
 }
 
 interface IHomepageProps {
@@ -54,7 +53,6 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       super(props);
 
       this.state = {
-         model: props.display.model,
          select_all: false
       }
 
@@ -72,7 +70,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
    public render() {
       const that = this;
-      const model = this.state.model;
+      const model = this.props.display.model;
       this.sessions = [];
       const sessions = model.sessions.map((s: ISession):JSX.Element => {
          const ref = React.createRef<Session>();
@@ -239,7 +237,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          return;
       }
       this.launchModal.current.launchProjectSession(null, 
-         this.props.display.newSessionName(this.state.model.empty_project_id));
+         this.props.display.newSessionName(this.props.display.model.empty_project_id));
       return;
    }
 
@@ -322,7 +320,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
 
    private navigateSession(session: ISession): void {
-      if (!session.running && !session.pending && this.state.model.launcher_sessions) {
+      if (!session.running && !session.pending && 
+          this.props.display.model.launcher_sessions) {
          if (this.launchModal.current === null) {
             return;
          }
