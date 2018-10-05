@@ -7,8 +7,10 @@
 # Source function library.
 . /etc/rc.d/init.d/functions
 
-rserver="${CMAKE_INSTALL_PREFIX}/bin/rserver"
+pidfile=/var/run/rstudio-server.pid
+rserver="${CMAKE_INSTALL_PREFIX}/bin/rserver --server-pid-file=$pidfile"
 prog=$(basename $rserver)
+
 lockfile=/var/lock/subsys/rstudio-server
 
 # Exit if the package is not installed

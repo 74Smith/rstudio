@@ -3,7 +3,8 @@ Description=RStudio Server
 
 [Service]
 Type=forking
-ExecStart=${CMAKE_INSTALL_PREFIX}/bin/rserver
+PIDFile=/var/run/rstudio-server.pid
+ExecStart=${CMAKE_INSTALL_PREFIX}/bin/rserver --server-pid-file=/var/run/rstudio-server.pid
 ExecStop=/usr/bin/killall -TERM rserver
 KillMode=none
 Restart=on-failure
