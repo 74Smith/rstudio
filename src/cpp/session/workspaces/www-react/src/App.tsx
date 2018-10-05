@@ -21,6 +21,7 @@ import Model from './Model';
 
 interface IAppState {
    display: DisplayModel | null,
+   transitioning: string[]
 }
 
 class App extends React.Component <{}, IAppState> {
@@ -31,20 +32,28 @@ class App extends React.Component <{}, IAppState> {
       this.model = new Model();
 
       this.state = {
-         display: null
-      }
+         display: null,
+         transitioning: []
+     }
    }
 
    public render() {
+      const onTransition = (sessionIds: string[]) => {
+         this.setState({transitioning: sessionIds});
+      };
       return this.state.display === null ?
          ( <div className="loading" /> ) :
-         ( <Homepage display={this.state.display} remote={this.model} /> ) 
+         ( <Homepage display={this.state.display} 
+                     remote={this.model}
+                     transitioning={this.state.transitioning}
+                     onTransition={onTransition}/> ) 
    }
 
    public componentDidMount() {
       this.model.beginPoll((display: DisplayModel) => {
          this.setState({ 
-            "display": display
+            "display": display,
+            "transitioning": []
          });
       });
    }

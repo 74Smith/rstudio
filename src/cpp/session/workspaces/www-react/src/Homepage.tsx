@@ -33,6 +33,8 @@ interface IHomepageState {
 interface IHomepageProps {
    display: DisplayModel;
    remote: Model;
+   transitioning: string[];
+   onTransition: (sessionIds: string[]) => void;
 }
 
 enum SelectionType {
@@ -74,6 +76,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.sessions = [];
       const sessions = model.sessions.map((s: ISession):JSX.Element => {
          const ref = React.createRef<Session>();
+         const transitioning = this.props.transitioning.findIndex((c) => c === s.id) >= 0;
          const onSelection = (selected: boolean) => {
             that.syncSelectAll();
             return;
@@ -86,7 +89,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          };
          this.sessions.push(ref);
          return (
-            <Session session={s} key={s.id} ref={ref} 
+            <Session session={s} key={s.id} ref={ref} transitioning={transitioning}
                      onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}/> )
       });
       const projects = model.projects.map((p: IRecentProject):JSX.Element => {
@@ -281,11 +284,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          if (accepted) {
             this.props.remote.performSessionOp(operation, ids,
                () => {
-                  // TODO: change opacity
+                  this.props.onTransition(ids);
                   return;
                },
                (error: string) => {
-                  alert("Could not kill the selected sessions. \n" + error);
+                  alert("Could not " + verb + " the selected sessions. \n" + error);
                });
          }
       };

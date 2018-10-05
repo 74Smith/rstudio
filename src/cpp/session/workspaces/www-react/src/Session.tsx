@@ -17,6 +17,7 @@ import * as React from 'react';
 
 interface ISessionProps {
    session: ISession;
+   transitioning: boolean;
    onSelection: (selected: boolean) => void;
    onQuit: () => void;
    onNavigate: () => void;
@@ -37,7 +38,8 @@ export default class Session extends React.Component <ISessionProps, {}> {
       const session = this.props.session;
       return (
         <div className="col-md-4 col-xs-6">
-          <div className={ "session task " + (session.job_status ? session.job_status : "") }
+          <div className={ "session task " + (session.job_status ? session.job_status : "") + " " +
+                          (this.props.transitioning ? "transitioning" : "") }
                data-project-id={ session.project_id }>
             <img src="images/session-icon.png" className="task-icon" />
             <input className="task-checkbox" type="checkbox" 
