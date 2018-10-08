@@ -86,6 +86,12 @@ interface ISharedProject {
 
 interface IPublishRecord {
    appPath: string;
+   edit_url: string;
+   name: string;
+   path_formatted: string;
+   url: string;
+   when: string;
+   when_formatted: string;
 }
 
 interface IEnvVar {

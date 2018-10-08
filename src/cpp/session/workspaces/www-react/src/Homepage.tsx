@@ -24,6 +24,7 @@ import Modal from './Modal';
 import { IModalProps } from './Modal';
 import Model from './Model';
 import Project from './Project';
+import Published from './Published';
 import Session from './Session';
 
 interface IHomepageState {
@@ -107,6 +108,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           return (
              <Job job={j} key={j.id} />);
       });
+      const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
+          return (
+             <Published kind="app" record={p} key={p.appPath}/>
+          );
+      });
+      const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
+          return (
+             <Published kind="report" record={p} key={p.appPath}/>
+          );
+      });
       return (
          <div id="view" className="container">
             <form method="post" action="../../../auth-sign-out">
@@ -188,6 +199,26 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                   <div className="empty-projects-help"><a href="{{new_project_url}}">Create a new project</a>, or learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a></div>
                   </div> }
               </div>
+              { model.has_published && <div className="content-box">
+                   <img className="header-image" src="images/recently-published.png" />
+                   <h3>Recently Published</h3>
+                   <table className="recently-published">
+                   { model.has_apps && 
+                     <tr>
+                       <th colSpan={2}>App</th>
+                       <th>Directory</th>
+                       <th colSpan={2}>Published</th>
+                     </tr> }
+                   { publishedApps }
+                   { model.has_reports && 
+                     <tr>
+                       <th colSpan={2}>Report</th>
+                       <th>File</th>
+                       <th colSpan={2}>Published</th>
+                     </tr> }
+                   { publishedReports }
+                   </table>
+                </div> }
             </div>
             <div className="col-md-4 col-xs-4">
                <About />
