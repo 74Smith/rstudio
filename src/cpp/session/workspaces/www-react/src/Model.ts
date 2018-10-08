@@ -29,17 +29,20 @@ interface ILaunchError {
 export default class Model {
    private timestamp: number;
    private modelXHR: XMLHttpRequest | null;
-   private model: DisplayModel;
-   private callback: ((model: DisplayModel) => void) | null;
+   private statusXHR: XMLHttpRequest | null;
+   private model: DisplayModel | null;
+   private callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
    private hidden: string;
    private pendingSession: INewSession | null; 
 
    constructor() {
       this.timestamp = 0;
       this.modelXHR = null;
+      this.statusXHR = null;
       this.callback = null;
       this.hidden = "";
       this.pendingSession = null;
+      this.model = null;
       
       /* tslint:disable:no-string-literal */
       // Ascertain and store the browser's hidden page API names
@@ -130,7 +133,7 @@ export default class Model {
       xhr.send();
    }
 
-   public beginPoll(callback: (model: DisplayModel) => void) {
+   public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
       this.callback = callback;
 
       // begin a new request if we don't have one in flight
@@ -176,9 +179,8 @@ export default class Model {
       // cache reference to model
       this.model = model;
 
-      // invoke callback if we have one
       if (this.callback !== null) {
-         this.callback(this.model);
+         this.callback(this.model, []);
       }
 
       // save timestamp for replay
@@ -234,6 +236,12 @@ export default class Model {
          // TODO: show error
       }
       xhr.send();
+
+      // if we don't have a status stream going, start one
+      if (this.statusXHR === null || 
+          this.statusXHR.readyState !== XMLHttpRequest.LOADING) {
+         this.startStatusXHR();
+      }
    }
 
    private pageIsHidden() {
@@ -278,5 +286,51 @@ export default class Model {
       } else {
          return `${message}: ${description}`;
       }
+   }
+
+   private startStatusXHR() {
+      // record number of bytes observed so far
+      let statusBytes = 0;
+
+      // define the request to invoke status streaming
+      this.statusXHR = new XMLHttpRequest();
+      this.statusXHR.open('POST', 'job_launcher_rpc/status_stream');
+      this.statusXHR.setRequestHeader("Content-Type", "application/json");
+      this.statusXHR.onprogress = progress => {
+         if (this.statusXHR === null) {
+            return;
+         }
+
+         const result = this.statusXHR.responseText.substr(statusBytes);
+         statusBytes = this.statusXHR.responseText.length;
+
+         // split result into lines and parse each
+         const lines = result.split(/\r?\n/);
+         for (const line of lines) {
+            // ignore empty lines
+            if (line.length < 1) {
+               continue;
+            }
+
+            // parse the line
+            let update: IJobStatusUpdate | null = null;
+            try {
+               update = JSON.parse(line) as IJobStatusUpdate;
+            } catch(e) {
+               alert("Can't parse job status JSON '" + line + "'");
+            }
+            if (update !== null && this.model !== null) {
+               const sessionId = this.model.updateJobStatus(update);
+               if (this.callback !== null && sessionId !== null) {
+                  this.callback(this.model, [sessionId]);
+               }
+            }
+         }
+      };
+      this.statusXHR.send(JSON.stringify([
+            "",  // no specific session
+            "*", // all jobs
+         ]
+      ));
    }
 }

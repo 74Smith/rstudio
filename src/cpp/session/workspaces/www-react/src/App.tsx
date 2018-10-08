@@ -50,10 +50,27 @@ class App extends React.Component <{}, IAppState> {
    }
 
    public componentDidMount() {
-      this.model.beginPoll((display: DisplayModel) => {
-         this.setState({ 
-            "display": display,
-            "transitioning": []
+      this.model.beginPoll((display: DisplayModel, updatedSessions: string[]) => {
+         this.setState((state, props) => {
+            let transitioning = this.state.transitioning;
+
+            if (updatedSessions.length === 0) {
+               // if this update doesn't pertain to a particular set of sessions, clear the
+               // transitional state of all sessions
+               transitioning = [];
+            } else {
+               // keep only the sessions that weren't updated
+               transitioning = transitioning.filter((s: string) => {
+                  return updatedSessions.findIndex((u: string) => {
+                     return u === s
+                  }) === -1;
+               });
+            }
+   
+            return { 
+               "display": display,
+               "transitioning": transitioning 
+            }
          });
       });
    }

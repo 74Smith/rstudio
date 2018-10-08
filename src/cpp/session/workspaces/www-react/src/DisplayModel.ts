@@ -280,9 +280,10 @@ export default class DisplayModel {
     * Given a job status update, update the model to incorporate the job's new status (including the
     * status of any associated session.
     *
-    * Returns true if the change dirtied the model (i.e. if any actual status change was made)
+    * Returns the session ID updated, if any.
     */
-   public updateJobStatus(update: IJobStatusUpdate): boolean {
+   public updateJobStatus(update: IJobStatusUpdate): string | null {
+      let updatedSession: string | null = null;
       let dirty = false;
       // update the status of any session associated with this job
       for (const session of this.model.sessions) {
@@ -299,7 +300,7 @@ export default class DisplayModel {
                   session.running = true;
                   session.idle = true;
                }
-               dirty = true;
+               updatedSession = session.id;
             }
             break;
          }
@@ -322,7 +323,7 @@ export default class DisplayModel {
          this.sortJobs(this.model);
       }
 
-      return dirty;
+      return updatedSession;
    }
 
    /**
