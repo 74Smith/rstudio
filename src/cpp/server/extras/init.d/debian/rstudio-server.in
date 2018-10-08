@@ -18,8 +18,8 @@
 PATH=/sbin:/usr/sbin:/bin:/usr/bin
 DESC="RStudio Server"
 NAME=rserver
-PID_FILE=/var/run/rserver.pid
-DAEMON=${CMAKE_INSTALL_PREFIX}/bin/rserver --server-pid-file=$PID_FILE
+PID_FILE=/var/run/rstudio-server.pid
+DAEMON=${CMAKE_INSTALL_PREFIX}/bin/rserver
 SCRIPTNAME=/etc/init.d/rstudio-server
 
 # Exit if the package is not installed
