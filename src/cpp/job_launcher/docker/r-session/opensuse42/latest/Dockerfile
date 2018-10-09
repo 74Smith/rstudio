@@ -10,7 +10,8 @@ RUN set -x \
 
 RUN zypper --non-interactive install -y \
     wget \
-    tar
+    tar \
+    libuser-devel
 
 # install RStudio Server Pro session bits
 ARG RSTUDIO_DOWNLOAD_URL=https://www.rstudio.org/download/latest/stable

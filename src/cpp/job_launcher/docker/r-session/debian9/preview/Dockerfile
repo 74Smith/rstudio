@@ -11,7 +11,8 @@ RUN set -x \
 # install necessary packages
 RUN apt-get update -y && apt-get install -y \
     rrdtool \
-    wget
+    wget \ 
+    libuser1-dev
 
 # install RStudio Server Pro session bits
 ARG RSTUDIO_DOWNLOAD_URL=https://www.rstudio.org/download/latest/preview

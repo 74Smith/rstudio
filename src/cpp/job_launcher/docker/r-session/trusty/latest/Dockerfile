@@ -14,7 +14,8 @@ RUN apt-get update -y && apt-get install -y \
     rrdtool \
     wget \
     libssl-dev \
-    libcurl4-gnutls-dev
+    libcurl4-gnutls-dev \
+    libuser1-dev
 
 # install RStudio Server Pro session bits
 ARG RSTUDIO_DOWNLOAD_URL=https://www.rstudio.org/download/latest/stable

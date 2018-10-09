@@ -10,7 +10,8 @@ RUN set -x \
 
 RUN yum install -y \
     wget \
-    rrdtool
+    rrdtool \
+    libuser-devel
 
 # install RStudio Server Pro session bits
 ARG RSTUDIO_DOWNLOAD_URL=https://www.rstudio.org/download/latest/preview
