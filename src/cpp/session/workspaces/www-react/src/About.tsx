@@ -15,6 +15,9 @@
 
 import * as React from 'react';
 
+/**
+ * Component for the About section of the page (static links, etc.)
+ */
 export default class About extends React.Component {
    public render() {
       return (

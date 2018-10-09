@@ -14,7 +14,6 @@
  */
 
 import * as React from 'react';
-import './App.css';
 import DisplayModel from './DisplayModel';
 import Homepage from './Homepage';
 import Model from './Model';

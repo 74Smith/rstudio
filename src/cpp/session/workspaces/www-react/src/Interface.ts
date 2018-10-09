@@ -13,6 +13,9 @@
  *
  */
 
+/* tslint:disable:no-reference */
+/// <reference path="../../../../server/launcher/www-launcher/js/launcher.d.ts" />
+
 interface ISession {
    display_name: string;
    display_name_formatted: string;
@@ -121,8 +124,7 @@ interface IJob {
    user: string;
    workingDirectory: string;
    container: IContainer;
-   // TODO
-   // resourceLimits: IResourceLimit[];
+   resourceLimits: ResourceLimit[];
 }
 
 interface IJobStatusUpdate {

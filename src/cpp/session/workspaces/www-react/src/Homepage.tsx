@@ -1,5 +1,5 @@
 /*
- * App.tsx
+ * Homepage.tsx
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -16,7 +16,6 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import About from './About';
-import './App.css';
 import DisplayModel from "./DisplayModel"
 import Job from './Job';
 import LaunchModal from './LaunchModal';
@@ -47,6 +46,10 @@ const OpenFilesWarning =
    "All of the open files in the sessions will be closed without saving, " +
    "and the data in the R global environment will be lost.";
 
+/**
+ * The Homepage class is the top-level component housing state from the server, and maintains lists
+ * of each collection (sessions, projects, etc).
+ */
 export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
    private sessions: Array <React.RefObject<Session>>;
    private selectAll: React.RefObject<HTMLInputElement>;
@@ -250,6 +253,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       );
    }
 
+   /**
+    * Callback for the Select All checkbox
+    */
    public setSelectAll(event: React.MouseEvent) {
       // prevent the event from propagating to the parent button (which would cause the button to
       // invert the state of the checkbox again)
@@ -259,6 +265,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.applySelectAll();
    }
 
+   /**
+    * Applies the current state of the Select All checkbox to the sessions.
+    */
    public applySelectAll() {
       if (this.selectAll.current === null) {
          return;
@@ -271,6 +280,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       }
    }
 
+   /**
+    * Toggles, and applies, the state of the Select All checkbox
+    */
    public toggleSelectAll() {
       if (this.selectAll.current === null) {
          return;
@@ -281,6 +293,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       return;
    }
    
+   /**
+    * Starts an "empty" R session--that is, one not associated with a specific project, the
+    * (none) project in RStudio proper.
+    */
    public launchEmptySession() {
       if (this.launchModal.current === null) {
          return;

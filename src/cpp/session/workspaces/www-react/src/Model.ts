@@ -26,6 +26,10 @@ interface ILaunchError {
    properties: IErrorProperties;
 }
 
+/**
+ * The Model stores the data model that drives the components (the DisplayModel), and manages most
+ * of the server communication and synchronization to the model.
+ */
 export default class Model {
    private timestamp: number;
    private modelXHR: XMLHttpRequest | null;
@@ -79,6 +83,11 @@ export default class Model {
       }
    }
 
+   /**
+    * Allocates a new session URL. Note that this doesn't actually start the R session; it just
+    * creates an ID for it so it's URL-addressable. We do this as a precursor to actually launching
+    * it when launches are done explicitly using the job launcher.
+    */
    public newSessionUrl(req: INewSessionRequest, 
                         onSuccess: (newSession: INewSession) => void,
                         onError: (error: string) => void)
@@ -92,18 +101,29 @@ export default class Model {
             result = JSON.parse(xhr.responseText);
          }
          catch(e) {
-            // TODO: return error
+            alert("Could not create new session: unable to parse '" + 
+               xhr.responseText + "'");
+            return;
          }
 
-         // TODO: check for error
-         
          if (result !== null) {
+            if (typeof(result.url) === "undefined") {
+               alert("Could not create new session: " + xhr.responseText);
+            }
             onSuccess(result);
          } 
       };
+      xhr.onerror = evt => {
+         if (xhr.statusText !== "abort") {
+            alert("Error creating new session: " + xhr.statusText);
+         }
+      }
       xhr.send(JSON.stringify(req));
    }
 
+   /**
+    * Performs an operation (suspend, kill, etc.) on a group of sessions.
+    */
    public performSessionOp(op: string, sessions: string[], 
                            onSuccess: () => void, 
                            onError: (error: string) => void) {
@@ -133,6 +153,10 @@ export default class Model {
       xhr.send();
    }
 
+   /**
+    * Initiates the request to update the model with data from the server. This is invoked only
+    * once, on startup; afterwards, the callback is invoked every time new data is received.
+    */
    public beginPoll(callback: (model: DisplayModel, updatedSessions: string[]) => void) {
       this.callback = callback;
 
@@ -142,6 +166,9 @@ export default class Model {
       }
    }
 
+   /**
+    * Launches a new session. Note that the session ID must already be allocated.
+    */
    public launchSession(newSession: INewSession, params: LaunchSpec, username: string): void {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
@@ -175,6 +202,10 @@ export default class Model {
       });
    }
 
+   /**
+    * Loads a prepared display model; feeds it into the callback (updating the display) and
+    * navigates if necessary.
+    */
    private loadModel(model: DisplayModel): void {
       // cache reference to model
       this.model = model;
@@ -205,6 +236,13 @@ export default class Model {
       }
    }
 
+   /**
+    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
+    * if the request is less than 30s in the past (or unless new results arrive before then), so
+    * pass timestamp = 0 to force a refresh.
+    *
+    * Automatically calls itself to perform another model refresh when complete.
+    */
    private startXHR(timestamp: number): void {
       const that = this;
       const xhr = new XMLHttpRequest();
@@ -215,11 +253,12 @@ export default class Model {
          try {
             // Parse the result
             result = JSON.parse(xhr.responseText);
-            that.loadModel(new DisplayModel(result));
          } catch (e) {
-            // TODO: log error
+            alert("Could not parse model data: " + xhr.responseText);
             return;
          }
+
+         that.loadModel(new DisplayModel(result));
 
          // Long poll again if we're not hidden
          if (!that.pageIsHidden()) {
@@ -227,7 +266,7 @@ export default class Model {
          }
          // If it looks like an error, show the error
          if (result.hasOwnProperty("error")) {
-            // TODO: show error
+            alert("Error loading session information: " + result["error"]);
             return;
          }
 
@@ -242,11 +281,17 @@ export default class Model {
 
       }
       xhr.onerror = evt => {
-         // TODO: show error
+         if (xhr.statusText !== "abort") {
+            alert("Error fetching session information: " + xhr.statusText);
+         }
       }
       xhr.send();
    }
 
+   /**
+    * Is the page currently hidden? (e.g. in a browser tab that's not active) We don't generally
+    * want to keep refreshing the model if it is.
+    */
    private pageIsHidden() {
       if (typeof document[this.hidden] !== "undefined") {
          return document[this.hidden];
@@ -255,7 +300,9 @@ export default class Model {
       }
    }
 
-   // cancel any existing update
+   /**
+    * Cancels the currently running XmlHTTPRequest for updated model information, if any.
+    */
    private cancelActiveUpdate(): void {
       if (this.modelXHR !== null) {
          this.modelXHR.abort();
@@ -263,12 +310,17 @@ export default class Model {
       }
    }
 
-   // reload the model immediately
+   /**
+    * Reloads the model immediately by requesting updated data as of time 0 (all data)
+    */
    private reloadModelNow(): void {
       this.cancelActiveUpdate();
       this.startXHR(0);
    }
 
+   /**
+    * Deletes the directory associated with the given session ID.
+    */
    private deleteSessionDir(sessionId: string) {
       // clean up session directory
       $.ajax("delete_session_dir", {
@@ -279,7 +331,10 @@ export default class Model {
      });
    }
 
-   private getErrorMessage(error: ILaunchError) : string {
+   /**
+    * Given a launch error, attempt to extract a user-friendly error.
+    */
+   private getErrorMessage(error: ILaunchError): string {
       // tslint:disable:no-string-literal
       const description = error.properties["description"]; 
       const message = error.error.message || error.message || ""; 
@@ -291,6 +346,13 @@ export default class Model {
       }
    }
 
+   /**
+    * Starts a long-running HTTP request for job status information. This HTTP request remains open
+    * indefinitely as the server emits new job status JSON entries into the response.
+    *
+    * Does not self-restart if the HTTP request closes, but will be auto-restarted as part of the
+    * model refresh (which occurs about every 30 seconds) when not running.
+    */
    private startStatusXHR() {
       // record number of bytes observed so far
       let statusBytes = 0;
