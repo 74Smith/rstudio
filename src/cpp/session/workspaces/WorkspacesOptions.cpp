@@ -93,7 +93,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "allow project sharing")
          ("launcher-sessions-enabled",
           value<std::string>(&launcherSessionsEnabled_)->default_value("0"),
-          "whether or not launcher sessions are being used");
+          "whether or not launcher sessions are being used"),
+         ("launcher-enabled",
+          value<std::string>(&launcherEnabled_)->default_value("0"),
+          "whether the job launcher is enabled");
 
    // read any session options that need to be available in workspaces
    options_description session("session") ;

@@ -111,6 +111,11 @@ public:
       return firstProjectTemplatePath_;
    }
 
+   bool launcherEnabled() const
+   {
+      return launcherEnabled_ == "1";
+   }
+
    bool launcherSessionsEnabled() const
    {
       return launcherSessionsEnabled_ == "1";
@@ -130,6 +135,7 @@ private:
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
 
+   std::string launcherEnabled_;;
    std::string launcherSessionsEnabled_;
 };
 
