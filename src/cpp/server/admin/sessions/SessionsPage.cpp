@@ -328,14 +328,14 @@ void sendMethodToSession(
    if (!rstudio::admin::options().launcherSessions())
    {
       pid_t pid = safe_convert::stringTo(pidStr, -1);
-      server_core::sessions::sendMethodToSession(pConnection, username, method, params, pid,
+      server_core::sessions::sendMethodToSession(pConnection->ioService(), username, method, params, pid,
                                                  boost::bind(handleSessionRpcResponse, pConnection, _1),
                                                  boost::bind(handleSessionRpcError, pConnection, _1));
    }
    else
    {
       server_core::sessions::sendMethodToLauncherSession(
-               pConnection,
+               pConnection->ioService(),
                sessionId,
                username,
                method,

@@ -70,6 +70,7 @@ public:
    unsigned int heartbeatIntervalSeconds() const;
    uint32_t maxMessageSize() const;
    bool enableDebugLogging() const;
+   bool unprivilegedMode() const;
    core::FilePath scratchPath() const;
    const std::vector<boost::shared_ptr<Cluster> >& clusters() const;
 };

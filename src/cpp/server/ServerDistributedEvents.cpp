@@ -206,7 +206,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
             // send abort method asynchronously
             server_core::sessions::sendMethodToSession(
-                     pConnection,
+                     pConnection->ioService(),
                      username,
                      "abort",
                      params,
@@ -254,7 +254,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
             // send suspend method asynchronously
             server_core::sessions::sendMethodToSession(
-                     pConnection,
+                     pConnection->ioService(),
                      username,
                      "suspend_session",
                      params,

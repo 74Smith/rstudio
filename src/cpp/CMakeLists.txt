@@ -252,7 +252,7 @@ if(WIN32)
      endif()
 
      set(OPENSSL_BITNESS "64")
-     set(OPENSSL_NAME "openssl-1.0.2m")
+     set(OPENSSL_NAME "openssl-1.0.2p")
      set(OPENSSL_ROOT_DIR "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/${OPENSSL_NAME}/${OPENSSL_NAME}-${OPENSSL_BUILD_TYPE}-${OPENSSL_BITNESS}")
      set(OPENSSL_INCLUDE_DIR "${OPENSSL_ROOT_DIR}/include")
      set(OPENSSL_LIBRARY_DIR "${OPENSSL_ROOT_DIR}/lib")
@@ -299,7 +299,10 @@ if(RSTUDIO_CONFIG_CORE_DEV)
 endif()
 if(RSTUDIO_CONFIG_MONITOR_ONLY)
    message(STATUS "Configured to build MONITOR_ONLY")
+elseif(RSTUDIO_CONFIG_SESSION_ONLY)
+   message(STATUS, "Configured to build SESSION_ONLY")
 endif()
+
 
 # are we in CORE_DEV mode? if so then just add the core/dev project
 # otherwise, add the rest of our projects

@@ -1,0 +1,72 @@
+#!/bin/bash
+set -e
+
+# save current directory
+CURRENT_DIR=`pwd`
+DISTRO=$1
+
+# create build folder if it doesn't already exist
+BUILD_FOLDER=build-Session-$DISTRO
+rm -rf ${BUILD_FOLDER}
+mkdir -p ${BUILD_FOLDER}/src/cpp
+mkdir -p ${BUILD_FOLDER}/gwt
+mkdir -p ${BUILD_FOLDER}/install
+
+# make build directory absolute
+BUILD_FOLDER=$(readlink -f "$BUILD_FOLDER")
+
+# enter the build folder
+cd ${BUILD_FOLDER}
+rm -f CMakeCache.txt
+
+# perform pre-compilation steps
+cmake ../../.. -DRSTUDIO_TARGET=Server \
+               -DCMAKE_INSTALL_PREFIX="install" \
+               -DRSTUDIO_CONFIG_SESSION_ONLY=1 \
+               -DGWT_BIN_DIR="$BUILD_FOLDER/gwt/bin" \
+               -DGWT_WWW_DIR="$BUILD_FOLDER/gwt/www" \
+               -DGWT_EXTRAS_DIR="$BUILD_FOLDER/gwt/extras"
+
+# perform the compilation
+make ${MAKEFLAGS}
+
+OUTPUT_FOLDER=rsp-session-${DISTRO}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
+if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
+  OUTPUT_FOLDER="$OUTPUT_FOLDER-$RSTUDIO_VERSION_SUFFIX"
+fi
+
+# make output directories
+mkdir -p ${OUTPUT_FOLDER}/bin
+mkdir -p ${OUTPUT_FOLDER}/resources
+mkdir -p ${OUTPUT_FOLDER}/www
+mkdir -p ${OUTPUT_FOLDER}/www-symbolmaps
+mkdir -p ${OUTPUT_FOLDER}/R
+
+# have make copy the installation files for our convenience to our package dir
+make install
+
+# copy binaries
+cp ./install/bin/rsandbox ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/rserver-launcher ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/r-ldpath ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/rsession-run ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
+cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
+cp -Rp ./install/bin/pandoc ${OUTPUT_FOLDER}/bin/
+cp -Rp ./install/R ${OUTPUT_FOLDER}/
+ 
+# copy web files
+cp -Rp ./install/www/* ${OUTPUT_FOLDER}/www/
+cp -Rp ./install/www-symbolmaps/* ${OUTPUT_FOLDER}/www-symbolmaps/
+cp -Rp ./install/resources/* ${OUTPUT_FOLDER}/resources/ 
+
+# copy important txt files
+cp ./install/LICENSE ${OUTPUT_FOLDER}/
+cp ./install/NOTICE* ${OUTPUT_FOLDER}/
+cp ./install/VERSION ${OUTPUT_FOLDER}/
+
+# compose tarball
+tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER}
+
+# back to current dir
+cd $CURRENT_DIR

@@ -231,6 +231,7 @@ try {
           trigger_external_build('IDE/monitor')
           trigger_external_build('IDE/macos-pro')
           trigger_external_build('IDE/windows-pro')
+          trigger_external_build('IDE/session')
         }
 
         slackSend channel: params.SLACK_CHANNEL, color: 'good', message: "${messagePrefix} passed (${currentBuild.result})"

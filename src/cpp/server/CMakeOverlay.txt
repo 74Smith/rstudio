@@ -13,15 +13,19 @@
 #
 #
 
-add_subdirectory(session-reaper)
-add_subdirectory(nginx)
-add_subdirectory(admin)
-add_subdirectory(launcher)
-add_subdirectory(locktester)
-add_subdirectory(lbtester)
-add_subdirectory(monitor)
-add_subdirectory(pamtester)
+if (NOT RSTUDIO_CONFIG_SESSION_ONLY)
+   add_subdirectory(session-reaper)
+   add_subdirectory(nginx)
+   add_subdirectory(admin)
+   add_subdirectory(locktester)
+   add_subdirectory(lbtester)
+   add_subdirectory(pamtester)
+   add_subdirectory(rpcsend)
+endif()
+
 add_subdirectory(filebase)
+add_subdirectory(launcher)
+add_subdirectory(monitor)
 add_subdirectory(acls)
 
 # install configured rsession-standalone script

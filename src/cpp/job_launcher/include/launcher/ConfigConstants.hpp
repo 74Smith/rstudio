@@ -34,6 +34,7 @@ namespace job_launcher {
 #define kConfigRequestTimeoutSeconds    "request-timeout-seconds"
 #define kConfigBootstrapTimeoutSeconds  "bootstrap-timeout-seconds"
 #define kConfigEnableDebugLogging       "enable-debug-logging"
+#define kConfigUnprivilegedMode         "unprivileged"
 #define kConfigScratchPath              "scratch-path"
 #define kConfigClusterType              "type"
 #define kConfigClusterExe               "exe"

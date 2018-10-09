@@ -95,7 +95,7 @@ void proxyLauncherRequest(boost::shared_ptr<core::http::AsyncConnection> pConnec
    }
 
    server_core::sessions::sendMethodToLocalServer(
-            pConnection,
+            pConnection->ioService(),
             "job_launcher_rpc" + method,
             params,
             options().rpcSharedSecret(),

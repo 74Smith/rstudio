@@ -16,28 +16,9 @@ RUN apt-get update -y && apt-get install -y \
 # install RStudio Server Pro session bits
 ARG RSTUDIO_DOWNLOAD_URL=https://www.rstudio.org/download/latest/preview
 RUN wget \
-    ${RSTUDIO_DOWNLOAD_URL}/server/debian9_64/rstudio-server-stretch-pro-latest-amd64.deb
-RUN apt install -y ./rstudio-server-stretch-pro-latest-amd64.deb
+    ${RSTUDIO_DOWNLOAD_URL}/session/debian9_64/rsp-session-debian9-latest.tar.gz
+RUN mkdir -p /usr/lib/rstudio-server
+RUN tar -zxvf ./rsp-session-debian9-latest.tar.gz -C /usr/lib/rstudio-server/
 
-# clean up DEB
-RUN rm -f ./rstudio-server-stretch-pro-latest-amd64.deb
-
-# delete the RSP bits that we don't need
-RUN rm -rf \
-    /usr/lib/rstudio-server/extras \
-    /usr/lib/rstudio-server/www-admin \
-    /usr/lib/rstudio-server/www-workspaces \
-    /usr/lib/rstudio-server/conf \
-    /usr/lib/rstudio-server/bin/locktester \
-    /usr/lib/rstudio-server/bin/rserver-admin \
-    /usr/lib/rstudio-server/bin/rserver-session-reaper \
-    /usr/lib/rstudio-server/bin/rserver-pam \
-    /usr/lib/rstudio-server/bin/rserver \
-    /usr/lib/rstudio-server/bin/rworkspaces \
-    /usr/lib/rstudio-server/bin/rstudio-launcher \
-    /usr/lib/rstudio-server/bin/rstudio-*-launcher \
-    /usr/lib/rstudio-server/bin/license-manager* \
-    /usr/lib/rstudio-server/bin/rserver-http \
-    /usr/lib/rstudio-server/bin/rstudio-server \
-    /usr/lib/rstudio-server/bin/pamtester
-
+# clean up zip
+RUN rm -f ./rsp-session-debian9-latest.tar.gz

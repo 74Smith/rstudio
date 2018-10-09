@@ -25,6 +25,7 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/SocketRpc.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerProcessSupervisor.hpp>
 #include <server/ServerScheduler.hpp>
@@ -54,8 +55,6 @@
 #include "workspaces/Workspaces.hpp"
 
 #include "google_auth/ServerGoogleOAuth.hpp"
-
-#define kServerTmpDir      "/tmp/rstudio-rserver"
 
 using namespace rstudio::core ;
 
@@ -236,17 +235,17 @@ Error startup()
    return Success();
 }
 
-Error reloadConfiguration()
-{  
-   // currently only load balancer configuration reload is supported
-   //
-   // add additional logging that the configuration reload is happening
-   // if we ever add configuration reload support to other files
-   Error error = load_balancer::reloadConfiguration();
-   if (error)
-      LOG_ERROR(error);
+bool reloadConfiguration()
+{
+   bool success = true;
 
-   return error;
+   if (!load_balancer::reloadConfiguration())
+      success = false;
+
+   if (!r_versions::reloadConfiguration())
+      success = false;
+
+   return success;
 }
 
 void shutdown()
