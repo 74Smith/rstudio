@@ -222,26 +222,29 @@ export default class Model {
          }
 
          // Long poll again if we're not hidden
-         if (!this.pageIsHidden()) {
-            this.startXHR(this.timestamp);
+         if (!that.pageIsHidden()) {
+            that.startXHR(that.timestamp);
          }
-
          // If it looks like an error, show the error
          if (result.hasOwnProperty("error")) {
             // TODO: show error
             return;
          }
+
+         // If we're using the launcher, and don't have a status stream going, start one
+         if (that.model !== null && 
+             that.model.model.launcher_enabled) {
+            if (that.statusXHR === null || 
+                that.statusXHR.readyState !== XMLHttpRequest.LOADING) {
+               that.startStatusXHR();
+            }
+         }
+
       }
       xhr.onerror = evt => {
          // TODO: show error
       }
       xhr.send();
-
-      // if we don't have a status stream going, start one
-      if (this.statusXHR === null || 
-          this.statusXHR.readyState !== XMLHttpRequest.LOADING) {
-         this.startStatusXHR();
-      }
    }
 
    private pageIsHidden() {

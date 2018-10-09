@@ -150,6 +150,7 @@ interface IModel {
    completed_jobs: IJob[];
    jobs_error: string;
    launcher_sessions: boolean;
+   launcher_enabled: boolean;
    commit: string;
    short_commit: string;
    version: string;
@@ -157,6 +158,5 @@ interface IModel {
    timestamp: number;
    empty_project_id: string;
    workspaces_project_id: string;
-   spawner_sessions: boolean;
 }
 

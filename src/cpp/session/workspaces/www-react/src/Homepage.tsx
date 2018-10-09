@@ -134,17 +134,32 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             <div className="row">
                <div className="col-md-9 col-xs-9">
                   <h3 className="task-header">Active Sessions</h3>
-                  <button className="new-session" onClick={this.launchEmptySession}><img src="images/newSession.png" className="task-tools-img" /> New</button>
-                  <button className="task-tools" name="task-tools" onClick={this.suspendSessions}><span className="glyphicon glyphicon-download-alt" /> Suspend </button>
-                  <button className="task-tools" name="task-tools" onClick={this.shutdownSessions}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</button>
-                  <button className="task-tools" name="task-tools" onClick={this.killSessions}><img src="images/killSession.png" className="task-tools-img" /> Force Quit </button>
+                  { model.has_sessions && [
+                     ( <button className="new-session" onClick={this.launchEmptySession}><img src="images/newSession.png" className="task-tools-img" /> New</button> ), 
+                     ( <button className="task-tools" name="task-tools" onClick={this.suspendSessions}><span className="glyphicon glyphicon-download-alt" /> Suspend </button> ), 
+                     ( <button className="task-tools" name="task-tools" onClick={this.shutdownSessions}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</button> ), 
+                     ( <button className="task-tools" name="task-tools" onClick={this.killSessions}><img src="images/killSession.png" className="task-tools-img" /> Force Quit </button> ), 
+                  ] }
                </div>
                <div className="col-md-3 col-xs-3 text-right">
-                  { /* TODO display only if there are sessions */ }
-                  <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.setSelectAll} /></button>
+                  { model.has_sessions && 
+                    <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.setSelectAll} /></button>
+                  }
                </div>
             </div>
             <div className="row task-list">
+              {sessions.length === 0 &&
+                 <div className="col-md-4 col-xs-6">
+                   <div className="task">
+                     <img src="images/rstudio.png" className="task-icon" />
+                     <a className="task-header" href="#" onClick={this.launchEmptySession}>New Session</a>
+                     <a className="task-info" href="" onClick={this.launchEmptySession}>
+                       Create a new R session<br />
+                       <br />
+                       <br />
+                     </a>
+                  </div>
+                 </div>}
                {sessions}
             </div>
             { model.has_active_jobs && [
@@ -172,7 +187,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             <div className="col-md-8 col-xs-8">
               <div className="content-box">
                <img className="header-image" src="images/rstudio-project-large.png" />
-                {model.spawner_sessions && (
+                {!model.launcher_sessions && (
                    <div className="button-bar">
                      <a href="{{open_project_url}}">
                        <img src="images/openProject.png" className="open-project-icon"/>

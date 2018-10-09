@@ -559,6 +559,7 @@ private:
 
       // whether or not we use the launcher to create sessions
       modelJson["launcher_sessions"] = options().launcherSessionsEnabled();
+      modelJson["launcher_enabled"] = options().launcherEnabled();
 
       // timestamp
       modelJson["timestamp"] = timestamp;
