@@ -1,5 +1,24 @@
 #!/usr/bin/env bash
 
-# compile launcher UI
-tsc --outFile ../www-workspaces/js/controller.js
+set -e
 
+echo "=== Cleaning out existing build/ folder ==="
+rm -rf build/
+
+echo "=== Building React sources with NPM ==="
+npm run build
+
+echo "=== Copying assets ==="
+
+# clean out existing JavaScript and copy new
+rm -f ../www-workspaces/js/main.*.js
+cp build/static/js/main.*.js ../www-workspaces/static/js/
+
+# clean out existing CSS and copy new
+rm -f ../www-workspaces/css/main.*.css
+cp build/static/css/main.*.css ../www-workspaces/static/css/
+
+# copy root HTML
+cp build/index.html ../www-workspaces/index.htm
+
+echo "=== Compilation complete ==="
