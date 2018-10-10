@@ -343,16 +343,33 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
       // callback when dialog is dismissed
       const dismiss = (accepted: boolean) => {
-         if (accepted) {
-            this.props.remote.performSessionOp(operation, ids,
-               () => {
-                  this.props.onTransition(ids);
-                  return;
-               },
-               (error: string) => {
-                  alert("Could not " + verb + " the selected sessions. \n" + error);
-               });
+         // ignore if canceled
+         if (!accepted) {
+            return;
          }
+         
+         // clear the selection state of the sessions we're working with
+         for (const session of this.sessions) {
+            if (session.current === null) {
+               continue;
+            }
+
+            if (ids.findIndex((s: string) => session.current!.props.session.id === s) >= 0) {
+               if (session.current !== null) {
+                  session.current.setSelected(false);
+               }
+            }
+         }
+
+         // ask the model to perform the requested operation
+         this.props.remote.performSessionOp(operation, ids,
+            () => {
+               this.props.onTransition(ids);
+               return;
+            },
+            (error: string) => {
+               alert("Could not " + verb + " the selected sessions. \n" + error);
+            });
       };
 
       // create and show confirmation dialog
