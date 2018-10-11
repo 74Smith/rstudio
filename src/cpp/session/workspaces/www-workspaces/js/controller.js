@@ -525,8 +525,6 @@ var LauncherUI = (function () {
         this.image = null;
         this.limits = new Array();
         this.constraints = new Array();
-        if (this.info.clusters.length == 0)
-            return;
         var cluster = this.info.clusters[index];
         if (!this.hasCollection(cluster.resourceLimits) &&
             !this.hasCollection(cluster.placementConstraints) &&

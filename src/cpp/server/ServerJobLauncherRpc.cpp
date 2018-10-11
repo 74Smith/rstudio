@@ -684,6 +684,12 @@ void markInteractiveSessionClusters(rapid_json::Array& clusters)
 
       for (const rapid_json::Value& val : clusters)
       {
+         if (val.type() != rapid_json::ObjectType)
+         {
+            LOG_ERROR_MESSAGE("Invalid cluster json received: " + rapid_json::write(val));
+            continue;
+         }
+
          rapid_json::Object clusterObj = val.get_obj();
 
          std::string name;
