@@ -90,7 +90,7 @@ void showErrorPage(const std::string& userIdentifier,
    vars["username"] = request.headerValue(userIdentifier);
    vars["error_message"] = errorMessage;
    vars["error_description"] = errorDescription;
-   vars["request_uri"] = request.uri();
+   vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
 
    FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).childPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
