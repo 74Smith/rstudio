@@ -2975,7 +2975,7 @@ public class RemoteServer implements Server
                                 final JSONArray params,
                                 final ServerRequestCallback<T> requestCallback)
    {
-      sendRequest(scope, method, params, null ,false, requestCallback);
+      sendRequest(scope, method, params, null, false, requestCallback);
    }
 
    private <T> void sendRequest(final String scope,
