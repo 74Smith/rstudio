@@ -55,6 +55,7 @@ There should be one [cluster] section in the configuration file per cluster to c
 | type          | Type of the cluster (for human consumption, display purposes)  | **Y**          |               				          |
 | exe           | Path to the plugin executable for this cluster                 | **Y**          |                                                       |
 | config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
+| allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
 
 ### Sample Configuration
 
@@ -74,6 +75,7 @@ enable-debug-logging=1
 name=Local
 type=Local
 exe=/usr/lib/rstudio-server/bin/rstudio-local-launcher
+allowed-groups=devs,admins
 ```
 
 ### Job Launcher Plugin Configuration

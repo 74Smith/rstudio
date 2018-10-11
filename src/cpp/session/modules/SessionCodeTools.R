@@ -1925,8 +1925,8 @@
       data[["repos"]] <- sprintf(
          "c(%s)",
          paste(
-            names(repos),
-            .rs.surround(as.character(repos), with = "'"),
+            shQuote(names(repos)),
+            shQuote(as.character(repos)),
             sep = " = ",
             collapse = ", "
          )
@@ -2310,4 +2310,9 @@
    result <- force(expr)
    .rs.setVar(name, result)
    result
+})
+
+.rs.addFunction("nullCoalesce", function(x, y)
+{
+   if (is.null(x)) y else x
 })
