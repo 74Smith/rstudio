@@ -11,11 +11,11 @@ npm run build
 echo "=== Copying assets ==="
 
 # clean out existing JavaScript and copy new
-rm -f ../www-workspaces/js/main.*.js
+rm -f ../www-workspaces/static/js/main.*.js
 cp build/static/js/main.*.js ../www-workspaces/static/js/
 
 # clean out existing CSS and copy new
-rm -f ../www-workspaces/css/main.*.css
+rm -f ../www-workspaces/static/css/main.*.css
 cp build/static/css/main.*.css ../www-workspaces/static/css/
 
 # copy root HTML
