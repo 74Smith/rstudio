@@ -295,6 +295,7 @@ h3.task-header
 .task-list .task.selected {
     border: 3px solid #a6a7aa; 
     margin: 0px;
+    margin-bottom: 22px;
 }
 
 .task-list
