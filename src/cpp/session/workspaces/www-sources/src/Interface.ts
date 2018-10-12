@@ -152,7 +152,6 @@ interface IModel {
    completed_jobs: IJob[];
    jobs_error: string;
    launcher_sessions: boolean;
-   launcher_enabled: boolean;
    commit: string;
    short_commit: string;
    version: string;

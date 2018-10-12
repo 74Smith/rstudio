@@ -95,7 +95,6 @@
 #define kServerSessionReaperPath                    "rserver-session-reaper"
 
 #define kLauncherAddress                             "launcher-address"
-#define kLauncherEnabled                             "launcher-enabled"
 #define kLauncherPort                                "launcher-port"
 #define kLauncherUseSsl                              "launcher-use-ssl"
 #define kLauncherSessionsEnabled                     "launcher-sessions-enabled"

@@ -73,13 +73,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
                  getServerStringOption(kServerProjectSharing))
       );
 
-      // launcher enabled
-      pProfile->config.args.push_back(
-         std::make_pair("--" kLauncherEnabled,
-                 activation::launcherEnabled() ? "1" : "0")
-      );
-
-
       // launcher sessions enabled
       pProfile->config.args.push_back(
          std::make_pair("--" kLauncherSessionsEnabled,
