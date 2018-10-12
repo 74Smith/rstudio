@@ -377,6 +377,11 @@ void handleClientInit(const boost::function<void()>& initFunction,
 
    sessionInfo["launcher_session"] = options.getBoolOverlayOption(kLauncherSessionOption);
 
+   // send launch parameters to the session - these will be needed
+   // for the session to implicitly resume from a suspend as the server
+   // does not cache these (they are stored within the user's session metadata)
+   sessionInfo["launch_parameters"] = module_context::activeSession().launchParameters();
+
    sessionInfo["environment_state"] = modules::environment::environmentStateAsJson();
    sessionInfo["error_state"] = modules::errors::errorStateAsJson();
 

@@ -56,7 +56,7 @@ void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConne
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
 
    http::Response& response = ptrConnection->response();
-   core::json::setJsonRpcRedirectError(Error(core::json::errc::ParamMissing, ERROR_LOCATION), homeUrl, &response);
+   core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION), homeUrl, &response);
 
    ptrConnection->writeResponse();
 }
@@ -442,7 +442,7 @@ void proxyToLauncherSession(int requestType,
                {
                   auto onLaunchError = [=](const Error& error)
                   {
-                     if (error.code() == core::json::errc::ParamMissing)
+                     if (error.code() == core::json::errc::LaunchParametersMissing)
                      {
                         // missing required launch params - redirect back to the homepage
                         // so the user can properly create their session
