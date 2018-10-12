@@ -192,12 +192,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                <img className="header-image" src="images/rstudio-project-large.png" />
                 {!model.launcher_sessions && (
                    <div className="button-bar">
-                     <a href="{{open_project_url}}">
+                     <a href={model.open_project_url}>
                        <img src="images/openProject.png" className="open-project-icon"/>
                        <span>Open Project</span>
                      </a>
                      <span className="button-separator" />
-                     <a href="{{new_project_url}}">
+                     <a href={model.new_project_url}>
                        <img src="images/newProject.png" />
                        <span>New Project</span>
                      </a>
@@ -298,12 +298,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     * (none) project in RStudio proper.
     */
    public launchEmptySession() {
-      if (this.launchModal.current === null) {
-         return;
-      }
-      this.launchModal.current.launchProjectSession(null, 
-         this.props.display.newSessionName(this.props.display.model.empty_project_id));
-      return;
+      this.launchProjectSession(null);
    }
 
    public suspendSessions() {
@@ -414,11 +409,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
 
    private navigateProject(project: IRecentProject): void {
-      if (this.launchModal.current === null) {
-         return;
-      }
-      this.launchModal.current.launchProjectSession(project, 
-         this.props.display.newSessionName(project.id));
+      this.launchProjectSession(project);
    }
 
    private syncSelectAll() {
@@ -436,6 +427,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.selectAll.current.checked = all;
    }
 
+   /**
+    * Returns the IDs of all selected sessions.
+    */
    private selectedIDs(kind: SelectionType): string[] {
       const ids = new Array<string>();
       for (const session of this.sessions) {
@@ -450,6 +444,42 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          }
       }
       return ids;
+   }
+
+   /**
+    * Launches new session for the given project, or a new non-project session if the given project
+    * is null.
+    */
+   private launchProjectSession(project: IRecentProject | null) {
+      const model = this.props.display.model;
+
+      // Infer ID and working directory for project
+      let projectId = model.empty_project_id;
+      let workingDir = "~";
+      if (project !== null) {
+         projectId = project.id;
+         workingDir = project.path;
+      }
+
+      if (model.launcher_sessions) {
+         // We're using the launcher, so open the dialog
+         if (this.launchModal.current === null) {
+            return;
+         }
+         this.launchModal.current.launchProjectSession(project, 
+            this.props.display.newSessionName(projectId));
+      } else {
+         // We aren't using the launcher for sessions, so allocate a new session URL and navigate
+         // there directly
+         this.props.remote.newSessionUrl({
+            launch_parameters: null,
+            project_id: projectId,
+            working_directory: workingDir
+         }, 
+         (newSession: INewSession) => {
+            window.location.href = newSession.url;
+         });
+      }
    }
 }
 

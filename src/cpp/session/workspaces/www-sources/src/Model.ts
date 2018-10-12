@@ -89,8 +89,7 @@ export default class Model {
     * it when launches are done explicitly using the job launcher.
     */
    public newSessionUrl(req: INewSessionRequest, 
-                        onSuccess: (newSession: INewSession) => void,
-                        onError: (error: string) => void)
+                        onSuccess: (newSession: INewSession) => void)
    {
       const xhr = new XMLHttpRequest();
       xhr.open('post', 'new_session_url');
@@ -270,9 +269,9 @@ export default class Model {
             return;
          }
 
-         // If we're using the launcher, and don't have a status stream going, start one
+         // If the model contains any jobs, make sure we're polling for job status
          if (that.model !== null && 
-             that.model.model.launcher_enabled) {
+             that.model.model.jobs.length > 0) {
             if (that.statusXHR === null || 
                 that.statusXHR.readyState !== XMLHttpRequest.LOADING) {
                that.startStatusXHR();
@@ -354,10 +353,10 @@ export default class Model {
     * model refresh (which occurs about every 30 seconds) when not running.
     */
    private startStatusXHR() {
-      // record number of bytes observed so far
+      // Record number of bytes observed so far
       let statusBytes = 0;
 
-      // define the request to invoke status streaming
+      // Define the request to invoke status streaming
       this.statusXHR = new XMLHttpRequest();
       this.statusXHR.open('POST', 'job_launcher_rpc/status_stream');
       this.statusXHR.setRequestHeader("Content-Type", "application/json");
@@ -366,18 +365,31 @@ export default class Model {
             return;
          }
 
+         // Don't attempt to parse non-JSON, or errors
+         if (this.statusXHR.responseType.toString() !== "application/json") {
+            alert("Unexpected job status type " + this.statusXHR.responseType + 
+                     " (" + this.statusXHR.status + ": " + this.statusXHR.statusText + ")");
+            return;
+         }
+
+         // Slice off the piece of the status response we haven't seen yet
          const result = this.statusXHR.responseText.substr(statusBytes);
          statusBytes = this.statusXHR.responseText.length;
 
-         // split result into lines and parse each
+         // Split result into lines and parse each
          const lines = result.split(/\r?\n/);
          for (const line of lines) {
-            // ignore empty lines
+            // Ignore empty lines
             if (line.length < 1) {
                continue;
             }
 
-            // parse the line
+            // Ignore "End of file" (happens when server goes down while status stream is in place)
+            if (line === "End of file") {
+               continue;
+            }
+
+            // Parse the line
             let update: IJobStatusUpdate | null = null;
             try {
                update = JSON.parse(line) as IJobStatusUpdate;

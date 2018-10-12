@@ -48,7 +48,7 @@ interface ISession {
 interface INewSessionRequest {
    project_id: string;
    working_directory: string;
-   launch_parameters: LaunchSpec
+   launch_parameters: LaunchSpec | null
 }
 
 interface INewSession {
@@ -160,5 +160,7 @@ interface IModel {
    timestamp: number;
    empty_project_id: string;
    workspaces_project_id: string;
+   new_project_url: string;
+   open_project_url: string;
 }
 

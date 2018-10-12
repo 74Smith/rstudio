@@ -23,11 +23,18 @@ interface ISessionProps {
    onNavigate: () => void;
 }
 
-export default class Session extends React.Component <ISessionProps, {}> {
+interface ISessionState {
+   selected: boolean;
+}
+
+export default class Session extends React.Component <ISessionProps, ISessionState> {
    private checkbox: React.RefObject<HTMLInputElement>;
 
    constructor(props: any) {
       super(props);
+      this.state = {
+         selected: false
+      };
       this.checkbox = React.createRef<HTMLInputElement>();
       this.toggleSelect = this.toggleSelect.bind(this);
       this.quit = this.quit.bind(this);
@@ -39,7 +46,8 @@ export default class Session extends React.Component <ISessionProps, {}> {
       return (
         <div className="col-md-4 col-xs-6">
           <div className={ "session task " + (session.job_status ? session.job_status : "") + " " +
-                          (this.props.transitioning ? "transitioning" : "") }
+                          (this.props.transitioning ? "transitioning" : "") + " " +
+                          (this.state.selected ? "selected" : "") }
                data-project-id={ session.project_id }>
             <img src="images/session-icon.png" className="task-icon" />
             <input className="task-checkbox" type="checkbox" 
@@ -88,12 +96,13 @@ export default class Session extends React.Component <ISessionProps, {}> {
    }
 
    public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {
+      this.setState({selected: this.isSelected()});
       this.props.onSelection(this.isSelected());
       return;
    }
 
    public isSelected(): boolean {
-      return this.checkbox.current === null ? false:
+      return this.checkbox.current === null ? false :
          this.checkbox.current.checked;
    }
 
@@ -101,6 +110,7 @@ export default class Session extends React.Component <ISessionProps, {}> {
       if (this.checkbox.current !== null) {
          this.checkbox.current.checked = selected;
       }
+      this.setState({selected: this.isSelected()});
    }
 
    private quit() {
