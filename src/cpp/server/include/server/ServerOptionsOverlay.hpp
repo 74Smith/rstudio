@@ -104,6 +104,7 @@
 #define kLauncherSessionsContainerRunAsRoot          "launcher-sessions-container-run-as-root"
 #define kLauncherSessionsCreateContainerUser         "launcher-sessions-create-container-user"
 #define kLauncherSessionsConnectionTimeoutSeconds    "launcher-sessions-connection-timeout-seconds"
+#define kLauncherSessionsClusters                    "launcher-sessions-clusters"
 
 namespace rstudio {
 namespace core {

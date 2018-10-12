@@ -452,6 +452,9 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.renderUI = function (info) {
         var _this = this;
+        if (!this.input.show_non_interactive_clusters) {
+            info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
+        }
         this.info = info;
         this.host.innerHTML = "";
         var form = document.createElement('form');
@@ -1359,7 +1362,8 @@ function resumeSession(sessionId) {
     var modal = $("#launcher-modal");
     var launcher = launcherUi(document.getElementById("launcher-modal-body"), {
         default_name: session.display_name,
-        launch_spec: session.launch_parameters
+        launch_spec: session.launch_parameters,
+        show_non_interactive_clusters: false
     });
     modal.modal('show');
     launchWhenConfirmed(launcher, session.id, session.project_id, session.working_dir);
@@ -1418,7 +1422,8 @@ function launchProjectSession(projectId, workingDir) {
     var modal = $("#launcher-modal");
     var launcher = launcherUi(document.getElementById("launcher-modal-body"), {
         default_name: display.newSessionName(projectId),
-        launch_spec: null
+        launch_spec: null,
+        show_non_interactive_clusters: false
     });
     modal.modal('show');
     launchWhenConfirmed(launcher, null, projectId, workingDir);

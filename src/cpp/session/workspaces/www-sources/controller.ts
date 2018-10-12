@@ -384,7 +384,8 @@ function resumeSession(sessionId: string): void {
    let modal = $("#launcher-modal");
    let launcher = launcherUi(document.getElementById("launcher-modal-body"), {
       default_name: session.display_name,
-      launch_spec: session.launch_parameters
+      launch_spec: session.launch_parameters,
+      show_non_interactive_clusters: false
    });
    modal.modal('show');
    launchWhenConfirmed(launcher, session.id, session.project_id, session.working_dir);
@@ -467,7 +468,8 @@ function launchProjectSession(projectId: string, workingDir: string) {
    let modal = $("#launcher-modal");
    let launcher = launcherUi(document.getElementById("launcher-modal-body"), {
       default_name: display.newSessionName(projectId),
-      launch_spec: null
+      launch_spec: null,
+      show_non_interactive_clusters: false
    });
    modal.modal('show');
    launchWhenConfirmed(launcher, null /* New session */, projectId, workingDir);

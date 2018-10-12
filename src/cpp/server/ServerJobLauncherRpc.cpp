@@ -674,6 +674,53 @@ void getSessions(const std::string& username,
    getLauncherSessions(requestUsername, fields, statuses, onComplete, onError);
 }
 
+void markInteractiveSessionClusters(rapid_json::Array& clusters)
+{
+   std::string sessionClusters = options().getOverlayOption(kLauncherSessionsClusters);
+   if (!sessionClusters.empty())
+   {
+      std::vector<std::string> interactiveClusters;
+      boost::algorithm::split(interactiveClusters, sessionClusters, boost::is_any_of(","));
+
+      for (const rapid_json::Value& val : clusters)
+      {
+         if (val.type() != rapid_json::ObjectType)
+         {
+            LOG_ERROR_MESSAGE("Invalid cluster json received: " + rapid_json::write(val));
+            continue;
+         }
+
+         rapid_json::Object clusterObj = val.get_obj();
+
+         std::string name;
+         Error error = rapid_json::readObject(clusterObj, "name", &name);
+
+         bool supportsInteractiveSessions;
+
+         if (error)
+         {
+            LOG_ERROR(error);
+            supportsInteractiveSessions = false;
+         }
+         else
+         {
+            supportsInteractiveSessions =
+                           std::find(interactiveClusters.begin(), interactiveClusters.end(), name) !=
+                           interactiveClusters.end();
+         }
+
+         clusterObj["supports_interactive_sessions"] = supportsInteractiveSessions;
+      }
+   }
+   else
+   {
+      for (const rapid_json::Value& val : clusters)
+      {
+         val.get_obj()["supports_interactive_sessions"] = true;
+      }
+   }
+}
+
 void getLauncherInfo(const std::string& username,
                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -696,6 +743,8 @@ void getLauncherInfo(const std::string& username,
          onError(error);
          return;
       }
+
+      markInteractiveSessionClusters(clusters);
 
       rapid_json::JsonRpcResponse response;
       response.setField("clusters", clusters);
