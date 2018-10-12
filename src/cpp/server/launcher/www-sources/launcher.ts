@@ -98,7 +98,13 @@ class LauncherUI {
     * Given information about the available clusters, creates the HTML
     */
    renderUI(info: InfoResult): void {
+      if (!this.input.show_non_interactive_clusters) {
+         // filter out any clusters that do not support interactive sessions
+         info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+      }
+
       this.info = info;
+
       // Clean up the loading UI
       this.host.innerHTML = "";
 

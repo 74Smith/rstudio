@@ -47,6 +47,8 @@
 
 #include "launcher-config.h"
 
+#include <sys/prctl.h>
+
 #define EX_FORCE 101 // also defined in RSession.hpp
 
 using namespace rstudio;
@@ -58,6 +60,17 @@ using rstudio::core::system::PAMSession;
 namespace {
 
 const char * const kProgramIdentity = "rserver-launcher";
+
+void setDeathSig()
+{
+   // sets the death sig to ensure this process executes after our parent (rserver)
+   // exits - we have to do this after every privilege change because changing the uid
+   // causes this flag to be reset - without this, any erroneous exits of rserver will
+   // cause rserver-launcher executables to pile up, since they will become orphans
+   int res = ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+   if (res == -1)
+      LOG_ERROR(systemError(errno, ERROR_LOCATION));
+}
 
 // utility to execute a priviliged operation
 void executePrivileged(boost::function<void()> func)
@@ -81,6 +94,8 @@ void executePrivileged(boost::function<void()> func)
       Error error = temporarilyDropPriv(rstudio::launcher::options().serverUser());
       if (error)
          LOG_ERROR(error);
+
+      setDeathSig();
    }
 }
 
@@ -407,6 +422,8 @@ int main(int argc, char * const argv[])
          error = core::system::temporarilyDropPriv(options.serverUser());
          if (error)
             return core::system::exitFailure(error, ERROR_LOCATION);
+
+         setDeathSig();
 
          // create a child process tracker
          using namespace core::system;

@@ -418,6 +418,9 @@ class LauncherUI {
         this.host.appendChild(msg);
     }
     renderUI(info) {
+        if (!this.input.show_non_interactive_clusters) {
+            info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
+        }
         this.info = info;
         this.host.innerHTML = "";
         let form = document.createElement('form');

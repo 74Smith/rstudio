@@ -600,7 +600,7 @@ void pageNotFoundHandler(const http::Request& request,
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
-   vars["request_uri"] = request.uri();
+   vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
 
    FilePath notFoundTemplate = options().wwwPath().childPath("404.htm");
