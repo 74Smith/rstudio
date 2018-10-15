@@ -487,8 +487,8 @@ Error parseDump(const std::string& dump, std::vector<RRDDataSeries>* pData)
    }
 
    // Parse RRD dump metadata
-   unsigned long start, end;
-   int step, rows, cols;
+   unsigned long start{}, end{};
+   int step{}, rows{}, cols{};
    std::vector<std::string> legend;
    error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols, &legend);
    if (error)

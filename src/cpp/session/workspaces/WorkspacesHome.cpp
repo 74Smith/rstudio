@@ -638,7 +638,7 @@ void handleEvent(const DistributedEvent& event,
       boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
 
       error = api::performOperationOnSessions(sessionsToShutdown,
-                                              DistEvtShutdownSessions ? api::Shutdown : api::Kill,
+                                              event.type() == DistEvtShutdownSessions ? api::Shutdown : api::Kill,
                                               username, pConnection);
 
       if (error)
