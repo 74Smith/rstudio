@@ -365,8 +365,9 @@ export default class Model {
             return;
          }
 
+         const contentType = this.statusXHR.getResponseHeader("Content-Type");
          // Don't attempt to parse non-JSON, or errors
-         if (this.statusXHR.responseType.toString() !== "application/json") {
+         if (contentType !== null && contentType !== "application/json") {
             alert("Unexpected job status type " + this.statusXHR.responseType + 
                      " (" + this.statusXHR.status + ": " + this.statusXHR.statusText + ")");
             return;
