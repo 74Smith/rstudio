@@ -13,18 +13,29 @@
  *
  */
 
-class Formatter {
+export default class Formatter {
+   private readonly ctx: CanvasRenderingContext2D;
+
    constructor() {
-      let canvas: HTMLCanvasElement = document.createElement("canvas");
-      this.ctx = canvas.getContext("2d");
+      const canvas: HTMLCanvasElement = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");;
+      if (ctx !== null) {
+         this.ctx = ctx;
+      }
    }
 
    // formats a path rendered in a font so that its width doesn't exceed the given
    // upper bound. 
-   formatPath(path: string, font: string, width: number): string {
+   public formatPath(path: string, font: string, width: number): string {
+      // non-strings are formatted as empty strings
+      if (typeof(path) !== "string") {
+         return "";
+      }
+
       // easy shortcut: if the path is a tilde, use (Home) to align with RStudio proper
-      if (path === "~")
+      if (path === "~") {
          return "(Home)";
+      }
 
       // set the font to use while testing paths
       this.ctx.font = font;
@@ -33,7 +44,7 @@ class Formatter {
       // this smarter, but slower, by measuring each piece and biasing the removal
       // of longer path segments first)
       let measuredWidth = this.ctx.measureText(path).width;
-      let parts = path.split("/");
+      const parts = path.split("/");
     
       // remove pieces until the path is small enough
       let ellipsis = 0;
@@ -74,48 +85,49 @@ class Formatter {
    }
 
    // formats time (in ms since epoch) to a friendly string
-   formatTime(ms: number, inSeconds: boolean): string {
+   public formatTime(ms: number, inSeconds: boolean): string {
       // convert fractional seconds to ms
-      let now = new Date();
-      let then = new Date(inSeconds ? ms * 1000 : ms);
-      if (then.toLocaleDateString() === now.toLocaleDateString())
+      const now = new Date();
+      const then = new Date(inSeconds ? ms * 1000 : ms);
+      if (then.toLocaleDateString() === now.toLocaleDateString()) {
          return then.toLocaleTimeString();
-      else
+      } else {
          return then.toLocaleDateString();
+      }
    }
 
    // indicates whether the given time is in the current day
-   formatToday(ms: number): boolean {
-      let now = new Date();
-      let then = new Date(ms);
-      if (then.toLocaleDateString() === now.toLocaleDateString())
+   public formatToday(ms: number): boolean {
+      const now = new Date();
+      const then = new Date(ms);
+      if (then.toLocaleDateString() === now.toLocaleDateString()) {
          return true;
-      else
+      } else {
          return false;
+      }
    }
 
-   formatSize(bytes): string {
-      let labels = [ "B", "KB", "MB", "GB", "TB", "PB" ];
-      let i = 0, divisor = 1;
-      for (; (bytes / divisor) > 1024 && i < labels.length; i++)
+   public formatSize(bytes: number): string {
+      const labels = [ "B", "KB", "MB", "GB", "TB", "PB" ];
+      let i = 0; 
+      let divisor = 1;
+      for (; (bytes / divisor) > 1024 && i < labels.length; i++) {
          divisor *= 1024;
+      }
       return Math.round(bytes / divisor) + " " + labels[i]; 
    }
 
-   formatISODate(date: string): string {
-      let d = new Date(date);
+   public formatISODate(date: string): string {
+      const d = new Date(date);
       return d.toLocaleDateString() + " " + d.toLocaleTimeString();
    }
 
    // applies a formatting function over an array of objects
-   apply(model: Model, key: string, inputKey: string, outputKey: string, fun, args) {
-      for (let i = 0; i < model[key].length; i++) {
-         if (model[key][i][inputKey]) {
-           model[key][i][outputKey] = fun.apply(this, 
-                 [model[key][i][inputKey]].concat(args));
+   public apply(model: IModel, key: string, inputKey: string, outputKey: string, fun: any, args: any) {
+      for (const entry of model[key]) {
+         if (entry[inputKey]) {
+           entry[outputKey] = fun.apply(this, [entry[inputKey]].concat(args));
          }
       }
    }
-
-   readonly ctx: CanvasRenderingContext2D;
 }
