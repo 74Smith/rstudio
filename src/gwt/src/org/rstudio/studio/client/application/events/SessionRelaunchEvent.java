@@ -16,7 +16,6 @@ package org.rstudio.studio.client.application.events;
 
 import com.google.gwt.event.shared.GwtEvent;
 
-
 public class SessionRelaunchEvent extends GwtEvent<SessionRelaunchHandler>
 {
    public static final GwtEvent.Type<SessionRelaunchHandler> TYPE =
