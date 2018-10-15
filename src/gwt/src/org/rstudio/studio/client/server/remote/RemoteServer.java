@@ -40,19 +40,8 @@ import org.rstudio.core.client.jsonrpc.RpcResponse;
 import org.rstudio.core.client.jsonrpc.RpcResponseHandler;
 import org.rstudio.studio.client.application.ApplicationTutorialEvent;
 import org.rstudio.studio.client.application.Desktop;
-import org.rstudio.studio.client.application.events.ClientDisconnectedEvent;
-import org.rstudio.studio.client.application.events.EventBus;
-import org.rstudio.studio.client.application.events.InvalidClientVersionEvent;
-import org.rstudio.studio.client.application.events.InvalidSessionEvent;
-import org.rstudio.studio.client.application.events.ServerOfflineEvent;
-import org.rstudio.studio.client.application.events.UnauthorizedEvent;
-import org.rstudio.studio.client.application.model.ActiveSession;
-import org.rstudio.studio.client.application.model.InvalidSessionInfo;
-import org.rstudio.studio.client.application.model.ProductInfo;
-import org.rstudio.studio.client.application.model.RVersionSpec;
-import org.rstudio.studio.client.application.model.SuspendOptions;
-import org.rstudio.studio.client.application.model.TutorialApiCallContext;
-import org.rstudio.studio.client.application.model.UpdateCheckResult;
+import org.rstudio.studio.client.application.events.*;
+import org.rstudio.studio.client.application.model.*;
 import org.rstudio.studio.client.common.JSONArrayBuilder;
 import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.codetools.Completions;
@@ -240,6 +229,7 @@ public class RemoteServer implements Server
       clientId_ = null;
       disconnected_ = false;
       listeningForEvents_ = false;
+      sessionRelaunchPending_ = false;
       session_ = session;
       eventBus_ = eventBus;
       serverAuth_ = new RemoteServerAuth(this);
@@ -3109,6 +3099,8 @@ public class RemoteServer implements Server
                   }
                   else
                   {
+                     clearSessionRelaunchPending();
+
                      T result = response.<T> getResult();
                      requestCallback.onResponseReceived(result);
                   }
@@ -3209,6 +3201,8 @@ public class RemoteServer implements Server
             // no error, process the result
             else
             {
+               clearSessionRelaunchPending();
+
                // no error, forward to caller
                responseHandler.onResponseReceived(response);
                
@@ -3318,12 +3312,36 @@ public class RemoteServer implements Server
                                                      request.getClientId(),
                                                      request.getClientVersion());
 
+         setSessionRelaunchPending();
+
          retryHandler.onModifiedRetry(modifiedRequest);
          return true;
       }
       else
       {
          return false;
+      }
+   }
+
+   private void setSessionRelaunchPending()
+   {
+      if (!sessionRelaunchPending_)
+      {
+         sessionRelaunchPending_ = true;
+
+         // fire event to inform UI that we are attempting to relaunch the session
+         eventBus_.dispatchEvent(new SessionRelaunchEvent(SessionRelaunchEvent.Type.RELAUNCH_INITIATED));
+      }
+   }
+
+   private void clearSessionRelaunchPending()
+   {
+      if (sessionRelaunchPending_)
+      {
+         sessionRelaunchPending_ = false;
+
+         // fire event to inform UI that we are done relaunching the session
+         eventBus_.dispatchEvent(new SessionRelaunchEvent(SessionRelaunchEvent.Type.RELAUNCH_COMPLETE));
       }
    }
 
@@ -3528,6 +3546,7 @@ public class RemoteServer implements Server
                @Override
                public void onResponseReceived(RpcResponse response)
                {
+
                   String responseText = response.toString();
                   requestLogEntry.logResponse(ResponseType.Normal,
                                               responseText);
@@ -3539,6 +3558,8 @@ public class RemoteServer implements Server
                   }
                   else
                   {
+                     clearSessionRelaunchPending();
+
                      T result = response.<T> getResult();
                      requestCallback.onResponseReceived(result);
                   }
@@ -5713,6 +5734,7 @@ public class RemoteServer implements Server
    private String userHomePath_;
    private boolean listeningForEvents_;
    private boolean disconnected_;
+   private boolean sessionRelaunchPending_;
 
    private final RemoteServerAuth serverAuth_;
    private final RemoteServerEventListener serverEventListener_ ;
