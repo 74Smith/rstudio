@@ -572,7 +572,33 @@ bool proxyRequest(
    // so it starts proxying requests to the session that is already running -
    // in this case, we need to wait for the job to quit before continuing to proxy the requests
    if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
+   {
       setSessionQuitting(sessionIdentifier, true);
+
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR(error);
+      };
+
+      Error error = job_launcher::launcherClient()->getSessionJob(sessionIdentifier, context.username, true,
+       [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+       {
+         // wait for the job to quit and update its quitting status
+         Error error = job_launcher::launcherClient()->getJobStatus(pJob->id, context.username,
+          [=](const std::string& jobStatus)
+          {
+             if (rstudio::job_launcher::impls::Job::Status::isTerminal(jobStatus))
+             {
+                setSessionQuitting(sessionIdentifier, false);
+                return false;
+             }
+
+             // keep streaming until job stops
+             return true;
+
+          }, onError);
+       }, onError);
+   }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
    if (job_launcher::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))

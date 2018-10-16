@@ -3419,7 +3419,7 @@ public class RemoteServer implements Server
       var server = this;     
       $wnd.sendRemoteServerRequest = $entry(
          function(sourceWindow, scope, method, params, redactLog, responseCallback) {
-            server.@org.rstudio.studio.client.server.remote.RemoteServer::sendRemoteServerRequest(Lcom/google/gwt/core/client/JavaScriptObject;Ljava/lang/String;Ljava/lang/String;Lcom/google/gwt/core/client/JavaScriptObject;ZLcom/google/gwt/core/client/JavaScriptObject;)(sourceWindow, scope, method, params, redactLog, responseCallback);
+            server.@org.rstudio.studio.client.server.remote.RemoteServer::sendRemoteServerRequest(*)(sourceWindow, scope, method, params, redactLog, responseCallback);
          }
       ); 
    }-*/;
@@ -3527,6 +3527,8 @@ public class RemoteServer implements Server
                                boolean redactLog,
                                final ServerRequestCallback<T> requestCallback)
    {
+      assert kwparams == null : "kwparams was not null for sendRequestViaMainWorkbench - not currently supported";
+
       JSONObject request = new JSONObject();
       request.put("method", new JSONString(method));
       if (params != null)
@@ -3587,7 +3589,6 @@ public class RemoteServer implements Server
                                           scope, 
                                           method, 
                                           params,
-                                          kwparams,
                                           redactLog,
                                           responseCallback);
    }-*/;
