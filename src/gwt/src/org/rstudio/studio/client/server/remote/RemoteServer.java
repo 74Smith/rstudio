@@ -3548,7 +3548,6 @@ public class RemoteServer implements Server
                @Override
                public void onResponseReceived(RpcResponse response)
                {
-
                   String responseText = response.toString();
                   requestLogEntry.logResponse(ResponseType.Normal,
                                               responseText);
