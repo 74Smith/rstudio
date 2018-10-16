@@ -54,6 +54,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    private sessions: Array <React.RefObject<Session>>;
    private selectAll: React.RefObject<HTMLInputElement>;
    private launchModal: React.RefObject<LaunchModal>;
+   private csrf: React.RefObject<HTMLInputElement>;
 
    constructor(props: IHomepageProps) {
       super(props);
@@ -62,16 +63,17 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          select_all: false
       }
 
-      this.killSessions = this.killSessions.bind(this);
-      this.suspendSessions = this.suspendSessions.bind(this);
-      this.shutdownSessions = this.shutdownSessions.bind(this);
-      this.sessions = [];
-      this.selectAll = React.createRef<HTMLInputElement>();
-      this.toggleSelectAll = this.toggleSelectAll.bind(this);
       this.applySelectAll = this.applySelectAll.bind(this);
-      this.setSelectAll = this.setSelectAll.bind(this);
-      this.launchModal = React.createRef<LaunchModal>();
+      this.csrf = React.createRef<HTMLInputElement>();
+      this.killSessions = this.killSessions.bind(this);
       this.launchEmptySession = this.launchEmptySession.bind(this);
+      this.launchModal = React.createRef<LaunchModal>();
+      this.selectAll = React.createRef<HTMLInputElement>();
+      this.sessions = [];
+      this.setSelectAll = this.setSelectAll.bind(this);
+      this.shutdownSessions = this.shutdownSessions.bind(this);
+      this.suspendSessions = this.suspendSessions.bind(this);
+      this.toggleSelectAll = this.toggleSelectAll.bind(this);
    }
 
    public render() {
@@ -124,7 +126,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       return (
          <div id="view" className="container">
             <form method="post" action="../../../auth-sign-out">
-              <input type="hidden" name="csrf-token" id="csrf-token"/>
+              <input type="hidden" name="csrf-token" ref={this.csrf}/>
               <div className="header-box">
                 <img className="logo-image" src="images/rstudio-logo.png" />
                 <span className="username">
@@ -390,6 +392,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
                       document.getElementById("dialogHost"));
       return;
+   }
+
+   public componentDidMount() {
+      // After attaching to the DOM, ensure we attach the CSRF token cookie.
+      if (this.csrf.current !== null) {
+         const cookie = document.cookie.match(RegExp('(?:^|;\\s*)csrf-token=([^;]*)'));
+         if (cookie !== null) {
+            this.csrf.current.value = cookie[1];
+         }
+      }
    }
 
    private quitSession(session: ISession): void {
