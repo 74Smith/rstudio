@@ -54,10 +54,28 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                    name="sessionCheckboxes" 
                    ref={this.checkbox}
                    onClick={this.toggleSelect} />
-            <a className="task-quit" onClick={this.quit}
-               title="Quit Session">
-               <img src="images/quitSession.png" />
-            </a>
+            <div className="dropdown">
+               <button className="dropdown-toggle" data-toggle="dropdown"
+                       aria-haspopup="true" aria-expanded="false"
+                       id={ "options-" + session.id }>
+                 <span className="glyphicon glyphicon-option-vertical" />
+               </button>
+               <ul className="dropdown-menu dropdown-menu-right" aria-labelledby={ "options-" + session.id }>
+                  {session.running && [
+                     ( <li><a href="#"><span className="glyphicon glyphicon-download-alt" /> Suspend</a></li> ), 
+                     ( <li><a href="#"><span className="glyphicon glyphicon-log-in" /> Open</a></li> )
+                  ] }
+                  {! session.running && 
+                      <li><a href="#"><span className="glyphicon glyphicon-open" /> Resume</a></li>
+                  }
+                  <li><a href="#"><span className="glyphicon glyphicon-book" /> Info</a></li>
+                  <li role="separator" className="divider" />
+                  <li><a href="#"><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</a></li>
+                  {session.running &&
+                     <li><a href="#"><img src="images/killSession.png" className="task-tools-img" /> Force Quit</a></li>
+                  }
+               </ul>
+            </div>
             <a className="task-header task-path-display" href="#"
                title={session.display_name} 
                onClick={this.navigate}>

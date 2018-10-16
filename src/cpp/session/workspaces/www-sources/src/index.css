@@ -315,9 +315,6 @@ h3.task-header
     padding-left: 10px;
     margin-bottom: 20px;
     color: #7a7a7a;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .task-list .task.Pending {
@@ -353,6 +350,25 @@ a.task-header:hover
     color: #055ece;
 }
 
+.task .dropdown {
+    position: absolute;
+    right: 22px;
+}
+
+.task .dropdown-toggle {
+    border: 0;
+    background: none;
+    margin-top: 4px;
+}
+
+.dropdown-menu .glyphicon {
+    padding-right: 3px;
+}
+
+.dropdown .task-tools-img {
+    padding-right: 5px;
+}
+
 .task-icon 
 {
     float: left; 
@@ -364,8 +380,9 @@ a.task-header:hover
 
 input[type="checkbox"].task-checkbox
 {
-    float: right;
     margin-top: 5px;
+    position: absolute;
+    right: 45px;
 }
 
 .task-tools-img
