@@ -36,6 +36,9 @@ class App extends React.Component <{}, IAppState> {
      }
    }
 
+   /**
+    * Top-level render method for the server homepage
+    */
    public render() {
       const onTransition = (sessionIds: string[]) => {
          this.setState({transitioning: sessionIds});
@@ -49,16 +52,19 @@ class App extends React.Component <{}, IAppState> {
    }
 
    public componentDidMount() {
+      // Begin polling the model for data
       this.model.beginPoll((display: DisplayModel, updatedSessions: string[]) => {
+
+         // When data is received, update our state
          this.setState((state, props) => {
             let transitioning = this.state.transitioning;
 
             if (updatedSessions.length === 0) {
-               // if this update doesn't pertain to a particular set of sessions, clear the
+               // If this update doesn't pertain to a particular set of sessions, clear the
                // transitional state of all sessions
                transitioning = [];
             } else {
-               // keep only the sessions that weren't updated
+               // Keep only the sessions that weren't updated
                transitioning = transitioning.filter((s: string) => {
                   return updatedSessions.findIndex((u: string) => {
                      return u === s
