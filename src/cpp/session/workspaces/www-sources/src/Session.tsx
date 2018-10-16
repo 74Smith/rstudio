@@ -15,6 +15,8 @@
 
 import * as React from 'react';
 
+import SessionInfo from './SessionInfo'
+
 interface ISessionProps {
    session: ISession;
    transitioning: boolean;
@@ -29,16 +31,23 @@ interface ISessionState {
 
 export default class Session extends React.Component <ISessionProps, ISessionState> {
    private checkbox: React.RefObject<HTMLInputElement>;
+   private info: React.RefObject<SessionInfo>;
 
    constructor(props: any) {
       super(props);
       this.state = {
          selected: false
       };
-      this.checkbox = React.createRef<HTMLInputElement>();
+
+      // Bind callbacks so we can use 'this' correctly in event handlers
+      this.navigate     = this.navigate.bind(this);
+      this.quit         = this.quit.bind(this);
+      this.showInfo     = this.showInfo.bind(this);
       this.toggleSelect = this.toggleSelect.bind(this);
-      this.quit = this.quit.bind(this);
-      this.navigate = this.navigate.bind(this);
+
+      // Create reference objects for DOM elements
+      this.checkbox = React.createRef<HTMLInputElement>();
+      this.info     = React.createRef<SessionInfo>();
    }
 
    public render() {
@@ -63,14 +72,14 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                <ul className="dropdown-menu dropdown-menu-right" aria-labelledby={ "options-" + session.id }>
                   {session.running && [
                      ( <li><a href="#"><span className="glyphicon glyphicon-download-alt" /> Suspend</a></li> ), 
-                     ( <li><a href="#"><span className="glyphicon glyphicon-log-in" /> Open</a></li> )
+                     ( <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-log-in" /> Open</a></li> )
                   ] }
                   {! session.running && 
-                      <li><a href="#"><span className="glyphicon glyphicon-open" /> Resume</a></li>
+                      <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-open" /> Resume</a></li>
                   }
-                  <li><a href="#"><span className="glyphicon glyphicon-book" /> Info</a></li>
+                  <li><a href="#" onClick={this.showInfo}><span className="glyphicon glyphicon-book" /> Info</a></li>
                   <li role="separator" className="divider" />
-                  <li><a href="#"><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</a></li>
+                  <li><a href="#" onClick={this.quit}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</a></li>
                   {session.running &&
                      <li><a href="#"><img src="images/killSession.png" className="task-tools-img" /> Force Quit</a></li>
                   }
@@ -105,12 +114,19 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                     </div> )}
             </a>
           </div>
+          <SessionInfo session={session} ref={this.info} />
         </div>
       );
    }
 
    public navigate() {
       this.props.onNavigate();
+   }
+
+   public showInfo() {
+      if (this.info.current !== null) {
+         this.info.current.show();
+      }
    }
 
    public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {

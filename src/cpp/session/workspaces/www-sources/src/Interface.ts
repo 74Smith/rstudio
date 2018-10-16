@@ -41,6 +41,7 @@ interface ISession {
    working_dir: string;
    working_dir_formatted: string;
    created: number;
+   created_formatted: string;
    last_used: number;
    last_used_formatted: string;
 }

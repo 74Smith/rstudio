@@ -301,7 +301,7 @@ h3.task-header
 .task-list
 {
     padding-left: 0px;
-    overflow: hidden;
+    padding-bottom: 30px;
 }
 
 .task-list .task
