@@ -15,6 +15,8 @@
 
 import * as React from 'react';
 
+import JobDetails from "./JobDetails"
+
 interface IJobListProps {
    jobs: IJob[];
 }
@@ -27,10 +29,10 @@ export default class Session extends React.Component <IJobListProps, {}> {
 
    public render() {
       const jobs = this.props.jobs.map((j: IJob): JSX.Element => {
-         return <p key={j.id}>{j.id}</p>
+         return <JobDetails key={j.id} job={j} />
       });
       return (
-         <div>
+         <div className="job-list">
             {jobs}
          </div>
       );
