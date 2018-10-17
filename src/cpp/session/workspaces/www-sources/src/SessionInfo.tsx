@@ -15,6 +15,9 @@
 
 import * as React from 'react';
 
+import JobList from "./JobList"
+import SessionDetails from "./SessionDetails"
+
 interface ISessionInfoProps {
    session: ISession;
 }
@@ -31,26 +34,6 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
 
    public render() {
       const session = this.props.session;
-      let suspended = false;
-
-      const status = new Array<string>();
-      if (session.running) {
-         status.push("Running");
-      }
-      if (session.pending) {
-         status.push("Pending");
-      }
-      if (session.idle) {
-         status.push("Idle");
-      }
-      if (session.executing) {
-         status.push("Executing");
-      }
-
-      if (status.length === 0) {
-         status.push("Suspended");
-         suspended = true;
-      }
 
       return(
        <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog">
@@ -61,66 +44,34 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
                <h4 className="modal-title">Session Info: {session.display_name}</h4>
              </div>
              <div className="modal-body">
-               <form className="form-horizontal">
-                  <div className="form-group">
-                     <label className="col-sm-4 control-label">Name</label>
-                     <div className="col-sm-6">
-                       <p className="form-control-static">
-                         {session.display_name}
-                         {session.label && " (" + session.label + ")"}
-                       </p>
-                     </div>
-                  </div>
-                  <div className="form-group">
-                     <label className="col-sm-4 control-label">Working Dir</label>
-                     <div className="col-sm-6">
-                       <p className="form-control-static">{session.working_dir}</p>
-                     </div>
-                  </div>
-                  <div className="form-group">
-                     <label className="col-sm-4 control-label">R Version</label>
-                     <div className="col-sm-6">
-                       <p className="form-control-static">
-                         R { session.r_version } 
-                         { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
-                       </p>
-                     </div>
-                  </div>
-                  <div className="form-group">
-                     <label className="col-sm-4 control-label">Status</label>
-                     <div className="col-sm-6">
-                       <p className="form-control-static">
-                         { status.join(", ") }
-                       </p>
-                     </div>
-                  </div>
-                  { suspended &&
-                     <div className="form-group">
-                        <label className="col-sm-4 control-label">Suspended Size</label>
-                        <div className="col-sm-6">
-                          <p className="form-control-static">
-                           { session.suspend_size_formatted }
-                          </p>
+               { !session.jobs &&
+                  <SessionDetails session={session} /> } 
+               { session.jobs && 
+                  <div>
+                     <ul className="nav nav-tabs">
+                        <li role="presentation" className="active">
+                           <a href={ "#session-" + session.id + "-details" }
+                              aria-controls={ "session" + session.id + "-details" }
+                              role="tab" data-toggle="tab">Session</a>
+                        </li>
+                        <li role="presentation">
+                           <a href={ "#session-" + session.id + "-jobs" }
+                              aria-controls={ "job" + session.id + "-details" }
+                              role="tab" data-toggle="tab">Jobs</a>
+                        </li>
+                     </ul>
+                     <div className="tab-content">
+                        <div role="tabpanel" className="tab-pane active"
+                             id={ "session-" + session.id + "-details"} >
+                           <SessionDetails session={session} />
+                        </div>
+                        <div role="tabpanel" className="tab-pane"
+                             id={ "session-" + session.id + "-jobs"} >
+                          <JobList jobs={session.jobs} />
                         </div>
                      </div>
-                  }
-                  <div className="form-group">
-                     <label className="col-sm-4 control-label">Created</label>
-                     <div className="col-sm-6">
-                       <p className="form-control-static">
-                        { session.created_formatted }
-                       </p>
-                     </div>
                   </div>
-                  <div className="form-group">
-                     <label className="col-sm-4 control-label">Last Used</label>
-                     <div className="col-sm-6">
-                       <p className="form-control-static">
-                        { session.last_used_formatted }
-                       </p>
-                     </div>
-                  </div>
-               </form>
+               }
              </div>
              <div className="modal-footer">
                <button type="button" className="btn btn-primary" data-dismiss="modal">

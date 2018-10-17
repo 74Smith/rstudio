@@ -44,6 +44,7 @@ interface ISession {
    created_formatted: string;
    last_used: number;
    last_used_formatted: string;
+   jobs: IJob[];
 }
 
 interface INewSessionRequest {

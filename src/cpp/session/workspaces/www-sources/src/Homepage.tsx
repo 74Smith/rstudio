@@ -63,17 +63,19 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          select_all: false
       }
 
-      this.applySelectAll = this.applySelectAll.bind(this);
-      this.csrf = React.createRef<HTMLInputElement>();
-      this.killSessions = this.killSessions.bind(this);
-      this.launchEmptySession = this.launchEmptySession.bind(this);
-      this.launchModal = React.createRef<LaunchModal>();
-      this.selectAll = React.createRef<HTMLInputElement>();
       this.sessions = [];
-      this.setSelectAll = this.setSelectAll.bind(this);
-      this.shutdownSessions = this.shutdownSessions.bind(this);
-      this.suspendSessions = this.suspendSessions.bind(this);
-      this.toggleSelectAll = this.toggleSelectAll.bind(this);
+
+      this.applySelectAll     = this.applySelectAll.bind(this);
+      this.killSessions       = this.killSessions.bind(this);
+      this.launchEmptySession = this.launchEmptySession.bind(this);
+      this.setSelectAll       = this.setSelectAll.bind(this);
+      this.shutdownSessions   = this.shutdownSessions.bind(this);
+      this.suspendSessions    = this.suspendSessions.bind(this);
+      this.toggleSelectAll    = this.toggleSelectAll.bind(this);
+
+      this.csrf        = React.createRef<HTMLInputElement>();
+      this.launchModal = React.createRef<LaunchModal>();
+      this.selectAll   = React.createRef<HTMLInputElement>();
    }
 
    public render() {

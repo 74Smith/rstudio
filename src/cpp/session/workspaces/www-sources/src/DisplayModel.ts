@@ -226,8 +226,10 @@ export default class DisplayModel {
       return null;
    }
 
-   // given a model and a job, bind the job to the correct session. returns true if the job was
-   // bound to a session.
+   /**
+    * Given a model and a job, bind the job to the correct session. Returns true if the job was
+    * bound to a session.
+    */
    public bindSessionJob(model: IModel, job: IJob): boolean {
       // format date/time from ISO to locale
       job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
@@ -240,6 +242,12 @@ export default class DisplayModel {
             if (tag === session.id) {
                // this job is a session!
                isSession = true;
+
+               // push the job into the session's collection
+               if (!session.jobs) {
+                  session.jobs = [];
+               }
+               session.jobs.push(job);
             } else if (tag.substr(0, DisplayModel.SessionNameTag.length) ===
                DisplayModel.SessionNameTag) {
                // record the name of the job
