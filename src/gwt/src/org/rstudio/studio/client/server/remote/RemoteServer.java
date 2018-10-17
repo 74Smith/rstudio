@@ -3299,6 +3299,9 @@ public class RemoteServer implements Server
       // launch params missing means we are in a launcher session that needs to be implicitly resumed
       else if (error.getCode() == RpcError.LAUNCH_PARAMETERS_MISSING)
       {
+         if (launchParameters_ == null)
+            return false;
+
          // resend the RPC with the launch params received earlier via client_init
          JSONObject kwParams = new JSONObject();
          kwParams.put("launch_parameters", new JSONObject(launchParameters_));
