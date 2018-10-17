@@ -29,12 +29,12 @@ export default class Job extends React.Component <IJobProps, {}> {
       const job = this.props.job;
       return (
         <div className="col-md-4 col-xs-6">
-          <div className="job task {{status}}">
+          <div className="job task {job.status}">
             <img src="images/job-icon.png" className="task-icon" />
             <span className="task-header task-path-display" title={job.name}>
-             {{name}}
+             {name}
             </span>
-            <span className="task-info {{^label}}no-label{{/label}}">
+            <span className="task-info">
               <div className="status">{job.status}</div>
               <div>
                 {job.lastUpdateTime}
