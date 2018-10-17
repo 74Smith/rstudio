@@ -1,0 +1,72 @@
+/*
+ * SessionLauncher.ts
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+/* tslint:disable:no-reference */
+/// <reference path="../../../../server/launcher/www-launcher/js/launcher.d.ts" />
+
+import Model from './Model'
+
+
+export default class SessionLauncher {
+   
+   constructor(readonly remote: Model,
+               readonly params: LaunchSpec,
+               readonly username: string, 
+               readonly projectId: string,
+               readonly workingDir: string)
+   {
+   }
+
+   public launch(): void {
+      const that = this;
+      // allocate a new session URL
+      $.ajax("new_session_url", {
+         contentType: "application/json",
+         data: JSON.stringify({
+            launch_parameters: that.params, 
+            project_id: that.projectId,
+            working_directory: that.workingDir
+         }),
+         dataType: "json",
+         error: (jqXHR, exception) => {
+            if (jqXHR.statusText !== "abort") {
+               alert("Could not allocate a new session.\n" +
+                     jqXHR.statusText + ": " + exception);
+            }
+         },
+         method: "POST",
+         success: (newSession: INewSession) => {
+            newSession.when = Date.now();
+            that.launchSession(newSession);
+         },
+      });
+   }
+
+   /**
+    * Re-launches an existing session (i.e. resumes suspended)
+    */
+   public relaunch(session: ISession) {
+      this.launchSession({
+         id: session.id, 
+         url: session.url,
+         when: Date.now()
+      });
+   }
+
+   public launchSession(newSession: INewSession): void {
+      this.remote.launchSession(newSession, this.params, this.username);
+   }
+}
+

@@ -1,12 +1,31 @@
 #!/usr/bin/env bash
 
+# Stop and uninstall RStudio Server Pro, then build from source
+# and reinstall. Execute this from the rstudio-pro/package/linux
+# directory. Only supports DEB package format.
+#
+# Builds "Release" by default; to build another config, set
+# CMAKE_BUILD_TYPE first, e.g.:
+#
+# > CMAKE_BUILD_TYPE=Debug ../../vagrant/iterate-pro.sh
+
 set +e
 
 sudo rstudio-server stop 2>/dev/null
 sudo apt-get  remove -y rstudio-server 2>/dev/null
 
+if test -z "$CMAKE_BUILD_TYPE"
+then
+    BUILD_DIR=build-Server-DEB
+    OUTPUT_PACKAGE=rstudio-server*-pro-99.9.9-amd64.deb
+else
+    BUILD_DIR=build-Server-DEB-$CMAKE_BUILD_TYPE
+    LOWER_BUILD_TYPE=`echo "$CMAKE_BUILD_TYPE" | sed 's/./\L&/g'`
+    OUTPUT_PACKAGE=rstudio-server*-pro-99.9.9-amd64-${LOWER_BUILD_TYPE}.deb
+fi
+
 ./make-server-package DEB
-sudo dpkg -i build-Server-DEB/rstudio-server*-pro-99.9.9-amd64.deb
+sudo dpkg -i $BUILD_DIR/$OUTPUT_PACKAGE
 sudo rstudio-server stop
 sudo /usr/lib/rstudio-server/bin/rserver --server-daemonize=0
 

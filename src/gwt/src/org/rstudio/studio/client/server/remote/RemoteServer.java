@@ -3545,7 +3545,7 @@ public class RemoteServer implements Server
             scope, 
             method, 
             params.getJavaScriptObject(),
-            kwparams.getJavaScriptObject(),
+            kwparams == null ? JavaScriptObject.createObject() : kwparams.getJavaScriptObject(),
             redactLog, 
             new RpcResponseHandler() {
                @Override
@@ -3584,7 +3584,7 @@ public class RemoteServer implements Server
       
       var responseCallback = new Object();
       responseCallback.onResponse = $entry(function(response) {
-        handler.@org.rstudio.core.client.jsonrpc.RpcResponseHandler::onResponseReceived(Lorg/rstudio/core/client/jsonrpc/RpcResponse;)(response);
+        handler.@org.rstudio.core.client.jsonrpc.RpcResponseHandler::onResponseReceived(*)(response);
       });
 
       $wnd.opener.sendRemoteServerRequest($wnd,
@@ -4472,6 +4472,12 @@ public class RemoteServer implements Server
                           ServerRequestCallback<RAddins> requestCallback)
    {
       sendRequest(RPC_SCOPE, GET_R_ADDINS, reindex, requestCallback);
+   }
+   
+   @Override
+   public void prepareForAddin(ServerRequestCallback<Void> requestCallback)
+   {
+      sendRequest(RPC_SCOPE, PREPARE_FOR_ADDIN, requestCallback);
    }
    
    @Override
@@ -6083,6 +6089,7 @@ public class RemoteServer implements Server
    private static final String GET_PRODUCT_INFO = "get_product_info";
    
    private static final String GET_R_ADDINS = "get_r_addins";
+   private static final String PREPARE_FOR_ADDIN = "prepare_for_addin";
    private static final String EXECUTE_R_ADDIN = "execute_r_addin";
 
    private static final String CREATE_SHINY_APP = "create_shiny_app";
