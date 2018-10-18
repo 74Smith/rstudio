@@ -472,6 +472,7 @@ private:
       // compile the list of fields to return
       std::vector<std::string> fields {
          "container",
+         "command",
          "lastUpdateTime",
          "name",
          "status",

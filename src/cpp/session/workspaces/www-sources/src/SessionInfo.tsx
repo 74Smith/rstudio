@@ -35,6 +35,13 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
    public render() {
       const session = this.props.session;
 
+      let jobs: IJob[] = [];
+      if (session.jobs) {
+         jobs = session.jobs.sort((a: IJob, b: IJob) => 
+            (new Date(b.submissionTime) > new Date(a.submissionTime)) ? 1 : -1
+         );
+      }
+
       return(
        <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog">
          <div className="modal-dialog" role="document">
@@ -47,7 +54,7 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
                { !session.jobs &&
                   <SessionDetails session={session} /> } 
                { session.jobs && 
-                  <div>
+                  <div className="session-info-tabs">
                      <ul className="nav nav-tabs">
                         <li role="presentation" className="active">
                            <a href={ "#session-" + session.id + "-details" }
@@ -67,7 +74,7 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
                         </div>
                         <div role="tabpanel" className="tab-pane"
                              id={ "session-" + session.id + "-jobs"} >
-                          <JobList jobs={session.jobs} />
+                          <JobList jobs={jobs} />
                         </div>
                      </div>
                   </div>

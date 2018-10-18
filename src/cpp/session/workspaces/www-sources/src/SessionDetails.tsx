@@ -49,66 +49,41 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
       }
 
       return (
-         <form className="form-horizontal">
-            <div className="form-group">
-               <label className="col-sm-4 control-label">Name</label>
-               <div className="col-sm-6">
-                 <p className="form-control-static">
-                   {session.display_name}
-                   {session.label && " (" + session.label + ")"}
-                 </p>
-               </div>
-            </div>
-            <div className="form-group">
-               <label className="col-sm-4 control-label">Working Dir</label>
-               <div className="col-sm-6">
-                 <p className="form-control-static">{session.working_dir}</p>
-               </div>
-            </div>
-            <div className="form-group">
-               <label className="col-sm-4 control-label">R Version</label>
-               <div className="col-sm-6">
-                 <p className="form-control-static">
-                   R { session.r_version } 
-                   { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
-                 </p>
-               </div>
-            </div>
-            <div className="form-group">
-               <label className="col-sm-4 control-label">Status</label>
-               <div className="col-sm-6">
-                 <p className="form-control-static">
-                   { status.join(", ") }
-                 </p>
-               </div>
-            </div>
+         <table className="session-details">
+            <tr>
+               <th>Name</th>
+               <td>{session.display_name} {session.label && " (" + session.label + ")"}
+               </td>
+            </tr>
+            <tr>
+               <th>Working Dir</th>
+               <td>{session.working_dir}</td>
+            </tr>
+            <tr>
+               <th>R Version</th>
+               <td>R {session.r_version} 
+                   {session.r_version_label ? "(" + session.r_version_label + ")" : ""}
+               </td>
+            </tr>
+            <tr>
+               <th>Status</th>
+               <td>{status.join(", ")}</td>
+            </tr>
             { suspended &&
-               <div className="form-group">
-                  <label className="col-sm-4 control-label">Suspended Size</label>
-                  <div className="col-sm-6">
-                    <p className="form-control-static">
-                     { session.suspend_size_formatted }
-                    </p>
-                  </div>
-               </div>
+               <tr>
+                  <th>Suspended Size</th>
+                  <td>{session.suspend_size_formatted}</td>
+               </tr>
             }
-            <div className="form-group">
-               <label className="col-sm-4 control-label">Created</label>
-               <div className="col-sm-6">
-                 <p className="form-control-static">
-                  { session.created_formatted }
-                 </p>
-               </div>
-            </div>
-            <div className="form-group">
-               <label className="col-sm-4 control-label">Last Used</label>
-               <div className="col-sm-6">
-                 <p className="form-control-static">
-                  { session.last_used_formatted }
-                 </p>
-               </div>
-            </div>
-         </form>
+            <tr>
+               <th>Created</th>
+               <td>{session.created_formatted}</td>
+            </tr>
+            <tr>
+               <th>Last Used</th>
+               <td>{session.last_used_formatted}</td>
+            </tr>
+         </table>
       );
    }
 }

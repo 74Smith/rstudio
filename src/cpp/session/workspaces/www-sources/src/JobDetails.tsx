@@ -28,7 +28,13 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
    public render() {
       const job = this.props.job;
       const tags = job.tags.map((s: string): JSX.Element => {
-         return <span className="tag" key={s}>{s}</span>
+         return <span className="tag" key={s}><span className="glyphicon glyphicon-tag" />{s}</span>
+      });
+      const limits = job.resourceLimits.map((r: ResourceLimit): JSX.Element => {
+         return (
+            <span className="limit" key={r.type}>
+             {r.type}: {r.value}
+            </span>);
       });
 
       return (
@@ -44,12 +50,20 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
                   </tr>
                }
                <tr>
+                  <th>Submission Time</th>
+                  <td>{job.submissionTime}</td>
+               </tr>
+               <tr>
                   <th>Working Dir</th>
                   <td>{job.workingDirectory}</td>
                </tr>
                <tr>
                   <th>Command</th>
-                  <td>{job.command}</td>
+                  <td><code>{job.command}</code></td>
+               </tr>
+               <tr>
+                  <th>Limits</th>
+                  <td>{limits}</td>
                </tr>
             </table>
          </div>
