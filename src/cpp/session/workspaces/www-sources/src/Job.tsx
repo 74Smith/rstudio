@@ -32,7 +32,7 @@ export default class Job extends React.Component <IJobProps, {}> {
           <div className="job task {job.status}">
             <img src="images/job-icon.png" className="task-icon" />
             <span className="task-header task-path-display" title={job.name}>
-             {name}
+             {job.name}
             </span>
             <span className="task-info">
               <div className="status">{job.status}</div>
