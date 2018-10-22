@@ -511,6 +511,7 @@ input[type="checkbox"].task-checkbox
     float: right;
     color: #ffffff;
     text-transform: uppercase;
+    font-weight: bold;
 }
 
 .job-status.Running {
@@ -536,7 +537,11 @@ input[type="checkbox"].task-checkbox
 .job-details th,
 .session-details td, 
 .session-details th {
-    padding: 5px;
+    padding: 10px;
+}
+
+.session-details {
+    margin-top: 20px; 
 }
 
 .session-info-tabs .tab-pane {

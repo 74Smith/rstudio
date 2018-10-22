@@ -36,6 +36,7 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
              {r.type}: {r.value}
             </span>);
       });
+      const queues = job.queues ? job.queues.join(", ") : "";
 
       return (
          <div className="job-details">
@@ -43,6 +44,22 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
             <h3>{job.name}</h3>
             <p>{tags}</p>
             <table>
+               <tr>
+                  <th>Cluster</th>
+                  <td>{job.cluster}</td>
+               </tr>
+               {job.exitCode && 
+                  <tr>
+                     <th>Exit Code</th>
+                     <td>{job.exitCode}</td>
+                  </tr>
+               }
+               {job.statusMessage && 
+                  <tr>
+                     <th>Status</th>
+                     <td>{job.statusMessage}</td>
+                  </tr>
+               }
                {job.container && job.container.image &&
                   <tr>
                      <th>Image</th>
@@ -53,18 +70,30 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
                   <th>Submission Time</th>
                   <td>{job.submissionTime}</td>
                </tr>
-               <tr>
-                  <th>Working Dir</th>
-                  <td>{job.workingDirectory}</td>
-               </tr>
-               <tr>
-                  <th>Command</th>
-                  <td><code>{job.command}</code></td>
-               </tr>
-               <tr>
-                  <th>Limits</th>
-                  <td>{limits}</td>
-               </tr>
+               {job.workingDirectory && 
+                  <tr>
+                     <th>Working Dir</th>
+                     <td>{job.workingDirectory}</td>
+                  </tr>
+               }
+               {job.command && 
+                  <tr>
+                     <th>Command</th>
+                     <td><code>{job.command}</code></td>
+                  </tr>
+               }
+               {limits &&
+                  <tr>
+                     <th>Limits</th>
+                     <td>{limits}</td>
+                  </tr>
+               }
+               {queues && 
+                  <tr>
+                     <th>Queues</th>
+                     <td>{queues}</td>
+                  </tr>
+               }
             </table>
          </div>
       );

@@ -111,6 +111,7 @@ interface IContainer {
 interface IJob {
    args: string[];
    command: string;
+   cluster: string;
    environment: IEnvVar[];
    exe: string;
    exitCode: number;
@@ -119,7 +120,9 @@ interface IJob {
    lastUpdateTime: string;
    name: string;
    pid: number;
+   queues: string[];
    status: string;
+   statusMessage: string;
    stdin: string;
    submissionTime: string;
    tags: string[];

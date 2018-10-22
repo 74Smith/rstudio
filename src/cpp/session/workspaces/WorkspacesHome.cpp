@@ -471,14 +471,20 @@ private:
    {
       // compile the list of fields to return
       std::vector<std::string> fields {
-         "container",
+         "cluster",
          "command",
+         "container",
+         "exitCode",
          "lastUpdateTime",
          "name",
+         "placementConstraints",
+         "queues",
+         "resourceLimits",
          "status",
+         "statusMessage",
          "submissionTime",
          "tags",
-         "workingDirectory"
+         "workingDirectory",
       };
 
       // build parameters for call
