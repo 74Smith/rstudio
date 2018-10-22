@@ -624,7 +624,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        job.args = args;
 
        // modify rserver-launcher args depending on whether the job is containerized or not
-       bool disabledProjectSharing = false;
+       bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
        if (isContainerSession)
        {
           // enable stderr logging since containers have an ephemeral syslog
@@ -650,7 +650,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           // project sharing not yet supported for containerized sessions
           if (getServerBoolOption(kServerProjectSharing))
           {
-             disabledProjectSharing = true;
              replaceArg("--" kServerProjectSharing, "0", &job.args);
              profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
@@ -661,10 +660,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        }
        else
        {
-          if (getServerStringOption(kLauncherSessionsCallbackAddress).empty() &&
-              getServerBoolOption(kServerProjectSharing))
+          if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
           {
-             disabledProjectSharing = true;
              replaceArg("--" kServerProjectSharing, "0", &job.args);
              profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
@@ -729,13 +726,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        else
        {
           // not using containers
-          // callback address for sessions to communicate back to rserver over tcp
-          if (!disabledProjectSharing)
-          {
-             profile.config.args.push_back({"--" kRServerAddress,
-                                           options().getOverlayOption(kLauncherSessionsCallbackAddress)});
-             profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
-          }
 
           // tell rsession to bind on a random port
           profile.config.args.push_back({"--" kWwwPortSessionOption, "0"});
@@ -743,6 +733,14 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           // bind session proxy to random port (since port space is likely shared)
           profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
           profile.config.args.push_back({"--" kSessionProxyPort, "0"});
+       }
+
+       // callback address for sessions to communicate back to rserver over tcp;
+       if (!callbackAddressDisabled)
+       {
+          profile.config.args.push_back({"--" kRServerAddress,
+                                        options().getOverlayOption(kLauncherSessionsCallbackAddress)});
+          profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
        }
 
        // set file locking to distributed mode - this is necessary for the session fie locks
