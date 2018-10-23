@@ -1,7 +1,7 @@
 /*
  * WorkspacesOptions.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -93,8 +93,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "allow project sharing")
          ("launcher-sessions-enabled",
           value<std::string>(&launcherSessionsEnabled_)->default_value("0"),
-          "whether or not launcher sessions are being used");
-
+          "whether or not launcher sessions are being used")
+         ("launcher-jobs-enabled",
+          value<std::string>(&launcherJobsEnabled_)->default_value("0"),
+          "whether or not launcher ad-hoc jobs are enabled");
    // read any session options that need to be available in workspaces
    options_description session("session") ;
    session.add_options()
