@@ -64,6 +64,14 @@ paths:
         description: "Desired end submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
         type: "string"
         format: "date-time"
+      - in: "query"
+        name: "status"
+        description: "Status to filter on. May be combined with multiple statuses for an inclusive OR (ex: status=Running&status=Pending)"
+        type: "string"
+      - in: "query"
+        name: "fields"
+        description: "Comma-separated list of fields to return in the payload. Use as desired to limit the total payload returned by the server."
+        type: "string"
       responses:
         200:
           description: "Array of jobs matching the filter criteria."
@@ -488,7 +496,7 @@ definitions:
         description: "The next chunk of output for the given type."
   JobStatus:
     type: "string"
-    enum: [Pending, Running, Suspended, Failed, Finished, Killed]
+    enum: [Pending, Canceled, Running, Suspended, Failed, Finished, Killed]
     description: "The current status of the job."
   JobStatusObject:
     type: "object"
