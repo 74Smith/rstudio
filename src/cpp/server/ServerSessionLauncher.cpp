@@ -61,8 +61,8 @@ namespace session_launcher {
 namespace {
 
 boost::mutex s_licenseMutex;
-uint32_t s_pendingLaunchCount = 0;
-std::map<std::string, uint32_t> s_pendingUserLaunchCount;
+int32_t s_pendingLaunchCount = 0;
+std::map<std::string, int32_t> s_pendingUserLaunchCount;
 
 bool usePamSessions()
 {
@@ -88,7 +88,7 @@ void removePendingUserLaunch(const std::string& username)
    if (iter == s_pendingUserLaunchCount.end())
       return;
 
-   uint32_t& launchCount = iter->second;
+   int32_t& launchCount = iter->second;
    if (--launchCount == 0)
       s_pendingUserLaunchCount.erase(iter);
 }
@@ -102,7 +102,7 @@ void addPendingUserLaunch(const std::string& username)
    }
    else
    {
-      uint32_t& launchCount = iter->second;
+      int32_t& launchCount = iter->second;
       ++launchCount;
    }
 }
@@ -124,7 +124,10 @@ void removePendingLaunch(const std::string& username)
 
          if (maxSessions > 0)
          {
-            --s_pendingLaunchCount;
+            // ensure that pending launch count cannot go below 0
+            // this should not be possible but we guard here for extra precaution
+            if (s_pendingLaunchCount > 0)
+               --s_pendingLaunchCount;
          }
       }
       END_LOCK_MUTEX
@@ -289,11 +292,19 @@ Error jobLauncherSessionLaunch(boost::asio::io_service& ioService,
    else
       errorFunc = boost::bind(handleLaunchError, licenseLimitedSession, profile.context.username, _1);
 
-   return job_launcher::launchSession(launchProfile, 
-                                 getJobLauncherArgs(),
-                                 request,
-                                 launchFunc,
-                                 errorFunc);
+   error = job_launcher::launchSession(launchProfile,
+                                       getJobLauncherArgs(),
+                                       request,
+                                       launchFunc,
+                                       errorFunc);
+
+   if (error)
+   {
+      handleLaunchError(licenseLimitedSession, profile.context.username, error);
+      return error;
+   }
+
+   return Success();
 }
 
 Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& activeSessions,
@@ -308,7 +319,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 
       if (maxSessions > 0)
       {
-         uint32_t numSessions = activeSessions.size();
+         int numSessions = activeSessions.size();
 
          if (numSessions > maxSessions - s_pendingLaunchCount - 1)
          {
@@ -347,7 +358,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          // if this user is not already in the pending user list, we need to subtact him
          // from the max user total (since pending launches should count against the total)
          int thisUserCountModifier = s_pendingUserLaunchCount.count(username) == 1 ? 0 : 1;
-         if (uniqueUsers.size() > maxUsers - s_pendingUserLaunchCount.size() - thisUserCountModifier)
+         if ((int)uniqueUsers.size() > maxUsers - (int)s_pendingUserLaunchCount.size() - thisUserCountModifier)
          {
             // maximum amount of users has been hit
             Error error = systemError(boost::system::errc::operation_not_permitted,
