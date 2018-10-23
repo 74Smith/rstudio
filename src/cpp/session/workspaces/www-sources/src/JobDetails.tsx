@@ -44,11 +44,13 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
             <h3>{job.name}</h3>
             <p>{tags}</p>
             <table>
-               <tr>
-                  <th>Cluster</th>
-                  <td>{job.cluster}</td>
-               </tr>
-               {job.exitCode && 
+               {job.cluster && 
+                  <tr>
+                     <th>Cluster</th>
+                     <td>{job.cluster}</td>
+                  </tr>
+               }
+               {typeof(job.exitCode) === "number" && 
                   <tr>
                      <th>Exit Code</th>
                      <td>{job.exitCode}</td>
@@ -80,6 +82,18 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
                   <tr>
                      <th>Command</th>
                      <td><code>{job.command}</code></td>
+                  </tr>
+               }
+               {job.exe && 
+                  <tr>
+                     <th>Executable</th>
+                     <td><code>{job.exe}</code></td>
+                  </tr>
+               }
+               {job.args && 
+                  <tr>
+                     <th>Arguments</th>
+                     <td><code>{job.args.join(" ")}</code></td>
                   </tr>
                }
                {limits &&

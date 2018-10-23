@@ -538,6 +538,7 @@ input[type="checkbox"].task-checkbox
 .session-details td, 
 .session-details th {
     padding: 10px;
+    vertical-align: top;
 }
 
 .session-details {

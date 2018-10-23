@@ -95,10 +95,25 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          const onNavigate = () => {
             that.navigateSession(s);
          };
+         const onForceQuit = () => {
+            that.performSessionOperation("kill", "force quit", "Force Quit Session", OpenFilesWarning +
+               "\n\nAdditionally, all child processes of the session will be killed.", [s.id]);
+         };
+         const onSuspend = () => {
+            that.props.remote.performSessionOp("suspend", [s.id],
+               () => {
+                  this.props.onTransition([s.id]);
+                  return;
+               },
+               (error: string) => {
+                  alert("Could not suspend the session. \n" + error);
+               });
+         };
          this.sessions.push(ref);
          return (
             <Session session={s} key={s.id} ref={ref} transitioning={transitioning}
-                     onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}/> )
+                     onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}
+                     onForceQuit={onForceQuit} onSuspend={onSuspend}/> )
       });
       const projects = model.projects.map((p: IRecentProject):JSX.Element => {
          const onNavigate = () => {
@@ -307,31 +322,29 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
    public suspendSessions() {
       this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "",
-         SelectionType.RunningSessions);
+         this.selectedIDs(SelectionType.RunningSessions));
       return;
    }
 
    public shutdownSessions() {
       this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning,
-         SelectionType.AllSessions);
+         this.selectedIDs(SelectionType.AllSessions));
       return;
    }
 
    public killSessions() {
       this.performSessionOperation("kill", "force quit", "Force Quit Sessions", OpenFilesWarning +
          "\n\nAdditionally, all child processes of the sessions will be killed.", 
-         SelectionType.AllSessions);
+         this.selectedIDs(SelectionType.AllSessions));
       return;
    }
 
    public performSessionOperation(operation: string, verb: string, title: string, 
-                                  confirmation: string, which: SelectionType) {
-      // find IDs to perform selection on
-      const ids = this.selectedIDs(which);
+                                  confirmation: string, ids: string[]) {
 
       // ensure the user made a selection
       if (ids.length === 0) {
-         if (which === SelectionType.RunningSessions) {
+         if (operation !== "shutdown") {
             alert("No running sessions selected. Please select at least running session to " +
                verb);
          } else {
@@ -375,7 +388,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       this.confirmDialog({
          "acceptText":  title,
          "cancellable": true,
-         "contents":    "Are you sure you want to " + verb + " all of the selected R sessions? " +
+         "contents":    "Are you sure you want to " + verb + 
+                        ((ids.length === 1) ? " the selected R session" :
+                                              " all of the selected R sessions") + "? " +
                         confirmation,
          "onDismiss":   dismiss,
          "title":       title

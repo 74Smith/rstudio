@@ -23,6 +23,8 @@ interface ISessionProps {
    onSelection: (selected: boolean) => void;
    onQuit: () => void;
    onNavigate: () => void;
+   onForceQuit: () => void;
+   onSuspend: () => void;
 }
 
 interface ISessionState {
@@ -44,6 +46,8 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
       this.quit         = this.quit.bind(this);
       this.showInfo     = this.showInfo.bind(this);
       this.toggleSelect = this.toggleSelect.bind(this);
+      this.forceQuit    = this.forceQuit.bind(this);
+      this.suspend      = this.suspend.bind(this);
 
       // Create reference objects for DOM elements
       this.checkbox = React.createRef<HTMLInputElement>();
@@ -71,17 +75,17 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                </button>
                <ul className="dropdown-menu dropdown-menu-right" aria-labelledby={ "options-" + session.id }>
                   {session.running && [
-                     ( <li><a href="#"><span className="glyphicon glyphicon-download-alt" /> Suspend</a></li> ), 
+                     ( <li><a href="#" onClick={this.suspend}><span className="glyphicon glyphicon-download-alt" /> Suspend</a></li> ), 
                      ( <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-log-in" /> Open</a></li> )
                   ] }
                   {! session.running && 
                       <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-open" /> Resume</a></li>
                   }
-                  <li><a href="#" onClick={this.showInfo}><span className="glyphicon glyphicon-book" /> Info</a></li>
+                  <li><a href="#" onClick={this.showInfo}><span className="glyphicon glyphicon-info-sign" /> Info</a></li>
                   <li role="separator" className="divider" />
                   <li><a href="#" onClick={this.quit}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</a></li>
                   {session.running &&
-                     <li><a href="#"><img src="images/killSession.png" className="task-tools-img" /> Force Quit</a></li>
+                     <li><a href="#" onClick={this.forceQuit}><img src="images/killSession.png" className="task-tools-img" /> Force Quit</a></li>
                   }
                </ul>
             </div>
@@ -149,5 +153,13 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
 
    private quit() {
       this.props.onQuit();
+   }
+
+   private suspend() {
+      this.props.onSuspend();
+   }
+
+   private forceQuit() {
+      this.props.onForceQuit();
    }
 }
