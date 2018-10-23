@@ -45,8 +45,19 @@ bool launcherSessionsEnabled()
 
 bool launcherJobsEnabled()
 {
-   return !getServerStringOption(kLauncherSessionsCallbackAddress).empty() &&
-          activation::launcherEnabled();
+   if (!activation::launcherEnabled())
+      return false;
+
+   if (launcherSessionsEnabled())
+   {
+      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+   }
+   else
+   {
+      // When using regular sessions, only need launcher to be configured
+      // in order to support ad-hoc jobs.
+      return !getServerStringOption(kLauncherAddress).empty();
+   }
 }
 
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
