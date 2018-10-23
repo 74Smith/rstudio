@@ -49,7 +49,7 @@ export default class SessionLauncher {
          method: "POST",
          success: (newSession: INewSession) => {
             newSession.when = Date.now();
-            that.launchSession(newSession);
+            that.launchSession(newSession, true);
          },
       });
    }
@@ -62,11 +62,11 @@ export default class SessionLauncher {
          id: session.id, 
          url: session.url,
          when: Date.now()
-      });
+      }, false);
    }
 
-   public launchSession(newSession: INewSession): void {
-      this.remote.launchSession(newSession, this.params, this.username);
+   public launchSession(newSession: INewSession, deleteSessionOnFailure: boolean): void {
+      this.remote.launchSession(newSession, this.params, this.username, deleteSessionOnFailure);
    }
 }
 
