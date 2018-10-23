@@ -395,11 +395,8 @@ private:
       json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
 
       // fulfill all pending requests then clear them
-      if (options().launcherSessionsEnabled())
+      if (options().launcherSessionsEnabled() || options().launcherJobsEnabled())
       {
-         // TODO (jmcphers): it's possible that the job launcher is in use even if launcher sessions
-         // aren't
-
          // when using the job launcher, request a list of jobs to add to the model
          std::for_each(pendingRequests_.begin(),
                        pendingRequests_.end(),
