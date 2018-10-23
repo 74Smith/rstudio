@@ -304,6 +304,8 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 
    LOCK_MUTEX(s_licenseMutex)
    {
+      bool addPendingLaunch = false;
+
       if (maxSessions > 0)
       {
          uint32_t numSessions = activeSessions.size();
@@ -320,7 +322,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
             return error;
          }
 
-         ++s_pendingLaunchCount;
+         addPendingLaunch = true;
       }
 
       if (maxUsers > 0)
@@ -334,6 +336,9 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 
          if (uniqueUsers.count(username) == 1)
          {
+            if (addPendingLaunch)
+               ++s_pendingLaunchCount;
+
             // user already has a running session, so he can start another one
             return Success();
          }
@@ -358,6 +363,9 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          // that is, unique users who have started a session launch but have not completed yet
          addPendingUserLaunch(username);
       }
+
+      if (addPendingLaunch)
+         ++s_pendingLaunchCount;
    }
    END_LOCK_MUTEX
 
