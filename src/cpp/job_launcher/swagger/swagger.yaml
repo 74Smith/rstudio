@@ -417,6 +417,12 @@ definitions:
         description: "Resource limits to use when submitting a job."
       status:
         $ref: "#/definitions/JobStatus"
+      statusMessage:
+        type: "string"
+        description: "Status message associated with the status."
+      pid:
+        type: integer
+        description: "The process ID of the job. This is not applicable to all cluster types and is not present if not applicable."
       exitCode:
         type: integer
         description: "The exit code of the job. This is null until the job has run to completion."
