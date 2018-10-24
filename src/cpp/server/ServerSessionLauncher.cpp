@@ -358,7 +358,9 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          // if this user is not already in the pending user list, we need to subtact him
          // from the max user total (since pending launches should count against the total)
          int thisUserCountModifier = s_pendingUserLaunchCount.count(username) == 1 ? 0 : 1;
-         if ((int)uniqueUsers.size() > maxUsers - (int)s_pendingUserLaunchCount.size() - thisUserCountModifier)
+         int uniqueUserCount = static_cast<int>(uniqueUsers.size());
+         int pendingUserLaunchCount = static_cast<int>(s_pendingUserLaunchCount.size());
+         if (uniqueUserCount > maxUsers - pendingUserLaunchCount - thisUserCountModifier)
          {
             // maximum amount of users has been hit
             Error error = systemError(boost::system::errc::operation_not_permitted,
