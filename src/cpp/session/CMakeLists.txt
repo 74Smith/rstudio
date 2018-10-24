@@ -234,6 +234,9 @@ set (SESSION_SOURCE_FILES
    "${CMAKE_CURRENT_BINARY_DIR}/SessionAddins.cpp"
 )
 
+# R files
+file(GLOB_RECURSE SESSION_R_FILES "modules/*.R")
+
 if(RSTUDIO_SERVER)
    # pro server-only source files
    set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
@@ -257,6 +260,10 @@ if(RSTUDIO_SERVER)
       SessionServerRpc.cpp
       http/SessionProxy.cpp
    )
+
+   # pro server-only R source files
+   file(GLOB_RECURSE PRO_SESSION_R_FILES "modules/overlay/*.R")
+   list(APPEND SESSION_R_FILES ${PRO_SESSION_R_FILES})
 else()
    # pro desktop-only source files
    set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
@@ -288,9 +295,6 @@ else()
       "${CMAKE_CURRENT_BINARY_DIR}/rsession.rc"
    )
 endif()
-
-# R files
-file(GLOB_RECURSE SESSION_R_FILES "modules/*.R")
 
 # test files
 if (RSTUDIO_UNIT_TESTS_ENABLED)
