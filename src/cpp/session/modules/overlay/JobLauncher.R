@@ -19,10 +19,10 @@
 
 .rs.addFunction("launcherhelper.fieldnames", function() {
   c("args", "cluster", "command", "config", "container", "environment",
-    "exe", "exitCode", "exposedPorts", "host", "id", "lastUpdateTime",
-    "mounts", "name", "placementConstraints", "queues", "resourceLimits",
-    "status", "stderrFile", "stdin", "stdoutFile", "submissionTime",
-    "tags", "user", "workingDirectory")
+    "exe", "exitcode", "exposedports", "host", "id", "lastupdatetime",
+    "mounts", "name", "placementconstraints", "queues", "resourcelimits",
+    "status", "stderrfile", "stdin", "stdoutfile", "submissiontime",
+    "tags", "user", "workingdirectory")
 })
 
 .rs.addFunction("launcherhelper.validatefields", function(fields) {
