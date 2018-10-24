@@ -19,10 +19,10 @@
 
 .rs.addFunction("launcherhelper.fieldnames", function() {
   c("args", "cluster", "command", "config", "container", "environment",
-    "exe", "exitcode", "exposedports", "host", "id", "lastupdatetime",
-    "mounts", "name", "placementconstraints", "queues", "resourcelimits",
-    "status", "stderrfile", "stdin", "stdoutfile", "submissiontime",
-    "tags", "user", "workingdirectory")
+    "exe", "exitCode", "exposedPorts", "host", "id", "lastUpdateTime",
+    "mounts", "name", "placementConstraints", "queues", "resourceLimits",
+    "status", "statusMessage", "stderrFile", "stdin", "stdoutFile", "submissionTime",
+    "tags", "pid", "user", "workingDirectory")
 })
 
 .rs.addFunction("launcherhelper.validatefields", function(fields) {
@@ -30,7 +30,7 @@
     stop("'fields' should be a character vector or NULL")
   }
   if (!is.null(fields) &&
-      (sum(tolower(fields) %in% .rs.launcherhelper.fieldnames()) != length(fields))) {
+      (sum(fields %in% .rs.launcherhelper.fieldnames()) != length(fields))) {
     stop(paste0("Supported 'fields' are: ",
            paste0(.rs.launcherhelper.fieldnames(), sep="", collapse=", "),
          sep="", collapse=""))
@@ -38,7 +38,7 @@
 })
 
 .rs.addFunction("launcherhelper.statusnames", function() {
-  c("pending", "running", "suspended", "failed", "finished", "killed", "canceled")
+  c("Pending", "Running", "Suspended", "Failed", "Finished", "Killed", "Canceled")
 })
 
 .rs.addFunction("launcherhelper.validatestatuses", function(statuses) {
@@ -46,7 +46,7 @@
     stop("'statuses should be a character vector or NULL")
   }
   if (!is.null(statuses) &&
-      (sum(tolower(statuses) %in% .rs.launcherhelper.statusnames()) != length(statuses))) {
+      (sum(statuses %in% .rs.launcherhelper.statusnames()) != length(statuses))) {
     stop(paste0("Supported 'statuses' are: ",
            paste0(.rs.launcherhelper.statusnames(), sep="", collapse=", "),
          sep="", collapse=""))
@@ -59,7 +59,7 @@
 
 .rs.addFunction("launcherhelper.validateoperation", function(operation) {
   if (is.null(operation) || !is.character(operation) || length(operation) != 1 ||
-      (!(tolower(operation) %in% .rs.launcherhelper.operations()))) {
+      (!(operation %in% .rs.launcherhelper.operations()))) {
     stop("'operation' must be one of 'suspend', 'resume', 'stop', 'kill', or 'cancel'")
   }
 })
