@@ -13,11 +13,16 @@
  *
  */
 
+#include "JobLauncher.hpp"
+
 #include <server_core/DistributedEvents.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionServerRpc.hpp>
 
-#include "JobLauncher.hpp"
+#include <r/RExec.hpp>
+#include <r/RJson.hpp>
+#include <r/RRoutines.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
@@ -47,12 +52,111 @@ void onDistributedEvent(const DistributedEvent& event)
    }
 }
 
+SEXP invokeServerRpc(const std::string& method, const json::Object& request)
+{
+   json::Value rpcResult;
+   Error error = server_rpc::invokeServerRpc(method, request, &rpcResult);
+   if (error)
+   {
+      r::exec::error(log::errorAsLogEntry(error));
+   }
+
+   // convert result to rpc response
+   core::json::JsonRpcResponse response;
+   bool success = json::JsonRpcResponse::parse(rpcResult, &response);
+   if (!success)
+   {
+      r::exec::error("Could not parse RPC response");
+   }
+
+   // convert JSON response back to R
+   SEXP result = R_NilValue;
+   r::sexp::Protect protect;
+   result = r::sexp::create(rpcResult, &protect);
+
+   // log an R error if the RPC returns an error
+   if (response.error().type() == json::ObjectType)
+   {
+      r::exec::error(json::write(response.error()));
+   }
+
+   return result;
+}
+
+SEXP rs_launcherSubmitJob(
+      SEXP argsSEXP,
+      SEXP clusterSEXP,
+      SEXP commandSEXP,
+      SEXP exeSEXP,
+      SEXP nameSEXP,
+      SEXP stderrFileSEXP,
+      SEXP stdoutFileSEXP,
+      SEXP userSEXP,
+      SEXP workingDirectorySEXP)
+{
+   std::string method("/job_launcher_rpc/submit_job");
+
+   json::Object jobObj;
+
+   json::Value args;
+   Error error = r::json::jsonValueFromVector(argsSEXP, &args);
+   if (error)
+      r::exec::error(log::errorAsLogEntry(error));
+   jobObj["args"] = args;
+
+   jobObj["cluster"] = r::sexp::safeAsString(clusterSEXP);
+   jobObj["command"] = r::sexp::safeAsString(commandSEXP);
+   jobObj["exe"] = r::sexp::safeAsString(exeSEXP);
+   jobObj["name"] = r::sexp::safeAsString(nameSEXP);
+   jobObj["stderrFile"] = r::sexp::safeAsString(stderrFileSEXP);
+   jobObj["stdoutFile"] = r::sexp::safeAsString(stdoutFileSEXP);
+   jobObj["user"] = r::sexp::safeAsString(userSEXP);
+   jobObj["workingDirectory"] = r::sexp::safeAsString(workingDirectorySEXP);
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(jobObj);
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
+SEXP rs_launcherGetSessions(SEXP statusesSEXP, SEXP fieldsSEXP, SEXP userSEXP)
+{
+   std::string method("/job_launcher_rpc/get_sessions");
+
+   json::Value statuses;
+   Error error = r::json::jsonValueFromVector(statusesSEXP, &statuses);
+   if (error)
+      r::exec::error(log::errorAsLogEntry(error));
+
+   json::Value fields;
+   error = r::json::jsonValueFromVector(fieldsSEXP, &fields);
+   if (error)
+      r::exec::error(log::errorAsLogEntry(error));
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(statuses);
+   request.params.push_back(fields);
+   request.params.push_back(r::sexp::safeAsString(userSEXP));
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
    module_context::events().onDistributedEvent.connect(onDistributedEvent);
-   return Success();
+
+   RS_REGISTER_CALL_METHOD(rs_launcherSubmitJob);
+   RS_REGISTER_CALL_METHOD(rs_launcherGetSessions);
+
+   using boost::bind;
+   ExecBlock initBlock;
+   initBlock.addFunctions()
+         (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
+   return initBlock.execute();
 }
 
 } // namespace job_launcher
