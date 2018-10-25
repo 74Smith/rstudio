@@ -289,9 +289,10 @@ export default class Model {
          let result: IModel;
 
          const contentType = xhr.getResponseHeader("Content-Type");
-         if (contentType === "text/html") {
-            // This endpoint should return JSON. If it returns HTML, the user is likely signed out;
-            // redirect them to the sign-in page. 
+         const contentLength = xhr.getResponseHeader("Content-Length") || "";
+         if (contentType === "text/html" && parseInt(contentLength, 10) > 256) {
+            // This endpoint should return JSON. If it returns a long HTML page, the user is likely
+            // signed out; redirect them to the sign-in page. 
             alert("You must sign in to view this page.");
             window.location.href = "../../../auth-sign-in.htm";
             return;
@@ -328,8 +329,10 @@ export default class Model {
 
       }
       xhr.onerror = evt => {
-         if (xhr.statusText !== "abort") {
-            alert("Error fetching session information: " + xhr.statusText);
+         // Report only errors with accompanying status text
+         if (xhr.statusText.length > 0 &&
+             xhr.statusText !== "abort") {
+            alert("Error HTTP/" + xhr.status + " fetching session information: '" + xhr.statusText + "'");
          }
       }
       xhr.send();
