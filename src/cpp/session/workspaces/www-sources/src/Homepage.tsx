@@ -112,6 +112,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          this.sessions.push(ref);
          return (
             <Session session={s} key={s.id} ref={ref} transitioning={transitioning}
+                     remote={this.props.remote}
                      onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}
                      onForceQuit={onForceQuit} onSuspend={onSuspend}/> )
       });

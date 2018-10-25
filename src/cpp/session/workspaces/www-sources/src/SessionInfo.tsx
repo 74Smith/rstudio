@@ -16,17 +16,28 @@
 import * as React from 'react';
 
 import JobList from "./JobList"
+import Model from "./Model"
 import SessionDetails from "./SessionDetails"
 
 interface ISessionInfoProps {
    session: ISession;
+   remote: Model;
 }
 
-export default class SessionInfo extends React.Component <ISessionInfoProps, {}> {
+interface ISessionInfoState {
+   jobs: IJob[] | null;
+   job_error: string;
+}
+
+export default class SessionInfo extends React.Component <ISessionInfoProps, ISessionInfoState> {
    private modal: React.RefObject<HTMLDivElement>;
 
    constructor(props: any) {
       super(props);
+      this.state = { 
+         job_error: "",
+         jobs: null, 
+      };
 
       this.show = this.show.bind(this);
       this.modal = React.createRef<HTMLDivElement>();
@@ -35,9 +46,9 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
    public render() {
       const session = this.props.session;
 
-      let jobs: IJob[] = [];
-      if (session.jobs) {
-         jobs = session.jobs.sort((a: IJob, b: IJob) => 
+      let jobs: IJob[] | null = null;
+      if (this.state.jobs !== null) {
+         jobs = this.state.jobs.sort((a: IJob, b: IJob) => 
             (new Date(b.submissionTime) > new Date(a.submissionTime)) ? 1 : -1
          );
       }
@@ -74,7 +85,15 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
                         </div>
                         <div role="tabpanel" className="tab-pane"
                              id={ "session-" + session.id + "-jobs"} >
-                          <JobList jobs={jobs} />
+                          {this.state.job_error && 
+                             <span className="error">{this.state.job_error}</span>
+                          }
+                          {jobs === null &&
+                             <span className="loading">Loading jobs...</span>
+                          }
+                          {jobs !== null &&
+                             <JobList jobs={jobs} />
+                          }
                         </div>
                      </div>
                   </div>
@@ -94,6 +113,24 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, {}>
    public show(): void {
       if (this.modal.current !== null) {
          $(this.modal.current).modal("show");
+      }
+   }
+
+   public componentDidMount(): void {
+      // If this session has jobs, make an RPC now to retrieve detailed job information.
+      if (this.props.session.jobs) {
+         this.props.remote.getSessionJobs(this.props.session, 
+            (result: ISessionJobResult) => {
+               this.setState({
+                  jobs: result.jobs
+               });
+            },
+            (error: string) => {
+               this.setState({
+                  job_error: error,
+                  jobs: [],
+               });
+            });
       }
    }
 }

@@ -15,9 +15,11 @@
 
 import * as React from 'react';
 
+import Model from './Model'
 import SessionInfo from './SessionInfo'
 
 interface ISessionProps {
+   remote: Model;
    session: ISession;
    transitioning: boolean;
    onSelection: (selected: boolean) => void;
@@ -118,7 +120,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                     </div> )}
             </a>
           </div>
-          <SessionInfo session={session} ref={this.info} />
+          <SessionInfo session={session} remote={this.props.remote} ref={this.info} />
         </div>
       );
    }

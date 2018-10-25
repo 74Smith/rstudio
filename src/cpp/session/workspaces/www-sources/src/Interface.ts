@@ -137,6 +137,10 @@ interface IJobStatusUpdate {
    status: string;
 }
 
+interface ISessionJobResult {
+   jobs: IJob[];
+}
+
 interface IModel {
    username: string;
    sessions: ISession[];
