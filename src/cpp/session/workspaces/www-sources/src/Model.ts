@@ -184,9 +184,7 @@ export default class Model {
       // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
       // unique per user, and RPC only returns results for the current user.
       xhr.send(JSON.stringify({
-         kwparams: {
-            tags: [session.id]
-         }
+         tags: [session.id]
       }));
    }
 

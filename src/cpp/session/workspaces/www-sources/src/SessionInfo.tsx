@@ -113,24 +113,23 @@ export default class SessionInfo extends React.Component <ISessionInfoProps, ISe
    public show(): void {
       if (this.modal.current !== null) {
          $(this.modal.current).modal("show");
-      }
-   }
 
-   public componentDidMount(): void {
-      // If this session has jobs, make an RPC now to retrieve detailed job information.
-      if (this.props.session.jobs) {
-         this.props.remote.getSessionJobs(this.props.session, 
-            (result: ISessionJobResult) => {
-               this.setState({
-                  jobs: result.jobs
+         // If this session has jobs but we haven't loaded them yet, make an RPC now to retrieve
+         // detailed job information.
+         if (this.props.session.jobs && this.state.jobs === null) {
+            this.props.remote.getSessionJobs(this.props.session, 
+               (result: ISessionJobResult) => {
+                  this.setState({
+                     jobs: result.jobs
+                  });
+               },
+               (error: string) => {
+                  this.setState({
+                     job_error: error,
+                     jobs: [],
+                  });
                });
-            },
-            (error: string) => {
-               this.setState({
-                  job_error: error,
-                  jobs: [],
-               });
-            });
+         }
       }
    }
 }
