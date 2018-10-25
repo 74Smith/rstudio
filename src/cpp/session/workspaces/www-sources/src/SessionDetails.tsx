@@ -1,0 +1,89 @@
+/*
+ * SessionDetails.tsx
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+import * as React from 'react';
+
+interface ISessionDetailsProps {
+   session: ISession;
+}
+
+export default class Session extends React.Component <ISessionDetailsProps, {}> {
+
+   constructor(props: any) {
+      super(props);
+   }
+
+   public render() {
+      const session = this.props.session;
+      let suspended = false;
+
+      const status = new Array<string>();
+      if (session.running) {
+         status.push("Running");
+      }
+      if (session.pending) {
+         status.push("Pending");
+      }
+      if (session.idle) {
+         status.push("Idle");
+      }
+      if (session.executing) {
+         status.push("Executing");
+      }
+
+      if (status.length === 0) {
+         status.push("Suspended");
+         suspended = true;
+      }
+
+      return (
+         <table className="session-details">
+            <tr>
+               <th>Name</th>
+               <td>{session.display_name} {session.label && " (" + session.label + ")"}
+               </td>
+            </tr>
+            <tr>
+               <th>Working Dir</th>
+               <td>{session.working_dir}</td>
+            </tr>
+            <tr>
+               <th>R Version</th>
+               <td>R {session.r_version} 
+                   {session.r_version_label ? "(" + session.r_version_label + ")" : ""}
+               </td>
+            </tr>
+            <tr>
+               <th>Status</th>
+               <td>{status.join(", ")}</td>
+            </tr>
+            { suspended &&
+               <tr>
+                  <th>Suspended Size</th>
+                  <td>{session.suspend_size_formatted}</td>
+               </tr>
+            }
+            <tr>
+               <th>Created</th>
+               <td>{session.created_formatted}</td>
+            </tr>
+            <tr>
+               <th>Last Used</th>
+               <td>{session.last_used_formatted}</td>
+            </tr>
+         </table>
+      );
+   }
+}

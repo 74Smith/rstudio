@@ -153,6 +153,42 @@ export default class Model {
    }
 
    /**
+    * Retrieves all the jobs associated with the given session.
+    */
+   public getSessionJobs(session: ISession, 
+                         onSuccess: (result: ISessionJobResult) => void,
+                         onError: (error: string) => void)
+   {
+      const xhr = new XMLHttpRequest();
+      xhr.open('post', 'job_launcher_rpc/get_jobs');
+      xhr.onload = evt => {
+         let result: ISessionJobResult | null = null;
+
+         try {
+            result = JSON.parse(xhr.responseText);
+         } catch (e) {
+            onError("Could not parse sesssion job response: " + xhr.responseText);
+         }
+
+         if (result !== null) {
+            onSuccess(result);
+         }
+      }
+      xhr.onerror = evt => {
+         if (xhr.statusText !== "abort") {
+            onError("Could not get session job info: " + xhr.status + " - " + xhr.statusText);
+         }
+      }
+
+      // Look for jobs tagged with this session's ID. Note that even though this is a short
+      // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
+      // unique per user, and RPC only returns results for the current user.
+      xhr.send(JSON.stringify({
+         tags: [session.id]
+      }));
+   }
+
+   /**
     * Initiates the request to update the model with data from the server. This is invoked only
     * once, on startup; afterwards, the callback is invoked every time new data is received.
     */

@@ -41,8 +41,10 @@ interface ISession {
    working_dir: string;
    working_dir_formatted: string;
    created: number;
+   created_formatted: string;
    last_used: number;
    last_used_formatted: string;
+   jobs: IJob[];
 }
 
 interface INewSessionRequest {
@@ -109,6 +111,7 @@ interface IContainer {
 interface IJob {
    args: string[];
    command: string;
+   cluster: string;
    environment: IEnvVar[];
    exe: string;
    exitCode: number;
@@ -117,7 +120,9 @@ interface IJob {
    lastUpdateTime: string;
    name: string;
    pid: number;
+   queues: string[];
    status: string;
+   statusMessage: string;
    stdin: string;
    submissionTime: string;
    tags: string[];
@@ -130,6 +135,10 @@ interface IJob {
 interface IJobStatusUpdate {
    jobId: string;
    status: string;
+}
+
+interface ISessionJobResult {
+   jobs: IJob[];
 }
 
 interface IModel {
