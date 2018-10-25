@@ -206,7 +206,7 @@ export default class Model {
    /**
     * Launches a new session. Note that the session ID must already be allocated.
     */
-   public launchSession(newSession: INewSession, params: LaunchSpec, username: string): void {
+   public launchSession(newSession: INewSession, params: LaunchSpec, username: string, deleteSessionOnFailure: boolean): void {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
@@ -229,9 +229,12 @@ export default class Model {
                return;
             }
               
-            // launched failed - cleanup session directory and notify user
-            that.deleteSessionDir(newSession.id);
-          
+            // launched failed
+            if (deleteSessionOnFailure) {
+               that.deleteSessionDir(newSession.id);
+            }
+
+            // notify user of failure
             const error: ILaunchError = result.error;
             const errorMessage = that.getErrorMessage(error);
             alert("Could not launch session.\n" + errorMessage);

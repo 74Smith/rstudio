@@ -176,7 +176,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                    <div className="task">
                      <img src="images/rstudio.png" className="task-icon" />
                      <a className="task-header" href="#" onClick={this.launchEmptySession}>New Session</a>
-                     <a className="task-info" href="" onClick={this.launchEmptySession}>
+                     <a className="task-info" href="#" onClick={this.launchEmptySession}>
                        Create a new R session<br />
                        <br />
                        <br />

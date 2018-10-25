@@ -1,7 +1,7 @@
 /*
  * Workspaces.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -43,6 +43,23 @@ bool launcherSessionsEnabled()
           activation::launcherEnabled();
 }
 
+bool launcherJobsEnabled()
+{
+   if (!activation::launcherEnabled())
+      return false;
+
+   if (launcherSessionsEnabled())
+   {
+      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+   }
+   else
+   {
+      // When using regular sessions, only need launcher to be configured
+      // in order to support ad-hoc jobs.
+      return !getServerStringOption(kLauncherAddress).empty();
+   }
+}
+
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
    // if this is a request for a workspaces url
@@ -77,6 +94,12 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--" kLauncherSessionsEnabled,
                  launcherSessionsEnabled() ? "1" : "0")
+      );
+
+      // launcher jobs enabled
+      pProfile->config.args.push_back(
+         std::make_pair("--launcher-jobs-enabled",
+                 launcherJobsEnabled() ? "1" : "0")
       );
    }
 

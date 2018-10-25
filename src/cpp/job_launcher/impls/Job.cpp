@@ -353,6 +353,10 @@ Error Job::fromJson(const json::Object &jobJson,
    if (error)
       return error;
 
+   error = json::getOptionalParam(jobJson, "cluster", std::string(), &job->cluster);
+   if (error)
+      return error;
+
    if (jobJson.contains("exitCode"))
    {
       int exitCode;

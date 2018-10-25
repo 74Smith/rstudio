@@ -64,6 +64,14 @@ paths:
         description: "Desired end submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
         type: "string"
         format: "date-time"
+      - in: "query"
+        name: "status"
+        description: "Status to filter on. May be combined with multiple statuses for an inclusive OR (ex: status=Running&status=Pending)"
+        type: "string"
+      - in: "query"
+        name: "fields"
+        description: "Comma-separated list of fields to return in the payload. Use as desired to limit the total payload returned by the server."
+        type: "string"
       responses:
         200:
           description: "Array of jobs matching the filter criteria."
@@ -409,6 +417,12 @@ definitions:
         description: "Resource limits to use when submitting a job."
       status:
         $ref: "#/definitions/JobStatus"
+      statusMessage:
+        type: "string"
+        description: "Status message associated with the status."
+      pid:
+        type: integer
+        description: "The process ID of the job. This is not applicable to all cluster types and is not present if not applicable."
       exitCode:
         type: integer
         description: "The exit code of the job. This is null until the job has run to completion."
@@ -452,7 +466,7 @@ definitions:
     properties:
       operation:
         type: "string"
-        enum: [Suspend, Resume, Stop, Kill]
+        enum: [Suspend, Resume, Stop, Kill, Cancel]
         description: "The desired operation to perform on a job. Suspend and resume are used to pause/resume execution of the processes without stopping them. Stop is used to gracefully stop a process (think SIGTERM) whereas kill is used to forcefully stop a process (think SIGKILL)."
   JobControlStatus:
     type: "object"
@@ -488,7 +502,7 @@ definitions:
         description: "The next chunk of output for the given type."
   JobStatus:
     type: "string"
-    enum: [Pending, Running, Suspended, Failed, Finished, Killed]
+    enum: [Pending, Canceled, Running, Suspended, Failed, Finished, Killed]
     description: "The current status of the job."
   JobStatusObject:
     type: "object"
