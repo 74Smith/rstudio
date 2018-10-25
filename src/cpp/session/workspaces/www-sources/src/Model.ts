@@ -288,6 +288,15 @@ export default class Model {
       xhr.onload = evt => {
          let result: IModel;
 
+         const contentType = xhr.getResponseHeader("Content-Type");
+         if (contentType === "text/html") {
+            // This endpoint should return JSON. If it returns HTML, the user is likely signed out;
+            // redirect them to the sign-in page. 
+            alert("You must sign in to view this page.");
+            window.location.href = "../../../auth-sign-in.htm";
+            return;
+         }
+
          try {
             // Parse the result
             result = JSON.parse(xhr.responseText);
