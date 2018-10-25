@@ -298,24 +298,30 @@ export default class Model {
             return;
          }
 
-         try {
-            // Parse the result
-            result = JSON.parse(xhr.responseText);
-         } catch (e) {
-            alert("Could not parse model data: " + xhr.responseText);
-            return;
-         }
+         if (contentType === "application/json") {
+            // If we received JSON...
+            try {
+               // Parse the result
+               result = JSON.parse(xhr.responseText);
+            } catch (e) {
+               alert("Could not parse model data: " + xhr.responseText + " (" +
+                  xhr.getResponseHeader("Content-Type") + ")");
+               return;
+            }
 
-         that.loadModel(new DisplayModel(result));
+            // If it looks like an error, show the error
+            if (result.hasOwnProperty("error")) {
+               alert("Error loading session information: " + result["error"]);
+               return;
+            }
+
+            // Load the new model into the UI
+            that.loadModel(new DisplayModel(result));
+         }
 
          // Long poll again if we're not hidden
          if (!that.pageIsHidden()) {
             that.startXHR(that.timestamp);
-         }
-         // If it looks like an error, show the error
-         if (result.hasOwnProperty("error")) {
-            alert("Error loading session information: " + result["error"]);
-            return;
          }
 
          // If the model contains any jobs, make sure we're polling for job status
