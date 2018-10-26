@@ -66,6 +66,9 @@ void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
                           const rstudio::job_launcher::client::SessionEndpoint& endpoint);
 
+bool launcherSessionsEnabled(bool checkLicense = true);
+bool launcherJobsEnabled(bool checkLicense = true);
+
 core::Error initialize();
 
 } // namespace job_launcher
