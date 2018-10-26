@@ -34,7 +34,6 @@
 
 #include <client/LauncherClient.hpp>
 
-#include "ServerActivation.hpp"
 #include "ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
@@ -537,12 +536,6 @@ void proxyToLauncherSession(int requestType,
    exponentialBackoff->next();
 }
 
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
-}
-
 } // anonymous namespace
 
 bool proxyRequest(
@@ -553,7 +546,7 @@ bool proxyRequest(
       const http::ErrorHandler& errorHandler,
       const http::ConnectionRetryProfile& connectionRetryProfile)
 {
-   if (!launcherSessionsEnabled() ||
+   if (!job_launcher::launcherSessionsEnabled() ||
        pRequest->uri().find("workspaces") != std::string::npos)
    {
       // not proxying the request
@@ -733,7 +726,7 @@ bool proxyLocalhostRequest(
       const LocalhostResponseHandler& responseHandler,
       const http::ErrorHandler& errorHandler)
 {
-   if (!launcherSessionsEnabled())
+   if (!job_launcher::launcherSessionsEnabled())
    {
       // not proxying the request
       return false;

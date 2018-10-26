@@ -100,12 +100,6 @@ FilePath getGlobalSessionsDir()
    return activeSessionsDir;
 }
 
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
-}
-
 bool deleteStaleSessions()
 {
    using namespace r_util;
@@ -129,7 +123,7 @@ bool deleteStaleSessions()
    args.push_back("--server-multiple-sessions");
    args.push_back(options().getOverlayOption(kServerMultiSession));
    args.push_back("--launcher-sessions-enabled");
-   args.push_back(launcherSessionsEnabled() ? "1" : "0");
+   args.push_back(job_launcher::launcherSessionsEnabled() ? "1" : "0");
 
    system::Options env;
    env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));
