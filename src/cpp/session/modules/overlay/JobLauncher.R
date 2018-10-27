@@ -81,6 +81,10 @@
   result
 })
 
+.rs.addFunction("launcher.jobsFeatureAvailable", function() {
+   .Call("rs_launcherJobsFeatureAvailable")
+})
+
 .rs.addFunction("launcher.getJobs", function(fields = NULL,
                                              includeSessions=FALSE) {
   .rs.launcherhelper.validatefields(fields)

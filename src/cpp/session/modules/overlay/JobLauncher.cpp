@@ -143,6 +143,38 @@ SEXP rs_launcherGetSessions(SEXP statusesSEXP, SEXP fieldsSEXP, SEXP userSEXP)
    return invokeServerRpc(method, request.toJsonObject());
 }
 
+SEXP rs_launcherJobsFeatureAvailable()
+{
+   std::string method("/job_launcher_rpc/jobs_feature_available");
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   json::Value rpcResult;
+
+   r::sexp::Protect protect;
+   Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+   if (error)
+   {
+      // if we can't communicate with the server at all, assume jobs not enabled
+      return r::sexp::create(false, &protect);
+   }
+
+   // convert result to rpc response
+   core::json::JsonRpcResponse response;
+   bool success = json::JsonRpcResponse::parse(rpcResult, &response);
+   if (!success)
+   {
+      return r::sexp::create(false, &protect);
+   }
+
+   if (response.error().type() == json::ObjectType)
+   {
+      return r::sexp::create(false, &protect);
+   }
+
+   return r::sexp::create(response.result(), &protect);
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -151,6 +183,7 @@ Error initialize()
 
    RS_REGISTER_CALL_METHOD(rs_launcherSubmitJob);
    RS_REGISTER_CALL_METHOD(rs_launcherGetSessions);
+   RS_REGISTER_CALL_METHOD(rs_launcherJobsFeatureAvailable);
 
    using boost::bind;
    ExecBlock initBlock;

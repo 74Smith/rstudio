@@ -1531,6 +1531,16 @@ void getSessionResourceUtilization(const std::string& username,
     }, onError);
 }
 
+void getJobsFeatureAvailable(const std::string& username,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   rapid_json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+   rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
+   pConnection->writeResponse();
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -1575,6 +1585,8 @@ Error initialize()
                            boost::bind(&stopOutputStream, s_jobResourceUtilizationListeners, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/get_session_resource_utilization",
                            boost::bind(&getSessionResourceUtilization, _1, _2));
+   session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
+                           boost::bind(&getJobsFeatureAvailable, _1, _2));
 
    return Success();
 }
