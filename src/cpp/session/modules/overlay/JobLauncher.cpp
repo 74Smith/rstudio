@@ -87,6 +87,7 @@ SEXP rs_launcherSubmitJob(
       SEXP argsSEXP,
       SEXP clusterSEXP,
       SEXP commandSEXP,
+      SEXP containerSEXP,
       SEXP exeSEXP,
       SEXP nameSEXP,
       SEXP stderrFileSEXP,
@@ -106,6 +107,40 @@ SEXP rs_launcherSubmitJob(
 
    jobObj["cluster"] = r::sexp::safeAsString(clusterSEXP);
    jobObj["command"] = r::sexp::safeAsString(commandSEXP);
+
+   if (!r::sexp::isNull(containerSEXP))
+   {
+      // I couldn't find a direct way to get the named R list in containerSEXP
+      // into a JSON object; the ways I tried caused the JSON's objects members
+      // to be arrays, e.g.
+      //     { "image" : [ "some image" ] }
+      //          instead of just
+      //     { "image" : "some image" }
+      // There almost certainly is a way...
+      json::Object containerObj;
+      SEXP imageSEXP;
+      error = r::sexp::getNamedListSEXP(containerSEXP, "image", &imageSEXP);
+      if (error)
+         r::exec::error(log::errorAsLogEntry(error));
+      containerObj["image"] = r::sexp::safeAsString(imageSEXP);
+
+      SEXP runAsUserIdSEXP;
+      error = r::sexp::getNamedListSEXP(containerSEXP, "runAsUserId", &runAsUserIdSEXP);
+      if (error)
+         r::exec::error(log::errorAsLogEntry(error));
+      if (!r::sexp::isNull(runAsUserIdSEXP))
+         containerObj["runAsUserId"] = r::sexp::asInteger(runAsUserIdSEXP);
+
+      SEXP runAsGroupIdSEXP;
+      error = r::sexp::getNamedListSEXP(containerSEXP, "runAsGroupId", &runAsGroupIdSEXP);
+      if (error)
+         r::exec::error(log::errorAsLogEntry(error));
+      if (!r::sexp::isNull(runAsGroupIdSEXP))
+         containerObj["runAsGroupId"] = r::sexp::asInteger(runAsGroupIdSEXP);
+
+      jobObj["container"] = containerObj;
+   }
+
    jobObj["exe"] = r::sexp::safeAsString(exeSEXP);
    jobObj["name"] = r::sexp::safeAsString(nameSEXP);
    jobObj["stderrFile"] = r::sexp::safeAsString(stderrFileSEXP);

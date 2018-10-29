@@ -114,12 +114,17 @@
   result$job
 })
 
+.rs.addFunction("launcher.container",
+                function(image, runAsUserId = NULL, runAsGroupId = NULL) {
+  list(image = image, runAsUserId = runAsUserId, runAsGroupId = runAsGroupId)
+})
+
 .rs.addFunction("launcher.submitJob",
                 function(args = NULL,
                          cluster = "Local",
                          command = NULL,
 # config
-# container
+                         container = NULL,
 # environment
                          exe = NULL,
 # host
@@ -136,14 +141,18 @@
                          user=Sys.getenv("USER"),
                          workingDirectory = NULL) {
 
-  # TODO add 'container' to this check
-  if (length(c(command, exe)) != 1)
-    stop("one of 'command' or 'exe' must be supplied")
+  
+  haveContainer <- NULL
+  if (!is.null(container) && !is.null(container$image))
+    haveContainer <- TRUE
+  if (length(c(command, exe, haveContainer)) != 1)
+    stop("one of 'command', 'exe', or 'container$image' must be supplied")
 
   result <- .Call("rs_launcherSubmitJob",
                   args,
                   cluster,
                   command,
+                  container,
                   exe,
                   name,
                   stderrFile,
