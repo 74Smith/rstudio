@@ -15,12 +15,18 @@
 
 import * as React from 'react';
 
+import Model from './Model'
+import SessionInfo from './SessionInfo'
+
 interface ISessionProps {
+   remote: Model;
    session: ISession;
    transitioning: boolean;
    onSelection: (selected: boolean) => void;
    onQuit: () => void;
    onNavigate: () => void;
+   onForceQuit: () => void;
+   onSuspend: () => void;
 }
 
 interface ISessionState {
@@ -29,16 +35,25 @@ interface ISessionState {
 
 export default class Session extends React.Component <ISessionProps, ISessionState> {
    private checkbox: React.RefObject<HTMLInputElement>;
+   private info: React.RefObject<SessionInfo>;
 
    constructor(props: any) {
       super(props);
       this.state = {
          selected: false
       };
-      this.checkbox = React.createRef<HTMLInputElement>();
+
+      // Bind callbacks so we can use 'this' correctly in event handlers
+      this.navigate     = this.navigate.bind(this);
+      this.quit         = this.quit.bind(this);
+      this.showInfo     = this.showInfo.bind(this);
       this.toggleSelect = this.toggleSelect.bind(this);
-      this.quit = this.quit.bind(this);
-      this.navigate = this.navigate.bind(this);
+      this.forceQuit    = this.forceQuit.bind(this);
+      this.suspend      = this.suspend.bind(this);
+
+      // Create reference objects for DOM elements
+      this.checkbox = React.createRef<HTMLInputElement>();
+      this.info     = React.createRef<SessionInfo>();
    }
 
    public render() {
@@ -54,10 +69,28 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                    name="sessionCheckboxes" 
                    ref={this.checkbox}
                    onClick={this.toggleSelect} />
-            <a className="task-quit" onClick={this.quit}
-               title="Quit Session">
-               <img src="images/quitSession.png" />
-            </a>
+            <div className="dropdown">
+               <button className="dropdown-toggle" data-toggle="dropdown"
+                       aria-haspopup="true" aria-expanded="false"
+                       id={ "options-" + session.id }>
+                 <span className="glyphicon glyphicon-option-vertical" />
+               </button>
+               <ul className="dropdown-menu dropdown-menu-right" aria-labelledby={ "options-" + session.id }>
+                  {session.running && [
+                     ( <li><a href="#" onClick={this.suspend}><span className="glyphicon glyphicon-download-alt" /> Suspend</a></li> ), 
+                     ( <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-log-in" /> Open</a></li> )
+                  ] }
+                  {! session.running && 
+                      <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-open" /> Resume</a></li>
+                  }
+                  <li><a href="#" onClick={this.showInfo}><span className="glyphicon glyphicon-info-sign" /> Info</a></li>
+                  <li role="separator" className="divider" />
+                  <li><a href="#" onClick={this.quit}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</a></li>
+                  {session.running &&
+                     <li><a href="#" onClick={this.forceQuit}><img src="images/killSession.png" className="task-tools-img" /> Force Quit</a></li>
+                  }
+               </ul>
+            </div>
             <a className="task-header task-path-display" href="#"
                title={session.display_name} 
                onClick={this.navigate}>
@@ -87,12 +120,19 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                     </div> )}
             </a>
           </div>
+          <SessionInfo session={session} remote={this.props.remote} ref={this.info} />
         </div>
       );
    }
 
    public navigate() {
       this.props.onNavigate();
+   }
+
+   public showInfo() {
+      if (this.info.current !== null) {
+         this.info.current.show();
+      }
    }
 
    public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {
@@ -115,5 +155,13 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
 
    private quit() {
       this.props.onQuit();
+   }
+
+   private suspend() {
+      this.props.onSuspend();
+   }
+
+   private forceQuit() {
+      this.props.onForceQuit();
    }
 }

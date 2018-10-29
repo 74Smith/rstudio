@@ -413,11 +413,6 @@ void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
    }
 }
 
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled);
-}
-
 void launcherHandler(const http::Request& request, http::Response* pResponse)
 {
    FilePath wwwPath(options().getOverlayOption(kLauncherWwwPath));
@@ -819,6 +814,29 @@ void cacheSessionEndpoint(const std::string& sessionId,
    s_endpointCache.insert(key, endpoint);
 }
 
+bool launcherSessionsEnabled(bool checkLicense)
+{
+   return getServerBoolOption(kLauncherSessionsEnabled) &&
+         (!checkLicense || activation::launcherEnabled());
+}
+
+bool launcherJobsEnabled(bool checkLicense)
+{
+   if (checkLicense && !activation::launcherEnabled())
+      return false;
+
+   if (launcherSessionsEnabled(checkLicense))
+   {
+      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+   }
+   else
+   {
+      // When using regular sessions, only need launcher to be configured
+      // in order to support ad-hoc jobs.
+      return !getServerStringOption(kLauncherAddress).empty();
+   }
+}
+
 Error initialize()
 {
    using namespace core::system;
@@ -830,7 +848,7 @@ Error initialize()
    // add handler for launcher UI
    uri_handlers::addBlocking("/launcher", launcherHandler);
 
-   if (launcherSessionsEnabled())
+   if (launcherSessionsEnabled(false /*checkLicense*/))
    {
       // load launcher RSA keys
       // this is only needed when launcher sessions are in use

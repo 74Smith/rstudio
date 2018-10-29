@@ -417,6 +417,12 @@ definitions:
         description: "Resource limits to use when submitting a job."
       status:
         $ref: "#/definitions/JobStatus"
+      statusMessage:
+        type: "string"
+        description: "Status message associated with the status."
+      pid:
+        type: integer
+        description: "The process ID of the job. This is not applicable to all cluster types and is not present if not applicable."
       exitCode:
         type: integer
         description: "The exit code of the job. This is null until the job has run to completion."
@@ -460,7 +466,7 @@ definitions:
     properties:
       operation:
         type: "string"
-        enum: [Suspend, Resume, Stop, Kill]
+        enum: [Suspend, Resume, Stop, Kill, Cancel]
         description: "The desired operation to perform on a job. Suspend and resume are used to pause/resume execution of the processes without stopping them. Stop is used to gracefully stop a process (think SIGTERM) whereas kill is used to forcefully stop a process (think SIGKILL)."
   JobControlStatus:
     type: "object"

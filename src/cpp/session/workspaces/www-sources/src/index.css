@@ -301,7 +301,7 @@ h3.task-header
 .task-list
 {
     padding-left: 0px;
-    overflow: hidden;
+    padding-bottom: 30px;
 }
 
 .task-list .task
@@ -315,9 +315,6 @@ h3.task-header
     padding-left: 10px;
     margin-bottom: 20px;
     color: #7a7a7a;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .task-list .task.Pending {
@@ -353,6 +350,25 @@ a.task-header:hover
     color: #055ece;
 }
 
+.task .dropdown {
+    position: absolute;
+    right: 22px;
+}
+
+.task .dropdown-toggle {
+    border: 0;
+    background: none;
+    margin-top: 4px;
+}
+
+.dropdown-menu .glyphicon {
+    padding-right: 3px;
+}
+
+.dropdown .task-tools-img {
+    padding-right: 5px;
+}
+
 .task-icon 
 {
     float: left; 
@@ -364,8 +380,9 @@ a.task-header:hover
 
 input[type="checkbox"].task-checkbox
 {
-    float: right;
     margin-top: 5px;
+    position: absolute;
+    right: 45px;
 }
 
 .task-tools-img
@@ -470,6 +487,67 @@ input[type="checkbox"].task-checkbox
 .transitioning {
     opacity: 0.5;
     transition: opacity 0.5s ease-out;
+}
+
+.job-details .tag {
+    border-radius: 4px;
+    padding: 5px;
+    margin: 3px;
+    display: inline-block;
+    background-color: #f0f0f0;
+    font-size: 10px;
+}
+
+.tag .glyphicon {
+    color: #b0b0b0;
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+.job-status {
+    border-radius: 3px; 
+    background-color: #909090;
+    padding: 5px;
+    float: right;
+    color: #ffffff;
+    text-transform: uppercase;
+    font-weight: bold;
+}
+
+.job-status.Running {
+    background-color: #3cc94c;
+}
+
+.job-details h3 {
+    text-transform: none;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.job-details {
+    border-bottom: 1px dotted #909090;
+    padding-bottom: 20px;
+}
+
+.job-details:last-child {
+    border-bottom: 0;
+}
+
+.job-details td,
+.job-details th,
+.session-details td, 
+.session-details th {
+    padding: 10px;
+    vertical-align: top;
+}
+
+.session-details {
+    margin-top: 20px; 
+}
+
+.session-info-tabs .tab-pane {
+    height: 300px; 
+    overflow-y: auto;
 }
 
 /* 

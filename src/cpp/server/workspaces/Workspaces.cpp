@@ -27,7 +27,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
-#include "../ServerActivation.hpp"
+#include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 
@@ -36,29 +36,6 @@ namespace server {
 namespace workspaces {
 
 namespace {
-
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
-}
-
-bool launcherJobsEnabled()
-{
-   if (!activation::launcherEnabled())
-      return false;
-
-   if (launcherSessionsEnabled())
-   {
-      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
-   }
-   else
-   {
-      // When using regular sessions, only need launcher to be configured
-      // in order to support ad-hoc jobs.
-      return !getServerStringOption(kLauncherAddress).empty();
-   }
-}
 
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
@@ -93,13 +70,13 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // launcher sessions enabled
       pProfile->config.args.push_back(
          std::make_pair("--" kLauncherSessionsEnabled,
-                 launcherSessionsEnabled() ? "1" : "0")
+                 job_launcher::launcherSessionsEnabled() ? "1" : "0")
       );
 
       // launcher jobs enabled
       pProfile->config.args.push_back(
          std::make_pair("--launcher-jobs-enabled",
-                 launcherJobsEnabled() ? "1" : "0")
+                 job_launcher::launcherJobsEnabled() ? "1" : "0")
       );
    }
 

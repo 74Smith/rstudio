@@ -64,7 +64,7 @@ class PlacementControl extends LauncherControl {
          return null;
 
       return {
-         name: name,
+         name: this.name,
          value: val
       };
    }

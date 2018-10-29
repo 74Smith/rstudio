@@ -287,7 +287,7 @@ class PlacementControl extends LauncherControl {
         if (val === "")
             return null;
         return {
-            name: name,
+            name: this.name,
             value: val
         };
     }
