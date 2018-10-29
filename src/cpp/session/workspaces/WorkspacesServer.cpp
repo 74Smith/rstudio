@@ -793,6 +793,7 @@ void showErrorPage(const core::Error& error,
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
    vars["error_message"] = error.summary();
    vars["error_description"] = error.getProperty("description");
+   vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
    FilePath errorTemplate = options().wwwPath().childPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);

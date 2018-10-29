@@ -628,6 +628,9 @@ Error initialize()
    environment.push_back(std::make_pair(
                               kLauncherSharedSecretEnvVar,
                               ptrSecrets->get(kLauncherSharedSecretEnvVar)));
+   environment.push_back(std::make_pair(
+                              kRStudioMinimumUserId,
+                              safe_convert::numberToString(server::options().authMinimumUserId())));
    if (getServerBoolOption(kServerRVersionsMultiple))
    {
       environment.push_back(std::make_pair(
