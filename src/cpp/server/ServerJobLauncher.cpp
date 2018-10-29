@@ -752,7 +752,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
        // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
        job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
-                                 server::getServerPathOption(kRVersionsPath).absolutePath()));
+                                    server::getServerPathOption(kRVersionsPath).absolutePath()));
+
+       // set auth minimum user id - needed by session project initialization in rserver-launcher
+       // to properly obfuscate user id
+       job.environment.push_back(std::make_pair(kRStudioMinimumUserId,
+                                    safe_convert::numberToString(options().authMinimumUserId())));
 
        error = launcherClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
     }, errorHandler);

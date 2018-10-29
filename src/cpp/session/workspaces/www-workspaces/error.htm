@@ -5,9 +5,33 @@
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <title>RStudio Server</title>
-   <link href="#!workspaces_url#bootstrap-3.3.6/css/bootstrap.min.css" rel="stylesheet">
-   <link rel="stylesheet" href="#w!orkspaces_url#css/homepage.css">
-   <link rel="stylesheet" href="#!workspaces_url#css/homepage.css">
+   <script type="text/javascript">
+      function getBaseUri()
+      {
+         var index = window.location.href.lastIndexOf("#!request_uri#");
+         if (index > 0)
+         {
+            return window.location.href.substring(0, index);
+         }
+         return "/";
+      }
+
+      var cssLink = document.createElement("link");
+      cssLink.href = getBaseUri() + "/workspaces/static/css/homepage.css";
+      cssLink.type = "text/css";
+      cssLink.rel = "stylesheet";
+
+      var bootstrapLink = document.createElement("link");
+      bootstrapLink.href = getBaseUri() + "/workspaces/bootstrap-3.3.6/css/bootstrap.min.css";
+      bootstrapLink.rel = "stylesheet";
+
+      var jsLink = document.createElement("script");
+      jsLink.src = getBaseUri() + "/workspaces/static/js/jquery-1.11.3.min.js";
+
+      document.getElementsByTagName("head")[0].appendChild(bootstrapLink);
+      document.getElementsByTagName("head")[0].appendChild(jsLink);
+      document.getElementsByTagName("head")[0].appendChild(cssLink);
+   </script>
    <style type="text/css">
       #banner {
          margin-bottom: 0px;
@@ -21,13 +45,13 @@
 <body>
    <div id="view" class="container">
 
-   <form method="post" action="../../../auth-sign-out">
+   <form method="post" id="signOutForm" action="../../../auth-sign-out">
      <input type="hidden" name="csrf-token" id="csrf-token"/>
      <div class="header-box">
-       <img class="logo-image" src="#!workspaces_url#images/rstudio-logo.png" />
+       <img class="logo-image" id="logo" src="#!workspaces_url#images/rstudio-logo.png" />
        <span class="username">
         #!username#
-        <input type="image" alt="Sign Out" src="#!workspaces_url#images/signOut.png" />
+        <input type="image" alt="Sign Out" id="signOut" src="#!workspaces_url#images/signOut.png" />
        </span>
        <h2>RStudio Server Pro</h2>
      </div>
@@ -42,14 +66,19 @@
       <b>#error_message#</b>
    </ul>
 
-   <p>Please contact your system administrator for assistance, or click <a href="#!workspaces_url#">here</a> to go to the home page.</p>
+   <p>Please contact your system administrator for assistance, or click <a id="url" href="#!workspaces_url#">here</a> to go to the home page.</p>
 
    <script type="text/javascript">
+      document.getElementById("logo").src = getBaseUri() + "/workspaces/images/rstudio-logo.png";
+      document.getElementById("url").href = getBaseUri() + "/workspaces";
+      document.getElementById("signOut").src = getBaseUri() + "/workspaces/images/signOut.png";
+      document.getElementById("signOutForm").action = getBaseUri() + "../../../auth-sign-out";
+
       document.getElementById('csrf-token').value =
          document.cookie.match(RegExp('(?:^|;\\s*)csrf-token=([^;]*)'))[1];
    </script>
 
-   <script src="#!workspaces_url#js/jquery-1.11.3.min.js"></script>
+   <script src="#!workspaces_url#static/js/jquery-1.11.3.min.js"></script>
    </div>
 
 </body>
