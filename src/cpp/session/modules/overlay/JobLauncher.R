@@ -140,13 +140,16 @@
 # tags
                          user=Sys.getenv("USER"),
                          workingDirectory = NULL) {
-
-  
-  haveContainer <- NULL
-  if (!is.null(container) && !is.null(container$image))
-    haveContainer <- TRUE
-  if (length(c(command, exe, haveContainer)) != 1)
-    stop("one of 'command', 'exe', or 'container$image' must be supplied")
+  if (!is.null(container)) {
+    if (is.null(container$image) || !is.character(container$image) || (length(container$image) != 1)) {
+      stop("'container$image' must contain an image name")
+    }
+    if (length(c(command, exe)) > 1)
+      stop("cannot specify both 'command' and 'exe'")
+  } else {
+    if (length(c(command, exe)) != 1)
+      stop("'command' or 'exe' must be supplied, not both")
+  }
 
   result <- .Call("rs_launcherSubmitJob",
                   args,
