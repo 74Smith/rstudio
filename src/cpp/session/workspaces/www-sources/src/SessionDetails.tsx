@@ -33,16 +33,9 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
       if (session.running) {
          status.push("Running");
       }
-      if (session.pending) {
-         status.push("Pending");
-      }
-      if (session.idle) {
-         status.push("Idle");
-      }
       if (session.executing) {
          status.push("Executing");
       }
-
       if (status.length === 0) {
          status.push("Suspended");
          suspended = true;

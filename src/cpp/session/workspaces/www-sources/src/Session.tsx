@@ -22,6 +22,7 @@ interface ISessionProps {
    remote: Model;
    session: ISession;
    transitioning: boolean;
+   launcher: boolean;
    onSelection: (selected: boolean) => void;
    onQuit: () => void;
    onNavigate: () => void;
@@ -58,6 +59,28 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
 
    public render() {
       const session = this.props.session;
+
+      // Compute status
+      let status = "";
+      if (session.running) {
+         if (this.props.launcher && (
+            session.job_status === "Finished" || session.jobs.length === 0)) {
+            // In launcher mode, a running session should have a running job. If it doesn't,
+            // something is out of sync; presume that the job has been killed.
+            status = "Killed";
+         } else if (session.executing) {
+            status = "Executing";
+         } else {
+            status = "Idle";
+         }
+      } else {
+         if (session.job_status === "Pending") {
+            status = "Pending";
+         } else {
+            status = "Suspended";
+         }
+      }
+
       return (
         <div className="col-md-4 col-xs-6">
           <div className={ "session task " + (session.job_status ? session.job_status : "") + " " +
@@ -97,7 +120,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
              { session.display_name_formatted }
             </a>
             { session.label &&
-              ( <a className="task-label" href={ session.launch_url }>{ session.label }</a> )}
+              ( <a className="task-label" href="#" onClick={this.navigate}>{ session.label }</a> )}
             <a className={ "task-info " + (session.label? "" : "no-label") }
                href="#" onClick={this.navigate}>
               <div className="r-version">
@@ -107,17 +130,11 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
               <div className="task-path-display" title={ session.working_dir }>
                 { session.working_dir_formatted }
               </div>
-              { session.running && session.executing &&
-                  ( <div className="status executing">Executing</div> )}
-              { session.running && session.idle &&
-                  ( <div className="status idle">Idle</div> )}
-              { !session.running && session.pending && 
-                  ( <div className="status">Pending</div> )}
-              { !session.running && !session.pending &&
-                  ( <div className="status suspended">Suspended 
-                    { " " + session.last_used_formatted } 
-                    { session.suspend_size_formatted ? "; " + session.suspend_size_formatted : "" } 
-                    </div> )}
+              <div className={ "status " + status }>{status}
+              {status === "Suspended" &&  
+                 " " + session.last_used_formatted +
+                 session.suspend_size_formatted ? "; " + session.suspend_size_formatted : "" } 
+               </div>
             </a>
           </div>
           <SessionInfo session={session} remote={this.props.remote} ref={this.info} />
