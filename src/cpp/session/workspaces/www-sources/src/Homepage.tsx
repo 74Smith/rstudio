@@ -427,12 +427,24 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
 
    private navigateSession(session: ISession): void {
-      if (!session.running && !session.pending && 
-          this.props.display.model.launcher_sessions) {
-         if (this.launchModal.current === null) {
-            return;
-         }
-         this.launchModal.current.resumeSession(session);
+      if (this.props.display.model.launcher_sessions) {
+         // Check to see if 
+         this.props.remote.isSessionJobActive(session, (result: boolean) => {
+            if (result) {
+               // There's a job running for this session, so we can navigate there directly.
+               window.location.href = session.url;
+            } else {
+               // No job running; we will need to start a new job to resume the session. Prompt for
+               // the launch parameters for the new job.
+               if (this.launchModal.current === null) {
+                  return;
+               }
+               this.launchModal.current.resumeSession(session);
+            }
+         },
+         (error: string) => {
+            alert(error);
+         });
       } else {
          window.location.href = session.url;
       }

@@ -835,6 +835,12 @@ void getJobs(const std::string& username,
    rapid_json::readObject(jsonRequest.kwparams, "tags", &requestTags);
    rapid_json::fillVectorString(requestTags, &jobTags);
 
+   // extract the statuses from the request
+   rapid_json::Array requestStatuses;
+   std::vector<std::string> jobStatuses;
+   rapid_json::readObject(jsonRequest.kwparams, "statuses", &requestStatuses);
+   rapid_json::fillVectorString(requestStatuses, &jobStatuses);
+
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    auto onComplete = [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
@@ -853,7 +859,7 @@ void getJobs(const std::string& username,
       pConnection->writeResponse();
    };
 
-   Error error = launcherClient()->getJobs(jobFields, {}, jobTags, username, onComplete, onError);
+   Error error = launcherClient()->getJobs(jobFields, jobStatuses, jobTags, username, onComplete, onError);
    if (error)
    {
       onError(error);

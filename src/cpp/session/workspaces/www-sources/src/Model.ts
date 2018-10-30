@@ -189,6 +189,43 @@ export default class Model {
    }
 
    /**
+    * Determines whether there's an active (pending or running) job for the given session.
+    */
+   public isSessionJobActive(session: ISession,
+                             onResult: (result: boolean) => void,
+                             onError: (error: string) => void) {
+      const xhr = new XMLHttpRequest();
+      xhr.open('post', 'job_launcher_rpc/get_jobs');
+      xhr.onload = evt => {
+         let result: ISessionJobResult | null = null;
+
+         try {
+            result = JSON.parse(xhr.responseText);
+         } catch (e) {
+            onError("Could not find running job: " + xhr.responseText);
+         }
+
+         if (result !== null) {
+            // If any jobs were returned, the session has an active job
+            onResult(result.jobs.length > 0);
+         }
+      }
+      xhr.onerror = evt => {
+         if (xhr.statusText !== "abort") {
+            onError("Could not determine session job state: " + xhr.status + " - " + xhr.statusText);
+         }
+      }
+
+      // Look for pending or running jobs tagged with this session's ID. We only return the ID field
+      // since we only need a count of jobs
+      xhr.send(JSON.stringify({
+         fields: ["id"],
+         statuses: ["Pending", "Running"],
+         tags: [session.id],
+      }));
+   }
+
+   /**
     * Initiates the request to update the model with data from the server. This is invoked only
     * once, on startup; afterwards, the callback is invoked every time new data is received.
     */
