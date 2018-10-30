@@ -435,7 +435,7 @@ input[type="checkbox"].task-checkbox
 }
 
 .task.Suspended .status:before,
-.task.Finished .status.suspended:before {
+.task.Finished .status.Suspended:before {
     content: '\e025';
     color: #66686c;
 }
@@ -455,12 +455,17 @@ input[type="checkbox"].task-checkbox
     color: #2eeae4;
 }
 
+.task.Finished .status.Killed:before {
+    content: '\e088';
+    color: #f02020;
+}
+
 .task.Running .status:before {
     content: '\e029';
     color: #3cc94c;
 }
 
-.task.Running .status.idle:before {
+.task.Running .status.Idle:before {
     content: '\e023';
     color: #66686c;
 }

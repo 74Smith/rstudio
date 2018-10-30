@@ -155,7 +155,6 @@ export default class DisplayModel {
       // initialize empty job status on all sessions
       for (const session of model.sessions) {
          session.job_status = "";
-         session.pending = false;
       }
 
       // filter jobs; remove those which are already represented by sessions
@@ -167,21 +166,6 @@ export default class DisplayModel {
 
       // sort jobs into active/completed
       this.sortJobs(model);
-
-      for (const session of model.sessions) {
-         // align with session status description in RStudio proper
-         session.idle = session.running && !session.executing;
-
-         if (!session.running && !session.pending && model.launcher_sessions) {
-            // the session is suspended, and we're using spawner sessions, so we need to spawn a new
-            // job to resume it. update the URL accordingly.
-            session.launch_url = "javascript:resumeSession('" + session.id + "')";
-            session.quit_url = "javascript:quitSession('" + session.id + "')";
-         } else {
-            session.launch_url = session.url;
-            session.quit_url = session.url + "?action=quit_to_home";
-         }
-      }
 
       // mark presence/absence
       model.has_sessions       = model.sessions.length > 0;
@@ -270,7 +254,6 @@ export default class DisplayModel {
 
             // copy job status to session
             session.job_status = job.status;
-            session.pending = job.status === "Pending";
             session.job_id = job.id;
             session.job_start_time = job.submissionTime;
 
@@ -295,21 +278,19 @@ export default class DisplayModel {
    public updateJobStatus(update: IJobStatusUpdate): string | null {
       let updatedSession: string | null = null;
       let dirty = false;
-      // update the status of any session associated with this job
+
+      // Update the status of any session associated with this job
       for (const session of this.model.sessions) {
          if (session.job_id === update.jobId) {
             if (session.job_status !== update.status) {
                session.job_status = update.status;
 
-               // update running/pending status from job status; these are computed values used to
-               // draw the correct UI in the Mustache template
-               session.pending = update.status === "Pending";
+               // Update running status from job status
                if (update.status === "Running") {
-                  // when a session transitions to the running state, mark it as running and idle
-                  // (actual execution status will need to be loaded in our next full refresh)
+                  // When a session transitions to the running state, mark it as running; actual
+                  // execution status will need to be loaded in our next full refresh
                   session.running = true;
-                  session.idle = true;
-               }
+               } 
                updatedSession = session.id;
             }
             break;

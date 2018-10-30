@@ -21,14 +21,11 @@ interface ISession {
    display_name_formatted: string;
    id: string;
    url: string;
-   launch_url: string;
-   quit_url: string;
    label: string;
    running: boolean;
    executing: boolean;
    suspend_size: number;
    suspend_size_formatted: number;
-   idle: boolean;
    job_status: string;
    pending: boolean;
    r_version: string;
