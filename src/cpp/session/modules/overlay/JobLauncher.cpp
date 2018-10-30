@@ -88,10 +88,14 @@ SEXP rs_launcherSubmitJob(
       SEXP clusterSEXP,
       SEXP commandSEXP,
       SEXP containerSEXP,
+      SEXP environmentSEXP,
       SEXP exeSEXP,
+      SEXP hostSEXP,
       SEXP nameSEXP,
       SEXP stderrFileSEXP,
+      SEXP stdinSEXP,
       SEXP stdoutFileSEXP,
+      SEXP tagsSEXP,
       SEXP userSEXP,
       SEXP workingDirectorySEXP)
 {
@@ -141,16 +145,56 @@ SEXP rs_launcherSubmitJob(
       jobObj["container"] = containerObj;
    }
 
+   if (!r::sexp::isNull(environmentSEXP))
+   {
+      // expect a vector of named strings, convert it to a JSON array
+      // of objects with name and value fields:
+      //    [{"name":"foo", "value":"bar"} , ...]
+
+      // get the names/values into parallel string vectors
+      std::vector<std::string> envNames;
+      std::vector<std::string> envValues;
+      error = r::sexp::getNames(environmentSEXP, &envNames);
+      if (error)
+         r::exec::error(log::errorAsLogEntry(error));
+      if (!r::sexp::fillVectorString(environmentSEXP, &envValues))
+         r::exec::error("unable to determine 'environment' values");
+      if (envNames.size() != envValues.size())
+         r::exec::error("'environment' values must all be named");
+
+      // build the JSON array of environment objects and add to array
+      json::Array envArray;
+      for (size_t i = 0; i < envNames.size(); i++)
+      {
+         json::Object environmentObj;
+         environmentObj["name"] = envNames[i];
+         environmentObj["value"] = envValues[i];
+         envArray.push_back(environmentObj);
+      }
+      jobObj["environment"] = envArray;
+   }
+
    jobObj["exe"] = r::sexp::safeAsString(exeSEXP);
+   jobObj["host"] = r::sexp::safeAsString(hostSEXP);
    jobObj["name"] = r::sexp::safeAsString(nameSEXP);
    jobObj["stderrFile"] = r::sexp::safeAsString(stderrFileSEXP);
+   jobObj["stdin"] = r::sexp::safeAsString(stdinSEXP);
    jobObj["stdoutFile"] = r::sexp::safeAsString(stdoutFileSEXP);
+
+   json::Value tags;
+   error = r::json::jsonValueFromVector(tagsSEXP, &tags);
+   if (error)
+      r::exec::error(log::errorAsLogEntry(error));
+   jobObj["tags"] = tags;
+
    jobObj["user"] = r::sexp::safeAsString(userSEXP);
    jobObj["workingDirectory"] = r::sexp::safeAsString(workingDirectorySEXP);
 
    core::json::JsonRpcRequest request;
    request.method = method;
    request.params.push_back(jobObj);
+
+   // core::json::writeFormatted(jobObj, std::cerr);
 
    return invokeServerRpc(method, request.toJsonObject());
 }

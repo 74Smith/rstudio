@@ -125,29 +125,34 @@
                          command = NULL,
 # config
                          container = NULL,
-# environment
+                         environment = NULL,
                          exe = NULL,
-# host
-# lastUpdateTime
+                         host = NULL,
 # mounts
                          name,
 # placementConstraints
 # queues
 # resourceLimits
                          stderrFile = NULL,
-# stdin
+                         stdin = NULL,
                          stdoutFile = NULL,
-# tags
+                         tags = NULL,
                          user=Sys.getenv("USER"),
                          workingDirectory = NULL) {
+
+
+  if (!is.null(environment) &&
+      (!is.vector(environment, mode="character") || is.null(names(environment))))
+      stop("'environment' must be a named character vector")
+
   if (!is.null(container)) {
     if (is.null(container$image) || !is.character(container$image) || (length(container$image) != 1)) {
-      stop("'container$image' must contain an image name")
+      stop("'container$image' must contain one image name")
     }
-    if (length(c(command, exe)) > 1)
+    if (length(c(command, exe)) > 1) {
       stop("cannot specify both 'command' and 'exe'")
-  } else {
-    if (length(c(command, exe)) != 1)
+    }
+  } else if (length(c(command, exe)) != 1) {
       stop("'command' or 'exe' must be supplied, not both")
   }
 
@@ -156,10 +161,14 @@
                   cluster,
                   command,
                   container,
+                  environment,
                   exe,
+                  host,
                   name,
                   stderrFile,
+                  stdin,
                   stdoutFile,
+                  tags,
                   user,
                   workingDirectory)
 
