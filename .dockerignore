@@ -4,3 +4,4 @@
 !docker/jenkins
 !docker/docker-compile.sh
 !package/linux/install-dependencies
+!src/cpp/job_launcher/docker/r-session/*
