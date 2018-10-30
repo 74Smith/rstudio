@@ -88,6 +88,7 @@ private:
    bool enableDebugLogging_;
    bool unprivilegedMode_;
    std::string scratchPath_;
+   std::string secureCookieKeyFile_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
 
    // initialize server top-level params
@@ -135,6 +136,8 @@ private:
       serverSettings_.addConfigParam<std::string>(kConfigScratchPath, &scratchPath_,
                                                   "scratch path for storing files used by the Launcher",
                                                   "/var/lib/rstudio-launcher");
+      serverSettings_.addConfigParam<std::string>(kConfigSecureCookieKeyFile, &secureCookieKeyFile_,
+                                                  "secure cookie key file path override", "");
    }
 
    // initialize cluster params (one per cluster object)
@@ -551,6 +554,11 @@ bool Config::unprivilegedMode() const
 core::FilePath Config::scratchPath() const
 {
    return FilePath(pImpl_->scratchPath_);
+}
+
+core::FilePath Config::secureCookieKeyFile() const
+{
+   return FilePath(pImpl_->secureCookieKeyFile_);
 }
 
 const std::vector<boost::shared_ptr<Cluster> >& Config::clusters() const

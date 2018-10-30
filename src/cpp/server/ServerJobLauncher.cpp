@@ -167,12 +167,12 @@ Error loadLauncherKeys()
          ERROR_LOCATION);
    }
 
-   error = key_file::readSecureKeyFile(publicKey.absolutePath(), &s_publicKey);
+   error = key_file::readSecureKeyFile(publicKey, &s_publicKey);
    if (error)
       return error;
 
    std::string privateKeyStr;
-   error = key_file::readSecureKeyFile(privateKey.absolutePath(), &privateKeyStr);
+   error = key_file::readSecureKeyFile(privateKey, &privateKeyStr);
    if (error)
       return error;
 

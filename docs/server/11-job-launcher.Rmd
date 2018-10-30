@@ -72,6 +72,14 @@ sudo chmod 700 /etc/rstudio/secure-cookie-key
 
 Once this file has been created, copy it to the other node to the same location so that both services use the same key. Alternatively, you could accomplish this via a symlink to a location on a file share.
 
+The path to the `secure-cookie-key` file can be changed, but it is not recommended in most cases. If you need to change it, it can be done by adding the following line to the `/etc/rstudio/rserver.conf` and `/etc/rstudio/launcher.conf` configuration files:
+
+**/etc/rstudio/rserver.conf** and **/etc/rstudio/launcher.conf**
+
+```
+secure-cookie-key-file=/path/to/secure-cookie-key
+```
+
 #### Containerized sessions
 
 In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session). 
