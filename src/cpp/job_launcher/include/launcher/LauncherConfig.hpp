@@ -72,6 +72,7 @@ public:
    bool enableDebugLogging() const;
    bool unprivilegedMode() const;
    core::FilePath scratchPath() const;
+   core::FilePath secureCookieKeyFile() const;
    const std::vector<boost::shared_ptr<Cluster> >& clusters() const;
 };
 

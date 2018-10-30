@@ -104,7 +104,7 @@ int main(int argc, char** argv)
    }
 
    // initialize secure cookie
-   Error error = http::secure_cookie::initialize();
+   Error error = http::secure_cookie::initialize(options.secureCookieKeyFile());
    if (error)
    {
       LOG_ERROR(error);

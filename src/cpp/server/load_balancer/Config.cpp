@@ -257,7 +257,10 @@ Error Config::read()
          // has the correct permissions
          // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
          // sudo chmod 0600 /etc/rstudio/secure-cookie-key
-         FilePath cookieKey("/etc/rstudio/secure-cookie-key");
+         FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
+         FilePath cookieKey = cookieKeyOverride.empty() ?
+                                 FilePath("/etc/rstudio/secure-cookie-key") :
+                                 cookieKeyOverride;
          if (cookieKey.exists())
          {
             using namespace core::system;
