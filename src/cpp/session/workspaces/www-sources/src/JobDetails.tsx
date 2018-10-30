@@ -36,13 +36,19 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
              {r.type}: {r.value}
             </span>);
       });
+      const constraints = job.placementConstraints.map((p: PlacementConstraint): JSX.Element => {
+         return (
+            <span className="constraint" key={p.name}>
+             {p.name}: {p.value}
+            </span>);
+      });
       const queues = job.queues ? job.queues.join(", ") : "";
+      const submitted = new Date(job.submissionTime);
 
       return (
          <div className="job-details">
             <div className={"job-status " + job.status}>{job.status}</div>
             <h3>{job.name}</h3>
-            <p>{tags}</p>
             <table>
                {job.cluster && 
                   <tr>
@@ -69,8 +75,8 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
                   </tr>
                }
                <tr>
-                  <th>Submission Time</th>
-                  <td>{job.submissionTime}</td>
+                  <th>Submitted</th>
+                  <td>{submitted.toLocaleString()}</td>
                </tr>
                {job.workingDirectory && 
                   <tr>
@@ -96,10 +102,20 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
                      <td><code>{job.args.join(" ")}</code></td>
                   </tr>
                }
-               {limits &&
+               <tr>
+                  <th>Tags</th>
+                  <td>{tags}</td>
+               </tr>
+               {limits && limits.length > 0 &&
                   <tr>
                      <th>Limits</th>
                      <td>{limits}</td>
+                  </tr>
+               }
+               {constraints && constraints.length > 0 &&
+                  <tr>
+                     <th>Constraints</th>
+                     <td>{constraints}</td>
                   </tr>
                }
                {queues && 
