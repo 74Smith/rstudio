@@ -130,6 +130,7 @@ interface IJob {
    workingDirectory: string;
    container: IContainer;
    resourceLimits: ResourceLimit[];
+   placementConstraints: PlacementConstraint[];
 }
 
 interface IJobStatusUpdate {

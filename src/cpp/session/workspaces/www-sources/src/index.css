@@ -489,7 +489,9 @@ input[type="checkbox"].task-checkbox
     transition: opacity 0.5s ease-out;
 }
 
-.job-details .tag {
+.job-details .tag,
+.job-details .limit,
+.job-details .constraint {
     border-radius: 4px;
     padding: 5px;
     margin: 3px;
@@ -512,6 +514,7 @@ input[type="checkbox"].task-checkbox
     color: #ffffff;
     text-transform: uppercase;
     font-weight: bold;
+    margin-right: 5px;
 }
 
 .job-status.Running {
