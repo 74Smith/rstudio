@@ -80,7 +80,7 @@ sudo chmod 0600 /etc/rstudio/secure-cookie-key
 
 Note that the key must have a minimum length of 128 bits (16 bytes/characters). RStudio Server Pro will not start if the key is too weak! You do not need to generate a `secure-cookie-key` file on each server; generate it once, and copy it to each node along with the rest of the `/etc/rstudio` directory.
 
-You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, thought it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RSP and Connect simultaneously. For example:
+You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, thought it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RSP and Package Manager simultaneously. For example:
 
 */etc/rstudio/rserver.conf*
 ```ini
