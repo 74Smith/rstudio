@@ -103,7 +103,7 @@ RUN yum install -y R
 ```
 ##### Launcher Mounts
 
-When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drive and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
+When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
 
 To specify mount points, modify the `/etc/rstudio/launcher-mounts` file to consist of multiple mount entries separated by a blank line. The following table lists the fields that are available for each mount entry in the file.
 
@@ -135,6 +135,17 @@ ReadOnly: false
 ```
 
 It is important that each entry consists of the fields as specified above. Each field must go on its own line. There should be no empty lines between field definitions. Each entry must be separated by one full blank line (two new-line `\n` characters).
+
+If you choose to run your containers as root, the user home drive **must** be mapped to `/root`. For example:
+
+*/etc/rstudio/launcher-mounts*
+
+```ini
+Host: nfs01
+Path: /home/{USER}
+MountPath: /root
+ReadOnly: false
+```
 
 It is recommended that you also mount the Shared Storage path (see [Shared Storage] for configuration) into the session container to support various RSP features. Failure to do so could cause subtle, unintended issues. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
 
