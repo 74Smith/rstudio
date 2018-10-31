@@ -131,9 +131,15 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
    }
 
    public resumeSession(session: ISession): void {
+      // By default, we resume the session...
+      let verb = "Resume";
+      if (session.running) {
+         // ... but if the session thinks it's running, we're actually doing a restore.
+         verb = "Restore";
+      }
       this.setState({
-         ok: "Resume Session",
-         title: "Resume Session"
+         ok: verb + " Session",
+         title: verb + " Session"
       });
       if (this.modal.current !== null &&
           this.body.current !== null) {

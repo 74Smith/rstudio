@@ -43,6 +43,7 @@ namespace job_launcher {
 #define kConfigClusterAllowedGroups     "allowed-groups"
 #define kConfigHeartbeatIntervalSeconds "heartbeat-interval-seconds"
 #define kConfigMaxMessageSize           "max-message-size"
+#define kConfigSecureCookieKeyFile      "secure-cookie-key-file"
 
 } // namespace job_launcher
 } // namespace rstudio

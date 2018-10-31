@@ -13,6 +13,9 @@ RUN zypper --non-interactive install -y \
     tar \
     libuser-devel
 
+# overwrite libuser.conf to disable group shadowing as /etc/gshadow is not available in the docker container
+ADD libuser.conf /etc/libuser.conf
+
 # install RStudio Server Pro session bits
 ARG RSTUDIO_DOWNLOAD_URL=https://www.rstudio.org/download/latest/preview
 RUN wget \

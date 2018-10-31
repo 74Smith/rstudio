@@ -73,7 +73,10 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "number of seconds inbetween a heartbeat - 0 to disable")
       ("unprivileged-mode",
        value<bool>(&unprivilegedMode_)->default_value(false),
-       "special unprivileged mode - does not change user, runs without root, no impersonation, single user");
+       "special unprivileged mode - does not change user, runs without root, no impersonation, single user")
+      (kConfigSecureCookieKeyFile,
+       value<std::string>(&secureCookieKeyFile_)->default_value(""),
+       "secure cookie key file override path");
 
    // define program options
    if (configFile.empty())

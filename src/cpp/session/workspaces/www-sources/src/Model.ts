@@ -189,6 +189,43 @@ export default class Model {
    }
 
    /**
+    * Determines whether there's an active (pending or running) job for the given session.
+    */
+   public isSessionJobActive(session: ISession,
+                             onResult: (result: boolean) => void,
+                             onError: (error: string) => void) {
+      const xhr = new XMLHttpRequest();
+      xhr.open('post', 'job_launcher_rpc/get_jobs');
+      xhr.onload = evt => {
+         let result: ISessionJobResult | null = null;
+
+         try {
+            result = JSON.parse(xhr.responseText);
+         } catch (e) {
+            onError("Could not find running job: " + xhr.responseText);
+         }
+
+         if (result !== null) {
+            // If any jobs were returned, the session has an active job
+            onResult(result.jobs.length > 0);
+         }
+      }
+      xhr.onerror = evt => {
+         if (xhr.statusText !== "abort") {
+            onError("Could not determine session job state: " + xhr.status + " - " + xhr.statusText);
+         }
+      }
+
+      // Look for pending or running jobs tagged with this session's ID. We only return the ID field
+      // since we only need a count of jobs
+      xhr.send(JSON.stringify({
+         fields: ["id"],
+         statuses: ["Pending", "Running"],
+         tags: [session.id],
+      }));
+   }
+
+   /**
     * Initiates the request to update the model with data from the server. This is invoked only
     * once, on startup; afterwards, the callback is invoked every time new data is received.
     */
@@ -288,24 +325,40 @@ export default class Model {
       xhr.onload = evt => {
          let result: IModel;
 
-         try {
-            // Parse the result
-            result = JSON.parse(xhr.responseText);
-         } catch (e) {
-            alert("Could not parse model data: " + xhr.responseText);
+         const contentType = xhr.getResponseHeader("Content-Type");
+         const contentLength = xhr.getResponseHeader("Content-Length") || "";
+         if (contentType === "text/html" && parseInt(contentLength, 10) > 256) {
+            // This endpoint should return JSON. If it returns a long HTML page, the user is likely
+            // signed out; redirect them to the sign-in page. 
+            alert("You must sign in to view this page.");
+            window.location.href = "../../../auth-sign-in.htm";
             return;
          }
 
-         that.loadModel(new DisplayModel(result));
+         if (contentType === "application/json") {
+            // If we received JSON...
+            try {
+               // Parse the result
+               result = JSON.parse(xhr.responseText);
+            } catch (e) {
+               alert("Could not parse model data: " + xhr.responseText + " (" +
+                  xhr.getResponseHeader("Content-Type") + ")");
+               return;
+            }
+
+            // If it looks like an error, show the error
+            if (result.hasOwnProperty("error")) {
+               alert("Error loading session information: " + result["error"]);
+               return;
+            }
+
+            // Load the new model into the UI
+            that.loadModel(new DisplayModel(result));
+         }
 
          // Long poll again if we're not hidden
          if (!that.pageIsHidden()) {
             that.startXHR(that.timestamp);
-         }
-         // If it looks like an error, show the error
-         if (result.hasOwnProperty("error")) {
-            alert("Error loading session information: " + result["error"]);
-            return;
          }
 
          // If the model contains any jobs, make sure we're polling for job status
@@ -319,8 +372,10 @@ export default class Model {
 
       }
       xhr.onerror = evt => {
-         if (xhr.statusText !== "abort") {
-            alert("Error fetching session information: " + xhr.statusText);
+         // Report only errors with accompanying status text
+         if (xhr.statusText.length > 0 &&
+             xhr.statusText !== "abort") {
+            alert("Error HTTP/" + xhr.status + " fetching session information: '" + xhr.statusText + "'");
          }
       }
       xhr.send();

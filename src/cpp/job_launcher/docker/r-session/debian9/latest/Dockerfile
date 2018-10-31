@@ -11,7 +11,8 @@ RUN set -x \
 # install necessary packages
 RUN apt-get update -y && apt-get install -y \
     rrdtool \
-    wget \ 
+    wget \
+    libuser \ 
     libuser1-dev
 
 # install RStudio Server Pro session bits
