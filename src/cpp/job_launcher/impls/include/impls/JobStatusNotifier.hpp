@@ -16,6 +16,13 @@
 #ifndef LAUNCHER_IMPLS_JOB_STATUS_NOTIFIER_HPP
 #define LAUNCHER_IMPLS_JOB_STATUS_NOTIFIER_HPP
 
+// explicitly use Boost.Signals2 here as we require
+// thread safety (something not provided by Boost.Signals)
+#ifdef RSTUDIO_BOOST_SIGNALS_VERSION
+# undef RSTUDIO_BOOST_SIGNALS_VERSION
+#endif
+#define RSTUDIO_BOOST_SIGNALS_VERSION 2
+
 #include <map>
 
 #include <boost/function.hpp>
