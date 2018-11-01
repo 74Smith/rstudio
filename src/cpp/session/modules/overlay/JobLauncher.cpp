@@ -19,6 +19,7 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionServerRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <r/RExec.hpp>
 #include <r/RJson.hpp>
@@ -256,6 +257,14 @@ SEXP rs_launcherJobsFeatureAvailable()
 
 } // anonymous namespace
 
+Error adhocJobsFeatureAvailable(const json::JsonRpcRequest& request,
+                                json::JsonRpcResponse* pResponse)
+{
+   bool available = r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
+   pResponse->setResult(available);
+   return Success();
+}
+
 Error initialize()
 {
    module_context::events().onDistributedEvent.connect(onDistributedEvent);
@@ -267,6 +276,7 @@ Error initialize()
    using boost::bind;
    ExecBlock initBlock;
    initBlock.addFunctions()
+         (bind(module_context::registerRpcMethod, "adhoc_jobs_enabled", adhocJobsFeatureAvailable))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

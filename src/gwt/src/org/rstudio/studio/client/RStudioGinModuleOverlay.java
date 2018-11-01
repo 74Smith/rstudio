@@ -1,7 +1,7 @@
 /*
  * RStudioGinModuleOverlay.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,8 @@ import org.rstudio.studio.client.projects.ui.prefs.ProjectSharingPreferencesPane
 import org.rstudio.studio.client.projects.ui.prefs.ProjectSharingPreferencesPanePro;
 import org.rstudio.studio.client.workbench.WorkbenchNewSession;
 import org.rstudio.studio.client.workbench.WorkbenchNewSessionPro;
+import org.rstudio.studio.client.workbench.views.jobs.model.AdhocJobManager;
+import org.rstudio.studio.client.workbench.views.jobs.model.AdhocJobManagerPro;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditorPro;
 
@@ -44,5 +46,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(ApplicationTutorialApi.class).to(ApplicationTutorialApiPro.class);
       bind(WorkbenchNewSession.class).to(WorkbenchNewSessionPro.class);
       bind(ProductEditionInfo.class).to(ProductEditionInfoPro.class);
+      bind(AdhocJobManager.class).to(AdhocJobManagerPro.class);
    }
 }

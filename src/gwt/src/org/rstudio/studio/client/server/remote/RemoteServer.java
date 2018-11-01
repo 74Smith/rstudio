@@ -5635,6 +5635,12 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, "clear_jobs", callback);
    }
 
+   @Override
+   public void getAdhocJobsEnabled(ServerRequestCallback<Boolean> callback)
+   {
+      sendRequest(RPC_SCOPE, "adhoc_jobs_enabled", callback);
+   }
+
    public void hasShinyTestDependenciesInstalled(ServerRequestCallback<Boolean> callback)
    {
       sendRequest(RPC_SCOPE,
