@@ -15,7 +15,7 @@
 
 #include <boost/foreach.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <launcher/plugins/PluginResponse.hpp>
@@ -25,7 +25,6 @@ namespace job_launcher {
 namespace plugins {
 
 using namespace rstudio::core;
-namespace json = rapid_json;
 
 PluginResponse::PluginResponse(int messageType, uint64_t requestId, uint64_t responseId) :
    requestId(requestId), responseId(responseId)

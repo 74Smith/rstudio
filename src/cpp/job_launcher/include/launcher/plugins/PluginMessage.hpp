@@ -20,13 +20,11 @@
 #include <boost/logic/tribool.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
-
-namespace json = core::rapid_json;
 
 struct PluginMessage
 {
@@ -41,7 +39,7 @@ public:
    virtual int messageType() const = 0;
    virtual bool isValid();
 
-   json::Object data;
+   core::json::Object data;
 
 protected:
    int messageType_;

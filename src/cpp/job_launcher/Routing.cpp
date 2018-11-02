@@ -28,7 +28,6 @@ namespace job_launcher {
 
 using namespace rstudio::core;
 using namespace rstudio::core::http;
-namespace json = core::rapid_json;
 
 RoutingConnectionContext::RoutingConnectionContext(
          const boost::shared_ptr<core::http::AsyncConnection>& connection,

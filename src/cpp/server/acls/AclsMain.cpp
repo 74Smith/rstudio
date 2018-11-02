@@ -466,37 +466,37 @@ Error extractSpecObjects(const json::Object& spec,
                          std::vector<std::string> *pFilePaths)
 {
    Error error;
-   json::Object::const_iterator it = spec.find(kAclObjects);
-   if (it != spec.end() && it->second.type() == json::ArrayType)
+   json::Object::iterator it = spec.find(kAclObjects);
+   if (it != spec.end() && (*it).value().type() == json::ArrayType)
    {
-      json::Array objects = it->second.get_array();
+      json::Array objects = (*it).value().get_array();
       for (json::Array::iterator objIt = objects.begin();
            objIt != objects.end();
            objIt++) 
       {
-         if (objIt->type() != json::ObjectType) 
+         if ((*objIt).type() != json::ObjectType)
             continue;
 
          // extract object name and path (ensure both exist and are of the 
          // expected type
-         json::Object obj = objIt->get_obj();
-         json::Object::const_iterator 
+         json::Object obj = (*objIt).get_obj();
+         json::Object::iterator
             objType = obj.find(kAclObjectType),
             objPath = obj.find(kAclObjectPath);
          if (objType == obj.end() || objPath == obj.end() ||
-             objType->second.type() != json::StringType ||
-             objPath->second.type() != json::StringType)
+             (*objType).value().type() != json::StringType ||
+             (*objPath).value().type() != json::StringType)
             continue;
 
-         if (objType->second.get_str() == kAclObjectTypeFile &&
+         if ((*objType).value().get_str() == kAclObjectTypeFile &&
              pFilePaths)
          {
-            pFilePaths->push_back(objPath->second.get_str());
+            pFilePaths->push_back((*objPath).value().get_str());
          }
-         else if (objType->second.get_str() == kAclObjectTypeProject &&
+         else if ((*objType).value().get_str() == kAclObjectTypeProject &&
                   pProjectPaths)
          {
-            pProjectPaths->push_back(objPath->second.get_str());
+            pProjectPaths->push_back((*objPath).value().get_str());
          }
       }
    }
@@ -515,14 +515,13 @@ Error executeApplyJob(const AclProvider& provider, uid_t requestUid,
       const json::Object& spec, std::vector<std::string> *pFailedPaths)
 {
    Error error, failedPathError;
-   json::Object::const_iterator it;
    bool anySucceeded = false;
 
    // extract the list of user IDs to apply
    std::vector<int> intUids;
-   it = spec.find(kAclUids);
-   if (it != spec.end() && it->second.type() == json::ArrayType)
-      json::fillVectorInt(it->second.get_array(), &intUids);
+   json::Object::iterator it = spec.find(kAclUids);
+   if (it != spec.end() && (*it).value().type() == json::ArrayType)
+      json::fillVectorInt((*it).value().get_array(), &intUids);
    else
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
    std::vector<uid_t> uids(intUids.begin(), intUids.end());

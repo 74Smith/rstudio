@@ -25,7 +25,6 @@ namespace job_launcher {
 namespace plugins {
 
 using namespace rstudio::core;
-namespace json = rapid_json;
 
 context("PluginRequestTests")
 {

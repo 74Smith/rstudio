@@ -227,7 +227,7 @@ FilebaseValueNode::FilebaseValueNode(const std::string& key,
 void FilebaseValueNode::setValue(core::json::Value val)
 {
    if (val.type() == core::json::StringType &&
-       val.get_str() == TIMESTAMP_KEY)
+       std::string(val.get_str()) == TIMESTAMP_KEY)
    {
       struct timeval time;
       gettimeofday(&time, NULL);

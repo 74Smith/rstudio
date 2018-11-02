@@ -28,7 +28,6 @@ namespace kubernetes {
 
 using namespace core;
 using namespace core::system;
-namespace json = rapid_json;
 
 KubernetesOutputStream::KubernetesOutputStream(const std::string& jobName,
                                                const KubernetesApiPtr& api,

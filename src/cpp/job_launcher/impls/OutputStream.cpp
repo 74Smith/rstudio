@@ -26,7 +26,6 @@ namespace impls {
 
 using namespace core;
 using namespace core::system;
-namespace json = rapid_json;
 
 OutputStream::OutputStream(OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
    onData_(onData), onError_(onError), nextSeqId_(1), cleanedUp_(false)

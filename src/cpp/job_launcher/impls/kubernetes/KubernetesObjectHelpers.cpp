@@ -18,7 +18,7 @@
 #include <boost/regex.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 
@@ -34,7 +34,6 @@ namespace impls {
 namespace kubernetes {
 
 using namespace rstudio::core;
-namespace json = rapid_json;
 
 namespace {
 

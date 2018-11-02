@@ -15,7 +15,7 @@
 
 #include <boost/date_time.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
@@ -29,7 +29,6 @@ namespace impls {
 namespace kubernetes {
 
 using namespace rstudio::core;
-namespace json = rapid_json;
 
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,

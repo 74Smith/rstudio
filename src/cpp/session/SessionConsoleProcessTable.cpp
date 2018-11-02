@@ -71,7 +71,7 @@ void deserializeConsoleProcs(const std::string& jsonStr)
         it != procs.end();
         it++)
    {
-      ConsoleProcessPtr proc = ConsoleProcess::fromJson(it->get_obj());
+      ConsoleProcessPtr proc = ConsoleProcess::fromJson((*it).get_obj());
 
       // Deserializing consoleprocs list only happens during session
       // initialization, therefore they do not represent an actual running

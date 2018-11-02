@@ -196,9 +196,9 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
       }
 
       std::vector<SessionInfo> sessionInfos;
-      for (json::Value& session : sessions)
+      for (const json::Value& session : sessions)
       {
-         json::Object& sessionObj = session.get_obj();
+         const json::Object& sessionObj = session.get_obj();
 
          SessionInfo info;
 

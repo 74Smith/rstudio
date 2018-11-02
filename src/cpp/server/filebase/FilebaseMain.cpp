@@ -278,10 +278,10 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
                  opIt != it->second.end(); 
                  opIt++)
             {
-               if (opIt->type() == json::ObjectType)
+               if ((*opIt).type() == json::ObjectType)
                {
                   std::string opPath;
-                  Error objError = json::readObject(opIt->get_obj(), 
+                  Error objError = json::readObject((*opIt).get_obj(),
                         "path", &opPath);
                   if (!objError && opPath.length() >= path.length() &&
                       opPath.substr(0, path.length()) == path)
@@ -351,7 +351,7 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
               opIt != it->second.end();
               opIt++)
          {
-            performOperation(s, hdl, opIt->get_obj(), NULL);
+            performOperation(s, hdl, (*opIt).get_obj(), NULL);
          }
          hdlDisconnect.erase(it);
       }
@@ -411,15 +411,15 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 
    // emit a sequenced result if requested
    json::Object::iterator seqIt = data.find("seq");
-   if (seqIt != data.end() && seqIt->second.type() == core::json::IntegerType)
+   if (seqIt != data.end() && (*seqIt).value().type() == core::json::IntegerType)
    {
       if (err)
       {
-         emitError(s, hdl, seqIt->second.get_int(), err);
+         emitError(s, hdl, (*seqIt).value().get_int(), err);
       }
       else
       {
-         emitResult(s, hdl, seqIt->second.get_int(), result);
+         emitResult(s, hdl, (*seqIt).value().get_int(), result);
       }
    }
    else

@@ -1,7 +1,7 @@
 /*
  * JsonRpc.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,12 +13,13 @@
  *
  */
 
-#ifndef CORE_JSON_JSON_RPC_HPP
-#define CORE_JSON_JSON_RPC_HPP
+#ifndef CORE_JSON_RPC_HPP
+#define CORE_JSON_RPC_HPP
 
 #include <core/type_traits/TypeTraits.hpp>
+#include <core/json/JsonRpc.hpp>
 
-#include <boost/system/error_code.hpp>
+#include <core/json/Json.hpp>
 
 namespace rstudio {
 namespace core {
@@ -73,11 +74,12 @@ namespace RSTUDIO_BOOST_NAMESPACE {
 namespace system {
 template <>
 struct is_error_code_enum<rstudio::core::json::errc::errc_t>
- { static const bool value = true; };
+{
+   static const bool value = true;
+};
+
 } // namespace system
 } // namespace boost
-
-
 
 #include <string>
 
@@ -139,8 +141,8 @@ struct JsonRpcRequest
    JsonRpcRequest() : version(0), isBackgroundConnection(false) {}
    
    std::string method;
-   json::Array params;
-   json::Object kwparams;
+   Array params;
+   Object kwparams;
    std::string sourceWindow;
    std::string clientId;
    double version;
@@ -156,9 +158,9 @@ struct JsonRpcRequest
       kwparams.clear();
    }
 
-   json::Object toJsonObject()
+   Object toJsonObject()
    {
-      json::Object obj;
+      Object obj;
       obj["method"] = method;
       obj["params"] = params;
       obj["kwparams"] = kwparams;
@@ -187,25 +189,25 @@ bool parseJsonRpcRequestForMethod(const std::string& input,
 //
    
 
-inline core::Error readParam(const json::Array& params, 
+inline core::Error readParam(const Array& params,
                              unsigned int index, 
-                             json::Value* pValue)
+                             Value* pValue)
 {
    if (index >= params.size())
-      return core::Error(errc::ParamMissing, ERROR_LOCATION);
+      return core::Error(json::errc::ParamMissing, ERROR_LOCATION);
    
    *pValue = params[index] ;
    return Success();
 }
 
 template <typename T>
-core::Error readParam(const json::Array& params, unsigned int index, T* pValue)
+core::Error readParam(const Array& params, unsigned int index, T* pValue)
 {
    if (index >= params.size())
-      return core::Error(errc::ParamMissing, ERROR_LOCATION);
+      return core::Error(json::errc::ParamMissing, ERROR_LOCATION);
 
    if (!isType<T>(params[index]))
-      return core::Error(errc::ParamTypeMismatch, ERROR_LOCATION) ;
+      return core::Error(json::errc::ParamTypeMismatch, ERROR_LOCATION) ;
 
    *pValue = params[index].get_value<T>();
 
@@ -213,13 +215,13 @@ core::Error readParam(const json::Array& params, unsigned int index, T* pValue)
 }
    
 template <typename T1>
-core::Error readParams(const json::Array& params, T1* pValue1)
+core::Error readParams(const Array& params, T1* pValue1)
 {
    return readParam(params, 0, pValue1) ;
 }
 
 template <typename T1, typename T2>
-core::Error readParams(const json::Array& params, T1* pValue1, T2* pValue2)
+core::Error readParams(const Array& params, T1* pValue1, T2* pValue2)
 {
    core::Error error = readParam(params, 0, pValue1) ;
    if (error)
@@ -229,7 +231,7 @@ core::Error readParams(const json::Array& params, T1* pValue1, T2* pValue2)
 }
 
 template <typename T1, typename T2, typename T3>
-core::Error readParams(const json::Array& params, 
+core::Error readParams(const Array& params,
                         T1* pValue1, 
                         T2* pValue2, 
                         T3* pValue3)
@@ -242,7 +244,7 @@ core::Error readParams(const json::Array& params,
 }
 
 template <typename T1, typename T2, typename T3, typename T4>
-core::Error readParams(const json::Array& params, 
+core::Error readParams(const Array& params,
                        T1* pValue1, 
                        T2* pValue2, 
                        T3* pValue3,
@@ -257,7 +259,7 @@ core::Error readParams(const json::Array& params,
 
    
 template <typename T1, typename T2, typename T3, typename T4, typename T5>
-core::Error readParams(const json::Array& params, 
+core::Error readParams(const Array& params,
                        T1* pValue1, 
                        T2* pValue2, 
                        T3* pValue3,
@@ -273,7 +275,7 @@ core::Error readParams(const json::Array& params,
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
           typename T6>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -295,7 +297,7 @@ core::Error readParams(const json::Array& params,
    
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
 typename T6, typename T7>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -319,7 +321,7 @@ core::Error readParams(const json::Array& params,
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
 typename T6, typename T7, typename T8>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -345,7 +347,7 @@ core::Error readParams(const json::Array& params,
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
 typename T6, typename T7, typename T8, typename T9>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -373,7 +375,7 @@ core::Error readParams(const json::Array& params,
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
 typename T6, typename T7, typename T8, typename T9, typename T10>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -403,7 +405,7 @@ core::Error readParams(const json::Array& params,
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
 typename T6, typename T7, typename T8, typename T9, typename T10, typename T11>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -436,7 +438,7 @@ core::Error readParams(const json::Array& params,
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
 typename T6, typename T7, typename T8, typename T9, typename T10, typename T11,
 typename T12>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -471,7 +473,7 @@ core::Error readParams(const json::Array& params,
 template <typename T1, typename T2, typename T3, typename T4, typename T5,
 typename T6, typename T7, typename T8, typename T9, typename T10, typename T11,
 typename T12, typename T13>
-core::Error readParams(const json::Array& params,
+core::Error readParams(const Array& params,
                        T1* pValue1,
                        T2* pValue2,
                        T3* pValue3,
@@ -509,21 +511,21 @@ namespace errors {
 inline Error paramMissing(const std::string& name,
                           const ErrorLocation& location)
 {
-   Error error(errc::ParamTypeMismatch, location);
+   Error error(json::errc::ParamTypeMismatch, location);
    error.addProperty("description", "no such parameter '" + name + "'");
    return error;
 }
 
-inline Error typeMismatch(const json::Value& value,
-                          const json_spirit::Value_type expectedType,
+inline Error typeMismatch(const Value& value,
+                          int expectedType,
                           const ErrorLocation& location)
 {
-   Error error(errc::ParamTypeMismatch, location);
+   Error error(json::errc::ParamTypeMismatch, location);
    
    std::string description = std::string("expected ") +
-         "'" + json::typeAsString(expectedType) + "'" +
+         "'" + typeAsString(expectedType) + "'" +
          "; got " +
-         "'" + json::typeAsString(value.type()) + "'";
+         "'" + typeAsString(value.type()) + "'";
    error.addProperty("description", description);
    return error;
 }
@@ -531,52 +533,52 @@ inline Error typeMismatch(const json::Value& value,
 } // namespace errors
 
 template <typename T>
-core::Error readObject(const json::Object& object, 
+core::Error readObject(const Object& object,
                        const std::string& name, 
                        T* pValue)
 {
-   json::Object::const_iterator it = object.find(name);
+   Object::iterator it = object.find(name);
    if (it == object.end())
       return errors::paramMissing(name, ERROR_LOCATION);
 
-   if (!isType<T>(it->second))
+   if (!isType<T>((*it).value()))
       return errors::typeMismatch(
-               it->second,
-               json::asJsonType(*pValue),
+               (*it).value(),
+               asJsonType(*pValue),
                ERROR_LOCATION);
 
-   *pValue = it->second.get_value<T>();
+   *pValue = (*it).value().get_value<T>();
 
    return Success() ;
 }
 
-inline core::Error readObject(const json::Object& object,
+inline core::Error readObject(const Object& object,
                               const std::string& name,
-                              json::Array* pArray)
+                              Array* pArray)
 {
-   return readObject<json::Array>(object, name, pArray);
+   return readObject<Array>(object, name, pArray);
 }
 
 template <typename T>
 core::Error readObject(
-      const json::Object& object,
+      const Object& object,
       const std::string& name,
       std::vector<T>* pVector)
 {
    core::Error error;
    
-   json::Array array;
+   Array array;
    error = readObject(object, name, &array);
    if (error)
       return error;
    
    for (std::size_t i = 0, n = array.size(); i < n; ++i)
    {
-      const json::Value& el = array[i];
+      const Value& el = array[i];
       if (!isType<T>(el))
          return errors::typeMismatch(
                   el,
-                  json::asJsonType(T()),
+                  asJsonType(T()),
                   ERROR_LOCATION);
       
       pVector->push_back(el.get_value<T>());
@@ -586,37 +588,37 @@ core::Error readObject(
 }
 
 template <typename T>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name,
                        const T& defaultValue,
                        T* pValue)
 {
-   json::Object::const_iterator it = object.find(name) ;
+   Object::iterator it = object.find(name) ;
    if (it == object.end())
    {
       *pValue = defaultValue;
       return Success();
    }
 
-   if (!isType<T>(it->second))
+   if (!isType<T>((*it).value()))
       return errors::typeMismatch(
-               it->second,
-               json::asJsonType(*pValue),
+               (*it).value(),
+               asJsonType(*pValue),
                ERROR_LOCATION);
 
-   *pValue = it->second.get_value<T>() ;
+   *pValue = (*it).value().get_value<T>() ;
 
    return Success() ;
 }
 
 template <typename T>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index, 
                             const std::string& name, 
                             T* pValue)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
    
@@ -625,7 +627,7 @@ core::Error readObjectParam(const json::Array& params,
    
 
 template <typename T1, typename T2>
-core::Error readObject(const json::Object& object, 
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2)
 {
@@ -637,13 +639,13 @@ core::Error readObject(const json::Object& object,
 }
    
 template <typename T1, typename T2>
-core::Error readObjectParam(const json::Array& params, 
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
    
@@ -651,7 +653,7 @@ core::Error readObjectParam(const json::Array& params,
 }
 
 template <typename T1, typename T2, typename T3>
-core::Error readObject(const json::Object& object, 
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3)
@@ -664,14 +666,14 @@ core::Error readObject(const json::Object& object,
 }
    
 template <typename T1, typename T2, typename T3>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
                             const std::string& name3, T3* pValue3)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
 
@@ -679,7 +681,7 @@ core::Error readObjectParam(const json::Array& params,
 }
    
 template <typename T1, typename T2, typename T3, typename T4>
-core::Error readObject(const json::Object& object, 
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -696,15 +698,15 @@ core::Error readObject(const json::Object& object,
 }
    
 template <typename T1, typename T2, typename T3, typename T4>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
                             const std::string& name3, T3* pValue3,
                             const std::string& name4, T4* pValue4)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
    
@@ -717,7 +719,7 @@ core::Error readObjectParam(const json::Array& params,
 
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -736,7 +738,7 @@ core::Error readObject(const json::Object& object,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
@@ -744,8 +746,8 @@ core::Error readObjectParam(const json::Array& params,
                             const std::string& name4, T4* pValue4,
                             const std::string& name5, T5* pValue5)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
 
@@ -759,7 +761,7 @@ core::Error readObjectParam(const json::Array& params,
 
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -781,7 +783,7 @@ core::Error readObject(const json::Object& object,
 
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
@@ -790,8 +792,8 @@ core::Error readObjectParam(const json::Array& params,
                             const std::string& name5, T5* pValue5,
                             const std::string& name6, T6* pValue6)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
 
@@ -806,7 +808,7 @@ core::Error readObjectParam(const json::Array& params,
 
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -829,7 +831,7 @@ core::Error readObject(const json::Object& object,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
@@ -839,8 +841,8 @@ core::Error readObjectParam(const json::Array& params,
                             const std::string& name6, T6* pValue6,
                             const std::string& name7, T7* pValue7)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
 
@@ -855,7 +857,7 @@ core::Error readObjectParam(const json::Array& params,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -880,7 +882,7 @@ core::Error readObject(const json::Object& object,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
@@ -891,8 +893,8 @@ core::Error readObjectParam(const json::Array& params,
                             const std::string& name7, T7* pValue7,
                             const std::string& name8, T8* pValue8)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
 
@@ -908,7 +910,7 @@ core::Error readObjectParam(const json::Array& params,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -935,7 +937,7 @@ core::Error readObject(const json::Object& object,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
@@ -947,8 +949,8 @@ core::Error readObjectParam(const json::Array& params,
                             const std::string& name8, T8* pValue8,
                             const std::string& name9, T9* pValue9)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
 
@@ -965,7 +967,7 @@ core::Error readObjectParam(const json::Array& params,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -994,7 +996,7 @@ core::Error readObject(const json::Object& object,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10>
-core::Error readObjectParam(const json::Array& params,
+core::Error readObjectParam(const Array& params,
                             unsigned int index,
                             const std::string& name1, T1* pValue1,
                             const std::string& name2, T2* pValue2,
@@ -1007,8 +1009,8 @@ core::Error readObjectParam(const json::Array& params,
                             const std::string& name9, T9* pValue9,
                             const std::string& name10, T10* pValue10)
 {
-   json::Object object;
-   Error error = json::readParam(params, index, &object);
+   Object object;
+   Error error = readParam(params, index, &object);
    if (error)
       return error;
 
@@ -1027,7 +1029,7 @@ core::Error readObjectParam(const json::Array& params,
 
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10, typename T11>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -1058,7 +1060,7 @@ core::Error readObject(const json::Object& object,
 }
 
 template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10, typename T11, typename T12>
-core::Error readObject(const json::Object& object,
+core::Error readObject(const Object& object,
                        const std::string& name1, T1* pValue1,
                        const std::string& name2, T2* pValue2,
                        const std::string& name3, T3* pValue3,
@@ -1091,24 +1093,47 @@ core::Error readObject(const json::Object& object,
 }
 
 template <typename T>
-core::Error getOptionalParam(const json::Object& json, const std::string& param,
+core::Error getOptionalParam(const Object& json, const std::string& param,
                              const T& defaultValue, T* outParam)
 {
-   json::Object::const_iterator it = json.find(param);
-   if (it != json.end() && it->second.type() != json::NullType)
+   Object::iterator it = json.find(param);
+   if (it != json.end() && (*it).value().type() != NullType)
    {
-      if (!json::isType<T>(it->second))
+      if (!isType<T>((*it).value()))
       {
-         core::Error error = core::Error(errc::ParamTypeMismatch, ERROR_LOCATION);
+         core::Error error = core::Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
          error.addProperty("description", "Invalid type for optional param " + param);
          return error;
       }
 
-      *outParam = (it->second).get_value<T>();
+      *outParam = (*it).value().get_value<T>();
       return Success();
    }
 
    *outParam = defaultValue;
+   return Success();
+}
+
+template <typename T>
+core::Error getOptionalParam(const Object& json,
+                             const std::string& param,
+                             boost::optional<T>* pOutParam)
+{
+   Object::iterator it = json.find(param);
+   if (it != json.end() && (*it).value().type() != NullType)
+   {
+      if (!isType<T>((*it).value()))
+      {
+         core::Error error = core::Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+         error.addProperty("description", "Invalid type for optional param " + param);
+         return error;
+      }
+
+      *pOutParam = (*it).value().get_value<T>();
+      return Success();
+   }
+
+   *pOutParam = boost::none;
    return Success();
 }
 
@@ -1119,7 +1144,7 @@ class JsonRpcResponse
 public:
    JsonRpcResponse() : suppressDetectChanges_(false)
    {
-      setResult(json::Value());
+      setResult(Value());
    };
 
    // COPYING: via compiler (copyable members)
@@ -1129,32 +1154,35 @@ public:
    template <typename T>
    void setResult(const T& result)
    {
-      setField(kRpcResult, result);
+      setField(json::kRpcResult, result);
    }
 
-   json::Value& result()
+   Value result()
    {
-      return response_[kRpcResult];
+      return response_[json::kRpcResult];
    }
 
-   json::Value& error()
+   Value error()
    {
-      return response_[kRpcError];
+      return response_[json::kRpcError];
    }
    
-   void setError(const core::Error& error);
+   void setError(const core::Error& error,
+                 bool includeErrorProperties = false);
 
-   void setError(const core::Error& error, const json::Value& clientInfo);
+   void setError(const core::Error& error,
+                 const Value& clientInfo,
+                 bool includeErrorProperties = false);
 
    void setError(const boost::system::error_code& ec,
-                 const json::Value& clientInfo = json::Value());
+                 const Value& clientInfo = Value());
 
    void setRedirectError(const core::Error& error,
                          const std::string& redirectUrl);
 
    void setAsyncHandle(const std::string& handle);
 
-   void setField(const std::string& name, const json::Value& value) 
+   void setField(const std::string& name, const Value& value)
    { 
       response_[name] = value;
    }             
@@ -1162,18 +1190,18 @@ public:
    template <typename T>
    void setField(const std::string& name, const T& value) 
    { 
-      setField(name, json::Value(value));
+      setField(name, Value(value));
    }
 
    template <typename T>
    Error getField(const std::string& name,
                  T* pValue)
    {
-      return json::readObject(response_, name, pValue);
+      return readObject(response_, name, pValue);
    }
    
    // low level hook to set the full response
-   void setResponse(const json::Object& response)
+   void setResponse(const Object& response)
    {
       response_ = response;
    }
@@ -1189,18 +1217,18 @@ public:
       suppressDetectChanges_ = suppress;
    }
 
-   json::Object getRawResponse();
+   Object getRawResponse();
    
    void write(std::ostream& os) const;
 
    static bool parse(const std::string& input,
                      JsonRpcResponse* pResponse);
 
-   static bool parse(const json::Value& value,
+   static bool parse(const Value& value,
                      JsonRpcResponse* pResponse);
    
 private:
-   json::Object response_;
+   Object response_;
    boost::function<void()> afterResponse_ ;
    bool suppressDetectChanges_;
 };
@@ -1228,10 +1256,10 @@ void setJsonRpcResult(const T& result, http::Response* pResponse)
 }   
 
 template <typename T>
-void setJsonRpcError(const T& error, core::http::Response* pResponse)
+void setJsonRpcError(const T& error, core::http::Response* pResponse, bool includeErrorProperties = false)
 {   
    JsonRpcResponse jsonRpcResponse ;
-   jsonRpcResponse.setError(error);
+   jsonRpcResponse.setError(error, includeErrorProperties);
    setJsonRpcResponse(jsonRpcResponse, pResponse);
 }
 
@@ -1247,9 +1275,9 @@ void setJsonRpcRedirectError(const T& error,
 
 
 // convenience typedefs for managing a map of json rpc functions
-typedef boost::function<core::Error(const core::json::JsonRpcRequest&, core::json::JsonRpcResponse*)>
+typedef boost::function<core::Error(const JsonRpcRequest&, JsonRpcResponse*)>
       JsonRpcFunction ;
-typedef std::pair<std::string,core::json::JsonRpcFunction>
+typedef std::pair<std::string,JsonRpcFunction>
       JsonRpcMethod ;
 typedef boost::unordered_map<std::string,JsonRpcFunction>
       JsonRpcMethods;
@@ -1264,9 +1292,9 @@ typedef boost::unordered_map<std::string,JsonRpcFunction>
 
 // JsonRpcFunctionContinuation is what a JsonRpcAsyncFunction needs to call
 // when its work is complete
-typedef boost::function<void(const core::Error&, core::json::JsonRpcResponse*)>
+typedef boost::function<void(const core::Error&, JsonRpcResponse*)>
       JsonRpcFunctionContinuation ;
-typedef boost::function<void(const core::json::JsonRpcRequest&, const JsonRpcFunctionContinuation&)>
+typedef boost::function<void(const JsonRpcRequest&, const JsonRpcFunctionContinuation&)>
       JsonRpcAsyncFunction ;
 // The bool in the next two typedefs specifies whether the function wants the
 // HTTP connection to stay open until the method finishes executing (direct return),
@@ -1275,7 +1303,7 @@ typedef boost::function<void(const core::json::JsonRpcRequest&, const JsonRpcFun
 // return). Direct return provides lower latency for short operations, and indirect
 // return must be used for longer-running operations to prevent the browser from
 // being starved of available HTTP connections to the server.
-typedef std::pair<std::string,std::pair<bool, core::json::JsonRpcAsyncFunction> >
+typedef std::pair<std::string,std::pair<bool, JsonRpcAsyncFunction> >
       JsonRpcAsyncMethod ;
 typedef boost::unordered_map<std::string,std::pair<bool, JsonRpcAsyncFunction> >
       JsonRpcAsyncMethods ;
@@ -1289,5 +1317,5 @@ JsonRpcAsyncMethod adaptMethodToAsync(JsonRpcMethod synchronousMethod);
 
 
 
-#endif // CORE_JSON_JSON_RPC_HPP
+#endif // CORE_JSON_RPC_HPP
 

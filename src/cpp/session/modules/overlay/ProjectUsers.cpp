@@ -506,7 +506,7 @@ Error getProjectUser(const json::JsonRpcRequest& request,
       json::Object::iterator it = userDataObj.find("last_seen");
       if (it != userDataObj.end())
       {
-         json::Value lastSeen = it->second;
+         json::Value lastSeen = (*it).value();
          if (lastSeen.type() == json::IntegerType)
          {
             userDataObj["time_since_last_seen"] =
@@ -519,7 +519,7 @@ Error getProjectUser(const json::JsonRpcRequest& request,
       it = userDataObj.find("currently_editing");
       if (it != userDataObj.end())
       {
-         json::Value currentlyEditing = it->second;
+         json::Value currentlyEditing = (*it).value();
          if (currentlyEditing.type() == json::StringType &&
              !currentlyEditing.get_str().empty())
          {
@@ -638,7 +638,7 @@ std::string assignUserColor()
       json::Object::iterator entryIt = entry.find("color");
       if (entryIt == entry.end())
          continue;
-      json::Value colorVal = entryIt->second;
+      json::Value colorVal = (*entryIt).value();
       if (colorVal.type() != json::StringType)
          continue;
 

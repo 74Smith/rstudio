@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
@@ -29,8 +29,6 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
-
-namespace json = rapid_json;
 
 boost::shared_ptr<Plugin> pluginFactory(boost::asio::io_service& ioService,
                                         const boost::shared_ptr<Cluster>& cluster,

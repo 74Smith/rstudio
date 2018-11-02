@@ -52,7 +52,7 @@ void GetJobOutputStreamTestAction::start(boost::shared_ptr<client::LauncherClien
       expectedOutput += core::safe_convert::numberToString(i) + "\n";
    }
 
-   auto onOutput = [=](const core::rapid_json::Object& json) mutable
+   auto onOutput = [=](const core::json::Object& json) mutable
    {
       if (json.empty())
       {
@@ -70,9 +70,9 @@ void GetJobOutputStreamTestAction::start(boost::shared_ptr<client::LauncherClien
       }
 
       std::string outputType, outputStr;
-      core::Error error = core::rapid_json::readObject(json,
-                                                       "outputType", &outputType,
-                                                       "output", &outputStr);
+      core::Error error = core::json::readObject(json,
+                                                 "outputType", &outputType,
+                                                 "output", &outputStr);
       if (error)
       {
          onFailure(BASE_THIS(), error);

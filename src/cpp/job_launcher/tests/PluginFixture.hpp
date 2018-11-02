@@ -18,7 +18,7 @@
 
 #include <boost/foreach.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <launcher/plugins/PluginHeartbeatTimer.hpp>
 #include <launcher/plugins/PluginMessageHandler.hpp>
@@ -30,8 +30,6 @@
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
-
-namespace json = core::rapid_json;
 
 struct PluginFixture
 {
