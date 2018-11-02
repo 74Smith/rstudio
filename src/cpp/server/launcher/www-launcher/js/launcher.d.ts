@@ -1,0 +1,147 @@
+declare abstract class LauncherControl {
+    make(): HTMLElement;
+    abstract create(column: HTMLElement, group: HTMLElement): void;
+    abstract label(): string;
+}
+declare class ImageControl extends LauncherControl {
+    readonly images: Array<string>;
+    readonly defaultImage: string;
+    readonly allowUnknown: boolean;
+    constructor(images: Array<string>, defaultImage: string, allowUnknown: boolean);
+    create(column: HTMLElement, group: HTMLElement): void;
+    buildSelect(): void;
+    buildInput(): void;
+    buildFixed(): void;
+    value(): string;
+    set(value: string): void;
+    label(): string;
+    clear(): void;
+    select: HTMLSelectElement;
+    input: HTMLInputElement;
+    group: HTMLElement;
+    fixed: string;
+}
+interface PlacementConstraint {
+    name: string;
+    value?: string;
+}
+interface ResourceLimit {
+    type: string;
+    value?: string;
+    defaultValue?: string;
+    maxValue?: string;
+}
+interface Cluster {
+    name: string;
+    placementConstraints: Array<PlacementConstraint>;
+    queues: Array<string>;
+    images: Array<string>;
+    resourceLimits: Array<ResourceLimit>;
+    supportsContainers: boolean;
+    defaultImage: string;
+    allowUnknownImages: boolean;
+    supports_interactive_sessions: boolean;
+}
+interface Version {
+    major: number;
+    minor: number;
+}
+interface InfoResult {
+    clusters: Cluster[];
+    result: boolean;
+    version: Version;
+    default_cluster: string;
+    default_image: string;
+}
+interface InternalError {
+    category: string;
+    code: number;
+    location: string;
+    message: string;
+}
+interface ServerError {
+    code: number;
+    error: InternalError;
+    message: string;
+}
+interface ErrorResult {
+    error: ServerError;
+}
+interface LaunchInput {
+    default_name: string;
+    launch_spec: LaunchSpec | null;
+    show_non_interactive_clusters: boolean;
+}
+interface LaunchSpec {
+    cluster: string;
+    container_image: string;
+    placement_constraints: Array<PlacementConstraint>;
+    queues: Array<string>;
+    name: string;
+    resource_limits: Array<ResourceLimit>;
+}
+declare class LimitInput {
+    readonly input: HTMLInputElement;
+    readonly hint: HTMLElement;
+    readonly limit: ResourceLimit;
+    readonly units: string;
+    constructor(input: HTMLInputElement, hint: HTMLElement, limit: ResourceLimit, units: string);
+    formatNumber(num: string): string;
+    clearHint(): void;
+    showError(error: string): void;
+    validateInput(): boolean;
+    resourceLimit(): ResourceLimit;
+    value(): string;
+    set(value: string): void;
+}
+declare class QueueControl extends LauncherControl {
+    readonly queues: Array<string>;
+    constructor(queues: Array<string>);
+    create(column: HTMLElement, group: HTMLElement): void;
+    value(): string;
+    set(value: string): void;
+    label(): string;
+    select: HTMLSelectElement;
+}
+declare class PlacementControl extends LauncherControl {
+    readonly name: string;
+    readonly values: Array<string>;
+    constructor(name: string, values: Array<string>);
+    label(): string;
+    create(column: HTMLElement, group: HTMLElement): void;
+    constraint(): PlacementConstraint;
+    set(value: string): void;
+    select: HTMLSelectElement;
+    input: HTMLInputElement;
+}
+declare class ResourceControl extends LauncherControl {
+    readonly limit: ResourceLimit;
+    constructor(limit: ResourceLimit);
+    resourceUnits(limitType: string): string;
+    label(): string;
+    create(column: HTMLElement, group: HTMLElement): void;
+    value(): ResourceLimit;
+    set(value: string): void;
+    input: LimitInput;
+}
+declare class LauncherUI {
+    readonly host: HTMLElement;
+    readonly input: LaunchInput;
+    constructor(host: HTMLElement, input: LaunchInput);
+    initialize(): void;
+    renderError(error: ServerError): void;
+    renderUI(info: InfoResult): void;
+    hasCollection(collection: Array<any>): boolean;
+    showClusterOptions(index: number): void;
+    getLaunchSpec(): LaunchSpec;
+    resuming(): boolean;
+    options: HTMLElement;
+    cluster: HTMLSelectElement;
+    name: HTMLInputElement;
+    limits: Array<ResourceControl>;
+    constraints: Array<PlacementControl>;
+    queue: QueueControl;
+    image: ImageControl;
+    info: InfoResult;
+}
+declare function launcherUi(host: HTMLElement, input: LaunchInput): LauncherUI;

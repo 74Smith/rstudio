@@ -66,6 +66,7 @@ void ensureResponseCode(const core::http::Response& response, int code, bool* su
    s_condition.notify_all();
 }
 
+/* TEST USING THIS CURRENTLY COMMENTED OUT
 bool hasIpv6()
 {
    std::vector<IpAddress> addresses;
@@ -79,7 +80,7 @@ bool hasIpv6()
 
    return false;
 }
-
+*/
 } // anonymous namespace
 
 context("ServerTests")

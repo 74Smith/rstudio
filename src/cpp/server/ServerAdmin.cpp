@@ -1,10 +1,16 @@
 /*
  * ServerAdmin.cpp
- * 
- * Created by J.J. Allaire.
- * 
- * Copyright 2009 RStudio Inc. All rights reserved.
- * 
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
  */
 
 #include <core/FilePath.hpp>
@@ -30,6 +36,7 @@
 #include "monitor/MonitorConstants.hpp"
 #include "admin/include/admin/AdminConstants.hpp"
 #include "ServerActivation.hpp"
+#include "ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 
@@ -52,7 +59,7 @@ void validateAdminSuperuserLicense()
       LOG_WARNING_MESSAGE(
         "The " + std::string(kAdminSuperuserGroup) + " option has been"
         " specified however this version of RStudio Server does not support"
-        " admin superuser funtions.");
+        " admin superuser functions.");
    }
 }
 
@@ -90,7 +97,7 @@ void showErrorPage(const std::string& userIdentifier,
    vars["username"] = request.headerValue(userIdentifier);
    vars["error_message"] = errorMessage;
    vars["error_description"] = errorDescription;
-   vars["request_uri"] = request.uri();
+   vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
 
    FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).childPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
@@ -182,11 +189,6 @@ std::string upstreamVersion()
    return version;
 }
 
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled);
-}
-
 void handleLoginAsUser(const std::string& username,
                        const core::http::Request& request,
                        core::http::Response* pResponse)
@@ -237,9 +239,9 @@ void handleLoginAsUser(const std::string& username,
                            loginAsUsername));
 
    std::string path;
-   if (!launcherSessionsEnabled())
+   if (!job_launcher::launcherSessionsEnabled(false /*checkLicense*/))
    {
-      // determiene the path for this pid
+      // determine the path for this pid
       if (!pid.empty())
       {
          // determine the context for this pid
@@ -320,7 +322,7 @@ Error initialize()
       args.push_back("--" kAdminMonitorLogUseServerTimeZone);
       args.push_back(options().getOverlayOption(kAdminMonitorLogUseServerTimeZone));
       args.push_back("--" kLauncherSessionsEnabled);
-      args.push_back(launcherSessionsEnabled() ? "1" : "0");
+      args.push_back(job_launcher::launcherSessionsEnabled(false /*checkLicense*/) ? "1" : "0");
 
       // environment
       core::system::Options environment;

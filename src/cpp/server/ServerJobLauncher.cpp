@@ -167,12 +167,12 @@ Error loadLauncherKeys()
          ERROR_LOCATION);
    }
 
-   error = key_file::readSecureKeyFile(publicKey.absolutePath(), &s_publicKey);
+   error = key_file::readSecureKeyFile(publicKey, &s_publicKey);
    if (error)
       return error;
 
    std::string privateKeyStr;
-   error = key_file::readSecureKeyFile(privateKey.absolutePath(), &privateKeyStr);
+   error = key_file::readSecureKeyFile(privateKey, &privateKeyStr);
    if (error)
       return error;
 
@@ -413,11 +413,6 @@ void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
    }
 }
 
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled);
-}
-
 void launcherHandler(const http::Request& request, http::Response* pResponse)
 {
    FilePath wwwPath(options().getOverlayOption(kLauncherWwwPath));
@@ -479,185 +474,6 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
 
        onSuccess(supportsContainers);
     }, onError);
-}
-
-void removeCachedSessionLaunchParams(const std::string& sessionId,
-                                     const std::string& username)
-{
-   std::string key = sessionId + "." + username;
-
-   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
-   FilePath cacheDir = sharedStoragePath.complete("launch-params");
-   FilePath cacheFile = cacheDir.childPath(key);
-
-   Error error = cacheFile.removeIfExists();
-   if (error)
-   {
-      LOG_ERROR(error);
-   }
-}
-
-bool getCachedSessionLaunchParams(const std::string& sessionId,
-                                  const std::string& username,
-                                  LaunchParameters* pOutParams)
-{
-   std::string key = sessionId + "." + username;
-
-   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
-   FilePath cacheDir = sharedStoragePath.complete("launch-params");
-   FilePath cacheFile = cacheDir.childPath(key);
-
-   std::string launchParamsStr;
-   Error error = readStringFromFile(cacheFile, &launchParamsStr);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   rapid_json::Value jsonVal;
-   if (!rapid_json::parse(launchParamsStr, &jsonVal))
-   {
-      LOG_ERROR(systemError(core::json::errc::ParseError, ERROR_LOCATION));
-      removeCachedSessionLaunchParams(sessionId, username);
-      return false;
-   }
-
-   if (jsonVal.type() != rapid_json::ObjectType)
-   {
-      LOG_ERROR(systemError(core::json::errc::ParseError, ERROR_LOCATION));
-      removeCachedSessionLaunchParams(sessionId, username);
-      return false;
-   }
-
-   error = LaunchParameters::fromJson(jsonVal.get_obj(), pOutParams);
-   if (error)
-   {
-      LOG_ERROR(error);
-      removeCachedSessionLaunchParams(sessionId, username);
-      return false;
-   }
-
-   return true;
-}
-
-void cacheSessionLaunchParams(const std::string& sessionId,
-                              const std::string& username,
-                              const LaunchParameters& params)
-{
-   std::string key = sessionId + "." + username;
-
-   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
-   FilePath cacheDir = sharedStoragePath.complete("launch-params");
-
-   Error error = cacheDir.ensureDirectory();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   FilePath cacheFile = cacheDir.childPath(key);
-   rapid_json::Object paramsObj = params.toJson();
-   std::string jsonStr = rapid_json::write(paramsObj);
-
-   // note: writing to the file is not synchronized in any way
-   // because the cache is only written to when a user has interacted with a particular session
-   // via the UI and that should not happen concurrently. even if it did, the contents of the
-   // file most likely fit within a single block so a garbage write should not even occur
-   error = writeStringToFile(cacheFile, jsonStr);
-   if (error)
-   {
-      LOG_ERROR(error);
-   }
-}
-
-void pruneLaunchParamCacheEntries(const boost::shared_ptr<std::vector<FilePath> >& pEntries,
-                                  const boost::function<void(void)>& onComplete)
-{
-   if (pEntries->empty())
-   {
-      onComplete();
-      return;
-   }
-
-   const FilePath& filePath = pEntries->front();
-   size_t pos = filePath.filename().find(".");
-   if (pos == std::string::npos || pos >= filePath.filename().size())
-   {
-      // invalid filename - should be [sessionId.user]
-      // skip this file
-      pEntries->erase(pEntries->begin());
-      pruneLaunchParamCacheEntries(pEntries, onComplete);
-   }
-
-   std::string sessionId = filePath.filename().substr(0, pos);
-   std::string username = filePath.filename().substr(pos + 1);
-
-   launcherClient()->getSessionJob(sessionId, username, true,
-    [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-    {
-       if (pJob->status == rstudio::job_launcher::impls::Job::Status::Killed)
-       {
-          // session is no longer running and is safe to clear from the cache
-          removeCachedSessionLaunchParams(sessionId, username);
-       }
-
-       // keep checking to see if the other entries need pruning
-       pEntries->erase(pEntries->begin());
-       pruneLaunchParamCacheEntries(pEntries, onComplete);
-    },
-    [=](const Error& error)
-    {
-       if (error.code() == rstudio::job_launcher::client::errc::ObjectNotFound)
-       {
-          // session is no longer running - job does not exist
-          // remove it from the cache
-          removeCachedSessionLaunchParams(sessionId, username);
-       }
-       else
-       {
-          // unexpected error
-          LOG_ERROR(error);
-       }
-
-       // keep trying to prune the other entries
-       pEntries->erase(pEntries->begin());
-       pruneLaunchParamCacheEntries(pEntries, onComplete);
-    });
-}
-
-void onPruneLaunchParamsCacheTimer(const boost::system::error_code& ec,
-                                   const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
-                                   const boost::function<void(void)>& onComplete)
-{
-   if (ec == boost::asio::error::operation_aborted)
-      return;
-
-   FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
-   FilePath cacheDir = sharedStoragePath.complete("launch-params");
-
-   boost::shared_ptr<std::vector<FilePath> > pChildren = boost::make_shared<std::vector<FilePath> >();
-   Error error = cacheDir.children(pChildren.get());
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   pruneLaunchParamCacheEntries(pChildren, onComplete);
-}
-
-void startLaunchParamsCachePruneTimer()
-{
-   boost::shared_ptr<boost::asio::deadline_timer> pTimer =
-         boost::make_shared<boost::asio::deadline_timer>(server::server()->ioService());
-
-   pTimer->expires_from_now(boost::posix_time::minutes(30));
-   pTimer->async_wait(boost::bind(onPruneLaunchParamsCacheTimer,
-                                  boost::asio::placeholders::error,
-                                  pTimer,
-                                  startLaunchParamsCachePruneTimer));
 }
 
 } // anonymous namespace
@@ -748,21 +564,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          error = LaunchParameters::fromJson((*paramIter).value().get_obj(), &launchParams);
          if (error)
             LOG_ERROR(error);
-
-         // cache launch params for later use by this sessio
-         cacheSessionLaunchParams(shortSessionId, profile.context.username, launchParams);
       }
       else
       {
-         // launch params were not specified - attempt to use the cached launch params for the session
-         // this is necessary in cases like project switching where we need to recreate the session
-         // as it was before instead of using (possibly) nonsensical defaults
-         if (!getCachedSessionLaunchParams(shortSessionId, profile.context.username, &launchParams))
-         {
-            // there were no cached launch params for this session -
-            // return an error as we cannot assume what launch configuration the user intended
-            return Error(core::json::errc::ParamMissing, ERROR_LOCATION);
-         }
+         // launch params were not specified - return an error as we cannot assume
+         // what launch configuration the user intended
+         return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
       }
    }
 
@@ -812,7 +619,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        job.args = args;
 
        // modify rserver-launcher args depending on whether the job is containerized or not
-       bool disabledProjectSharing = false;
+       bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
        if (isContainerSession)
        {
           // enable stderr logging since containers have an ephemeral syslog
@@ -838,7 +645,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           // project sharing not yet supported for containerized sessions
           if (getServerBoolOption(kServerProjectSharing))
           {
-             disabledProjectSharing = true;
              replaceArg("--" kServerProjectSharing, "0", &job.args);
              profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
@@ -849,10 +655,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        }
        else
        {
-          if (getServerStringOption(kLauncherSessionsCallbackAddress).empty() &&
-              getServerBoolOption(kServerProjectSharing))
+          if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
           {
-             disabledProjectSharing = true;
              replaceArg("--" kServerProjectSharing, "0", &job.args);
              profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
@@ -917,13 +721,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        else
        {
           // not using containers
-          // callback address for sessions to communicate back to rserver over tcp
-          if (!disabledProjectSharing)
-          {
-             profile.config.args.push_back({"--" kRServerAddress,
-                                           options().getOverlayOption(kLauncherSessionsCallbackAddress)});
-             profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
-          }
 
           // tell rsession to bind on a random port
           profile.config.args.push_back({"--" kWwwPortSessionOption, "0"});
@@ -931,6 +728,14 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           // bind session proxy to random port (since port space is likely shared)
           profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
           profile.config.args.push_back({"--" kSessionProxyPort, "0"});
+       }
+
+       // callback address for sessions to communicate back to rserver over tcp;
+       if (!callbackAddressDisabled)
+       {
+          profile.config.args.push_back({"--" kRServerAddress,
+                                        options().getOverlayOption(kLauncherSessionsCallbackAddress)});
+          profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
        }
 
        // set file locking to distributed mode - this is necessary for the session fie locks
@@ -947,7 +752,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
        // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
        job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
-                                 server::getServerPathOption(kRVersionsPath).absolutePath()));
+                                    server::getServerPathOption(kRVersionsPath).absolutePath()));
+
+       // set auth minimum user id - needed by session project initialization in rserver-launcher
+       // to properly obfuscate user id
+       job.environment.push_back(std::make_pair(kRStudioMinimumUserId,
+                                    safe_convert::numberToString(options().authMinimumUserId())));
 
        error = launcherClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
     }, errorHandler);
@@ -1004,6 +814,29 @@ void cacheSessionEndpoint(const std::string& sessionId,
    s_endpointCache.insert(key, endpoint);
 }
 
+bool launcherSessionsEnabled(bool checkLicense)
+{
+   return getServerBoolOption(kLauncherSessionsEnabled) &&
+         (!checkLicense || activation::launcherEnabled());
+}
+
+bool launcherJobsEnabled(bool checkLicense)
+{
+   if (checkLicense && !activation::launcherEnabled())
+      return false;
+
+   if (launcherSessionsEnabled(checkLicense))
+   {
+      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+   }
+   else
+   {
+      // When using regular sessions, only need launcher to be configured
+      // in order to support ad-hoc jobs.
+      return !getServerStringOption(kLauncherAddress).empty();
+   }
+}
+
 Error initialize()
 {
    using namespace core::system;
@@ -1012,13 +845,10 @@ Error initialize()
    if (getServerStringOption(kLauncherAddress).empty())
       return Success();
 
-   // start timer to continuously prune old launch params cache entries
-   startLaunchParamsCachePruneTimer();
-
    // add handler for launcher UI
    uri_handlers::addBlocking("/launcher", launcherHandler);
 
-   if (launcherSessionsEnabled())
+   if (launcherSessionsEnabled(false /*checkLicense*/))
    {
       // load launcher RSA keys
       // this is only needed when launcher sessions are in use

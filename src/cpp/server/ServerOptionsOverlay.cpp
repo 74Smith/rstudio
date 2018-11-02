@@ -269,7 +269,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsConnectionTimeoutSeconds,
        value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])
                                    ->default_value("3"),
-       "connection timeout when establishing a connection to a launcher session");
+       "connection timeout when establishing a connection to a launcher session")
+      (kLauncherSessionsClusters,
+       value<std::string>(&overlayOptions_[kLauncherSessionsClusters])
+                                   ->default_value(""),
+       "available clusters for launching interactive sessions (or all launcher clusters if empty)");
 
    pRSession->add_options()
        (kRSessionExecCommand,

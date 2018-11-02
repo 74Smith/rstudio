@@ -34,7 +34,6 @@
 
 #include <client/LauncherClient.hpp>
 
-#include "ServerActivation.hpp"
 #include "ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
@@ -56,7 +55,7 @@ void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConne
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
 
    http::Response& response = ptrConnection->response();
-   core::json::setJsonRpcRedirectError(Error(core::json::errc::ParamMissing, ERROR_LOCATION), homeUrl, &response);
+   core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION), homeUrl, &response);
 
    ptrConnection->writeResponse();
 }
@@ -442,7 +441,7 @@ void proxyToLauncherSession(int requestType,
                {
                   auto onLaunchError = [=](const Error& error)
                   {
-                     if (error.code() == core::json::errc::ParamMissing)
+                     if (error.code() == core::json::errc::LaunchParametersMissing)
                      {
                         // missing required launch params - redirect back to the homepage
                         // so the user can properly create their session
@@ -537,12 +536,6 @@ void proxyToLauncherSession(int requestType,
    exponentialBackoff->next();
 }
 
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
-}
-
 } // anonymous namespace
 
 bool proxyRequest(
@@ -553,7 +546,7 @@ bool proxyRequest(
       const http::ErrorHandler& errorHandler,
       const http::ConnectionRetryProfile& connectionRetryProfile)
 {
-   if (!launcherSessionsEnabled() ||
+   if (!job_launcher::launcherSessionsEnabled() ||
        pRequest->uri().find("workspaces") != std::string::npos)
    {
       // not proxying the request
@@ -572,7 +565,33 @@ bool proxyRequest(
    // so it starts proxying requests to the session that is already running -
    // in this case, we need to wait for the job to quit before continuing to proxy the requests
    if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
+   {
       setSessionQuitting(sessionIdentifier, true);
+
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR(error);
+      };
+
+      Error error = job_launcher::launcherClient()->getSessionJob(sessionIdentifier, context.username, true,
+       [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+       {
+         // wait for the job to quit and update its quitting status
+         Error error = job_launcher::launcherClient()->getJobStatus(pJob->id, context.username,
+          [=](const std::string& jobStatus)
+          {
+             if (rstudio::job_launcher::impls::Job::Status::isTerminal(jobStatus))
+             {
+                setSessionQuitting(sessionIdentifier, false);
+                return false;
+             }
+
+             // keep streaming until job stops
+             return true;
+
+          }, onError);
+       }, onError);
+   }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
    if (job_launcher::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
@@ -707,7 +726,7 @@ bool proxyLocalhostRequest(
       const LocalhostResponseHandler& responseHandler,
       const http::ErrorHandler& errorHandler)
 {
-   if (!launcherSessionsEnabled())
+   if (!job_launcher::launcherSessionsEnabled())
    {
       // not proxying the request
       return false;

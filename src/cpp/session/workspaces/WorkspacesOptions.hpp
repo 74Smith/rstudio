@@ -1,7 +1,7 @@
 /*
  * WorkspacesOptions.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -116,6 +116,11 @@ public:
       return launcherSessionsEnabled_ == "1";
    }
 
+   bool launcherJobsEnabled() const
+   {
+      return launcherJobsEnabled_ == "1";
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -131,6 +136,7 @@ private:
    std::string firstProjectTemplatePath_;
 
    std::string launcherSessionsEnabled_;
+   std::string launcherJobsEnabled_;
 };
 
 } // namespace workspaces

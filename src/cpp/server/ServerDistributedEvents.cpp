@@ -1,7 +1,7 @@
 /*
  * ServerDistributedEvents.hpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -308,12 +308,6 @@ bool isSessionJob(const rstudio::job_launcher::impls::JobPtr& pJob,
    return false;
 }
 
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
-}
-
 Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnection,
                                 const http::Request& request,
                                 const std::string& target,
@@ -415,7 +409,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    // if job launcher sessions are in use, specifically handle them
    // as the mechanism of communication is completely different
    // than for regular sessions
-   if (launcherSessionsEnabled())
+   if (job_launcher::launcherSessionsEnabled())
       return proxyLauncherSessionEvent(pConnection, request, target, targetType, originSessionId);
 
    // enumerate all the local session streams
@@ -534,7 +528,7 @@ void eventRequestHandler(
    // we will directly handle all sessions through the launcher, and so
    // there is no need to involve other rserver nodes
    if (load_balancer::isLoadBalanced() &&
-       !launcherSessionsEnabled())
+       !job_launcher::launcherSessionsEnabled())
    {
       // create timestamp and secure checksum for the request
       std::string eventChecksum;

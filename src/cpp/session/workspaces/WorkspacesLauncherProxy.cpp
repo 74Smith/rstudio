@@ -76,7 +76,7 @@ void proxyLauncherRequest(boost::shared_ptr<core::http::AsyncConnection> pConnec
    const core::http::Request& request = pConnection->request();
    json::Value params;
 
-   // attempt to extract parameters from the request; if we're succesful, use them; it's normal for
+   // attempt to extract parameters from the request; if we're successful, use them; it's normal for
    // this to fail when e.g. the request body is empty, in which case we'll pass an empty set of
    // parameters.
    if (!json::parse(request.body(), &params))

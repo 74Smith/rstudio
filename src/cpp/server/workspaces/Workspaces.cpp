@@ -1,7 +1,7 @@
 /*
  * Workspaces.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -27,7 +27,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
-#include "../ServerActivation.hpp"
+#include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 
@@ -36,12 +36,6 @@ namespace server {
 namespace workspaces {
 
 namespace {
-
-bool launcherSessionsEnabled()
-{
-   return getServerBoolOption(kLauncherSessionsEnabled) &&
-          activation::launcherEnabled();
-}
 
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
@@ -76,7 +70,13 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // launcher sessions enabled
       pProfile->config.args.push_back(
          std::make_pair("--" kLauncherSessionsEnabled,
-                 launcherSessionsEnabled() ? "1" : "0")
+                 job_launcher::launcherSessionsEnabled() ? "1" : "0")
+      );
+
+      // launcher jobs enabled
+      pProfile->config.args.push_back(
+         std::make_pair("--launcher-jobs-enabled",
+                 job_launcher::launcherJobsEnabled() ? "1" : "0")
       );
    }
 

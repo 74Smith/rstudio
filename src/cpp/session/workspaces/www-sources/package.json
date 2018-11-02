@@ -1,16 +1,26 @@
 {
-  "name": "workspaces-controller",
+  "name": "rstudio-server-homepage",
   "version": "1.0.0",
-  "description": "Controller module for Workspaces",
-  "main": "controller.js",
-  "dependencies": {},
-  "devDependencies": {
-      "@types/bootstrap": "3.3.33",
-      "@types/jquery": "1.10.33",
-      "@types/mustache": "0.8.31"
+  "private": true,
+  "homepage": ".",
+  "dependencies": {
+    "react": "^16.5.2",
+    "react-dom": "^16.5.2",
+    "react-scripts-ts": "2.17.0"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "react-scripts-ts start",
+    "build": "react-scripts-ts build",
+    "test": "react-scripts-ts test --env=jsdom",
+    "eject": "react-scripts-ts eject"
   },
-  "author": ""
+  "devDependencies": {
+    "@types/jest": "^23.3.2",
+    "@types/node": "^10.10.1",
+    "@types/react": "^16.4.14",
+    "@types/react-dom": "^16.0.7",
+    "@types/jquery": "1.10.33",
+    "@types/bootstrap": "3.3.33",
+    "typescript": "^3.0.3"
+  }
 }

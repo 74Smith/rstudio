@@ -73,6 +73,7 @@
 * Subprocesses launched by 'system()' are now interruptible
 * Automatically discover packages used in R code and prompt for installation when missing
 * Git 'Create Branch' dialog defaults to remote associated w/current branch (if any)
+* Variables containing '.' are now highlighted throughout the document when selected (#2094)
 * Added link to purrr cheat sheet (in Help) and link to browse all cheat sheets
 * Added option to temporarily disable environment pane refreshing
 * Improve NSE detection for dplyr (better understands S3 dispatch and idioms)
@@ -81,7 +82,7 @@
 * Add button to open profiler output in an external browser (#1657)
 * Add option to show the R Markdown render command used when knitting (#1658)
 * Add option to show hidden files in the Files pane (#1769)
-* Upgrade embedded Pandoc to 2.2.1 (#1807)
+* Upgrade embedded Pandoc to 2.3.1 (#1807)
 * Allow renames that change only file case on Windows (#1886)
 * Remember scroll position when navigating in Help pane (#1947)
 * Show warning when attempting to edit a generated file (#2082)

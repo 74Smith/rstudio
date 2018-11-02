@@ -55,6 +55,7 @@ public:
    bool enableDebugLogging() const { return enableDebugLogging_; }
    unsigned int threadPoolSize() const { return threadPoolSize_; }
    bool unprivilegedMode() const { return unprivilegedMode_; }
+   core::FilePath secureCookieKeyFile() const { return core::FilePath(secureCookieKeyFile_); }
 
 private:
    std::string scratchPath_;
@@ -66,6 +67,7 @@ private:
    unsigned int threadPoolSize_;
    unsigned int heartbeatIntervalSeconds_;
    bool unprivilegedMode_;
+   std::string secureCookieKeyFile_;
 };
 
 } // namespace local
