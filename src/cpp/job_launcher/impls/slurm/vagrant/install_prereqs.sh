@@ -39,9 +39,8 @@ shopt -u nocasematch
 SLURM_URL="https://download.schedmd.com/slurm/slurm-${SLURM_V}.tar.bz2"
 MUNGE_URL="https://github.com/dun/munge/archive/munge-${MUNGE_V}.tar.gz"
 
-# Install required packages
-# To install more software 
-TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base")
+# Install required packages to install more software 
+TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base" "gdebi")
 echo "Installing ${TO_INSTALL[@]}..."
 apt-get update && \
 apt-get install -y ${TO_INSTALL[@]}
@@ -72,15 +71,6 @@ echo "%vagrant ALL=NOPASSWD:ALL" | tee -a /etc/sudoers.d/vagrant
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Unable to update slurm password rules: $STATUS"
-    exit $STATUS
-fi
-echo "Done."
-
-echo "Creating RStudio Server user..."
-useradd -r "rstudio-server"
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then
-    echo "Cannot create RStudio Server user: $STATUS"
     exit $STATUS
 fi
 echo "Done."
