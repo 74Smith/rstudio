@@ -40,12 +40,15 @@ void onDistributedEvent(const DistributedEvent& event)
    switch (event.type())
    {
       case DistEvtLauncherJobStatusChanged:
+         std::cerr << "JobStatusChanged\n";
          break;
 
       case DistEvtLauncherJobOutput:
+         std::cerr << "JobOutput\n";
          break;
 
       case DistEvtLauncherJobResourceUtilization:
+         std::cerr << "JobResourceUtilization\n";
          break;
 
       default:
@@ -255,8 +258,6 @@ SEXP rs_launcherJobsFeatureAvailable()
    return r::sexp::create(response.result(), &protect);
 }
 
-} // anonymous namespace
-
 Error adhocJobsFeatureAvailable(const json::JsonRpcRequest& request,
                                 json::JsonRpcResponse* pResponse)
 {
@@ -265,6 +266,60 @@ Error adhocJobsFeatureAvailable(const json::JsonRpcRequest& request,
    return Success();
 }
 
+SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
+{
+   std::string method("/job_launcher_rpc/start_status_stream");
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(module_context::activeSession().id());
+   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
+Error startStatusStream(const json::JsonRpcRequest& request,
+                        json::JsonRpcResponse* /*pResponse*/)
+{
+   std::string jobId;
+   Error error = json::readParam(request.params, 0, &jobId);
+   if (error)
+      return error;
+
+   r::sexp::Protect protect;
+   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
+   rs_launcherStartStatusStream(jobIdSEXP);
+   return Success();
+}
+
+SEXP rs_launcherStopStatusStream(SEXP jobIdSEXP)
+{
+   std::string method("/job_launcher_rpc/stop_status_stream");
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(module_context::activeSession().id());
+   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
+Error stopStatusStream(const json::JsonRpcRequest& request,
+                       json::JsonRpcResponse* /*pResponse*/)
+{
+   std::string jobId;
+   Error error = json::readParam(request.params, 0, &jobId);
+   if (error)
+      return error;
+
+   r::sexp::Protect protect;
+   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
+   rs_launcherStopStatusStream(jobIdSEXP);
+   return Success();
+}
+
+} // anonymous namespace
+
 Error initialize()
 {
    module_context::events().onDistributedEvent.connect(onDistributedEvent);
@@ -272,11 +327,15 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherSubmitJob);
    RS_REGISTER_CALL_METHOD(rs_launcherGetSessions);
    RS_REGISTER_CALL_METHOD(rs_launcherJobsFeatureAvailable);
+   RS_REGISTER_CALL_METHOD(rs_launcherStartStatusStream);
+   RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
 
    using boost::bind;
    ExecBlock initBlock;
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "adhoc_jobs_enabled", adhocJobsFeatureAvailable))
+         (bind(module_context::registerRpcMethod, "jobs_start_status_stream", startStatusStream))
+         (bind(module_context::registerRpcMethod, "jobs_stop_status_stream", stopStatusStream))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

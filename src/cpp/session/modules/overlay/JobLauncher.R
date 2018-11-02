@@ -184,6 +184,14 @@
   .Call("rs_invokeServerRpc", "/job_launcher_rpc/control_job", c(jobId, operation))
 })
 
+.rs.addFunction("launcher.startStatusStream", function(jobId = "*") {
+  invisible(.Call("rs_launcherStartStatusStream", jobId))
+})
+
+.rs.addFunction("launcher.stopStatusStream", function(jobId = "*") {
+  invisible(.Call("rs_launcherStopStatusStream", jobId))
+})
+
 # -------------------------------------------------------------
 # session-related job launcher APIs
 # -------------------------------------------------------------

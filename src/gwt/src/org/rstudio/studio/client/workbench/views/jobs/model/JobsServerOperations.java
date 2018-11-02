@@ -27,4 +27,6 @@ public interface JobsServerOperations
    void clearJobs(ServerRequestCallback<Void> callback);
    void executeJobAction(String id, String action, ServerRequestCallback<Void> callback);
    void getAdhocJobsEnabled(ServerRequestCallback<Boolean> callback);
+   void startAdhocJobStatusStream(String jobId, ServerRequestCallback<Void> callback);
+   void stopAdhocJobStatusStream(String jobId, ServerRequestCallback<Void> callback);
 }
