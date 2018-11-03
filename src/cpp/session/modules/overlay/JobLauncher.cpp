@@ -266,13 +266,19 @@ Error adhocJobsFeatureAvailable(const json::JsonRpcRequest& request,
    return Success();
 }
 
+std::string getSessionId()
+{
+   std::string project = http::util::urlEncode(options().sessionScope().projectId().asString());
+   return project + options().sessionScope().id();
+}
+
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
    std::string method("/job_launcher_rpc/start_status_stream");
 
    core::json::JsonRpcRequest request;
    request.method = method;
-   request.params.push_back(module_context::activeSession().id());
+   request.params.push_back(getSessionId());
    request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
 
    return invokeServerRpc(method, request.toJsonObject());
@@ -298,7 +304,7 @@ SEXP rs_launcherStopStatusStream(SEXP jobIdSEXP)
 
    core::json::JsonRpcRequest request;
    request.method = method;
-   request.params.push_back(module_context::activeSession().id());
+   request.params.push_back(getSessionId());
    request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
 
    return invokeServerRpc(method, request.toJsonObject());
