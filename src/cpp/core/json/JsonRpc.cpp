@@ -42,7 +42,7 @@ Error parseJsonRpcRequest(const std::string& input, JsonRpcRequest* pRequest)
       }
 
       // extract the fields
-      Object requestObject = var.get_obj();
+      Object requestObject = var.get_obj_copy();
       for (Object::iterator it =
             requestObject.begin(); it != requestObject.end(); ++it)
       {

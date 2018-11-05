@@ -310,9 +310,23 @@ public:
       return Object(get_impl());
    }
 
+   Object get_obj_copy() const
+   {
+      Object self = get_obj();
+      Object copy = self;
+      return copy;
+   }
+
    Array get_array() const
    {
       return Array(get_impl());
+   }
+
+   Array get_array_copy() const
+   {
+      Array self = get_array();
+      Array copy = self;
+      return copy;
    }
 
    bool get_bool() const
@@ -364,12 +378,6 @@ public:
       Object(Object&& other) :
          ValueWrapper(std::move(other))
       {
-      }
-
-      // convert to value (cast operator)
-      operator Value() const
-      {
-         return Value(get_impl());
       }
 
       Object& operator=(const Object& other)
@@ -577,12 +585,6 @@ public:
       {
       }
 
-      // convert to value (cast operator)
-      operator Value() const
-      {
-         return Value(get_impl());
-      }
-
       Array& operator=(const Array& other)
       {
          ValueWrapper::operator=(other);
@@ -713,6 +715,9 @@ public:
 
       iterator erase(iterator pos)
       {
+         if (size() == 0)
+            return iterator(this, 0);
+
          auto iter = get_impl().Begin() + pos.num_;
          iter = get_impl().Erase(iter);
          return iterator(this, iter - get_impl().Begin());
@@ -720,6 +725,9 @@ public:
 
       iterator erase(iterator first, iterator last)
       {
+         if (size() == 0)
+            return iterator(this, 0);
+
          auto iter = get_impl().Begin() + first.num_;
          auto lastIter = get_impl().Begin() + last.num_;
 
@@ -912,11 +920,11 @@ bool fillMap(const Object& array, std::map< std::string, std::vector<std::string
 
 bool parse(const std::string& input, Value* pValue);
 
-void write(const Value& value, std::ostream& os);
-void writeFormatted(const Value& value, std::ostream& os);
+void write(const ValueWrapper& value, std::ostream& os);
+void writeFormatted(const ValueWrapper& value, std::ostream& os);
 
-std::string write(const Value& value);
-std::string writeFormatted(const Value& value);
+std::string write(const ValueWrapper& value);
+std::string writeFormatted(const ValueWrapper& value);
 
 } // namespace json
 } // namespace core

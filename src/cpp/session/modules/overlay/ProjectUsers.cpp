@@ -498,7 +498,7 @@ Error getProjectUser(const json::JsonRpcRequest& request,
 
    if (userData.type() == json::ObjectType)
    {
-      json::Object userDataObj = userData.get_obj();
+      json::Object userDataObj = userData.get_obj_copy();
 
       // if we know when the user was last seen, compute the time since then
       // (we do this on the server to ensure that non-synchronized clocks on the
@@ -634,7 +634,7 @@ std::string assignUserColor()
          continue;
 
       // find this user's color
-      json::Object entry = entryVal.get_obj();
+      json::Object entry = entryVal.get_obj_copy();
       json::Object::iterator entryIt = entry.find("color");
       if (entryIt == entry.end())
          continue;

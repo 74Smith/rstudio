@@ -467,7 +467,7 @@ void writeSourceMarkers(bool terminatedNormally)
 
 } // anonymous namespace
 
-json::Value markersStateAsJson()
+json::Object markersStateAsJson()
 {
    return sourceMarkers().stateAsJson();
 }

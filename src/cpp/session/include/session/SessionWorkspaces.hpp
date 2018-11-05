@@ -267,7 +267,7 @@ inline core::Error getSharedProjects(int maxRecords,
          continue;
       if (entryVal.type() != json::ObjectType)
          continue;
-      json::Object entry = entryVal.get_obj();
+      json::Object entry = entryVal.get_obj_copy();
 
       // ensure that the project's .Rproj entry is valid if present
       json::Object::iterator fileIt = entry.find(kProjectEntryFile);

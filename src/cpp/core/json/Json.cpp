@@ -180,17 +180,17 @@ bool parse(const std::string& input, Value* pValue)
    return pValue->parse(input);
 }
 
-void write(const Value& value, std::ostream& os)
+void write(const ValueWrapper& value, std::ostream& os)
 {
    os << write(value);
 }
 
-void writeFormatted(const Value& value, std::ostream& os)
+void writeFormatted(const ValueWrapper& value, std::ostream& os)
 {
    os << writeFormatted(value);
 }
 
-std::string write(const Value& value)
+std::string write(const ValueWrapper& value)
 {
    rapidjson::StringBuffer buffer;
    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
@@ -199,7 +199,7 @@ std::string write(const Value& value)
    return buffer.GetString();
 }
 
-std::string writeFormatted(const Value& value)
+std::string writeFormatted(const ValueWrapper& value)
 {
    rapidjson::StringBuffer buffer;
    rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);
