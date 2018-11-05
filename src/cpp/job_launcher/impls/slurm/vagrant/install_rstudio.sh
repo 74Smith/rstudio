@@ -14,19 +14,8 @@ if [[ $? -ne 0 || $LICENSE == "" ]]; then
 fi
 echo "Done."
 
-TO_INSTALL=("libclang-3.8-dev" "libclang-common-3.8-dev" "libclang-dev" "libclang1-3.8" "libdbi1" "libllvm3.8" "libobjc-5-dev" "libobjc4" "librrd4" "libuser1" "rrdtool")
-echo "Installing ${TO_INSTALL[@]}..."
-apt-get update && \
-apt-get install ${TO_INSTALL[@]}
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then
-    echo "Failed to install packages: $STATUS"
-    exit $STATUS
-fi
-echo "Done."
-
 echo "Installing RStudio Server Pro..."
-dpkg -i $ROOTPATH$INSTALLER
+gdebi --n $ROOTPATH$INSTALLER
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Failed to install RSP: $STATUS"
@@ -44,16 +33,32 @@ fi
 echo "Done."
 
 echo "Updating configuration..."
-cp "/vagrant/launcher.conf" "/etc/rstudio/launcher.conf"
+cp $ROOTPATH"launcher.conf" "/etc/rstudio/launcher.conf" && \
+cp $ROOTPATH"rserver.conf" "/etc/rstudio/rserver.conf"
 if [[ $? -ne 0 ]]; then
-    echo "Cannot copy the configuration file to /etc/rstudio."
+    echo "Cannot copy the configuration files to /etc/rstudio."
     exit 1
 fi
+echo "Done."
+
+echo "Restarting RStudio Server Pro..."
 rstudio-server restart
+rstudio-server status
 STATUS=$?
-if [[ $? -ne 0 ]]; then
+if [[ $STATUS -ne 0 ]]; then
     echo "Unable to restart the server: $STATUS. Testing config: "
     rstudio-server test-config
+    exit $STATUS
+fi
+echo "Done."
+
+echo "Starting RStudio Launcher..."
+rstudio-launcher start
+rstudio-launcher status
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Unable to start the launcher: $STATUS. Trying manually: "
+    /usr/lib/rstudio-launhcer
     exit $STATUS
 fi
 echo "Done."
