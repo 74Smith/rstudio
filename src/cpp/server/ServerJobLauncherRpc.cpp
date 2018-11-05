@@ -1001,56 +1001,6 @@ void sendStreamOperationSuccess(boost::shared_ptr<core::http::AsyncConnection> p
    pConnection->writeResponse();
 }
 
-void emitDistributedEventOverTcp(const std::string& targetType,
-                                 const std::string& target,
-                                 const std::string& requestUsername,
-                                 const server_core::DistributedEvent& distEvt)
-{
-   auto onError = [] (const Error& error)
-   {
-      LOG_ERROR(error);
-   };
-
-   auto emitEvent = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
-                        const http::ErrorHandler& errorHandler)
-   {
-      if (endpoints.size() == 0)
-      {
-         LOG_ERROR(systemError(boost::system::errc::invalid_argument,
-                            "Unable to find session, is it running?",
-                            ERROR_LOCATION));
-         return;
-      }
-
-      std::string tcpAddress = endpoints.front().first;
-      std::string port = endpoints.front().second;
-      bool ssl = false;
-      Error error = emitDistributedEvent(targetType, target, distEvt, tcpAddress, port, ssl);
-      if (error) {
-         LOG_ERROR(error);
-      }
-   };
-
-   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (getCachedSessionEndpoint(target, requestUsername, &sessionEndpoint))
-   {
-      emitEvent({sessionEndpoint},
-       [=](const Error &error)
-       {
-          // cached endpoint no longer works - try to get latest endpoints
-          getSessionEndpoints(target, requestUsername,
-                              boost::bind<void>(emitEvent, _1, onError),
-                              onError);
-       });
-   }
-   else
-   {
-      getSessionEndpoints(target, requestUsername,
-                          boost::bind<void>(emitEvent, _1, onError),
-                          onError);
-   }
-}
-
 void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
                                const std::string& sessionId,
                                const std::string& username,
@@ -1115,7 +1065,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
             payload["status"] = status;
 
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
-            emitDistributedEventOverTcp(kDistEvtTargetSession, sessionId, username, event);
+            emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
          {
@@ -1225,7 +1175,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
             payload["status"] = jobStatus;
 
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
-            emitDistributedEventOverTcp(kDistEvtTargetSession, sessionId, username, event);
+            emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
          {
@@ -1408,7 +1358,7 @@ void startJobOutputStream(const std::string& username,
          payload["output"] = output;
 
          server_core::DistributedEvent event(server_core::DistEvtLauncherJobOutput, payload);
-         emitDistributedEventOverTcp(kDistEvtTargetSession, sessionId, username, event);
+         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
 
          // keep listening for updates or cancel them, based on the value
          // of the atomic boolean indicating whether or not the stream has been canceled
@@ -1514,7 +1464,7 @@ void startJobResourceUtilizationStream(const std::string& username,
          payload["jobId"] = jobId;
 
          server_core::DistributedEvent event(server_core::DistEvtLauncherJobResourceUtilization, payload);
-         emitDistributedEventOverTcp(kDistEvtTargetSession, sessionId, username, event);
+         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
 
          // keep listening for updates or cancel them, based on the value
          // of the atomic boolean indicating whether or not the stream has been canceled
