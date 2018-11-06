@@ -274,7 +274,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
 
       for (json::Value jobJson : jobsJson)
       {
-         json::Object jobObj = jobJson.get_obj();
+         json::Object& jobObj = jobJson.get_obj();
 
          for (auto iter = jobObj.begin(); iter != jobObj.end();)
          {

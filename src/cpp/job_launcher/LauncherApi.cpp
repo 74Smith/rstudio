@@ -237,7 +237,7 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
    }
 
    // read job object from body
-   json::Object job = val.get_obj();
+   const json::Object& job = val.get_obj();
 
    std::string cluster;
    Error error = json::readObject(job, "cluster", &cluster);
@@ -339,7 +339,7 @@ void getJobs(boost::shared_ptr<RoutingConnectionContext> pContext)
    {
       for (const json::Value& val : update->jobsJson)
       {
-         json::Object obj = val.get_obj();
+         json::Object& obj = val.get_obj();
 
          // overwrite the job id with our encoded version
          scrubResponseObject(obj);
@@ -536,7 +536,7 @@ void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const Path
    }
 
    // get job control object from request body
-   json::Object payload = val.get_obj();
+   const json::Object& payload = val.get_obj();
 
    std::string op;
    Error error = json::readObject(payload, "operation", &op);

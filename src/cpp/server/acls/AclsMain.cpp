@@ -469,7 +469,7 @@ Error extractSpecObjects(const json::Object& spec,
    json::Object::iterator it = spec.find(kAclObjects);
    if (it != spec.end() && (*it).value().type() == json::ArrayType)
    {
-      json::Array objects = (*it).value().get_array();
+      const json::Array& objects = (*it).value().get_array();
       for (json::Array::iterator objIt = objects.begin();
            objIt != objects.end();
            objIt++) 
@@ -479,7 +479,7 @@ Error extractSpecObjects(const json::Object& spec,
 
          // extract object name and path (ensure both exist and are of the 
          // expected type
-         json::Object obj = (*objIt).get_obj();
+         const json::Object& obj = (*objIt).get_obj();
          json::Object::iterator
             objType = obj.find(kAclObjectType),
             objPath = obj.find(kAclObjectPath);
@@ -611,7 +611,7 @@ Error executeAclJob(uid_t requestUid,
       error.addProperty("description", "Bad ACL job specification.");
       return error;
    }
-   json::Object spec = jobSpec.get_obj();
+   const json::Object& spec = jobSpec.get_obj();
 
    std::string operation;
    error = json::readObject(spec, kAclOperation, &operation);

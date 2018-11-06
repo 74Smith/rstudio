@@ -467,7 +467,7 @@ Error getRmdPublishDetails(const json::JsonRpcRequest& request,
    error = r::json::jsonValueFromList(sexpDetails, &resultVal);
    if (resultVal.type() != json::ObjectType)
       return Error(json::errc::ParseError, ERROR_LOCATION);
-   json::Object result = resultVal.get_obj_copy();
+   json::Object result = resultVal.get_obj();
 
    // augment with website project information
    FilePath path = module_context::resolveAliasedPath(target);

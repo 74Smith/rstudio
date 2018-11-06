@@ -23,17 +23,23 @@ namespace rstudio {
 namespace core {
 namespace json {
 
-/*
-rapidjson::Type ObjectType = rapidjson::Type::kObjectType;
-rapidjson::Type ArrayType = rapidjson::Type::kArrayType;
-rapidjson::Type StringType = rapidjson::Type::kStringType;
-rapidjson::Type TrueType = rapidjson::Type::kTrueType;
-rapidjson::Type FalseType = rapidjson::Type::kFalseType;
-rapidjson::Type NumberType = rapidjson::Type::kNumberType;
-rapidjson::Type NullType = rapidjson::Type::kNullType;
-*/
+Object& Value::get_obj() const
+{
+   // note - need c-style cast here because we are unsafely upcasting
+   // this is "safe" in this context because the derived Object class
+   // does not have any additional members
+   return (Object&)(*this);
+}
 
-rapidjson::CrtAllocator ValueWrapper::s_allocator;
+Array& Value::get_array() const
+{
+   // note - need c-style cast here because we are unsafely upcasting
+   // this is "safe" in this context because the derived Array class
+   // does not have any additional members
+   return (Array&)(*this);
+}
+
+rapidjson::CrtAllocator Value::s_allocator;
 
 template <>
 Object Value::get_value<Object>() const
@@ -180,17 +186,17 @@ bool parse(const std::string& input, Value* pValue)
    return pValue->parse(input);
 }
 
-void write(const ValueWrapper& value, std::ostream& os)
+void write(const Value& value, std::ostream& os)
 {
    os << write(value);
 }
 
-void writeFormatted(const ValueWrapper& value, std::ostream& os)
+void writeFormatted(const Value& value, std::ostream& os)
 {
    os << writeFormatted(value);
 }
 
-std::string write(const ValueWrapper& value)
+std::string write(const Value& value)
 {
    rapidjson::StringBuffer buffer;
    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
@@ -199,7 +205,7 @@ std::string write(const ValueWrapper& value)
    return buffer.GetString();
 }
 
-std::string writeFormatted(const ValueWrapper& value)
+std::string writeFormatted(const Value& value)
 {
    rapidjson::StringBuffer buffer;
    rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);

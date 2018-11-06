@@ -114,7 +114,7 @@ inline core::Error projectPathFromEntry(const core::FilePath& projectEntry,
    std::string projectPath;
    if (projectEntryVal.type() == core::json::ObjectType)
    {
-      core::json::Object obj = projectEntryVal.get_obj();
+      const core::json::Object& obj = projectEntryVal.get_obj();
       core::json::Object::iterator it = obj.find(kProjectEntryDir);
       if (it != obj.end() && (*it).value().type() == core::json::StringType)
       {

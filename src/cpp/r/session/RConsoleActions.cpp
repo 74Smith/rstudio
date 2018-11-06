@@ -176,7 +176,7 @@ Error ConsoleActions::loadFromFile(const FilePath& filePath)
          if ( json::parse(actionsJson, &value) &&
               (value.type() == json::ObjectType) )
          {
-            const json::Object& actions = value.get_obj();
+            json::Object& actions = value.get_obj();
 
             const json::Value& typeValue = actions[kActionType] ;
             if (typeValue.type() == json::ArrayType)

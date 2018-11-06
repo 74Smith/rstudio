@@ -1132,7 +1132,7 @@ core::json::Object capabilitiesAsJson()
       if (error)
          LOG_ERROR(error);
       else if (core::json::isType<core::json::Object>(valJson))
-         capsJson = valJson.get_obj_copy();
+         capsJson = valJson.get_obj();
    }
 
    return capsJson;

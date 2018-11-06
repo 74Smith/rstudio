@@ -147,7 +147,7 @@ public:
       if (json::parse(contents, &parsedJson) &&
           json::isType<json::Object>(parsedJson))
       {
-         json::Object addinsJson = parsedJson.get_obj();
+         const json::Object& addinsJson = parsedJson.get_obj();
 
          for(const json::Member& member : addinsJson)
          {

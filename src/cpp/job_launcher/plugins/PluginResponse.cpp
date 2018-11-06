@@ -239,7 +239,7 @@ JobStateResponse::JobStateResponse(const json::Object& json) :
          return;
       }
 
-      json::Object jobJson = val.get_obj();
+      const json::Object& jobJson = val.get_obj();
       Job job(jobJson);
 
       if (!job.valid) return;
@@ -266,7 +266,7 @@ MultiStreamResponse::MultiStreamResponse(const json::Object &json) :
          return;
       }
 
-      json::Object seq = val.get_obj();
+      const json::Object& seq = val.get_obj();
       StreamSequence sseq;
 
       error = json::readObject(seq,

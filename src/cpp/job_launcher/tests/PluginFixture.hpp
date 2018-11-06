@@ -80,7 +80,7 @@ struct PluginFixture
 
       REQUIRE(successfulParse);
 
-      json::Object request = val.get_obj();
+      const json::Object& request = val.get_obj();
 
       uint64_t requestId = 0;
       int requestType = 0;
@@ -207,7 +207,7 @@ struct PluginFixture
 
    boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer;
 
-   bool isStreamCancel(json::Object& request)
+   bool isStreamCancel(const json::Object& request)
    {
       bool cancel = false;
       Error error = json::readObject(request, "cancel", &cancel);

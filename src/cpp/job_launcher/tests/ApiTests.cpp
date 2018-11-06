@@ -589,7 +589,7 @@ context("ApiTests")
          CHECK(json::parse(chunk, &val));
          CHECK(val.type() == json::ObjectType);
 
-         json::Object obj = val.get_obj();
+         json::Object& obj = val.get_obj();
 
          std::string id = obj["id"].get_value<std::string>();
          CHECK((id == jobId1 || id == jobId2));
@@ -685,16 +685,15 @@ context("ApiTests")
       // verify that the chunks are ordered properly
       json::Value chunk1;
       CHECK(json::parse(chunks.at(0), &chunk1));
-      json::Object obj1;
       CHECK(chunk1.type() == json::ObjectType);
-      obj1 = chunk1.get_obj();
+      json::Object obj1 = chunk1.get_obj();
       std::string receivedOutput1 = obj1["output"].get_str();
 
       json::Value chunk2;
       CHECK(json::parse(chunks.at(1), &chunk2));
-      json::Object obj2;
+
       CHECK(chunk2.type() == json::ObjectType);
-      obj2 = chunk2.get_obj();
+      json::Object obj2 = chunk2.get_obj();
       std::string receivedOutput2 = obj2["output"].get_str();
 
       CHECK(receivedOutput1 == output1);

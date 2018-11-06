@@ -42,7 +42,7 @@ Error parseJsonRpcRequest(const std::string& input, JsonRpcRequest* pRequest)
       }
 
       // extract the fields
-      Object requestObject = var.get_obj_copy();
+      const Object& requestObject = var.get_obj();
       for (Object::iterator it =
             requestObject.begin(); it != requestObject.end(); ++it)
       {
@@ -153,7 +153,7 @@ void copyErrorCodeToJsonError(const boost::system::error_code& code,
    pError->operator[]("message") = code.message();
 }   
 
-void setErrorProperties(const Object& jsonError,
+void setErrorProperties(Object& jsonError,
                         const Error& error)
 {
    if (error.properties().empty())

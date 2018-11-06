@@ -536,7 +536,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       if (val.type() != json::ObjectType)
          continue;
 
-      json::Object volume = val.get_obj();
+      const json::Object& volume = val.get_obj();
 
       std::string name;
       error = json::readObject(volume, "name", &name);

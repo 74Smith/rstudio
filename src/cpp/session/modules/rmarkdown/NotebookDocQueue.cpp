@@ -315,7 +315,7 @@ std::string NotebookDocQueue::externalChunk(const std::string& label) const
    else
    {
       // extract each line of code
-      json::Array lines = (*it).value().get_array();
+      const json::Array& lines = (*it).value().get_array();
       for (size_t i = 0; i < lines.size(); i++) 
       {
          if (lines.at(i).type() == json::StringType)

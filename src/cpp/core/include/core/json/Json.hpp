@@ -54,120 +54,55 @@ enum Type
 typedef rapidjson::GenericDocument<rapidjson::UTF8<>, rapidjson::CrtAllocator> DocumentType;
 typedef rapidjson::GenericValue<rapidjson::UTF8<>, rapidjson::CrtAllocator> ValueType;
 
-class ValueWrapper
+class Object;
+class Array;
+
+class Value
 {
 public:
-   ValueWrapper() :
+   Value() :
       pValue_(new DocumentType(&s_allocator)),
       needDelete_(true)
    {
    }
 
-   virtual ~ValueWrapper()
+   virtual ~Value()
    {
       freeValue();
    }
 
-   ValueWrapper(const ValueWrapper& other) :
-      ValueWrapper()
+   Value(const Value& other) :
+      Value()
    {
       copy(other);
    }
 
-   ValueWrapper(ValueWrapper&& other) :
-      ValueWrapper()
+   Value(Value&& other) :
+      Value()
    {
       move(std::move(other));
    }
 
-   ValueWrapper(DocumentType& value) :
+   Value(DocumentType& value) :
       pValue_(&value),
       needDelete_(false)
    {
    }
 
-   ValueWrapper& operator=(const ValueWrapper& other)
+   Value& operator=(const Value& other)
    {
       copy(other);
       return *this;
    }
 
-   ValueWrapper& operator=(ValueWrapper&& other)
+   Value& operator=(Value&& other)
    {
       move(std::move(other));
       return *this;
    }
 
-   // static allocator that will be shared by all rapidjson classes
-   // this allocator is thread-safe and allows us to eliminate the need
-   // for passing around a special allocator between related json objects ("documents")
-   static rapidjson::CrtAllocator s_allocator;
-
-   bool parse(const std::string& input)
-   {
-      return !get_impl().Parse(input.c_str()).HasParseError();
-   }
-
-   DocumentType& get_impl() const { return *pValue_; }
-
-protected:
-   rapidjson::GenericDocument<rapidjson::UTF8<>, rapidjson::CrtAllocator>* pValue_;
-
-private:
-   void copy(const ValueWrapper& other)
-   {
-      // full copy of the other generic value object
-      get_impl().CopyFrom(other.get_impl(), s_allocator);
-   }
-
-   void move(ValueWrapper&& other)
-   {
-      // rapidjson copy is a move operation
-      // only move the underlying value (and none of the document members)
-      // because we do not want to move the allocators (as they are the same and rapidjson cannot handle this)
-      static_cast<ValueType&>(get_impl()) = static_cast<ValueType&>(other.get_impl());
-   }
-
-   void freeValue()
-   {
-      if (needDelete_)
-      {
-         delete pValue_;
-         needDelete_ = false;
-      }
-   }
-
-   bool needDelete_;
-};
-
-class Value : public ValueWrapper
-{
-public:
-   class Object;
-   class Array;
-
-   Value() :
-      ValueWrapper()
-   {
-   }
-
-   Value(const ValueWrapper& other) :
-      ValueWrapper(other)
-   {
-   }
-
-   Value(ValueWrapper&& other) :
-      ValueWrapper(std::move(other))
-   {
-   }
-
-   Value(DocumentType& doc) :
-      ValueWrapper(doc)
-   {
-   }
-
    Value(const char* value) :
-      ValueWrapper()
+      Value()
    {
       // copy string into document-allocated buffer
       get_impl().SetString(value, s_allocator);
@@ -180,7 +115,7 @@ public:
    }
 
    Value(const std::string& value) :
-      ValueWrapper()
+      Value()
    {
       get_impl().SetString(value, s_allocator);
    }
@@ -192,7 +127,7 @@ public:
    }
 
    Value(bool value) :
-      ValueWrapper()
+      Value()
    {
       get_impl().SetBool(value);
    }
@@ -204,7 +139,7 @@ public:
    }
 
    Value(int value) :
-      ValueWrapper()
+      Value()
    {
       get_impl().SetInt(value);
    }
@@ -216,7 +151,7 @@ public:
    }
 
    Value(int64_t value) :
-      ValueWrapper()
+      Value()
    {
       get_impl().SetInt64(value);
    }
@@ -228,7 +163,7 @@ public:
    }
 
    Value(uint64_t value) :
-      ValueWrapper()
+      Value()
    {
       get_impl().SetUint64(value);
    }
@@ -240,7 +175,7 @@ public:
    }
 
    Value(double value) :
-      ValueWrapper()
+      Value()
    {
       get_impl().SetDouble(value);
    }
@@ -248,18 +183,6 @@ public:
    Value& operator=(double value)
    {
       get_impl().SetDouble(value);
-      return *this;
-   }
-
-   Value& operator=(const ValueWrapper& other)
-   {
-      ValueWrapper::operator=(other);
-      return *this;
-   }
-
-   Value& operator=(ValueWrapper&& other)
-   {
-      ValueWrapper::operator=(std::move(other));
       return *this;
    }
 
@@ -305,29 +228,9 @@ public:
       return std::string(get_impl().GetString());
    }
 
-   Object get_obj() const
-   {
-      return Object(get_impl());
-   }
+   Object& get_obj() const;
 
-   Object get_obj_copy() const
-   {
-      Object self = get_obj();
-      Object copy = self;
-      return copy;
-   }
-
-   Array get_array() const
-   {
-      return Array(get_impl());
-   }
-
-   Array get_array_copy() const
-   {
-      Array self = get_array();
-      Array copy = self;
-      return copy;
-   }
+   Array& get_array() const;
 
    bool get_bool() const
    {
@@ -356,395 +259,435 @@ public:
 
    template< typename T > T get_value() const;
 
-   class Object : public ValueWrapper
+   // static allocator that will be shared by all rapidjson classes
+   // this allocator is thread-safe and allows us to eliminate the need
+   // for passing around a special allocator between related json objects ("documents")
+   static rapidjson::CrtAllocator s_allocator;
+
+   bool parse(const std::string& input)
    {
-   public:
-      Object() :
-         ValueWrapper()
-      {
-         get_impl().SetObject();
-      }
+      return !get_impl().Parse(input.c_str()).HasParseError();
+   }
 
-      Object(const Object& other) :
-         ValueWrapper(other)
-      {
-      }
+   DocumentType& get_impl() const { return *pValue_; }
 
-      Object(DocumentType& doc) :
-         ValueWrapper(doc)
-      {
-      }
+protected:
+   rapidjson::GenericDocument<rapidjson::UTF8<>, rapidjson::CrtAllocator>* pValue_;
 
-      Object(Object&& other) :
-         ValueWrapper(std::move(other))
-      {
-      }
-
-      Object& operator=(const Object& other)
-      {
-         ValueWrapper::operator=(other);
-         return *this;
-      }
-
-      Object& operator=(Object&& other)
-      {
-         ValueWrapper::operator=(std::move(other));
-         return *this;
-      }
-
-      Value operator[](const std::string& name) const
-      {
-         DocumentType& impl = get_impl();
-
-         auto memberIter = impl.FindMember(name);
-         if (memberIter == impl.MemberEnd())
-         {
-            // member does not yet exist - create it
-            ValueType nameValue(name.c_str(), s_allocator);
-            impl.AddMember(nameValue, DocumentType(), s_allocator);
-
-            memberIter = impl.FindMember(name);
-         }
-
-         return Value(static_cast<DocumentType&>(memberIter->value));
-      }
-
-      class Member
-      {
-      public:
-         friend class Object;
-         Member(const std::string& name, ValueWrapper value) :
-            name_(name), wrapper_(value) {}
-
-         const std::string& name() const { return name_; }
-         Value value() const { return wrapper_; }
-
-      private:
-         Member() {}
-
-         std::string name_;
-         ValueWrapper wrapper_;
-      };
-
-      typedef Member value_type;
-
-      friend class iterator;
-      class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
-                                           Member,                            // value_type
-                                           long,                              // difference_type
-                                           const Member*,                     // pointer
-                                           Member>                            // reference
-      {
-      public:
-         friend class Object;
-
-         explicit iterator(const Object* parent, long num = 0) :
-            parent_(parent), num_(num) {}
-
-         iterator(const iterator& other) :
-            parent_(other.parent_), num_(other.num_) {}
-
-         iterator& operator=(const iterator& other)
-         {
-            parent_ = other.parent_;
-            num_ = other.num_;
-            return *this;
-         }
-
-         iterator& operator++()
-         {
-            if (num_ < parent_->get_impl().MemberCount())
-               ++num_;
-
-            return *this;
-         }
-
-         iterator& operator--()
-         {
-            if (num_ > 0)
-               --num_;
-
-            return *this;
-         }
-
-         iterator operator++(int)
-         {
-            iterator retval = *this;
-            ++(*this);
-            return retval;
-         }
-
-         iterator operator--(int)
-         {
-            iterator retval = *this;
-            --(*this);
-            return retval;
-         }
-
-         bool operator==(iterator other) const
-         {
-            return num_ == other.num_;
-         }
-
-         bool operator!=(iterator other) const
-         {
-            return !(*this == other);
-         }
-
-         reference operator*() const
-         {
-            if (num_ >= parent_->get_impl().MemberCount())
-               return Member();
-
-            auto iter = parent_->get_impl().MemberBegin() + num_;
-            return Member(iter->name.GetString(), ValueWrapper(static_cast<DocumentType&>(iter->value)));
-         }
-
-      private:
-         const Object* parent_;
-         long num_;
-      };
-
-      typedef std::reverse_iterator<iterator> reverse_iterator;
-
-      iterator find(const std::string& name) const
-      {
-         auto iter = get_impl().FindMember(name);
-         if (iter == get_impl().MemberEnd())
-            return end();
-
-         return iterator(this, iter - get_impl().MemberBegin());
-      }
-
-      iterator begin() const { return iterator(this, 0); }
-      iterator end() const { return iterator(this, size()); }
-      reverse_iterator rbegin() const { return reverse_iterator(end()); }
-      reverse_iterator rend() const { return reverse_iterator(begin()); }
-
-      bool erase(const std::string& name)
-      {
-         return get_impl().EraseMember(name);
-      }
-
-      iterator erase(const iterator& iter)
-      {
-         rapidjson::GenericMemberIterator<false, rapidjson::UTF8<>, rapidjson::CrtAllocator> citer =
-               get_impl().MemberBegin() + iter.num_;
-         return iterator(this, get_impl().EraseMember(citer) - get_impl().MemberBegin());
-      }
-
-      void clear()
-      {
-         get_impl().SetObject();
-      }
-
-      size_t size() const
-      {
-         return get_impl().MemberCount();
-      }
-
-      void insert(const Member& member)
-      {
-         (*this)[member.name()] = member.value();
-      }
-
-      bool empty() const
-      {
-         return get_impl().ObjectEmpty();
-      }
-
-      bool contains(const std::string& name) const
-      {
-         return get_impl().HasMember(name);
-      }
-   };
-
-   class Array : public ValueWrapper
+private:
+   void copy(const Value& other)
    {
-   public:
-      typedef Value value_type;
+      // full copy of the other generic value object
+      get_impl().CopyFrom(other.get_impl(), s_allocator);
+   }
 
-      Array() :
-         ValueWrapper()
+   void move(Value&& other)
+   {
+      // rapidjson copy is a move operation
+      // only move the underlying value (and none of the document members)
+      // because we do not want to move the allocators (as they are the same and rapidjson cannot handle this)
+      static_cast<ValueType&>(get_impl()) = static_cast<ValueType&>(other.get_impl());
+   }
+
+   void freeValue()
+   {
+      if (needDelete_)
       {
-         get_impl().SetArray();
+         delete pValue_;
+         needDelete_ = false;
       }
+   }
 
-      Array(DocumentType& doc) :
-         ValueWrapper(doc)
-      {
-      }
-
-      Array(const Array& other) :
-         ValueWrapper(other)
-      {
-      }
-
-      Array(Array&& other) :
-         ValueWrapper(std::move(other))
-      {
-      }
-
-      Array& operator=(const Array& other)
-      {
-         ValueWrapper::operator=(other);
-         return *this;
-      }
-
-      Array& operator=(Array&& other)
-      {
-         ValueWrapper::operator=(std::move(other));
-         return *this;
-      }
-
-      Value operator[](size_t index) const
-      {
-         ValueType& value = get_impl()[index];
-         return Value(static_cast<DocumentType&>(value));
-      }
-
-      class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
-                                           Value,                             // value_type
-                                           long,                              // difference_type
-                                           const Value*,                      // pointer
-                                           Value>                             // reference
-      {
-      public:
-         friend class Array;
-
-         explicit iterator(const Array* parent, long num = 0) :
-            parent_(parent), num_(num) {}
-
-         iterator& operator++()
-         {
-            if (num_ < parent_->get_impl().Size())
-               ++num_;
-
-            return *this;
-         }
-
-         iterator& operator--()
-         {
-            if (num_ > 0)
-               --num_;
-
-            return *this;
-         }
-
-         iterator operator++(int)
-         {
-            iterator retval = *this;
-            ++(*this);
-            return retval;
-         }
-
-         iterator operator--(int)
-         {
-            iterator retval = *this;
-            --(*this);
-            return retval;
-         }
-
-         bool operator==(iterator other) const
-         {
-            return num_ == other.num_;
-         }
-
-         bool operator!=(iterator other) const
-         {
-            return !(*this == other);
-         }
-
-         reference operator*() const
-         {
-            if (num_ >= parent_->get_impl().Size())
-               return Value();
-
-            auto iter = parent_->get_impl().Begin() + num_;
-            return Value(static_cast<DocumentType&>(*iter));
-         }
-
-      private:
-         const Array* parent_;
-         long num_;
-      };
-
-      typedef std::reverse_iterator<iterator> reverse_iterator;
-
-      iterator begin() const { return iterator(this, 0); }
-      iterator end() const { return iterator(this, get_impl().Size()); }
-      reverse_iterator rbegin() const { return reverse_iterator(end()); }
-      reverse_iterator rend() const { return reverse_iterator(begin()); }
-
-      void push_back(const Value& value)
-      {
-         // note: pass a copy as array push back is a move operation in rapidjson
-         Value copy(value);
-         get_impl().PushBack(copy.get_impl(), s_allocator);
-      }
-
-      void clear()
-      {
-         get_impl().Clear();
-      }
-
-      size_t size() const
-      {
-         return get_impl().Size();
-      }
-
-      bool empty() const
-      {
-         return get_impl().Empty();
-      }
-
-      Value at(size_t pos) const
-      {
-         return (*this)[pos];
-      }
-
-      Value front() const
-      {
-         return (*this)[0];
-      }
-
-      Value back() const
-      {
-         return (*this)[size() - 1];
-      }
-
-      iterator erase(iterator pos)
-      {
-         if (size() == 0)
-            return iterator(this, 0);
-
-         auto iter = get_impl().Begin() + pos.num_;
-         iter = get_impl().Erase(iter);
-         return iterator(this, iter - get_impl().Begin());
-      }
-
-      iterator erase(iterator first, iterator last)
-      {
-         if (size() == 0)
-            return iterator(this, 0);
-
-         auto iter = get_impl().Begin() + first.num_;
-         auto lastIter = get_impl().Begin() + last.num_;
-
-         iter = get_impl().Erase(iter, lastIter);
-         return iterator(this, iter - get_impl().Begin());
-      }
-
-      bool operator==(const Array& other) const
-      {
-         return get_impl() == other.get_impl();
-      }
-   };
+   bool needDelete_;
 };
 
-typedef Value::Array Array;
-typedef Value::Object Object;
-typedef Value::Object::Member Member;
+class Object : public Value
+{
+public:
+   Object() :
+      Value()
+   {
+      get_impl().SetObject();
+   }
+
+   Object(const Object& other) :
+      Value(other)
+   {
+   }
+
+   Object(DocumentType& doc) :
+      Value(doc)
+   {
+   }
+
+   Object(Object&& other) :
+      Value(std::move(other))
+   {
+   }
+
+   Object& operator=(const Object& other)
+   {
+      Value::operator=(other);
+      return *this;
+   }
+
+   Object& operator=(Object&& other)
+   {
+      Value::operator=(std::move(other));
+      return *this;
+   }
+
+   Value operator[](const std::string& name)
+   {
+      DocumentType& impl = get_impl();
+
+      auto memberIter = impl.FindMember(name);
+      if (memberIter == impl.MemberEnd())
+      {
+         // member does not yet exist - create it
+         ValueType nameValue(name.c_str(), s_allocator);
+         impl.AddMember(nameValue, DocumentType(), s_allocator);
+
+         memberIter = impl.FindMember(name);
+      }
+
+      return Value(static_cast<DocumentType&>(memberIter->value));
+   }
+
+   class Member
+   {
+   public:
+      friend class Object;
+      Member(const std::string& name, Value value) :
+         name_(name), value_(value) {}
+
+      const std::string& name() const { return name_; }
+      Value value() const { return value_; }
+
+   private:
+      Member() {}
+
+      std::string name_;
+      Value value_;
+   };
+
+   typedef Member value_type;
+
+   friend class iterator;
+   class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
+                                        Member,                            // value_type
+                                        long,                              // difference_type
+                                        const Member*,                     // pointer
+                                        Member>                            // reference
+   {
+   public:
+      friend class Object;
+
+      explicit iterator(const Object* parent, long num = 0) :
+         parent_(parent), num_(num) {}
+
+      iterator(const iterator& other) :
+         parent_(other.parent_), num_(other.num_) {}
+
+      iterator& operator=(const iterator& other)
+      {
+         parent_ = other.parent_;
+         num_ = other.num_;
+         return *this;
+      }
+
+      iterator& operator++()
+      {
+         if (num_ < parent_->get_impl().MemberCount())
+            ++num_;
+
+         return *this;
+      }
+
+      iterator& operator--()
+      {
+         if (num_ > 0)
+            --num_;
+
+         return *this;
+      }
+
+      iterator operator++(int)
+      {
+         iterator retval = *this;
+         ++(*this);
+         return retval;
+      }
+
+      iterator operator--(int)
+      {
+         iterator retval = *this;
+         --(*this);
+         return retval;
+      }
+
+      bool operator==(iterator other) const
+      {
+         return num_ == other.num_;
+      }
+
+      bool operator!=(iterator other) const
+      {
+         return !(*this == other);
+      }
+
+      reference operator*() const
+      {
+         if (num_ >= parent_->get_impl().MemberCount())
+            return Member();
+
+         auto iter = parent_->get_impl().MemberBegin() + num_;
+         return Member(iter->name.GetString(), Value(static_cast<DocumentType&>(iter->value)));
+      }
+
+   private:
+      const Object* parent_;
+      long num_;
+   };
+
+   typedef std::reverse_iterator<iterator> reverse_iterator;
+
+   iterator find(const std::string& name) const
+   {
+      auto iter = get_impl().FindMember(name);
+      if (iter == get_impl().MemberEnd())
+         return end();
+
+      return iterator(this, iter - get_impl().MemberBegin());
+   }
+
+   iterator begin() const { return iterator(this, 0); }
+   iterator end() const { return iterator(this, size()); }
+   reverse_iterator rbegin() const { return reverse_iterator(end()); }
+   reverse_iterator rend() const { return reverse_iterator(begin()); }
+
+   bool erase(const std::string& name)
+   {
+      return get_impl().EraseMember(name);
+   }
+
+   iterator erase(const iterator& iter)
+   {
+      rapidjson::GenericMemberIterator<false, rapidjson::UTF8<>, rapidjson::CrtAllocator> citer =
+            get_impl().MemberBegin() + iter.num_;
+      return iterator(this, get_impl().EraseMember(citer) - get_impl().MemberBegin());
+   }
+
+   void clear()
+   {
+      get_impl().SetObject();
+   }
+
+   size_t size() const
+   {
+      return get_impl().MemberCount();
+   }
+
+   void insert(const Member& member)
+   {
+      (*this)[member.name()] = member.value();
+   }
+
+   bool empty() const
+   {
+      return get_impl().ObjectEmpty();
+   }
+
+   bool contains(const std::string& name) const
+   {
+      return get_impl().HasMember(name);
+   }
+};
+
+class Array : public Value
+{
+public:
+   typedef Value value_type;
+
+   Array() :
+      Value()
+   {
+      get_impl().SetArray();
+   }
+
+   Array(DocumentType& doc) :
+      Value(doc)
+   {
+   }
+
+   Array(const Array& other) :
+      Value(other)
+   {
+   }
+
+   Array(Array&& other) :
+      Value(std::move(other))
+   {
+   }
+
+   Array& operator=(const Array& other)
+   {
+      Value::operator=(other);
+      return *this;
+   }
+
+   Array& operator=(Array&& other)
+   {
+      Value::operator=(std::move(other));
+      return *this;
+   }
+
+   Value operator[](size_t index) const
+   {
+      ValueType& value = get_impl()[index];
+      return Value(static_cast<DocumentType&>(value));
+   }
+
+   class iterator: public std::iterator<std::bidirectional_iterator_tag,   // iterator_category
+                                        Value,                             // value_type
+                                        long,                              // difference_type
+                                        const Value*,                      // pointer
+                                        Value>                             // reference
+   {
+   public:
+      friend class Array;
+
+      explicit iterator(const Array* parent, long num = 0) :
+         parent_(parent), num_(num) {}
+
+      iterator& operator++()
+      {
+         if (num_ < parent_->get_impl().Size())
+            ++num_;
+
+         return *this;
+      }
+
+      iterator& operator--()
+      {
+         if (num_ > 0)
+            --num_;
+
+         return *this;
+      }
+
+      iterator operator++(int)
+      {
+         iterator retval = *this;
+         ++(*this);
+         return retval;
+      }
+
+      iterator operator--(int)
+      {
+         iterator retval = *this;
+         --(*this);
+         return retval;
+      }
+
+      bool operator==(iterator other) const
+      {
+         return num_ == other.num_;
+      }
+
+      bool operator!=(iterator other) const
+      {
+         return !(*this == other);
+      }
+
+      reference operator*() const
+      {
+         if (num_ >= parent_->get_impl().Size())
+            return Value();
+
+         auto iter = parent_->get_impl().Begin() + num_;
+         return Value(static_cast<DocumentType&>(*iter));
+      }
+
+   private:
+      const Array* parent_;
+      long num_;
+   };
+
+   typedef std::reverse_iterator<iterator> reverse_iterator;
+
+   iterator begin() const { return iterator(this, 0); }
+   iterator end() const { return iterator(this, get_impl().Size()); }
+   reverse_iterator rbegin() const { return reverse_iterator(end()); }
+   reverse_iterator rend() const { return reverse_iterator(begin()); }
+
+   void push_back(const Value& value)
+   {
+      // note: pass a copy as array push back is a move operation in rapidjson
+      Value copy(value);
+      get_impl().PushBack(copy.get_impl(), s_allocator);
+   }
+
+   void clear()
+   {
+      get_impl().Clear();
+   }
+
+   size_t size() const
+   {
+      return get_impl().Size();
+   }
+
+   bool empty() const
+   {
+      return get_impl().Empty();
+   }
+
+   Value at(size_t pos) const
+   {
+      return (*this)[pos];
+   }
+
+   Value front() const
+   {
+      return (*this)[0];
+   }
+
+   Value back() const
+   {
+      return (*this)[size() - 1];
+   }
+
+   iterator erase(iterator pos)
+   {
+      if (size() == 0)
+         return iterator(this, 0);
+
+      auto iter = get_impl().Begin() + pos.num_;
+      iter = get_impl().Erase(iter);
+      return iterator(this, iter - get_impl().Begin());
+   }
+
+   iterator erase(iterator first, iterator last)
+   {
+      if (size() == 0)
+         return iterator(this, 0);
+
+      auto iter = get_impl().Begin() + first.num_;
+      auto lastIter = get_impl().Begin() + last.num_;
+
+      iter = get_impl().Erase(iter, lastIter);
+      return iterator(this, iter - get_impl().Begin());
+   }
+
+   bool operator==(const Array& other) const
+   {
+      return get_impl() == other.get_impl();
+   }
+};
+
+
+typedef Object::Member Member;
 
 template <typename T>
 bool isType(const Value& value) 
@@ -920,11 +863,11 @@ bool fillMap(const Object& array, std::map< std::string, std::vector<std::string
 
 bool parse(const std::string& input, Value* pValue);
 
-void write(const ValueWrapper& value, std::ostream& os);
-void writeFormatted(const ValueWrapper& value, std::ostream& os);
+void write(const Value& value, std::ostream& os);
+void writeFormatted(const Value& value, std::ostream& os);
 
-std::string write(const ValueWrapper& value);
-std::string writeFormatted(const ValueWrapper& value);
+std::string write(const Value& value);
+std::string writeFormatted(const Value& value);
 
 } // namespace json
 } // namespace core

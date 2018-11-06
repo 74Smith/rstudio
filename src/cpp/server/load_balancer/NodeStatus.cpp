@@ -195,7 +195,7 @@ private:
          }
 
          core::system::ProcessInfo pi;
-         json::Object sessionJson = valueJson.get_obj();
+         const json::Object& sessionJson = valueJson.get_obj();
          Error error = json::readObject(sessionJson,
                                         "pid", &(pi.pid),
                                         "username", &(pi.username));

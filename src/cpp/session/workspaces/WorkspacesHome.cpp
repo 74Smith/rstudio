@@ -153,7 +153,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
    for (const json::Value& valueJson : *pProjects)
    {
       // get an alias to the project object
-      json::Object projectJson = valueJson.get_obj();
+      json::Object& projectJson = valueJson.get_obj();
 
       // get the id
       std::string id;
@@ -189,7 +189,7 @@ void amendProjectsWithUrl(const std::string& hostPageUrl,
    for (const json::Value& valueJson : *pObjects)
    {
       // get the object
-      json::Object projectJson = valueJson.get_obj();
+      json::Object& projectJson = valueJson.get_obj();
 
       // get project id
       std::string projectId;
@@ -232,7 +232,7 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
    for (const json::Value& valueJson : *pRecentlyPublished)
    {
       // get the object
-      json::Object publishedJson = valueJson.get_obj();
+      json::Object& publishedJson = valueJson.get_obj();
 
       // determine edit url
       std::string editUrl;
@@ -668,7 +668,7 @@ void newSessionRequestHandler(
    {
       // we'll use defaults if empty, but if parameters are present, enforce that they're what we
       // expect
-      auto paramObj = params.get_obj();
+      const json::Object& paramObj = params.get_obj();
       Error error = json::readObject(paramObj,
             "project_id",        &projectId,
             "working_directory", &workingDir);

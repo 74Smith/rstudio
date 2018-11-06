@@ -69,8 +69,8 @@ Error parseMetrics(const std::string& body, T* pMetrics)
    // check for a single value or an array of values
    if (json::isType<json::Array>(bodyJson))
    {
-      json::Array metricsJson = bodyJson.get_array();
-      BOOST_FOREACH(const json::Value& metricJson, metricsJson)
+      const json::Array& metricsJson = bodyJson.get_array();
+      for (const json::Value& metricJson : metricsJson)
       {
          if (!json::isType<json::Object>(metricJson))
             return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
@@ -393,9 +393,9 @@ void Server::getProcessInfo(const core::http::Request& request,
    else
    {
       // get pids
-      json::Array pidsJson = bodyJson.get_array();
+      const json::Array& pidsJson = bodyJson.get_array();
       std::vector<PidType> pids;
-      BOOST_FOREACH(const json::Value& pidValue, pidsJson)
+      for (const json::Value& pidValue : pidsJson)
       {
          if (json::isType<int>(pidValue))
             pids.push_back(pidValue.get_int());

@@ -138,7 +138,7 @@ Error getRmdTemplates(const json::JsonRpcRequest&,
          continue;
 
       // if we already know this template's name, no need to re-parse
-      json::Object item = it.get_obj_copy();
+      json::Object item = it.get_obj();
       if (item.find("name") != item.end())
       {
          result.push_back(item);

@@ -364,7 +364,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    }
 
    // extract event parameters from the session
-   json::Object req = reqVal.get_obj();
+   const json::Object& req = reqVal.get_obj();
    std::string target, targetType, originSessionId;
    Error error = json::readObject(req,
                                   kDistEvtTargetType, &targetType,
