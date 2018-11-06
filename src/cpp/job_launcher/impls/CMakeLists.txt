@@ -30,7 +30,7 @@ set (JOB_LAUNCHER_IMPLS_SOURCE_FILES
    OutputStream.cpp
    ResourceUtilizationStream.cpp
    Util.cpp
-)
+   MainUtils.cpp)
 
 # include directories
 include_directories(

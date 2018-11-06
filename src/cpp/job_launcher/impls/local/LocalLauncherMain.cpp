@@ -15,16 +15,10 @@
 
 #include <boost/asio.hpp>
 
-#include <core/FileLogWriter.hpp>
-#include <core/ProgramOptions.hpp>
 #include <server_core/http/SecureCookie.hpp>
-#include <core/LogWriter.hpp>
-#include <core/SafeConvert.hpp>
-#include <core/SyslogLogWriter.hpp>
-#include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
-#include <launcher/Util.hpp>
+#include <impls/MainUtils.hpp>
 
 #include "Api.hpp"
 #include "Constants.hpp"
@@ -35,53 +29,21 @@ using namespace rstudio::core;
 using namespace rstudio::core::system;
 using namespace rstudio::job_launcher;
 
-namespace {
-
-bool s_exit = false;
-boost::mutex s_mutex;
-boost::condition_variable s_cond;
-
-void signalShutdown()
-{
-   // signal that we are ready to exit
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-   s_exit = true;
-   s_cond.notify_all();
-}
-
-void onSignal(int signal)
-{
-   LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
-   signalShutdown();
-}
-
-void onFrameworkError(const Error& error)
-{
-   LOG_ERROR(error);
-   LOG_ERROR_MESSAGE("Received fatal error while attempting to communicate with Job Launcher Framework.");
-
-   signalShutdown();
-}
-
-} // anonymous namespace
-
 int main(int argc, char** argv)
 {
-   // initialize system log so we capture all errors including ones which occur reading the config file
-   addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-local-launcher", kLogLevelInfo)));
-
-   // read program options
    impls::local::Options& options = impls::local::options();
-   std::ostringstream osWarnings;
-   ProgramStatus status = options.read(argc, argv, osWarnings) ;
-   std::string optionsWarnings = osWarnings.str();
+   boost::shared_ptr<impls::FrameworkCommunicator> comms;
+   int initResult = impls::main_utils::initialize(
+      argc,
+      argv,
+      "rstudio-local-launcher",
+      &options,
+      comms);
 
-   if (!optionsWarnings.empty())
-      program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
-
-   if (status.exit())
-      return status.exitCode() ;
+   if (EXIT_SUCCESS != initResult)
+   {
+      return initResult;
+   }
 
    if (!realUserIsRoot() &&
        !options.unprivilegedMode())
@@ -112,44 +74,17 @@ int main(int argc, char** argv)
       return EXIT_FAILURE;
    }
 
-   boost::shared_ptr<impls::FrameworkCommunicator> comms(
-            new impls::FrameworkCommunicator(options.heartbeatIntervalSeconds(),
-                                             options.threadPoolSize(),
-                                             onFrameworkError));
-
-   // register signal handlers
-   boost::asio::signal_set signalSet(comms->ioService());
-   signalSet.add(SIGINT);
-   signalSet.add(SIGHUP);
-   signalSet.add(SIGTERM);
-   signalSet.async_wait(boost::bind(&onSignal, _2));
-
-   // ignore SIGPIPE
-   error = ignoreSignal(SigPipe);
-   if (error)
-      LOG_ERROR(error);
-
    if (!options.unprivilegedMode())
    {
       // give up root privilige if requested
-      std::string runAsUser = options.serverUser();
+      const std::string& runAsUser = options.serverUser();
       if (!runAsUser.empty())
       {
          // drop root priv
-         Error error = temporarilyDropPriv(runAsUser);
+         error = temporarilyDropPriv(runAsUser);
          if (error)
             return exitFailure(error, ERROR_LOCATION);
       }
-   }
-
-   // initialize debug logging if requested
-   if (options.enableDebugLogging())
-   {
-      addLogWriter(boost::shared_ptr<LogWriter>(
-                      new FileLogWriter("rstudio-local-launcher",
-                                        kLogLevelDebug,
-                                        options.scratchPath())));
-      rstudio::job_launcher::util::enableDebugLogging(true);
    }
 
    // create a process supervisor to use for launching jobs
@@ -161,36 +96,12 @@ int main(int argc, char** argv)
                                                options.saveUnspecifiedOutput(),
                                                boost::posix_time::hours(options.jobExpiryHours()),
                                                boost::posix_time::hours(1), comms, supervisor));
-   error = api->init();
-   if (error)
-      return exitFailure(error, ERROR_LOCATION);
-
-   // ensure that we can dump if something goes wrong
-   error = rstudio::core::system::enableCoreDumps();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
-   }
 
    // initialize process spawning operations
    rstudio::job_launcher::impls::local::process_spawning::setRsandboxPath(options.rsandboxPath());
    rstudio::job_launcher::impls::local::process_spawning::setUnprivilegedMode(options.unprivilegedMode());
 
-   // start communication with Job Launcher framework
-   error = comms->start();
-   if (error)
-      return exitFailure(error, ERROR_LOCATION);
-
-   // wait for exit signal
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-   if (!s_exit)
-      s_cond.wait(lock, [&]{return s_exit;});
-
-   // stop communicator before exiting process
-   LOG_INFO_MESSAGE("Stopping plugin...");
-   comms->stop();
-   comms->waitForExit();
+   int exitCode = impls::main_utils::run(api, comms);
 
    if (!options.unprivilegedMode())
    {
@@ -202,5 +113,5 @@ int main(int argc, char** argv)
    // kill all child processes, but don't bother waiting for them to exit
    supervisor.terminateAll(true);
 
-   return EXIT_SUCCESS;
+   return exitCode;
 }
