@@ -47,17 +47,17 @@ void rVersionToJson(const r_util::RVersion& version,
    (*pObj)["r_home"] = version.homeDir().absolutePath();
 }
 
-json::Value rVersionsAsJson(const std::string& rVersionsJson)
+json::Array rVersionsAsJson(const std::string& rVersionsJson)
 {
    if (rVersionsJson.empty())
-      return json::Value();
+      return json::Array();
 
    json::Value val;
    if (!json::parse(rVersionsJson, &val) ||
        val.type() != json::ArrayType)
    {
       LOG_ERROR_MESSAGE("Could not parse R Versions Json: " + rVersionsJson);
-      return json::Value();
+      return json::Array();
    }
 
    const json::Array& versionsArray = val.get_array();
@@ -67,7 +67,7 @@ json::Value rVersionsAsJson(const std::string& rVersionsJson)
    if (error)
    {
       LOG_ERROR(error);
-      return json::Value();
+      return json::Array();
    }
 
    json::Array versionSpecArray;
@@ -81,7 +81,7 @@ json::Value rVersionsAsJson(const std::string& rVersionsJson)
    return versionSpecArray;
 }
 
-json::Value rVersionsAsJson()
+json::Array rVersionsAsJson()
 {
    json::Array versionsJson;
    FilePath versionsPath = options().rVersionsPath();
@@ -121,6 +121,7 @@ json::Value rVersionsAsJson()
    else
    {
       // no version file specified - attempt to read versions
+      // from json argument
       // from json argument
       return rVersionsAsJson(options().getOverlayOption(kRVersionsJson));
    }
