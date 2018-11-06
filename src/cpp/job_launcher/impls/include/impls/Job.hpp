@@ -237,6 +237,7 @@ public:
    bool matchesTags(const std::vector<std::string>& tags);
    bool getJobConfig(const std::string& configOption, std::string* pValue);
    bool userCanAccess(const std::string& username);
+   core::Error getSessionIdFromJob(std::string* pSessionId) const;
 
    struct Status
    {

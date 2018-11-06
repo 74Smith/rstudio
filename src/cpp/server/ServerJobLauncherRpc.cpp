@@ -494,30 +494,7 @@ void killAllSessions(const std::string& username,
 Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob,
                           std::string* pSessionId)
 {
-   // get the session id from the job tags
-   std::vector<std::string>::iterator iter = std::find_if(pJob->tags.begin(), pJob->tags.end(),
-    [=](const std::string& tag)
-    {
-      return boost::starts_with(tag, kSessionIdTag);
-    });
-
-   if (iter == pJob->tags.end())
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Could not find session id tag for job",
-                         ERROR_LOCATION);
-   }
-
-   size_t colonPos = iter->find(':');
-   if (colonPos == std::string::npos || colonPos == iter->size() - 1)
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Invalid launcher id " + *iter,
-                         ERROR_LOCATION);
-   }
-
-   *pSessionId = iter->substr(colonPos + 1);
-   return Success();
+   return pJob->getSessionIdFromJob(pSessionId);
 }
 
 void suspendAllSessions(const std::string& username,

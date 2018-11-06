@@ -766,6 +766,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 Error sendJobSessionRequest(const http::Request& request,
                             const std::string& username,
                             const std::string& jobId,
+                            const std::string& sessionId,
                             const http::ResponseHandler& onResponse,
                             const http::ErrorHandler& onError)
 {
@@ -777,14 +778,41 @@ Error sendJobSessionRequest(const http::Request& request,
    if (error)
       return error;
 
-   error = launcherClient()->getJobSessionEndpoints(jobId, username,
-    [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
-    {
-       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pEndpoints(
-                new rstudio::job_launcher::client::SessionEndpoints(endpoints));
-       launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
-    }, onError);
+   auto sendRequest = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                          const http::ErrorHandler& errorHandler)
+   {
+      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pEndpoints(
+            new rstudio::job_launcher::client::SessionEndpoints(endpoints));
+      launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
+   };
 
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   if (getCachedSessionEndpoint(sessionId, username, &sessionEndpoint))
+   {
+      rstudio::job_launcher::client::SessionEndpoints endpoints;
+      endpoints.push_back(sessionEndpoint);
+      sendRequest(endpoints,
+       [=](const Error&)
+       {
+          // cached endpoint no longer works - try to get latest endpoints
+          Error error = launcherClient()->getJobEndpoints(jobId, kContainerSessionDefaultPort, username,
+           [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+           {
+              sendRequest(endpoints, onError);
+           }, onError);
+          if (error)
+             LOG_ERROR(error);
+       });
+   }
+   else
+   {
+      // no cached endpoint so go fetch it
+      error = launcherClient()->getJobEndpoints(jobId, kContainerSessionDefaultPort, username,
+       [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+       {
+          sendRequest(endpoints, onError);
+       }, onError);
+   }
    return error;
 }
 

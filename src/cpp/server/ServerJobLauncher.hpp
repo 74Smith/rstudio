@@ -51,6 +51,7 @@ core::Error launchSession(core::r_util::SessionLaunchProfile profile,
 core::Error sendJobSessionRequest(const core::http::Request& request,
                                   const std::string& username,
                                   const std::string& jobId,
+                                  const std::string& sessionId,
                                   const core::http::ResponseHandler& onResponse,
                                   const core::http::ErrorHandler& onError);
 

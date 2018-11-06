@@ -40,15 +40,12 @@ void onDistributedEvent(const DistributedEvent& event)
    switch (event.type())
    {
       case DistEvtLauncherJobStatusChanged:
-         std::cerr << "JobStatusChanged\n";
          break;
 
       case DistEvtLauncherJobOutput:
-         std::cerr << "JobOutput\n";
          break;
 
       case DistEvtLauncherJobResourceUtilization:
-         std::cerr << "JobResourceUtilization\n";
          break;
 
       default:
