@@ -15,6 +15,7 @@
 
 #include <boost/thread.hpp>
 
+#include <core/ProgramOptions.hpp>
 #include <core/system/FileMode.hpp>
 
 #include <launcher/ConfigConstants.hpp>
@@ -34,17 +35,19 @@ using namespace rstudio::core;
 
 Options& options()
 {
-   static Options instance ;
-   return instance ;
+   static Options instance;
+   return instance;
 }
 
-core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& osWarnings)
+core::ProgramStatus Options::readImpl(
+   int argc,
+   char * const argv[],
+   const std::string& configFile,
+   std::ostream& osWarnings,
+   boost::program_options::options_description& program)
 {
    using namespace boost::program_options;
 
-   std::string configFile = getConfigFileOption(argc, argv);
-
-   options_description program("program");
    program.add_options()
       (kConfigScratchPath,
        value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
@@ -52,25 +55,9 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       ("rsandbox-path",
        value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
        "path to rsandbox executable")
-      ("job-expiry-hours",
-       value<unsigned int>(&jobExpiryHours_)->default_value(24),
-       "amount of hours before completed jobs are removed from the system")
       ("save-unspecified-output",
        value<bool>(&saveUnspecifiedOutput_)->default_value(true),
        "whether or not to save output for jobs that don't specify an output path - saved in scratch path")
-      (kConfigServerUser,
-       value<std::string>(&serverUser_)->default_value("rstudio-server"),
-       "server user to run as")
-      (kConfigEnableDebugLogging,
-       value<bool>(&enableDebugLogging_)->default_value(false),
-       "whether or not to enable verbose debug logging")
-      (kConfigThreadPoolSize,
-       value<unsigned int>(&threadPoolSize_)->default_value(
-          std::max<unsigned int>(4, boost::thread::hardware_concurrency())),
-       "total number of threads to use for thread pool")
-      (kConfigHeartbeatIntervalSeconds,
-       value<unsigned int>(&heartbeatIntervalSeconds_)->default_value(DEFAULT_HEARTBEAT_INTERVAL_SECONDS),
-       "number of seconds inbetween a heartbeat - 0 to disable")
       ("unprivileged-mode",
        value<bool>(&unprivilegedMode_)->default_value(false),
        "special unprivileged mode - does not change user, runs without root, no impersonation, single user")
@@ -78,12 +65,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        value<std::string>(&secureCookieKeyFile_)->default_value(""),
        "secure cookie key file override path");
 
-   // define program options
-   if (configFile.empty())
-   {
-      FilePath defaultConfigPath("/etc/rstudio/launcher.local.conf");
-      configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
-   }
    program_options::OptionsDescription optionsDesc("rstudio-local-launcher", configFile);
 
    // register command line and file sources for config parsing

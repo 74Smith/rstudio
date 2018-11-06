@@ -16,6 +16,7 @@
 #include <boost/asio.hpp>
 
 #include <core/FileLogWriter.hpp>
+#include <core/ProgramOptions.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/LogWriter.hpp>
 #include <core/SafeConvert.hpp>

@@ -26,6 +26,7 @@ set (JOB_LAUNCHER_IMPLS_SOURCE_FILES
    JobRepository.cpp
    JobStatusNotifier.cpp
    JobStatusStream.cpp
+   OptionsBase.cpp
    OutputStream.cpp
    ResourceUtilizationStream.cpp
    Util.cpp

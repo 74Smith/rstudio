@@ -15,6 +15,7 @@
 
 #include <boost/thread.hpp>
 
+#include <core/ProgramOptions.hpp>
 #include <core/system/FileMode.hpp>
 
 #include <launcher/ConfigConstants.hpp>
@@ -38,33 +39,18 @@ Options& options()
    return instance ;
 }
 
-core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& osWarnings)
+core::ProgramStatus Options::readImpl(
+   int argc,
+   char * const argv[],
+   const std::string& configFile,
+   std::ostream& osWarnings,
+   boost::program_options::options_description& program)
 {
    using namespace boost::program_options;
-
-   std::string configFile = getConfigFileOption(argc, argv);
-
-   options_description program("program");
    program.add_options()
       (kConfigScratchPath,
        value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
        "scratch path where miscellaneous data is stored")
-      ("job-expiry-hours",
-       value<unsigned int>(&jobExpiryHours_)->default_value(24),
-       "amount of hours before completed jobs are removed from the system")
-      (kConfigServerUser,
-       value<std::string>(&serverUser_)->default_value("rstudio-server"),
-       "server user to run as")
-      (kConfigEnableDebugLogging,
-       value<bool>(&enableDebugLogging_)->default_value(false),
-       "whether or not to enable verbose debug logging")
-      (kConfigThreadPoolSize,
-       value<unsigned int>(&threadPoolSize_)->default_value(
-          std::max<unsigned int>(4, boost::thread::hardware_concurrency())),
-       "total number of threads to use for thread pool")
-      (kConfigHeartbeatIntervalSeconds,
-       value<unsigned int>(&heartbeatIntervalSeconds_)->default_value(DEFAULT_HEARTBEAT_INTERVAL_SECONDS),
-       "heartbeat interval in seconds - 0 to disable")
       ("api-url",
        value<std::string>(&apiUrl_),
        "URL of the Kubernetes API")
@@ -78,12 +64,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
        "path to profile configuration");
 
-   // define program options
-   if (configFile.empty())
-   {
-      FilePath defaultConfigPath("/etc/rstudio/launcher.kubernetes.conf");
-      configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
-   }
    program_options::OptionsDescription optionsDesc("rstudio-kubernetes-launcher", configFile);
 
    // register command line and file sources for config parsing

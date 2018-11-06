@@ -16,15 +16,11 @@
 #ifndef LAUNCHER_IMPLS_SLURM_OPTIONS_HPP
 #define LAUNCHER_IMPLS_SLURM_OPTIONS_HPP
 
+#include "impls/OptionsBase.hpp"
+
 #include <string>
 
-#include <boost/utility.hpp>
-
 #include <core/FilePath.hpp>
-#include <core/ProgramOptions.hpp>
-#include <core/ProgramStatus.hpp>
-
-#include <impls/Job.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -32,35 +28,40 @@ namespace impls {
 namespace slurm {
 
 class Options;
-Options& options();
 
-class Options : boost::noncopyable
+Options &options();
+
+class Options : public OptionsBase
 {
-
 public:
    virtual ~Options() {}
-   core::ProgramStatus read(int argc,
-                            char * const argv[],
-                            std::ostream& osWarnings);
 
    core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
-   unsigned int jobExpiryHours() const { return jobExpiryHours_; }
-   std::string serverUser() const { return serverUser_; }
-   bool enableDebugLogging() const { return enableDebugLogging_; }
-   unsigned int threadPoolSize() const { return threadPoolSize_; }
-   unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
+   bool useSSH() const { return useSSH_; }
+   core::FilePath sshKeyPath() const { return core::FilePath(sshKeyPath_); }
+   const std::string& sshUser() const { return sshUser_; }
+   const std::string& sshHost() const { return sshHost_; }
+   unsigned int sshPort() const { return sshPort_; }
+
+protected:
+   core::ProgramStatus readImpl(
+      int argc,
+      char * const argv[],
+      const std::string& configFile,
+      std::ostream& osWarnings,
+      boost::program_options::options_description& program) override;
 
 private:
-   Options() {}
+   Options() : OptionsBase("/etc/rstudio/launcher.slurm.conf") {}
    friend Options& options();
    // COPYING: boost::noncopyable
 
    std::string scratchPath_;
-   unsigned int jobExpiryHours_;
-   std::string serverUser_;
-   bool enableDebugLogging_;
-   unsigned int threadPoolSize_;
-   unsigned int heartbeatIntervalSeconds_;
+   bool useSSH_;
+   std::string sshKeyPath_;
+   std::string sshUser_;
+   std::string sshHost_;
+   unsigned int sshPort_;
 };
 
 } // namespace slurm
