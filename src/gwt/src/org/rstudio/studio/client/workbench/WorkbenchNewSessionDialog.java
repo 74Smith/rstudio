@@ -181,18 +181,22 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       currentWorkingDirRadioButton_.addValueChangeHandler(contextChangedHandler_);
       
       // r version
-      rVersionSelector_ = new RVersionSelectWidget(
-            "", 
-            workbenchContext_.getRVersionsInfo().getAvailableRVersions(),
-            false,
-            false,
-            false); 
-      rVersionSelector_.addStyleName(styles.versionSelectWidget());
-      grid_.setWidget(2, 0, new Label("R version:"));
-      grid_.setWidget(2, 1, rVersionSelector_);
-      
-      // set default R version
-      updateDefaultRVersion(true);
+      if (workbenchContext_.getRVersionsInfo().isMultiVersion())
+      {
+         rVersionSelector_ = new RVersionSelectWidget(
+               "",
+               workbenchContext_.getRVersionsInfo().getAvailableRVersions(),
+               false,
+               false,
+               false);
+         rVersionSelector_.addStyleName(styles.versionSelectWidget());
+
+         grid_.setWidget(2, 0, new Label("R version:"));
+         grid_.setWidget(2, 1, rVersionSelector_);
+
+         // set default R version
+         updateDefaultRVersion(true);
+      }
       
       container.add(grid_);
       return container;
@@ -239,6 +243,9 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    
    private RVersionSpec getRVersion()
    {
+      if (rVersionSelector_ == null)
+         return null;
+
       return rVersionSelector_.getRVersion();
    }
    
@@ -292,7 +299,10 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    
    private void updateDefaultRVersion(boolean initial)
    {
-     final  RVersionsInfo rVersions = workbenchContext_.getRVersionsInfo();
+      if (rVersionSelector_ == null)
+         return;
+      
+      final  RVersionsInfo rVersions = workbenchContext_.getRVersionsInfo();
       if (isProject() && 
           (getDirectory().length()) > 0 &&
           rVersions.getRestoreProjectRVersion())
