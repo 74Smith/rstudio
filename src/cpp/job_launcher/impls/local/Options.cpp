@@ -16,7 +16,6 @@
 #include <boost/thread.hpp>
 
 #include <core/ProgramOptions.hpp>
-#include <core/system/FileMode.hpp>
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/Plugin.hpp>
@@ -49,9 +48,6 @@ core::ProgramStatus Options::readImpl(
    using namespace boost::program_options;
 
    program.add_options()
-      (kConfigScratchPath,
-       value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
-       "scratch path where logs and job state data are stored")
       ("rsandbox-path",
        value<std::string>(&rsandboxPath_)->default_value(kDefaultSandboxPath),
        "path to rsandbox executable")
@@ -75,30 +71,6 @@ core::ProgramStatus Options::readImpl(
    ProgramStatus status = program_options::read(optionsDesc, argc, argv, false, true);
    if (status.exit())
       return status;
-
-   if (!scratchPath().exists())
-   {
-      // ensure scratch path exists
-      Error error = scratchPath().ensureDirectory();
-      if (error)
-      {
-         // if the scratch path does not exist, fail out as it is a critical component
-         // of the local launcher implementation
-         osWarnings << "Invalid scratch path - please ensure that it exists ";
-         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
-      }
-
-      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
-      // but give full access to the server user
-      error = core::system::changeFileMode(
-               scratchPath(), core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
-      if (error)
-      {
-         osWarnings << "Could not set permissions on scratch path - "
-                       "it is recommended to set them to rwxr-xr-x";
-         return ProgramStatus(true, error.code().value());
-      }
-   }
 
    // ensure rsandbox is installed
    if (!FilePath(rsandboxPath_).exists())

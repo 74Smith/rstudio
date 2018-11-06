@@ -16,11 +16,7 @@
 #ifndef LAUNCHER_IMPLS_SLURM_OPTIONS_HPP
 #define LAUNCHER_IMPLS_SLURM_OPTIONS_HPP
 
-#include "impls/OptionsBase.hpp"
-
-#include <string>
-
-#include <core/FilePath.hpp>
+#include <impls/OptionsBase.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -36,7 +32,6 @@ class Options : public OptionsBase
 public:
    virtual ~Options() {}
 
-   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    bool useSSH() const { return useSSH_; }
    core::FilePath sshKeyPath() const { return core::FilePath(sshKeyPath_); }
    const std::string& sshUser() const { return sshUser_; }
@@ -56,7 +51,6 @@ private:
    friend Options& options();
    // COPYING: boost::noncopyable
 
-   std::string scratchPath_;
    bool useSSH_;
    std::string sshKeyPath_;
    std::string sshUser_;

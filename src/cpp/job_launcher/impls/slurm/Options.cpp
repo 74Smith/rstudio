@@ -50,9 +50,6 @@ core::ProgramStatus Options::readImpl(
    using namespace boost::program_options;
 
    program.add_options()
-      (kConfigScratchPath,
-       value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
-       "scratch path where miscellaneous data is stored")
       ("useSSH",
        value<bool>(&useSSH_)->default_value(false),
        "whether or not to use SSH to connect to the Slurm Cluster")
@@ -80,44 +77,21 @@ core::ProgramStatus Options::readImpl(
    if (status.exit())
       return status;
 
-   if (!scratchPath().exists())
-   {
-      // ensure scratch path exists
-      Error error = scratchPath().ensureDirectory();
-      if (error)
-      {
-         // if the scratch path does not exist, fail out
-         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
-         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
-      }
-
-      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
-      // but give full access to the server user
-      error = core::system::changeFileMode(scratchPath(),
-                                  core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
-      if (error)
-      {
-         osWarnings << "Could not set permissions on scratch path - "
-                    "it is recommended to set them to rwxr-xr-x" << std::endl;
-         return ProgramStatus(true, error.code().value());
-      }
-   }
-
    // If using SSH, ensure that config values are valid.
    if (useSSH())
    {
       // Ensure SSH Key Path exists and is a file, unless it wasn't set, in which case SSH will
       // use it's own default.
-      bool readable;
+      bool readable = false;
       Error error = core::system::isFileReadable(sshKeyPath(), &readable);
+      if (error)
+      {
+         return ProgramStatus(true, error.code().value());
+      }
       if (!sshKeyPath_.empty() || !sshKeyPath().exists() || sshKeyPath().isDirectory() || !readable)
       {
          osWarnings << "Invalid SSH Key - please ensure that it exists and is a readable file." << std::endl;
          return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
-      }
-      if (error)
-      {
-         return ProgramStatus(true, error.code().value());
       }
 
       // Ensure SSH host is set.

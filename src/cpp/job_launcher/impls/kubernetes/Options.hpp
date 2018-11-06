@@ -17,12 +17,6 @@
 #define LAUNCHER_IMPLS_KUBERNETES_OPTIONS_HPP
 
 #include <impls/OptionsBase.hpp>
-
-#include <string>
-
-#include <core/FilePath.hpp>
-#include <core/ProgramStatus.hpp>
-
 #include <impls/Job.hpp>
 
 namespace rstudio {
@@ -45,7 +39,6 @@ public:
    virtual ~Options() {}
 
    // process config
-   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    unsigned int podWatchTimeoutSeconds() const { return podWatchTimeoutSeconds_; }
    const std::string& apiUrl() const { return apiUrl_; }
    const std::string& authToken() const { return authToken_; }
@@ -60,7 +53,6 @@ protected:
       boost::program_options::options_description& program) override;
 
 private:
-   std::string scratchPath_;
    unsigned int podWatchTimeoutSeconds_;
    std::string apiUrl_;
    std::string authToken_;

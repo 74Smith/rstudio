@@ -1,7 +1,3 @@
-//
-// Created by maria on 11/5/18.
-//
-
 /*
 * OptionsBase.hpp
 *
@@ -17,13 +13,14 @@
 *
 */
 
-#ifndef RSTUDIO_CPP_OPTIONSBASE_HPP
-#define RSTUDIO_CPP_OPTIONSBASE_HPP
+#ifndef LAUNCHER_IMPLS_OPTIONS_BASE_HPP
+#define LAUNCHER_IMPLS_OPTIONS_BASE_HPP
 
 #include <string>
 
 #include <boost/noncopyable.hpp>
 
+#include <core/FilePath.hpp>
 #include <core/ProgramStatus.hpp>
 
 namespace rstudio_boost {
@@ -45,6 +42,7 @@ public:
       char * const argv[],
       std::ostream& osWarnings);
 
+   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    unsigned int jobExpiryHours() const { return jobExpiryHours_; }
    const std::string& serverUser() const { return serverUser_; }
    bool enableDebugLogging() const { return enableDebugLogging_; }
@@ -65,6 +63,7 @@ protected:
 private:
    const std::string defaultConfigFile_;
 
+   std::string scratchPath_;
    unsigned int jobExpiryHours_;
    std::string serverUser_;
    bool enableDebugLogging_;

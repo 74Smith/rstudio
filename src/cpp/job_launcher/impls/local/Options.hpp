@@ -16,11 +16,7 @@
 #ifndef LAUNCHER_IMPLS_LOCAL_OPTIONS_HPP
 #define LAUNCHER_IMPLS_LOCAL_OPTIONS_HPP
 
-#include "impls/OptionsBase.hpp"
-
-#include <string>
-
-#include <core/FilePath.hpp>
+#include <impls/OptionsBase.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -41,7 +37,6 @@ private:
 public:
    virtual ~Options() {}
 
-   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    std::string rsandboxPath() const { return rsandboxPath_; }
    bool saveUnspecifiedOutput() const { return saveUnspecifiedOutput_; }
    bool unprivilegedMode() const { return unprivilegedMode_; }
@@ -56,7 +51,6 @@ protected:
       boost::program_options::options_description& program) override;
 
 private:
-   std::string scratchPath_;
    std::string rsandboxPath_;
    bool saveUnspecifiedOutput_;
    bool unprivilegedMode_;

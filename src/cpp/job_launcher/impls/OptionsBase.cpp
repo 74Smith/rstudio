@@ -19,6 +19,7 @@
 
 #include <core/FilePath.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/system/FileMode.hpp>
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/PluginHeartbeatTimer.hpp>
@@ -40,6 +41,9 @@ core::ProgramStatus OptionsBase::read(
 
    options_description program("program");
    program.add_options()
+      (kConfigScratchPath,
+       value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
+       "scratch path where logs and job state data are stored")
       ("job-expiry-hours",
        value<unsigned int>(&jobExpiryHours_)->default_value(24),
        "amount of hours before completed jobs are removed from the system")
@@ -65,7 +69,36 @@ core::ProgramStatus OptionsBase::read(
       configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
    }
 
-   return readImpl(argc, argv, configFile, osWarnings, program);
+   ProgramStatus status = readImpl(argc, argv, configFile, osWarnings, program);
+   if (status.exit())
+   {
+      return status;
+   }
+
+   if (!scratchPath().exists())
+   {
+      // ensure scratch path exists
+      Error error = scratchPath().ensureDirectory();
+      if (error)
+      {
+         // if the scratch path does not exist, fail out
+         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
+         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
+      }
+
+      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
+      // but give full access to the server user
+      error = core::system::changeFileMode(scratchPath(),
+                                           core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
+      if (error)
+      {
+         osWarnings << "Could not set permissions on scratch path - "
+                       "it is recommended to set them to rwxr-xr-x" << std::endl;
+         return ProgramStatus(true, error.code().value());
+      }
+   }
+
+   return status;
 }
 
 } // namspace impls

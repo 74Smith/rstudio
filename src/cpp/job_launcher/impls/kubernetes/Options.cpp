@@ -16,7 +16,6 @@
 #include <boost/thread.hpp>
 
 #include <core/ProgramOptions.hpp>
-#include <core/system/FileMode.hpp>
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/Plugin.hpp>
@@ -48,9 +47,6 @@ core::ProgramStatus Options::readImpl(
 {
    using namespace boost::program_options;
    program.add_options()
-      (kConfigScratchPath,
-       value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
-       "scratch path where miscellaneous data is stored")
       ("api-url",
        value<std::string>(&apiUrl_),
        "URL of the Kubernetes API")
@@ -74,29 +70,6 @@ core::ProgramStatus Options::readImpl(
    ProgramStatus status = program_options::read(optionsDesc, argc, argv, false, true);
    if (status.exit())
       return status;
-
-   if (!scratchPath().exists())
-   {
-      // ensure scratch path exists
-      Error error = scratchPath().ensureDirectory();
-      if (error)
-      {
-         // if the scratch path does not exist, fail out
-         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
-         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
-      }
-
-      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
-      // but give full access to the server user
-      error = core::system::changeFileMode(scratchPath(),
-                                           core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
-      if (error)
-      {
-         osWarnings << "Could not set permissions on scratch path - "
-                       "it is recommended to set them to rwxr-xr-x" << std::endl;
-         return ProgramStatus(true, error.code().value());
-      }
-   }
 
    if (profileConfig_ != kProfilesDefaultFile)
    {
