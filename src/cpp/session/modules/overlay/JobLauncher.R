@@ -93,6 +93,9 @@
     # need tags to filter out sessions
     fields <- c(fields, "tags")
   }
+  if (is.null(fields)) {
+    fields <- c("*")
+  }
   result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_jobs", list(fields=fields))
   if (result[["result"]] == FALSE) {
     return(NULL)
