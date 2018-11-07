@@ -81,6 +81,10 @@
   result
 })
 
+.rs.addFunction("launcher.jobsFeatureAvailable", function() {
+   .Call("rs_launcherJobsFeatureAvailable")
+})
+
 .rs.addFunction("launcher.getJobs", function(fields = NULL,
                                              includeSessions=FALSE) {
   .rs.launcherhelper.validatefields(fields)
@@ -110,40 +114,63 @@
   result$job
 })
 
+.rs.addFunction("launcher.container",
+                function(image, runAsUserId = NULL, runAsGroupId = NULL) {
+  list(image = image, runAsUserId = runAsUserId, runAsGroupId = runAsGroupId)
+})
+
 .rs.addFunction("launcher.submitJob",
                 function(args = NULL,
                          cluster = "Local",
                          command = NULL,
 # config
-# container
-# environment
+                         container = NULL,
+                         environment = NULL,
                          exe = NULL,
-# host
-# lastUpdateTime
+                         host = NULL,
 # mounts
                          name,
 # placementConstraints
 # queues
 # resourceLimits
                          stderrFile = NULL,
-# stdin
+                         stdin = NULL,
                          stdoutFile = NULL,
-# tags
+                         tags = NULL,
                          user=Sys.getenv("USER"),
                          workingDirectory = NULL) {
 
-  # TODO add 'container' to this check
-  if (length(c(command, exe)) != 1)
-    stop("one of 'command' or 'exe' must be supplied")
+
+  if (!is.null(environment) &&
+      (!is.vector(environment, mode="character") || is.null(names(environment))))
+      stop("'environment' must be a named character vector")
+
+  if (!is.null(container)) {
+    if (is.null(container$image) || !is.character(container$image) || (length(container$image) != 1)) {
+      stop("'container$image' must contain one image name")
+    }
+    # allow container to be started without a command, or only one of 'command' or 'exe'; implies a container
+    # that knows what work to do without being given a command
+    if (length(c(command, exe)) > 1) {
+      stop("cannot specify both 'command' and 'exe'")
+    }
+  } else if (length(c(command, exe)) != 1) {
+      stop("'command' or 'exe' must be supplied, not both")
+  }
 
   result <- .Call("rs_launcherSubmitJob",
                   args,
                   cluster,
                   command,
+                  container,
+                  environment,
                   exe,
+                  host,
                   name,
                   stderrFile,
+                  stdin,
                   stdoutFile,
+                  tags,
                   user,
                   workingDirectory)
 
@@ -157,6 +184,14 @@
   .rs.launcherhelper.validatejobid(jobId)
   .rs.launcherhelper.validateoperation(operation)
   .Call("rs_invokeServerRpc", "/job_launcher_rpc/control_job", c(jobId, operation))
+})
+
+.rs.addFunction("launcher.startStatusStream", function(jobId = "*") {
+  invisible(.Call("rs_launcherStartStatusStream", jobId))
+})
+
+.rs.addFunction("launcher.stopStatusStream", function(jobId = "*") {
+  invisible(.Call("rs_launcherStopStatusStream", jobId))
 })
 
 # -------------------------------------------------------------
