@@ -197,9 +197,6 @@ SEXP rs_launcherSubmitJob(
    request.method = method;
    request.params.push_back(jobObj);
 
-// TODO (gary) REMOVE THIS
-core::json::writeFormatted(jobObj, std::cerr);
-
    return invokeServerRpc(method, request.toJsonObject());
 }
 
