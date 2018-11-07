@@ -91,12 +91,20 @@ public:
 
    Value& operator=(const Value& other)
    {
+      // self assignment check
+      if (static_cast<void*>(this) == static_cast<void const*>(&other))
+          return *this;
+
       copy(other);
       return *this;
    }
 
    Value& operator=(Value&& other)
    {
+      // self assignment check
+      if (static_cast<void*>(this) == static_cast<void const*>(&other))
+          return *this;
+
       move(std::move(other));
       return *this;
    }
@@ -225,7 +233,7 @@ public:
 
    std::string get_str() const
    {
-      return std::string(get_impl().GetString());
+      return std::string(get_impl().GetString(), get_impl().GetStringLength());
    }
 
    Object& get_obj() const;

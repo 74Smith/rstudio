@@ -44,13 +44,17 @@ rapidjson::CrtAllocator Value::s_allocator;
 template <>
 Object Value::get_value<Object>() const
 {
-   return Object(get_impl());
+   Object& self = get_obj();
+   Object copy = self;
+   return copy;
 }
 
 template <>
 Array Value::get_value<Array>() const
 {
-   return Array(get_impl());
+   Array& self = get_array();
+   Array copy = self;
+   return copy;
 }
 
 template <>
@@ -202,7 +206,7 @@ std::string write(const Value& value)
    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
 
    value.get_impl().Accept(writer);
-   return buffer.GetString();
+   return std::string(buffer.GetString(), buffer.GetLength());
 }
 
 std::string writeFormatted(const Value& value)
@@ -211,7 +215,7 @@ std::string writeFormatted(const Value& value)
    rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);
 
    value.get_impl().Accept(writer);
-   return buffer.GetString();
+   return std::string(buffer.GetString(), buffer.GetLength());
 }
 
 } // namespace json

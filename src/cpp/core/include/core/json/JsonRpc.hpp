@@ -213,299 +213,49 @@ core::Error readParam(const Array& params, unsigned int index, T* pValue)
 
    return Success() ;
 }
+
+template <typename T, typename... Args>
+core::Error readParams(const Array& params, T* pValue, Args... args)
+{
+   unsigned int index = 0;
+
+   Error error = readParam(params, index++, pValue);
+   if (error)
+      return error;
+
+   error = readParams(params, index, args...);
+   if (error)
+      return error;
+
+   return Success();
+}
    
+template <typename T, typename... Args>
+core::Error readParams(const Array& params, unsigned int index, T* pValue, Args... args)
+{
+   Error error = readParam(params, index++, pValue);
+   if (error)
+      return error;
+
+   error = readParams(params, index, args...);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+template <typename T>
+core::Error readParams(const Array& params, unsigned int index, T* pValue)
+{
+   return readParam(params, index, pValue);
+}
+
 template <typename T1>
-core::Error readParams(const Array& params, T1* pValue1)
+core::Error readParams(const json::Array& params, T1* pValue1)
 {
    return readParam(params, 0, pValue1) ;
 }
 
-template <typename T1, typename T2>
-core::Error readParams(const Array& params, T1* pValue1, T2* pValue2)
-{
-   core::Error error = readParam(params, 0, pValue1) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 1, pValue2) ;
-}
-
-template <typename T1, typename T2, typename T3>
-core::Error readParams(const Array& params,
-                        T1* pValue1, 
-                        T2* pValue2, 
-                        T3* pValue3)
-{
-   core::Error error = readParams(params, pValue1, pValue2) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 2, pValue3) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4>
-core::Error readParams(const Array& params,
-                       T1* pValue1, 
-                       T2* pValue2, 
-                       T3* pValue3,
-                       T4* pValue4)
-{
-   core::Error error = readParams(params, pValue1, pValue2, pValue3) ;
-   if (error)
-      return error ;
-   
-   return readParam(params, 3, pValue4) ;
-}
-
-   
-template <typename T1, typename T2, typename T3, typename T4, typename T5>
-core::Error readParams(const Array& params,
-                       T1* pValue1, 
-                       T2* pValue2, 
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5)
-{
-   core::Error error = readParams(params, pValue1, pValue2, pValue3, pValue4) ;
-   if (error)
-      return error ;
-   
-   return readParam(params, 4, pValue5) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-          typename T6>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3, 
-                                  pValue4,
-                                  pValue5) ;
-   if (error)
-      return error ;
-   
-   return readParam(params, 5, pValue6) ;
-}   
-   
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-typename T6, typename T7>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6,
-                       T7* pValue7)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3,
-                                  pValue4,
-                                  pValue5,
-                                  pValue6) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 6, pValue7) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-typename T6, typename T7, typename T8>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6,
-                       T7* pValue7,
-                       T8* pValue8)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3,
-                                  pValue4,
-                                  pValue5,
-                                  pValue6,
-                                  pValue7) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 7, pValue8) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-typename T6, typename T7, typename T8, typename T9>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6,
-                       T7* pValue7,
-                       T8* pValue8,
-                       T9* pValue9)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3,
-                                  pValue4,
-                                  pValue5,
-                                  pValue6,
-                                  pValue7,
-                                  pValue8) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 8, pValue9) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-typename T6, typename T7, typename T8, typename T9, typename T10>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6,
-                       T7* pValue7,
-                       T8* pValue8,
-                       T9* pValue9,
-                       T10* pValue10)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3,
-                                  pValue4,
-                                  pValue5,
-                                  pValue6,
-                                  pValue7,
-                                  pValue8,
-                                  pValue9) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 9, pValue10) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-typename T6, typename T7, typename T8, typename T9, typename T10, typename T11>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6,
-                       T7* pValue7,
-                       T8* pValue8,
-                       T9* pValue9,
-                       T10* pValue10,
-                       T11* pValue11)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3,
-                                  pValue4,
-                                  pValue5,
-                                  pValue6,
-                                  pValue7,
-                                  pValue8,
-                                  pValue9,
-                                  pValue10) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 10, pValue11) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-typename T6, typename T7, typename T8, typename T9, typename T10, typename T11,
-typename T12>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6,
-                       T7* pValue7,
-                       T8* pValue8,
-                       T9* pValue9,
-                       T10* pValue10,
-                       T11* pValue11,
-                       T12* pValue12)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3,
-                                  pValue4,
-                                  pValue5,
-                                  pValue6,
-                                  pValue7,
-                                  pValue8,
-                                  pValue9,
-                                  pValue10,
-                                  pValue11) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 11, pValue12) ;
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5,
-typename T6, typename T7, typename T8, typename T9, typename T10, typename T11,
-typename T12, typename T13>
-core::Error readParams(const Array& params,
-                       T1* pValue1,
-                       T2* pValue2,
-                       T3* pValue3,
-                       T4* pValue4,
-                       T5* pValue5,
-                       T6* pValue6,
-                       T7* pValue7,
-                       T8* pValue8,
-                       T9* pValue9,
-                       T10* pValue10,
-                       T11* pValue11,
-                       T12* pValue12,
-                       T13* pValue13)
-{
-   core::Error error = readParams(params,
-                                  pValue1,
-                                  pValue2,
-                                  pValue3,
-                                  pValue4,
-                                  pValue5,
-                                  pValue6,
-                                  pValue7,
-                                  pValue8,
-                                  pValue9,
-                                  pValue10,
-                                  pValue11,
-                                  pValue12) ;
-   if (error)
-      return error ;
-
-   return readParam(params, 12, pValue13) ;
-}
 namespace errors {
 
 inline Error paramMissing(const std::string& name,
@@ -611,6 +361,41 @@ core::Error readObject(const Object& object,
    return Success() ;
 }
 
+template <typename T, typename... Args>
+core::Error readObject(const Object& object,
+                       const std::string& name,
+                       T* pValue,
+                       Args... args)
+{
+   Error error = readObject(object, name, pValue);
+   if (error)
+      return error;
+
+   error = readObject(object, args...);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+template <typename T, typename... Args>
+core::Error readObjectParam(const Array& params,
+                            unsigned int index,
+                            const std::string& name,
+                            T* pValue,
+                            Args... args)
+{
+   Error error = readObjectParam(params, index, name, pValue);
+   if (error)
+      return error;
+
+   error = readObjectParam(params, index, args...);
+   if (error)
+      return error;
+
+   return Success();
+}
+
 template <typename T>
 core::Error readObjectParam(const Array& params,
                             unsigned int index, 
@@ -623,473 +408,6 @@ core::Error readObjectParam(const Array& params,
       return error;
    
    return readObject(object, name, pValue);
-}
-   
-
-template <typename T1, typename T2>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2)
-{
-   Error error = readObject(object, name1, pValue1);
-   if (error)
-      return error;
-   
-   return readObject(object, name2, pValue2);
-}
-   
-template <typename T1, typename T2>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-   
-   return readObject(object, name1, pValue1, name2, pValue2);
-}
-
-template <typename T1, typename T2, typename T3>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3)
-{
-   Error error = readObject(object, name1, pValue1, name2, pValue2);
-   if (error)
-      return error;
-   
-   return readObject(object, name3, pValue3);
-}
-   
-template <typename T1, typename T2, typename T3>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-
-   return readObject(object, name1, pValue1, name2, pValue2, name3, pValue3);
-}
-   
-template <typename T1, typename T2, typename T3, typename T4>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4)
-{
-   Error error = readObject(object, 
-                            name1, pValue1, 
-                            name2, pValue2,
-                            name3, pValue3);
-   if (error)
-      return error;
-   
-   return readObject(object, name4, pValue4);
-}
-   
-template <typename T1, typename T2, typename T3, typename T4>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3,
-                            const std::string& name4, T4* pValue4)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-   
-   return readObject(object, 
-                     name1, pValue1, 
-                     name2, pValue2, 
-                     name3, pValue3,
-                     name4, pValue4);
-}
-
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4);
-   if (error)
-      return error;
-
-   return readObject(object, name5, pValue5);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3,
-                            const std::string& name4, T4* pValue4,
-                            const std::string& name5, T5* pValue5)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-
-   return readObject(object,
-                     name1, pValue1,
-                     name2, pValue2,
-                     name3, pValue3,
-                     name4, pValue4,
-                     name5, pValue5);
-}
-
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5,
-                       const std::string& name6, T6* pValue6)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4,
-                            name5, pValue5);
-   if (error)
-      return error;
-
-   return readObject(object, name6, pValue6);
-}
-
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3,
-                            const std::string& name4, T4* pValue4,
-                            const std::string& name5, T5* pValue5,
-                            const std::string& name6, T6* pValue6)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-
-   return readObject(object,
-                     name1, pValue1,
-                     name2, pValue2,
-                     name3, pValue3,
-                     name4, pValue4,
-                     name5, pValue5,
-                     name6, pValue6);
-}
-
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5,
-                       const std::string& name6, T6* pValue6,
-                       const std::string& name7, T7* pValue7)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4,
-                            name5, pValue5,
-                            name6, pValue6);
-   if (error)
-      return error;
-
-   return readObject(object, name7, pValue7);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3,
-                            const std::string& name4, T4* pValue4,
-                            const std::string& name5, T5* pValue5,
-                            const std::string& name6, T6* pValue6,
-                            const std::string& name7, T7* pValue7)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-
-   return readObject(object,
-                     name1, pValue1,
-                     name2, pValue2,
-                     name3, pValue3,
-                     name4, pValue4,
-                     name5, pValue5,
-                     name6, pValue6,
-                     name7, pValue7);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5,
-                       const std::string& name6, T6* pValue6,
-                       const std::string& name7, T7* pValue7,
-                       const std::string& name8, T8* pValue8)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4,
-                            name5, pValue5,
-                            name6, pValue6,
-                            name7, pValue7);
-   if (error)
-      return error;
-
-   return readObject(object, name8, pValue8);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3,
-                            const std::string& name4, T4* pValue4,
-                            const std::string& name5, T5* pValue5,
-                            const std::string& name6, T6* pValue6,
-                            const std::string& name7, T7* pValue7,
-                            const std::string& name8, T8* pValue8)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-
-   return readObject(object,
-                     name1, pValue1,
-                     name2, pValue2,
-                     name3, pValue3,
-                     name4, pValue4,
-                     name5, pValue5,
-                     name6, pValue6,
-                     name7, pValue7,
-                     name8, pValue8);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5,
-                       const std::string& name6, T6* pValue6,
-                       const std::string& name7, T7* pValue7,
-                       const std::string& name8, T8* pValue8,
-                       const std::string& name9, T9* pValue9)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4,
-                            name5, pValue5,
-                            name6, pValue6,
-                            name7, pValue7,
-                            name8, pValue8);
-   if (error)
-      return error;
-
-   return readObject(object, name9, pValue9);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3,
-                            const std::string& name4, T4* pValue4,
-                            const std::string& name5, T5* pValue5,
-                            const std::string& name6, T6* pValue6,
-                            const std::string& name7, T7* pValue7,
-                            const std::string& name8, T8* pValue8,
-                            const std::string& name9, T9* pValue9)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-
-   return readObject(object,
-                     name1, pValue1,
-                     name2, pValue2,
-                     name3, pValue3,
-                     name4, pValue4,
-                     name5, pValue5,
-                     name6, pValue6,
-                     name7, pValue7,
-                     name8, pValue8,
-                     name9, pValue9);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5,
-                       const std::string& name6, T6* pValue6,
-                       const std::string& name7, T7* pValue7,
-                       const std::string& name8, T8* pValue8,
-                       const std::string& name9, T9* pValue9,
-                       const std::string& name10, T10* pValue10)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4,
-                            name5, pValue5,
-                            name6, pValue6,
-                            name7, pValue7,
-                            name8, pValue8,
-                            name9, pValue9);
-   if (error)
-      return error;
-
-   return readObject(object, name10, pValue10);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10>
-core::Error readObjectParam(const Array& params,
-                            unsigned int index,
-                            const std::string& name1, T1* pValue1,
-                            const std::string& name2, T2* pValue2,
-                            const std::string& name3, T3* pValue3,
-                            const std::string& name4, T4* pValue4,
-                            const std::string& name5, T5* pValue5,
-                            const std::string& name6, T6* pValue6,
-                            const std::string& name7, T7* pValue7,
-                            const std::string& name8, T8* pValue8,
-                            const std::string& name9, T9* pValue9,
-                            const std::string& name10, T10* pValue10)
-{
-   Object object;
-   Error error = readParam(params, index, &object);
-   if (error)
-      return error;
-
-   return readObject(object,
-                     name1, pValue1,
-                     name2, pValue2,
-                     name3, pValue3,
-                     name4, pValue4,
-                     name5, pValue5,
-                     name6, pValue6,
-                     name7, pValue7,
-                     name8, pValue8,
-                     name9, pValue9,
-                     name10, pValue10);
-}
-
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10, typename T11>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5,
-                       const std::string& name6, T6* pValue6,
-                       const std::string& name7, T7* pValue7,
-                       const std::string& name8, T8* pValue8,
-                       const std::string& name9, T9* pValue9,
-                       const std::string& name10, T10* pValue10,
-                       const std::string& name11, T11* pValue11)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4,
-                            name5, pValue5,
-                            name6, pValue6,
-                            name7, pValue7,
-                            name8, pValue8,
-                            name9, pValue9,
-                            name10, pValue10);
-   if (error)
-      return error;
-
-   return readObject(object, name11, pValue11);
-}
-
-template <typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7, typename T8, typename T9, typename T10, typename T11, typename T12>
-core::Error readObject(const Object& object,
-                       const std::string& name1, T1* pValue1,
-                       const std::string& name2, T2* pValue2,
-                       const std::string& name3, T3* pValue3,
-                       const std::string& name4, T4* pValue4,
-                       const std::string& name5, T5* pValue5,
-                       const std::string& name6, T6* pValue6,
-                       const std::string& name7, T7* pValue7,
-                       const std::string& name8, T8* pValue8,
-                       const std::string& name9, T9* pValue9,
-                       const std::string& name10, T10* pValue10,
-                       const std::string& name11, T11* pValue11,
-                       const std::string& name12, T12* pValue12)
-{
-   Error error = readObject(object,
-                            name1, pValue1,
-                            name2, pValue2,
-                            name3, pValue3,
-                            name4, pValue4,
-                            name5, pValue5,
-                            name6, pValue6,
-                            name7, pValue7,
-                            name8, pValue8,
-                            name9, pValue9,
-                            name10, pValue10,
-                            name11, pValue11);
-   if (error)
-      return error;
-
-   return readObject(object, name12, pValue12);
 }
 
 template <typename T>
