@@ -1,5 +1,5 @@
 /*
- * AdhocJobManager.java
+ * LauncherJobManagerPro.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -18,18 +18,18 @@ package org.rstudio.studio.client.workbench.views.jobs.model;
 import com.google.inject.Inject;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 
-public class AdhocJobManagerPro extends AdhocJobManager
+public class LauncherJobManagerPro extends LauncherJobManager
 {
    @Inject
-   public AdhocJobManagerPro(JobsServerOperations server)
+   public LauncherJobManagerPro(JobsServerOperations server)
    {
       server_ = server;
    }
 
    @Override
-   void adhocJobsFeatureAvailable(SimpleRequestCallback<Boolean> callback)
+   void launcherJobsFeatureAvailable(SimpleRequestCallback<Boolean> callback)
    {
-      server_.getAdhocJobsEnabled(callback);
+      server_.getLauncherJobsEnabled(callback);
    }
    
    // injected

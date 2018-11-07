@@ -5644,27 +5644,27 @@ public class RemoteServer implements Server
    }
 
    @Override
-   public void getAdhocJobsEnabled(ServerRequestCallback<Boolean> callback)
+   public void getLauncherJobsEnabled(ServerRequestCallback<Boolean> callback)
    {
-      sendRequest(RPC_SCOPE, "adhoc_jobs_enabled", callback);
+      sendRequest(RPC_SCOPE, "launcher_jobs_enabled", callback);
    }
    
    @Override
-   public void startAdhocJobStatusStream(String jobId,
-                                         ServerRequestCallback<Void> callback)
+   public void startLauncherJobStatusStream(String jobId,
+                                            ServerRequestCallback<Void> callback)
    {
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(jobId));
-      sendRequest(RPC_SCOPE, "jobs_start_status_stream", params, callback);
+      sendRequest(RPC_SCOPE, "launcher_jobs_start_status_stream", params, callback);
    }
   
    @Override
-   public void stopAdhocJobStatusStream(String jobId,
-                                        ServerRequestCallback<Void> callback)
+   public void stopLauncherJobStatusStream(String jobId,
+                                           ServerRequestCallback<Void> callback)
    {
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(jobId));
-      sendRequest(RPC_SCOPE, "jobs_stop_status_stream", params, callback);
+      sendRequest(RPC_SCOPE, "launcher_jobs_stop_status_stream", params, callback);
    }
 
    public void hasShinyTestDependenciesInstalled(ServerRequestCallback<Boolean> callback)

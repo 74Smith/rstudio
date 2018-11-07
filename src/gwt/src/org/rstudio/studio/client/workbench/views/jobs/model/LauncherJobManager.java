@@ -1,5 +1,5 @@
 /*
- * AdhocJobManager.java
+ * LauncherJobManager.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -17,9 +17,9 @@ package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 
-public class AdhocJobManager
+public class LauncherJobManager
 {
-   void adhocJobsFeatureAvailable(SimpleRequestCallback<Boolean> callback)
+   void launcherJobsFeatureAvailable(SimpleRequestCallback<Boolean> callback)
    {
       callback.onResponseReceived(false);
    }

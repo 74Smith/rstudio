@@ -45,7 +45,7 @@ enum JobState {
 enum JobType {
    JobTypeUnknown = 0,
    JobTypeSession = 1,
-   JobTypeAdhoc = 2
+   JobTypeLauncher = 2
 };
 
 class Job

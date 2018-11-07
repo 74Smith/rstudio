@@ -149,6 +149,8 @@
     if (is.null(container$image) || !is.character(container$image) || (length(container$image) != 1)) {
       stop("'container$image' must contain one image name")
     }
+    # allow container to be started without a command, or only one of 'command' or 'exe'; implies a container
+    # that knows what work to do without being given a command
     if (length(c(command, exe)) > 1) {
       stop("cannot specify both 'command' and 'exe'")
     }

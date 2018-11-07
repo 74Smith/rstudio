@@ -332,16 +332,10 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
           if (!originSessionId.empty() && isSessionJob(pJob, originSessionId))
              continue;
 
-          std::string sessionId;
-          Error error = pJob->getSessionIdFromJob(&sessionId);
-          if (error)
-             LOG_ERROR(error);
-          error = job_launcher::sendJobSessionRequest(*pRequest,
-                                                      pJob->user,
-                                                      pJob->id,
-                                                      sessionId,
-                                                      handleSessionRpcResponse,
-                                                      handleSessionRpcError);
+          Error error = job_launcher::sendJobSessionRequest(*pRequest,
+                                                            pJob,
+                                                            handleSessionRpcResponse,
+                                                            handleSessionRpcError);
           if (error)
              LOG_ERROR(error);
        }

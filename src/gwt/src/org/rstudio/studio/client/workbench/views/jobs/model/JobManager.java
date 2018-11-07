@@ -70,7 +70,7 @@ public class JobManager implements JobRefreshEvent.Handler,
                      JobsServerOperations server,
                      GlobalDisplay display,
                      Provider<SourceWindowManager> pSourceManager,
-                     AdhocJobManager adhocJobManager)
+                     LauncherJobManager launcherJobManager)
    {
       events_ = events;
       pSession_ = pSession;
@@ -78,7 +78,7 @@ public class JobManager implements JobRefreshEvent.Handler,
       server_ = server;
       display_ = display;
       pSourceManager_ = pSourceManager;
-      adhocJobManager_ = adhocJobManager;
+      launcherJobManager_ = launcherJobManager;
       binder.bind(commands, this);
       events.addHandler(SessionInitEvent.TYPE, this);
       events.addHandler(JobRefreshEvent.TYPE, this);
@@ -432,5 +432,5 @@ public class JobManager implements JobRefreshEvent.Handler,
    private final JobsServerOperations server_;
    private final Provider<SourceWindowManager> pSourceManager_;
    private final GlobalDisplay display_;
-   private final AdhocJobManager adhocJobManager_;
+   private final LauncherJobManager launcherJobManager_;
 }

@@ -115,6 +115,8 @@ SEXP rs_launcherSubmitJob(
 
    if (!r::sexp::isNull(containerSEXP))
    {
+      // TODO (gary): look at using .rs.scalar(foo) to get foo instead of [foo]
+      //
       // I couldn't find a direct way to get the named R list in containerSEXP
       // into a JSON object; the ways I tried caused the JSON's objects members
       // to be arrays, e.g.
@@ -195,7 +197,8 @@ SEXP rs_launcherSubmitJob(
    request.method = method;
    request.params.push_back(jobObj);
 
-   // core::json::writeFormatted(jobObj, std::cerr);
+// TODO (gary) REMOVE THIS
+core::json::writeFormatted(jobObj, std::cerr);
 
    return invokeServerRpc(method, request.toJsonObject());
 }
@@ -255,8 +258,8 @@ SEXP rs_launcherJobsFeatureAvailable()
    return r::sexp::create(response.result(), &protect);
 }
 
-Error adhocJobsFeatureAvailable(const json::JsonRpcRequest& request,
-                                json::JsonRpcResponse* pResponse)
+Error launcherJobsFeatureAvailable(const json::JsonRpcRequest& request,
+                                   json::JsonRpcResponse* pResponse)
 {
    bool available = r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
    pResponse->setResult(available);
@@ -336,9 +339,9 @@ Error initialize()
    using boost::bind;
    ExecBlock initBlock;
    initBlock.addFunctions()
-         (bind(module_context::registerRpcMethod, "adhoc_jobs_enabled", adhocJobsFeatureAvailable))
-         (bind(module_context::registerRpcMethod, "jobs_start_status_stream", startStatusStream))
-         (bind(module_context::registerRpcMethod, "jobs_stop_status_stream", stopStatusStream))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_enabled", launcherJobsFeatureAvailable))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

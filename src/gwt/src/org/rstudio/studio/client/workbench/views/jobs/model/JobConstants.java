@@ -35,5 +35,5 @@ public class JobConstants
    // job types
    public final static int JOB_TYPE_UNKNOWN = 0;
    public final static int JOB_TYPE_SESSION = 1;
-   public final static int JOB_TYPE_ADHOC = 2;
+   public final static int JOB_TYPE_LAUNCHER = 2;
 }

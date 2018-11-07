@@ -26,8 +26,6 @@ namespace impls {
 using namespace core;
 namespace json = rapid_json;
 
-#define kSessionIdTag "rstudio-r-session-id"
-
 namespace {
 
 class MountSerializerVisitor : public boost::static_visitor<>
@@ -749,34 +747,6 @@ bool Job::getJobConfig(const std::string& configOption, std::string* pValue)
 bool Job::userCanAccess(const std::string& username)
 {
    return (username == "*" || username == user);
-}
-
-Error Job::getSessionIdFromJob(std::string* pSessionId) const
-{
-   // get the session id from the job tags
-   std::vector<std::string>::const_iterator iter = std::find_if(tags.begin(), tags.end(),
-    [=](const std::string& tag)
-    {
-      return boost::starts_with(tag, kSessionIdTag);
-    });
-
-   if (iter == tags.end())
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Could not find session id tag for job",
-                         ERROR_LOCATION);
-   }
-
-   size_t colonPos = iter->find(':');
-   if (colonPos == std::string::npos || colonPos == iter->size() - 1)
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Invalid launcher id " + *iter,
-                         ERROR_LOCATION);
-   }
-
-   *pSessionId = iter->substr(colonPos + 1);
-   return Success();
 }
 
 boost::unique_lock<boost::mutex>

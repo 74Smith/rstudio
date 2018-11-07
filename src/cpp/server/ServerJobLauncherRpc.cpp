@@ -491,12 +491,6 @@ void killAllSessions(const std::string& username,
    }
 }
 
-Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob,
-                          std::string* pSessionId)
-{
-   return pJob->getSessionIdFromJob(pSessionId);
-}
-
 void suspendAllSessions(const std::string& username,
                         boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
