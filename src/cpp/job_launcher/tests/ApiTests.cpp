@@ -18,7 +18,7 @@
 
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
@@ -226,9 +226,9 @@ context("ApiTests")
       PluginFixture pluginFixture;
 
       // create job state response that will be sent from fixture
-      rapid_json::Object responseJson;
-      rapid_json::Array jobsArray;
-      rapid_json::Object jobObj;
+      json::Object responseJson;
+      json::Array jobsArray;
+      json::Object jobObj;
       jobObj["id"] = "MyJobId";
       jobObj["name"] = "A happy little job";
       jobObj["status"] = "Running";
@@ -238,7 +238,7 @@ context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["messageType"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
-      pluginFixture.jobStateResponse = rapid_json::write(responseJson);
+      pluginFixture.jobStateResponse = json::write(responseJson);
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
       clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
@@ -271,18 +271,18 @@ context("ApiTests")
       CHECK(success);
 
       // verify that we received the single job object and that it is correct
-      rapid_json::Value jobResponse;
-      CHECK(rapid_json::parse(body, &jobResponse));
-      CHECK(jobResponse.type() == rapid_json::ObjectType);
+      json::Value jobResponse;
+      CHECK(json::parse(body, &jobResponse));
+      CHECK(jobResponse.type() == json::ObjectType);
 
-      const rapid_json::Object& obj = jobResponse.get_obj();
+      const json::Object& obj = jobResponse.get_obj();
 
       std::string id;
       std::string name;
       std::string status;
       int exitCode;
 
-      CHECK_FALSE(rapid_json::readObject(obj, "id", &id, "name", &name, "status", &status, "exitCode", &exitCode));
+      CHECK_FALSE(json::readObject(obj, "id", &id, "name", &name, "status", &status, "exitCode", &exitCode));
 
       // check that returned ID was the encoded job ID
       CHECK(id == jobId);
@@ -302,9 +302,9 @@ context("ApiTests")
       PluginFixture pluginFixture;
 
       // create job state response that will be sent from fixture
-      rapid_json::Object responseJson;
-      rapid_json::Array jobsArray;
-      rapid_json::Object jobObj;
+      json::Object responseJson;
+      json::Array jobsArray;
+      json::Object jobObj;
       jobObj["id"] = "MyJobId";
       jobObj["name"] = "A happy little job";
       jobObj["status"] = "Running";
@@ -314,7 +314,7 @@ context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["messageType"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
-      pluginFixture.jobStateResponse = rapid_json::write(responseJson);
+      pluginFixture.jobStateResponse = json::write(responseJson);
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
       clusters.push_back(boost::shared_ptr<Cluster>(
@@ -360,9 +360,9 @@ context("ApiTests")
       int instanceCount = 0;
 
       // create job state responses that will be sent from the fixtures
-      rapid_json::Object responseJson;
-      rapid_json::Array jobsArray;
-      rapid_json::Object jobObj;
+      json::Object responseJson;
+      json::Array jobsArray;
+      json::Object jobObj;
       jobObj["id"] = "MyJobId";
       jobObj["name"] = "A happy little job";
       jobObj["status"] = "Running";
@@ -372,7 +372,7 @@ context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["messageType"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
-      std::string responseStr = rapid_json::write(responseJson);
+      std::string responseStr = json::write(responseJson);
       fixture1.jobStateResponse = responseStr;
       fixture2.jobStateResponse = responseStr;
 
@@ -420,26 +420,26 @@ context("ApiTests")
       CHECK(success);
 
       // verify that we received two of the same job object and that they are correct
-      rapid_json::Value jobResponse;
-      CHECK(rapid_json::parse(body, &jobResponse));
-      CHECK(jobResponse.type() == rapid_json::ArrayType);
+      json::Value jobResponse;
+      CHECK(json::parse(body, &jobResponse));
+      CHECK(jobResponse.type() == json::ArrayType);
 
-      const rapid_json::Array& responseArray = jobResponse.get_array();
+      const json::Array& responseArray = jobResponse.get_array();
       CHECK(responseArray.size() == 2);
 
       std::vector<std::string> jobIds;
-      for (rapid_json::Value jobJson : responseArray)
+      for (json::Value jobJson : responseArray)
       {
-         CHECK(jobJson.type() == rapid_json::ObjectType);
+         CHECK(jobJson.type() == json::ObjectType);
 
-         const rapid_json::Object& obj = jobJson.get_obj();
+         const json::Object& obj = jobJson.get_obj();
 
          std::string id;
          std::string name;
          std::string status;
          int exitCode;
 
-         CHECK_FALSE(rapid_json::readObject(obj, "id", &id, "name", &name, "status", &status, "exitCode", &exitCode));
+         CHECK_FALSE(json::readObject(obj, "id", &id, "name", &name, "status", &status, "exitCode", &exitCode));
          jobIds.push_back(id);
 
          // check that returned ID was one the encoded job IDs
@@ -467,9 +467,9 @@ context("ApiTests")
       std::atomic<int> instanceCount(0);
 
       // create job status responses that will be sent from the fixtures
-      rapid_json::Object responseJson;
-      rapid_json::Array sequencesArray;
-      rapid_json::Object sequence;
+      json::Object responseJson;
+      json::Array sequencesArray;
+      json::Object sequence;
       sequence["requestId"] = 1;
       sequence["seqId"] = 2;
       sequencesArray.push_back(sequence);
@@ -480,7 +480,7 @@ context("ApiTests")
       responseJson["id"] = "MyJobId";
       responseJson["name"] = "Happy little job";
       responseJson["status"] = "Running";
-      std::string responseStr = rapid_json::write(responseJson);
+      std::string responseStr = json::write(responseJson);
       fixture1.jobStatusResponses.push_back(responseStr);
       sequence["seqId"] = 1;
       sequencesArray.at(0) = sequence;
@@ -488,7 +488,7 @@ context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["TEST_responseId"] = 1;
       responseJson["status"] = "Pending";
-      responseStr = rapid_json::write(responseJson);
+      responseStr = json::write(responseJson);
       fixture1.jobStatusResponses.push_back(responseStr);
       sequence["seqId"] = 3;
       sequencesArray.at(0) = sequence;
@@ -496,7 +496,7 @@ context("ApiTests")
       responseJson["responseId"] = 3;
       responseJson["TEST_responseId"] = 3;
       responseJson["status"] = "Complete";
-      responseStr = rapid_json::write(responseJson);
+      responseStr = json::write(responseJson);
       fixture1.jobStatusResponses.push_back(responseStr);
       sequence["seqId"] = 1;
       sequencesArray.at(0) = sequence;
@@ -506,7 +506,7 @@ context("ApiTests")
       responseJson["status"] = "Running";
       responseJson["responseId"] = 1;
       responseJson["TEST_responseId"] = 1;
-      responseStr = rapid_json::write(responseJson);
+      responseStr = json::write(responseJson);
       fixture2.jobStatusResponses.push_back(responseStr);
       responseJson["status"] = "Failed";
       sequence["seqId"] = 2;
@@ -514,7 +514,7 @@ context("ApiTests")
       responseJson["sequences"] = sequencesArray;
       responseJson["responseId"] = 2;
       responseJson["TEST_responseId"] = 2;
-      responseStr = rapid_json::write(responseJson);
+      responseStr = json::write(responseJson);
       fixture2.jobStatusResponses.push_back(responseStr);
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
@@ -585,11 +585,11 @@ context("ApiTests")
       int expectedSeq2 = 1;
       BOOST_FOREACH(const std::string& chunk, chunks)
       {
-         rapid_json::Value val;
-         CHECK(rapid_json::parse(chunk, &val));
-         CHECK(val.type() == rapid_json::ObjectType);
+         json::Value val;
+         CHECK(json::parse(chunk, &val));
+         CHECK(val.type() == json::ObjectType);
 
-         rapid_json::Object obj = val.get_obj();
+         json::Object& obj = val.get_obj();
 
          std::string id = obj["id"].get_value<std::string>();
          CHECK((id == jobId1 || id == jobId2));
@@ -614,7 +614,7 @@ context("ApiTests")
       // create output responses that will be sent from the fixture
       std::string output1 = "This is the first part of output. ";
       std::string output2 = "This is the second. Isn't that neat?";
-      rapid_json::Object responseJson;
+      json::Object responseJson;
       responseJson["requestId"] = 1;
       responseJson["responseId"] = 2;
       responseJson["messageType"] = ResponseType::JobOutputResponse;
@@ -622,14 +622,14 @@ context("ApiTests")
       responseJson["outputType"] = "mixed";
       responseJson["seqId"] = 2;
       responseJson["complete"] = true;
-      std::string responseStr = rapid_json::write(responseJson);
+      std::string responseStr = json::write(responseJson);
       pluginFixture.jobOutputResponses.push_back(responseStr);
       responseJson["responseId"] = 1;
       responseJson["seqId"] = 1;
       responseJson["output"] = output1;
       responseJson["outputType"] = "mixed";
       responseJson["complete"] = false;
-      responseStr = rapid_json::write(responseJson);
+      responseStr = json::write(responseJson);
       pluginFixture.jobOutputResponses.push_back(responseStr);
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
@@ -683,18 +683,17 @@ context("ApiTests")
       CHECK(chunks.size() == 2);
 
       // verify that the chunks are ordered properly
-      rapid_json::Value chunk1;
-      CHECK(rapid_json::parse(chunks.at(0), &chunk1));
-      rapid_json::Object obj1;
-      CHECK(chunk1.type() == rapid_json::ObjectType);
-      obj1 = chunk1.get_obj();
+      json::Value chunk1;
+      CHECK(json::parse(chunks.at(0), &chunk1));
+      CHECK(chunk1.type() == json::ObjectType);
+      json::Object obj1 = chunk1.get_obj();
       std::string receivedOutput1 = obj1["output"].get_str();
 
-      rapid_json::Value chunk2;
-      CHECK(rapid_json::parse(chunks.at(1), &chunk2));
-      rapid_json::Object obj2;
-      CHECK(chunk2.type() == rapid_json::ObjectType);
-      obj2 = chunk2.get_obj();
+      json::Value chunk2;
+      CHECK(json::parse(chunks.at(1), &chunk2));
+
+      CHECK(chunk2.type() == json::ObjectType);
+      json::Object obj2 = chunk2.get_obj();
       std::string receivedOutput2 = obj2["output"].get_str();
 
       CHECK(receivedOutput1 == output1);

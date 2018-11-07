@@ -19,7 +19,7 @@
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
 #include <server_core/http/SecureCookie.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
@@ -38,7 +38,6 @@ namespace local {
 using namespace core;
 using namespace core::system;
 using namespace plugins;
-namespace json = rapid_json;
 
 namespace {
 

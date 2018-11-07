@@ -16,7 +16,7 @@
 #ifndef SERVER_JOB_LAUNCHER_PARAMS_HPP
 #define SERVER_JOB_LAUNCHER_PARAMS_HPP
 
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <impls/Job.hpp>
 
@@ -29,8 +29,8 @@ class LaunchParameters
 public:
    LaunchParameters();
 
-   core::rapid_json::Object toJson() const;
-   static core::Error fromJson(const core::rapid_json::Object &params, LaunchParameters *pOut);
+   core::json::Object toJson() const;
+   static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
 
    std::string cluster() const;
    std::string containerImage() const;

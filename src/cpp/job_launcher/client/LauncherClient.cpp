@@ -31,7 +31,6 @@
 
 using namespace rstudio::core;
 using namespace rstudio::job_launcher::impls;
-namespace json = rapid_json;
 
 namespace rstudio {
 namespace job_launcher {

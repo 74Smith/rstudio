@@ -21,25 +21,24 @@
 
 #include <boost/optional/optional_io.hpp>
 #include <boost/thread.hpp>
+#include <boost/variant.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-
-namespace json = core::rapid_json;
 
 struct ExposedPort
 {
    ExposedPort(int targetPort = 0, boost::optional<int> publishedPort = boost::none, const std::string& protocol = "TCP") :
       targetPort(targetPort), publishedPort(publishedPort), protocol(protocol) {}
 
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                ExposedPort* pOut);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    int targetPort;
    boost::optional<int> publishedPort;
@@ -52,10 +51,10 @@ struct HostMount
    HostMount(const std::string& path) :
       path(path) {}
 
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                HostMount* pOut);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    std::string path;
 };
@@ -66,10 +65,10 @@ struct NfsMount
    NfsMount(const std::string& host, const std::string& path) :
       host(host), path(path) {}
 
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                NfsMount *pOut);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    std::string host;
    std::string path;
@@ -83,10 +82,10 @@ struct Mount
          const boost::variant<HostMount, NfsMount>& mount) :
       mountPath(mountPath), readOnly(readOnly), mount(mount) {}
 
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                Mount* pOut);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    std::string mountPath;
    bool readOnly;
@@ -100,10 +99,10 @@ struct JobConfig
              const std::string& value = std::string()) :
       name(name), valueType(valueType), value(value) {}
 
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                JobConfig* pOut);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    std::string name;
    std::string valueType;
@@ -123,10 +122,10 @@ struct ResourceLimit
                  const std::string& defaultValue) :
       type(limitType), maxValue(maxValue), defaultValue(defaultValue) {}
 
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                ResourceLimit* pOut);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    std::string type;
 
@@ -150,10 +149,10 @@ struct ResourceLimit
 
 struct Container
 {
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                Container* pOut);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    std::string image;
    boost::optional<int> runAsUserId;
@@ -171,13 +170,13 @@ struct PlacementConstraint
                        const std::string& value)
       : name(name), value(value) {}
 
-   static core::Error fromJson(const json::Object& json,
+   static core::Error fromJson(const core::json::Object& json,
                                PlacementConstraint* pConstraint);
 
    static core::Error arrayFromStr(const std::string& placementStr,
                                    std::vector<PlacementConstraint>* pConstraints);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
 
    bool operator < (const PlacementConstraint& other) const
    {
@@ -199,11 +198,11 @@ struct Job
 public:
    Job() {}
 
-   static core::Error fromJson(const json::Object& jobJson,
+   static core::Error fromJson(const core::json::Object& jobJson,
                                JobPtr* pOut,
                                bool validate = true);
 
-   json::Object toJson() const;
+   core::json::Object toJson() const;
    boost::unique_lock<boost::mutex> lock();
 
    std::string id;

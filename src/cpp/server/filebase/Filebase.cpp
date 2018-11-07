@@ -262,12 +262,10 @@ boost::shared_ptr<FilebaseNode> Filebase::nodeFromValue(
    {
       boost::shared_ptr<FilebaseContainerNode> node =
             boost::make_shared<FilebaseContainerNode>(key, parent, this);
-      core::json::Object& obj = value.get_obj();
-      for (core::json::Object::iterator it = obj.begin();
-           it != obj.end();
-           it++)
+      const core::json::Object& obj = value.get_obj();
+      for (const core::json::Member& member : obj)
       {
-         node->addChild(it->first, nodeFromValue(it->first, node, it->second));
+         node->addChild(member.name(), nodeFromValue(member.name(), node, member.value()));
       }
       return boost::static_pointer_cast<FilebaseNode>(node);
    }

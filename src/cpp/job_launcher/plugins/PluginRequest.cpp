@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <launcher/plugins/PluginRequest.hpp>
@@ -23,7 +23,6 @@ namespace job_launcher {
 namespace plugins {
 
 using namespace core;
-namespace json = rapid_json;
 
 const NameToValueMap JobOperation::nameToValue =
 {

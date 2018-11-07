@@ -24,7 +24,7 @@
 #include <boost/thread/mutex.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <launcher/plugins/PluginResponse.hpp>
 
@@ -32,10 +32,8 @@ namespace rstudio {
 namespace job_launcher {
 namespace impls {
 
-namespace json = core::rapid_json;
-
 typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
-                             json::Object& object, bool complete)> OnResourceStreamDataFunc;
+                             core::json::Object& object, bool complete)> OnResourceStreamDataFunc;
 
 class ResourceUtilizationStream
 {
@@ -52,7 +50,7 @@ public:
    bool removeRequestId(uint64_t requestId);
 
 protected:
-   void reportMetrics(const json::Object& metrics, bool complete);
+   void reportMetrics(const core::json::Object& metrics, bool complete);
    virtual void cleanup() = 0;
 
 private:

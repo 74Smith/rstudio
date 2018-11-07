@@ -18,14 +18,12 @@
 
 #include <core/http/Response.hpp>
 #include <core/http/AsyncUriHandler.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <server_core/http/ConnectionContext.hpp>
 
 namespace rstudio {
 namespace job_launcher {
-
-namespace json = core::rapid_json;
 
 // connection context which stores information about the connection in addition
 // to the connetion pointer itself. used for invocation of all rest uris

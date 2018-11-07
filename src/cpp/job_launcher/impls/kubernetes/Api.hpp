@@ -24,7 +24,7 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <impls/ApiBase.hpp>
 
@@ -39,7 +39,6 @@ namespace impls {
 namespace kubernetes {
 
 using namespace plugins;
-namespace json = core::rapid_json;
 
 class Api : public ApiBase
 {

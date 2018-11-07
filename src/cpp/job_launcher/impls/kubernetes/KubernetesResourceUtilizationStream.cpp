@@ -16,7 +16,7 @@
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
@@ -28,7 +28,6 @@ namespace impls {
 namespace kubernetes {
 
 using namespace core;
-namespace json = rapid_json;
 
 KubernetesResourceUtilizationStream::KubernetesResourceUtilizationStream(const std::string& jobId,
                                                                          uint64_t requestId,

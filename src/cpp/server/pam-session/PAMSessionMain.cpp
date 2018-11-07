@@ -139,7 +139,7 @@ int main(int argc, char * const argv[])
       }
 
       // convert json to launch profile
-      json::Object inputJson = inputJsonValue.get_obj();
+      const json::Object& inputJson = inputJsonValue.get_obj();
       r_util::SessionLaunchProfile profile =
                         r_util::sessionLaunchProfileFromJson(inputJson);
 

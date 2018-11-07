@@ -683,7 +683,7 @@ bool recordRecentlyPublishedField(
    // otherwise this is a non-empty field, insert it into the pending record
    else
    {
-      pPendingRecord->insert(field);
+      pPendingRecord->insert(json::Member(field.first, json::Value(field.second)));
    }
 
    // continue parsing
