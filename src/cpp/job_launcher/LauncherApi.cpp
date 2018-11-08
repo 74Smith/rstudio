@@ -778,7 +778,23 @@ void getClusters(boost::shared_ptr<RoutingConnectionContext> pContext)
    getClustersImpl(pContext);
 }
 
+json::Object getVersionJson()
+{
+   json::Object versionObj;
+   versionObj["major"] = job_launcher::version::versionMajor;
+   versionObj["minor"] = job_launcher::version::versionMinor;
+   return versionObj;
+}
+
 // misc endpoints
+void getVersion(boost::shared_ptr<RoutingConnectionContext> pContext)
+{
+   json::Object responseObj;
+   responseObj["version"] = getVersionJson();
+
+   writeJsonResponse(responseObj, pContext);
+}
+
 void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    json::Object responseObj;
@@ -787,10 +803,7 @@ void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext)
          boost::posix_time::second_clock::universal_time() - job_launcher::server().startTime();
 
    // get version
-   json::Object versionObj;
-   versionObj["major"] = job_launcher::version::versionMajor;
-   versionObj["minor"] = job_launcher::version::versionMinor;
-   responseObj["version"] = versionObj;
+   responseObj["version"] = getVersionJson();
 
    // get server metrics
    responseObj["runTime"] = boost::posix_time::to_simple_string(runTime);

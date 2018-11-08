@@ -93,13 +93,39 @@ context("RoutingTests")
       handlers.addStatic(handler1);
       handlers.addStatic(handler2);
 
-      AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/path", 1);
+      AsyncRestUriHandlerFunction func;
+      REQUIRE(handlers.handlerFor("GET", "/test/path", 1, &uri, &func));
       func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 1);
 
-      func = handlers.handlerFor("GET", "/test/path", 2);
+      REQUIRE(handlers.handlerFor("GET", "/test/path", 2, &uri, &func));
       func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 2);
+   }
+
+   test_that("RestUriHandlers returns correct Uris")
+   {
+      RestUriHandlers handlers;
+
+      RestUri uri("/test/{dynamic}/path", "GET");
+      DynamicRestUriHandler handler(
+               uri, DynamicVersionedEndpointHandler(1, AsyncDynamicRestUriHandlerFunction()));
+      handlers.addDynamic(handler);
+
+      RestUri uri2("/test/static/path", "POST", false);
+      StaticRestUriHandler handler2(
+               uri2, StaticVersionedEndpointHandler(1, AsyncRestUriHandlerFunction()));
+      handlers.addStatic(handler2);
+
+      RestUri restUri;
+      AsyncRestUriHandlerFunction func;
+      REQUIRE(handlers.handlerFor("GET", "/test/a/path", 1, &restUri, &func));
+      REQUIRE(restUri == uri);
+
+      REQUIRE(handlers.handlerFor("POST", "/test/static/path", 1, &restUri, &func));
+      REQUIRE(restUri == uri2);
+
+      REQUIRE_FALSE(handlers.handlerFor("GET", "/not/a/path", 1, &restUri, &func));
    }
 
    test_that("RestUriHandlers calls correct dynamic version handler")
@@ -119,13 +145,14 @@ context("RoutingTests")
       handlers.addDynamic(handler1);
       handlers.addDynamic(handler2);
 
-      AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/5/path", 1);
+      AsyncRestUriHandlerFunction func;
+      REQUIRE(handlers.handlerFor("GET", "/test/5/path", 1, &uri, &func));
       func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 1);
       CHECK(params.size() == 1);
       CHECK(params.getParam("dynamic") == "5");
 
-      func = handlers.handlerFor("GET", "/test/25/path", 2);
+      REQUIRE(handlers.handlerFor("GET", "/test/25/path", 2, &uri, &func));
       func(boost::shared_ptr<RoutingConnectionContext>());
       CHECK(version == 2);
       CHECK(params.size() == 1);

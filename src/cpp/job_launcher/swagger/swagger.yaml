@@ -13,6 +13,8 @@ tags:
   description: "Get information about available clusters"
 - name: "info"
   description: "Information about the Job Launcher service."
+- name: "version"
+  description: "Information about the Job Launcher's version."
 schemes:
 - "http"
 paths:
@@ -287,6 +289,21 @@ paths:
           description: "Service info"
           schema:
             $ref: "#/definitions/ServiceInfo"
+  /version:
+    get:
+      tags:
+      - "version"
+      summary: "Gets the Job Launcher's version. This endpoint does not require authorization."
+      operationId: "getVersion"
+      consumes:
+      - "application/json"
+      produces:
+      - "application/json"
+      responses:
+        200:
+          description: "Service version"
+          schema:
+            $ref: "#/definitions/ServiceVersion"
 definitions:
   Container:
     type: "object"
