@@ -57,7 +57,7 @@ bool lookupJob(SEXP jobSEXP, boost::shared_ptr<Job> *pJob)
 
 SEXP rs_addJob(SEXP nameSEXP, SEXP statusSEXP, SEXP progressUnitsSEXP, SEXP actionsSEXP,
       SEXP estimateSEXP, SEXP estimateRemainingSEXP, SEXP runningSEXP, SEXP autoRemoveSEXP,
-      SEXP groupSEXP, SEXP showSEXP, SEXP launcherJobSEXP)
+      SEXP groupSEXP, SEXP showSEXP, SEXP launcherJobSEXP, SEXP tagsSEXP)
 {
    // convert to native types
    std::string name   = r::sexp::safeAsString(nameSEXP, "");
@@ -68,10 +68,12 @@ SEXP rs_addJob(SEXP nameSEXP, SEXP statusSEXP, SEXP progressUnitsSEXP, SEXP acti
    JobType type       = r::sexp::asLogical(launcherJobSEXP) ? JobTypeLauncher : JobTypeSession;
    bool autoRemove    = r::sexp::asLogical(autoRemoveSEXP);
    bool show          = r::sexp::asLogical(showSEXP);
-      
+   std::vector<std::string> tags;
+   r::sexp::fillVectorString(tagsSEXP, &tags);
+
    // add the job
    boost::shared_ptr<Job> pJob =  
-      addJob(name, status, group, progress, state, type, autoRemove, actionsSEXP, show);
+      addJob(name, status, group, progress, state, type, autoRemove, actionsSEXP, show, tags);
 
    // return job id
    r::sexp::Protect protect;

@@ -87,7 +87,8 @@ boost::shared_ptr<Job> addJob(
       JobType type,
       bool autoRemove,
       SEXP actions,
-      bool show)
+      bool show,
+      std::vector<std::string> tags)
 {
    // find an unused job id
    std::string id;
@@ -100,7 +101,7 @@ boost::shared_ptr<Job> addJob(
    // create the job!
    boost::shared_ptr<Job> pJob = boost::make_shared<Job>(
          id, name, status, group, 0 /* completed units */, 
-         progress, state, type, autoRemove, actions, show);
+         progress, state, type, autoRemove, actions, show, tags);
 
    // cache job and notify client
    s_jobs[id] = pJob;

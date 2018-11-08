@@ -38,7 +38,8 @@ boost::shared_ptr<Job> addJob(
       JobType type,
       bool autoRemove,
       SEXP actions,
-      bool show);
+      bool show,
+      std::vector<std::string> tags);
 
 void removeJob(boost::shared_ptr<Job> pJob);
 
