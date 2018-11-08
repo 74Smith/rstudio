@@ -20,6 +20,8 @@
 
 #include <boost/shared_ptr.hpp>
 
+#include <core/ProgramStatus.hpp>
+
 #include "ApiBase.hpp"
 #include "FrameworkCommunicator.hpp"
 #include "OptionsBase.hpp"
@@ -40,9 +42,8 @@ namespace main_utils {
 //    2. read options
 //    3. enables debug logging
 //    4. initialize the framework communicator
-//    5. register the signal handlers & ignore SIGPIPE
-//    6. enable core dumps
-int initialize(
+//    5. enable core dumps
+core::ProgramStatus initialize(
    int argc,
    char **argv,
    const std::string &pluginName,
@@ -50,10 +51,11 @@ int initialize(
    boost::shared_ptr<impls::FrameworkCommunicator> &comms);
 
 // Does the following (in order):
-//    1. Initializes the API
-//    2. Starts the framework communicator
-//    3. runs until shutdown is requested
-//    4. stops the framework communicator
+//    1. register the signal handlers & ignore SIGPIPE
+//    2. Initializes the API
+//    3. Starts the framework communicator
+//    4. runs until shutdown is requested
+//    5. stops the framework communicator
 int run(
    boost::shared_ptr<impls::ApiBase> api,
    boost::shared_ptr<impls::FrameworkCommunicator> comms);

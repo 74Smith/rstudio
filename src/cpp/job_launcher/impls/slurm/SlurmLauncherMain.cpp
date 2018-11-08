@@ -27,16 +27,16 @@ int main(int argc, char** argv)
 {
     impls::slurm::Options& options = impls::slurm::options();
     boost::shared_ptr<impls::FrameworkCommunicator> comms;
-    int initResult = impls::main_utils::initialize(
+    ProgramStatus status = impls::main_utils::initialize(
        argc,
        argv,
        "rstudio-slurm-launcher",
        &options,
        comms);
 
-   if (EXIT_SUCCESS != initResult)
+   if (status.exit())
    {
-      return initResult;
+      return status.exitCode();
    }
 
     // load user profiles

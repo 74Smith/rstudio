@@ -20,7 +20,6 @@
 #include <core/ProgramOptions.hpp>
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
-#include <core/ProgramStatus.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -62,7 +61,7 @@ void onFrameworkError(const Error &error) {
 
 } // anonymous namespace
 
-int initialize(
+ProgramStatus initialize(
    int argc,
    char** argv,
    const std::string& pluginName,
@@ -79,7 +78,7 @@ int initialize(
       program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
 
    if (status.exit())
-      return status.exitCode();
+      return status;
 
    // initialize debug logging if requested
    if (options->enableDebugLogging())
@@ -96,6 +95,26 @@ int initialize(
       options->threadPoolSize(),
       onFrameworkError));
 
+   // ensure that we can dump if something goes wrong
+   Error error = rstudio::core::system::enableCoreDumps();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return ProgramStatus(true, EXIT_FAILURE);
+   }
+
+   return status;
+}
+
+int run(
+   boost::shared_ptr<impls::ApiBase> api,
+   boost::shared_ptr<impls::FrameworkCommunicator> comms)
+{
+   // ignore SIGPIPE
+   Error error = ignoreSignal(SigPipe);
+   if (error)
+      LOG_ERROR(error);
+
    // register signal handlers
    boost::asio::signal_set signalSet(comms->ioService());
    signalSet.add(SIGINT);
@@ -103,32 +122,7 @@ int initialize(
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
 
-   // ignore SIGPIPE
-   Error error = ignoreSignal(SigPipe);
-   if (error)
-      LOG_ERROR(error);
-
-   // ensure that we can dump if something goes wrong
-   error = rstudio::core::system::enableCoreDumps();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
-   }
-
-   return EXIT_SUCCESS;
-}
-
-// Does the following (in order):
-//    1. Initializes the API
-//    2. Starts the framework communicator
-//    3. runs until shutdown is requested
-//    4. stops the framework communicator
-int run(
-   boost::shared_ptr<impls::ApiBase> api,
-   boost::shared_ptr<impls::FrameworkCommunicator> comms)
-{
-   Error error = api->init();
+   error = api->init();
    if (error)
       return exitFailure(error, ERROR_LOCATION);
 

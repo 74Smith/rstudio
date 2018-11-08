@@ -33,16 +33,16 @@ int main(int argc, char** argv)
 {
    impls::local::Options& options = impls::local::options();
    boost::shared_ptr<impls::FrameworkCommunicator> comms;
-   int initResult = impls::main_utils::initialize(
+   ProgramStatus status = impls::main_utils::initialize(
       argc,
       argv,
       "rstudio-local-launcher",
       &options,
       comms);
 
-   if (EXIT_SUCCESS != initResult)
+   if (status.exit())
    {
-      return initResult;
+      return status.exitCode();
    }
 
    if (!realUserIsRoot() &&

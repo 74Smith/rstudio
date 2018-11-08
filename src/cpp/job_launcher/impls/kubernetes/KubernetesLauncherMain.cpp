@@ -31,16 +31,16 @@ int main(int argc, char** argv)
 {
    impls::kubernetes::Options& options = impls::kubernetes::options();
    boost::shared_ptr<impls::FrameworkCommunicator> comms;
-   int initResult = impls::main_utils::initialize(
+   ProgramStatus status = impls::main_utils::initialize(
       argc,
       argv,
       "rstudio-kubernetes-launcher",
       &options,
       comms);
 
-   if (EXIT_SUCCESS != initResult)
+   if (status.exit())
    {
-      return initResult;
+      return status.exitCode();
    }
 
    // load user profiles
