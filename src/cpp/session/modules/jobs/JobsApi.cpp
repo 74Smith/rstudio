@@ -13,9 +13,8 @@
  *
  */
 
+#include <session/jobs/JobsApi.hpp>
 #include <session/SessionModuleContext.hpp>
- 
-#include "JobsApi.hpp"
 
 enum JobUpdateType
 {
@@ -95,9 +94,23 @@ boost::shared_ptr<Job> addJob(
    do
    {
       id = core::system::generateShortenedUuid();
-   }
-   while(s_jobs.find(id) != s_jobs.end());
+   } while (s_jobs.find(id) != s_jobs.end());
+   return addJob(id, name, status, group, progress, state, type, autoRemove, actions, show, tags);
+}
 
+boost::shared_ptr<Job> addJob(
+      const std::string& id,
+      const std::string& name,
+      const std::string& status,
+      const std::string& group,
+      int progress,
+      JobState state,
+      JobType type,
+      bool autoRemove,
+      SEXP actions,
+      bool show,
+      std::vector<std::string> tags)
+{
    // create the job!
    boost::shared_ptr<Job> pJob = boost::make_shared<Job>(
          id, name, status, group, 0 /* completed units */, 

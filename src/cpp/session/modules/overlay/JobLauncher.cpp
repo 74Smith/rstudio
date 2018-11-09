@@ -19,6 +19,8 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionServerRpc.hpp>
+#include <session/jobs/JobsApi.hpp>
+
 #include <core/json/JsonRpc.hpp>
 
 #include <r/RExec.hpp>
@@ -28,6 +30,7 @@
 using namespace rstudio::core;
 using namespace rstudio::server_core;
 
+
 namespace rstudio {
 namespace session {
 namespace modules {
@@ -35,39 +38,43 @@ namespace job_launcher {
 
 namespace {
 
-void onDistributedEvent(const DistributedEvent& event)
+#define kLauncherRSessionTag "rstudio-r-session"
+
+// maps jobId to visibility (used to exclude showing/updating session jobs)
+std::map<std::string, bool> s_launcherJobs;
+
+Error invokeServerRpc(const std::string& method, const json::Object& request, core::json::Value* pRpcResult)
 {
-   switch (event.type())
+   Error error = server_rpc::invokeServerRpc(method, request, pRpcResult);
+   if (error)
    {
-      case DistEvtLauncherJobStatusChanged:
-         break;
-
-      case DistEvtLauncherJobOutput:
-         break;
-
-      case DistEvtLauncherJobResourceUtilization:
-         break;
-
-      default:
-         break;
+      return error;
    }
+
+   // convert result to rpc response
+   core::json::JsonRpcResponse response;
+   bool success = json::JsonRpcResponse::parse(*pRpcResult, &response);
+   if (!success)
+   {
+      return systemError(boost::system::errc::protocol_error, ERROR_LOCATION);
+   }
+
+   // log an error if the RPC returns an error
+   if (response.error().type() == json::ObjectType)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         json::write(response.error()), ERROR_LOCATION);
+   }
+   return error;
 }
 
 SEXP invokeServerRpc(const std::string& method, const json::Object& request)
 {
    json::Value rpcResult;
-   Error error = server_rpc::invokeServerRpc(method, request, &rpcResult);
+   Error error = invokeServerRpc(method, request, &rpcResult);
    if (error)
    {
       r::exec::error(log::errorAsLogEntry(error));
-   }
-
-   // convert result to rpc response
-   core::json::JsonRpcResponse response;
-   bool success = json::JsonRpcResponse::parse(rpcResult, &response);
-   if (!success)
-   {
-      r::exec::error("Could not parse RPC response");
    }
 
    // convert JSON response back to R
@@ -75,13 +82,136 @@ SEXP invokeServerRpc(const std::string& method, const json::Object& request)
    r::sexp::Protect protect;
    result = r::sexp::create(rpcResult, &protect);
 
-   // log an R error if the RPC returns an error
-   if (response.error().type() == json::ObjectType)
+   return result;
+}
+
+jobs::JobState stateFromLauncherStatus(const std::string& launcherStatus)
+{
+   // c("Pending", "Running", "Suspended", "Failed", "Finished", "Killed", "Canceled")
+   if (launcherStatus == "Pending")
+      return jobs::JobState::JobIdle;
+   if (launcherStatus == "Running")
+      return jobs::JobState::JobRunning;
+   if (launcherStatus == "Suspended")
+      return jobs::JobState::JobIdle;
+   if (launcherStatus == "Failed")
+      return jobs::JobState::JobFailed;
+   if (launcherStatus == "Finished")
+      return jobs::JobState::JobSucceeded;
+   if (launcherStatus == "Killed")
+      return jobs::JobState::JobCancelled;
+   if (launcherStatus == "Canceled")
+      return jobs::JobState::JobCancelled;
+
+   return jobs::JobState::JobFailed;
+}
+
+void handleJobStatusChange(const std::string& jobId, const std::string& status)
+{
+   boost::shared_ptr<jobs::Job> pJob;
+   if (jobs::lookupJob(jobId, &pJob))
    {
-      r::exec::error(json::write(response.error()));
+      jobs::setJobState(pJob, stateFromLauncherStatus(status));
+      return;
    }
 
-   return result;
+   auto it = s_launcherJobs.find(jobId);
+   if (it == s_launcherJobs.end() || it->second == true)
+   {
+      core::json::Value rpcResult;
+      std::string method("/job_launcher_rpc/get_job");
+      core::json::JsonRpcRequest request;
+      request.method = method;
+      request.params.push_back(jobId);
+      Error error = invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+      json::Object job;
+      error = json::readObject(rpcResult.get_obj(), "job", &job);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      std::string name;
+      std::string status;
+      std::vector<std::string> tags;
+      error = json::readObject(job, "name", &name, "status", &status, "tags", &tags);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      bool isSession = std::any_of(tags.cbegin(), tags.cend(),
+       [=](const std::string& tag)
+       {
+          return tag == kLauncherRSessionTag;
+       });
+
+      s_launcherJobs[jobId] = !isSession;
+      if (!isSession)
+      {
+         //
+         jobs::addJob(jobId,
+                      name,
+                      {}, /*status*/
+                      {}, /*group*/
+                      0, /*progress*/
+                      stateFromLauncherStatus(status),
+                      jobs::JobType::JobTypeSession,
+                      false,/*autoRemove*/
+                      R_NilValue, /*actions*/
+                      false, /*show*/
+                      tags);
+      }
+      return;
+   }
+}
+
+void handleJobOutput()
+{
+
+}
+
+void handleResourceUtilization()
+{
+
+}
+
+void onDistributedEvent(const DistributedEvent& event)
+{
+   switch (event.type())
+   {
+      case DistEvtLauncherJobStatusChanged:
+      {
+         std::string jobId;
+         std::string status;
+         Error error = json::readObject(event.data(), "jobId", &jobId, "status", &status);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+         handleJobStatusChange(jobId, status);
+      }
+      break;
+
+      case DistEvtLauncherJobOutput:
+         handleJobOutput();
+         break;
+
+      case DistEvtLauncherJobResourceUtilization:
+         handleResourceUtilization();
+         break;
+
+      default:
+         break;
+   }
 }
 
 SEXP rs_launcherSubmitJob(
@@ -200,6 +330,45 @@ SEXP rs_launcherSubmitJob(
    return invokeServerRpc(method, request.toJsonObject());
 }
 
+Error launcherGetJobs(const std::vector<std::string>& statuses,
+                      const std::vector<std::string>& fields,
+                      core::json::Value* pRpcResult)
+{
+   std::string method("/job_launcher_rpc/get_jobs");
+
+   json::Value jsonStatuses = json::toJsonArray(statuses);
+   json::Value jsonFields = json::toJsonArray(fields);
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.kwparams["fields"] = jsonFields;
+   request.kwparams["statuses"] = jsonStatuses;
+
+   return invokeServerRpc(method, request.toJsonObject(), pRpcResult);
+}
+
+SEXP rs_launcherGetJobs(SEXP statusesSEXP, SEXP fieldsSEXP)
+{
+   std::string method("/job_launcher_rpc/get_jobs");
+
+   json::Value statuses;
+   Error error = r::json::jsonValueFromVector(statusesSEXP, &statuses);
+   if (error)
+      r::exec::error(log::errorAsLogEntry(error));
+
+   json::Value fields;
+   error = r::json::jsonValueFromVector(fieldsSEXP, &fields);
+   if (error)
+      r::exec::error(log::errorAsLogEntry(error));
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.kwparams["fields"] = fields;
+   request.kwparams["statuses"] = statuses;
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
 SEXP rs_launcherGetSessions(SEXP statusesSEXP, SEXP fieldsSEXP, SEXP userSEXP)
 {
    std::string method("/job_launcher_rpc/get_sessions");
@@ -269,8 +438,66 @@ std::string getSessionId()
    return project + options().sessionScope().id();
 }
 
+Error refresh()
+{
+   json::Value rpcResult;
+   Error error = launcherGetJobs({}, {"id", "name", "tags"}, &rpcResult);
+   if (error)
+      return error;
+
+   json::Array jobs;
+   error = json::readObject(rpcResult.get_obj(), "jobs", &jobs);
+   if (error)
+      return error;
+
+   s_launcherJobs.clear();
+
+   for (const auto& jobValue : jobs)
+   {
+      json::Object job = jobValue.get_obj();
+
+      std::string id;
+      std::string name;
+      std::string status;
+      std::vector<std::string> tags;
+      error = json::readObject(job,
+                               "id", &id,
+                               "name", &name,
+                               "status", &status,
+                               "tags", &tags);
+      if (error)
+         return error;
+
+      bool isSession = std::any_of(tags.cbegin(), tags.cend(),
+       [=](const std::string& tag)
+       {
+          return tag == kLauncherRSessionTag;
+       });
+
+      s_launcherJobs[id] = !isSession;
+
+      if (!isSession)
+      {
+         jobs::addJob(id,
+                      name,
+                      {}, /*status*/
+                      {}, /*group*/
+                      0, /*progress*/
+                      stateFromLauncherStatus(status),
+                      jobs::JobType::JobTypeSession,
+                      false,/*autoRemove*/
+                      R_NilValue, /*actions*/
+                      false, /*show*/
+                      tags);
+      }
+   }
+   return Success();
+}
+
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
+   refresh();
+
    std::string method("/job_launcher_rpc/start_status_stream");
 
    core::json::JsonRpcRequest request;
@@ -328,6 +555,7 @@ Error initialize()
    module_context::events().onDistributedEvent.connect(onDistributedEvent);
 
    RS_REGISTER_CALL_METHOD(rs_launcherSubmitJob);
+   RS_REGISTER_CALL_METHOD(rs_launcherGetJobs);
    RS_REGISTER_CALL_METHOD(rs_launcherGetSessions);
    RS_REGISTER_CALL_METHOD(rs_launcherJobsFeatureAvailable);
    RS_REGISTER_CALL_METHOD(rs_launcherStartStatusStream);

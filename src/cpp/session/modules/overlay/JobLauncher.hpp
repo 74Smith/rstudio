@@ -27,6 +27,7 @@ namespace session {
 namespace modules { 
 namespace job_launcher {
 
+core::Error refresh();
 core::Error initialize();
 
 } // namespace job_launcher

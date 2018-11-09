@@ -21,9 +21,9 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionAsyncRProcess.hpp>
- 
+#include <session/jobs/JobsApi.hpp>
+
 #include "ScriptJob.hpp"
-#include "JobsApi.hpp"
 
 #define kProgressDelim  "__"
 #define kProgressStart  kProgressDelim "rs_progress_0" kProgressDelim " " 

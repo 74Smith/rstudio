@@ -1,5 +1,5 @@
 /*
- * SessionJob.cpp
+ * Job.cpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -13,6 +13,8 @@
  *
  */
 
+#include <session/jobs/Job.hpp>
+
 #include <ctime>
 
 #include <boost/make_shared.hpp>
@@ -21,8 +23,6 @@
 #include <session/SessionModuleContext.hpp>
 
 #include <r/RExec.hpp>
-
-#include "Job.hpp"
 
 #define kJobId          "id"
 #define kJobName        "name"

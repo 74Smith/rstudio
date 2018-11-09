@@ -24,9 +24,8 @@
 #include <r/RRoutines.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/jobs/JobsApi.hpp>
 
-#include "Job.hpp"
-#include "JobsApi.hpp"
 #include "ScriptJob.hpp"
 #include "SessionJobs.hpp"
 
