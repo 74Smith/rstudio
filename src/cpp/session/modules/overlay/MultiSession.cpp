@@ -63,10 +63,14 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
       return error;
 
    // allocate a new session
+   // we set initial to false because this is not the "initial" session,
+   // and the working directory override needs to be respected (instead of populating with user defaults)
    std::string id;
    error = module_context::activeSessions().create(
                                  isProject ? directory : kProjectNone,
                                  directory,
+                                 json::Value(),
+                                 false,
                                  &id);
    if (error)
       return error;

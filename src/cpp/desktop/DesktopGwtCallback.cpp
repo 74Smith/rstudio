@@ -15,6 +15,7 @@
 
 #include "DesktopGwtCallback.hpp"
 #include "DesktopGwtWindow.hpp"
+#include "DesktopWebPage.hpp"
 
 #ifdef _WIN32
 #include <shlobj.h>
@@ -477,6 +478,13 @@ void GwtCallback::clipboardCopy()
 void GwtCallback::clipboardPaste()
 {
    doAction(QKeySequence::Paste);
+}
+
+void GwtCallback::performWebAction(int action)
+{
+   pOwner_->webView()->triggerPageAction(
+            static_cast<QWebEnginePage::WebAction>(action),
+            false);
 }
 
 void GwtCallback::setClipboardText(QString text)
@@ -1262,14 +1270,7 @@ bool isProportionalFont(const QString& fontFamily)
 
 QString GwtCallback::getFixedWidthFontList()
 {
-   QFontDatabase& db = desktop::fontDatabase();
-   QStringList families = db.families();
-
-   QStringList::iterator it = std::remove_if(
-            families.begin(), families.end(), isProportionalFont);
-   families.erase(it, families.end());
-
-   return families.join(QString::fromUtf8("\n"));
+   return desktop::getFixedWidthFontList();
 }
 
 QString GwtCallback::getFixedWidthFont()

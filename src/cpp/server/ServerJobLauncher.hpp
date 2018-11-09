@@ -23,6 +23,8 @@
 
 #include <core/json/RapidJsonRpc.hpp>
 
+#include <impls/Job.hpp>
+
 #include <client/LauncherClient.hpp>
 
 #define kSessionIdTag "rstudio-r-session-id"
@@ -49,8 +51,7 @@ core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const core::http::ErrorHandler& errorHandler);
 
 core::Error sendJobSessionRequest(const core::http::Request& request,
-                                  const std::string& username,
-                                  const std::string& jobId,
+                                  const rstudio::job_launcher::impls::JobPtr& pJob,
                                   const core::http::ResponseHandler& onResponse,
                                   const core::http::ErrorHandler& onError);
 
@@ -68,6 +69,7 @@ void cacheSessionEndpoint(const std::string& sessionId,
 
 bool launcherSessionsEnabled(bool checkLicense = true);
 bool launcherJobsEnabled(bool checkLicense = true);
+core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
 
 core::Error initialize();
 

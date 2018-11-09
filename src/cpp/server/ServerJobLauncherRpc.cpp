@@ -491,35 +491,6 @@ void killAllSessions(const std::string& username,
    }
 }
 
-Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob,
-                          std::string* pSessionId)
-{
-   // get the session id from the job tags
-   std::vector<std::string>::iterator iter = std::find_if(pJob->tags.begin(), pJob->tags.end(),
-    [=](const std::string& tag)
-    {
-      return boost::starts_with(tag, kSessionIdTag);
-    });
-
-   if (iter == pJob->tags.end())
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Could not find session id tag for job",
-                         ERROR_LOCATION);
-   }
-
-   size_t colonPos = iter->find(':');
-   if (colonPos == std::string::npos || colonPos == iter->size() - 1)
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Invalid launcher id " + *iter,
-                         ERROR_LOCATION);
-   }
-
-   *pSessionId = iter->substr(colonPos + 1);
-   return Success();
-}
-
 void suspendAllSessions(const std::string& username,
                         boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -1000,7 +971,6 @@ void sendStreamOperationSuccess(boost::shared_ptr<core::http::AsyncConnection> p
    rapid_json::setJsonRpcResponse(response, &pConnection->response());
    pConnection->writeResponse();
 }
-
 
 void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
                                const std::string& sessionId,
@@ -1537,6 +1507,16 @@ void getSessionResourceUtilization(const std::string& username,
     }, onError);
 }
 
+void getJobsFeatureAvailable(const std::string& username,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   rapid_json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+   rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
+   pConnection->writeResponse();
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -1581,6 +1561,8 @@ Error initialize()
                            boost::bind(&stopOutputStream, s_jobResourceUtilizationListeners, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/get_session_resource_utilization",
                            boost::bind(&getSessionResourceUtilization, _1, _2));
+   session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
+                           boost::bind(&getJobsFeatureAvailable, _1, _2));
 
    return Success();
 }
