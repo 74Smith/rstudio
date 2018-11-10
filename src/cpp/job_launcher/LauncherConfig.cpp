@@ -40,6 +40,9 @@
 #include <launcher/LauncherConfig.hpp>
 #include <launcher/Util.hpp>
 
+#define kLocalPluginDefaultPath       "/usr/lib/rstudio-server/bin/rstudio-local-launcher"
+#define kKubernetesPluginDefaultPath  "/usr/lib/rstudio-server/bin/rstudio-kubernetes-launcher"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -150,7 +153,8 @@ private:
                                          "type of the cluster");
       params.addConfigParam<std::string>(kConfigClusterExe,
                                          &cluster->pluginFile_,
-                                         "location of plugin executable");
+                                         "location of plugin executable",
+                                         std::string());
       params.addConfigParam<std::string>(kConfigClusterConfigFile,
                                          &cluster->configFile_,
                                          "location of plugin config file",
@@ -224,6 +228,17 @@ private:
       return Success();
    }
 
+   void setDefaultPluginFilePath(const boost::shared_ptr<Cluster>& cluster)
+   {
+      std::string lowerType = boost::to_lower_copy(cluster->type());
+
+      if (lowerType == "local")
+         cluster->pluginFile_ = kLocalPluginDefaultPath;
+
+      else if (lowerType == "kubernetes")
+         cluster->pluginFile_ = kKubernetesPluginDefaultPath;
+   }
+
    // perform additional hard-validation
    // validateConfigSections() performs initial validation that ensures the config is well-formed
    // this method checks what was actually passed in to ensure that our system
@@ -254,6 +269,15 @@ private:
       // validate each of the plugin paths
       BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
       {
+         if (cluster->pluginFile().empty())
+            setDefaultPluginFilePath(cluster);
+
+         if (cluster->pluginFile().empty())
+         {
+            // could not be inferred - non-standard plugin is being used
+            return missingRequiredFieldsError("Cluster", {"exe"});
+         }
+
          if (!cluster->pluginFile().exists())
          {
             return systemError(boost::system::errc::no_such_file_or_directory,
