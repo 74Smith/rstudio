@@ -53,8 +53,8 @@ There should be one [cluster] section in the configuration file per cluster to c
 | Config Option | Description                                                    | Required (Y/N) | Default Value 					  |
 | ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
 | name          | Friendly name of the cluster                                   | **Y**          |               				          | 
-| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          |               				          |
-| exe           | Path to the plugin executable for this cluster                 | **Y**          |                                                       |
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local` or `Kubernetes` |
+| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local` or `Kubernetes`, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
 | config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
 | allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
 
