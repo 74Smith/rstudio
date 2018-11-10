@@ -20,9 +20,9 @@
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/Plugin.hpp>
 
+#include <impls/Constants.hpp>
 #include <impls/Util.hpp>
 
-#include "Constants.hpp"
 #include "Options.hpp"
 
 namespace rstudio {

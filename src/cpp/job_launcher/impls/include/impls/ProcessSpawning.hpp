@@ -21,13 +21,12 @@
 
 #include <impls/Job.hpp>
 
-#ifndef LAUNCHER_IMPLS_LOCAL_PROCESS_SPAWNING_HPP
-#define LAUNCHER_IMPLS_LOCAL_PROCESS_SPAWNING_HPP
+#ifndef LAUNCHER_IMPLS_PROCESS_SPAWNING_HPP
+#define LAUNCHER_IMPLS_PROCESS_SPAWNING_HPP
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace local {
 namespace process_spawning {
 
 core::Error
@@ -78,7 +77,6 @@ void setUnprivilegedMode(bool unprivileged);
 void setRsandboxPath(const std::string& path);
 
 } // namespace process_spawning
-} // namespace local
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

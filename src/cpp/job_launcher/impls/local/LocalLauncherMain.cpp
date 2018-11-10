@@ -17,13 +17,13 @@
 
 #include <server_core/http/SecureCookie.hpp>
 
+#include <impls/Constants.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/MainUtils.hpp>
+#include <impls/ProcessSpawning.hpp>
 
 #include "Api.hpp"
-#include "Constants.hpp"
 #include "Options.hpp"
-#include "ProcessSpawning.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -88,7 +88,7 @@ int main(int argc, char** argv)
    }
 
    // create a process supervisor to use for launching jobs
-   rstudio::core::system::AsioProcessSupervisor supervisor(comms->ioService());
+   AsioProcessSupervisor supervisor(comms->ioService());
 
    // initialize api to process requests from launcher framework
    boost::shared_ptr<impls::local::Api> api(new impls::local::Api(
@@ -98,8 +98,8 @@ int main(int argc, char** argv)
                                                boost::posix_time::hours(1), comms, supervisor));
 
    // initialize process spawning operations
-   rstudio::job_launcher::impls::local::process_spawning::setRsandboxPath(options.rsandboxPath());
-   rstudio::job_launcher::impls::local::process_spawning::setUnprivilegedMode(options.unprivilegedMode());
+   impls::process_spawning::setRsandboxPath(options.rsandboxPath());
+   impls::process_spawning::setUnprivilegedMode(options.unprivilegedMode());
 
    int exitCode = impls::main_utils::run(api, comms);
 

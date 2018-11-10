@@ -18,10 +18,11 @@
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixUser.hpp>
 
+#include <impls/ProcessSpawning.hpp>
+
 #include <launcher/Util.hpp>
 
 #include "FileUtils.hpp"
-#include "ProcessSpawning.hpp"
 
 namespace rstudio {
 namespace job_launcher {

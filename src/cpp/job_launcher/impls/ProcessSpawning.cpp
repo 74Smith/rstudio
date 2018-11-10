@@ -23,15 +23,14 @@
 #include <core/system/Environment.hpp>
 #include <core/system/ShellUtils.hpp>
 
-#include <launcher/Util.hpp>
+#include <impls/Constants.hpp>
+#include <impls/ProcessSpawning.hpp>
 
-#include "Constants.hpp"
-#include "ProcessSpawning.hpp"
+#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace local {
 namespace process_spawning {
 
 using namespace core;
@@ -418,7 +417,6 @@ void setRsandboxPath(const std::string& path)
 }
 
 } // namespace process_spawning
-} // namespace local
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

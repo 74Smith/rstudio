@@ -25,10 +25,13 @@
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
 
+#include <impls/ProcessSpawning.hpp>
+
 #include <launcher/Util.hpp>
 
+
+
 #include "Api.hpp"
-#include "ProcessSpawning.hpp"
 
 namespace rstudio {
 namespace job_launcher {

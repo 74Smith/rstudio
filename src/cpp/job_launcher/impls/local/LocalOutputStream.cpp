@@ -18,8 +18,9 @@
 
 #include <core/SafeConvert.hpp>
 
+#include <impls/ProcessSpawning.hpp>
+
 #include "LocalOutputStream.hpp"
-#include "ProcessSpawning.hpp"
 
 namespace rstudio {
 namespace job_launcher {
