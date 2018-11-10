@@ -33,7 +33,7 @@ public:
    virtual ~Options() {}
 
    bool useSSH() const { return useSSH_; }
-   core::FilePath sshKeyPath() const { return core::FilePath(sshKeyPath_); }
+   std::string sshKeyPath() const { return sshKeyPath_; }
    const std::string& sshUser() const { return sshUser_; }
    const std::string& sshHost() const { return sshHost_; }
    unsigned int sshPort() const { return sshPort_; }

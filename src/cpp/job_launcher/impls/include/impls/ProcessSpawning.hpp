@@ -76,6 +76,19 @@ void setUnprivilegedMode(bool unprivileged);
 // to override the default hard-coded path
 void setRsandboxPath(const std::string& path);
 
+
+// Builds a command for SSH. To use default values for sshUser, sshKeyFile, and username, pass "".
+// To use the default port pass 0. To prevent redirecting stdout or stderr to file, pass "" to their
+// respective parameters.
+std::string buildSshCommand(const std::string& rawCommand,
+                            const std::string& sshHost,
+                            const std::string& sshUser = "",
+                            const std::string& sshKeyFile = "",
+                            unsigned int sshPort = 0,
+                            const std::string& username = "",
+                            const std::string& stdoutFile = "",
+                            const std::string& stderrFile = "");
+
 } // namespace process_spawning
 } // namespace impls
 } // namespace job_launcher

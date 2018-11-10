@@ -23,16 +23,17 @@
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/Plugin.hpp>
 
+#include <impls/ProcessSpawning.hpp>
 #include <impls/Util.hpp>
 
-#include "CommandExecutor.hpp"
+using namespace rstudio::core;
+using namespace rstudio::core::system;
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-using namespace rstudio::core;
 
 Options& options()
 {
@@ -82,13 +83,14 @@ core::ProgramStatus Options::readImpl(
    {
       // Ensure SSH Key Path exists and is a file, unless it wasn't set, in which case SSH will
       // use it's own default.
+      FilePath sshKeyFilePath = FilePath(sshKeyPath());
       bool readable = false;
-      Error error = core::system::isFileReadable(sshKeyPath(), &readable);
+      Error error = core::system::isFileReadable(sshKeyFilePath, &readable);
       if (error)
       {
          return ProgramStatus(true, error.code().value());
       }
-      if (!sshKeyPath_.empty() || !sshKeyPath().exists() || sshKeyPath().isDirectory() || !readable)
+      if (!sshKeyPath().empty() || !sshKeyFilePath.exists() || sshKeyFilePath.isDirectory() || !readable)
       {
          osWarnings << "Invalid SSH Key - please ensure that it exists and is a readable file." << std::endl;
          return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
@@ -104,10 +106,17 @@ core::ProgramStatus Options::readImpl(
       }
 
       // Test the SSH connection.
-      CommandExecutor commandExecutor(sshHost(), sshUser(), sshKeyPath().absolutePath());
-      std::string result;
-      error = commandExecutor.execute("echo \"Test Connection\"", sshUser(), &result);
-      if (error)
+      ProcessResult result;
+      error = process_spawning::runCommand(
+         process_spawning::buildSshCommand(
+            "echo \"Test Connection\"",
+            sshHost(),
+            sshUser(),
+            sshKeyPath(),
+            sshPort()),
+         sshUser(),
+         &result);
+      if (error || (result.exitStatus != 0) || (result.stdOut != "Test Connection"))
       {
          osWarnings << "An error occurred while attempting to connect to the SSH host - please"
                        " check your SSH configuration"
