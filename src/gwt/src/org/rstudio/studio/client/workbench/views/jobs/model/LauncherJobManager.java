@@ -23,4 +23,20 @@ public class LauncherJobManager
    {
       callback.onResponseReceived(false);
    }
+   
+   void startTrackingAllJobStatuses()
+   {
+   }
+   
+   void stopTrackingAllJobStatuses()
+   {
+   }
+   
+   void startTrackingJobOutput(String jobId)
+   {
+   }
+   
+   void stopTrackingJobOutput(String jobId)
+   {
+   }
 }

@@ -29,4 +29,6 @@ public interface JobsServerOperations
    void getLauncherJobsEnabled(ServerRequestCallback<Boolean> callback);
    void startLauncherJobStatusStream(String jobId, ServerRequestCallback<Void> callback);
    void stopLauncherJobStatusStream(String jobId, ServerRequestCallback<Void> callback);
+   void startLauncherJobOutputStream(String jobId, ServerRequestCallback<Void> callback);
+   void stopLauncherJobOutputStream(String jobId, ServerRequestCallback<Void> callback);
 }

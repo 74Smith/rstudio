@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import com.google.inject.Inject;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 
 public class LauncherJobManagerPro extends LauncherJobManager
 {
@@ -32,6 +33,30 @@ public class LauncherJobManagerPro extends LauncherJobManager
       server_.getLauncherJobsEnabled(callback);
    }
    
+   @Override
+   void startTrackingAllJobStatuses()
+   {
+      server_.startLauncherJobStatusStream("*", new VoidServerRequestCallback());
+   }
+   
+   @Override
+   void stopTrackingAllJobStatuses()
+   {
+      server_.stopLauncherJobStatusStream("*", new VoidServerRequestCallback());
+   }
+
+   @Override
+   void startTrackingJobOutput(String jobId)
+   {
+      server_.startLauncherJobOutputStream(jobId, new VoidServerRequestCallback());
+   }
+   
+   @Override
+   void stopTrackingJobOutput(String jobId)
+   {
+      server_.stopLauncherJobOutputStream(jobId, new VoidServerRequestCallback());
+   }
+
    // injected
    private final JobsServerOperations server_;
 }

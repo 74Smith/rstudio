@@ -173,7 +173,7 @@ void handleJobStatusChange(const std::string& jobId, const std::string& status)
    }
 }
 
-void handleJobOutput()
+void handleJobOutput(const std::string& jobId, const std::string& outputType, const std::string& output)
 {
 
 }
@@ -188,21 +188,35 @@ void onDistributedEvent(const DistributedEvent& event)
    switch (event.type())
    {
       case DistEvtLauncherJobStatusChanged:
-      {
-         std::string jobId;
-         std::string status;
-         Error error = json::readObject(event.data(), "jobId", &jobId, "status", &status);
-         if (error)
          {
-            LOG_ERROR(error);
-            return;
+            std::string jobId;
+            std::string status;
+            Error error = json::readObject(event.data(), "jobId", &jobId, "status", &status);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return;
+            }
+            handleJobStatusChange(jobId, status);
          }
-         handleJobStatusChange(jobId, status);
-      }
-      break;
+         break;
 
       case DistEvtLauncherJobOutput:
-         handleJobOutput();
+         {
+            std::string jobId;
+            std::string outputType;
+            std::string output;
+            Error error = json::readObject(event.data(),
+                                           "jobId", &jobId,
+                                           "outputType", &outputType,
+                                           "output", &output);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return;
+            }
+            handleJobOutput(jobId, outputType, output);
+         }
          break;
 
       case DistEvtLauncherJobResourceUtilization:
@@ -548,6 +562,60 @@ Error stopStatusStream(const json::JsonRpcRequest& request,
    return Success();
 }
 
+SEXP rs_launcherStartOutputStream(SEXP jobIdSEXP)
+{
+   refresh();
+
+   std::string method("/job_launcher_rpc/start_output_stream");
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(getSessionId());
+   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
+Error startOutputStream(const json::JsonRpcRequest& request,
+                        json::JsonRpcResponse* /*pResponse*/)
+{
+   std::string jobId;
+   Error error = json::readParam(request.params, 0, &jobId);
+   if (error)
+      return error;
+
+   r::sexp::Protect protect;
+   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
+   rs_launcherStartOutputStream(jobIdSEXP);
+   return Success();
+}
+
+SEXP rs_launcherStopOutputStream(SEXP jobIdSEXP)
+{
+   std::string method("/job_launcher_rpc/stop_output_stream");
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(getSessionId());
+   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
+Error stopOutputStream(const json::JsonRpcRequest& request,
+                       json::JsonRpcResponse* /*pResponse*/)
+{
+   std::string jobId;
+   Error error = json::readParam(request.params, 0, &jobId);
+   if (error)
+      return error;
+
+   r::sexp::Protect protect;
+   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
+   rs_launcherStopOutputStream(jobIdSEXP);
+   return Success();
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -560,6 +628,8 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherJobsFeatureAvailable);
    RS_REGISTER_CALL_METHOD(rs_launcherStartStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
+   RS_REGISTER_CALL_METHOD(rs_launcherStartOutputStream);
+   RS_REGISTER_CALL_METHOD(rs_launcherStopOutputStream);
 
    using boost::bind;
    ExecBlock initBlock;
@@ -567,6 +637,8 @@ Error initialize()
          (bind(module_context::registerRpcMethod, "launcher_jobs_enabled", launcherJobsFeatureAvailable))
          (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_start_output_stream", startOutputStream))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_stop_output_stream", stopOutputStream))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

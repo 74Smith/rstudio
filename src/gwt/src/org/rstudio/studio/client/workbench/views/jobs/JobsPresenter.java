@@ -130,6 +130,20 @@ public class JobsPresenter extends BasePresenter
       display_.syncElapsedTime(event.timestamp());
    }
    
+   @Override
+   public void onBeforeUnselected()
+   {
+      super.onBeforeUnselected();
+      pJobManager_.get().stopTracking();
+   }
+   
+   @Override
+   public void onBeforeSelected()
+   {
+      super.onBeforeSelected();
+      pJobManager_.get().startTracking();
+   }
+   
    public void confirmClose(Command onConfirmed)
    {
       List<Job> jobs = pJobManager_.get().getJobs();
