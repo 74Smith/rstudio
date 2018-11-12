@@ -88,7 +88,7 @@ void OfflineActivationDialog::generate()
 
 void OfflineActivationDialog::activate()
 {
-   std::string loadPath = core::system::userHomePath().complete("ActivateResponse.txt").absolutePathNative();
+   std::string loadPath = core::system::userHomePath().complete("offline-activate-response.txt").absolutePathNative();
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Open Offline Activation File"),
             QString::fromStdString(loadPath));
@@ -127,7 +127,7 @@ void OfflineActivationDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("ActivateRequest").absolutePathNative();
+   std::string savePath = core::system::userHomePath().complete("offline-activate-request").absolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Request File"),

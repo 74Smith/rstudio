@@ -90,7 +90,7 @@ core::FilePath OfflineDeactivationDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return core::FilePath();
 
-   std::string savePath = core::system::userHomePath().complete("offline-deactivate").absolutePathNative();
+   std::string savePath = core::system::userHomePath().complete("offline-deactivate-request").absolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Request File"),
