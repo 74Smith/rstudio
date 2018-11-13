@@ -1229,9 +1229,9 @@ void startJobStatusStream(const std::string& username,
    }
 }
 
-void stopOutputStream(StreamMap& streamMap,
-                      const std::string& username,
-                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void stopStream(StreamMap& streamMap,
+                const std::string& username,
+                boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    rapid_json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
@@ -1248,9 +1248,27 @@ void stopOutputStream(StreamMap& streamMap,
    if (jobId.empty())
       jobId = "*";
 
-   cancelStreamListener(s_jobStatusListeners, sessionId + "." + jobId);
+   cancelStreamListener(streamMap, sessionId + "." + jobId);
 
    sendStreamOperationSuccess(pConnection);
+}
+
+void stopStatusStream(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   stopStream(s_jobStatusListeners, username, pConnection);
+}
+
+void stopOutputStream(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   stopStream(s_jobOutputListeners, username, pConnection);
+}
+
+void stopResourceUtilizationStream(const std::string& username,
+                                   boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   stopStream(s_jobResourceUtilizationListeners, username, pConnection);
 }
 
 void startJobOutputStream(const std::string& username,
@@ -1550,15 +1568,15 @@ Error initialize()
    session_rpc::addHandler("/job_launcher_rpc/start_status_stream",
                            boost::bind(&startJobStatusStream, _1, _2, DistEvtStream));
    session_rpc::addHandler("/job_launcher_rpc/stop_status_stream",
-                           boost::bind(&stopOutputStream, s_jobStatusListeners, _1, _2));
+                           boost::bind(&stopStatusStream, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/start_output_stream",
                            boost::bind(&startJobOutputStream, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/stop_output_stream",
-                           boost::bind(&stopOutputStream, s_jobOutputListeners, _1, _2));
+                           boost::bind(&stopOutputStream, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/start_resource_utilization_stream",
                            boost::bind(&startJobResourceUtilizationStream, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/stop_resource_utilization_stream",
-                           boost::bind(&stopOutputStream, s_jobResourceUtilizationListeners, _1, _2));
+                           boost::bind(&stopResourceUtilizationStream, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/get_session_resource_utilization",
                            boost::bind(&getSessionResourceUtilization, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
