@@ -156,7 +156,6 @@ void handleJobStatusChange(const std::string& jobId, const std::string& status)
       s_launcherJobs[jobId] = !isSession;
       if (!isSession)
       {
-         //
          jobs::addJob(jobId,
                       name,
                       {}, /*status*/
