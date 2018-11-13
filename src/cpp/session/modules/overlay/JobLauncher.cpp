@@ -162,7 +162,7 @@ void handleJobStatusChange(const std::string& jobId, const std::string& status)
                       {}, /*group*/
                       0, /*progress*/
                       stateFromLauncherStatus(status),
-                      jobs::JobType::JobTypeSession,
+                      jobs::JobType::JobTypeLauncher,
                       false,/*autoRemove*/
                       R_NilValue, /*actions*/
                       false, /*show*/
@@ -497,7 +497,7 @@ Error refresh()
                       {}, /*group*/
                       0, /*progress*/
                       stateFromLauncherStatus(status),
-                      jobs::JobType::JobTypeSession,
+                      jobs::JobType::JobTypeLauncher,
                       false,/*autoRemove*/
                       R_NilValue, /*actions*/
                       false, /*show*/

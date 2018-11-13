@@ -35,6 +35,7 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobInitEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobOutputEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobState;
@@ -147,18 +148,16 @@ public class JobsPresenter extends BasePresenter
    public void confirmClose(Command onConfirmed)
    {
       List<Job> jobs = pJobManager_.get().getJobs();
-      
+
       // if there are no jobs, go ahead and let the tab close
       if (jobs.isEmpty())
          onConfirmed.execute();
 
-      // count the number of running jobs
-      int running = 0;
-      for (int i = 0; i < jobs.size(); i++)
-      {
-         running++;
-      }
-      
+      // count the number of running session jobs
+      long running = jobs.stream()
+            .filter(t -> t.type == JobConstants.JOB_TYPE_SESSION &&
+                         t.state == JobConstants.STATE_RUNNING).count();
+
       if (running > 0)
       {
          globalDisplay_.showMessage(GlobalDisplay.MSG_INFO, 
