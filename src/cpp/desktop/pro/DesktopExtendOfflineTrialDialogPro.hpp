@@ -43,7 +43,6 @@ public Q_SLOTS:
    void reject() override;
    void generate();
    void activateFile();
-   void activateKey();
 
 Q_SIGNALS:
 

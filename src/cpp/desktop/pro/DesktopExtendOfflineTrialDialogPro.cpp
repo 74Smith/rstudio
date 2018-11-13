@@ -1,5 +1,5 @@
 /*
- * DesktopLicenseDialogPro.cpp
+ * DesktopExtendOfflineTrialDialogPro.cpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -77,7 +77,7 @@ void ExtendOfflineTrialDialog::generate()
 void ExtendOfflineTrialDialog::activateFile()
 {
    std::string loadPath =
-         core::system::userHomePath().complete("TrialResponse.txt").absolutePathNative();
+         core::system::userHomePath().complete("offline-extend-trial-response.txt").absolutePathNative();
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Open Offline Evaluation Activation File"),
             QString::fromStdString(loadPath));
@@ -106,11 +106,6 @@ void ExtendOfflineTrialDialog::activateFile()
    }
 }
 
-void ExtendOfflineTrialDialog::activateKey()
-{
-   showError(this, desktop::activation().editionName(), tr("Not implemented."), QString());
-}
-
 void ExtendOfflineTrialDialog::reject()
 {
    QDialog::reject();
@@ -122,7 +117,7 @@ void ExtendOfflineTrialDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("ExtendTrialRequest").absolutePathNative();
+   std::string savePath = core::system::userHomePath().complete("offline-extend-trial-request").absolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Evaluation Extension Request File"),
