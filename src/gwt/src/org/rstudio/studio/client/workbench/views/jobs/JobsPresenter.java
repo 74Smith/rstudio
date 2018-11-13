@@ -148,7 +148,7 @@ public class JobsPresenter extends BasePresenter
    public void confirmClose(Command onConfirmed)
    {
       List<Job> jobs = pJobManager_.get().getJobs();
-
+      
       // if there are no jobs, go ahead and let the tab close
       if (jobs.isEmpty())
          onConfirmed.execute();
@@ -157,7 +157,7 @@ public class JobsPresenter extends BasePresenter
       long running = jobs.stream()
             .filter(t -> t.type == JobConstants.JOB_TYPE_SESSION &&
                          t.state == JobConstants.STATE_RUNNING).count();
-
+      
       if (running > 0)
       {
          globalDisplay_.showMessage(GlobalDisplay.MSG_INFO, 
