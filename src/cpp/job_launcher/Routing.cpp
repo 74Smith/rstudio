@@ -45,7 +45,8 @@ RoutingConnectionContext::~RoutingConnectionContext()
   connectionCount_.fetch_sub(1);
 }
 
-void PathParams::insert(const std::string& key, const std::string& value)
+void PathParams::insert(const std::string& key,
+                        const std::string& value)
 {
    params_.insert(std::make_pair(key, value));
 }
@@ -101,8 +102,11 @@ void RestUri::parseUriSegments(const std::string& uri)
 
 // note return value is dumbed down to AsyncRestUriHandlerFunction in both static and dynamic cases
 // this allows the caller to not have to care about what type of URI the incoming request is
-AsyncRestUriHandlerFunction
-RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, int version) const
+bool RestUriHandlers::handlerFor(const std::string& method,
+                                 const std::string& uri,
+                                 int version,
+                                 RestUri* pUri,
+                                 AsyncRestUriHandlerFunction* pHandler) const
 {
    // check for the endpoint handler in the static endpoints map first
    std::string mapKey = method + "." + uri;
@@ -111,14 +115,15 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
    if (staticIter != staticEndpoints_.end())
    {
       const std::vector<StaticRestUriHandler>& handlers = staticIter->second;
-      return getHandlerForVersion(handlers, version);
+      return getHandlerForVersion(handlers, version, pUri, pHandler);
    }
 
    // no static handler is registered for the request, so find a dynamic one
    RestUri requestUri(uri, method);
    int numSegments = requestUri.uriSegments().size();
    DynamicEndpointMap::const_iterator dynamicIter = dynamicEndpoints_.find(numSegments);
-   if (dynamicIter == dynamicEndpoints_.end()) return AsyncRestUriHandlerFunction();
+   if (dynamicIter == dynamicEndpoints_.end())
+      return false;
 
    const SegmentMap& map = dynamicIter->second;
    PathParams params;
@@ -128,31 +133,48 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
       if (registeredUri.requestUriMatches(requestUri, &params))
       {
          const std::vector<DynamicRestUriHandler>& handlers = pair.second;
-         AsyncDynamicRestUriHandlerFunction func = getHandlerForVersion(handlers, version);
 
-         // bind path params to the function invocation
-         return boost::bind(func, _1, params);
+         AsyncDynamicRestUriHandlerFunction func;
+         bool found = getHandlerForVersion(handlers, version, pUri, &func);
+         if (found)
+         {
+            // bind path params to the function invocation
+            *pHandler = boost::bind(func, _1, params);
+         }
+
+         return found;
       }
    }
 
-   // if we still haven't found an appropriate handler, return an empty one
-   return AsyncRestUriHandlerFunction();
+   // if we still haven't found an appropriate handler, return failure
+   return false;
 }
 
 template <typename T>
-T
-RestUriHandlers::getHandlerForVersion(const std::vector<RestUriHandler<T> >& handlers, int version) const
+bool RestUriHandlers::getHandlerForVersion(const std::vector<RestUriHandler<T> >& handlers,
+                                           int version,
+                                           RestUri* pUri,
+                                           T* pHandler) const
 {
+   *pUri = handlers.back().uri();
+
    if (version == 0 || handlers.back().handler().versionNumber() < version)
-      return handlers.back().handler().endpointHandler(); // return latest version of endpoint handler
+   {
+      // return latest version of endpoint handler
+      *pHandler = handlers.back().handler().endpointHandler();
+      return true;
+   }
 
    BOOST_FOREACH(const RestUriHandler<T>& handler, handlers)
    {
       if (handler.handler().versionNumber() == version)
-         return handler.handler().endpointHandler();
+      {
+         *pHandler = handler.handler().endpointHandler();
+         return true;
+      }
    }
 
-   return T();
+   return false;
 }
 
 void RestUriHandlers::addStatic(const StaticRestUriHandler& handler)
