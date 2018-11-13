@@ -51,21 +51,24 @@ core::ProgramStatus Options::readImpl(
    using namespace boost::program_options;
 
    program.add_options()
-      ("useSSH",
+      ("use-ssh",
        value<bool>(&useSSH_)->default_value(false),
-       "whether or not to use SSH to connect to the Slurm Cluster")
-      ("sshKeyPath",
+       "whether or not to use SSH to connect sshUser()to the Slurm Cluster")
+      ("ssh-key-path",
        value<std::string>(&sshKeyPath_)->default_value(""),
        "the path to the private key to use for SSH connections")
-      ("sshUser",
+      ("ssh-user",
        value<std::string>(&sshUser_)->default_value(""),
        "user to connect over ssh with - must have permissions to control the Slurm cluster")
-      ("sshHost",
+      ("ssh-host",
        value<std::string>(&sshHost_)->default_value(""),
        "host that is a node in the target Slurm cluster")
-      ("sshPort",
+      ("ssh-port",
        value<unsigned int>(&sshPort_)->default_value(0),
-       "the port to use for SSH connections to the SSH host");
+       "the port to use for SSH connections to the SSH host")
+      ("root-user",
+       value<std::string>(&rootUser_)->default_value("root"),
+       "the root user for running SSH commands");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 
@@ -81,21 +84,6 @@ core::ProgramStatus Options::readImpl(
    // If using SSH, ensure that config values are valid.
    if (useSSH())
    {
-      // Ensure SSH Key Path exists and is a file, unless it wasn't set, in which case SSH will
-      // use it's own default.
-      FilePath sshKeyFilePath = FilePath(sshKeyPath());
-      bool readable = false;
-      Error error = core::system::isFileReadable(sshKeyFilePath, &readable);
-      if (error)
-      {
-         return ProgramStatus(true, error.code().value());
-      }
-      if (!sshKeyPath().empty() || !sshKeyFilePath.exists() || sshKeyFilePath.isDirectory() || !readable)
-      {
-         osWarnings << "Invalid SSH Key - please ensure that it exists and is a readable file." << std::endl;
-         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
-      }
-
       // Ensure SSH host is set.
       if (sshHost().empty())
       {
@@ -106,6 +94,13 @@ core::ProgramStatus Options::readImpl(
       }
 
       // Test the SSH connection.
+      Error error = restoreRoot();
+      if (error)
+      {
+         osWarnings << "Error acquiring root privileges: " << error.summary() << std::endl;
+         return ProgramStatus(true, error.code().value());
+      }
+
       ProcessResult result;
       error = process_spawning::runCommand(
          process_spawning::buildSshCommand(
@@ -114,7 +109,7 @@ core::ProgramStatus Options::readImpl(
             sshUser(),
             sshKeyPath(),
             sshPort()),
-         sshUser(),
+         rootUser(),
          &result);
       if (error || (result.exitStatus != 0) || (result.stdOut != "Test Connection"))
       {
@@ -122,6 +117,19 @@ core::ProgramStatus Options::readImpl(
                        " check your SSH configuration"
                     << std::endl;
          return ProgramStatus(true, error.code().value());
+      } else
+      {
+         osWarnings << "ssh output: " << result.stdOut << std::endl;
+      }
+
+      if (!serverUser().empty())
+      {
+         error = temporarilyDropPriv(serverUser());
+         if (error)
+         {
+            osWarnings << "Error releasing root privileges: " << error.summary() << std::endl;
+            return ProgramStatus(true, error.code().value());
+         }
       }
    }
 

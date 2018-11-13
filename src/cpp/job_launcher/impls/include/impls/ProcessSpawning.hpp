@@ -78,16 +78,13 @@ void setRsandboxPath(const std::string& path);
 
 
 // Builds a command for SSH. To use default values for sshUser, sshKeyFile, and username, pass "".
-// To use the default port pass 0. To prevent redirecting stdout or stderr to file, pass "" to their
-// respective parameters.
+// To use the default port pass 0.
 std::string buildSshCommand(const std::string& rawCommand,
                             const std::string& sshHost,
                             const std::string& sshUser = "",
                             const std::string& sshKeyFile = "",
                             unsigned int sshPort = 0,
-                            const std::string& username = "",
-                            const std::string& stdoutFile = "",
-                            const std::string& stderrFile = "");
+                            const std::string& username = "");
 
 } // namespace process_spawning
 } // namespace impls

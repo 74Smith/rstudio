@@ -37,6 +37,7 @@ public:
    const std::string& sshUser() const { return sshUser_; }
    const std::string& sshHost() const { return sshHost_; }
    unsigned int sshPort() const { return sshPort_; }
+   const std::string& rootUser() const { return rootUser_; }
 
 protected:
    core::ProgramStatus readImpl(
@@ -56,6 +57,7 @@ private:
    std::string sshUser_;
    std::string sshHost_;
    unsigned int sshPort_;
+   std::string rootUser_;
 };
 
 } // namespace slurm

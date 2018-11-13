@@ -379,17 +379,12 @@ void setRsandboxPath(const std::string &path) {
    s_sandboxPath = path;
 }
 
-// Builds a command for SSH. To use default values for sshUser, sshKeyFile, and username, pass "".
-// To use the default port pass 0. To prevent redirecting stdout or stderr to file, pass "" to their
-// respective parameters.
 std::string buildSshCommand(const std::string& rawCommand,
                             const std::string& sshHost,
                             const std::string& sshUser,
                             const std::string& sshKeyFile,
                             unsigned int sshPort,
-                            const std::string& username,
-                            const std::string& stdoutFile,
-                            const std::string& stderrFile)
+                            const std::string& username)
 {
    std::string command = "ssh ";
    if (!sshKeyFile.empty())
@@ -403,19 +398,6 @@ std::string buildSshCommand(const std::string& rawCommand,
    if (!username.empty() && (username != sshUser))
       command += "sudo -u " + username + " ";
    command += literalQuote(rawCommand) + "'";
-
-   bool redirectToStdout = !stdoutFile.empty();
-   bool redirectToStderr = !stderrFile.empty();
-   bool redirectStderrToStdout = redirectToStderr && (stdoutFile == stderrFile);
-
-   if (redirectToStdout || redirectToStderr)
-      command = "(" + command + ") ";
-   if (redirectToStdout)
-      command += "> " + stdoutFile + " ";
-   if (redirectStderrToStdout)
-      command += "2>&1";
-   else if (redirectToStderr)
-      command += "2> " + stderrFile;
 
    return command;
 }

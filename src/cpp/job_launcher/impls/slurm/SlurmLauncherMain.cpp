@@ -13,6 +13,9 @@
  *
  */
 
+#include <core/system/PosixProcess.hpp>
+#include <core/system/PosixSystem.hpp>
+
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/MainUtils.hpp>
 
@@ -25,21 +28,27 @@ using namespace rstudio::job_launcher;
 
 int main(int argc, char** argv)
 {
-    impls::slurm::Options& options = impls::slurm::options();
-    boost::shared_ptr<impls::FrameworkCommunicator> comms;
-    ProgramStatus status = impls::main_utils::initialize(
-       argc,
-       argv,
-       "rstudio-slurm-launcher",
-       &options,
-       comms);
+   if (!realUserIsRoot())
+   {
+      // we require root privilege since we have a dependency on rsandbox which requires root to run
+      return exitFailure("Slurm launcher requires root privilege to run", ERROR_LOCATION);
+   }
+
+   impls::slurm::Options& options = impls::slurm::options();
+   boost::shared_ptr<impls::FrameworkCommunicator> comms;
+   ProgramStatus status = impls::main_utils::initialize(
+    argc,
+    argv,
+    "rstudio-slurm-launcher",
+    &options,
+    comms);
 
    if (status.exit())
    {
       return status.exitCode();
    }
 
-    // load user profiles
+   // load user profiles
 //    boost::shared_ptr<impls::slurm::UserProfiles> pProfiles =
 //          boost::make_shared<impls::slurm::UserProfiles>();
 //    Error error = pProfiles->load(options.profileConfig());
@@ -49,8 +58,15 @@ int main(int argc, char** argv)
 //       return EXIT_FAILURE;
 //    }
 
-    // initialize api to process requests from launcher framework
-    boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(comms));
+   // create a process supervisor to use for launching jobs.
+   AsioProcessSupervisor supervisor(comms->ioService());
 
-    return impls::main_utils::run(api, comms);
+   // initialize api to process requests from launcher framework
+   boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(supervisor, comms));
+
+   int exitCode = impls::main_utils::run(api, comms);
+
+   supervisor.terminateAll(true);
+
+   return exitCode;
 }
