@@ -125,8 +125,11 @@ Error ActiveSessions::create(const std::string& project,
       activeSession.setLaunchParameters(launchParams);
    }
 
-   // return the id
-   *pId = id;
+   // return the id if requested
+   if (pId != nullptr)
+   {
+      *pId = id;
+   }
    return Success();
 }
 

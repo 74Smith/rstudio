@@ -42,13 +42,22 @@ Server& server();
 class Server : boost::noncopyable
 {
 public:
-   Server(const std::string& unixSocketFilePath, bool authEnabled = true,
+   Server(const std::string& unixSocketFilePath,
+          bool authEnabled = true,
           const std::string& adminGroup = std::string());
-   Server(const std::string& address, const std::string& port, bool authEnabled = true,
+
+   Server(const std::string& address,
+          const std::string& port,
+          bool authEnabled = true,
           const std::string& adminGroup = std::string());
-   Server(const std::string& address, const std::string& port, const std::string& certFile,
-          const std::string& certKeyFile, bool authEnabled = true,
+
+   Server(const std::string& address,
+          const std::string& port,
+          const std::string& certFile,
+          const std::string& certKeyFile,
+          bool authEnabled = true,
           const std::string& adminGroup = std::string());
+
    virtual ~Server() {}
 
    core::Error init();
@@ -63,10 +72,16 @@ public:
 
 private:
    // used to register new REST API endpoints
-   core::Error registerStaticEndpoint(const std::string& method, const std::string& endpoint,
-                                      AsyncRestUriHandlerFunction handler, int versionNumber = 1);
-   core::Error registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
-                                      AsyncDynamicRestUriHandlerFunction handler, int versionNumber = 1);
+   core::Error registerStaticEndpoint(const std::string& method,
+                                      const std::string& endpoint,
+                                      AsyncRestUriHandlerFunction handler,
+                                      bool requireAuths = true,
+                                      int versionNumber = 1);
+
+   core::Error registerDynamicEndpoint(const std::string& method,
+                                       const std::string& endpoint,
+                                      AsyncDynamicRestUriHandlerFunction handler,
+                                       int versionNumber = 1);
 
    // wrapper callback that performs root-level REST operations before invoking
    // callback specified in call to registerEndpoint

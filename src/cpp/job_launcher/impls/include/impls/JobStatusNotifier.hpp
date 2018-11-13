@@ -16,11 +16,19 @@
 #ifndef LAUNCHER_IMPLS_JOB_STATUS_NOTIFIER_HPP
 #define LAUNCHER_IMPLS_JOB_STATUS_NOTIFIER_HPP
 
+// explicitly use Boost.Signals2 here as we require
+// thread safety (something not provided by Boost.Signals)
+#ifdef RSTUDIO_BOOST_SIGNALS_VERSION
+# undef RSTUDIO_BOOST_SIGNALS_VERSION
+#endif
+#define RSTUDIO_BOOST_SIGNALS_VERSION 2
+
 #include <map>
 
 #include <boost/function.hpp>
 #include <boost/thread/mutex.hpp>
-#include <boost/signals2/signal.hpp>
+
+#include <core/BoostSignals.hpp>
 
 #include <impls/Job.hpp>
 
@@ -44,11 +52,11 @@ public:
    private:
       Subscription(const boost::weak_ptr<JobStatusNotifier>& parent,
                    const std::string& jobId,
-                   const boost::signals2::connection& con) :
+                   const RSTUDIO_BOOST_CONNECTION& con) :
          parent_(parent), jobId_(jobId), connection_(con) {}
       boost::weak_ptr<JobStatusNotifier> parent_;
       std::string jobId_;
-      boost::signals2::connection connection_;
+      RSTUDIO_BOOST_CONNECTION connection_;
 
       friend class JobStatusNotifier;
    };
@@ -72,7 +80,7 @@ private:
    JobPersistenceFunc persistenceFunc_;
 
    // note: signals2 is thread-safe, so invocations on the signals do not need to be locked
-   typedef boost::signals2::signal<void(JobPtr)> JobStatusSignal;
+   typedef RSTUDIO_BOOST_SIGNAL<void(JobPtr)> JobStatusSignal;
    typedef std::map<std::string, JobStatusSignal> JobSignalMap;
 
    JobStatusSignal subscribeAllSignal_;

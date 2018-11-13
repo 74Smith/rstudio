@@ -40,7 +40,7 @@ public class JobsTab extends DelayLoadWorkbenchTab<JobsPresenter>
                    JobElapsedTickEvent.Handler
    {
       abstract void confirmClose(Command onConfirmed);
-   
+      
       @Handler
       public abstract void onActivateJobs();
    }
