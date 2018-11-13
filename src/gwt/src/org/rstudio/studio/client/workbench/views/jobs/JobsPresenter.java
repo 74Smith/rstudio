@@ -20,6 +20,7 @@ import java.util.List;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.command.CommandBinder;
+import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -61,6 +62,7 @@ public class JobsPresenter extends BasePresenter
       void addJobOutput(String id, int type, String output);
       void hideJobOutput(String id, boolean animate);
       void syncElapsedTime(int timestamp);
+      void bringToFront();
    }
    
    public interface Binder extends CommandBinder<Commands, JobsPresenter> {}
@@ -171,6 +173,12 @@ public class JobsPresenter extends BasePresenter
       
       // done, okay to close
       onConfirmed.execute();
+   }
+   
+   @Handler
+   public void onActivateJobs()
+   {
+      display_.bringToFront();
    }
    
    // Private methods ---------------------------------------------------------
