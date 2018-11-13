@@ -26,7 +26,7 @@
 
 namespace rstudio {
 namespace job_launcher {
-namespace impls {F
+namespace impls {
 namespace slurm {
 
    using namespace rstudio::core;

@@ -329,12 +329,11 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
        for (const rstudio::job_launcher::impls::JobPtr& pJob : pJobs)
        {
           // do not send event to the originating session
-          if (isSessionJob(pJob, originSessionId))
+          if (!originSessionId.empty() && isSessionJob(pJob, originSessionId))
              continue;
 
           Error error = job_launcher::sendJobSessionRequest(*pRequest,
-                                                            pJob->user,
-                                                            pJob->id,
+                                                            pJob,
                                                             handleSessionRpcResponse,
                                                             handleSessionRpcError);
           if (error)

@@ -134,6 +134,7 @@
 {
    height: 100px;
    width: 250px;
+   overflow: auto;
 }
 
 .accountList.accountListCondensed
@@ -150,6 +151,7 @@
    padding-bottom: 5px;
    border: 1px solid #999999;
    background-color: #fcfcfc;
+   overflow: auto;
 }
 
 .accountAnchor
@@ -178,7 +180,7 @@
    padding: 5px;
    margin: 0px;
    overflow: hidden;
-   width: 238px;
+   width: 250px;
 }
 
 .appDetailsPanel 

@@ -50,8 +50,6 @@
 #include <session/projects/SessionProjectSharing.hpp>
 #include <session/SessionRoute.hpp>
 
-#include <impls/Job.hpp>
-
 #include "load_balancer/LoadBalancer.hpp"
 #include "ServerActivation.hpp"
 #include "ServerJobLauncher.hpp"
@@ -763,28 +761,87 @@ Error launchSession(r_util::SessionLaunchProfile profile,
     }, errorHandler);
 }
 
+Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId)
+{
+   // get the session id from the job tags
+   std::vector<std::string>::const_iterator iter = std::find_if(pJob->tags.begin(), pJob->tags.end(),
+    [=](const std::string& tag)
+    {
+      return boost::starts_with(tag, kSessionIdTag);
+    });
+
+   if (iter == pJob->tags.end())
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Could not find session id tag for job",
+                         ERROR_LOCATION);
+   }
+
+   size_t colonPos = iter->find(':');
+   if (colonPos == std::string::npos || colonPos == iter->size() - 1)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Invalid launcher id " + *iter,
+                         ERROR_LOCATION);
+   }
+
+   *pSessionId = iter->substr(colonPos + 1);
+   return Success();
+}
+
 Error sendJobSessionRequest(const http::Request& request,
-                            const std::string& username,
-                            const std::string& jobId,
+                            const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
                             const http::ErrorHandler& onError)
 {
    boost::shared_ptr<http::Request> pRequest(new http::Request());
    pRequest->assign(request);
-   pRequest->setHeader(kRStudioUserIdentityDisplay, username);
+   pRequest->setHeader(kRStudioUserIdentityDisplay, pJob->user);
 
    Error error = signRequest(*pRequest);
    if (error)
       return error;
 
-   error = launcherClient()->getJobSessionEndpoints(jobId, username,
-    [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
-    {
-       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pEndpoints(
-                new rstudio::job_launcher::client::SessionEndpoints(endpoints));
-       launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
-    }, onError);
+   auto sendRequest = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                          const http::ErrorHandler& errorHandler)
+   {
+      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pEndpoints(
+            new rstudio::job_launcher::client::SessionEndpoints(endpoints));
+      launcherClient()->sendRequestToEndpoints(pEndpoints, pRequest, onResponse, onError);
+   };
 
+   std::string sessionId;
+   error = getSessionIdFromJob(pJob, &sessionId);
+   if (error)
+      return error;
+
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   if (getCachedSessionEndpoint(sessionId, pJob->user, &sessionEndpoint))
+   {
+      rstudio::job_launcher::client::SessionEndpoints endpoints;
+      endpoints.push_back(sessionEndpoint);
+      sendRequest(endpoints,
+       [=](const Error&)
+       {
+          // cached endpoint no longer works - try to get latest endpoints
+          Error error = launcherClient()->getJobEndpoints(pJob->id, kContainerSessionDefaultPort, pJob->user,
+           [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+           {
+              sendRequest(endpoints, onError);
+           }, onError);
+          if (error)
+             LOG_ERROR(error);
+       });
+   }
+   else
+   {
+      // no cached endpoint so go fetch it
+      error = launcherClient()->getJobEndpoints(pJob->id, kContainerSessionDefaultPort, pJob->user,
+       [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+       {
+          sendRequest(endpoints, onError);
+       }, onError);
+   }
    return error;
 }
 
