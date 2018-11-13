@@ -116,7 +116,6 @@ It is recommended not to change the default values which come from the Job Launc
 | enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                | **N**          | 0                  |
 | scratch-path      | Scratch directory where the plugins writes temporary state                                                                   | **N**          | /var/lib/rstudio-launcher |
 | job-expiry-hours  | Number of hours before completed jobs are removed from the system                                                            | **N**          | 24                 |
-| placement-constraints | Available placement constraints in the form of `key1:value1,key2:value2,...` where the `:value` part is optional to indicate free-form fields | **N** |        |
 | profile-config    | Path to the user and group profiles configuration file (explained in more detail below).                                     | **N** | /etc/rstudio/launcher.kubernetes.profiles.conf |
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token        | The auth token for the `job-launcher` service account. This is used to authenticate with the Kubernetes API.                    | **Y** |                             |           
