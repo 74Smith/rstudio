@@ -424,6 +424,15 @@ std::string LicenseEngine::licenseStatus()
    case core::activation::LICENSE_REMOTE_AUTO:
       return std::string("Floating License Server (") + licenseManager_.licenseServer + ")";
 
+   case core::activation::LICENSE_LOCAL_FILE:
+      {
+      QString msg = tr("Licensee: %1\n%2")
+            .arg(getLicensee())
+            .arg(QString::fromStdString(core::activation::currentLicenseStateMessage(
+                    kGracePeriodDays, kWarningWindowDays, true /*includeNonAlert*/)));
+      return msg.toStdString();
+      }
+
    default:
       break;
    }
