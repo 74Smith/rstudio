@@ -687,8 +687,11 @@ Error Server::init()
    {
       httpServer_.addHandler(kWorkspacesHomeModel, home::modelRequestHandler);
 
-      httpServer_.addBlockingHandler(kWorkspacesHomeNewSessionUrl,
+      httpServer_.addBlockingHandler(kWorkspacesHomeNewSession,
                                      home::newSessionRequestHandler);
+
+      httpServer_.addBlockingHandler(kWorkspacesHomeNewSessionUrl,
+                                     home::newSessionUrlRequestHandler);
 
       httpServer_.addBlockingHandler(kWorkspacesHomeDeleteSessionDir,
                                      home::deleteSessionDirRequestHandler);
