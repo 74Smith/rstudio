@@ -62,6 +62,52 @@ private:
 };
 typedef boost::shared_ptr<StreamHandle> StreamCancellationHandle;
 
+// enacapsulates the current health status of the Plugin Manager
+class Status
+{
+public:
+   enum status
+   {
+      // all plugins are healthy
+      Green,
+
+      // at least one plugin is not functioning properly
+      // it is either shut down or restarting
+      Yellow,
+
+      // all plugins have failed - service shutdown imminent
+      Red
+   };
+
+   Status() : status_(Green) {}
+   Status(int status) : status_(status) {}
+
+   void set(int status) { status_ = status; }
+   int get() const { return status_; }
+
+   std::string toString() const
+   {
+      switch (status_)
+      {
+         case Green:
+            return "Green";
+            break;
+         case Yellow:
+            return "Yellow";
+            break;
+         case Red:
+            return "Red";
+            break;
+         default:
+            return "Unknown";
+            break;
+      }
+   }
+
+private:
+   int status_;
+};
+
 // manager class that manages various plugins and forwards requests to the correct one
 class PluginManager : public boost::enable_shared_from_this<PluginManager>, public boost::noncopyable
 {
@@ -102,6 +148,8 @@ public:
 
    // stop the plugin manager and all of its plugins
    void stop();
+
+   Status getCurrentStatus();
 
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
@@ -231,6 +279,9 @@ private:
 
    // used to signal completion of stopping
    boost::condition_variable_any stopCondition_;
+
+   // variable to track current health status of the plugins
+   Status status_;
 
    // plugin events
    void onHeartbeatFailure(int instanceCounter, const boost::shared_ptr<Cluster>& cluster);

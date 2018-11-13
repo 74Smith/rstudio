@@ -13,8 +13,8 @@ tags:
   description: "Get information about available clusters"
 - name: "info"
   description: "Information about the Job Launcher service."
-- name: "version"
-  description: "Information about the Job Launcher's version."
+- name: "status"
+  description: "Information about the Job Launcher's current status."
 schemes:
 - "http"
 paths:
@@ -289,21 +289,21 @@ paths:
           description: "Service info"
           schema:
             $ref: "#/definitions/ServiceInfo"
-  /version:
+  /status:
     get:
       tags:
-      - "version"
-      summary: "Gets the Job Launcher's version. This endpoint does not require authorization."
-      operationId: "getVersion"
+      - "status"
+      summary: "Gets the Job Launcher's current status. This endpoint does not require authorization."
+      operationId: "getStatus"
       consumes:
       - "application/json"
       produces:
       - "application/json"
       responses:
         200:
-          description: "Service version"
+          description: "Service status"
           schema:
-            $ref: "#/definitions/ServiceVersion"
+            $ref: "#/definitions/ServiceStatus"
 definitions:
   Container:
     type: "object"
@@ -606,6 +606,10 @@ definitions:
     properties: 
       version:
         $ref: "#/definitions/ServiceVersion"
+      clusters:
+        type: "array"
+        items:
+          $ref: "#/definitions/Cluster"
   ResourceUtilization:
     type: "object"
     description: "Resource utilization of a given job. Some clusters do not support reporting of all types. Unsupported types will not be present in the returned payload."
@@ -622,6 +626,30 @@ definitions:
       virtualMemory:
         type: "number"
         description: "Total amount of virtual memory used by the job in MB."
+  ServiceMetrics:
+    type: "object"
+    description: "Miscellaneous server metrics"
+    properties:
+      connectionCount:
+        type: "number"
+        description: "The number of currently connected clients."
+      runTime:
+        type: "string"
+        format: "time"
+        description: "The length of time the service has been running (in the format HH:mm:ss.ffffff)"
+      totalRequests:
+        type: "number"
+        description: "Total number of requests serviced by the Job Launcher."
+  ServiceStatus:
+    type: "object"
+    description: "The current status of the service."
+    properties:
+      metrics:
+        $ref: "#/definitions/ServiceMetrics"
+      status:
+        type: "string"
+        enum: [Green, Yellow, Red]
+        description: "The current status of the plugins. Green indicates all are functioning properly. Yellow indicates at least one is restarting or has failed. Red means total failure, and service shutdown is imminent."
   ServiceVersion:
     type: "object"
     description: "Version of the running service."

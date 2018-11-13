@@ -242,8 +242,8 @@ Error Server::init()
    registerStaticEndpoint("GET", "/clusters", api::v1::getClusters);
 
    // misc endpoints
-   registerStaticEndpoint("GET", "/version", api::v1::getVersion, false);
    registerStaticEndpoint("GET", "/info", api::v1::getInfo);
+   registerStaticEndpoint("GET", "/status", api::v1::getStatus, false);
 
    return Success();
 }
