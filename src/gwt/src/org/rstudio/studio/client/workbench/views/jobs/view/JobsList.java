@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
 import com.google.gwt.core.client.GWT;
@@ -43,6 +44,13 @@ public class JobsList extends Composite
       initWidget(uiBinder.createAndBindUi(this));
 
       updateVisibility();
+   }
+   
+   @Override
+   protected void onUnload()
+   {
+      RStudioGinjector.INSTANCE.getJobManager().stopTracking();
+      super.onUnload();
    }
    
    public void addJob(Job job)

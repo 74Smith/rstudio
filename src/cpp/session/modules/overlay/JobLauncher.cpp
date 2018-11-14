@@ -615,6 +615,33 @@ Error stopOutputStream(const json::JsonRpcRequest& request,
    return Success();
 }
 
+void stopAllStreaming()
+{
+   // stop all streaming for this session
+   r::sexp::Protect protect;
+   SEXP jobId = r::sexp::create("*", &protect);
+   rs_launcherStopOutputStream(jobId);
+   rs_launcherStopStatusStream(jobId);
+}
+
+void onSuspend(const r::session::RSuspendOptions&, core::Settings*)
+{
+   stopAllStreaming();
+}
+
+void onResume(const Settings& settings)
+{
+}
+
+void onClientInit()
+{
+}
+
+void onShutdown(bool terminatedNormally)
+{
+   stopAllStreaming();
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -629,6 +656,10 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStartOutputStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStopOutputStream);
+
+   module_context::addSuspendHandler(module_context::SuspendHandler(onSuspend, onResume));
+   module_context::events().onClientInit.connect(onClientInit);
+   module_context::events().onShutdown.connect(onShutdown);
 
    using boost::bind;
    ExecBlock initBlock;
