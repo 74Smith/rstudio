@@ -15,7 +15,7 @@
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
@@ -202,7 +202,7 @@ public class JobManager implements JobRefreshEvent.Handler,
       boolean running = false;
       
       // flatten job list to an array while looking for a running job
-      ArrayList<Job> jobs = new ArrayList<Job>();
+      ArrayList<Job> jobs = new ArrayList<>();
       for (String id: state.iterableKeys())
       {
          // push job into array
@@ -229,9 +229,7 @@ public class JobManager implements JobRefreshEvent.Handler,
       // 4. Work forwards (new jobs) until we find one that does not overlap
       
       // sort by start time
-      Collections.sort(jobs, (Job j1, Job j2) -> {
-         return j1.started - j2.started;
-      });
+      jobs.sort(Comparator.comparingInt((Job j) -> j.started));
       
       // find index of first running job
       int idxRunning;
@@ -321,7 +319,7 @@ public class JobManager implements JobRefreshEvent.Handler,
    
    public List<Job> getJobs()
    {
-      List<Job> jobs = new ArrayList<Job>();
+      List<Job> jobs = new ArrayList<>();
       for (String id: state_.iterableKeys())
          jobs.add(state_.getJob(id));
       return jobs;
@@ -335,7 +333,7 @@ public class JobManager implements JobRefreshEvent.Handler,
    public void promptForTermination(CommandWithArg<Boolean> onConfirmed)
    {
       // compute list of jobs that are running
-      List<Job> running = new ArrayList<Job>();
+      List<Job> running = new ArrayList<>();
       for (String id: state_.iterableKeys())
       {
          Job job = state_.getJob(id);
@@ -353,8 +351,8 @@ public class JobManager implements JobRefreshEvent.Handler,
       }
       
       JobQuitDialog dialog = new JobQuitDialog(running,
-            (confirmed) -> { onConfirmed.execute(confirmed); },
-            () -> { onConfirmed.execute(false); });
+            onConfirmed::execute,
+            () -> onConfirmed.execute(false));
       dialog.showModal();
    }
    
@@ -422,7 +420,7 @@ public class JobManager implements JobRefreshEvent.Handler,
          elapsed_.cancel();
    }
 
-   Timer elapsed_ = new Timer()
+   private final Timer elapsed_ = new Timer()
    {
       @Override
       public void run()
