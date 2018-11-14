@@ -205,8 +205,12 @@ public class JobManager implements JobRefreshEvent.Handler,
       ArrayList<Job> jobs = new ArrayList<>();
       for (String id: state.iterableKeys())
       {
-         // push job into array
          Job job = state.getJob(id);
+         
+         if (job.type != JobConstants.JOB_TYPE_SESSION)
+            continue;
+         
+         // push session jobs into array
          jobs.add(job);
          
          // remember if we found a running job
