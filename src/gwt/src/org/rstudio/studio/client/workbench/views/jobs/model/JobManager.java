@@ -332,12 +332,12 @@ public class JobManager implements JobRefreshEvent.Handler,
    
    public void promptForTermination(CommandWithArg<Boolean> onConfirmed)
    {
-      // compute list of jobs that are running
+      // compute list of session jobs that are running
       List<Job> running = new ArrayList<>();
       for (String id: state_.iterableKeys())
       {
          Job job = state_.getJob(id);
-         if (job.completed == 0)
+         if (job.type == JobConstants.JOB_TYPE_SESSION && job.completed == 0)
          {
             running.add(job);
          }
