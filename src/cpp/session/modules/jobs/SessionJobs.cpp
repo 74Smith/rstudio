@@ -373,7 +373,6 @@ Error executeJobAction(const json::JsonRpcRequest& request,
 
 void onSuspend(const r::session::RSuspendOptions&, core::Settings*)
 {
-   // remove jobs that can't survive a suspend
    removeAllLocalJobs();
 }
 
@@ -392,7 +391,7 @@ void onClientInit()
 
 void onShutdown(bool terminatedNormally)
 {
-   removeAllJobs();
+   removeAllLocalJobs();
 }
 
 } // anonymous namespace
