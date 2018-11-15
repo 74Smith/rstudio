@@ -22,6 +22,7 @@
 #include <session/jobs/JobsApi.hpp>
 
 #include <core/json/JsonRpc.hpp>
+#include <core/ThrottledCommand.hpp>
 
 #include <r/RExec.hpp>
 #include <r/RJson.hpp>
@@ -42,44 +43,33 @@ namespace {
 // maps jobId to "isSession"; used to efficiently ignore status updates from launcher sessions
 std::map<std::string, bool> s_launcherJobType;
 
-Error invokeServerRpc(const std::string& method, const json::Object& request, core::json::Value* pRpcResult)
+SEXP invokeServerRpc(const std::string& method, const json::Object& request)
 {
-   Error error = server_rpc::invokeServerRpc(method, request, pRpcResult);
+   json::Value rpcResult;
+   Error error = server_rpc::invokeServerRpc(method, request, &rpcResult);
    if (error)
    {
-      return error;
+      r::exec::error(log::errorAsLogEntry(error));
    }
 
    // convert result to rpc response
    core::json::JsonRpcResponse response;
-   bool success = json::JsonRpcResponse::parse(*pRpcResult, &response);
+   bool success = json::JsonRpcResponse::parse(rpcResult, &response);
    if (!success)
    {
-      return systemError(boost::system::errc::protocol_error, ERROR_LOCATION);
-   }
-
-   // log an error if the RPC returns an error
-   if (response.error().type() == json::ObjectType)
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         json::write(response.error()), ERROR_LOCATION);
-   }
-   return error;
-}
-
-SEXP invokeServerRpc(const std::string& method, const json::Object& request)
-{
-   json::Value rpcResult;
-   Error error = invokeServerRpc(method, request, &rpcResult);
-   if (error)
-   {
-      r::exec::error(log::errorAsLogEntry(error));
+      r::exec::error("Could not parse RPC response");
    }
 
    // convert JSON response back to R
    SEXP result = R_NilValue;
    r::sexp::Protect protect;
    result = r::sexp::create(rpcResult, &protect);
+
+   // log an R error if the RPC returns an error
+   if (response.error().type() == json::ObjectType)
+   {
+      r::exec::error(json::write(response.error()));
+   }
 
    return result;
 }
@@ -125,7 +115,7 @@ void handleJobStatusChange(const std::string& jobId, const std::string& status)
       core::json::JsonRpcRequest request;
       request.method = method;
       request.params.push_back(jobId);
-      Error error = invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+      Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
       if (error)
       {
          LOG_ERROR(error);
@@ -359,7 +349,7 @@ Error launcherGetJobs(const std::vector<std::string>& statuses,
    request.kwparams["fields"] = jsonFields;
    request.kwparams["statuses"] = jsonStatuses;
 
-   return invokeServerRpc(method, request.toJsonObject(), pRpcResult);
+   return server_rpc::invokeServerRpc(method, request.toJsonObject(), pRpcResult);
 }
 
 SEXP rs_launcherGetJobs(SEXP statusesSEXP, SEXP fieldsSEXP)
@@ -467,7 +457,7 @@ Error refreshJobs()
    if (error)
       return error;
 
-   // Reset our list; this gets rid of jobs that have aged out while the session was running.
+   // Reset our list; this gets rid of jobs that aged out while the session was running.
    s_launcherJobType.clear();
 
    for (const auto& jobValue : jobs)
@@ -514,7 +504,8 @@ Error refreshJobs()
 
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
-   refreshJobs();
+   static ThrottledCommand command(boost::posix_time::minutes(10));
+   command.execute(refreshJobs);
 
    std::string method("/job_launcher_rpc/start_status_stream");
 
