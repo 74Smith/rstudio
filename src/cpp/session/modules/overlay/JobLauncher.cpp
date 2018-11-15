@@ -87,7 +87,7 @@ SEXP invokeServerRpc(const std::string& method, const json::Object& request)
 
 jobs::JobState stateFromLauncherStatus(const std::string& launcherStatus)
 {
-   // c("Pending", "Running", "Suspended", "Failed", "Finished", "Killed", "Canceled")
+   // Note: what launcher calls "job status", RStudio calls "job state"
    if (launcherStatus == "Pending")
       return jobs::JobState::JobIdle;
    if (launcherStatus == "Running")
