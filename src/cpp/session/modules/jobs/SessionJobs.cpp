@@ -373,8 +373,8 @@ Error executeJobAction(const json::JsonRpcRequest& request,
 
 void onSuspend(const r::session::RSuspendOptions&, core::Settings*)
 {
-   // currently no jobs can survive a suspend, so let the client know they're all finished
-   removeAllJobs();
+   // remove jobs that can't survive a suspend
+   removeAllLocalJobs();
 }
 
 void onResume(const Settings& settings)

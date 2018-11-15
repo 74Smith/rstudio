@@ -170,6 +170,21 @@ void removeAllJobs()
    s_jobs.clear();
 }
 
+void removeAllLocalJobs()
+{
+   for (auto it = s_jobs.cbegin(); it != s_jobs.cend() ; )
+   {
+      if (it->second->type() == JobType::JobTypeSession)
+      {
+         it->second->cleanup();
+         notifyClient(JobRemoved, it->second);
+         it = s_jobs.erase(it);
+      }
+      else
+         ++it;
+   }
+}
+
 void removeCompletedJobs()
 {
    // collect completed jobs
@@ -199,7 +214,7 @@ bool localJobsRunning()
 {
    for (auto& job: s_jobs)
    {
-      if (!job.second->complete())
+      if (job.second->type() == JobType::JobTypeSession && !job.second->complete())
       {
          return true;
       }

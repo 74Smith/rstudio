@@ -70,6 +70,8 @@ core::json::Object jobsAsJson();
 
 void removeAllJobs();
 
+void removeAllLocalJobs();
+
 void removeCompletedJobs();
 
 void endAllJobStreaming();
