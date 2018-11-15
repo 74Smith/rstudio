@@ -504,8 +504,22 @@ Error refreshJobs()
 
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
+   // Status stream is started whenever Jobs tab is selected; the first
+   // time we pre-fetch the full jobs list for this user in one call and
+   // prepopulate the jobs tab and our cache (used to track if a job is
+   // ad-hoc or a session). This is to avoid making individual
+   // calls to the launcher for each existing job's initial status
+   // callback.
+   //
+   // We don't need to do this every time the tab is selected because
+   // the list of jobs won't change that quickly, and the code will
+   // handle deltas via status callbacks.
+   //
+   // So, we throttle down to full refresh every 10 minutes at most.
    static ThrottledCommand command(boost::posix_time::minutes(10));
-   command.execute(refreshJobs);
+   Error error = command.execute(refreshJobs);
+   if (error)
+      LOG_ERROR(error);
 
    std::string method("/job_launcher_rpc/start_status_stream");
 
@@ -627,10 +641,6 @@ void onResume(const Settings& settings)
 {
 }
 
-void onClientInit()
-{
-}
-
 void onShutdown(bool terminatedNormally)
 {
    stopAllStreaming();
@@ -652,7 +662,6 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherStopOutputStream);
 
    module_context::addSuspendHandler(module_context::SuspendHandler(onSuspend, onResume));
-   module_context::events().onClientInit.connect(onClientInit);
    module_context::events().onShutdown.connect(onShutdown);
 
    using boost::bind;
