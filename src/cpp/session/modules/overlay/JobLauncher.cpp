@@ -30,7 +30,6 @@
 using namespace rstudio::core;
 using namespace rstudio::server_core;
 
-
 namespace rstudio {
 namespace session {
 namespace modules {
@@ -40,8 +39,8 @@ namespace {
 
 #define kLauncherRSessionTag "rstudio-r-session"
 
-// maps jobId to visibility (used to exclude showing/updating session jobs)
-std::map<std::string, bool> s_launcherJobs;
+// maps jobId to "isSession"; used to efficiently ignore status updates from launcher sessions
+std::map<std::string, bool> s_launcherJobType;
 
 Error invokeServerRpc(const std::string& method, const json::Object& request, core::json::Value* pRpcResult)
 {
@@ -111,13 +110,16 @@ void handleJobStatusChange(const std::string& jobId, const std::string& status)
    boost::shared_ptr<jobs::Job> pJob;
    if (jobs::lookupJob(jobId, &pJob))
    {
+      // if the JobsApi already know about this job, send it the update
       jobs::setJobState(pJob, stateFromLauncherStatus(status));
       return;
    }
 
-   auto it = s_launcherJobs.find(jobId);
-   if (it == s_launcherJobs.end() || it->second == true)
+   auto it = s_launcherJobType.find(jobId);
+   if (it == s_launcherJobType.end() || it->second == false)
    {
+      // Job we've never seen, or know to be a non-session. Fetch its metadata,
+      // and inform the JobsApi about it.
       core::json::Value rpcResult;
       std::string method("/job_launcher_rpc/get_job");
       core::json::JsonRpcRequest request;
@@ -153,7 +155,7 @@ void handleJobStatusChange(const std::string& jobId, const std::string& status)
           return tag == kLauncherRSessionTag;
        });
 
-      s_launcherJobs[jobId] = !isSession;
+      s_launcherJobType[jobId] = isSession;
       if (!isSession)
       {
          jobs::addJob(jobId,
@@ -451,8 +453,10 @@ std::string getSessionId()
    return project + options().sessionScope().id();
 }
 
-Error refresh()
+Error refreshJobs()
 {
+   // Get full list of jobs for this user from the launcher. Remember which are sessions or not,
+   // and add the non-sessions to the JobsApi.
    json::Value rpcResult;
    Error error = launcherGetJobs({}, {"id", "name", "tags"}, &rpcResult);
    if (error)
@@ -463,7 +467,8 @@ Error refresh()
    if (error)
       return error;
 
-   s_launcherJobs.clear();
+   // Reset our list; this gets rid of jobs that have aged out while the session was running.
+   s_launcherJobType.clear();
 
    for (const auto& jobValue : jobs)
    {
@@ -487,7 +492,7 @@ Error refresh()
           return tag == kLauncherRSessionTag;
        });
 
-      s_launcherJobs[id] = !isSession;
+      s_launcherJobType[id] = isSession;
 
       if (!isSession)
       {
@@ -509,7 +514,7 @@ Error refresh()
 
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
-   refresh();
+   refreshJobs();
 
    std::string method("/job_launcher_rpc/start_status_stream");
 
@@ -563,8 +568,6 @@ Error stopStatusStream(const json::JsonRpcRequest& request,
 
 SEXP rs_launcherStartOutputStream(SEXP jobIdSEXP)
 {
-   refresh();
-
    std::string method("/job_launcher_rpc/start_output_stream");
 
    core::json::JsonRpcRequest request;
