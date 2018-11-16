@@ -66,7 +66,14 @@ public class AboutDialogContents extends Composite
          licenseLabel.setVisible(true);
          licenseBox.setVisible(true);
          licenseBox.setText("Loading...");
-         
+      }
+   }
+   
+   public void refresh()
+   {
+      if (licenseBox.isVisible())
+      {
+         licenseBox.setText("Loading...");
          Desktop.getFrame().getLicenseStatusMessage(licenseStatus ->
          {
             licenseBox.setText(licenseStatus);
