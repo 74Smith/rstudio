@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef LAUNCHER_IMPLS_USER_PROFILES_HPP
-#define LAUNCHER_IMPLS_USER_PROFILES_HPP
+#ifndef LAUNCHER_IMPLS_KUBERNETES_USER_PROFILES_HPP
+#define LAUNCHER_IMPLS_KUBERNETES_USER_PROFILES_HPP
 
 #include <set>
 #include <string>
@@ -30,6 +30,7 @@
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
+namespace kubernetes {
 
 class UserProfiles
 {
@@ -68,6 +69,7 @@ private:
    core::ConfigProfile profile_;
 };
 
+} // namespace kubernetes
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

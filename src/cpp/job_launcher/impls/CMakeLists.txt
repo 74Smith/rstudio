@@ -30,7 +30,6 @@ set (JOB_LAUNCHER_IMPLS_SOURCE_FILES
    OutputStream.cpp
    ProcessSpawning.cpp
    ResourceUtilizationStream.cpp
-   UserProfiles.cpp
    Util.cpp
    MainUtils.cpp)
 
