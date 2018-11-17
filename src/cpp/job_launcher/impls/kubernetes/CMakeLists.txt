@@ -27,7 +27,6 @@ set (KUBERNETES_LAUNCHER_SOURCE_FILES
    KubernetesOutputStream.cpp
    KubernetesResourceUtilizationStream.cpp
    Options.cpp
-   UserProfiles.cpp
    WebsocketClient.cpp
 )
 

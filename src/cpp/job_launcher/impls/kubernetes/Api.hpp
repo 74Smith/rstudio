@@ -27,11 +27,11 @@
 #include <core/json/RapidJson.hpp>
 
 #include <impls/ApiBase.hpp>
+#include <impls/UserProfiles.hpp>
 
 #include "Constants.hpp"
 #include "KubernetesApi.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
-#include "UserProfiles.hpp"
 
 namespace rstudio {
 namespace job_launcher {

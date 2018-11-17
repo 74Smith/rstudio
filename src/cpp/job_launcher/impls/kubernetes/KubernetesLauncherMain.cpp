@@ -18,11 +18,11 @@
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/MainUtils.hpp>
+#include <impls/UserProfiles.hpp>
 
 #include "Api.hpp"
 #include "Constants.hpp"
 #include "Options.hpp"
-#include "UserProfiles.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::job_launcher;
@@ -44,8 +44,8 @@ int main(int argc, char** argv)
    }
 
    // load user profiles
-   boost::shared_ptr<impls::kubernetes::UserProfiles> pProfiles =
-         boost::make_shared<impls::kubernetes::UserProfiles>();
+   boost::shared_ptr<impls::UserProfiles> pProfiles =
+         boost::make_shared<impls::UserProfiles>();
    Error error = pProfiles->load(options.profileConfig());
    if (error)
    {

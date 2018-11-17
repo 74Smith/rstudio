@@ -15,12 +15,11 @@
 
 #include <boost/algorithm/string.hpp>
 
-#include "UserProfiles.hpp"
+#include <impls/UserProfiles.hpp>
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace kubernetes {
 
 using namespace core;
 
@@ -247,7 +246,6 @@ double UserProfiles::memoryLimit(const std::vector<core::system::group::Group> g
    return memoryLimit;
 }
 
-} // namespace kubernetes
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio
