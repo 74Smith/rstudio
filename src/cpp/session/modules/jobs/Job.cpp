@@ -51,7 +51,9 @@ namespace session {
 namespace modules { 
 namespace jobs {
 
-Job::Job(const std::string& id, 
+Job::Job(const std::string& id,
+         time_t started,
+         time_t completed,
          const std::string& name,
          const std::string& status,
          const std::string& group,
@@ -72,8 +74,8 @@ Job::Job(const std::string& id,
    progress_(progress),
    max_(max),
    recorded_(::time(0)),
-   started_(0),
-   completed_(0),
+   started_(started),
+   completed_(completed),
    autoRemove_(autoRemove),
    listening_(false),
    show_(show),
@@ -266,14 +268,18 @@ void Job::setState(JobState state)
       return;
 
    // if transitioning away from idle, set start time
-   if (state_ == JobIdle && state != JobIdle)
+   // if we don't already have it
+   if (state_ == JobIdle && state != JobIdle && started_ == 0)
+   {
       started_ = ::time(0);
+   }
 
    // record new state
    state_ = state;
 
    // if transitioned to a complete state, save finished time
-   if (complete())
+   // if we don't already have it
+   if (complete() && completed_ == 0)
       completed_ = ::time(0);
 }
 
@@ -284,7 +290,12 @@ void Job::setListening(bool listening)
 
 bool Job::complete() const
 {
-   return state_ != JobIdle && state_ != JobRunning;
+   return completedState(state_);
+}
+
+bool Job::completedState(JobState state)
+{
+   return state != JobIdle && state != JobRunning;
 }
 
 bool Job::autoRemove() const

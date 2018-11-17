@@ -24,6 +24,8 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/PeriodicCommand.hpp>
 
+#include <boost/date_time/posix_time/conversion.hpp>
+
 #include <r/RExec.hpp>
 #include <r/RJson.hpp>
 #include <r/RRoutines.hpp>
@@ -95,21 +97,104 @@ jobs::JobState stateFromLauncherStatus(const std::string& launcherStatus)
    return jobs::JobState::JobFailed;
 }
 
-void handleJobStatusChange(const std::string& jobId, const std::string& status)
+Error timeFromLauncherField(const json::Object& job, const std::string& param, time_t defaultTime, time_t* pTimeResult)
+{
+   json::writeFormatted(job, std::cerr);
+   std::string timeIsoStr;
+   Error error = json::getOptionalParam(job, param, std::string(), &timeIsoStr);
+   if (error)
+      return error;
+
+   if (!timeIsoStr.empty())
+   {
+      boost::posix_time::ptime utcTime;
+      if (!date_time::parseUtcTimeFromFormatString(timeIsoStr, "%Y-%m-%dT%H:%M:%S%FZ", &utcTime));
+      {
+         return Error(core::json::errc::ParseError, ERROR_LOCATION);
+      }
+
+      *pTimeResult = boost::posix_time::to_time_t(utcTime);
+   }
+   else
+   {
+      *pTimeResult = defaultTime;
+   }
+   return Success();
+}
+
+Error saveLauncherJob(const json::Object& job)
+{
+   // extract data needed to determine if this is a session or ad-hoc job
+   std::string id;
+   std::vector<std::string> tags;
+   Error error = json::readObject(job,
+                                  "id", &id,
+                                  "tags", &tags);
+   if (error)
+      return error;
+
+   bool isSession = std::any_of(tags.cbegin(), tags.cend(),
+                                [=](const std::string& tag) {
+                                   return tag == kLauncherRSessionTag;
+                                });
+
+   // remember if this is a session so we ignore future updates from it
+   s_launcherJobType[id] = isSession;
+
+   if (!isSession)
+   {
+      // get rest of data needed to populate Job object
+      std::string name;
+      std::string status;
+      error = json::readObject(job,
+                               "name", &name,
+                               "status", &status);
+
+      time_t startTime;
+      error = timeFromLauncherField(job, "submissionTime", ::time(0), &startTime);
+
+      time_t endTime = 0;
+      jobs::JobState jobState = stateFromLauncherStatus(status);
+      if (jobs::Job::completedState(jobState))
+      {
+         // use the last update time for the job as the completed time
+         error = timeFromLauncherField(job, "lastUpdateTime", ::time(0), &endTime);
+         if (error)
+            return error;
+      }
+
+      jobs::addJob(id,
+                   startTime,
+                   endTime,
+                   name,
+                   {}, /*status*/
+                   {}, /*group*/
+                   0, /*progress*/
+                   stateFromLauncherStatus(status),
+                   jobs::JobType::JobTypeLauncher,
+                   false,/*autoRemove*/
+                   R_NilValue, /*actions*/
+                   false, /*show*/
+                   tags);
+   }
+   return Success();
+}
+
+Error handleJobStatusChange(const std::string& jobId, const std::string& status)
 {
    boost::shared_ptr<jobs::Job> pJob;
    if (jobs::lookupJob(jobId, &pJob))
    {
       // if the JobsApi already know about this job, send it the update
       jobs::setJobState(pJob, stateFromLauncherStatus(status));
-      return;
+      return Success();
    }
 
    auto it = s_launcherJobType.find(jobId);
    if (it == s_launcherJobType.end() || it->second == false)
    {
-      // Job we've never seen, or know to be a non-session. Fetch its metadata,
-      // and inform the JobsApi about it.
+      // Job we've never seen, or a non-session Job we know about but the JobsApi doesn't
+
       core::json::Value rpcResult;
       std::string method("/job_launcher_rpc/get_job");
       core::json::JsonRpcRequest request;
@@ -117,54 +202,20 @@ void handleJobStatusChange(const std::string& jobId, const std::string& status)
       request.params.push_back(jobId);
       Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
       if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
+         return error;
       json::Object job;
       error = json::readObject(rpcResult.get_obj(), "job", &job);
       if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
+         return error;
 
-      std::string name;
-      std::string status;
-      std::vector<std::string> tags;
-      error = json::readObject(job, "name", &name, "status", &status, "tags", &tags);
+      error = saveLauncherJob(job);
       if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
-
-      bool isSession = std::any_of(tags.cbegin(), tags.cend(),
-       [=](const std::string& tag)
-       {
-          return tag == kLauncherRSessionTag;
-       });
-
-      s_launcherJobType[jobId] = isSession;
-      if (!isSession)
-      {
-         jobs::addJob(jobId,
-                      name,
-                      {}, /*status*/
-                      {}, /*group*/
-                      0, /*progress*/
-                      stateFromLauncherStatus(status),
-                      jobs::JobType::JobTypeLauncher,
-                      false,/*autoRemove*/
-                      R_NilValue, /*actions*/
-                      false, /*show*/
-                      tags);
-      }
-      return;
+         return error;
    }
+   return Success();
 }
 
-void handleJobOutput(const std::string& jobId, const std::string& outputType, const std::string& output)
+void handleJobOutput(const std::string& /*jobId*/, const std::string& /*outputType*/, const std::string& /*output*/)
 {
 
 }
@@ -188,7 +239,9 @@ void onDistributedEvent(const DistributedEvent& event)
                LOG_ERROR(error);
                return;
             }
-            handleJobStatusChange(jobId, status);
+            error = handleJobStatusChange(jobId, status);
+            if (error)
+               LOG_ERROR(error);
          }
          break;
 
@@ -445,10 +498,10 @@ std::string getSessionId()
 
 Error refreshJobs()
 {
-   // Get full list of jobs for this user from the launcher. Remember which are sessions or not,
+   // Get full list of jobs for this user from the launcher. Remember which are sessions (or not),
    // and add the non-sessions to the JobsApi.
    json::Value rpcResult;
-   Error error = launcherGetJobs({}, {"id", "name", "tags"}, &rpcResult);
+   Error error = launcherGetJobs({}, {"id", "lastUpdateTime", "name", "status", "submissionTime", "tags"}, &rpcResult);
    if (error)
       return error;
 
@@ -462,42 +515,9 @@ Error refreshJobs()
 
    for (const auto& jobValue : jobs)
    {
-      json::Object job = jobValue.get_obj();
-
-      std::string id;
-      std::string name;
-      std::string status;
-      std::vector<std::string> tags;
-      error = json::readObject(job,
-                               "id", &id,
-                               "name", &name,
-                               "status", &status,
-                               "tags", &tags);
+      error = saveLauncherJob(jobValue.get_obj());
       if (error)
          return error;
-
-      bool isSession = std::any_of(tags.cbegin(), tags.cend(),
-       [=](const std::string& tag)
-       {
-          return tag == kLauncherRSessionTag;
-       });
-
-      s_launcherJobType[id] = isSession;
-
-      if (!isSession)
-      {
-         jobs::addJob(id,
-                      name,
-                      {}, /*status*/
-                      {}, /*group*/
-                      0, /*progress*/
-                      stateFromLauncherStatus(status),
-                      jobs::JobType::JobTypeLauncher,
-                      false,/*autoRemove*/
-                      R_NilValue, /*actions*/
-                      false, /*show*/
-                      tags);
-      }
    }
    return Success();
 }

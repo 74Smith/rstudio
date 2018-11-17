@@ -186,13 +186,16 @@ public class JobItem extends Composite
             state_.setText(job.status);
             running_.setVisible(false);
          }
+         else
+         {
+            running_.setVisible(false);
+         }
       }
       else
       {
          // not running; hide the progress area
          running_.setVisible(false);
       }
-
       
       // show the state if we're not showing the progress bar
       state_.setVisible(!running_.isVisible());
