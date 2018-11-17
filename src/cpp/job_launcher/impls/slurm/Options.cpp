@@ -51,15 +51,15 @@ core::ProgramStatus Options::readImpl(
    using namespace boost::program_options;
 
    program.add_options()
+      ("slurm-service-user",
+       value<std::string>(&slurmServiceUser_)->default_value(""),
+       "the user to run slurm service commands as")
       ("use-ssh",
        value<bool>(&useSSH_)->default_value(false),
        "whether or not to use SSH to connect sshUser()to the Slurm Cluster")
       ("ssh-key-path",
-       value<std::string>(&sshKeyPath_)->default_value(""),
+       value<std::string>(&sshKeyPath_)->default_value("~/.ssh/id_slurm"),
        "the path to the private key to use for SSH connections")
-      ("ssh-user",
-       value<std::string>(&sshUser_)->default_value(""),
-       "user to connect over ssh with - must have permissions to control the Slurm cluster")
       ("ssh-host",
        value<std::string>(&sshHost_)->default_value(""),
        "host that is a node in the target Slurm cluster")
@@ -68,7 +68,10 @@ core::ProgramStatus Options::readImpl(
        "the port to use for SSH connections to the SSH host")
       ("root-user",
        value<std::string>(&rootUser_)->default_value("root"),
-       "the root user for running SSH commands");
+       "the root user for running SSH commands")
+      ("run-ssh-as-root",
+       value<bool>(&runSshAsRoot_)->default_value(false),
+       "whether to run SSH commands as the root user and delegate to the end user on the destination machine");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 
@@ -80,6 +83,12 @@ core::ProgramStatus Options::readImpl(
    ProgramStatus status = program_options::read(optionsDesc, argc, argv, false, true);
    if (status.exit())
       return status;
+
+   if (slurmServiceUser().empty())
+   {
+      osWarnings << "Slurm Service User is not specified" << std::endl;
+      return ProgramStatus(true, boost::system::errc::invalid_argument);
+   }
 
    // If using SSH, ensure that config values are valid.
    if (useSSH())
@@ -93,43 +102,27 @@ core::ProgramStatus Options::readImpl(
          return ProgramStatus(true, boost::system::errc::invalid_argument);
       }
 
-      // Test the SSH connection.
-      Error error = restoreRoot();
-      if (error)
-      {
-         osWarnings << "Error acquiring root privileges: " << error.summary() << std::endl;
-         return ProgramStatus(true, error.code().value());
-      }
-
       ProcessResult result;
-      error = process_spawning::runCommand(
+      Error error = process_spawning::runCommand(
          process_spawning::buildSshCommand(
             "echo \"Test Connection\"",
             sshHost(),
-            sshUser(),
             sshKeyPath(),
-            sshPort()),
-         rootUser(),
+            sshPort(),
+            runSshAsRoot() ? slurmServiceUser() : ""),
+         runSshAsRoot() ? rootUser() : slurmServiceUser(),
          &result);
-      if (error || (result.exitStatus != 0) || (result.stdOut != "Test Connection"))
+      if (error || (result.exitStatus != 0))
       {
          osWarnings << "An error occurred while attempting to connect to the SSH host - please"
                        " check your SSH configuration"
                     << std::endl;
          return ProgramStatus(true, error.code().value());
-      } else
-      {
-         osWarnings << "ssh output: " << result.stdOut << std::endl;
       }
-
-      if (!serverUser().empty())
+      else if (result.stdOut != "Test Connection\n")
       {
-         error = temporarilyDropPriv(serverUser());
-         if (error)
-         {
-            osWarnings << "Error releasing root privileges: " << error.summary() << std::endl;
-            return ProgramStatus(true, error.code().value());
-         }
+         osWarnings << "Unexpected ssh output: " << result.stdOut << std::endl;
+         return ProgramStatus(true, boost::system::errc::protocol_error);
       }
    }
 

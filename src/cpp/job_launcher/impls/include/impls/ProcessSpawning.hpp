@@ -81,7 +81,6 @@ void setRsandboxPath(const std::string& path);
 // To use the default port pass 0.
 std::string buildSshCommand(const std::string& rawCommand,
                             const std::string& sshHost,
-                            const std::string& sshUser = "",
                             const std::string& sshKeyFile = "",
                             unsigned int sshPort = 0,
                             const std::string& username = "");

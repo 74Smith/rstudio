@@ -126,9 +126,12 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 
 Error Api::bootstrap()
 {
+   // First, if ssh is enabled, test that ssh works.
+   Error error;
+
    // TODO: change this to pull down all jobs synchronously.
    ProcessResult result;
-   Error error = runCommand("sinfo", "", &result);
+   error = runCommand("sinfo", options().slurmServiceUser(), &result);
    if (error)
    {
       LOG_ERROR_MESSAGE("Unable to reach the slurm cluster. Please check that slurmctl is running "
@@ -139,10 +142,9 @@ Error Api::bootstrap()
 
    if (result.exitStatus != 0)
    {
-      LOG_ERROR_MESSAGE("Slurm command 'sinfo' exited with non-zero code ." +
+      LOG_ERROR_MESSAGE("Slurm command 'sinfo' exited with non-zero code: " +
                         safe_convert::numberToString(result.exitStatus) +
-                        "Please check that slurmctl is running and that the server (or SSH user, "
-                        "if using SSH) user has permission to run slurm commands.");
+                        ". Please check that slurmctl is running.");
       return systemError(boost::system::errc::protocol_error, ERROR_LOCATION);
    }
 
@@ -151,13 +153,11 @@ Error Api::bootstrap()
 
 std::string Api::buildSshCommand(const std::string& command, const std::string& username)
 {
-   const Options& optRef = options();
    return process_spawning::buildSshCommand(
       command,
-      optRef.sshHost(),
-      optRef.sshUser(),
-      optRef.sshKeyPath(),
-      optRef.sshPort(),
+      options().sshHost(),
+      options().sshKeyPath(),
+      options().sshPort(),
       username);
 }
 
@@ -168,8 +168,8 @@ Error Api::runCommand(const std::string& command,
    if (options().useSSH())
    {
       return process_spawning::runCommand(
-         buildSshCommand(command, username),
-         "",
+         buildSshCommand(command, options().runSshAsRoot() ? username : ""),
+         options().runSshAsRoot() ? options().rootUser() : username,
          pResult);
    }
    else
@@ -191,11 +191,11 @@ Error Api::runCommandAsync(const std::string& command,
       return process_spawning::runCommandAsync(
          supervisor_,
          true,
-         buildSshCommand(command, username),
+         buildSshCommand(command, options().runSshAsRoot() ? username : empty),
          std::vector<std::string>(),
          empty,
          std::vector<std::pair<std::string, std::string> >(),
-         options().rootUser(),
+         options().runSshAsRoot() ? options().rootUser() : username,
          stdoutFile,
          stderrFile,
          empty,

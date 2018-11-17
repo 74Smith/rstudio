@@ -32,12 +32,13 @@ class Options : public OptionsBase
 public:
    virtual ~Options() {}
 
+   const std::string& slurmServiceUser() const { return slurmServiceUser_; }
    bool useSSH() const { return useSSH_; }
    std::string sshKeyPath() const { return sshKeyPath_; }
-   const std::string& sshUser() const { return sshUser_; }
    const std::string& sshHost() const { return sshHost_; }
    unsigned int sshPort() const { return sshPort_; }
    const std::string& rootUser() const { return rootUser_; }
+   bool runSshAsRoot() const { return runSshAsRoot_; }
 
 protected:
    core::ProgramStatus readImpl(
@@ -52,12 +53,13 @@ private:
    friend Options& options();
    // COPYING: boost::noncopyable
 
+   std::string slurmServiceUser_;
    bool useSSH_;
    std::string sshKeyPath_;
-   std::string sshUser_;
    std::string sshHost_;
    unsigned int sshPort_;
    std::string rootUser_;
+   bool runSshAsRoot_;
 };
 
 } // namespace slurm

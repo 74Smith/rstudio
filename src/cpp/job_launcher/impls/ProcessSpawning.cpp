@@ -381,23 +381,20 @@ void setRsandboxPath(const std::string &path) {
 
 std::string buildSshCommand(const std::string& rawCommand,
                             const std::string& sshHost,
-                            const std::string& sshUser,
                             const std::string& sshKeyFile,
                             unsigned int sshPort,
                             const std::string& username)
 {
-   std::string command = "ssh ";
+   std::string command = "setsid ssh ";
    if (!sshKeyFile.empty())
       command += "-i " + sshKeyFile + " ";
    if (sshPort != 0)
       command += "-p " + safe_convert::numberToString(sshPort) + " ";
-   if (!sshUser.empty())
-      command += sshUser + "@";
-   command += sshHost + " '";
+   command += sshHost + " ";
 
-   if (!username.empty() && (username != sshUser))
+   if (!username.empty())
       command += "sudo -u " + username + " ";
-   command += literalQuote(rawCommand) + "'";
+   command += rawCommand;
 
    return command;
 }
