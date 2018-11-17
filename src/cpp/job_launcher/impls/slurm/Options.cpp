@@ -13,8 +13,6 @@
 *
 */
 
-#include "Options.hpp"
-
 #include <boost/thread.hpp>
 
 #include <core/ProgramOptions.hpp>
@@ -25,6 +23,9 @@
 
 #include <impls/ProcessSpawning.hpp>
 #include <impls/Util.hpp>
+
+#include "CommandUtils.hpp"
+#include "Options.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -54,11 +55,14 @@ core::ProgramStatus Options::readImpl(
       ("slurm-service-user",
        value<std::string>(&slurmServiceUser_)->default_value(""),
        "the user to run slurm service commands as")
+      ("profile-config",
+       value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
+       "the user to run slurm service commands as")
       ("use-ssh",
        value<bool>(&useSSH_)->default_value(false),
        "whether or not to use SSH to connect sshUser()to the Slurm Cluster")
       ("ssh-key-path",
-       value<std::string>(&sshKeyPath_)->default_value("~/.ssh/id_slurm"),
+       value<std::string>(&sshKeyPath_)->default_value(""),
        "the path to the private key to use for SSH connections")
       ("ssh-host",
        value<std::string>(&sshHost_)->default_value(""),
@@ -103,14 +107,9 @@ core::ProgramStatus Options::readImpl(
       }
 
       ProcessResult result;
-      Error error = process_spawning::runCommand(
-         process_spawning::buildSshCommand(
-            "echo \"Test Connection\"",
-            sshHost(),
-            sshKeyPath(),
-            sshPort(),
-            runSshAsRoot() ? slurmServiceUser() : ""),
-         runSshAsRoot() ? rootUser() : slurmServiceUser(),
+      Error error = command_utils::runCommand(
+         "echo \"Test Connection\"",
+         slurmServiceUser(),
          &result);
       if (error || (result.exitStatus != 0))
       {

@@ -18,6 +18,8 @@
 
 #include <impls/OptionsBase.hpp>
 
+#include "Constants.hpp"
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -33,6 +35,8 @@ public:
    virtual ~Options() {}
 
    const std::string& slurmServiceUser() const { return slurmServiceUser_; }
+   const std::string& profileConfig() const { return profileConfig_; }
+
    bool useSSH() const { return useSSH_; }
    std::string sshKeyPath() const { return sshKeyPath_; }
    const std::string& sshHost() const { return sshHost_; }
@@ -49,11 +53,15 @@ protected:
       boost::program_options::options_description& program) override;
 
 private:
-   Options() : OptionsBase("/etc/rstudio/launcher.slurm.conf") {}
+   Options() : OptionsBase(kConfDefaultFile) {}
    friend Options& options();
    // COPYING: boost::noncopyable
 
+   // General options
    std::string slurmServiceUser_;
+   std::string profileConfig_;
+
+   // SSH Options
    bool useSSH_;
    std::string sshKeyPath_;
    std::string sshHost_;

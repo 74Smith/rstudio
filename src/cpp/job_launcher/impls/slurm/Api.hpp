@@ -61,21 +61,6 @@ private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    core::Error bootstrap();
-
-   static std::string buildSshCommand(const std::string& command, const std::string& username);
-
-   core::Error
-   runCommand(const std::string& command,
-              const std::string& username,
-              core::system::ProcessResult* pResult);
-
-   core::Error
-   runCommandAsync(const std::string& command,
-                   const std::string& username,
-                   const core::system::ProcessCallbacks& callbacks,
-                   const std::string& stdoutFile = "",
-                   const std::string& stderrFile = "",
-                   boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
 };
 
 } // namespace slurm

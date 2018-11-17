@@ -18,6 +18,7 @@
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/MainUtils.hpp>
+#include <impls/UserProfiles.hpp>
 
 #include "Api.hpp"
 #include "Options.hpp"
@@ -49,14 +50,14 @@ int main(int argc, char** argv)
    }
 
    // load user profiles
-//    boost::shared_ptr<impls::slurm::UserProfiles> pProfiles =
-//          boost::make_shared<impls::slurm::UserProfiles>();
-//    Error error = pProfiles->load(options.profileConfig());
-//    if (error)
-//    {
-//       LOG_ERROR(error);
-//       return EXIT_FAILURE;
-//    }
+    boost::shared_ptr<impls::UserProfiles> pProfiles =
+          boost::make_shared<impls::UserProfiles>();
+    Error error = pProfiles->load(options.profileConfig());
+    if (error)
+    {
+       LOG_ERROR(error);
+       return EXIT_FAILURE;
+    }
 
    // create a process supervisor to use for launching jobs.
    AsioProcessSupervisor supervisor(comms->ioService());

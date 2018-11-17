@@ -23,7 +23,7 @@ set (SLURM_LAUNCHER_SOURCE_FILES
    Api.cpp
    Options.cpp
    SlurmLauncherMain.cpp
-)
+   CommandUtils.cpp)
 
 # include directories
 include_directories(
