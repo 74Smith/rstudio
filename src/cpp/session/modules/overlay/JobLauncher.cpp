@@ -99,7 +99,6 @@ jobs::JobState stateFromLauncherStatus(const std::string& launcherStatus)
 
 Error timeFromLauncherField(const json::Object& job, const std::string& param, time_t defaultTime, time_t* pTimeResult)
 {
-   json::writeFormatted(job, std::cerr);
    std::string timeIsoStr;
    Error error = json::getOptionalParam(job, param, std::string(), &timeIsoStr);
    if (error)
@@ -108,11 +107,10 @@ Error timeFromLauncherField(const json::Object& job, const std::string& param, t
    if (!timeIsoStr.empty())
    {
       boost::posix_time::ptime utcTime;
-      if (!date_time::parseUtcTimeFromFormatString(timeIsoStr, "%Y-%m-%dT%H:%M:%S%FZ", &utcTime));
+      if (!date_time::parseUtcTimeFromFormatString(timeIsoStr, "%Y-%m-%dT%H:%M:%S%FZ", &utcTime))
       {
          return Error(core::json::errc::ParseError, ERROR_LOCATION);
       }
-
       *pTimeResult = boost::posix_time::to_time_t(utcTime);
    }
    else
