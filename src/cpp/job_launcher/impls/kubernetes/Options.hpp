@@ -19,6 +19,8 @@
 #include <impls/OptionsBase.hpp>
 #include <impls/Job.hpp>
 
+#include "Constants.hpp"
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -31,7 +33,7 @@ Options& options();
 class Options : public OptionsBase
 {
 private:
-   Options() : OptionsBase("/etc/rstudio/launcher.kubernetes.conf") { }
+   Options() : OptionsBase(kConfDefaultFile) { }
    friend Options& options();
    // COPYING: boost::noncopyable
    

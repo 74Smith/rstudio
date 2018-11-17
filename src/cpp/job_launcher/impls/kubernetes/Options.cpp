@@ -22,7 +22,6 @@
 
 #include <impls/Util.hpp>
 
-#include "Constants.hpp"
 #include "Options.hpp"
 
 namespace rstudio {
