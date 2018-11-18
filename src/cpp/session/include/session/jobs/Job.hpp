@@ -54,6 +54,7 @@ public:
    Job();
 
    Job(const std::string& id,
+       time_t recorded,
        time_t started,
        time_t completed,
        const std::string& name,

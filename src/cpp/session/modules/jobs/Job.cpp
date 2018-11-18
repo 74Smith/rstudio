@@ -52,6 +52,7 @@ namespace modules {
 namespace jobs {
 
 Job::Job(const std::string& id,
+         time_t recorded,
          time_t started,
          time_t completed,
          const std::string& name,
@@ -73,7 +74,7 @@ Job::Job(const std::string& id,
    type_(type),
    progress_(progress),
    max_(max),
-   recorded_(::time(0)),
+   recorded_(recorded),
    started_(started),
    completed_(completed),
    autoRemove_(autoRemove),

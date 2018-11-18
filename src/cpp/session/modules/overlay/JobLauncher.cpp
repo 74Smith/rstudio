@@ -162,6 +162,7 @@ Error saveLauncherJob(const json::Object& job)
       }
 
       jobs::addJob(id,
+                   startTime, // use startTime as "recorded" time for launcher jobs
                    startTime,
                    endTime,
                    name,
