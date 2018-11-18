@@ -63,6 +63,25 @@ public class JobsList extends Composite
       updateVisibility();
    }
    
+   public void insertJob(Job job)
+   {
+      if (jobs_.containsKey(job.id))
+         return;
+      JobItem item = new JobItem(job);
+      jobs_.put(job.id, item);
+      
+      // keep list sorted with most recently recorded jobs first
+      int beforeIndex = 0;
+      for (int i = 0; i < list_.getWidgetCount(); i++)
+      {
+         if (((JobItem)list_.getWidget(i)).getJob().received <= job.received)
+            break;
+         beforeIndex++;
+      }
+      list_.insert(item, beforeIndex);
+      updateVisibility();
+   }
+   
    public void removeJob(Job job)
    {
       if (!jobs_.containsKey(job.id))
