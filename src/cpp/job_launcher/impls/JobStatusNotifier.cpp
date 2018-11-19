@@ -1,7 +1,7 @@
 /*
  * JobStatusNotifier.cpp
  *
- * Copyright (C) 2017-18-18 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -52,7 +52,7 @@ JobStatusNotifier::Subscription::~Subscription()
 boost::shared_ptr<JobStatusNotifier::Subscription>
 JobStatusNotifier::subscribeToAll(const JobStatusNotificationFunc& func)
 {
-   boost::signals2::connection con = subscribeAllSignal_.connect(func);
+   RSTUDIO_BOOST_CONNECTION con = subscribeAllSignal_.connect(func);
 
    JobStatusNotifier::SubscriptionHandle handle(
             new JobStatusNotifier::Subscription(me(), std::string(), con));
@@ -63,7 +63,7 @@ JobStatusNotifier::subscribeToAll(const JobStatusNotificationFunc& func)
 JobStatusNotifier::SubscriptionHandle
 JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotificationFunc& func)
 {
-   boost::signals2::connection con;
+   RSTUDIO_BOOST_CONNECTION con;
 
    boost::unique_lock<boost::mutex> lock(mutex_);
 

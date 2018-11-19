@@ -49,3 +49,4 @@ target_link_libraries(rstudio-launcher-impls-lib
 # cluster impl directories
 add_subdirectory(local)
 add_subdirectory(kubernetes)
+add_subdirectory(slurm)

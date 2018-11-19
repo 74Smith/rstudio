@@ -190,14 +190,16 @@ Error initialize()
 
 std::vector<core::r_util::RVersion> getCachedVersions()
 {
+   std::vector<core::r_util::RVersion> versions;
+
    LOCK_MUTEX(s_versionsMutex)
    {
-      return s_scanner->getRVersions();
+      if (s_scanner)
+         versions = s_scanner->getRVersions();
    }
    END_LOCK_MUTEX
 
-   // thread error - return no versions
-   return std::vector<core::r_util::RVersion>();
+   return versions;
 }
 
 } // namespace r_versions

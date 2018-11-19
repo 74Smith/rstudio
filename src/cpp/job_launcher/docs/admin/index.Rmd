@@ -53,8 +53,8 @@ There should be one [cluster] section in the configuration file per cluster to c
 | Config Option | Description                                                    | Required (Y/N) | Default Value 					  |
 | ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
 | name          | Friendly name of the cluster                                   | **Y**          |               				          | 
-| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          |               				          |
-| exe           | Path to the plugin executable for this cluster                 | **Y**          |                                                       |
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local` or `Kubernetes` |
+| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local` or `Kubernetes`, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
 | config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
 | allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
 
@@ -116,7 +116,6 @@ It is recommended not to change the default values which come from the Job Launc
 | enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                | **N**          | 0                  |
 | scratch-path      | Scratch directory where the plugins writes temporary state                                                                   | **N**          | /var/lib/rstudio-launcher |
 | job-expiry-hours  | Number of hours before completed jobs are removed from the system                                                            | **N**          | 24                 |
-| placement-constraints | Available placement constraints in the form of `key1:value1,key2:value2,...` where the `:value` part is optional to indicate free-form fields | **N** |        |
 | profile-config    | Path to the user and group profiles configuration file (explained in more detail below).                                     | **N** | /etc/rstudio/launcher.kubernetes.profiles.conf |
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token        | The auth token for the `job-launcher` service account. This is used to authenticate with the Kubernetes API.                    | **Y** |                             |           
@@ -189,4 +188,12 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 * The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming.
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
+
+## Load Balancing and Monitoring
+
+The Job Launcher can be load balanced. It is recommended that you use an active-passive setup, as in most deployments the Job Launcher service will receive lower traffic than other RStudio services. This means that you should have one active Job Launcher node pointed to your specific cluster back-ends, and have another "standby" node ready to receive traffic that is running and configured in the same manner as the primary. If you have determined that the Job Launcher is receiving too much traffic and you need to distribute it via round-robin, that is supported - simply have each Job Launcher node configured similarly on different nodes and round-robin the traffic between them. 
+
+The ability for the Job Launcher to be load balanced effectively depends on each plugin's individual design and whether or not it effectively supports load balancing. For example, the Local plugin does not provide load balancing capabilities, supporting neither active-passive or round-robin configurations. As such, the Local plugin should only be used in specific deployments scenarios and should not be used in most cases. However, the Kubernetes plugin (and other RStudio plugins) will work properly when used in either an active-passive or round-robin Job Launcher setup. Most plugins *should* support load balancing configurations, but you must be aware of which ones do not.
+
+The `/status` endpoint of the Job Launcher can be used to get the current health status and other connection information. Unlike other Job Launcher endpoints, this endpoint does not require authorization and may be queried by any monitoring or load balancing software to determine the health of a specific Job Launcher node. The `status` field indicates whether a node is experiencing no issues ("Green"), one or more plugins are restarting or unavailable ("Yellow") or all plugins have failed and service shutdown is imminent ("Red"). It is recommended that you reroute traffic to another launcher node if you receive a "Yellow" or "Red" status, or if the page fails to load.
 

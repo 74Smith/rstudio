@@ -35,6 +35,9 @@ void modelRequestHandler(
 void newSessionRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 
+void newSessionUrlRequestHandler(
+         const core::http::Request& request, core::http::Response* pResponse);
+
 void deleteSessionDirRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 

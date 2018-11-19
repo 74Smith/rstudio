@@ -153,17 +153,12 @@ public:
                                    const ErrorHandler& onError,
                                    bool requirePortBound = false);
 
-   core::Error getJobSessionEndpoints(const std::string& jobId,
-                                      const std::string& username,
-                                      const GetSessionEndpointsCompletionHandler& onComplete,
-                                      const ErrorHandler& onError);
-
-   core::Error getJobSessionEndpoints(const std::string& jobId,
-                                      const std::string& publishedPort,
-                                      const std::string& username,
-                                      const GetSessionEndpointsCompletionHandler& onComplete,
-                                      const ErrorHandler& onError,
-                                      bool requirePortBound = false);
+   core::Error getJobEndpoints(const std::string& jobId,
+                               const std::string& publishedPort,
+                               const std::string& username,
+                               const GetSessionEndpointsCompletionHandler& onComplete,
+                               const ErrorHandler& onError,
+                               bool requirePortBound = false);
 
    core::Error getInfo(const std::string& username,
                        const GetInfoCompletionHandler& onComplete,
@@ -276,6 +271,25 @@ private:
                               const std::string& username,
                               const GetSessionPortCompletionHandler& onComplete,
                               const ErrorHandler& onError);
+
+   core::Error getJobSessionEndpoints(const std::string& jobId,
+                                      const std::string& username,
+                                      const GetSessionEndpointsCompletionHandler& onComplete,
+                                      const ErrorHandler& onError);
+
+   core::Error getJobSessionEndpoints(const std::string& jobId,
+                                      const std::string& publishedPort,
+                                      const std::string& username,
+                                      const GetSessionEndpointsCompletionHandler& onComplete,
+                                      const ErrorHandler& onError,
+                                      bool requirePortBound = false);
+
+   void getEndpoints(const job_launcher::impls::JobPtr& pJob,
+                     const std::string& containerPort,
+                     const std::string& username,
+                     const GetSessionEndpointsCompletionHandler& onComplete,
+                     const ErrorHandler& onError,
+                     bool requirePortBound);
 
    boost::shared_ptr<core::http::IAsyncClient> launcherClient();
 

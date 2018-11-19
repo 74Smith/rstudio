@@ -83,7 +83,10 @@ boost::shared_ptr<Server> createAndRunServer()
 }
 
 boost::shared_ptr<http::LocalStreamAsyncClient>
-createClient(boost::asio::io_service& ioService, const std::string& method, const std::string& uri)
+createClient(boost::asio::io_service& ioService,
+             const std::string& method,
+             const std::string& uri,
+             bool includeAuth = true)
 {
    boost::shared_ptr<http::LocalStreamAsyncClient> client(
             new http::LocalStreamAsyncClient(ioService, FilePath(getSockPath())));
@@ -93,15 +96,19 @@ createClient(boost::asio::io_service& ioService, const std::string& method, cons
    request.setHeader("Accept", "application/json");
    request.setHeader("Connection", "close");
 
-   http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id", "kfeinauer", request,
-                                                       boost::posix_time::time_duration(1, 0, 0, 0),
-                                                       "/", false);
-   request.setHeader("Cookie", authCookie.cookieHeaderValue());
+   if (includeAuth)
+   {
+      http::Cookie authCookie =
+            http::secure_cookie::createSecureCookie("user-id", "kfeinauer", request,
+                                                     boost::posix_time::time_duration(1, 0, 0, 0),
+                                                     "/", false);
+      request.setHeader("Cookie", authCookie.cookieHeaderValue());
 
-   Error error = server_core::sessions::signRequest(job_launcher::launcherKey(), request, false);
-   if (error)
-      LOG_ERROR(error);
+      Error error = server_core::sessions::signRequest(job_launcher::launcherKey(), request, false);
+      if (error)
+         LOG_ERROR(error);
+
+   }
 
    return client;
 }
@@ -146,6 +153,76 @@ context("ApiTests")
 
       REQUIRE(decodedCluster == cluster);
       REQUIRE(decodedJobId == jobId);
+   }
+
+   test_that("Can get version endpoint without authorization")
+   {
+      PluginFixture pluginFixture;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      // initialize plugin manager (so api layer can use PluginManager singleton)
+      pluginManagerRef().reset(
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+      pluginManagerRef()->start();
+
+      boost::shared_ptr<Server> server = createAndRunServer();
+
+      boost::shared_ptr<http::LocalStreamAsyncClient> client =
+            createClient(server->ioService(), "GET", "/version", false);
+
+      bool success = false;
+      client->execute(boost::bind(ensureResponseCode, _1, http::status::Ok, &success, nullptr),
+                      boost::bind(handleError, _1, &success));
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
+
+      // verify that we received the correct status
+      CHECK(success);
+
+      server->stop();
+      server->waitUntilStopped();
+      plugins::pluginManagerRef()->stop();
+   }
+
+   test_that("Cannot get info endpoint without authoriation")
+   {
+      PluginFixture pluginFixture;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      // initialize plugin manager (so api layer can use PluginManager singleton)
+      pluginManagerRef().reset(
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+      pluginManagerRef()->start();
+
+      boost::shared_ptr<Server> server = createAndRunServer();
+
+      boost::shared_ptr<http::LocalStreamAsyncClient> client =
+            createClient(server->ioService(), "GET", "/info", false);
+
+      bool success = false;
+      client->execute(boost::bind(ensureResponseCode, _1, http::status::Unauthorized, &success, nullptr),
+                      boost::bind(handleError, _1, &success));
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
+
+      // verify that we received the correct status
+      CHECK(success);
+
+      server->stop();
+      server->waitUntilStopped();
+      plugins::pluginManagerRef()->stop();
    }
 
    test_that("Api returns Bad Request error for request for invalid job id")

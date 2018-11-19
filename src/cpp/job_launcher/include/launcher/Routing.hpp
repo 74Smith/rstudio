@@ -30,9 +30,11 @@ namespace job_launcher {
 class RoutingConnectionContext : public server_core::http::ConnectionContext
 {
 public:
-   RoutingConnectionContext(
-         const boost::shared_ptr<core::http::AsyncConnection>& connection,
-         const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount);
+   RoutingConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
+                            const std::string& user,
+                            uint64_t id,
+                            std::atomic<unsigned int>& connectionCount);
+
    ~RoutingConnectionContext();
 
    const std::string& user() const { return user_; }
@@ -48,8 +50,11 @@ private:
 class PathParams
 {
 public:
-   void insert(const std::string& key, const std::string& value);
+   void insert(const std::string& key,
+               const std::string& value);
+
    std::string getParam(const std::string& key) const;
+
    size_t size() const { return params_.size(); }
 
 private:
@@ -71,8 +76,12 @@ template <typename T>
 class VersionedEndpointHandler
 {
 public:
-   VersionedEndpointHandler(int versionNumber, T endpointHandler)
-      : versionNumber_(versionNumber), endpointHandler_(endpointHandler) {}
+   VersionedEndpointHandler(int versionNumber,
+                            T endpointHandler) :
+      versionNumber_(versionNumber),
+      endpointHandler_(endpointHandler)
+   {
+   }
 
    int versionNumber() const { return versionNumber_; }
    T endpointHandler() const { return endpointHandler_; }
@@ -120,17 +129,40 @@ private:
 class RestUri
 {
 public:
-   RestUri(const std::string& uri, const std::string& method) :
-      uri_(uri), method_(method), containsUriParams_(false) { parseUriSegments(uri); }
+   RestUri() :
+      requiresAuth_(true),
+      containsUriParams_(false)
+   {
+   }
+
+   RestUri(const std::string& uri,
+           const std::string& method,
+           bool requiresAuth = true) :
+      uri_(uri),
+      method_(method),
+      requiresAuth_(requiresAuth),
+      containsUriParams_(false)
+   {
+      parseUriSegments(uri);
+   }
 
    // comparison operator to allow us to use this class as a map key
    bool operator < (const RestUri& other) const { return uri_ < other.uri_; }
 
+   bool operator == (const RestUri& other) const
+   {
+      return uri_ == other.uri_ &&
+             method_ == other.method_ &&
+             requiresAuth_ == other.requiresAuth_;
+   }
+
    // returns whether a request uri matches this RestUri object
-   bool requestUriMatches(const RestUri& requestUri, PathParams* pOutParams) const;
+   bool requestUriMatches(const RestUri& requestUri,
+                          PathParams* pOutParams) const;
 
    const std::string& uri() const { return uri_;}
    const std::string& method() const { return method_; }
+   bool requiresAuth() const { return requiresAuth_; }
    const bool containsUriParams() const { return containsUriParams_; }
    const std::vector<RestUriSegment>& uriSegments() const { return segments_; }
 
@@ -139,6 +171,7 @@ private:
 
    std::string uri_;
    std::string method_;
+   bool requiresAuth_;
    bool containsUriParams_;
    std::vector<RestUriSegment> segments_;
 };
@@ -148,7 +181,8 @@ template <typename T>
 class RestUriHandler
 {
 public:
-   RestUriHandler(const RestUri& uri, const VersionedEndpointHandler<T>& handler)
+   RestUriHandler(const RestUri& uri,
+                  const VersionedEndpointHandler<T>& handler)
       : uri_(uri), handler_(handler) {}
 
    const RestUri uri() const { return uri_; }
@@ -179,12 +213,18 @@ public:
    // you MUST check for an empty function, or crashes are likely
    // the return value looks like a regular static handler as that is the lowest common denominator
    // the actual function implementation varies between static/dynamic handlers
-   AsyncRestUriHandlerFunction
-   handlerFor(const std::string& method, const std::string& uri, int version) const;
+   bool handlerFor(const std::string& method,
+                   const std::string& uri,
+                   int version,
+                   RestUri* pUri,
+                   AsyncRestUriHandlerFunction* pHandler) const;
 
 private:
    template <typename T>
-   T getHandlerForVersion(const std::vector<RestUriHandler<T> >& handlers, int version) const;
+   bool getHandlerForVersion(const std::vector<RestUriHandler<T> >& handlers,
+                             int version,
+                             RestUri* pUri,
+                             T* pHandler) const;
 
    // on thread-safety of this container
    // we only perform concurrent reads, which is thread-safe

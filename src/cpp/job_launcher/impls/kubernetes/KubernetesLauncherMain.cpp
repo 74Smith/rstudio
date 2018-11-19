@@ -131,7 +131,6 @@ int main(int argc, char** argv)
    boost::shared_ptr<impls::kubernetes::Api> api(new impls::kubernetes::Api(
                                                     options.apiUrl(),
                                                     options.authToken(),
-                                                    options.scratchPath(),
                                                     options.podWatchTimeoutSeconds(),
                                                     boost::posix_time::hours(options.jobExpiryHours()),
                                                     boost::posix_time::hours(1),

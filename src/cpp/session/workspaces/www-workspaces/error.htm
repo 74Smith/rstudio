@@ -26,7 +26,7 @@
       bootstrapLink.rel = "stylesheet";
 
       var jsLink = document.createElement("script");
-      jsLink.src = getBaseUri() + "/workspaces/static/js/jquery-1.11.3.min.js";
+      jsLink.src = getBaseUri() + "/workspaces/static/js/jquery-1.12.4.min.js";
 
       document.getElementsByTagName("head")[0].appendChild(bootstrapLink);
       document.getElementsByTagName("head")[0].appendChild(jsLink);
@@ -78,7 +78,7 @@
          document.cookie.match(RegExp('(?:^|;\\s*)csrf-token=([^;]*)'))[1];
    </script>
 
-   <script src="#!workspaces_url#static/js/jquery-1.11.3.min.js"></script>
+   <script src="#!workspaces_url#static/js/jquery-1.12.4.min.js"></script>
    </div>
 
 </body>

@@ -541,16 +541,24 @@ Error createNewSession(const std::string& hostPageUrl,
    std::string project = projectId == kProjectNoneId ? kProjectNone : workingDir;
 
    // allocate a new session for the project
-   Error error = sessions.create(project, workingDir, launchParams, true, pNewSessionId);
+   std::string id;
+   Error error = sessions.create(project, workingDir, launchParams, true, &id);
    if (error)
       return error;
 
    // get the session scope
    r_util::SessionScope scope = r_util::SessionScope::fromProjectId(
-         ProjectId(projectId), *pNewSessionId);
+         ProjectId(projectId), id);
 
    // return the url
    *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
+
+   // optionally return the id
+   if (pNewSessionId != nullptr)
+   {
+      *pNewSessionId = id;
+   }
+
    return Success();
 }
 

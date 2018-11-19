@@ -1,7 +1,7 @@
 /*
  * LauncherMain.cpp
  *
- * Copyright (C) 2017-18-18 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,6 +29,7 @@
 #include <launcher/LauncherConfig.hpp>
 #include <launcher/LauncherMain.hpp>
 #include <launcher/LauncherServer.hpp>
+#include <launcher/LauncherVersion.hpp>
 #include <launcher/Util.hpp>
 
 using namespace rstudio;
@@ -87,6 +88,22 @@ void onTotalFailure()
    signalShutdown();
 }
 
+bool printVersion(int argc, char * const argv[])
+{
+   for (int i = 1; i < argc; ++i)
+   {
+      if (strcmp(argv[i], "--version") == 0)
+      {
+         std::cout << "Version " <<
+                      job_launcher::version::versionMajor << "." <<
+                      job_launcher::version::versionMinor << std::endl;
+         return true;
+      }
+   }
+
+   return false;
+}
+
 } // anyonymous namespace
 
 int main (int argc, char * const argv[])
@@ -94,6 +111,9 @@ int main (int argc, char * const argv[])
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
                    new SyslogLogWriter("rstudio-launcher", core::system::kLogLevelInfo)));
+
+   if (printVersion(argc, argv))
+      return EXIT_SUCCESS;
 
    // read launcher options
    if (argc > 2)

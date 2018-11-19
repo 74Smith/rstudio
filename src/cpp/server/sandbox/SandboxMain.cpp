@@ -88,14 +88,19 @@ namespace { // anonymous namespace
 
    // Permanently drops privileges to a named user and marks that the child
    // should die when the parent dies.
-   void onAfterFork(std::string username) {
+   void onAfterFork(std::string username)
+   {
+      // determine if we are root
+      // if not, we will not log any errors related to attempting to change users
+      bool isRoot = rstudio::core::system::realUserIsRoot();
+
       Error error = rstudio::core::system::restorePriv();
-      if (error) {
+      if (error && isRoot) {
          LOG_ERROR(error);
       }
 
       error = rstudio::core::system::permanentlyDropPriv(username);
-      if (error) {
+      if (error && isRoot) {
          LOG_ERROR(error);
       }
 

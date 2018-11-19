@@ -205,6 +205,16 @@ void PluginManager::stop()
    }
 }
 
+Status PluginManager::getCurrentStatus()
+{
+   boost::unique_lock<boost::shared_mutex> lock(mutex_);
+   Status status = status_;
+   lock.unlock();
+
+   util::debugLog([&]{return "Retrieved current status: " + status.toString();});
+   return status;
+}
+
 Error PluginManager::sendRequest(const std::string& cluster, const SubmitJobRequest& request,
                                  JobStateResponseHandler onResponse, ErrorResponseHandler onError,
                                  OnCompleteHandler onComplete)
@@ -1016,6 +1026,9 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
    // remove the plugin from the map so it cannot be used in its invalid state
    boost::unique_lock<boost::shared_mutex> lock(mutex_);
    plugins_.erase(pluginName);
+
+   // update status - because at least one plugin is down, we are in yellow status
+   status_.set(Status::Yellow);
    lock.unlock();
 
    // create a new plugin object
@@ -1051,6 +1064,13 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
                         " Plugin will no longer be available.");
       LOG_ERROR(error);
 
+      // update status to red if no plugins are working
+      {
+         boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
+         if (plugins_.empty())
+            status_.set(Status::Red);
+      }
+
       return false;
    }
 
@@ -1068,6 +1088,21 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
    {
       boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
       insertPlugin(pluginName, newPlugin);
+
+      // update status - we need to check to see if all plugins are running
+      // if so, we need to go back to green, otherwise we stay yellow
+      bool updateStatus = true;
+      for (const boost::shared_ptr<Cluster>& cluster : clusters_)
+      {
+         if (plugins_.find(cluster->name()) == plugins_.end())
+         {
+            updateStatus = false;
+            break;
+         }
+      }
+
+      if (updateStatus)
+         status_.set(Status::Green);
    }
 
    upgradeLock.unlock();

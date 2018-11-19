@@ -1,7 +1,7 @@
 /*
  * LauncherApi.cpp
  *
- * Copyright (C) 2017-18-18 by RStudio, Inc.
+ * Copyright (C) 2017-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -778,23 +778,32 @@ void getClusters(boost::shared_ptr<RoutingConnectionContext> pContext)
 }
 
 // misc endpoints
-void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext)
+void getStatus(boost::shared_ptr<RoutingConnectionContext> pContext)
 {
    json::Object responseObj;
 
+   json::Object metricsJson;
    boost::posix_time::time_duration runTime =
          boost::posix_time::second_clock::universal_time() - job_launcher::server().startTime();
+   metricsJson["runTime"] = boost::posix_time::to_simple_string(runTime);
+   metricsJson["totalRequests"] = static_cast<boost::uint64_t>(job_launcher::server().totalRequests());
+   metricsJson["connectionCount"] = static_cast<boost::uint64_t>(job_launcher::server().connectionCount());
+
+   responseObj["metrics"] = metricsJson;
+   responseObj["status"] = pluginManager()->getCurrentStatus().toString();
+
+   writeJsonResponse(responseObj, pContext);
+}
+
+void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext)
+{
+   json::Object responseObj;
 
    // get version
    json::Object versionObj;
    versionObj["major"] = job_launcher::version::versionMajor;
    versionObj["minor"] = job_launcher::version::versionMinor;
    responseObj["version"] = versionObj;
-
-   // get server metrics
-   responseObj["runTime"] = boost::posix_time::to_simple_string(runTime);
-   responseObj["totalRequests"] = static_cast<boost::uint64_t>(job_launcher::server().totalRequests());
-   responseObj["connectionCount"] = static_cast<boost::uint64_t>(job_launcher::server().connectionCount());
 
    // get cluster infos
    getClustersImpl(pContext, responseObj);

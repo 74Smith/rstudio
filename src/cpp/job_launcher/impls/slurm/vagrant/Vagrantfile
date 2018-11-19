@@ -13,6 +13,7 @@ Vagrant.configure("2") do |config|
         control.vm.network "private_network", ip: "10.0.0.3"
         control.vm.provision "shell", inline: "su -c '/bin/bash /vagrant/start_slurmctld.sh' slurm", run: "always"
         control.vm.provision "shell", inline: "su -c '/bin/bash /vagrant/start_slurmd.sh' slurm", run: "always"
+        control.vm.provision "shell", path: "start_job_launcher.sh", run: "always"
     end
 
     config.vm.define "node1" do |node1|

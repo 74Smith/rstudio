@@ -184,6 +184,68 @@ Error LauncherClient::getSessionJob(const std::string& sessionIdentifier,
      }, onError);
 }
 
+void LauncherClient::getEndpoints(const JobPtr& pJob,
+                                  const std::string& containerPort,
+                                  const std::string& username,
+                                  const GetSessionEndpointsCompletionHandler& onComplete,
+                                  const ErrorHandler& onError,
+                                  bool requirePortBound)
+{
+   if (pJob->container && !pJob->container.get().image.empty())
+   {
+      int targetPort = safe_convert::stringTo(containerPort, 0);
+
+      boost::optional<int> publishedPort;
+      for (const ExposedPort& port : pJob->exposedPorts)
+      {
+         if (port.targetPort == targetPort)
+         {
+            if (port.publishedPort)
+            {
+               publishedPort = port.publishedPort;
+               break;
+            }
+         }
+      }
+
+      if (!publishedPort)
+      {
+         Error error = clientError(errc::ObjectNotFound,
+                                   "Job Launcher returned no exposed port for job: " + pJob->id,
+                                   ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+
+      getJobSessionEndpoints(pJob->id,
+                             safe_convert::numberToString(publishedPort.get()),
+                             username,
+                             onComplete,
+                             onError,
+                             requirePortBound);
+   }
+   else
+   {
+      getJobSessionEndpoints(pJob->id, username, onComplete, onError);
+   }
+}
+
+Error LauncherClient::getJobEndpoints(const std::string& jobId,
+                                      const std::string& containerPort,
+                                      const std::string& username,
+                                      const GetSessionEndpointsCompletionHandler& onComplete,
+                                      const ErrorHandler& onError,
+                                      bool requirePortBound)
+{
+   SharedThis instance = shared_from_this();
+
+   return getJobState(jobId, {"container", "exposedPorts", "id"}, username,
+    [=](const JobPtr& pJob)
+    {
+       instance->getEndpoints(pJob, containerPort, username, onComplete, onError, requirePortBound);
+    }, onError);
+}
+
 Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
                                           const std::string& containerPort,
                                           const std::string& username,
@@ -197,44 +259,7 @@ Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
    return getSessionJob(sessionIdentifier, username, false,
     [=](const JobPtr& pJob)
     {
-       if (pJob->container && !pJob->container.get().image.empty())
-       {
-          int targetPort = safe_convert::stringTo(containerPort, 0);
-
-          boost::optional<int> publishedPort;
-          for (const ExposedPort& port : pJob->exposedPorts)
-          {
-             if (port.targetPort == targetPort)
-             {
-                if (port.publishedPort)
-                {
-                   publishedPort = port.publishedPort;
-                   break;
-                }
-             }
-          }
-
-          if (!publishedPort)
-          {
-             Error error = clientError(errc::ObjectNotFound,
-                                       "Job Launcher returned no exposed port for session job: " +
-                                          sessionIdentifier,
-                                       ERROR_LOCATION);
-             onError(error);
-             return;
-          }
-
-          instance->getJobSessionEndpoints(pJob->id,
-                                           safe_convert::numberToString(publishedPort.get()),
-                                           username,
-                                           onComplete,
-                                           onError,
-                                           requirePortBound);
-       }
-       else
-       {
-          instance->getJobSessionEndpoints(pJob->id, username, onComplete, onError);
-       }
+       instance->getEndpoints(pJob, containerPort, username, onComplete, onError, requirePortBound);
     }, onError);
 }
 

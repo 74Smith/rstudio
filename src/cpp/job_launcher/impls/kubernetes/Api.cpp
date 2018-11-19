@@ -58,7 +58,6 @@ std::string placementConstraintsStr(const std::set<PlacementConstraint>& constra
 
 Api::Api(const std::string& apiUrl,
          const std::string& authToken,
-         const FilePath& scratchPath,
          unsigned int podWatchTimeoutSeconds,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,

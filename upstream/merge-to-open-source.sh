@@ -1,6 +1,13 @@
 #/bin/bash
 set -e
 
+# determine branch (default to master)
+BRANCH=master
+if [ "$1" != "" ]
+then
+  BRANCH=$1
+fi
+
 unameOut="$(uname -s)"
 case "${unameOut}" in
     Darwin*)    isMacOs=true;;
@@ -40,23 +47,23 @@ while getopts 'p:' arg; do
   esac
 done
 
-# ensure open-source repo is on latest master
+# ensure open-source repo is on latest
 cd "$rstudioPath"
-git checkout master
+git checkout $BRANCH
 git pull
 
 cd "$proPath"
 
 # get the files that were modified in the pro repo
-output=$(git diff --name-only --diff-filter=M --cached origin/master)
+output=$(git diff --name-only --diff-filter=M --cached origin/$BRANCH)
 changedFiles=($output)
 
 # get the files that were removed in the pro repo
-output=$(git diff --name-only --diff-filter=D --cached origin/master)
+output=$(git diff --name-only --diff-filter=D --cached origin/$BRANCH)
 removedFiles=($output)
 
 # get the list of brand new files added to the pro repo
-output=$(git diff --name-only --diff-filter=A --cached origin/master)
+output=$(git diff --name-only --diff-filter=A --cached origin/$BRANCH)
 newFiles=($output)
 
 # merge over any modified files that already exist in the open source repo
@@ -67,7 +74,7 @@ do
    if [ -f "$rstudioPath/$i" ]; then
       cd "$proPath"
       echo "Merging changes to $i..."
-      git diff origin/master $i > patch.tmp
+      git diff origin/$BRANCH $i > patch.tmp
       cd "$rstudioPath"
       git apply "$proPath/patch.tmp"
       echo "Successfully merged changes to $i"

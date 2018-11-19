@@ -233,10 +233,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                    </tr>
                    {projects}
                 </table>
-                { !model.has_projects && <div>
-                  <div className="empty-projects">No projects found.</div>
-                  <div className="empty-projects-help"><a href="{{new_project_url}}">Create a new project</a>, or learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a></div>
-                  </div> }
+                {!model.has_projects &&
+                  <div>
+                    <div className="empty-projects">No projects found.</div>
+                    <div className="empty-projects-help">
+                      {model.launcher_sessions &&
+                        <span>
+                          Learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
+                        </span>}
+                      {!model.launcher_sessions &&
+                        <span>
+                           <a href={model.new_project_url}>Create a new project</a>, 
+                            or learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
+                        </span>}
+                    </div> 
+                  </div>}
               </div>
               { model.has_published && <div className="content-box">
                    <img className="header-image" src="images/recently-published.png" />

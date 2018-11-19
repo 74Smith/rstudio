@@ -100,7 +100,7 @@ std::string idleSessionUrl(const json::Array& sessionsJson)
 
 std::string newSessionUrl(const std::string& hostPageUrl)
 {
-   return hostPageUrl + "new_session_url";
+   return hostPageUrl + "new_session";
 }
 
 bool reuseSessionsForProjectLinks()
@@ -650,6 +650,35 @@ void handleEvent(const DistributedEvent& event,
 }
 
 void newSessionRequestHandler(
+         const http::Request& request, core::http::Response* pResponse)
+{
+   // get the host page url
+   std::string hostPageUrl = request.headerValue("referer");
+
+   // allocate the new session
+   std::string newSessionURL;
+   core::Error error = api::createNewSession(
+         hostPageUrl, kProjectNoneId, "~", json::Value(), &newSessionURL, nullptr);
+   if (error)
+   {
+      pResponse->setError(error);
+      return;
+   }
+
+   // redirect to the new session (forwarding query parameters)
+   if (request.queryParams().size() > 0)
+   {
+      std::string queryString;
+      http::util::buildQueryString(request.queryParams(), &queryString);
+      newSessionURL += "?" + queryString;
+   }
+
+   pResponse->setHeader("Location", newSessionURL);
+   pResponse->setHeader(kRStudioNoTransformRedirect, "1");
+   pResponse->setError(http::status::MovedTemporarily, newSessionURL);
+}
+
+void newSessionUrlRequestHandler(
          const http::Request& request, core::http::Response* pResponse)
 {
    json::Value body;

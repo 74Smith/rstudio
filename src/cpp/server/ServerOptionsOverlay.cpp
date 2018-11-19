@@ -757,6 +757,16 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                              "so it has automatically been enabled.");
          overlayOptions_[kServerUserHomePage] = "1";
       }
+
+      // do not allow creation of container user if running containers as root
+      // (this configuration combination does not make sense)
+      if (getServerBoolOption(kLauncherSessionsContainerRunAsRoot) &&
+          getServerBoolOption(kLauncherSessionsCreateContainerUser))
+      {
+         *pErrMsg = "Cannot combine options " kLauncherSessionsContainerRunAsRoot
+                    " and " kLauncherSessionsCreateContainerUser;
+         return false;
+      }
    }
 
    return true;
