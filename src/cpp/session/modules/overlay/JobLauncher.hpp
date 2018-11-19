@@ -31,7 +31,7 @@ namespace job_launcher {
 // starting, controlling, and viewing ad-hoc launcher jobs.
 //
 // It communicates with the launcher via RPC calls to the rserver, which in turn
-// invokes the job-lancher REST APIs.
+// invokes the job-launcher REST APIs.
 //
 // Updates from the launcher (job status changes, and job output) are also handled
 // in this JobLauncher module. Those updates are streamed from the launcher to
