@@ -69,23 +69,24 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 {
    // Create a queue array to be populated by the callback from the slurm command and populate the
    // resourceLimits array.
-   json::Array queues, resourceLimits;
+   boost::shared_ptr<json::Array> queues(new json::Array());
 
    ProcessCallbacks callbacks;
-   callbacks.onStdout = [&queues](ProcessOperations&, const std::string& output)
+   callbacks.onStdout = [queues](ProcessOperations&, const std::string& output)
    {
       std::vector<std::string> lines;
       boost::split(lines, output, boost::is_any_of("\n"));
       for (std::string line: lines)
       {
-         queues.push_back(line);
+         if (!line.empty())
+            queues->push_back(json::Value(line));
       }
    };
 
-   callbacks.onExit = [this, requestId, &queues, &resourceLimits](int exitCode)
+   callbacks.onExit = [this, requestId, queues](int exitCode)
    {
       util::debugLog([=]() {
-         return "sinfo exited with code " +
+         return kSlurmPartitionsCmd " exited with code " +
             safe_convert::numberToString(exitCode) +
             " when attempting to retrieve slurm partitions.";
       });
@@ -101,10 +102,14 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
          return;
       }
 
+      // Populate the resource limits.
+      json::Array resourceLimits;
+
       comms_->sendResponse(ClusterInfoResponse(
          requestId,
          nextResponseId(),
-         false, queues,
+         false,
+         *queues,
          json::Array(),
          resourceLimits));
    };
