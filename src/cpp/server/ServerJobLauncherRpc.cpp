@@ -1525,10 +1525,10 @@ void getSessionResourceUtilization(const std::string& username,
 void getJobsFeatureAvailable(const std::string& username,
                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
-   rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
+   json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
    pConnection->writeResponse();
 }
 
