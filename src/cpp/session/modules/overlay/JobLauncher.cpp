@@ -21,10 +21,7 @@
 #include <session/SessionServerRpc.hpp>
 #include <session/jobs/JobsApi.hpp>
 
-#include <core/json/JsonRpc.hpp>
 #include <core/PeriodicCommand.hpp>
-
-#include <boost/date_time/posix_time/conversion.hpp>
 
 #include <r/RExec.hpp>
 #include <r/RJson.hpp>
@@ -161,6 +158,14 @@ Error saveLauncherJob(const json::Object& job)
             return error;
       }
 
+      r::sexp::Protect protect;
+
+      // create the actions list
+      SEXP actions = R_NilValue;
+      error = r::exec::RFunction(".rs.launcher.scriptActions").call(&actions, &protect);
+      if (error)
+         LOG_ERROR(error);
+
       jobs::addJob(id,
                    startTime, // use startTime as "recorded" time for launcher jobs
                    startTime,
@@ -172,7 +177,7 @@ Error saveLauncherJob(const json::Object& job)
                    stateFromLauncherStatus(status),
                    jobs::JobType::JobTypeLauncher,
                    false,/*autoRemove*/
-                   R_NilValue, /*actions*/
+                   actions,
                    false, /*show*/
                    tags);
    }
@@ -625,6 +630,21 @@ SEXP rs_launcherStopOutputStream(SEXP jobIdSEXP)
    return invokeServerRpc(method, request.toJsonObject());
 }
 
+SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
+{
+   std::string method("/job_launcher_rpc/control_job");
+
+   std::string id = r::sexp::safeAsString(sexpId);
+   std::string command = r::sexp::asLogical(sexpForce) ? "kill" : "stop";
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(id);
+   request.params.push_back(command);
+
+   return invokeServerRpc(method, request.toJsonObject());
+}
+
 Error stopOutputStream(const json::JsonRpcRequest& request,
                        json::JsonRpcResponse* /*pResponse*/)
 {
@@ -657,7 +677,7 @@ void onResume(const Settings& settings)
 {
 }
 
-void onShutdown(bool terminatedNormally)
+void onShutdown(bool /*terminatedNormally*/)
 {
    stopAllStreaming();
 }
@@ -676,6 +696,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStartOutputStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStopOutputStream);
+   RS_REGISTER_CALL_METHOD(rs_launcherStopJob);
 
    module_context::addSuspendHandler(module_context::SuspendHandler(onSuspend, onResume));
    module_context::events().onShutdown.connect(onShutdown);

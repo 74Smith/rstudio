@@ -27,6 +27,16 @@ namespace session {
 namespace modules { 
 namespace job_launcher {
 
+// The JobLauncher module contains Gwt RPCs and rs.api.launcher* R APIs related to
+// starting, controlling, and viewing ad-hoc launcher jobs.
+//
+// It communicates with the launcher via RPC calls to the rserver, which in turn
+// invokes the job-lancher REST APIs.
+//
+// Updates from the launcher (job status changes, and job output) are also handled
+// in this JobLauncher module. Those updates are streamed from the launcher to
+// the rserver, which dispatches the distributed events to the session.
+
 core::Error initialize();
 
 } // namespace job_launcher

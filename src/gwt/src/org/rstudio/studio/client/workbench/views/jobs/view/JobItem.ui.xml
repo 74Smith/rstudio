@@ -163,6 +163,9 @@
                         <g:cell width="20px" horizontalAlignment="ALIGN_CENTER" verticalAlignment="ALIGN_MIDDLE">
                             <rw:ToolbarButton ui:field="stop_"></rw:ToolbarButton>
                         </g:cell>
+                        <g:cell width="20px" horizontalAlignment="ALIGN_CENTER" verticalAlignment="ALIGN_MIDDLE">
+                            <rw:ToolbarButton ui:field="stopOrKill_"></rw:ToolbarButton>
+                        </g:cell>
                     </g:HorizontalPanel>
                 </g:VerticalPanel>
             </g:cell>
