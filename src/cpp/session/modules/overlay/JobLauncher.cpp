@@ -39,8 +39,37 @@ namespace {
 
 #define kLauncherRSessionTag "rstudio-r-session"
 
-// maps jobId to "isSession"; used to efficiently ignore status updates from launcher sessions
-std::map<std::string, bool> s_launcherJobType;
+// Maintain a simple cache of launcher jobs that we have seen This in addition to
+// the list of jobs::Job maintained by the JobsApi. The purpose of this secondary
+// cache is to reduce number of calls we make to the job launcher when processing
+// status updates. Specifically:
+//
+// (1) The job launcher sends us updates on all (launcher) jobs, including
+//     launcher-based sessions. We need an efficient way to know which of those
+//     jobIds represent sessions so we can ignore them. Without this cache we
+//     would need to call the launcher to obtain the job metadata for every update
+//     to identify sessions.
+//
+// (2) A completed launcher job's success/failure is determined based on the exitCode.
+//     We can see updates for a job saying "Finished" and need to translates those to
+//     "Failed" for the JobsApi so the correct state is shown in the UI. Again, to
+//     avoid need to fetch job metadata from the launcher on every update, we cache
+//     the exitCode.
+//
+// We blow away this cache and repopulate it, occasionally, in refreshJobs().
+//
+// An alternative approach would be having the JobsApi also store session jobs,
+// with a distinct type (or visibility flag) such that the IDE would know to hide them,
+// and to have it store the optional ExitCode.
+struct LauncherJob
+{
+   LauncherJob(bool session) : isSession(session) {}
+
+   bool isSession;
+   boost::optional<int> exitCode;
+};
+
+std::map<std::string, LauncherJob> s_launcherJobs;
 
 SEXP invokeServerRpc(const std::string& method, const json::Object& request)
 {
@@ -117,7 +146,7 @@ Error timeFromLauncherField(const json::Object& job, const std::string& param, t
    return Success();
 }
 
-Error saveLauncherJob(const json::Object& job)
+Error addLauncherJob(const json::Object& job)
 {
    // extract data needed to determine if this is a session or ad-hoc job
    std::string id;
@@ -134,8 +163,7 @@ Error saveLauncherJob(const json::Object& job)
                                 });
 
    // remember if this is a session so we ignore future updates from it
-   s_launcherJobType[id] = isSession;
-
+   auto jobItem = s_launcherJobs.emplace(id, isSession).first;
    if (!isSession)
    {
       // get rest of data needed to populate Job object
@@ -158,6 +186,19 @@ Error saveLauncherJob(const json::Object& job)
             return error;
       }
 
+      jobs::JobState state = stateFromLauncherStatus(status);
+      if (jobs::Job::completedState(state))
+      {
+         if (job.find("exitCode") != job.end())
+         {
+            int exitCode;
+            error = json::getOptionalParam(job, "exitCode", -1, &exitCode);
+            if (error)
+               return error;
+            jobItem->second.exitCode = exitCode;
+            state = (exitCode == 0) ? jobs::JobSucceeded : jobs::JobFailed;
+         }
+      }
       r::sexp::Protect protect;
 
       // create the actions list
@@ -174,7 +215,7 @@ Error saveLauncherJob(const json::Object& job)
                    {}, /*status*/
                    {}, /*group*/
                    0, /*progress*/
-                   stateFromLauncherStatus(status),
+                   state,
                    jobs::JobType::JobTypeLauncher,
                    false,/*autoRemove*/
                    actions,
@@ -184,21 +225,88 @@ Error saveLauncherJob(const json::Object& job)
    return Success();
 }
 
+// Get adjusted state of a Job based on the exitCode; i.e. a finished job with
+// a non-zero exit code has state changed to "Failed". Has side-effect of
+// updating the exitCode for job in s_launcherJobs cache. This code assumes
+// the exit code of a completed launcher job isn't going to change "later";
+// we cache the first non-empty exit code and use it to avoid additional
+// launcher calls.
+jobs::JobState adjustJobState(const std::string& jobId, jobs::JobState reportedState)
+{
+   if (!jobs::Job::completedState(reportedState))
+   {
+      return reportedState;
+   }
+
+   auto cachedJob = s_launcherJobs.find(jobId);
+   if (cachedJob == s_launcherJobs.end())
+   {
+      LOG_WARNING_MESSAGE("Unexpected use of adjustJobState (not previously cached)");
+      return reportedState;
+   }
+
+   auto launcherJob = cachedJob->second;
+   if (launcherJob.exitCode == boost::none)
+   {
+      core::json::Value rpcResult;
+      std::string method("/job_launcher_rpc/get_job");
+      core::json::JsonRpcRequest request;
+      request.method = method;
+      request.params.push_back(jobId);
+      Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return reportedState;
+      }
+      json::Object job;
+      error = json::readObject(rpcResult.get_obj(), "job", &job);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return reportedState;
+      }
+
+      if (job.find("exitCode") != job.end())
+      {
+         int code;
+         error = json::getOptionalParam(job, "exitCode", -1, &code);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return reportedState;
+         }
+
+         // update cache with exit code so we don't have to fetch again
+         launcherJob.exitCode = code;
+      }
+   }
+
+   if (launcherJob.exitCode != boost::none)
+      reportedState = (launcherJob.exitCode == 0) ? jobs::JobSucceeded : jobs::JobFailed;
+
+   return reportedState;
+}
+
 Error handleJobStatusChange(const std::string& jobId, const std::string& status)
 {
+   // see if JobsApi already knows about this jobId
    boost::shared_ptr<jobs::Job> pJob;
    if (jobs::lookupJob(jobId, &pJob))
    {
-      // if the JobsApi already know about this job, send it the update
-      jobs::setJobState(pJob, stateFromLauncherStatus(status));
+      jobs::JobState newState = stateFromLauncherStatus(status);
+
+      // adjust the state based on exit code (i.e. non-zero means error)
+      newState = adjustJobState(jobId, newState);
+      jobs::setJobState(pJob, newState);
       return Success();
    }
 
-   auto it = s_launcherJobType.find(jobId);
-   if (it == s_launcherJobType.end() || it->second == false)
+   auto it = s_launcherJobs.find(jobId);
+   if (it == s_launcherJobs.end() || it->second.isSession == false)
    {
-      // Job we've never seen, or a non-session Job we know about but the JobsApi doesn't
-
+      // Job we've never seen...
+      // OR a non-session Job we know about but the JobsApi doesn't
       core::json::Value rpcResult;
       std::string method("/job_launcher_rpc/get_job");
       core::json::JsonRpcRequest request;
@@ -212,7 +320,7 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
       if (error)
          return error;
 
-      error = saveLauncherJob(job);
+      error = addLauncherJob(job);
       if (error)
          return error;
    }
@@ -505,7 +613,9 @@ Error refreshJobs()
    // Get full list of jobs for this user from the launcher. Remember which are sessions (or not),
    // and add the non-sessions to the JobsApi.
    json::Value rpcResult;
-   Error error = launcherGetJobs({}, {"id", "lastUpdateTime", "name", "status", "submissionTime", "tags"}, &rpcResult);
+   Error error = launcherGetJobs({},
+         {"exitCode", "id", "lastUpdateTime", "name", "status", "submissionTime", "tags"},
+         &rpcResult);
    if (error)
       return error;
 
@@ -515,11 +625,11 @@ Error refreshJobs()
       return error;
 
    // Reset our list; this gets rid of jobs that aged out while the session was running.
-   s_launcherJobType.clear();
+   s_launcherJobs.clear();
 
    for (const auto& jobValue : jobs)
    {
-      error = saveLauncherJob(jobValue.get_obj());
+      error = addLauncherJob(jobValue.get_obj());
       if (error)
          return error;
    }
