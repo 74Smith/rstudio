@@ -31,12 +31,4 @@ public class LauncherJobManager
    void stopTrackingAllJobStatuses()
    {
    }
-   
-   void startTrackingJobOutput(String jobId)
-   {
-   }
-   
-   void stopTrackingJobOutput(String jobId)
-   {
-   }
 }
