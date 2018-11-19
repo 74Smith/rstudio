@@ -158,6 +158,7 @@ private:
 
    bool autoRemove_;
    bool listening_;
+   bool saveOutput_;
    bool show_;
 
    r::sexp::PreservedSEXP actions_;

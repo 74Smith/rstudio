@@ -197,12 +197,8 @@
   invisible(.Call("rs_launcherStopStatusStream", jobId))
 })
 
-.rs.addFunction("launcher.startOutputStream", function(jobId) {
-  invisible(.Call("rs_launcherStartOutputStream", jobId))
-})
-
-.rs.addFunction("launcher.stopOutputStream", function(jobId) {
-  invisible(.Call("rs_launcherStopOutputStream", jobId))
+.rs.addFunction("launcher.streamOutput", function(jobId, listening) {
+  invisible(.Call("rs_launcherStreamOutput", jobId, listening))
 })
 
 # -------------------------------------------------------------

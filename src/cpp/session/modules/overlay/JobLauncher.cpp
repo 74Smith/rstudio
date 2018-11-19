@@ -327,9 +327,15 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
    return Success();
 }
 
-void handleJobOutput(const std::string& /*jobId*/, const std::string& /*outputType*/, const std::string& /*output*/)
+void handleJobOutput(const std::string& jobId, const std::string& outputType, const std::string& output)
 {
-
+   boost::shared_ptr<jobs::Job> pJob;
+   if (!jobs::lookupJob(jobId, &pJob))
+   {
+      LOG_WARNING_MESSAGE("Received streaming output for an unknown job");
+      return;
+   }
+   pJob->addOutput(output, output == "stderr");
 }
 
 void handleResourceUtilization()
@@ -702,35 +708,11 @@ Error stopStatusStream(const json::JsonRpcRequest& request,
    return Success();
 }
 
-SEXP rs_launcherStartOutputStream(SEXP jobIdSEXP)
+SEXP rs_launcherStreamOutput(SEXP jobIdSEXP, SEXP listeningSEXP)
 {
-   std::string method("/job_launcher_rpc/start_output_stream");
-
-   core::json::JsonRpcRequest request;
-   request.method = method;
-   request.params.push_back(getSessionId());
-   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
-
-   return invokeServerRpc(method, request.toJsonObject());
-}
-
-Error startOutputStream(const json::JsonRpcRequest& request,
-                        json::JsonRpcResponse* /*pResponse*/)
-{
-   std::string jobId;
-   Error error = json::readParam(request.params, 0, &jobId);
-   if (error)
-      return error;
-
-   r::sexp::Protect protect;
-   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
-   rs_launcherStartOutputStream(jobIdSEXP);
-   return Success();
-}
-
-SEXP rs_launcherStopOutputStream(SEXP jobIdSEXP)
-{
-   std::string method("/job_launcher_rpc/stop_output_stream");
+   bool listening = r::sexp::asLogical(listeningSEXP);
+   std::string method = listening ? "/job_launcher_rpc/start_output_stream" :
+                                    "/job_launcher_rpc/stop_output_stream";
 
    core::json::JsonRpcRequest request;
    request.method = method;
@@ -755,26 +737,13 @@ SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
    return invokeServerRpc(method, request.toJsonObject());
 }
 
-Error stopOutputStream(const json::JsonRpcRequest& request,
-                       json::JsonRpcResponse* /*pResponse*/)
-{
-   std::string jobId;
-   Error error = json::readParam(request.params, 0, &jobId);
-   if (error)
-      return error;
-
-   r::sexp::Protect protect;
-   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
-   rs_launcherStopOutputStream(jobIdSEXP);
-   return Success();
-}
-
 void stopAllStreaming()
 {
    // stop all streaming for this session
    r::sexp::Protect protect;
    SEXP jobId = r::sexp::create("*", &protect);
-   rs_launcherStopOutputStream(jobId);
+   SEXP listening = r::sexp::create(false, &protect);
+   rs_launcherStreamOutput(jobId, listening);
    rs_launcherStopStatusStream(jobId);
 }
 
@@ -804,8 +773,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherJobsFeatureAvailable);
    RS_REGISTER_CALL_METHOD(rs_launcherStartStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
-   RS_REGISTER_CALL_METHOD(rs_launcherStartOutputStream);
-   RS_REGISTER_CALL_METHOD(rs_launcherStopOutputStream);
+   RS_REGISTER_CALL_METHOD(rs_launcherStreamOutput);
    RS_REGISTER_CALL_METHOD(rs_launcherStopJob);
 
    module_context::addSuspendHandler(module_context::SuspendHandler(onSuspend, onResume));
@@ -817,8 +785,6 @@ Error initialize()
          (bind(module_context::registerRpcMethod, "launcher_jobs_enabled", launcherJobsFeatureAvailable))
          (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
-         (bind(module_context::registerRpcMethod, "launcher_jobs_start_output_stream", startOutputStream))
-         (bind(module_context::registerRpcMethod, "launcher_jobs_stop_output_stream", stopOutputStream))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

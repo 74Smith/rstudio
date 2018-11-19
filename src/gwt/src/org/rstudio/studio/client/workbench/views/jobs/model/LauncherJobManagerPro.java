@@ -45,18 +45,6 @@ public class LauncherJobManagerPro extends LauncherJobManager
       server_.stopLauncherJobStatusStream("*", new VoidServerRequestCallback());
    }
 
-   @Override
-   void startTrackingJobOutput(String jobId)
-   {
-      server_.startLauncherJobOutputStream(jobId, new VoidServerRequestCallback());
-   }
-   
-   @Override
-   void stopTrackingJobOutput(String jobId)
-   {
-      server_.stopLauncherJobOutputStream(jobId, new VoidServerRequestCallback());
-   }
-
    // injected
    private final JobsServerOperations server_;
 }
