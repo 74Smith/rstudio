@@ -165,64 +165,65 @@ Error addLauncherJob(const json::Object& job)
 
    // remember if this is a session so we ignore future updates from it
    auto jobItem = s_launcherJobs.emplace(id, isSession).first;
-   if (!isSession)
+   if (isSession)
+      return Success();
+
+   // get rest of data needed to populate Job object
+   std::string name;
+   std::string status;
+   error = json::readObject(job,
+                            "name", &name,
+                            "status", &status);
+
+   time_t startTime;
+   error = timeFromLauncherField(job, "submissionTime", ::time(0), &startTime);
+
+   time_t endTime = 0;
+   jobs::JobState jobState = stateFromLauncherStatus(status);
+   if (jobs::Job::completedState(jobState))
    {
-      // get rest of data needed to populate Job object
-      std::string name;
-      std::string status;
-      error = json::readObject(job,
-                               "name", &name,
-                               "status", &status);
+      // use the last update time for the job as the completed time
+      error = timeFromLauncherField(job, "lastUpdateTime", ::time(0), &endTime);
+      if (error)
+         return error;
+   }
 
-      time_t startTime;
-      error = timeFromLauncherField(job, "submissionTime", ::time(0), &startTime);
-
-      time_t endTime = 0;
-      jobs::JobState jobState = stateFromLauncherStatus(status);
-      if (jobs::Job::completedState(jobState))
+   jobs::JobState state = stateFromLauncherStatus(status);
+   if (jobs::Job::completedState(state))
+   {
+      if (job.find("exitCode") != job.end())
       {
-         // use the last update time for the job as the completed time
-         error = timeFromLauncherField(job, "lastUpdateTime", ::time(0), &endTime);
+         int exitCode;
+         error = json::getOptionalParam(job, "exitCode", -1, &exitCode);
          if (error)
             return error;
+         jobItem->second.exitCode = exitCode;
+         state = (exitCode == 0) ? jobs::JobSucceeded : jobs::JobFailed;
       }
-
-      jobs::JobState state = stateFromLauncherStatus(status);
-      if (jobs::Job::completedState(state))
-      {
-         if (job.find("exitCode") != job.end())
-         {
-            int exitCode;
-            error = json::getOptionalParam(job, "exitCode", -1, &exitCode);
-            if (error)
-               return error;
-            jobItem->second.exitCode = exitCode;
-            state = (exitCode == 0) ? jobs::JobSucceeded : jobs::JobFailed;
-         }
-      }
-      r::sexp::Protect protect;
-
-      // create the actions list
-      SEXP actions = R_NilValue;
-      error = r::exec::RFunction(".rs.launcher.scriptActions").call(&actions, &protect);
-      if (error)
-         LOG_ERROR(error);
-
-      jobs::addJob(id,
-                   startTime, // use startTime as "recorded" time for launcher jobs
-                   startTime,
-                   endTime,
-                   name,
-                   {}, /*status*/
-                   {}, /*group*/
-                   0, /*progress*/
-                   state,
-                   jobs::JobType::JobTypeLauncher,
-                   false,/*autoRemove*/
-                   actions,
-                   false, /*show*/
-                   tags);
    }
+   r::sexp::Protect protect;
+
+   // create the actions list
+   SEXP actions = R_NilValue;
+   error = r::exec::RFunction(".rs.launcher.scriptActions").call(&actions, &protect);
+   if (error)
+      LOG_ERROR(error);
+
+   jobs::addJob(id,
+                startTime, // use startTime as "recorded" time for launcher jobs
+                startTime,
+                endTime,
+                name,
+                {}, /*status*/
+                {}, /*group*/
+                0, /*progress*/
+                state,
+                jobs::JobType::JobTypeLauncher,
+                false,/*autoRemove*/
+                actions,
+                false, /*show*/
+                tags);
+
    return Success();
 }
 
