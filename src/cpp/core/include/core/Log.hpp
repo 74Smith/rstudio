@@ -23,7 +23,14 @@ namespace core {
 
 class Error ;
 class ErrorLocation ;
-   
+
+enum LoggerType
+{
+   kLoggerTypeStdErr = 0,
+   kLoggerTypeSysLog = 1,
+   kLoggerTypeFile = 2
+};
+
 namespace log {
 
 extern const char DELIM;

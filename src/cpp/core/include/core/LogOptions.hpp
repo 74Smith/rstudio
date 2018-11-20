@@ -1,0 +1,97 @@
+/*
+ * LogOptions.hpp
+ *
+ * Copyright (C) 2018 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef CORE_LOG_OPTIONS_HPP
+#define CORE_LOG_OPTIONS_HPP
+
+#include <boost/variant.hpp>
+
+#include <core/ConfigProfile.hpp>
+#include <core/FilePath.hpp>
+#include <core/Log.hpp>
+#include <core/Thread.hpp>
+
+namespace rstudio {
+namespace core {
+
+struct StdErrLoggerOptions
+{
+};
+
+struct SysLoggerOptions
+{
+};
+
+struct FileLoggerOptions
+{
+   FileLoggerOptions() :
+      maxSizeMb(2),
+      rotate(true)
+   {
+   }
+
+   FilePath logDir;
+   size_t maxSizeMb;
+   bool rotate;
+};
+
+typedef boost::variant<StdErrLoggerOptions,
+                       SysLoggerOptions,
+                       FileLoggerOptions> LoggerOptions;
+
+class LogOptions
+{
+public:
+   LogOptions(const std::string& executableName);
+
+   LogOptions(const std::string& executableName,
+              int defaultLogLevel,
+              int defaultLoggerType,
+              const LoggerOptions& defaultLoggerOptions);
+
+   virtual ~LogOptions() {}
+
+   core::Error read();
+
+   // gets the current log level
+   int logLevel(const std::string& loggerName = std::string());
+
+   // gets the current logger type
+   int loggerType(const std::string& loggerName = std::string());
+
+   // gets the current logger's specific options
+   LoggerOptions loggerOptions(const std::string& loggerName = std::string());
+
+private:
+   void initProfile();
+
+   std::vector<ConfigProfile::Level> getLevels(const std::string& loggerName);
+
+   std::string executableName_;
+
+   std::string defaultLogLevel_;
+   std::string defaultLoggerType_;
+   LoggerOptions defaultLoggerOptions_;
+
+   ConfigProfile profile_;
+   boost::mutex mutex_;
+};
+
+} // namespace rstudio
+} // namespace core
+
+#endif // CORE_LOG_OPTIONS_HPP
+
+

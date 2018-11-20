@@ -49,6 +49,10 @@ Error ConfigProfile::validateParam(const std::string& paramName,
 
 Error ConfigProfile::load(const FilePath& filePath)
 {
+   // clear existing levels so this method overwrites the existing
+   // data instead of appending to it
+   levels_.clear();
+
    std::string contents;
 
    Error error = readStringFromFile(filePath, &contents);
