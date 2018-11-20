@@ -71,14 +71,13 @@ public class JobsList extends Composite
       jobs_.put(job.id, item);
       
       // keep list sorted with most recently recorded jobs first
-      int beforeIndex = 0;
-      for (int i = 0; i < list_.getWidgetCount(); i++)
+      int i;
+      for (i = 0; i < list_.getWidgetCount(); i++)
       {
-         if (((JobItem)list_.getWidget(i)).getJob().received <= job.received)
+         if (((JobItem)list_.getWidget(i)).getJob().recorded <= job.recorded)
             break;
-         beforeIndex++;
       }
-      list_.insert(item, beforeIndex);
+      list_.insert(item, i);
       updateVisibility();
    }
    
