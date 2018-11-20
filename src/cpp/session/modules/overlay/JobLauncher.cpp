@@ -39,8 +39,9 @@ namespace {
 
 #define kLauncherRSessionTag "rstudio-r-session"
 
-// Maintain a simple cache of launcher jobs that we have seen This in addition to
-// the list of jobs::Job maintained by the JobsApi. The purpose of this secondary
+// Maintain a simple cache of launcher jobs that we have seen. This contains
+// launcher-specific metadata (and launcher-session jobs) that aren't in the list of
+// jobs::Job maintained by the JobsApi. The purpose of this secondary
 // cache is to reduce number of calls we make to the job launcher when processing
 // status updates. Specifically:
 //
@@ -133,7 +134,7 @@ Error timeFromLauncherField(const json::Object& job, const std::string& param, t
    if (!timeIsoStr.empty())
    {
       boost::posix_time::ptime utcTime;
-      if (!date_time::parseUtcTimeFromFormatString(timeIsoStr, "%Y-%m-%dT%H:%M:%S%FZ", &utcTime))
+      if (!date_time::parseUtcTimeFromIso8601String(timeIsoStr, &utcTime))
       {
          return Error(core::json::errc::ParseError, ERROR_LOCATION);
       }
