@@ -18,6 +18,7 @@
 #include <server_core/DistributedEvents.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionServerRpc.hpp>
 #include <session/jobs/JobsApi.hpp>
 
@@ -573,12 +574,19 @@ SEXP rs_launcherGetSessions(SEXP statusesSEXP, SEXP fieldsSEXP, SEXP userSEXP)
 SEXP rs_launcherJobsFeatureAvailable()
 {
    std::string method("/job_launcher_rpc/jobs_feature_available");
+   r::sexp::Protect protect;
+
+   // If there's no server callback address, don't try to call it. Want this
+   // method to be callable in any reasonable situation without logging
+   // errors.
+   std::string serverAddress = options().getOverlayOption(kRServerAddress);
+   if (serverAddress.empty())
+      return r::sexp::create(false, &protect);
 
    core::json::JsonRpcRequest request;
    request.method = method;
    json::Value rpcResult;
 
-   r::sexp::Protect protect;
    Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
    if (error)
    {
@@ -600,14 +608,6 @@ SEXP rs_launcherJobsFeatureAvailable()
    }
 
    return r::sexp::create(response.result(), &protect);
-}
-
-Error launcherJobsFeatureAvailable(const json::JsonRpcRequest& request,
-                                   json::JsonRpcResponse* pResponse)
-{
-   bool available = r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
-   pResponse->setResult(available);
-   return Success();
 }
 
 std::string getSessionId()
@@ -751,7 +751,8 @@ void stopAllStreaming()
 
 void onSuspend(const r::session::RSuspendOptions&, core::Settings*)
 {
-   stopAllStreaming();
+   if (launcherJobsEnabled())
+      stopAllStreaming();
 }
 
 void onResume(const Settings& settings)
@@ -760,10 +761,16 @@ void onResume(const Settings& settings)
 
 void onShutdown(bool /*terminatedNormally*/)
 {
-   stopAllStreaming();
+   if (launcherJobsEnabled())
+      stopAllStreaming();
 }
 
 } // anonymous namespace
+
+bool launcherJobsEnabled()
+{
+   return r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
+}
 
 Error initialize()
 {
@@ -784,7 +791,6 @@ Error initialize()
    using boost::bind;
    ExecBlock initBlock;
    initBlock.addFunctions()
-         (bind(module_context::registerRpcMethod, "launcher_jobs_enabled", launcherJobsFeatureAvailable))
          (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));

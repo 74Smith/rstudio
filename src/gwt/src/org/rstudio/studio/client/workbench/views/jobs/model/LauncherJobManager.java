@@ -19,11 +19,6 @@ import org.rstudio.studio.client.common.SimpleRequestCallback;
 
 public class LauncherJobManager
 {
-   void launcherJobsFeatureAvailable(SimpleRequestCallback<Boolean> callback)
-   {
-      callback.onResponseReceived(false);
-   }
-   
    void startTrackingAllJobStatuses()
    {
    }
