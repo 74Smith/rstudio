@@ -18,6 +18,8 @@
 #include <core/Hash.hpp>
 #include <core/Log.hpp>
 #include <core/FilePath.hpp>
+#include <core/FileLogWriter.hpp>
+#include <core/StderrLogWriter.hpp>
 
 #include <core/system/Environment.hpp>
 
@@ -89,6 +91,50 @@ std::string generateShortenedUuid()
    return core::hash::crc32HexHash(uuid);
 }
 
+// main log writer
+LogWriter* s_pLogWriter = NULL;
+
+// additional log writers
+std::vector<boost::shared_ptr<LogWriter> > s_logWriters;
+
+void initializeStderrLog(const std::string& programIdentity, int logLevel)
+{
+   if (s_pLogWriter)
+      delete s_pLogWriter;
+
+   s_pLogWriter = new StderrLogWriter(programIdentity, logLevel);
+}
+
+void initializeLog(const std::string& programIdentity,
+                   int logLevel,
+                   const FilePath& logDir)
+{
+   if (s_pLogWriter)
+      delete s_pLogWriter;
+
+   s_pLogWriter = new FileLogWriter(programIdentity, logLevel, logDir);
+}
+
+void setLogToStderr(bool logToStderr)
+{
+   if (s_pLogWriter)
+      s_pLogWriter->setLogToStderr(logToStderr);
+}
+
+void addLogWriter(boost::shared_ptr<core::LogWriter> pLogWriter)
+{
+   s_logWriters.push_back(pLogWriter);
+}
+
+void log(LogLevel logLevel, const std::string& message)
+{
+   if (s_pLogWriter)
+      s_pLogWriter->log(logLevel, message);
+
+   std::for_each(s_logWriters.begin(),
+                 s_logWriters.end(),
+                 boost::bind(&LogWriter::log, _1, logLevel, message));
+}
 
 } // namespace system
 } // namespace core

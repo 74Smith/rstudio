@@ -64,14 +64,13 @@
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
 #include <core/Error.hpp>
-#include <core/Log.hpp>
+
 #include <core/FilePath.hpp>
 #include <core/FileInfo.hpp>
-#include <core/FileLogWriter.hpp>
+
 #include <core/FileSerializer.hpp>
 #include <core/Exec.hpp>
 #include <core/SyslogLogWriter.hpp>
-#include <core/StderrLogWriter.hpp>
 #include <core/StringUtils.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
@@ -183,21 +182,13 @@ Error realPath(const std::string& path, FilePath* pRealPath)
   *pRealPath = FilePath(realPath);
    return Success();
 }
-
-
-namespace {
-
-// main log writer
-LogWriter* s_pLogWriter = NULL;
-
-// additional log writers
-std::vector<boost::shared_ptr<LogWriter> > s_logWriters;
-
-} // anonymous namespace
      
 void initHook()
 {
 }
+
+extern LogWriter* s_pLogWriter;
+extern std::vector<boost::shared_ptr<LogWriter> > s_logWriters;
 
 void initializeSystemLog(const std::string& programIdentity, int logLevel)
 {
@@ -205,45 +196,6 @@ void initializeSystemLog(const std::string& programIdentity, int logLevel)
       delete s_pLogWriter;
 
    s_pLogWriter = new SyslogLogWriter(programIdentity, logLevel);
-}
-
-void initializeStderrLog(const std::string& programIdentity, int logLevel)
-{
-   if (s_pLogWriter)
-      delete s_pLogWriter;
-
-   s_pLogWriter = new StderrLogWriter(programIdentity, logLevel);
-}
-
-void initializeLog(const std::string& programIdentity,
-                   int logLevel,
-                   const FilePath& logDir)
-{
-   if (s_pLogWriter)
-      delete s_pLogWriter;
-
-   s_pLogWriter = new FileLogWriter(programIdentity, logLevel, logDir);
-}
-
-void setLogToStderr(bool logToStderr)
-{
-   if (s_pLogWriter)
-      s_pLogWriter->setLogToStderr(logToStderr);
-}
-
-void addLogWriter(boost::shared_ptr<core::LogWriter> pLogWriter)
-{
-   s_logWriters.push_back(pLogWriter);
-}
-
-void log(LogLevel logLevel, const std::string& message)
-{
-   if (s_pLogWriter)
-      s_pLogWriter->log(logLevel, message);
-
-   std::for_each(s_logWriters.begin(),
-                 s_logWriters.end(),
-                 boost::bind(&LogWriter::log, _1, logLevel, message));
 }
    
 Error ignoreTerminalSignals()
