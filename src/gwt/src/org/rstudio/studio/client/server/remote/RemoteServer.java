@@ -5655,7 +5655,7 @@ public class RemoteServer implements Server
    {
       sendRequest(RPC_SCOPE, "clear_jobs", callback);
    }
-  
+
    @Override
    public void startLauncherJobStatusStream(String jobId,
                                             ServerRequestCallback<Void> callback)
