@@ -34,6 +34,11 @@ bool isSuspendable()
    return true;
 }
 
+bool launcherJobsEnabled()
+{
+   return false;
+}
+
 } // namespace overlay
 } // namespace modules
 } // namespace session
