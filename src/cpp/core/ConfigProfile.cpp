@@ -59,7 +59,15 @@ Error ConfigProfile::load(const FilePath& filePath)
    if (error)
       return error;
 
-   return parseString(contents);
+   error = parseString(contents);
+   if (error)
+   {
+      std::string description = error.getProperty("description");
+      description += " in file " + filePath.absolutePath();
+      error.addOrUpdateProperty("description", description);
+   }
+
+   return error;
 }
 
 Error ConfigProfile::parseString(const std::string& profileStr)
@@ -114,7 +122,7 @@ Error ConfigProfile::parseString(const std::string& profileStr)
          {
             // we require every param to have a default value / be registered so error out here
             return systemError(boost::system::errc::protocol_error,
-                               "Unknown param specified: " + paramName,
+                               "Unknown param " + paramName + " specified",
                                ERROR_LOCATION);
          }
 

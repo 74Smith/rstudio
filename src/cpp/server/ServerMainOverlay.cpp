@@ -66,30 +66,6 @@ namespace {
 
 std::string s_rpcSecret;
 
-bool obtainRootPriv()
-{
-   Error error = system::restorePriv();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   return true;
-}
-
-void dropRootPriv()
-{
-   // drop root priv if we are not supposed to run as root
-   std::string runAsUser = options().serverUser();
-   if (!runAsUser.empty())
-   {
-      Error error = core::system::temporarilyDropPriv(runAsUser);
-      if (error)
-         LOG_ERROR(error);
-   }
-}
-
 FilePath getGlobalSessionsDir()
 {
    std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
@@ -133,16 +109,7 @@ bool deleteStaleSessions()
 
    system::ProcessCallbacks callbacks;
 
-   // temporarily raise our privilege level so we can spawn
-   // a process as root. this allows the proc to read folders
-   // that are only readable by their own users
-   if (!obtainRootPriv())
-      return true;
-
    process_supervisor::runProgram(reaperProgram, args, processOptions, callbacks);
-
-   // restore our unprivileged state
-   dropRootPriv();
 
    return true;
 }

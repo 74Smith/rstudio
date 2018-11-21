@@ -31,45 +31,6 @@ namespace {
 const char * const OCCURRED_AT = "OCCURRED AT";
 const char * const LOGGED_FROM = "LOGGED FROM";
 const char * const CAUSED_BY = "CAUSED BY";
-
-void writeError(const Error& error, std::ostream& os)
-{
-   // build intermediate string so we can remove any embedded instances of
-   // DELIM in the output (since this is used as a delimiter for parsing)
-   std::ostringstream errorStream ;
-   
-   // basics
-   const boost::system::error_code& ec = error.code();
-   errorStream << "ERROR " << ec.category().name() << " error "
-               << ec.value() << " (" << ec.message() << ")"  ;
-   
-   // properties
-   if ( !error.properties().empty() ) 
-   {
-      errorStream << " [" ;
-      std::vector<std::pair<std::string,std::string> >::const_iterator 
-      it = error.properties().begin() ;
-      errorStream << it->first << "=" << it->second ;
-      ++it ;
-      for ( ; it != error.properties().end(); ++it)
-         errorStream << ", " << it->first << "=" << it->second ;
-      errorStream << "]" ;
-   }
-   
-   // clean delims and output
-   os << cleanDelims(errorStream.str());
-   
-   // location
-   os << DELIM << " " << OCCURRED_AT << ": " 
-      << cleanDelims(error.location().asString());
-   
-   // cause (recurse)
-   if (error.cause() ) 
-   {
-      os << DELIM << " " << CAUSED_BY << ": " ;
-      writeError(error.cause(), os);
-   }
-}
    
 void logMessageWithLocation(const std::string& prefix,
                             system::LogLevel logLevel,
@@ -107,6 +68,44 @@ std::string cleanDelims(const std::string& source)
    return cleanTarget;
 }
 
+void writeError(const Error& error, std::ostream& os)
+{
+   // build intermediate string so we can remove any embedded instances of
+   // DELIM in the output (since this is used as a delimiter for parsing)
+   std::ostringstream errorStream ;
+
+   // basics
+   const boost::system::error_code& ec = error.code();
+   errorStream << "ERROR " << ec.category().name() << " error "
+               << ec.value() << " (" << ec.message() << ")"  ;
+
+   // properties
+   if ( !error.properties().empty() )
+   {
+      errorStream << " [" ;
+      std::vector<std::pair<std::string,std::string> >::const_iterator
+      it = error.properties().begin() ;
+      errorStream << it->first << "=" << it->second ;
+      ++it ;
+      for ( ; it != error.properties().end(); ++it)
+         errorStream << ", " << it->first << "=" << it->second ;
+      errorStream << "]" ;
+   }
+
+   // clean delims and output
+   os << cleanDelims(errorStream.str());
+
+   // location
+   os << DELIM << " " << OCCURRED_AT << ": "
+      << cleanDelims(error.location().asString());
+
+   // cause (recurse)
+   if (error.cause() )
+   {
+      os << DELIM << " " << CAUSED_BY << ": " ;
+      writeError(error.cause(), os);
+   }
+}
    
 void logError(const Error& error, const ErrorLocation& loggedFromLocation) 
 {

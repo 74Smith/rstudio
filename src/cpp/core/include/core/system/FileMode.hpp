@@ -43,6 +43,20 @@ enum FileMode
    EveryoneReadWriteExecuteMode
 };
 
+inline Error changeFileMode(const FilePath& filePath, mode_t mode)
+{
+   // change the mode
+   errno = 0;
+   if (::chmod(filePath.absolutePath().c_str(), mode) < 0)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", filePath);
+      return error;
+   }
+   else
+      return Success();
+}
+
 inline Error changeFileMode(const FilePath& filePath,
                             FileMode fileMode,
                             bool stickyBit)
@@ -90,16 +104,7 @@ inline Error changeFileMode(const FilePath& filePath,
    if (stickyBit)
       mode |= S_ISVTX;
 
-   // change the mode
-   errno = 0;
-   if (::chmod(filePath.absolutePath().c_str(), mode) < 0)
-   {
-      Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", filePath);
-      return error;
-   }
-   else
-      return Success();
+   return changeFileMode(filePath, mode);
 }
 
 inline Error changeFileMode(const FilePath& filePath, FileMode fileMode)

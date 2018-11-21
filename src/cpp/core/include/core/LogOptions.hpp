@@ -37,14 +37,33 @@ struct SysLoggerOptions
 struct FileLoggerOptions
 {
    FileLoggerOptions() :
-      maxSizeMb(2),
-      rotate(true)
+      FileLoggerOptions(FilePath(), 0666, 2, true, false)
+   {
+   }
+
+   FileLoggerOptions(const FilePath& logDir) :
+      FileLoggerOptions(logDir, 0666, 2, true, false)
+   {
+   }
+
+   FileLoggerOptions(const FilePath& logDir,
+                     int fileMode,
+                     size_t maxSizeMb,
+                     bool rotate,
+                     bool includePid) :
+      logDir(logDir),
+      fileMode(fileMode),
+      maxSizeMb(maxSizeMb),
+      rotate(rotate),
+      includePid(includePid)
    {
    }
 
    FilePath logDir;
+   int fileMode;
    size_t maxSizeMb;
    bool rotate;
+   bool includePid;
 };
 
 typedef boost::variant<StdErrLoggerOptions,

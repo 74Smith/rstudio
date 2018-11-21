@@ -24,6 +24,8 @@ namespace core {
 #define kLogLevel          "log-level"
 #define kLoggerType        "logger-type"
 #define kLogDir            "log-dir"
+#define kLogFileMode       "log-file-mode"
+#define kLogFileIncludePid "log-file-include-pid"
 #define kRotate            "rotate"
 #define kMaxSizeMb         "max-size-mb"
 
@@ -73,11 +75,11 @@ std::string loggerTypeToString(int loggerType)
 int strToLogLevel(const std::string& logLevelStr)
 {
    if (logLevelStr == "warn")
-      return core::system::kLogLevelDebug;
-   else if (logLevelStr == "error")
       return core::system::kLogLevelWarning;
-   else if (logLevelStr == "info")
+   else if (logLevelStr == "error")
       return core::system::kLogLevelError;
+   else if (logLevelStr == "info")
+      return core::system::kLogLevelInfo;
    else if (logLevelStr == "debug")
       return core::system::kLogLevelDebug;
    else
@@ -103,14 +105,34 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
    {
    }
 
-   void operator()(const StdErrLoggerOptions& options) {}
-   void operator()(const SysLoggerOptions& options) {}
+   void setDefaultFileLoggerOptions()
+   {
+      FileLoggerOptions defaultOptions;
+      profile_.addParams(kLogDir, defaultOptions.logDir.absolutePath(),
+                         kLogFileMode, defaultOptions.fileMode,
+                         kRotate, defaultOptions.rotate,
+                         kLogFileIncludePid, defaultOptions.includePid,
+                         kMaxSizeMb, defaultOptions.maxSizeMb);
+   }
+
+   void operator()(const StdErrLoggerOptions& options)
+   {
+      setDefaultFileLoggerOptions();
+   }
+
+   void operator()(const SysLoggerOptions& options)
+   {
+      setDefaultFileLoggerOptions();
+   }
 
    void operator ()(const FileLoggerOptions& options)
    {
+      // set file logger option defaults to those that were passed in
       profile_.addParams(kLogDir, options.logDir.absolutePath(),
                          kRotate, options.rotate,
-                         kMaxSizeMb, options.maxSizeMb);
+                         kMaxSizeMb, options.maxSizeMb,
+                         kLogFileIncludePid, options.includePid,
+                         kLogFileMode, options.fileMode);
    }
 
    ConfigProfile& profile_;

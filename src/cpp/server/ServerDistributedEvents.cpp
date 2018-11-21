@@ -30,6 +30,8 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <core/system/PosixChildProcess.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
@@ -121,28 +123,43 @@ void handleSessionRpcError(const Error& error)
    LOG_ERROR(error);
 }
 
-bool obtainRootPriv()
+Error killSessions(pid_t pid)
 {
-   Error error = system::restorePriv();
+   std::vector<core::system::ProcessInfo> children;
+   Error error = core::system::getChildProcesses(pid, &children);
    if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
+      return error;
 
-   return true;
-}
-
-void dropRootPriv()
-{
-   // drop root priv if we are not supposed to run as root
-   std::string runAsUser = options().serverUser();
-   if (!runAsUser.empty())
+   auto killFunc = [=]()
    {
-      Error error = core::system::temporarilyDropPriv(runAsUser);
-      if (error)
-         LOG_ERROR(error);
-   }
+      // note: we may only call async signal-safe methods here
+      // since we are running in a child process which may be holding a mutex
+
+      int err = 0;
+
+      // kill all of the children
+      for (size_t i = 0; i < children.size(); ++i)
+      {
+         const core::system::ProcessInfo& info = children.at(i);
+
+         if (::kill(info.pid, SIGKILL) == -1)
+         {
+            if (errno != ESRCH)
+               err = errno;
+         }
+      }
+
+      // then kill the session itself
+      if (::kill(pid, SIGKILL) == -1)
+      {
+         if (errno != ESRCH)
+            err = errno;
+      }
+
+      return err;
+   };
+
+   return core::system::forkAndRunPrivileged(killFunc);
 }
 
 Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -217,30 +234,8 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
          else if (eventType == DistEvtKillSessions)
          {
             // elevate to root so we can kill other users' processes
-            if (obtainRootPriv())
-            {
-               // kill all of the session's child processes
-               error = system::terminateChildProcesses(pid, SIGKILL);
-               if (error)
-               {
-                  LOG_ERROR(error);
-
-                  dropRootPriv();
-                  continue;
-               }
-
-               // then kill the session itself
-               if (::kill(pid, SIGKILL) == -1)
-               {
-                  LOG_ERROR(systemError(errno, ERROR_LOCATION));
-
-                  dropRootPriv();
-                  continue;
-               }
-
-               dropRootPriv();
-            }
-            else
+            error = killSessions(pid);
+            if (error)
             {
                std::string message = "Could not obtain root privileges to terminate "
                                      "processes from workspace request for user " + username;

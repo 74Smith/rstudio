@@ -67,8 +67,7 @@ void onFrameworkError(const Error& error)
 int main(int argc, char** argv)
 {
    // initialize system log so we capture all errors including ones which occur reading the config file
-   addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-kubernetes-launcher", kLogLevelInfo)));
+   initializeSystemLog("rstudio-kubernetes-launcher", kLogLevelInfo);
 
    // read program options
    impls::kubernetes::Options& options = impls::kubernetes::options();

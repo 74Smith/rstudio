@@ -70,10 +70,12 @@
 
 #include <core/FileSerializer.hpp>
 #include <core/Exec.hpp>
+#include <core/LogOptions.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/StringUtils.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/Thread.hpp>
 
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/Environment.hpp>
@@ -187,15 +189,28 @@ void initHook()
 {
 }
 
+// statics defined in System.cpp
 extern LogWriter* s_pLogWriter;
 extern std::vector<boost::shared_ptr<LogWriter> > s_logWriters;
+extern LogOptions* s_logOptions;
+extern boost::mutex s_loggingMutex;
 
-void initializeSystemLog(const std::string& programIdentity, int logLevel)
+Error initializeSystemLog(const std::string& programIdentity, int logLevel)
 {
-   if (s_pLogWriter)
-      delete s_pLogWriter;
+   LOCK_MUTEX(s_loggingMutex)
+   {
+      if (!s_logOptions)
+      {
+         // create default syslog logger options
+         SysLoggerOptions options;
+         s_logOptions = new LogOptions(programIdentity, logLevel, kLoggerTypeSysLog, options);
+      }
 
-   s_pLogWriter = new SyslogLogWriter(programIdentity, logLevel);
+      return initLog(programIdentity);
+   }
+   END_LOCK_MUTEX
+
+   return Success();
 }
    
 Error ignoreTerminalSignals()
@@ -2636,7 +2651,6 @@ Error restoreRoot()
 {
    return restorePrivImpl(0);
 }
-
 
 } // namespace system
 } // namespace core

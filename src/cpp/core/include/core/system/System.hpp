@@ -195,12 +195,16 @@ FilePath systemSettingsPath(const std::string& appName, bool create);
 #endif // WIN32
 
 void initHook();
-// initialization (not thread safe, call from main thread at app startup)  
-void initializeSystemLog(const std::string& programIdentity, int logLevel);
-void initializeStderrLog(const std::string& programIdentity, int logLevel);
-void initializeLog(const std::string& programIdentity,
-                   int logLevel,
-                   const FilePath& logDir);
+
+// initialization
+Error initializeSystemLog(const std::string& programIdentity, int logLevel);
+Error initializeStderrLog(const std::string& programIdentity, int logLevel);
+Error initializeLog(const std::string& programIdentity,
+                    int logLevel,
+                    const FilePath& logDir);
+
+// common initialization function - do not invoke directly
+Error initLog(const std::string& programIdentity);
 
 Error setExitFunction(void (*exitFunction) (void));
    
@@ -289,6 +293,7 @@ std::string generateShortenedUuid();
 // process info
 
 PidType currentProcessId();
+std::string currentProcessPidStr();
 
 Error executablePath(int argc, const char * argv[],
                      FilePath* pExecutablePath);

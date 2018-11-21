@@ -67,8 +67,7 @@ void onFrameworkError(const Error& error)
 int main(int argc, char** argv)
 {
    // initialize system log so we capture all errors including ones which occur reading the config file
-   addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-local-launcher", kLogLevelInfo)));
+   initializeSystemLog("rstudio-local-launcher", kLogLevelInfo);
 
    // read program options
    impls::local::Options& options = impls::local::options();

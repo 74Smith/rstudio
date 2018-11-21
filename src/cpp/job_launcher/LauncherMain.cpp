@@ -109,8 +109,7 @@ bool printVersion(int argc, char * const argv[])
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
-   addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-launcher", core::system::kLogLevelInfo)));
+   initializeSystemLog("rstudio-launcher", core::system::kLogLevelInfo);
 
    if (printVersion(argc, argv))
       return EXIT_SUCCESS;

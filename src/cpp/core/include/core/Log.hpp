@@ -37,6 +37,8 @@ extern const char DELIM;
 
 std::string cleanDelims(const std::string& source);
 
+void writeError(const Error& error, std::ostream& os);
+
 void logError(const Error& error, const ErrorLocation& loggedFromLocation) ;
    
 void logErrorMessage(const std::string& message, 

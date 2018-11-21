@@ -20,36 +20,70 @@
 #include <core/system/System.hpp>
 #include <core/Thread.hpp>
 
+#ifndef _WIN32
+#include <core/system/FileMode.hpp>
+#include <core/system/PosixChildProcess.hpp>
+#include <stdio.h>
+#endif
+
 namespace rstudio {
 namespace core {
 
 FileLogWriter::FileLogWriter(const std::string& programIdentity,
                              int logLevel,
-                             const FilePath& logDir)
+                             const FileLoggerOptions& options)
                                 : programIdentity_(programIdentity),
-                                  logLevel_(logLevel)
+                                  logLevel_(logLevel),
+                                  options_(options)
 {
-   logDir.ensureDirectory();
+   options.logDir.ensureDirectory();
 
-   logFile_ = logDir.childPath(programIdentity + ".log");
-   rotatedLogFile_ = logDir.childPath(programIdentity + ".rotated.log");
+   std::string pidStr = core::system::currentProcessPidStr();
+   logFile_ = options.logDir.childPath(programIdentity + "." + pidStr + ".log");
+   rotatedLogFile_ = options.logDir.childPath(programIdentity + "." + pidStr + ".rotated.log");
 
-   if (!logFile_.exists())
-   {
-      // swallow errors -- we can't log so it doesn't matter
-      core::appendToFile(logFile_, "");
-   }
+   openFile();
 }
 
 FileLogWriter::~FileLogWriter()
 {
    try
    {
-      // we don't keep a file handle open so do nothing here
+      // ensure output is written
+      fileStream_->flush();
    }
    catch(...)
    {
    }
+}
+
+void FileLogWriter::openFile()
+{
+   // swallow errors -- we can't log so it doesn't matter
+   Error error = logFile_.open_w(&fileStream_, false);
+   if (error)
+      return;
+
+   // attempt to set the desired file permissions
+#ifndef _WIN32
+   core::system::changeFileMode(logFile_, options_.fileMode);
+#endif
+
+   try
+   {
+      fileStream_->seekp(0, std::ios_base::end);
+   }
+   catch(const std::exception& e)
+   {
+   }
+
+   // file is automatically closed when the class instance is destroyed
+}
+
+void FileLogWriter::writeToFile(const std::string& content)
+{
+   if (fileStream_)
+      *fileStream_ << content;
 }
 
 void FileLogWriter::log(core::system::LogLevel logLevel,
@@ -70,30 +104,58 @@ void FileLogWriter::log(const std::string& programIdentity,
       rotateLogFile();
 
       // Swallow errors--we can't do anything anyway
-      core::appendToFile(logFile_, formatLogEntry(programIdentity, message));
+      writeToFile(formatLogEntry(programIdentity, message));
    }
    END_LOCK_MUTEX
 }
 
-
-
-#define LOGMAX (2048*1024)  // rotate/remove every 2 megabytes
 bool FileLogWriter::rotateLogFile()
 {
-   if (logFile_.exists() && logFile_.size() > LOGMAX)
+   if (!options_.rotate)
+      return false;
+
+   if (logFile_.exists() && logFile_.size() > (1048576.0 * options_.maxSizeMb))
    {
-      // first remove the rotated log file if it exists (ignore errors because
-      // there's nothing we can do with them at this level)
-      rotatedLogFile_.removeIfExists();
-
-      // now rotate the log file
-      logFile_.move(rotatedLogFile_);
-
+      Error error = rotatedLogFile_.removeIfExists();
+      if (error)
+      {
+         rotateLogFilePrivileged();
+      }
+      else
+      {
+         error = logFile_.move(rotatedLogFile_);
+         if (error)
+            rotateLogFilePrivileged();
+      }
       return true;
    }
    return false;
 }
 
+void FileLogWriter::rotateLogFilePrivileged()
+{
+   // note: on posix, when renaming a file to one that already exists
+   // the existing file is replaced atomically, so no prior delete is required
+#ifndef _WIN32
+   const char* fromFile = logFile_.absolutePath().c_str();
+   const char* toFile = rotatedLogFile_.absolutePath().c_str();
+
+   auto moveFunc = [=]()
+   {
+      // attempt to rotate the log file as the root user
+      // this is necessary in processes where we started as root
+      // (and created the log file as root) and then gave up our privilege
+      int err = 0;
+
+      if (::rename(fromFile, toFile) != 0)
+         err = errno;
+
+      return err;
+   };
+
+   core::system::forkAndRunPrivileged(moveFunc);
+#endif
+}
 
 } // namespace core
 } // namespace rstudio
