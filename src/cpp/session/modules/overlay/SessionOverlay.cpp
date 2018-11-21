@@ -95,7 +95,7 @@ bool isSuspendable()
 
 bool launcherJobsEnabled()
 {
-   return false;
+   return modules::job_launcher::launcherJobsEnabled();
 }
 
 } // namespace overlay
