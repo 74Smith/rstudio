@@ -27,6 +27,7 @@
 #include <r/RExec.hpp>
 #include <r/RJson.hpp>
 #include <r/RRoutines.hpp>
+#include <r/session/RSession.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
@@ -80,6 +81,7 @@ SEXP invokeServerRpc(const std::string& method, const json::Object& request)
    if (error)
    {
       r::exec::error(log::errorAsLogEntry(error));
+      return R_NilValue;
    }
 
    // convert result to rpc response
@@ -88,6 +90,7 @@ SEXP invokeServerRpc(const std::string& method, const json::Object& request)
    if (!success)
    {
       r::exec::error("Could not parse RPC response");
+      return R_NilValue;
    }
 
    // convert JSON response back to R
@@ -99,6 +102,7 @@ SEXP invokeServerRpc(const std::string& method, const json::Object& request)
    if (response.error().type() == json::ObjectType)
    {
       r::exec::error(json::write(response.error()));
+      return R_NilValue;
    }
 
    return result;
@@ -416,7 +420,10 @@ SEXP rs_launcherSubmitJob(
    json::Value args;
    Error error = r::json::jsonValueFromVector(argsSEXP, &args);
    if (error)
+   {
       r::exec::error(log::errorAsLogEntry(error));
+      return R_NilValue;
+   }
    jobObj["args"] = args;
 
    jobObj["cluster"] = r::sexp::safeAsString(clusterSEXP);
@@ -437,20 +444,29 @@ SEXP rs_launcherSubmitJob(
       SEXP imageSEXP;
       error = r::sexp::getNamedListSEXP(containerSEXP, "image", &imageSEXP);
       if (error)
+      {
          r::exec::error(log::errorAsLogEntry(error));
+         return R_NilValue;
+      }
       containerObj["image"] = r::sexp::safeAsString(imageSEXP);
 
       SEXP runAsUserIdSEXP;
       error = r::sexp::getNamedListSEXP(containerSEXP, "runAsUserId", &runAsUserIdSEXP);
       if (error)
+      {
          r::exec::error(log::errorAsLogEntry(error));
+         return R_NilValue;
+      }
       if (!r::sexp::isNull(runAsUserIdSEXP))
          containerObj["runAsUserId"] = r::sexp::asInteger(runAsUserIdSEXP);
 
       SEXP runAsGroupIdSEXP;
       error = r::sexp::getNamedListSEXP(containerSEXP, "runAsGroupId", &runAsGroupIdSEXP);
       if (error)
+      {
          r::exec::error(log::errorAsLogEntry(error));
+         return R_NilValue;
+      }
       if (!r::sexp::isNull(runAsGroupIdSEXP))
          containerObj["runAsGroupId"] = r::sexp::asInteger(runAsGroupIdSEXP);
 
@@ -468,11 +484,20 @@ SEXP rs_launcherSubmitJob(
       std::vector<std::string> envValues;
       error = r::sexp::getNames(environmentSEXP, &envNames);
       if (error)
+      {
          r::exec::error(log::errorAsLogEntry(error));
+         return R_NilValue;
+      }
       if (!r::sexp::fillVectorString(environmentSEXP, &envValues))
+      {
          r::exec::error("unable to determine 'environment' values");
+         return R_NilValue;
+      }
       if (envNames.size() != envValues.size())
+      {
          r::exec::error("'environment' values must all be named");
+         return R_NilValue;
+      }
 
       // build the JSON array of environment objects and add to array
       json::Array envArray;
@@ -496,7 +521,10 @@ SEXP rs_launcherSubmitJob(
    json::Value tags;
    error = r::json::jsonValueFromVector(tagsSEXP, &tags);
    if (error)
+   {
       r::exec::error(log::errorAsLogEntry(error));
+      return R_NilValue;
+   }
    jobObj["tags"] = tags;
 
    jobObj["user"] = r::sexp::safeAsString(userSEXP);
@@ -533,12 +561,18 @@ SEXP rs_launcherGetJobs(SEXP statusesSEXP, SEXP fieldsSEXP)
    json::Value statuses;
    Error error = r::json::jsonValueFromVector(statusesSEXP, &statuses);
    if (error)
+   {
       r::exec::error(log::errorAsLogEntry(error));
+      return R_NilValue;
+   }
 
    json::Value fields;
    error = r::json::jsonValueFromVector(fieldsSEXP, &fields);
    if (error)
+   {
       r::exec::error(log::errorAsLogEntry(error));
+      return R_NilValue;
+   }
 
    core::json::JsonRpcRequest request;
    request.method = method;
@@ -555,12 +589,18 @@ SEXP rs_launcherGetSessions(SEXP statusesSEXP, SEXP fieldsSEXP, SEXP userSEXP)
    json::Value statuses;
    Error error = r::json::jsonValueFromVector(statusesSEXP, &statuses);
    if (error)
+   {
       r::exec::error(log::errorAsLogEntry(error));
+      return R_NilValue;
+   }
 
    json::Value fields;
    error = r::json::jsonValueFromVector(fieldsSEXP, &fields);
    if (error)
+   {
       r::exec::error(log::errorAsLogEntry(error));
+      return R_NilValue;
+   }
 
    core::json::JsonRpcRequest request;
    request.method = method;
@@ -749,9 +789,9 @@ void stopAllStreaming()
    rs_launcherStopStatusStream(jobId);
 }
 
-void onSuspend(const r::session::RSuspendOptions&, core::Settings*)
+void onSuspend(const r::session::RSuspendOptions& options, core::Settings*)
 {
-   if (launcherJobsEnabled())
+   if (options.status != EX_CONTINUE && launcherJobsEnabled())
       stopAllStreaming();
 }
 

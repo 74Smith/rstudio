@@ -492,7 +492,7 @@ public class SessionInfo extends JavaScriptObject
       return this.launcher_jobs_enabled;
    }-*/;
    
-    public final native boolean getShowHelpHome() /*-{
+   public final native boolean getShowHelpHome() /*-{
       return this.show_help_home;
    }-*/;
    
