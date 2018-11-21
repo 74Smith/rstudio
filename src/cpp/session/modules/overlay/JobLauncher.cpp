@@ -227,6 +227,7 @@ Error addLauncherJob(const json::Object& job)
                 false,/*autoRemove*/
                 actions,
                 false, /*show*/
+                false, /*saveOutput*/
                 tags);
 
    return Success();
