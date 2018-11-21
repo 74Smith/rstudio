@@ -1,13 +1,14 @@
 #!/bin/bash
+
 # Install RStudio dependencies. 
 echo "Getting RSP package and license..."
-ROOTPATH="/vagrant/"
-INSTALLER=$(ls /vagrant/ | grep .deb)
+ROOTPATH="/rstudio/"
+INSTALLER=$(ls $ROOTPATH | grep .deb)
 if [[ $? -ne 0 || $INSTALLER == "" ]]; then
     echo "Cannot find RSP package."
     exit 1
 fi
-LICENSE=$(ls /vagrant/ | grep .lic)
+LICENSE=$(ls $ROOTPATH | grep .lic)
 if [[ $? -ne 0 || $LICENSE == "" ]]; then
     echo "Cannot find RSP license."
     exit 1

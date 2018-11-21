@@ -1,4 +1,5 @@
 #!/bin/bash
+
 echo "Starting munged..."
 /usr/sbin/munged
 STATUS=$?

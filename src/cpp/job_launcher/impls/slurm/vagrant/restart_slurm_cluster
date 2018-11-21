@@ -1,0 +1,32 @@
+#!/bin/bash
+
+if [[ -z $1 ]]; then
+    echo "Usage: ./restart_slurm_cluster {rstudio-build-dir} [0|1]\n\Second parameter is 1 to copy symbols, 0 to not. Default 0."
+    exit 1
+else
+    BUILD_DIR=$1
+fi
+
+[[ -z $2 ]] && CPY_SYM=0 || CPY_SYM = 1
+
+echo "Copying slurm launcher binary..."
+cp -f $BUILD_DIR"/job_launcher/impls/slurm/rstudio-slurm-launcher"
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Error: cannont copy binary."
+    exit $STATUS
+fi 
+echo "Done."
+
+if [[ $CPY_SYM -ne 0 ]]; then
+    cp -f $BUILD_DIR"/job_launcher/impls/slurm/SLURM_LAUNCHER.cbp" 
+    STATUS=$?
+    if [[ $STATUS -ne 0]]; then
+        echo "Error: cannot copy symbols."
+        exit $STATUS
+    fi
+    echo "Done."
+fi
+
+vagrant halt
+vagrant up
