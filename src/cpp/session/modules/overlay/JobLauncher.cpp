@@ -665,12 +665,18 @@ Error refreshJobs()
          {"exitCode", "id", "lastUpdateTime", "name", "status", "submissionTime", "tags"},
          &rpcResult);
    if (error)
+   {
+      LOG_ERROR(error);
       return error;
+   }
 
    json::Array jobs;
    error = json::readObject(rpcResult.get_obj(), "jobs", &jobs);
    if (error)
+   {
+      LOG_ERROR(error);
       return error;
+   }
 
    // Reset our list; this gets rid of jobs that aged out while the session was running.
    s_launcherJobs.clear();
@@ -679,14 +685,18 @@ Error refreshJobs()
    {
       error = addLauncherJob(jobValue.get_obj());
       if (error)
+      {
+         LOG_ERROR(error);
          return error;
+      }
    }
    return Success();
 }
 
-SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
+Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
+                           json::JsonRpcResponse* /*pResponse*/)
 {
-   // Status stream is started whenever Jobs tab is selected in the UI.
+   // Refresh jobs is invoked whenever Jobs tab is selected in the UI.
    // The first time we pre-fetch the full jobs list for this user and
    // prepopulate the jobs tab (and our cache for tracking if a job is
    // ad-hoc or a session). This avoids a flurry of individual launcher
@@ -696,10 +706,14 @@ SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
    // the list of jobs won't change that quickly, and the code will
    // handle deltas via the status callbacks.
    static PeriodicCommand refresh(boost::posix_time::minutes(10),
-         []() { refreshJobs(); return true;});
+         []() {refreshJobs(); return true; });
 
    refresh.execute();
+   return Success();
+}
 
+SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
+{
    std::string method("/job_launcher_rpc/start_status_stream");
 
    core::json::JsonRpcRequest request;
@@ -833,6 +847,7 @@ Error initialize()
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

@@ -5673,6 +5673,12 @@ public class RemoteServer implements Server
       params.set(0, new JSONString(jobId));
       sendRequest(RPC_SCOPE, "launcher_jobs_stop_status_stream", params, callback);
    }
+   
+   @Override
+   public void refreshLauncherJobs(ServerRequestCallback<Void> callback)
+   {
+      sendRequest(RPC_SCOPE, "launcher_jobs_refresh", callback);
+   }
 
    public void hasShinyTestDependenciesInstalled(ServerRequestCallback<Boolean> callback)
    {
