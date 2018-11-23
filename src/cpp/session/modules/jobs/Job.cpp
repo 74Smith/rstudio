@@ -1,5 +1,5 @@
 /*
- * SessionJob.cpp
+ * Job.cpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -13,6 +13,8 @@
  *
  */
 
+#include <session/jobs/Job.hpp>
+
 #include <ctime>
 
 #include <boost/make_shared.hpp>
@@ -21,8 +23,6 @@
 #include <session/SessionModuleContext.hpp>
 
 #include <r/RExec.hpp>
-
-#include "Job.hpp"
 
 #define kJobId          "id"
 #define kJobName        "name"
@@ -36,6 +36,8 @@
 #define kJobCompleted   "completed"
 #define kJobElapsed     "elapsed"
 #define kJobShow        "show"
+#define kJobSaveOutput  "saveoutput"
+#define kJobTags        "tags"
 
 #define kJobStateIdle      "idle"
 #define kJobStateRunning   "running"
@@ -50,7 +52,10 @@ namespace session {
 namespace modules { 
 namespace jobs {
 
-Job::Job(const std::string& id, 
+Job::Job(const std::string& id,
+         time_t recorded,
+         time_t started,
+         time_t completed,
          const std::string& name,
          const std::string& status,
          const std::string& group,
@@ -60,7 +65,9 @@ Job::Job(const std::string& id,
          JobType type,
          bool autoRemove,
          SEXP actions,
-         bool show):
+         bool show,
+         bool saveOutput,
+         const std::vector<std::string>& tags):
    id_(id), 
    name_(name),
    status_(status),
@@ -69,13 +76,15 @@ Job::Job(const std::string& id,
    type_(type),
    progress_(progress),
    max_(max),
-   recorded_(::time(0)),
-   started_(0),
-   completed_(0),
+   recorded_(recorded),
+   started_(started),
+   completed_(completed),
    autoRemove_(autoRemove),
    listening_(false),
+   saveOutput_(saveOutput),
    show_(show),
-   actions_(actions)
+   actions_(actions),
+   tags_(tags)
 {
    setState(state);
 }
@@ -90,6 +99,7 @@ Job::Job():
    completed_(0),
    autoRemove_(true),
    listening_(false),
+   saveOutput_(true),
    show_(true),
    actions_(R_NilValue)
 {
@@ -135,6 +145,11 @@ JobType Job::type() const
    return type_;
 }
 
+std::vector<std::string> Job::tags() const
+{
+   return tags_;
+}
+
 json::Object Job::toJson() const
 {
    Error error;
@@ -152,7 +167,8 @@ json::Object Job::toJson() const
    job[kJobRecorded]   = static_cast<int64_t>(recorded_);
    job[kJobStarted]    = static_cast<int64_t>(started_);
    job[kJobCompleted]  = static_cast<int64_t>(completed_);
-   job[kJobShow]  = static_cast<int64_t>(show_);
+   job[kJobShow]       = static_cast<int64_t>(show_);
+   job[kJobSaveOutput] = static_cast<int64_t>(saveOutput_);
 
    // amend with computed elapsed time
    if (started_ >= recorded_ && started_ > completed_)
@@ -188,6 +204,7 @@ json::Object Job::toJson() const
    }
 
    job["actions"] = actions;
+   job[kJobTags] = json::toJsonArray(tags_);
 
    return job;
 }
@@ -209,7 +226,13 @@ Error Job::fromJson(const json::Object& src, boost::shared_ptr<Job> *pJobOut)
       kJobCompleted, &completed,
       kJobState,     &state,
       kJobType,      &type,
-      kJobShow,      &pJob->show_);
+      kJobShow,      &pJob->show_,
+      kJobTags,      &pJob->tags_);
+   if (error)
+      return error;
+   
+   error = json::readObject(src,
+      kJobSaveOutput, &pJob->saveOutput_);
    if (error)
       return error;
 
@@ -256,14 +279,18 @@ void Job::setState(JobState state)
       return;
 
    // if transitioning away from idle, set start time
-   if (state_ == JobIdle && state != JobIdle)
+   // if we don't already have it
+   if (state_ == JobIdle && state != JobIdle && started_ == 0)
+   {
       started_ = ::time(0);
+   }
 
    // record new state
    state_ = state;
 
    // if transitioned to a complete state, save finished time
-   if (complete())
+   // if we don't already have it
+   if (complete() && completed_ == 0)
       completed_ = ::time(0);
 }
 
@@ -274,7 +301,12 @@ void Job::setListening(bool listening)
 
 bool Job::complete() const
 {
-   return state_ != JobIdle && state_ != JobRunning;
+   return completedState(state_);
+}
+
+bool Job::completedState(JobState state)
+{
+   return state != JobIdle && state != JobRunning;
 }
 
 bool Job::autoRemove() const
@@ -302,6 +334,11 @@ bool Job::show() const
    return show_;
 }
 
+bool Job::saveOutput() const
+{
+   return saveOutput_;
+}
+
 FilePath Job::jobCacheFolder()
 {
    return module_context::sessionScratchPath().complete("jobs");
@@ -314,11 +351,8 @@ FilePath Job::outputCacheFile()
 
 void Job::addOutput(const std::string& output, bool asError)
 {
-   // look up output file
-   Error error;
-   FilePath outputFile = outputCacheFile();
-   int type = asError ? 
-            module_context::kCompileOutputError : 
+   int type = asError ?
+            module_context::kCompileOutputError :
             module_context::kCompileOutputNormal;
 
    // let the client know, if the client happens to be listening (the client doesn't listen by
@@ -333,6 +367,13 @@ void Job::addOutput(const std::string& output, bool asError)
       module_context::enqueClientEvent(
             ClientEvent(client_events::kJobOutput, data));
    }
+
+   if (!saveOutput_)
+      return;
+
+   // look up output file
+   Error error;
+   FilePath outputFile = outputCacheFile();
 
    // create parent folder if necessary
    if (!outputFile.parent().exists())

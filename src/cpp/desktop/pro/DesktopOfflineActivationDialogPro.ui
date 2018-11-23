@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>635</width>
+    <width>636</width>
     <height>357</height>
    </rect>
   </property>
@@ -149,7 +149,7 @@
      <item>
       <widget class="QLabel" name="stepThreeLabel">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Three): Save the approval text received from the Offline Activation tool and copy it to this computer. Then click &lt;span style=&quot; font-weight:600;&quot;&gt;Activate&lt;/span&gt; and select that file to complete the process.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;(Step Three): Save the approval text received from the Offline Activation tool and copy it to a file on this computer. Then click &lt;span style=&quot; font-weight:600;&quot;&gt;Activate&lt;/span&gt; and select that file to complete the process.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>

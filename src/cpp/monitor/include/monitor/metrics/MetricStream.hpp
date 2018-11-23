@@ -13,7 +13,8 @@
 
 #include <boost/function.hpp>
 #include <boost/utility.hpp>
-#include <boost/signals.hpp>
+
+#include <core/BoostSignals.hpp>
 
 #include <monitor/metrics/Metric.hpp>
 
@@ -37,15 +38,15 @@ public:
    }
 
    // connect a signal to receive notifications of metrics
-   typedef boost::signal<void(const Metric&)> MetricSignal;
-   boost::signals::connection connect(const MetricHandler& handler)
+   typedef RSTUDIO_BOOST_SIGNAL<void(const Metric&)> MetricSignal;
+   RSTUDIO_BOOST_CONNECTION connect(const MetricHandler& handler)
    {
       return metricSignal_.connect(handler);
    }
 
    // connect a signal to receive notifications of multi metrics
-   typedef boost::signal<void(const MultiMetric&)> MultiMetricSignal;
-   boost::signals::connection connect(const MultiMetricHandler& handler)
+   typedef RSTUDIO_BOOST_SIGNAL<void(const MultiMetric&)> MultiMetricSignal;
+   RSTUDIO_BOOST_CONNECTION connect(const MultiMetricHandler& handler)
    {
       return multiMetricSignal_.connect(handler);
    }

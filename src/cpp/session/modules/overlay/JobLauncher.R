@@ -69,6 +69,11 @@
     stop("'jobId' must be a single element character vector")
 })
 
+.rs.addFunction("launcher.scriptActions", function() {
+   list(stop = function(id) {.Call("rs_launcherStopJob", id, FALSE, PACKAGE = "(embedding)")},
+        kill = function(id) {.Call("rs_launcherStopJob", id, TRUE,  PACKAGE = "(embedding)")})
+})
+
 # -------------------------------------------------------------
 # invoke launcher job APIs from R
 # -------------------------------------------------------------
@@ -85,16 +90,14 @@
    .Call("rs_launcherJobsFeatureAvailable")
 })
 
-.rs.addFunction("launcher.getJobs", function(fields = NULL,
+.rs.addFunction("launcher.getJobs", function(statuses = NULL,
+                                             fields = NULL,
                                              includeSessions=FALSE) {
   .rs.launcherhelper.validatefields(fields)
+  .rs.launcherhelper.validatestatuses(statuses)
 
-  if (!is.null(fields) && !includeSessions && !("tags" %in% fields)) {
-    # need tags to filter out sessions
-    fields <- c(fields, "tags")
-  }
-  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_jobs", list(fields=fields))
-  if (result[["result"]] == FALSE) {
+  result <- .Call("rs_launcherGetJobs", statuses, fields)
+  if (result$result == FALSE) {
     return(NULL)
   }
   jobs <- result[["jobs"]]
@@ -192,6 +195,10 @@
 
 .rs.addFunction("launcher.stopStatusStream", function(jobId = "*") {
   invisible(.Call("rs_launcherStopStatusStream", jobId))
+})
+
+.rs.addFunction("launcher.streamOutput", function(jobId, listening) {
+  invisible(.Call("rs_launcherStreamOutput", jobId, listening))
 })
 
 # -------------------------------------------------------------

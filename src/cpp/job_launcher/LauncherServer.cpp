@@ -52,7 +52,8 @@ const char* kLauncherPublicKey =
       "AwIDAQAB\n"
       "-----END PUBLIC KEY-----";
 
-bool isAdmin(const std::string& user, const std::string& group)
+bool isAdmin(const std::string& user,
+             const std::string& group)
 {
    // if no admin group is specified, no one is an admin
    if (group.empty())
@@ -91,7 +92,8 @@ std::string removeQueryString(const std::string& uri)
 
 // regex statically initialized because init is expensive
 boost::regex s_versionRegex("(\\/v([\\d]+))(\\/?[\\S]*)");
-bool popVersionFromRequestPath(std::string* pRequestPath, int* pOutVersion)
+bool popVersionFromRequestPath(std::string* pRequestPath,
+                               int* pOutVersion)
 {
    // check path for form /vX/resource
    boost::smatch matches ;
@@ -155,7 +157,9 @@ Server& server()
    return *s_instance;
 }
 
-Server::Server(const std::string& address, const std::string& port, bool authEnabled,
+Server::Server(const std::string& address,
+               const std::string& port,
+               bool authEnabled,
                const std::string& adminGroup)
    : address_(address), port_(port), authEnabled_(authEnabled), adminGroup_(adminGroup),
      nextRequestId_(1), totalRequests_(0), connectionCount_(0)
@@ -165,8 +169,11 @@ Server::Server(const std::string& address, const std::string& port, bool authEna
    LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
 }
 
-Server::Server(const std::string& address, const std::string& port, const std::string& certFile,
-               const std::string& certKeyFile, bool authEnabled,
+Server::Server(const std::string& address,
+               const std::string& port,
+               const std::string& certFile,
+               const std::string& certKeyFile,
+               bool authEnabled,
                const std::string& adminGroup)
    : address_(address), port_(port), certFile_(certFile), certKeyFile_(certKeyFile),
      authEnabled_(authEnabled), adminGroup_(adminGroup), nextRequestId_(1), totalRequests_(0),
@@ -236,12 +243,16 @@ Error Server::init()
 
    // misc endpoints
    registerStaticEndpoint("GET", "/info", api::v1::getInfo);
+   registerStaticEndpoint("GET", "/status", api::v1::getStatus, false);
 
    return Success();
 }
 
-core::Error Server::registerStaticEndpoint(const std::string& method, const std::string& endpoint,
-                                           AsyncRestUriHandlerFunction handlerFunc, int versionNumber)
+core::Error Server::registerStaticEndpoint(const std::string& method,
+                                           const std::string& endpoint,
+                                           AsyncRestUriHandlerFunction handlerFunc,
+                                           bool requiresAuth,
+                                           int versionNumber)
 {
    if (httpServer_->isRunning())
    {
@@ -250,15 +261,17 @@ core::Error Server::registerStaticEndpoint(const std::string& method, const std:
                          ERROR_LOCATION);
    }
 
-   RestUri uri(endpoint, method);
+   RestUri uri(endpoint, method, requiresAuth);
    StaticRestUriHandler handler(uri, StaticVersionedEndpointHandler(versionNumber, handlerFunc));
 
    uriHandlers_.addStatic(handler);
    return Success();
 }
 
-core::Error Server::registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
-                                            AsyncDynamicRestUriHandlerFunction handlerFunc, int versionNumber)
+core::Error Server::registerDynamicEndpoint(const std::string& method,
+                                            const std::string& endpoint,
+                                            AsyncDynamicRestUriHandlerFunction handlerFunc,
+                                            int versionNumber)
 {
    if (httpServer_->isRunning())
    {
@@ -280,17 +293,6 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    totalRequests_.fetch_add(1);
 
    const http::Request& request = pConnection->request();
-
-#ifndef RSTUDIO_LAUNCHER_NO_SIGNATURES
-   // validate required message signature
-   Error error = server_core::sessions::verifyRequestSignature(kLauncherPublicKey, request, false);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return writeUnauthorizedError(pConnection);
-   }
-#endif
-
    const std::string& method = request.method();
 
    // the path should be the request uri without any query string
@@ -313,17 +315,47 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    }
 
    // find the correct handler to service this request
-   AsyncRestUriHandlerFunction func = uriHandlers_.handlerFor(method, path, requestedVersion);
-   if (!func)
+   RestUri uri;
+   AsyncRestUriHandlerFunction func;
+   bool found = uriHandlers_.handlerFor(method,
+                                        path,
+                                        requestedVersion,
+                                        &uri,
+                                        &func);
+   if (!found)
       return writeNotFoundError(pConnection);
 
-   // perform authorization before invoking the registered handler
+   // check to see if this endpoint requires authorization - if not, we will also
+   // not require the request to be signed
+   // some static endpoints (such as /version) do not require auth
+   // to allow end-users to sanity-check their version and do load balancing health checks
+   bool authRequired = uri.requiresAuth();
+
+#ifndef RSTUDIO_LAUNCHER_NO_SIGNATURES
+   if (authRequired)
+   {
+      // validate required message signature
+      Error error = server_core::sessions::verifyRequestSignature(kLauncherPublicKey, request, false);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return writeUnauthorizedError(pConnection);
+      }
+   }
+#endif
+
+   // perform authorization before invoking the registered handler (if required)
    std::string requestUser;
    if (authEnabled_)
    {
       requestUser = getRequestUser(request);
       if (requestUser.empty())
-         return writeUnauthorizedError(pConnection);
+      {
+         if (authRequired)
+            return writeUnauthorizedError(pConnection);
+         else
+            requestUser = "*";
+      }
    }
    else
       requestUser = "*";

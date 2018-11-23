@@ -15,7 +15,6 @@
 
 #include "DesktopGwtCallback.hpp"
 #include "DesktopGwtWindow.hpp"
-#include "DesktopWebPage.hpp"
 
 #ifdef _WIN32
 #include <shlobj.h>
@@ -480,13 +479,6 @@ void GwtCallback::clipboardPaste()
    doAction(QKeySequence::Paste);
 }
 
-void GwtCallback::performWebAction(int action)
-{
-   pOwner_->webView()->triggerPageAction(
-            static_cast<QWebEnginePage::WebAction>(action),
-            false);
-}
-
 void GwtCallback::setClipboardText(QString text)
 {
    QClipboard* pClipboard = QApplication::clipboard();
@@ -778,6 +770,13 @@ void GwtCallback::activateSatelliteWindow(QString name)
 void GwtCallback::copyPageRegionToClipboard(int left, int top, int width, int height)
 {
    auto* view = pMainWindow_->webView();
+
+   double scale = view->zoomFactor();
+   left = left * scale;
+   top = top * scale;
+   width = width * scale;
+   height = height * scale;
+
    QPixmap pixmap = view->grab(QRect(left, top, width, height));
    QApplication::clipboard()->setPixmap(pixmap);
 }

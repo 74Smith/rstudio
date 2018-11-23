@@ -15,7 +15,7 @@
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
@@ -30,6 +30,7 @@ import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.SessionInitEvent;
 import org.rstudio.studio.client.workbench.events.SessionInitHandler;
@@ -40,6 +41,7 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobInitEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobProgressEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobRefreshEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobRunScriptEvent;
+import org.rstudio.studio.client.workbench.views.jobs.events.JobRunSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobUpdatedEvent;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialog;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobQuitDialog;
@@ -55,6 +57,7 @@ import com.google.inject.Singleton;
 public class JobManager implements JobRefreshEvent.Handler,
                                    JobUpdatedEvent.Handler,
                                    JobRunScriptEvent.Handler,
+                                   JobRunSelectionEvent.Handler,
                                    JobExecuteActionEvent.Handler,
                                    SessionInitHandler
 {
@@ -70,6 +73,7 @@ public class JobManager implements JobRefreshEvent.Handler,
                      JobsServerOperations server,
                      GlobalDisplay display,
                      Provider<SourceWindowManager> pSourceManager,
+                     Provider<WorkbenchContext> pWorkbench,
                      LauncherJobManager launcherJobManager)
    {
       events_ = events;
@@ -79,11 +83,13 @@ public class JobManager implements JobRefreshEvent.Handler,
       display_ = display;
       pSourceManager_ = pSourceManager;
       launcherJobManager_ = launcherJobManager;
+      pWorkbench_ = pWorkbench;
       binder.bind(commands, this);
       events.addHandler(SessionInitEvent.TYPE, this);
       events.addHandler(JobRefreshEvent.TYPE, this);
       events.addHandler(JobUpdatedEvent.TYPE, this);
       events.addHandler(JobRunScriptEvent.TYPE, this);
+      events.addHandler(JobRunSelectionEvent.TYPE, this);
       events.addHandler(JobExecuteActionEvent.TYPE, this);
    }
    
@@ -134,7 +140,20 @@ public class JobManager implements JobRefreshEvent.Handler,
    @Override
    public void onJobRunScript(JobRunScriptEvent event)
    {
-      showJobLauncherDialog(event.path());
+      showJobLauncherDialog(FileSystemItem.createFile(event.path()));
+   }
+
+   @Override
+   public void onJobRunSelection(JobRunSelectionEvent event)
+   {
+      FileSystemItem path = null;
+      if (event.path() != null)
+         path = FileSystemItem.createFile(event.path());
+
+      FileSystemItem workingDir = path == null ?
+         pWorkbench_.get().getCurrentWorkingDir() : path.getParentPath();
+
+      showJobLauncherDialog(path, workingDir, event.code());
    }
 
    @Override
@@ -160,7 +179,7 @@ public class JobManager implements JobRefreshEvent.Handler,
          script = path;
       }
 
-      showJobLauncherDialog(script);
+      showJobLauncherDialog(FileSystemItem.createFile(script));
    }
    
    @Handler
@@ -202,11 +221,15 @@ public class JobManager implements JobRefreshEvent.Handler,
       boolean running = false;
       
       // flatten job list to an array while looking for a running job
-      ArrayList<Job> jobs = new ArrayList<Job>();
+      ArrayList<Job> jobs = new ArrayList<>();
       for (String id: state.iterableKeys())
       {
-         // push job into array
          Job job = state.getJob(id);
+         
+         if (job.type != JobConstants.JOB_TYPE_SESSION)
+            continue;
+         
+         // push session jobs into array
          jobs.add(job);
          
          // remember if we found a running job
@@ -229,9 +252,7 @@ public class JobManager implements JobRefreshEvent.Handler,
       // 4. Work forwards (new jobs) until we find one that does not overlap
       
       // sort by start time
-      Collections.sort(jobs, (Job j1, Job j2) -> {
-         return j1.started - j2.started;
-      });
+      jobs.sort(Comparator.comparingInt((Job j) -> j.started));
       
       // find index of first running job
       int idxRunning;
@@ -321,7 +342,7 @@ public class JobManager implements JobRefreshEvent.Handler,
    
    public List<Job> getJobs()
    {
-      List<Job> jobs = new ArrayList<Job>();
+      List<Job> jobs = new ArrayList<>();
       for (String id: state_.iterableKeys())
          jobs.add(state_.getJob(id));
       return jobs;
@@ -334,12 +355,12 @@ public class JobManager implements JobRefreshEvent.Handler,
    
    public void promptForTermination(CommandWithArg<Boolean> onConfirmed)
    {
-      // compute list of jobs that are running
-      List<Job> running = new ArrayList<Job>();
+      // compute list of session jobs that are running
+      List<Job> running = new ArrayList<>();
       for (String id: state_.iterableKeys())
       {
          Job job = state_.getJob(id);
-         if (job.completed == 0)
+         if (job.type == JobConstants.JOB_TYPE_SESSION && job.completed == 0)
          {
             running.add(job);
          }
@@ -353,16 +374,49 @@ public class JobManager implements JobRefreshEvent.Handler,
       }
       
       JobQuitDialog dialog = new JobQuitDialog(running,
-            (confirmed) -> { onConfirmed.execute(confirmed); },
-            () -> { onConfirmed.execute(false); });
+            onConfirmed::execute,
+            () -> onConfirmed.execute(false));
       dialog.showModal();
+   }
+   
+   public void startTracking()
+   {
+      launcherJobManager_.startTrackingAllJobStatuses();
+   }
+   
+   public void stopTracking()
+   {
+      launcherJobManager_.stopTrackingAllJobStatuses();
    }
 
    // Private methods ---------------------------------------------------------
    
-   private void showJobLauncherDialog(String path)
+   private void showJobLauncherDialog(FileSystemItem path, FileSystemItem workingDir, String code)
+   {
+      String name = (path == null ? "Current" : path.getName()) + " selection";
+      JobLauncherDialog dialog = new JobLauncherDialog("Run Selection as Job",
+            name,
+            path,
+            workingDir,
+            code,
+            spec ->
+            {
+               server_.startJob(spec, new ServerRequestCallback<String>() {
+                  @Override
+                  public void onError(ServerError error)
+                  {
+                     Debug.logError(error);
+                  }
+               });
+            }
+      );
+      dialog.showModal();
+   }
+   
+   private void showJobLauncherDialog(FileSystemItem path)
    {
       JobLauncherDialog dialog = new JobLauncherDialog("Run Script as Job",
+            path.getName(),
             path,
             spec ->
             {
@@ -412,7 +466,7 @@ public class JobManager implements JobRefreshEvent.Handler,
          elapsed_.cancel();
    }
 
-   Timer elapsed_ = new Timer()
+   private final Timer elapsed_ = new Timer()
    {
       @Override
       public void run()
@@ -429,6 +483,7 @@ public class JobManager implements JobRefreshEvent.Handler,
    // injected
    private final EventBus events_;
    private final Provider<Session> pSession_;
+   private final Provider<WorkbenchContext> pWorkbench_;
    private final JobsServerOperations server_;
    private final Provider<SourceWindowManager> pSourceManager_;
    private final GlobalDisplay display_;

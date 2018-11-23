@@ -64,7 +64,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
       let status = "";
       if (session.running) {
          if (this.props.launcher && (
-            session.job_status === "Finished" || session.jobs.length === 0)) {
+            session.job_status === "Finished" || typeof(session.jobs) === "undefined" || session.jobs.length === 0)) {
             // In launcher mode, a running session should have a running job. If it doesn't,
             // something is out of sync; presume that the job has been killed.
             status = "Killed";

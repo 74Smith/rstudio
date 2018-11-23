@@ -24,9 +24,8 @@
 #include <r/RRoutines.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/jobs/JobsApi.hpp>
 
-#include "Job.hpp"
-#include "JobsApi.hpp"
 #include "ScriptJob.hpp"
 #include "SessionJobs.hpp"
 
@@ -56,8 +55,7 @@ bool lookupJob(SEXP jobSEXP, boost::shared_ptr<Job> *pJob)
 }
 
 SEXP rs_addJob(SEXP nameSEXP, SEXP statusSEXP, SEXP progressUnitsSEXP, SEXP actionsSEXP,
-      SEXP estimateSEXP, SEXP estimateRemainingSEXP, SEXP runningSEXP, SEXP autoRemoveSEXP,
-      SEXP groupSEXP, SEXP showSEXP, SEXP launcherJobSEXP)
+      SEXP runningSEXP, SEXP autoRemoveSEXP, SEXP groupSEXP, SEXP showSEXP, SEXP launcherJobSEXP, SEXP tagsSEXP)
 {
    // convert to native types
    std::string name   = r::sexp::safeAsString(nameSEXP, "");
@@ -68,10 +66,12 @@ SEXP rs_addJob(SEXP nameSEXP, SEXP statusSEXP, SEXP progressUnitsSEXP, SEXP acti
    JobType type       = r::sexp::asLogical(launcherJobSEXP) ? JobTypeLauncher : JobTypeSession;
    bool autoRemove    = r::sexp::asLogical(autoRemoveSEXP);
    bool show          = r::sexp::asLogical(showSEXP);
-      
+   std::vector<std::string> tags;
+   r::sexp::fillVectorString(tagsSEXP, &tags);
+
    // add the job
    boost::shared_ptr<Job> pJob =  
-      addJob(name, status, group, progress, state, type, autoRemove, actionsSEXP, show);
+      addJob(name, status, group, progress, state, type, autoRemove, actionsSEXP, show, tags);
 
    // return job id
    r::sexp::Protect protect;
@@ -219,8 +219,10 @@ SEXP rs_runScriptJob(SEXP path, SEXP encoding, SEXP dir, SEXP importEnv, SEXP ex
    }
 
    std::string id;
+   FilePath scriptFilePath = module_context::resolveAliasedPath(filePath);
    startScriptJob(ScriptLaunchSpec(
-            module_context::resolveAliasedPath(filePath),
+            scriptFilePath.filename(),
+            scriptFilePath,
             r::sexp::safeAsString(encoding),
             module_context::resolveAliasedPath(workingDir),
             r::sexp::asLogical(importEnv),
@@ -288,7 +290,9 @@ Error runScriptJob(const json::JsonRpcRequest& request,
                    json::JsonRpcResponse* pResponse)
 {
    json::Object jobSpec;
+   std::string name;
    std::string path;
+   std::string code;
    std::string workingDir;
    std::string encoding;
    bool importEnv;
@@ -298,20 +302,35 @@ Error runScriptJob(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   error = json::readObject(jobSpec, "path", &path,
+   error = json::readObject(jobSpec, "name", &name,
+                                     "path", &path,
                                      "encoding", &encoding,
+                                     "code", &code,
                                      "working_dir", &workingDir,
                                      "import_env", &importEnv,
                                      "export_env", &exportEnv);
    if (error)
       return error;
 
-   startScriptJob(ScriptLaunchSpec(
+   if (code.empty())
+   {
+       startScriptJob(ScriptLaunchSpec(
+            name,
             module_context::resolveAliasedPath(path),
             encoding,
             module_context::resolveAliasedPath(workingDir),
             importEnv,
             exportEnv), &id);
+   }
+   else
+   {
+       startScriptJob(ScriptLaunchSpec(
+            name,
+            code,
+            module_context::resolveAliasedPath(workingDir),
+            importEnv,
+            exportEnv), &id);
+   }
 
    pResponse->setResult(id);
 
@@ -339,6 +358,16 @@ Error setJobListening(const json::JsonRpcRequest& request,
    boost::shared_ptr<Job> pJob;
    if (!lookupJob(id, &pJob))
       return Error(json::errc::ParamInvalid, ERROR_LOCATION);
+
+   if (pJob->type() == JobType::JobTypeLauncher)
+   {
+      error = r::exec::RFunction(".rs.launcher.streamOutput")
+            .addParam(id)
+            .addParam(listening)
+            .call();
+      if (error)
+         return error;
+   }
 
    // if listening started, return the output so far
    if (listening)
@@ -372,8 +401,7 @@ Error executeJobAction(const json::JsonRpcRequest& request,
 
 void onSuspend(const r::session::RSuspendOptions&, core::Settings*)
 {
-   // currently no jobs can survive a suspend, so let the client know they're all finished
-   removeAllJobs();
+   removeAllLocalJobs();
 }
 
 void onResume(const Settings& settings)
@@ -391,7 +419,7 @@ void onClientInit()
 
 void onShutdown(bool terminatedNormally)
 {
-   removeAllJobs();
+   removeAllLocalJobs();
 }
 
 } // anonymous namespace

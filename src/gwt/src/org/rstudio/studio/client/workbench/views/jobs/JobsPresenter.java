@@ -20,6 +20,7 @@ import java.util.List;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.command.CommandBinder;
+import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -35,6 +36,7 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobInitEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobOutputEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobState;
@@ -60,6 +62,8 @@ public class JobsPresenter extends BasePresenter
       void addJobOutput(String id, int type, String output);
       void hideJobOutput(String id, boolean animate);
       void syncElapsedTime(int timestamp);
+      void bringToFront();
+      void setShowJobsTabPref(boolean show);
    }
    
    public interface Binder extends CommandBinder<Commands, JobsPresenter> {}
@@ -69,7 +73,6 @@ public class JobsPresenter extends BasePresenter
                         JobsServerOperations server,
                         Binder binder,
                         Commands commands,
-                        EventBus events,
                         GlobalDisplay globalDisplay,
                         Provider<JobManager> pJobManager,
                         EventBus eventBus)
@@ -106,10 +109,10 @@ public class JobsPresenter extends BasePresenter
    public void onJobSelection(final JobSelectionEvent event)
    {
       Job job = pJobManager_.get().getJob(event.id());
-      if (JsArrayUtil.jsArrayStringContains(job.actions, "info"))
+      if (JsArrayUtil.jsArrayStringContains(job.actions, JobConstants.ACTION_INFO))
       {
          if (event.selected())
-            eventBus_.fireEvent(new JobExecuteActionEvent(event.id(), "info"));
+            eventBus_.fireEvent(new JobExecuteActionEvent(event.id(), JobConstants.ACTION_INFO));
       }
       else
       {
@@ -130,20 +133,35 @@ public class JobsPresenter extends BasePresenter
       display_.syncElapsedTime(event.timestamp());
    }
    
+   @Override
+   public void onBeforeUnselected()
+   {
+      super.onBeforeUnselected();
+      pJobManager_.get().stopTracking();
+   }
+   
+   @Override
+   public void onBeforeSelected()
+   {
+      super.onBeforeSelected();
+      pJobManager_.get().startTracking();
+   }
+   
    public void confirmClose(Command onConfirmed)
    {
       List<Job> jobs = pJobManager_.get().getJobs();
       
       // if there are no jobs, go ahead and let the tab close
       if (jobs.isEmpty())
-         onConfirmed.execute();
-
-      // count the number of running jobs
-      int running = 0;
-      for (int i = 0; i < jobs.size(); i++)
       {
-         running++;
+         display_.setShowJobsTabPref(false);
+         onConfirmed.execute();
       }
+
+      // count the number of running session jobs
+      long running = jobs.stream()
+            .filter(t -> t.type == JobConstants.JOB_TYPE_SESSION &&
+                         t.state == JobConstants.STATE_RUNNING).count();
       
       if (running > 0)
       {
@@ -157,7 +175,14 @@ public class JobsPresenter extends BasePresenter
       }
       
       // done, okay to close
+      display_.setShowJobsTabPref(false);
       onConfirmed.execute();
+   }
+   
+   @Handler
+   public void onActivateJobs()
+   {
+      display_.bringToFront();
    }
    
    // Private methods ---------------------------------------------------------
