@@ -35,4 +35,4 @@ PUBKEY=$(sudo -u $USER cat $HOME_PATH/.ssh/id_slurm.pub)
 sudo -u $USER ssh -o StrictHostKeyChecking=no $SERVER "mkdir -p $HOME_PATH/.ssh && echo $PUBKEY >> $HOME_PATH/.ssh/authorized_keys && chmod 644 $HOME_PATH/.ssh/authorized_keys"
 
 # test key login
-sudo -u $USER ssh -i $HOME_PATH/.ssh/id_slurm $SERVER "echo Successfully connected"
+sudo -u $USER ssh -o StrictHostKeyChecking=no -i $HOME_PATH/.ssh/id_slurm $SERVER "echo Successfully connected"
