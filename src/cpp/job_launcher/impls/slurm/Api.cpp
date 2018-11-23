@@ -34,10 +34,12 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-Api::Api(core::system::AsioProcessSupervisor& supervisor,
+Api::Api(AsioProcessSupervisor& supervisor,
+         boost::shared_ptr<UserProfiles> pProfiles,
          const boost::shared_ptr<IFrameworkCommunicator> comms) :
     ApiBase(comms),
     supervisor_(supervisor),
+    userProfiles_(pProfiles),
     comms_(comms)
 {
     ; // Do nothing.
@@ -69,7 +71,7 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 {
    // Create a queue array to be populated by the callback from the slurm command and populate the
    // resourceLimits array.
-   boost::shared_ptr<json::Array> queues(new json::Array());
+   boost::shared_ptr<json::Array> queues = boost::make_shared<json::Array>();
 
    ProcessCallbacks callbacks;
    callbacks.onStdout = [queues](ProcessOperations&, const std::string& output)
@@ -83,7 +85,7 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
       }
    };
 
-   callbacks.onExit = [this, requestId, queues](int exitCode)
+   callbacks.onExit = [this, requestId, queues, username](int exitCode)
    {
       util::debugLog([=]() {
          return kSlurmPartitionsCmd " exited with code " +
@@ -103,15 +105,52 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
       }
 
       // Populate the resource limits.
-      json::Array resourceLimits;
+      std::vector<group::Group> groups;
+      if (!getUserGroups(requestId, username, &groups))
+         return;
 
-      comms_->sendResponse(ClusterInfoResponse(
-         requestId,
-         nextResponseId(),
-         false,
-         *queues,
-         json::Array(),
-         resourceLimits));
+      boost::shared_ptr<json::Array> resourceLimits = boost::make_shared<json::Array>();
+
+      std::string cpuLimitStr, cpuDefaultStr;
+      double cpuLimit = userProfiles_->cpuLimit(groups, username);
+      double defaultCpuLimit = userProfiles_->defaultCpu(groups, username);
+      if (cpuLimit != 0.0)
+         cpuLimitStr = safe_convert::numberToString(cpuLimit);
+      if (defaultCpuLimit != 0.0)
+         cpuDefaultStr = safe_convert::numberToString(defaultCpuLimit);
+      ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount, cpuLimitStr, cpuDefaultStr);
+      resourceLimits->push_back(cpuResourceLimit.toJson());
+
+      userProfiles_->memoryLimit(
+         groups,
+         username,
+         [this, resourceLimits, groups, username, requestId, queues](double result)
+         {
+            std::string memoryLimitStr;
+            if (result != 0.0)
+               memoryLimitStr = safe_convert::numberToString(result);
+
+            userProfiles_->defaultMemory(
+               groups,
+               username,
+               [this, resourceLimits, groups, username, memoryLimitStr, requestId, queues](double result)
+               {
+                  std::string memoryDefaultStr;
+                  if (result != 0.0)
+                     memoryDefaultStr = safe_convert::numberToString(result);
+
+                  ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
+                  resourceLimits->push_back(memoryResourceLimit.toJson());
+
+                  comms_->sendResponse(ClusterInfoResponse(
+                     requestId,
+                     nextResponseId(),
+                     false,
+                     *queues,
+                     json::Array(),
+                     *resourceLimits));
+               });
+         });
    };
 
    callbacks.onStderr = [](ProcessOperations&, const std::string& errOutput)

@@ -18,10 +18,10 @@
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/MainUtils.hpp>
-#include <impls/UserProfiles.hpp>
 
 #include "Api.hpp"
 #include "Options.hpp"
+#include "UserProfiles.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -49,9 +49,12 @@ int main(int argc, char** argv)
       return status.exitCode();
    }
 
+   // create a process supervisor to use for launching jobs.
+   AsioProcessSupervisor supervisor(comms->ioService());
+
    // load user profiles
-    boost::shared_ptr<impls::UserProfiles> pProfiles =
-          boost::make_shared<impls::UserProfiles>();
+    boost::shared_ptr<impls::slurm::UserProfiles> pProfiles =
+          boost::make_shared<impls::slurm::UserProfiles>(supervisor);
     Error error = pProfiles->load(options.profileConfig());
     if (error)
     {
@@ -59,11 +62,8 @@ int main(int argc, char** argv)
        return EXIT_FAILURE;
     }
 
-   // create a process supervisor to use for launching jobs.
-   AsioProcessSupervisor supervisor(comms->ioService());
-
    // initialize api to process requests from launcher framework
-   boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(supervisor, comms));
+   boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(supervisor, pProfiles, comms));
 
    int exitCode = impls::main_utils::run(api, comms);
 

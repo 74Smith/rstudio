@@ -251,27 +251,6 @@ void Api::removeJobSubscriptionHandle(const std::string& key)
    subscriptionHandles_.erase(key);
 }
 
-bool Api::getUserGroups(uint64_t requestId,
-                        const std::string& username,
-                        std::vector<core::system::group::Group>* pGroups)
-{
-   // if auth is disabled or the super user is making the request,
-   // we do not care about groups - they have no limits
-   if (username == "*")
-      return true;
-
-   Error error = core::system::group::userGroups(username, pGroups);
-   if (error)
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::UnknownError,
-                                         "Could not get groups for user " + username));
-      return false;
-   }
-
-   return true;
-}
-
 void Api::getClusterInfo(uint64_t requestId,
                          const std::string& username)
 {

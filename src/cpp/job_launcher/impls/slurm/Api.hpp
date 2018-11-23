@@ -21,6 +21,8 @@
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 
+#include "UserProfiles.hpp"
+
 namespace rstudio {
 namespace core {
 namespace system {
@@ -43,6 +45,7 @@ class Api : public ApiBase
 {
 public:
    Api(core::system::AsioProcessSupervisor& supervisor,
+       boost::shared_ptr<UserProfiles> pProfiles,
        boost::shared_ptr<IFrameworkCommunicator> comms);
 
    virtual ~Api() {}
@@ -58,6 +61,7 @@ protected:
 
 private:
    core::system::AsioProcessSupervisor& supervisor_;
+   boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    core::Error bootstrap();
