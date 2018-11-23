@@ -21,7 +21,7 @@ if  [[ $SKIP_SERVICE_USRS -eq 0 ]]; then
         exit $STATUS
     fi
 
-    useradd -g 1020 -u 1020 -r slurm 
+    useradd --base-dir /rstudio-test/slurm/home --create-home -g 1020 -u 1020 -r slurm -p `mkpasswd slurm`
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then
         echo "Unable to create the slurm user: $STATUS"
