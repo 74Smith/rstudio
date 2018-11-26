@@ -85,20 +85,24 @@ public:
    core::Error read();
 
    // gets the current log level
-   int logLevel(const std::string& loggerName = std::string());
+   int logLevel(const std::string& loggerName = std::string()) const;
+
+   // gets the lowest log level defined
+   int lowestLogLevel() const;
 
    // gets the current logger type
-   int loggerType(const std::string& loggerName = std::string());
+   int loggerType(const std::string& loggerName = std::string()) const;
 
    // gets the current logger's specific options
-   LoggerOptions loggerOptions(const std::string& loggerName = std::string());
+   LoggerOptions loggerOptions(const std::string& loggerName = std::string()) const;
 
    std::vector<std::string> loggerOverrides() const;
 
 private:
    void initProfile();
+   void setLowestLogLevel();
 
-   std::vector<ConfigProfile::Level> getLevels(const std::string& loggerName);
+   std::vector<ConfigProfile::Level> getLevels(const std::string& loggerName) const;
 
    std::string executableName_;
 
@@ -106,12 +110,13 @@ private:
    std::string defaultLoggerType_;
    LoggerOptions defaultLoggerOptions_;
 
+   int lowestLogLevel_;
+
    ConfigProfile profile_;
-   boost::mutex mutex_;
 };
 
-} // namespace rstudio
 } // namespace core
+} // namespace rstudio
 
 #endif // CORE_LOG_OPTIONS_HPP
 

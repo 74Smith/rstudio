@@ -144,7 +144,8 @@ LogOptions::LogOptions(const std::string& executableName) :
    executableName_(executableName),
    defaultLogLevel_(logLevelToString(core::system::kLogLevelWarning)),
    defaultLoggerType_(loggerTypeToString(kLoggerTypeSysLog)),
-   defaultLoggerOptions_(SysLoggerOptions())
+   defaultLoggerOptions_(SysLoggerOptions()),
+   lowestLogLevel_(core::system::kLogLevelWarning)
 {
    initProfile();
 
@@ -157,7 +158,8 @@ LogOptions::LogOptions(const std::string& executableName,
    executableName_(executableName),
    defaultLogLevel_(logLevelToString(logLevel)),
    defaultLoggerType_(loggerTypeToString(loggerType)),
-   defaultLoggerOptions_(options)
+   defaultLoggerOptions_(options),
+   lowestLogLevel_(logLevel)
 {
    initProfile();
 }
@@ -201,46 +203,62 @@ Error LogOptions::read()
    if (!optionsFile.exists())
        return Success();
 
-   LOCK_MUTEX(mutex_)
-   {
-      return profile_.load(optionsFile);
-   }
-   END_LOCK_MUTEX
+   Error error = profile_.load(optionsFile);
+   if (error)
+      return error;
+
+   setLowestLogLevel();
 
    return Success();
 }
 
-int LogOptions::logLevel(const std::string& loggerName)
+void LogOptions::setLowestLogLevel()
+{
+   std::vector<std::string> sectionNames = profile_.getLevelNames(2);
+
+   for (const std::string& name : sectionNames)
+   {
+      int logLevel;
+      profile_.getParam(kLogLevel, &logLevel, {{0, std::string()},
+                                               {1, executableName_},
+                                               {2, name}});
+      if (logLevel < lowestLogLevel_)
+         lowestLogLevel_ = logLevel;
+
+      // break out early if we are already at debug level (since we cannot go lower)
+      if (logLevel == core::system::kLogLevelDebug)
+         return;
+   }
+}
+
+int LogOptions::logLevel(const std::string& loggerName) const
 {
    std::vector<ConfigProfile::Level> levels = getLevels(loggerName);
 
    std::string logLevel = defaultLogLevel_;
 
-   LOCK_MUTEX(mutex_)
-   {
-      profile_.getParam(kLogLevel, &logLevel, levels);
-   }
-   END_LOCK_MUTEX
+   profile_.getParam(kLogLevel, &logLevel, levels);
 
    return strToLogLevel(logLevel);
 }
 
-int LogOptions::loggerType(const std::string& loggerName)
+int LogOptions::lowestLogLevel() const
+{
+   return lowestLogLevel_;
+}
+
+int LogOptions::loggerType(const std::string& loggerName) const
 {
    std::vector<ConfigProfile::Level> levels = getLevels(loggerName);
 
    std::string loggerType = defaultLoggerType_;
 
-   LOCK_MUTEX(mutex_)
-   {
-      profile_.getParam(kLoggerType, &loggerType, levels);
-   }
-   END_LOCK_MUTEX
+   profile_.getParam(kLoggerType, &loggerType, levels);
 
    return strToLoggerType(loggerType);
 }
 
-LoggerOptions LogOptions::loggerOptions(const std::string& loggerName)
+LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
 {
    int type = loggerType(loggerName);
 
@@ -253,15 +271,11 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName)
          FileLoggerOptions options;
          std::string logDir;
 
-         LOCK_MUTEX(mutex_)
-         {
-            profile_.getParam(kLogDir, &logDir, levels);
-            profile_.getParam(kRotate, &options.rotate, levels);
-            profile_.getParam(kMaxSizeMb, &options.maxSizeMb, levels);
-            profile_.getParam(kLogFileIncludePid, &options.includePid, levels);
-            profile_.getParam(kLogFileMode, &options.fileMode, levels);
-         }
-         END_LOCK_MUTEX
+         profile_.getParam(kLogDir, &logDir, levels);
+         profile_.getParam(kRotate, &options.rotate, levels);
+         profile_.getParam(kMaxSizeMb, &options.maxSizeMb, levels);
+         profile_.getParam(kLogFileIncludePid, &options.includePid, levels);
+         profile_.getParam(kLogFileMode, &options.fileMode, levels);
 
          options.logDir = FilePath(logDir);
          return options;
@@ -278,7 +292,7 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName)
    }
 }
 
-std::vector<ConfigProfile::Level> LogOptions::getLevels(const std::string& loggerName)
+std::vector<ConfigProfile::Level> LogOptions::getLevels(const std::string& loggerName) const
 {
    std::vector<ConfigProfile::Level> levels = {{0, std::string()}, {1, executableName_}};
       if (!loggerName.empty())

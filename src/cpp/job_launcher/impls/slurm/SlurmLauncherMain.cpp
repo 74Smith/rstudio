@@ -92,7 +92,6 @@ int main(int argc, char** argv)
                        new FileLogWriter("rstudio-slurm-launcher",
                                          kLogLevelDebug,
                                          options.scratchPath())));
-       rstudio::job_launcher::util::enableDebugLogging(true);
     }
 
     // load user profiles

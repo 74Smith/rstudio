@@ -175,6 +175,18 @@ void initializeSecondaryLogWriters(const std::string& programIdentity)
 
 } // anonymous namespace
 
+LogLevel lowestLogLevel()
+{
+   LOCK_MUTEX(s_loggingMutex)
+   {
+      return static_cast<LogLevel>(s_logOptions->lowestLogLevel());
+   }
+   END_LOCK_MUTEX
+
+   // default return - only occurs if we fail to lock mutex
+   return kLogLevelWarning;
+}
+
 Error initLog(const std::string& programIdentity)
 {
    // requires prior synchronization
@@ -244,6 +256,13 @@ void addLogWriter(boost::shared_ptr<core::LogWriter> pLogWriter)
 }
 
 void log(LogLevel logLevel,
+         const char* message,
+         const std::string& logSection)
+{
+   log(logLevel, std::string(message), logSection);
+}
+
+void log(LogLevel logLevel,
          const std::string& message,
          const std::string& logSection)
 {
@@ -273,6 +292,25 @@ void log(LogLevel logLevel,
    std::for_each(s_additionalLogWriters.begin(),
                  s_additionalLogWriters.end(),
                  boost::bind(&LogWriter::log, _1, logLevel, message));
+}
+
+const char* logLevelToStr(LogLevel level)
+{
+   switch(level)
+   {
+      case kLogLevelError:
+         return "ERROR";
+      case kLogLevelWarning:
+         return "WARNING";
+      case kLogLevelInfo:
+         return "INFO";
+      case kLogLevelDebug:
+         return "DEBUG";
+      default:
+         LOG_WARNING_MESSAGE("Unexpected log level: " +
+                             safe_convert::numberToString(level));
+         return "ERROR";
+   }
 }
 
 std::string currentProcessPidStr()

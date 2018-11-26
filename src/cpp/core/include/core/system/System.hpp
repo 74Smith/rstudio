@@ -51,10 +51,10 @@ namespace system {
 
 enum LogLevel 
 {
-   kLogLevelError = 0,
-   kLogLevelWarning = 1,
-   kLogLevelInfo = 2,
-   kLogLevelDebug = 3
+   kLogLevelDebug = 0,
+   kLogLevelInfo = 1,
+   kLogLevelWarning = 2,
+   kLogLevelError = 3
 };
 
 // portable realPath
@@ -276,8 +276,20 @@ bool currentUserIsPrivilleged(unsigned int minimumUserId);
 
 // log
 void log(LogLevel level,
+         const char* message,
+         const std::string&logSection = std::string());
+
+void log(LogLevel level,
          const std::string& message,
          const std::string& logSection = std::string());
+
+void log(LogLevel level,
+         const boost::function<std::string()>& action,
+         const std::string& logSection = std::string());
+
+const char* logLevelToStr(LogLevel level);
+
+LogLevel lowestLogLevel();
 
 // filesystem
 bool isHiddenFile(const FilePath& filePath) ;

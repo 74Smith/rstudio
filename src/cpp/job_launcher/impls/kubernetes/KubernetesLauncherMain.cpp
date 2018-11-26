@@ -88,7 +88,6 @@ int main(int argc, char** argv)
                       new FileLogWriter("rstudio-kubernetes-launcher",
                                         kLogLevelDebug,
                                         options.scratchPath())));
-      rstudio::job_launcher::util::enableDebugLogging(true);
    }
 
    // load user profiles

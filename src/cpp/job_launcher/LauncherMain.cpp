@@ -189,8 +189,6 @@ int main (int argc, char * const argv[])
                       new FileLogWriter("rstudio-launcher",
                                         kLogLevelDebug,
                                         config.scratchPath())));
-
-      job_launcher::util::enableDebugLogging(true);
    }
 
    // ensure that we can dump if something goes wrong

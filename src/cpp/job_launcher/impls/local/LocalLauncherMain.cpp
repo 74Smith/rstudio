@@ -147,7 +147,6 @@ int main(int argc, char** argv)
                       new FileLogWriter("rstudio-local-launcher",
                                         kLogLevelDebug,
                                         options.scratchPath())));
-      rstudio::job_launcher::util::enableDebugLogging(true);
    }
 
    // create a process supervisor to use for launching jobs

@@ -18,6 +18,8 @@
 
 #include <string>
 
+#include <boost/function.hpp>
+
 namespace rstudio {
 namespace core {
 
@@ -34,7 +36,6 @@ enum LoggerType
 namespace log {
 
 extern const char DELIM;
-
 std::string cleanDelims(const std::string& source);
 
 void writeError(const Error& error,
@@ -70,6 +71,9 @@ void logInfoMessage(const std::string& logSection,
    
 void logDebugMessage(const std::string& message,
                      const ErrorLocation& loggedFromLocation);
+
+void logDebugAction(const boost::function<std::string()>& action,
+                    const ErrorLocation& loggedFromLocation);
 
 void logDebugMessage(const std::string& logSection,
                      const std::string& message,
@@ -115,9 +119,16 @@ std::string errorAsLogEntry(const Error& error);
 #define LOG_DEBUG_MESSAGE(message) rstudio::core::log::logDebugMessage(message, \
                                                                        ERROR_LOCATION)
 
+#define LOG_DEBUG_ACTION(action) rstudio::core::log::logDebugAction(action, \
+                                                                    ERROR_LOCATION)
+
 #define LOG_DEBUG_MESSAGE_NAMED(logSection, message) rstudio::core::log::logDebugMessage(logSection, \
                                                                                          message, \
                                                                                          ERROR_LOCATION)
+
+#define LOG_DEBUG_ACTION_NAMED(logSection, action) rstudio::core::log::logDebugAction(logSection, \
+                                                                                      action, \
+                                                                                      ERROR_LOCATION)
 
 #endif // CORE_LOG_HPP
 
