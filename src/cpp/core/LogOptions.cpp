@@ -258,6 +258,8 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName)
             profile_.getParam(kLogDir, &logDir, levels);
             profile_.getParam(kRotate, &options.rotate, levels);
             profile_.getParam(kMaxSizeMb, &options.maxSizeMb, levels);
+            profile_.getParam(kLogFileIncludePid, &options.includePid, levels);
+            profile_.getParam(kLogFileMode, &options.fileMode, levels);
          }
          END_LOCK_MUTEX
 

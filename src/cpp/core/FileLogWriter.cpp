@@ -38,23 +38,20 @@ FileLogWriter::FileLogWriter(const std::string& programIdentity,
 {
    options.logDir.ensureDirectory();
 
-   std::string pidStr = core::system::currentProcessPidStr();
-   logFile_ = options.logDir.childPath(programIdentity + "." + pidStr + ".log");
-   rotatedLogFile_ = options.logDir.childPath(programIdentity + "." + pidStr + ".rotated.log");
+   std::string logFileName = programIdentity + ".";
+   if (options.includePid)
+   {
+      std::string pidStr = core::system::currentProcessPidStr();
+      logFileName += (pidStr + ".");
+   }
+   logFile_ = options.logDir.childPath(logFileName + "log");
+   rotatedLogFile_ = options.logDir.childPath(logFileName + "rotated.log");
 
    openFile();
 }
 
 FileLogWriter::~FileLogWriter()
 {
-   try
-   {
-      // ensure output is written
-      fileStream_->flush();
-   }
-   catch(...)
-   {
-   }
 }
 
 void FileLogWriter::openFile()
@@ -84,6 +81,9 @@ void FileLogWriter::writeToFile(const std::string& content)
 {
    if (fileStream_)
       *fileStream_ << content;
+
+   // ensure output is written
+   fileStream_->flush();
 }
 
 void FileLogWriter::log(core::system::LogLevel logLevel,
@@ -127,6 +127,8 @@ bool FileLogWriter::rotateLogFile()
          if (error)
             rotateLogFilePrivileged();
       }
+
+      openFile();
       return true;
    }
    return false;

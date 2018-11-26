@@ -37,18 +37,18 @@ struct SysLoggerOptions
 struct FileLoggerOptions
 {
    FileLoggerOptions() :
-      FileLoggerOptions(FilePath(), 0666, 2, true, false)
+      FileLoggerOptions(FilePath(), "666", 2, true, false)
    {
    }
 
    FileLoggerOptions(const FilePath& logDir) :
-      FileLoggerOptions(logDir, 0666, 2, true, false)
+      FileLoggerOptions(logDir, "666", 2, true, false)
    {
    }
 
    FileLoggerOptions(const FilePath& logDir,
-                     int fileMode,
-                     size_t maxSizeMb,
+                     const std::string& fileMode,
+                     double maxSizeMb,
                      bool rotate,
                      bool includePid) :
       logDir(logDir),
@@ -60,8 +60,8 @@ struct FileLoggerOptions
    }
 
    FilePath logDir;
-   int fileMode;
-   size_t maxSizeMb;
+   std::string fileMode;
+   double maxSizeMb;
    bool rotate;
    bool includePid;
 };
