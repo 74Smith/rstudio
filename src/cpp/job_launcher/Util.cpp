@@ -24,12 +24,12 @@ namespace rstudio {
 namespace job_launcher {
 namespace util {
 
-void debugLog(boost::function<std::string()> func)
+void debugLog(const boost::function<std::string()>& func)
 {
    LOG_DEBUG_ACTION(func);
 }
 
-void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, boost::function<std::string()> func)
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, const boost::function<std::string()>& func)
 {
    LOG_DEBUG_ACTION([=]()
    {
