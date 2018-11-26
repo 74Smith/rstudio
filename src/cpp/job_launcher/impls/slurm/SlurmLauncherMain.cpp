@@ -71,8 +71,7 @@ void onFrameworkError(const Error& error)
 int main(int argc, char** argv)
 {
     // initialize system log so we capture all errors including ones which occur reading the config file
-    addLogWriter(boost::shared_ptr<LogWriter>(
-                    new SyslogLogWriter("rstudio-slurm-launcher", kLogLevelInfo)));
+    initializeSystemLog("rstudio-slurm-launcher", kLogLevelInfo);
 
     // read program options
     impls::slurm::Options& options = impls::slurm::options();
