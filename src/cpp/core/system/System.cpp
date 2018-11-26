@@ -99,19 +99,6 @@ std::string generateShortenedUuid()
    return core::hash::crc32HexHash(uuid);
 }
 
-// main log writer for the binary
-LogWriter* s_pLogWriter = NULL;
-
-// lazy initalized named loggers
-// these are secondary loggers to the main binary logger
-// useful for isolating specific sections of code within the binary
-std::vector<boost::shared_ptr<LogWriter> > s_secondaryLoggers;
-
-// additional log writers
-// these are created entirely in code and are not modifiable by the
-// logging configuration file
-std::vector<boost::shared_ptr<LogWriter> > s_logWriters;
-
 // logging options representing the latest state of the logging configuration file
 LogOptions* s_logOptions = NULL;
 
@@ -120,44 +107,69 @@ boost::mutex s_loggingMutex;
 
 namespace {
 
-// once_flag to ensure that log cleanup exit handler is only registered once
-boost::once_flag s_once = BOOST_ONCE_INIT;
+// main log writer for the binary
+LogWriter* s_pLogWriter = NULL;
 
-void cleanupLogger()
-{
-   if (s_pLogWriter)
-      delete s_pLogWriter;
-}
+// lazy initalized named loggers
+// these are secondary loggers to the main binary logger
+// useful for isolating specific sections of code within the binary
+typedef std::map<std::string, boost::shared_ptr<LogWriter> > SecondaryLoggerMap;
+SecondaryLoggerMap s_secondaryLogWriters;
 
-void registerLoggerCleanup()
+// additional log writers
+// these are created entirely in code and are not modifiable by the
+// logging configuration file
+std::vector<boost::shared_ptr<LogWriter> > s_additionalLogWriters;
+
+LogWriter* initializeLogWriter(const std::string& programIdentity,
+                               const std::string& logSection = std::string())
 {
-   std::atexit(cleanupLogger);
+   // requires prior synchronization
+
+   int logLevel = s_logOptions->logLevel(logSection);
+   int loggerType = s_logOptions->loggerType(logSection);
+
+   // options currently only used for file logging
+   LoggerOptions options = s_logOptions->loggerOptions(logSection);
+
+   switch (loggerType)
+   {
+      case kLoggerTypeFile:
+         return new FileLogWriter(programIdentity, logLevel, boost::get<FileLoggerOptions>(options), logSection);
+      case kLoggerTypeStdErr:
+         return new StderrLogWriter(programIdentity, logLevel);
+      case kLoggerTypeSysLog:
+      default:
+#ifndef _WIN32
+         return new SyslogLogWriter(programIdentity, logLevel);
+#else
+         return nullptr;
+#endif
+   }
 }
 
 void initializeMainLogWriter(const std::string& programIdentity)
 {
    // requires prior synchronization
 
-   int logLevel = s_logOptions->logLevel();
-   int loggerType = s_logOptions->loggerType();
+   if (s_pLogWriter)
+      delete s_pLogWriter;
 
-   // options currently only used for file logging
-   LoggerOptions options = s_logOptions->loggerOptions();
+   s_pLogWriter = initializeLogWriter(programIdentity);
+}
 
-   switch (loggerType)
+void initializeSecondaryLogWriters(const std::string& programIdentity)
+{
+   // requires prior synchronization
+
+   s_secondaryLogWriters.clear();
+
+   std::vector<std::string> logSections = s_logOptions->loggerOverrides();
+   for (const std::string& loggerName : logSections)
    {
-      case kLoggerTypeFile:
-         s_pLogWriter = new FileLogWriter(programIdentity, logLevel, boost::get<FileLoggerOptions>(options));
-         break;
-      case kLoggerTypeStdErr:
-         s_pLogWriter = new StderrLogWriter(programIdentity, logLevel);
-         break;
-      case kLoggerTypeSysLog:
-      default:
-#ifndef _WIN32
-         s_pLogWriter = new SyslogLogWriter(programIdentity, logLevel);
-#endif
-         break;
+      LogWriter* pLogWriter = initializeLogWriter(programIdentity, loggerName);
+      if (pLogWriter)
+         s_secondaryLogWriters.emplace(loggerName, boost::shared_ptr<LogWriter>(pLogWriter));
    }
 }
 
@@ -171,14 +183,8 @@ Error initLog(const std::string& programIdentity)
    if (error)
       return error;
 
-   cleanupLogger();
    initializeMainLogWriter(programIdentity);
-
-   // clear secondary loggers - they will be reconstructed lazily
-   s_secondaryLoggers.clear();
-
-   // register log cleanup routine
-   boost::call_once(&registerLoggerCleanup, s_once);
+   initializeSecondaryLogWriters(programIdentity);
 
    return Success();
 }
@@ -234,22 +240,38 @@ void setLogToStderr(bool logToStderr)
 
 void addLogWriter(boost::shared_ptr<core::LogWriter> pLogWriter)
 {
-   s_logWriters.push_back(pLogWriter);
+   s_additionalLogWriters.push_back(pLogWriter);
 }
 
-void log(LogLevel logLevel, const std::string& message)
+void log(LogLevel logLevel,
+         const std::string& message,
+         const std::string& logSection)
 {
    LOCK_MUTEX(s_loggingMutex)
    {
-      if (s_pLogWriter)
+      bool logToMainLogger = true;
+
+      if (!logSection.empty())
+      {
+         // check to see if this log section has a logger dedicated to it
+         // if so, we will use it to log, instead of using the main binary logger
+         SecondaryLoggerMap::iterator iter = s_secondaryLogWriters.find(logSection);
+         if (iter != s_secondaryLogWriters.end())
+         {
+            iter->second->log(logLevel, message);
+            logToMainLogger = false;
+         }
+      }
+
+      if (s_pLogWriter && logToMainLogger)
          s_pLogWriter->log(logLevel, message);
    }
    END_LOCK_MUTEX
 
    // not synchronized because additional log writers are static
    // and do not change at run-time
-   std::for_each(s_logWriters.begin(),
-                 s_logWriters.end(),
+   std::for_each(s_additionalLogWriters.begin(),
+                 s_additionalLogWriters.end(),
                  boost::bind(&LogWriter::log, _1, logLevel, message));
 }
 

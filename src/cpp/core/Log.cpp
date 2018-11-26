@@ -35,24 +35,25 @@ const char * const CAUSED_BY = "CAUSED BY";
 void logMessageWithLocation(const std::string& prefix,
                             system::LogLevel logLevel,
                             const std::string& message,
-                            const ErrorLocation& loggedFromLocation)
+                            const ErrorLocation& loggedFromLocation,
+                            const std::string& logSection = std::string())
 {
    try
    {
       std::ostringstream os ;
-      
+
       // error
       os << prefix << " " << message ;
-      
+
       // log location
-      os << DELIM << " " << LOGGED_FROM << ": " 
+      os << DELIM << " " << LOGGED_FROM << ": "
          << cleanDelims(loggedFromLocation.asString());
-      
-      system::log(logLevel, os.str()) ;
+
+      system::log(logLevel, os.str(), logSection);
    }
    catch(...)
    {
-      system::log(system::kLogLevelError, 
+      system::log(system::kLogLevelError,
                   "ERROR unexpected error while logging");
    }
 }
@@ -107,7 +108,15 @@ void writeError(const Error& error, std::ostream& os)
    }
 }
    
-void logError(const Error& error, const ErrorLocation& loggedFromLocation) 
+void logError(const Error& error,
+              const ErrorLocation& loggedFromLocation)
+{
+   logError(std::string(), error, loggedFromLocation);
+}
+
+void logError(const std::string& logSection,
+              const Error& error,
+              const ErrorLocation& loggedFromLocation)
 {
    try
    {
@@ -115,17 +124,18 @@ void logError(const Error& error, const ErrorLocation& loggedFromLocation)
 
       // error
       writeError(error, os) ;
-      
-      // log location 
-      os << DELIM << " " << LOGGED_FROM << ": "  
+
+      // log location
+      os << DELIM << " " << LOGGED_FROM << ": "
          << cleanDelims(loggedFromLocation.asString());
-            
-      system::log( system::kLogLevelError, os.str()) ;
+
+      system::log(system::kLogLevelError, os.str(), logSection);
    }
    catch(...)
    {
-      system::log(system::kLogLevelError, 
-                  "ERROR unexpected error while logging");
+      system::log(system::kLogLevelError,
+                  "ERROR unexpected error while logging",
+                  logSection);
    }
 }
 
@@ -137,6 +147,17 @@ void logErrorMessage(const std::string& message,
                           message,
                           loggedFromLocation);
 }
+
+void logErrorMessage(const std::string& logSection,
+                     const std::string& message,
+                     const ErrorLocation& loggedFromLocation)
+{
+   logMessageWithLocation("ERROR",
+                          system::kLogLevelError,
+                          message,
+                          loggedFromLocation,
+                          logSection);
+}
    
 void logWarningMessage(const std::string& message,
                        const ErrorLocation& loggedFromLocation)
@@ -147,14 +168,55 @@ void logWarningMessage(const std::string& message,
                           loggedFromLocation);   
 }
 
-void logInfoMessage(const std::string& message)
+void logWarningMessage(const std::string& logSection,
+                       const std::string& message,
+                       const ErrorLocation& loggedFromLocation)
 {
-   system::log(system::kLogLevelInfo, message.c_str());
+   logMessageWithLocation("WARNING",
+                          system::kLogLevelWarning,
+                          message,
+                          loggedFromLocation,
+                          logSection);
 }
 
-void logDebugMessage(const std::string& message)
+void logInfoMessage(const std::string& message,
+                    const ErrorLocation& loggedFromLocation)
 {
-   system::log(system::kLogLevelDebug, message.c_str());
+   logMessageWithLocation("INFO",
+                          system::kLogLevelInfo,
+                          message,
+                          loggedFromLocation);
+}
+
+void logInfoMessage(const std::string& logSection,
+                    const std::string& message,
+                    const ErrorLocation& loggedFromLocation)
+{
+   logMessageWithLocation("INFO",
+                          system::kLogLevelInfo,
+                          message,
+                          loggedFromLocation,
+                          logSection);
+}
+
+void logDebugMessage(const std::string& message,
+                     const ErrorLocation& loggedFromLocation)
+{
+   logMessageWithLocation("DEBUG",
+                          system::kLogLevelDebug,
+                          message,
+                          loggedFromLocation);
+}
+
+void logDebugMessage(const std::string& logSection,
+                     const std::string& message,
+                     const ErrorLocation& loggedFromLocation)
+{
+   logMessageWithLocation("DEBUG",
+                          system::kLogLevelDebug,
+                          message,
+                          loggedFromLocation,
+                          logSection);
 }
    
 std::string errorAsLogEntry(const Error& error)

@@ -30,7 +30,8 @@ class FileLogWriter : public LogWriter
 public:
     FileLogWriter(const std::string& programIdentity,
                   int logLevel,
-                  const FileLoggerOptions& options);
+                  const FileLoggerOptions& options,
+                  const std::string& logSection = std::string());
     virtual ~FileLogWriter();
 
     virtual void log(core::system::LogLevel level,
@@ -41,8 +42,7 @@ public:
 
 
 private:
-    void openFile();
-    void writeToFile(const std::string& content);
+    void createFile();
     bool rotateLogFile();
     void rotateLogFilePrivileged();
 
@@ -52,7 +52,6 @@ private:
     FilePath logFile_;
     FilePath rotatedLogFile_;
     boost::mutex mutex_;
-    boost::shared_ptr<std::ostream> fileStream_;
 };
 
 } // namespace core

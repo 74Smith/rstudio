@@ -286,5 +286,10 @@ std::vector<ConfigProfile::Level> LogOptions::getLevels(const std::string& logge
    return levels;
 }
 
+std::vector<std::string> LogOptions::loggerOverrides() const
+{
+   return profile_.getLevelNames(2);
+}
+
 } // namespace core
 } // namespace rstudio

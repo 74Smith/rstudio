@@ -275,7 +275,9 @@ bool effectiveUserIsRoot();
 bool currentUserIsPrivilleged(unsigned int minimumUserId);
 
 // log
-void log(LogLevel level, const std::string& message) ;
+void log(LogLevel level,
+         const std::string& message,
+         const std::string& logSection = std::string());
 
 // filesystem
 bool isHiddenFile(const FilePath& filePath) ;

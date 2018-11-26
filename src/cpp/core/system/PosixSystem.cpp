@@ -190,8 +190,6 @@ void initHook()
 }
 
 // statics defined in System.cpp
-extern LogWriter* s_pLogWriter;
-extern std::vector<boost::shared_ptr<LogWriter> > s_logWriters;
 extern LogOptions* s_logOptions;
 extern boost::mutex s_loggingMutex;
 

@@ -149,5 +149,18 @@ Error ConfigProfile::parseString(const std::string& profileStr)
    return Success();
 }
 
+std::vector<std::string> ConfigProfile::getLevelNames(uint32_t level) const
+{
+   std::vector<std::string> levelNames;
+
+   for (const LevelValues& value : levels_)
+   {
+      if (value.first.first == level)
+         levelNames.push_back(value.first.second);
+   }
+
+   return levelNames;
+}
+
 } // core
 } // namespace rstudio

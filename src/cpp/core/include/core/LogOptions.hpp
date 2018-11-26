@@ -93,6 +93,8 @@ public:
    // gets the current logger's specific options
    LoggerOptions loggerOptions(const std::string& loggerName = std::string());
 
+   std::vector<std::string> loggerOverrides() const;
+
 private:
    void initProfile();
 

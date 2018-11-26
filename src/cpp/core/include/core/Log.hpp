@@ -37,19 +37,43 @@ extern const char DELIM;
 
 std::string cleanDelims(const std::string& source);
 
-void writeError(const Error& error, std::ostream& os);
+void writeError(const Error& error,
+                std::ostream& os);
 
-void logError(const Error& error, const ErrorLocation& loggedFromLocation) ;
+void logError(const Error& error,
+              const ErrorLocation& loggedFromLocation);
+
+void logError(const std::string& logSection,
+              const Error& error,
+              const ErrorLocation& loggedFromLocation);
    
 void logErrorMessage(const std::string& message, 
                      const ErrorLocation& loggedFromlocation);
+
+void logErrorMessage(const std::string& logSection,
+                     const std::string& message,
+                     const ErrorLocation& loggedFromLocation);
    
 void logWarningMessage(const std::string& message,
                        const ErrorLocation& loggedFromLocation);
+
+void logWarningMessage(const std::string& logSection,
+                       const std::string& message,
+                       const ErrorLocation& loggedFromLocation);
       
-void logInfoMessage(const std::string& message);
+void logInfoMessage(const std::string& message,
+                    const ErrorLocation& loggedFromLocation);
+
+void logInfoMessage(const std::string& logSection,
+                    const std::string& message,
+                    const ErrorLocation& loggedFromLocation);
    
-void logDebugMessage(const std::string& message);
+void logDebugMessage(const std::string& message,
+                     const ErrorLocation& loggedFromLocation);
+
+void logDebugMessage(const std::string& logSection,
+                     const std::string& message,
+                     const ErrorLocation& loggedFromLocation);
    
 std::string errorAsLogEntry(const Error& error);  
   
@@ -60,18 +84,40 @@ std::string errorAsLogEntry(const Error& error);
 // Macros for automatic inclusion of ERROR_LOCATION and easy ability to 
 // compile out logging calls
 
-#define LOG_ERROR(error) rstudio::core::log::logError(error, ERROR_LOCATION)
+#define LOG_ERROR(error) rstudio::core::log::logError(error, \
+                                                      ERROR_LOCATION)
+
+#define LOG_ERROR_NAMED(logSection, error) rstudio::core::log::logError(logSection, \
+                                                                        error, \
+                                                                        ERROR_LOCATION)
 
 #define LOG_ERROR_MESSAGE(message) rstudio::core::log::logErrorMessage(message, \
-                                                              ERROR_LOCATION)
+                                                                       ERROR_LOCATION)
 
-#define LOG_WARNING_MESSAGE(message) rstudio::core::log::logWarningMessage( \
-                                                               message, \
-                                                               ERROR_LOCATION)
+#define LOG_ERROR_MESSAGE_NAMED(logSection, message) rstudio::core::log::logErrorMessage(logSection, \
+                                                                                         message, \
+                                                                                         ERROR_LOCATION)
 
-#define LOG_INFO_MESSAGE(message) rstudio::core::log::logInfoMessage(message)
+#define LOG_WARNING_MESSAGE(message) rstudio::core::log::logWarningMessage(message, \
+                                                                           ERROR_LOCATION)
 
-#define LOG_DEBUG_MESSAGE(message) rstudio::core::log::logDebugMessage(message)
+#define LOG_WARNING_MESSAGE_NAMED(logSection, message) rstudio::core::log::logWarningMessage(logSection, \
+                                                                                             message, \
+                                                                                             ERROR_LOCATION)
+
+#define LOG_INFO_MESSAGE(message) rstudio::core::log::logInfoMessage(message, \
+                                                                     ERROR_LOCATION)
+
+#define LOG_INFO_MESSAGE_NAMED(logSection, message) rstudio::core::log::logInfoMessage(logSection, \
+                                                                                       message, \
+                                                                                       ERROR_LOCATION)
+
+#define LOG_DEBUG_MESSAGE(message) rstudio::core::log::logDebugMessage(message, \
+                                                                       ERROR_LOCATION)
+
+#define LOG_DEBUG_MESSAGE_NAMED(logSection, message) rstudio::core::log::logDebugMessage(logSection, \
+                                                                                         message, \
+                                                                                         ERROR_LOCATION)
 
 #endif // CORE_LOG_HPP
 

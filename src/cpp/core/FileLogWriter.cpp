@@ -31,7 +31,8 @@ namespace core {
 
 FileLogWriter::FileLogWriter(const std::string& programIdentity,
                              int logLevel,
-                             const FileLoggerOptions& options)
+                             const FileLoggerOptions& options,
+                             const std::string& logSection)
                                 : programIdentity_(programIdentity),
                                   logLevel_(logLevel),
                                   options_(options)
@@ -39,51 +40,40 @@ FileLogWriter::FileLogWriter(const std::string& programIdentity,
    options.logDir.ensureDirectory();
 
    std::string logFileName = programIdentity + ".";
+
+   if (!logSection.empty())
+   {
+      logFileName += (logSection + ".");
+   }
+
    if (options.includePid)
    {
       std::string pidStr = core::system::currentProcessPidStr();
       logFileName += (pidStr + ".");
    }
+
    logFile_ = options.logDir.childPath(logFileName + "log");
    rotatedLogFile_ = options.logDir.childPath(logFileName + "rotated.log");
 
-   openFile();
+   createFile();
 }
 
 FileLogWriter::~FileLogWriter()
 {
 }
 
-void FileLogWriter::openFile()
+void FileLogWriter::createFile()
 {
-   // swallow errors -- we can't log so it doesn't matter
-   Error error = logFile_.open_w(&fileStream_, false);
-   if (error)
-      return;
+   if (!logFile_.exists())
+   {
+      // swallow errors -- we can't log so it doesn't matter
+      core::appendToFile(logFile_, "");
+   }
 
    // attempt to set the desired file permissions
 #ifndef _WIN32
    core::system::changeFileMode(logFile_, options_.fileMode);
 #endif
-
-   try
-   {
-      fileStream_->seekp(0, std::ios_base::end);
-   }
-   catch(const std::exception& e)
-   {
-   }
-
-   // file is automatically closed when the class instance is destroyed
-}
-
-void FileLogWriter::writeToFile(const std::string& content)
-{
-   if (fileStream_)
-      *fileStream_ << content;
-
-   // ensure output is written
-   fileStream_->flush();
 }
 
 void FileLogWriter::log(core::system::LogLevel logLevel,
@@ -104,7 +94,7 @@ void FileLogWriter::log(const std::string& programIdentity,
       rotateLogFile();
 
       // Swallow errors--we can't do anything anyway
-      writeToFile(formatLogEntry(programIdentity, message));
+      core::appendToFile(logFile_, formatLogEntry(programIdentity, message));
    }
    END_LOCK_MUTEX
 }
@@ -128,7 +118,7 @@ bool FileLogWriter::rotateLogFile()
             rotateLogFilePrivileged();
       }
 
-      openFile();
+      createFile();
       return true;
    }
    return false;
