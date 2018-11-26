@@ -617,11 +617,7 @@ SEXP rs_launcherJobsFeatureAvailable()
    std::string method("/job_launcher_rpc/jobs_feature_available");
    r::sexp::Protect protect;
 
-   // If there's no server callback address, don't try to call it. Want this
-   // method to be callable in any reasonable situation without logging
-   // errors.
-   std::string serverAddress = options().getOverlayOption(kRServerAddress);
-   if (serverAddress.empty())
+   if (session::options().getBoolOverlayOption(kSessionLauncherJobsDisabled))
       return r::sexp::create(false, &protect);
 
    core::json::JsonRpcRequest request;

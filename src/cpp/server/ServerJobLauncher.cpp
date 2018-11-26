@@ -736,6 +736,11 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
        }
 
+       // flag case where launcher sessions are being used but there is no callback address,
+       // this allows using launcher sessions but disabling ad-hoc launcher jobs
+       profile.config.args.push_back({"--" kSessionLauncherJobsDisabled,
+                                     getServerStringOption(kLauncherSessionsCallbackAddress).empty() ? "1" : "0"});
+
        // set file locking to distributed mode - this is necessary for the session fie locks
        // to play nicely in a distributed manner
        // (it is important for the session to not treat pids as reliable indicators
