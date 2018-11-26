@@ -55,7 +55,7 @@ private:
    core::ConfigProfile profile_;
    core::system::AsioProcessSupervisor& supervisor_;
 
-   void getSlurmConfigValue(const std::string& command,
+   void getSlurmConfigValue(const std::string& pattern,
                             const std::string& userName,
                             boost::function<void(double)> onResult);
 };

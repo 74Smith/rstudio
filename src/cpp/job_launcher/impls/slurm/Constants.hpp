@@ -23,7 +23,6 @@
 
 // Slurm commands
 #define kSlurmPartitionsCmd "sinfo -ho \"%R\""
-#define kSlurmDefMemCmd "scontrol show config | grep -P 'DefMem'"
-#define kSlurmMaxMemCmd "scontrol show config | grep -P 'MaxMem'"
+#define kSlurmConfigCmd "scontrol show config"
 
 #endif

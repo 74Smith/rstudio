@@ -99,7 +99,7 @@ void UserProfiles::defaultMemory(const std::vector<group::Group> groups,
    }
 
    if (0.0 == defaultMemory)
-      getSlurmConfigValue(kSlurmDefMemCmd, userName, onResult);
+      getSlurmConfigValue("DefMem", userName, onResult);
    else
       onResult(defaultMemory);
 }
@@ -136,16 +136,18 @@ void UserProfiles::memoryLimit(const std::vector<group::Group> groups,
    }
 
    if (0.0 == maxMemory)
-      getSlurmConfigValue(kSlurmMaxMemCmd, userName, onResult);
+      getSlurmConfigValue("MaxMem", userName, onResult);
    else
       onResult(maxMemory);
 }
 
-void UserProfiles::getSlurmConfigValue(const std::string& command,
+void UserProfiles::getSlurmConfigValue(const std::string& pattern,
                                        const std::string& userName,
                                        boost::function<void(double)> onResult)
 {
    boost::shared_ptr<std::string> resultStr = boost::make_shared<std::string>();
+   boost::shared_ptr<bool> wasError = boost::make_shared<bool>(false);
+
    // We have to run these commands synchronously because there is no mechanism to delay the result.
    ProcessCallbacks callbacks;
    callbacks.onStderr = [](ProcessOperations&, std::string output)
@@ -153,56 +155,67 @@ void UserProfiles::getSlurmConfigValue(const std::string& command,
       util::debugLog([=]() { return output; });
    };
 
-   callbacks.onStdout = [resultStr, command](ProcessOperations&, const std::string& output)
+   callbacks.onStdout = [resultStr, wasError, pattern](ProcessOperations&, const std::string& output)
    {
+      static const auto whitespaceChars = boost::is_any_of("\n \t\f\r\v");
+
       std::vector<std::string> lines;
       std::string trimmedOutput = output;
-      boost::trim_if(trimmedOutput, boost::is_any_of("\n \t\f\r\v"));
-      boost::split(lines, trimmedOutput, boost::is_any_of("\n="));
-      if ((lines.size() > 2) || !resultStr->empty())
+      boost::trim_if(trimmedOutput, whitespaceChars);
+      boost::split(lines, trimmedOutput, boost::is_any_of("\n"));
+
+      for (std::string line: lines)
       {
-         LOG_ERROR_MESSAGE(
-            "Multiple values returned from command \"" +
-            command +
-            "\" when one value was expected. Values: "
-            + output);
-         resultStr->clear();
-      }
-      else if (lines.size() == 2)
-      {
-         *resultStr = lines[1];
-         boost::trim(*resultStr);
-      }
-      else if (lines.size() != 0)
-      {
-         LOG_ERROR_MESSAGE(
-            "Unexpected format returned from command \"" +
-            command +
-            "\". Response: "
-            + output);
+         std::vector<std::string> keyValuePair;
+         boost::split(keyValuePair, line, boost::is_any_of("="));
+
+         if (keyValuePair.size() != 2)
+         {
+            // This can probably be ignored in terms of output from the function.
+            LOG_ERROR_MESSAGE(
+               "Unexpected format returned from command \""
+               kSlurmConfigCmd
+               "\". Malformed row: "
+               + line);
+         }
+         else if (boost::regex_search(keyValuePair[0],  boost::regex(pattern)))
+         {
+            if (!resultStr->empty()) {
+               LOG_ERROR_MESSAGE(
+                  "Multiple values returned from command \""
+                  kSlurmConfigCmd
+                  "\" when one value was expected. Values: "
+                  + output);
+               *wasError = true;
+            }
+            else
+            {
+               *resultStr = boost::trim_copy_if(keyValuePair[1], whitespaceChars);
+            }
+         }
       }
    };
 
-   callbacks.onExit = [resultStr, command, onResult](int exitStatus)
+   callbacks.onExit = [resultStr, wasError, onResult](int exitStatus)
    {
       double result = 0.0;
       if (exitStatus != 0)
       {
          LOG_ERROR_MESSAGE(
-            "Slurm command \"" +
-            command +
+            "Slurm command \""
+            kSlurmConfigCmd
             "\" return non-zero exit code: "
             + safe_convert::numberToString(exitStatus));
       }
 
 
-      if ((!boost::iequals("UNLIMITED", *resultStr)) && (!resultStr->empty()))
+      if ((!boost::iequals("UNLIMITED", *resultStr)) && (!resultStr->empty()) && (!(*wasError)))
          result = safe_convert::stringTo(*resultStr, 0.0);
 
       onResult(result);
    };
 
-   Error error = command_utils::runCommandAsync(supervisor_, command, userName, callbacks);
+   Error error = command_utils::runCommandAsync(supervisor_, kSlurmConfigCmd, userName, callbacks);
    if (error)
       LOG_ERROR(error);
 }
