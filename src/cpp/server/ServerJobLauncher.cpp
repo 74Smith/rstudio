@@ -736,6 +736,11 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
        }
 
+       // flag case where launcher sessions are being used but there is no callback address,
+       // this allows using launcher sessions but disabling ad-hoc launcher jobs
+       profile.config.args.push_back({"--" kSessionLauncherJobsDisabled,
+                                     callbackAddressDisabled ? "1" : "0"});
+
        // set file locking to distributed mode - this is necessary for the session fie locks
        // to play nicely in a distributed manner
        // (it is important for the session to not treat pids as reliable indicators
@@ -898,6 +903,16 @@ Error initialize()
 {
    using namespace core::system;
 
+   // initialize launcher rpc
+   // We always do this regardless of whether or not launcher or launcher sessions
+   // are enabled. We might want to allow access to launcher jobs without launcher
+   // sessions, for example, and even if launcher is completely disabled still want
+   // to be able to invoke jobs_feature_available endpoint for querying
+   // if launcher jobs are available.
+   Error error = rpc::initialize();
+   if (error)
+      return error;
+
    // do not initialize if the job launcher has not been set up in config
    if (getServerStringOption(kLauncherAddress).empty())
       return Success();
@@ -927,14 +942,6 @@ Error initialize()
       if (error)
          return error;
    }
-
-   // initialize launcher rpc
-   // we always do this if the job launcher information is available,
-   // regardless of whether or not launcher sessions are enabled
-   // (we might want to allow access to launcher jobs without launcher sessions, for example)
-   Error error = rpc::initialize();
-   if (error)
-      return error;
 
    // initialize global client used by other server modules
    const std::string& port = getServerStringOption(kLauncherPort);

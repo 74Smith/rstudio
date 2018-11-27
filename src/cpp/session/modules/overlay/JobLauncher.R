@@ -103,8 +103,10 @@
   jobs <- result[["jobs"]]
   if (includeSessions) {
     jobs
-  } else {
+  } else if (length(jobs) > 0) {
     jobs[sapply(jobs, function(x) { !("rstudio-r-session" %in% x$tags)})]
+  } else {
+    return(list())
   }
 })
 
