@@ -53,8 +53,8 @@ There should be one [cluster] section in the configuration file per cluster to c
 | Config Option | Description                                                    | Required (Y/N) | Default Value 					  |
 | ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
 | name          | Friendly name of the cluster                                   | **Y**          |               				          | 
-| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local` or `Kubernetes` |
-| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local` or `Kubernetes`, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local`, `Kubernetes`, or `Slurm` |
+| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local`, `Kubernetes`, or `Slurm`, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
 | config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
 | allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
 
@@ -105,18 +105,18 @@ The local plugin does not require configuration, and it is recommended you do no
 
 The Kubernetes Job Launcher Plugin provides the capability to launch executables on a Kubernetes cluster.
 
-It is recommended not to change the default values which come from the Job Launcher itself, and only configure required fields as outlined below.
+It is recommended not to change the default values which come from the Job Launcher itself and only configure required fields as outlined below.
 
 **/etc/rstudio/launcher.kubernetes.conf** 
 
 | Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value      |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------ |
 | server-user       | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N**  | rstudio-server     |
-| thread-pool-size  | Size of the thread pool used by the plugin                                                                                   | **N**          | Number of CPUs * 2 |
-| enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                | **N**          | 0                  |
-| scratch-path      | Scratch directory where the plugins writes temporary state                                                                   | **N**          | /var/lib/rstudio-launcher |
-| job-expiry-hours  | Number of hours before completed jobs are removed from the system                                                            | **N**          | 24                 |
-| profile-config    | Path to the user and group profiles configuration file (explained in more detail below).                                     | **N** | /etc/rstudio/launcher.kubernetes.profiles.conf |
+| thread-pool-size  | Size of the thread pool used by the plugin.                                                                                  | **N**          | Number of CPUs * 2 |
+| enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled).                                               | **N**          | 0                  |
+| scratch-path      | Scratch directory where the plugin writes temporary state.                                                                   | **N**          | /var/lib/rstudio-launcher |
+| job-expiry-hours  | Number of hours before completed jobs are removed from the system.                                                           | **N**          | 24                 |
+| profile-config    | Path to the user and group profiles configuration file (explained in more detail below).                                     | **N**          | /etc/rstudio/launcher.kubernetes.profiles.conf |
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token        | The auth token for the `job-launcher` service account. This is used to authenticate with the Kubernetes API.                    | **Y** |                             |           
 | pod-watch-timeout-seconds | Number of seconds before the pod watch call to Kubernetes stops. This is to help prevent job status updates from hanging in some environments. It is recommended to keep the default, but it can be raised if job status hangs are not apparent, or turned off by setting this to 0. | **N** | 300 |
@@ -188,6 +188,81 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 * The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming.
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
+
+#### Slurm Plugin
+
+The Slurm Job Launcher Plugin provides the capability to launch executables on a Slurm cluster. It is recommended not to change the default values which come from the Job Launcher itself and only ocnfigure required fields as outlined below.
+
+**/etc/rstudio/launcher.slurm.conf**
+| Config Option        | Description                                                                                                                                                                                                                    | Required (Y/N)         | Default Value  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- | ----------------------------------------- |
+| server-user          | User to run the executable as. The plugin should be started as root and will lower its privilege to this user for normal execution.                                                                                            | **N**                  | rstudio-server                            |
+| thread-pool-size     | Size of the thread pool used by the plugin.                                                                                                                                                                                    | **N**                  | Number of CPUs * 2                        |
+| enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled).                                                                                                                                                    | **N**                  | 0                                         |
+| scratch-path         | Scratch directory wher the plugin writes temporary state.                                                                                                                                                                      | **N**                  | /var/lib/rstudio-launcher                 |
+| job-expiry-hours     | Number of hours before completed jobs are removed from the system.                                                                                                                                                             | **N**                  | 24                                        |
+| profile-config       | Path to the user and group profiles configuration file (explained in more detail below).                                                                                                                                       | **N**                  | /etc/rstudio/launcher.slurm.profiles.conf |
+| slurm-service-user   | The user to run slurm service commands as. This user must have privileges to query the slurm cluster. If using SSH, this user must also have an identity file configued in the approrpiate location.                          | **Y**                  |                                           |
+| use-ssh              | Enables/disables the use of SSH to connect to the slurm cluster. Can be 1 (enabled) or 0 (disabled).                                                                                                                           | **N**                  | 0                                         |
+| ssh-host             | The host to connect to when using SSH to connect to the slurm cluster.                                                                                                                                                         | **Y** (When using SSH) |                                           |
+| ssh-port             | The port to user for SSH connections when using SSH to connect to the slurm cluster.                                                                                                                                           | **N**                  | SSH Default Port                          |
+| ssh-key-path         | The path to the SSH identity file to use for SSH connections when using SSH to connect to the slurm cluster. If not running SSH as root, this should be a relative path to the identity file from each user's home directory. | **N**                  | .ssh/id_slurm                             |
+| run-ssh-as-root      | Whether (1) or not (0) to run SSH as the root user. This requires the configuration of only one identity file, but is significantly less secure. Use with caution.                                                             | **N**                  | 0                                         |
+| root-user            | The root user to use when running SSH as the root user.                                                                                                                                                                        | **N**                  | root                                      |
+
+##### User and Group Profiles
+
+The Slurm plugin also allows you to specify user and group configuration profiles, similar to RStudio Server Pro's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
+
+Profiles are divided into sections of three different types:
+
+Global ([*])
+
+Per-group ([@groupname])
+
+Per-user ([username])
+
+Here’s an example profiles file that illustrates each of these types:
+
+**/etc/rstudio/launcher.slurm.profiles.conf**
+
+```ini
+[*]
+default-cpus=1
+default-mem-mb=512
+max-cpus=2
+max-mem-mb=1024
+
+[@rstudio-power-users]
+default-cpus=4
+default-mem-mb=4096
+max-cpus=20
+max-mem-mb=20480
+
+[jsmith]
+max-cpus=3
+```
+
+This configuration specifies that by default users will be allowed to launch jobs with a maximum of 1024 MB of memory and 2 CPUs. It also specifies that members of the rstudio-power-users group will be allowed to use much more resources.
+
+Note that the profiles file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available in the file are described in more depth in the table below. Also note that if the Slurm cluster has been configured to have a maximum and/or default memory value, these values will be returned whenever a maximum or default value is not configured for a user.
+
+**/etc/rstudio/launcher.slurm.profiles.conf** 
+
+| Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------ |
+| default-cpus      | Number of CPUs available to a job by default if not specified by the job.                                                    | **N**          | 0.0 (infinite - managed by Slurm) |
+| default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Slurm) |
+| max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Slurm) |
+| max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Slurm) |
+
+##### Slurm Cluster Requirements
+
+In order for the Slurm plugin to run correctly, the following assumptions about the Slurm cluster must be true:
+
+* `slurmctld` or a `slurmd` connected to the desired cluster's `slurmctld` is running on the local machine, or SSH is being used and the above is running on the SSH Host configured in the main Slurm configuration file.
+* The Slurm service account (specified in the main configuration file) must have full cluster-admin privileges.
+* The Slurm control machine (the one running `slurmctld`), all of the slurm nodes must have a shared home directory.
 
 ## Load Balancing and Monitoring
 
