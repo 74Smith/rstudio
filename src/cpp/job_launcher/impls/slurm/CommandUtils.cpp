@@ -40,7 +40,7 @@ doBuildSshCommand(const std::string& command,
    const Options& opts = options();
    const std::string empty;
    const std::string& destUser = (username == runAsUser) ? empty : username;
-   if (opts.sshKeyPath().empty())
+   if (!opts.runSshAsRoot())
    {
       User userDetails;
       Error error = userFromUsername(runAsUser, &userDetails);
@@ -53,7 +53,7 @@ doBuildSshCommand(const std::string& command,
       *sshCommand = process_spawning::buildSshCommand(
          command,
          opts.sshHost(),
-         FilePath(userDetails.homeDirectory).childPath(kDefaultSshIdFilePostfix).absolutePath(),
+         FilePath(userDetails.homeDirectory).childPath(opts.sshKeyPath()).absolutePath(),
          opts.sshPort(),
          destUser);
    }

@@ -25,6 +25,7 @@
 #include <impls/Util.hpp>
 
 #include "CommandUtils.hpp"
+#include "Constants.hpp"
 #include "Options.hpp"
 
 using namespace rstudio::core;
@@ -53,7 +54,7 @@ core::ProgramStatus Options::readImpl(
 
    program.add_options()
       ("slurm-service-user",
-       value<std::string>(&slurmServiceUser_)->default_value(""),
+       value<std::string>(&slurmServiceUser_)->default_value(kNoDefault),
        "the user to run slurm service commands as")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
@@ -62,16 +63,16 @@ core::ProgramStatus Options::readImpl(
        value<bool>(&useSSH_)->default_value(false),
        "whether or not to use SSH to connect sshUser()to the Slurm Cluster")
       ("ssh-key-path",
-       value<std::string>(&sshKeyPath_)->default_value(""),
+       value<std::string>(&sshKeyPath_)->default_value(kDefaultSshIdFilePostfix),
        "the path to the private key to use for SSH connections")
       ("ssh-host",
-       value<std::string>(&sshHost_)->default_value(""),
+       value<std::string>(&sshHost_)->default_value(kNoDefault),
        "host that is a node in the target Slurm cluster")
       ("ssh-port",
        value<unsigned int>(&sshPort_)->default_value(0),
        "the port to use for SSH connections to the SSH host")
       ("root-user",
-       value<std::string>(&rootUser_)->default_value("root"),
+       value<std::string>(&rootUser_)->default_value(kDefaultRootUser),
        "the root user for running SSH commands")
       ("run-ssh-as-root",
        value<bool>(&runSshAsRoot_)->default_value(false),

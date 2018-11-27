@@ -20,6 +20,8 @@
 #define kConfDefaultFile "/etc/rstudio/launcher.slurm.conf"
 #define kProfilesDefaultFile "/etc/rstudio/launcher.slurm.profiles.conf"
 #define kDefaultSshIdFilePostfix ".ssh/id_slurm"
+#define kNoDefault ""
+#define kDefaultRootUser "root"
 
 // Slurm commands
 #define kSlurmPartitionsCmd "sinfo -ho \"%R\""
