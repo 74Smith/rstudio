@@ -15,6 +15,8 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <impls/Util.hpp>
+
 #include "UserProfiles.hpp"
 
 namespace rstudio {
@@ -92,7 +94,7 @@ std::set<std::string> UserProfiles::containerImages(const std::vector<core::syst
    Error error = profile_.getParam(
       kContainerImages,
       &imagesStr,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -119,7 +121,7 @@ std::string UserProfiles::defaultContainerImage(const std::vector<core::system::
    Error error = profile_.getParam(
       kDefaultContainerImage,
       &defaultImage,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -138,7 +140,7 @@ bool UserProfiles::allowUnknownImages(const std::vector<core::system::group::Gro
    Error error = profile_.getParam(
       kAllowUnknownImages,
       &allowUnknownImages,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -158,7 +160,7 @@ UserProfiles::placementConstraints(const std::vector<core::system::group::Group>
    Error error = profile_.getParam(
       kPlacementConstraints,
       &placementConstraintsStr,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -187,7 +189,7 @@ double UserProfiles::defaultCpu(const std::vector<core::system::group::Group> gr
    Error error = profile_.getParam(
       kCpuDefault,
       &defaultCpu,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -206,7 +208,7 @@ double UserProfiles::defaultMemory(const std::vector<core::system::group::Group>
    Error error = profile_.getParam(
       kMemoryDefault,
       &defaultMemory,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -225,7 +227,7 @@ double UserProfiles::cpuLimit(const std::vector<core::system::group::Group> grou
    Error error = profile_.getParam(
       kCpuLimit,
       &cpuLimit,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);
@@ -244,7 +246,7 @@ double UserProfiles::memoryLimit(const std::vector<core::system::group::Group> g
    Error error = profile_.getParam(
       kMemoryLimit,
       &memoryLimit,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
    {
       LOG_ERROR(error);

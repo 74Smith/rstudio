@@ -18,11 +18,18 @@
 
 #include <string>
 
+#include <core/ConfigProfile.hpp>
+#include <core/system/PosixGroup.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
 
 std::string getConfigFileOption(int argc, char * const argv[]);
+
+std::vector<rstudio::core::ConfigProfile::Level>
+getLevels(const std::vector<rstudio::core::system::group::Group> groups,
+          const std::string& userName);
 
 } // namespace impls
 } // namespace job_launcher

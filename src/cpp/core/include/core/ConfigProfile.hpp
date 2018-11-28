@@ -23,7 +23,6 @@
 #include <boost/lexical_cast.hpp>
 
 #include <core/Error.hpp>
-#include <core/system/PosixGroup.hpp>
 
 namespace rstudio {
 namespace core {
@@ -134,21 +133,6 @@ public:
       }
 
       return Success();
-   }
-
-   static std::vector<ConfigProfile::Level>
-   getLevels(const std::vector<system::group::Group> groups,
-             const std::string& userName)
-   {
-      std::vector<ConfigProfile::Level> levels = {{0, std::string()},
-                                                  {2, userName}};
-
-      for (const system::group::Group& group : groups)
-      {
-         levels.push_back({1, group.name});
-      }
-
-      return levels;
    }
 
 private:

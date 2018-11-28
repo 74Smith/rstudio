@@ -19,6 +19,8 @@
 #include <core/FilePath.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <impls/Util.hpp>
+
 #include <launcher/Util.hpp>
 
 #include "CommandUtils.hpp"
@@ -76,7 +78,7 @@ double UserProfiles::defaultCpu(const std::vector<group::Group> groups,
    Error error = profile_.getParam(
       kCpuDefault,
       &defaultCpu,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
       LOG_ERROR(error);
 
@@ -93,7 +95,7 @@ void UserProfiles::defaultMemory(const std::vector<group::Group> groups,
       Error error = profile_.getParam(
          kMemoryDefault,
          &defaultMemory,
-         ConfigProfile::getLevels(groups, userName));
+         getLevels(groups, userName));
       if (error)
          LOG_ERROR(error);
    }
@@ -114,7 +116,7 @@ double UserProfiles::cpuLimit(const std::vector<group::Group> groups,
    Error error = profile_.getParam(
       kCpuLimit,
       &defaultCpu,
-      ConfigProfile::getLevels(groups, userName));
+      getLevels(groups, userName));
    if (error)
       LOG_ERROR(error);
 
@@ -130,7 +132,7 @@ void UserProfiles::memoryLimit(const std::vector<group::Group> groups,
       Error error = profile_.getParam(
          kMemoryLimit,
          &maxMemory,
-         ConfigProfile::getLevels(groups, userName));
+         getLevels(groups, userName));
       if (error)
          LOG_ERROR(error);
    }

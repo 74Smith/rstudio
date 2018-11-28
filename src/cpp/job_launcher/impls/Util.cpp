@@ -52,6 +52,20 @@ std::string getConfigFileOption(int argc, char * const argv[])
    return configFile;
 }
 
+std::vector<ConfigProfile::Level> getLevels(const std::vector<system::group::Group> groups,
+                                            const std::string& userName)
+{
+   std::vector<ConfigProfile::Level> levels = {{0, std::string()},
+                                               {2, userName}};
+
+   for (const system::group::Group& group : groups)
+   {
+      levels.push_back({1, group.name});
+   }
+
+   return levels;
+}
+
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio
