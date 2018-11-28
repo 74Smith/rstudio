@@ -1,5 +1,5 @@
 /*
-* MainUtils.cpp
+* EntryPoint.cpp
 *
 * Copyright (C) 2018 by RStudio, Inc.
 *
@@ -13,7 +13,7 @@
 *
 */
 
-#include "impls/MainUtils.hpp"
+#include "impls/EntryPoint.hpp"
 
 #include <boost/asio.hpp>
 
@@ -144,7 +144,7 @@ int run(
    return EXIT_SUCCESS;
 }
 
-} // namespace main_utils
+} // namespace entry_point
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

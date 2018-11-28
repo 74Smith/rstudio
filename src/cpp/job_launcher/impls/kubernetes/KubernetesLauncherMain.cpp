@@ -17,7 +17,7 @@
 #include <server_core/http/SecureCookie.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
-#include <impls/MainUtils.hpp>
+#include <impls/EntryPoint.hpp>
 
 #include "Api.hpp"
 #include "Constants.hpp"
@@ -31,7 +31,7 @@ int main(int argc, char** argv)
 {
    impls::kubernetes::Options& options = impls::kubernetes::options();
    boost::shared_ptr<impls::FrameworkCommunicator> comms;
-   ProgramStatus status = impls::main_utils::initialize(
+   ProgramStatus status = impls::entry_point::initialize(
       argc,
       argv,
       "rstudio-kubernetes-launcher",
@@ -63,5 +63,5 @@ int main(int argc, char** argv)
                                                     pProfiles,
                                                     comms));
 
-   return impls::main_utils::run(api, comms);
+   return impls::entry_point::run(api, comms);
 }

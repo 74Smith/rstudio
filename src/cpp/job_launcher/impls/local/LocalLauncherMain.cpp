@@ -19,7 +19,7 @@
 
 #include <impls/Constants.hpp>
 #include <impls/FrameworkCommunicator.hpp>
-#include <impls/MainUtils.hpp>
+#include <impls/EntryPoint.hpp>
 #include <impls/ProcessSpawning.hpp>
 
 #include "Api.hpp"
@@ -33,7 +33,7 @@ int main(int argc, char** argv)
 {
    impls::local::Options& options = impls::local::options();
    boost::shared_ptr<impls::FrameworkCommunicator> comms;
-   ProgramStatus status = impls::main_utils::initialize(
+   ProgramStatus status = impls::entry_point::initialize(
       argc,
       argv,
       "rstudio-local-launcher",
@@ -101,7 +101,7 @@ int main(int argc, char** argv)
    impls::process_spawning::setRsandboxPath(options.rsandboxPath());
    impls::process_spawning::setUnprivilegedMode(options.unprivilegedMode());
 
-   int exitCode = impls::main_utils::run(api, comms);
+   int exitCode = impls::entry_point::run(api, comms);
 
    if (!options.unprivilegedMode())
    {

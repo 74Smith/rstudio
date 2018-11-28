@@ -1,5 +1,5 @@
 /*
-* MainUtils.hpp
+* EntryPoint.hpp
 *
 * Copyright (C) 2018 by RStudio, Inc.
 *
@@ -60,7 +60,7 @@ int run(
    boost::shared_ptr<impls::ApiBase> api,
    boost::shared_ptr<impls::FrameworkCommunicator> comms);
 
-} // namespace main_utils
+} // namespace entry_point
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

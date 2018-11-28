@@ -31,7 +31,7 @@ set (JOB_LAUNCHER_IMPLS_SOURCE_FILES
    ProcessSpawning.cpp
    ResourceUtilizationStream.cpp
    Util.cpp
-   MainUtils.cpp)
+   EntryPoint.cpp)
 
 # include directories
 include_directories(

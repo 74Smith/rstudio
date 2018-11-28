@@ -17,7 +17,7 @@
 #include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
-#include <impls/MainUtils.hpp>
+#include <impls/EntryPoint.hpp>
 
 #include "Api.hpp"
 #include "Options.hpp"
@@ -37,7 +37,7 @@ int main(int argc, char** argv)
 
    impls::slurm::Options& options = impls::slurm::options();
    boost::shared_ptr<impls::FrameworkCommunicator> comms;
-   ProgramStatus status = impls::main_utils::initialize(
+   ProgramStatus status = impls::entry_point::initialize(
     argc,
     argv,
     "rstudio-slurm-launcher",
@@ -65,7 +65,7 @@ int main(int argc, char** argv)
    // initialize api to process requests from launcher framework
    boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(supervisor, pProfiles, comms));
 
-   int exitCode = impls::main_utils::run(api, comms);
+   int exitCode = impls::entry_point::run(api, comms);
 
    supervisor.terminateAll(true);
 
