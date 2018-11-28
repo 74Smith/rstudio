@@ -26,14 +26,6 @@ namespace rstudio {
 namespace core {
 namespace log {
 
-namespace {   
-
-const char * const OCCURRED_AT = "OCCURRED AT";
-const char * const LOGGED_FROM = "LOGGED FROM";
-const char * const CAUSED_BY = "CAUSED BY";
-
-}
-
 const char DELIM = ';';
 
 std::string cleanDelims(const std::string& source)
@@ -43,10 +35,16 @@ std::string cleanDelims(const std::string& source)
    return cleanTarget;
 }
 
-void logMessageWithLocation(system::LogLevel logLevel,
-                            const std::string& message,
-                            const ErrorLocation& loggedFromLocation,
-                            const std::string& logSection = std::string())
+namespace {   
+
+const char * const OCCURRED_AT = "OCCURRED AT";
+const char * const LOGGED_FROM = "LOGGED FROM";
+const char * const CAUSED_BY = "CAUSED BY";
+
+void logMessage(system::LogLevel logLevel,
+                const std::string& message,
+                const ErrorLocation& loggedFromLocation = ErrorLocation(),
+                const std::string& logSection = std::string())
 {
    if (logLevel < system::lowestLogLevel())
       return;
@@ -60,9 +58,12 @@ void logMessageWithLocation(system::LogLevel logLevel,
       // error
       os << levelStr << " " << message ;
 
-      // log location
-      os << DELIM << " " << LOGGED_FROM << ": "
-         << cleanDelims(loggedFromLocation.asString());
+      if (loggedFromLocation.hasLocation())
+      {
+         // log location
+         os << DELIM << " " << LOGGED_FROM << ": "
+            << cleanDelims(loggedFromLocation.asString());
+      }
 
       system::log(logLevel, os.str(), logSection);
    }
@@ -72,16 +73,18 @@ void logMessageWithLocation(system::LogLevel logLevel,
    }
 }
 
-void logActionWithLocation(system::LogLevel logLevel,
-                           const boost::function<std::string()>& action,
-                           const ErrorLocation& loggedFromLocation,
-                           const std::string& logSection = std::string())
+void logAction(system::LogLevel logLevel,
+               const boost::function<std::string()>& action,
+               const ErrorLocation& loggedFromLocation = ErrorLocation(),
+               const std::string& logSection = std::string())
 {
    if (logLevel < system::lowestLogLevel())
       return;
 
-   return logMessageWithLocation(logLevel, action(), loggedFromLocation, logSection);
+   return logMessage(logLevel, action(), loggedFromLocation, logSection);
 }
+
+} // anonymous namespace
 
 void writeError(const Error& error, std::ostream& os)
 {
@@ -156,91 +159,91 @@ void logError(const std::string& logSection,
 void logErrorMessage(const std::string& message, 
                      const ErrorLocation& loggedFromLocation) 
 {
-   logMessageWithLocation(system::kLogLevelError,
-                          message,
-                          loggedFromLocation);
+   logMessage(system::kLogLevelError,
+              message,
+              loggedFromLocation);
 }
 
 void logErrorMessage(const std::string& logSection,
                      const std::string& message,
                      const ErrorLocation& loggedFromLocation)
 {
-  logMessageWithLocation(system::kLogLevelError,
-                         message,
-                         loggedFromLocation,
-                         logSection);
+  logMessage(system::kLogLevelError,
+             message,
+             loggedFromLocation,
+             logSection);
 }
    
 void logWarningMessage(const std::string& message,
                        const ErrorLocation& loggedFromLocation)
 {
-   logMessageWithLocation(system::kLogLevelWarning,
-                          message,
-                          loggedFromLocation);
+   logMessage(system::kLogLevelWarning,
+              message,
+              loggedFromLocation);
 }
 
 void logWarningMessage(const std::string& logSection,
                        const std::string& message,
                        const ErrorLocation& loggedFromLocation)
 {
-   logMessageWithLocation(system::kLogLevelWarning,
-                          message,
-                          loggedFromLocation,
-                          logSection);
+   logMessage(system::kLogLevelWarning,
+              message,
+              loggedFromLocation,
+              logSection);
 }
 
 void logInfoMessage(const std::string& message,
                     const ErrorLocation& loggedFromLocation)
 {
-   logMessageWithLocation(system::kLogLevelInfo,
-                          message,
-                          loggedFromLocation);
+   logMessage(system::kLogLevelInfo,
+              message,
+              loggedFromLocation);
 }
 
 void logInfoMessage(const std::string& logSection,
                     const std::string& message,
                     const ErrorLocation& loggedFromLocation)
 {
-   logMessageWithLocation(system::kLogLevelInfo,
-                          message,
-                          loggedFromLocation,
-                          logSection);
+   logMessage(system::kLogLevelInfo,
+              message,
+              loggedFromLocation,
+              logSection);
 }
 
 void logDebugMessage(const std::string& message,
                      const ErrorLocation& loggedFromLocation)
 {
-   logMessageWithLocation(system::kLogLevelDebug,
-                          message,
-                          loggedFromLocation);
+   logMessage(system::kLogLevelDebug,
+              message,
+              loggedFromLocation);
 }
 
 void logDebugMessage(const std::string& logSection,
                      const std::string& message,
                      const ErrorLocation& loggedFromLocation)
 {
-   logMessageWithLocation(system::kLogLevelDebug,
-                          message,
-                          loggedFromLocation,
-                          logSection);
+   logMessage(system::kLogLevelDebug,
+              message,
+              loggedFromLocation,
+              logSection);
 }
 
 void logDebugAction(const boost::function<std::string()>& action,
                     const ErrorLocation& loggedFromLocation)
 {
-   logActionWithLocation(system::kLogLevelDebug,
-                         action,
-                         loggedFromLocation);
+   logAction(system::kLogLevelDebug,
+             action,
+             loggedFromLocation);
 }
 
 void logDebugAction(const std::string& logSection,
                     const boost::function<std::string ()>& action,
                     const ErrorLocation& loggedFromLocation)
 {
-   logActionWithLocation(system::kLogLevelDebug,
-                         action,
-                         loggedFromLocation,
-                         logSection);
+   logAction(system::kLogLevelDebug,
+             action,
+             loggedFromLocation,
+             logSection);
 }
    
 std::string errorAsLogEntry(const Error& error)

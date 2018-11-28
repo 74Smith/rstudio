@@ -18,13 +18,11 @@
 
 #include <string>
 
+#include <core/Error.hpp>
 #include <boost/function.hpp>
 
 namespace rstudio {
 namespace core {
-
-class Error ;
-class ErrorLocation ;
 
 enum LoggerType
 {
@@ -63,21 +61,21 @@ void logWarningMessage(const std::string& logSection,
                        const ErrorLocation& loggedFromLocation);
       
 void logInfoMessage(const std::string& message,
-                    const ErrorLocation& loggedFromLocation);
+                    const ErrorLocation& loggedFromLocation = ErrorLocation());
 
 void logInfoMessage(const std::string& logSection,
                     const std::string& message,
-                    const ErrorLocation& loggedFromLocation);
+                    const ErrorLocation& loggedFromLocation = ErrorLocation());
    
 void logDebugMessage(const std::string& message,
-                     const ErrorLocation& loggedFromLocation);
+                     const ErrorLocation& loggedFromLocation = ErrorLocation());
 
 void logDebugAction(const boost::function<std::string()>& action,
-                    const ErrorLocation& loggedFromLocation);
+                    const ErrorLocation& loggedFromLocation = ErrorLocation());
 
 void logDebugMessage(const std::string& logSection,
                      const std::string& message,
-                     const ErrorLocation& loggedFromLocation);
+                     const ErrorLocation& loggedFromLocation = ErrorLocation());
    
 std::string errorAsLogEntry(const Error& error);  
   
@@ -109,26 +107,20 @@ std::string errorAsLogEntry(const Error& error);
                                                                                              message, \
                                                                                              ERROR_LOCATION)
 
-#define LOG_INFO_MESSAGE(message) rstudio::core::log::logInfoMessage(message, \
-                                                                     ERROR_LOCATION)
+#define LOG_INFO_MESSAGE(message) rstudio::core::log::logInfoMessage(message)
 
 #define LOG_INFO_MESSAGE_NAMED(logSection, message) rstudio::core::log::logInfoMessage(logSection, \
-                                                                                       message, \
-                                                                                       ERROR_LOCATION)
+                                                                                       message)
 
-#define LOG_DEBUG_MESSAGE(message) rstudio::core::log::logDebugMessage(message, \
-                                                                       ERROR_LOCATION)
+#define LOG_DEBUG_MESSAGE(message) rstudio::core::log::logDebugMessage(message)
 
-#define LOG_DEBUG_ACTION(action) rstudio::core::log::logDebugAction(action, \
-                                                                    ERROR_LOCATION)
+#define LOG_DEBUG_ACTION(action) rstudio::core::log::logDebugAction(action)
 
 #define LOG_DEBUG_MESSAGE_NAMED(logSection, message) rstudio::core::log::logDebugMessage(logSection, \
-                                                                                         message, \
-                                                                                         ERROR_LOCATION)
+                                                                                         message)
 
 #define LOG_DEBUG_ACTION_NAMED(logSection, action) rstudio::core::log::logDebugAction(logSection, \
-                                                                                      action, \
-                                                                                      ERROR_LOCATION)
+                                                                                      action)
 
 #endif // CORE_LOG_HPP
 
