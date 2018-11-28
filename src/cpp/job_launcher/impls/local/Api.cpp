@@ -87,6 +87,43 @@ public:
    }
 };
 
+class MountPathVisitor : public boost::static_visitor<FilePath>
+{
+public:
+   FilePath operator()(const HostMount& mount) const
+   {
+      return FilePath(mount.path);
+   }
+
+   FilePath operator()(const NfsMount& mount) const
+   {
+      return FilePath(mount.path);
+   }
+};
+
+void convertBindMountPathToRealPath(const JobPtr& pJob,
+                                    FilePath* pPath)
+{
+   // if the specified path is within one of the job's bind mounts
+   // then fixup the path to point to the actual source mount directory
+   for (const Mount& mount : pJob->mounts)
+   {
+      if (pPath->isWithin(FilePath(mount.mountPath)))
+      {
+         std::string subPathStr = pPath->absolutePath().substr(mount.mountPath.size());
+
+         // remove any preceding path slashes as FilePath class does not expect it
+         boost::trim_left_if(subPathStr, boost::is_any_of("/"));
+
+         MountPathVisitor visitor;
+         FilePath mountSourcePath = boost::apply_visitor(visitor, mount.mount);
+
+         *pPath = mountSourcePath.childPath(subPathStr);
+         return;
+      }
+   }
+}
+
 } // anonymous namespace
 
 Api::Api(const FilePath& scratchPath,
@@ -689,6 +726,12 @@ Api::createJobOutputStream(uint64_t requestId,
             outputPaths.at(0) : FilePath();
    FilePath stderr = (outputType == JobOutputType::Stderr || outputType == JobOutputType::Both) ?
             outputPaths.at(1) : FilePath();
+
+   // it is possible that the output was specified to be written within a bind mount
+   // if this is the case, we need to actually stream the output from the mounting location,
+   // not the path within the bind mount (since it only exists in the user's process)
+   convertBindMountPathToRealPath(pJob, &stdout);
+   convertBindMountPathToRealPath(pJob, &stderr);
 
    // only stream output updates if the job is not in a terminal state
    // if stream is false, the output stream will only flush the existing job output and then stop
