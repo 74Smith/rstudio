@@ -40,6 +40,8 @@ doBuildSshCommand(const std::string& command,
    const Options& opts = options();
    const std::string empty;
    const std::string& destUser = (username == runAsUser) ? empty : username;
+   std::string keyPath = opts.sshKeyPath();
+
    if (!opts.runSshAsRoot())
    {
       User userDetails;
@@ -50,27 +52,20 @@ doBuildSshCommand(const std::string& command,
          return error;
       }
 
-      *sshCommand = process_spawning::buildSshCommand(
-         command,
-         opts.sshHost(),
-         FilePath(userDetails.homeDirectory).childPath(opts.sshKeyPath()).absolutePath(),
-         opts.sshPort(),
-         destUser);
+      keyPath = FilePath(userDetails.homeDirectory).childPath(keyPath).absolutePath();
    }
-   else
-   {
-      *sshCommand = process_spawning::buildSshCommand(
-         command,
-         opts.sshHost(),
-         opts.sshKeyPath(),
-         opts.sshPort(),
-         destUser);
-   }
+
+   *sshCommand = process_spawning::buildSshCommand(
+      command,
+      opts.sshHost(),
+      opts.sshKeyPath(),
+      opts.sshPort(),
+      destUser);
 
    return Success();
 }
 
-} // anonmyous namespace
+} // anonymous namespace
 
 Error
 runCommand(const std::string& command,
@@ -108,50 +103,32 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
 {
    const Options& opts = options();
    const std::string empty;
+   std::string processedCommand = command;
+   const std::string& runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : username;
+
    if (opts.useSSH())
    {
-      const std::string& runAsUser = opts.runSshAsRoot() ? opts.rootUser() : username;
-      std::string sshCommand;
-      Error error = doBuildSshCommand(command, username, runAsUser, &sshCommand);
+      Error error = doBuildSshCommand(command, username, runAsUser, &processedCommand);
       if (error)
          return error;
+   }
 
-      return process_spawning::runCommandAsync(
-         supervisor,
-         true,
-         sshCommand,
-         std::vector<std::string>(),
-         empty,
-         std::vector<std::pair<std::string, std::string> >(),
-         runAsUser,
-         stdoutFile,
-         stderrFile,
-         empty,
-         empty,
-         empty,
-         std::vector<Mount>(),
-         callbacks,
-         pChild);
-   }
-   else
-   {
-      return process_spawning::runCommandAsync(
-         supervisor,
-         true,
-         command,
-         std::vector<std::string>(),
-         empty,
-         std::vector<std::pair<std::string, std::string> >(),
-         username,
-         stdoutFile,
-         stderrFile,
-         empty,
-         empty,
-         empty,
-         std::vector<Mount>(),
-         callbacks,
-         pChild);
-   }
+   return process_spawning::runCommandAsync(
+      supervisor,
+      true,
+      processedCommand,
+      std::vector<std::string>(),
+      empty,
+      std::vector<std::pair<std::string, std::string> >(),
+      runAsUser,
+      stdoutFile,
+      stderrFile,
+      empty,
+      empty,
+      empty,
+      std::vector<Mount>(),
+      callbacks,
+      pChild);
 }
 
 } // namespace command_utils
