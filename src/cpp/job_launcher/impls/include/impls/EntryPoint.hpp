@@ -35,7 +35,7 @@ class ProgramStatus;
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace main_utils {
+namespace entry_point {
 
 // Does the following (in order):
 //    1. Set up the syslogger

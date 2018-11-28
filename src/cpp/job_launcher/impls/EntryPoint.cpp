@@ -32,7 +32,7 @@ using namespace rstudio::core::system;
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace main_utils {
+namespace entry_point {
 
 namespace {
 
