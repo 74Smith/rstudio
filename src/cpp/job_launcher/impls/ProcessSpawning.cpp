@@ -41,25 +41,30 @@ namespace {
 bool s_unprivilegedMode = false;
 std::string s_sandboxPath = kDefaultSandboxPath;
 
-class MountArgVisitor : public boost::static_visitor<std::string> {
+class MountArgVisitor : public boost::static_visitor<std::string>
+{
 public:
-   std::string operator()(const HostMount &mount) const {
+   std::string operator()(const HostMount& mount) const
+   {
       return mount.path;
    }
 
-   std::string operator()(const NfsMount &mount) const {
+   std::string operator()(const NfsMount& mount) const
+   {
       return std::string();
    }
 };
 
-std::string literalQuote(const std::string &arg) {
+std::string literalQuote(const std::string& arg)
+{
    boost::regex pattern("'");
    return "'" + boost::regex_replace(arg, pattern, "'\\\\''") + "'";
 }
 
-std::string createSandboxLaunchProfile(const std::string &username,
-                                       const std::string &password = std::string(),
-                                       const std::string &stdin = std::string()) {
+std::string createSandboxLaunchProfile(const std::string& username,
+                                       const std::string& password = std::string(),
+                                       const std::string& stdin = std::string())
+{
    // create a launch profile for invoking the sandbox
    // the launch profile is needed to specify various options to rsandbox
    r_util::SessionLaunchProfile profile;
@@ -73,21 +78,23 @@ std::string createSandboxLaunchProfile(const std::string &username,
 }
 
 std::vector<std::string> buildSandboxArgs(bool isShellCommand,
-                                          const std::string &command,
+                                          const std::string& command,
                                           std::vector<std::string> args,
-                                          const std::string &username,
-                                          const std::string &stdoutFile,
-                                          const std::string &stderrFile,
-                                          const std::string &workingDirectory,
-                                          const std::string &pamProfile,
-                                          const std::vector<Mount> &mounts) {
+                                          const std::string& username,
+                                          const std::string& stdoutFile,
+                                          const std::string& stderrFile,
+                                          const std::string& workingDirectory,
+                                          const std::string& pamProfile,
+                                          const std::vector<Mount>& mounts)
+{
    // run the command through the shell
    std::string sandboxCommand = "/bin/sh";
 
    // if this is not a shell command, we need to properly quote the arguments ourselves
    // since all commands are run through the shell
-   if (!isShellCommand) {
-      for (std::string &arg : args)
+   if (!isShellCommand)
+   {
+      for (std::string& arg : args)
          arg = literalQuote(arg);
    }
 
@@ -102,7 +109,8 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    if (!stdoutFile.empty())
       redirectStdOut = true;
 
-   if (!stderrFile.empty()) {
+   if (!stderrFile.empty())
+   {
       redirectStdErr = true;
       redirectStdErrToStdOut = (stderrFile == stdoutFile);
    }
@@ -110,7 +118,8 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    // if this is a shell command and we are redirecting the output, wrap everything in ()
    // this will make sure any compound statements are properly redirected
    if (isShellCommand &&
-       (redirectStdOut || redirectStdErr || redirectStdErrToStdOut)) {
+       (redirectStdOut || redirectStdErr || redirectStdErrToStdOut))
+   {
       shellCommand = "(" + shellCommand + ")";
    }
 
@@ -124,22 +133,26 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
 
    // construct all sandbox options
    std::vector<std::string> sandboxArgs;
-   if (!username.empty()) {
+   if (!username.empty())
+   {
       sandboxArgs.push_back("--username");
       sandboxArgs.push_back(username);
    }
 
-   if (!workingDirectory.empty()) {
+   if (!workingDirectory.empty())
+   {
       sandboxArgs.push_back("--workingdir");
       sandboxArgs.push_back(workingDirectory);
    }
 
-   if (!pamProfile.empty()) {
+   if (!pamProfile.empty())
+   {
       sandboxArgs.push_back("--pam-profile");
       sandboxArgs.push_back(pamProfile);
    }
 
-   for (const Mount &mount : mounts) {
+   for (const Mount& mount : mounts)
+   {
       sandboxArgs.push_back("--mount");
 
       std::string path = boost::apply_visitor(MountArgVisitor(), mount.mount);
@@ -161,28 +174,32 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    return sandboxArgs;
 }
 
-std::vector<std::string> buildSandboxArgs(const std::string &command,
-                                          const std::vector<std::string> &args,
-                                          const std::string &username) {
+std::vector<std::string> buildSandboxArgs(const std::string& command,
+                                          const std::vector<std::string>& args,
+                                          const std::string& username)
+{
    std::string empty;
    return buildSandboxArgs(true, command, args, username, empty, empty, empty, empty, std::vector<Mount>());
 }
 
-void logProcessSpawn(const std::vector<std::string> &sandboxArgs,
-                     const std::string &launchProfile) {
-   util::debugLog([&]() {
-      std::string argsStr = boost::algorithm::join(sandboxArgs, " ");
-      return std::string() +
-             "Launching rsandbox.\n" +
-             "Args: " + argsStr + "\n" +
-             "Launch profile: " + launchProfile;
-   });
+void logProcessSpawn(const std::vector<std::string>& sandboxArgs,
+                     const std::string& launchProfile)
+{
+   util::debugLog([&]()
+                  {
+                     std::string argsStr = boost::algorithm::join(sandboxArgs, " ");
+                     return std::string() +
+                            "Launching rsandbox.\n" +
+                            "Args: " + argsStr + "\n" +
+                            "Launch profile: " + launchProfile;
+                  });
 }
 
 } // anonymous namespace
 
-Error runCommand(const std::string &command, const std::vector<std::string> &args,
-                 const std::string &username, ProcessResult *pResult) {
+Error runCommand(const std::string& command, const std::vector<std::string>& args,
+                 const std::string& username, ProcessResult* pResult)
+{
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username);
 
@@ -204,20 +221,22 @@ Error runCommand(const std::string &command, const std::vector<std::string> &arg
    return Success();
 }
 
-Error runCommand(const std::string &command, const std::string &username,
-                 ProcessResult *pResult) {
+Error runCommand(const std::string& command, const std::string& username,
+                 ProcessResult* pResult)
+{
    return runCommand(command, std::vector<std::string>(), username, pResult);
 }
 
-Error runCommandAsync(AsioProcessSupervisor &supervisor,
-                      bool isShellCommand, const std::string &command,
-                      const std::vector<std::string> &args, const std::string &stdin,
-                      const std::vector<std::pair<std::string, std::string> > &environment,
-                      const std::string &username, const std::string &stdoutFile,
-                      const std::string &stderrFile, const std::string &workingDirectory,
-                      const std::string &pamProfile, const std::string &password,
-                      const std::vector<Mount> &mounts, const ProcessCallbacks &callbacks,
-                      boost::shared_ptr<AsioAsyncChildProcess> *pChild) {
+Error runCommandAsync(AsioProcessSupervisor& supervisor,
+                      bool isShellCommand, const std::string& command,
+                      const std::vector<std::string>& args, const std::string& stdin,
+                      const std::vector<std::pair<std::string, std::string> >& environment,
+                      const std::string& username, const std::string& stdoutFile,
+                      const std::string& stderrFile, const std::string& workingDirectory,
+                      const std::string& pamProfile, const std::string& password,
+                      const std::vector<Mount>& mounts, const ProcessCallbacks& callbacks,
+                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+{
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(isShellCommand, command, args,
                                                            username, stdoutFile, stderrFile,
@@ -235,18 +254,23 @@ Error runCommandAsync(AsioProcessSupervisor &supervisor,
    // users would assume that they have some sort of default PATH to work with
    // if they do not specify it, so we should provide it here
    bool pathSet = false;
-   for (const std::pair<std::string, std::string> &pair : environment) {
-      if (pair.first == "PATH") {
+   for (const std::pair<std::string, std::string>& pair : environment)
+   {
+      if (pair.first == "PATH")
+      {
          pathSet = true;
          break;
       }
    }
 
-   if (!pathSet) {
+   if (!pathSet)
+   {
       std::vector<std::pair<std::string, std::string> > envCopy = environment;
       envCopy.push_back(std::make_pair("PATH", core::system::getenv("PATH")));
       options.environment = envCopy;
-   } else {
+   }
+   else
+   {
       options.environment = environment;
    }
 
@@ -259,7 +283,8 @@ Error runCommandAsync(AsioProcessSupervisor &supervisor,
 
    // write launch profile to stdin
    child->asyncWriteToStdin(launchProfile, true);
-   if (error) {
+   if (error)
+   {
       // could not write launch profile - ensure that the child is terminated
       Error terminationError = child->terminate();
       if (terminationError)
@@ -274,30 +299,34 @@ Error runCommandAsync(AsioProcessSupervisor &supervisor,
    return Success();
 }
 
-Error runCommandAsync(AsioProcessSupervisor &supervisor,
-                      const std::string &command,
-                      const std::string &username,
-                      const ProcessCallbacks &callbacks,
-                      boost::shared_ptr<AsioAsyncChildProcess> *pChild) {
+Error runCommandAsync(AsioProcessSupervisor& supervisor,
+                      const std::string& command,
+                      const std::string& username,
+                      const ProcessCallbacks& callbacks,
+                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+{
    std::string empty;
    return runCommandAsync(supervisor, true, command, std::vector<std::string>(), empty, Options(), username,
                           empty, empty, empty, empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 
-Error terminateAsyncChild(const boost::shared_ptr<AsioAsyncChildProcess> &child) {
+Error terminateAsyncChild(const boost::shared_ptr<AsioAsyncChildProcess>& child)
+{
    return killProcess(child->pid(), SIGTERM);
 }
 
 namespace {
 
 Error killProcessAndChildren(pid_t pid,
-                             int signal) {
+                             int signal)
+{
    std::vector<ProcessInfo> children;
    Error error = core::system::getChildProcesses(pid, &children);
    if (error)
       return error;
 
-   auto killFunc = [=]() {
+   auto killFunc = [=]()
+   {
       // child process func - perform kill
       // we must ONLY use async signal-safe functions here
       // because we are running in a multi-threaded environment
@@ -307,17 +336,20 @@ Error killProcessAndChildren(pid_t pid,
       int err = 0;
 
       // kill the main process
-      if (::kill(pid, signal) == -1) {
+      if (::kill(pid, signal) == -1)
+      {
          // if the process doesn't exist, treat the kill as a success
          if (errno != ESRCH)
             err = errno;
       }
 
       // kill all of the children
-      for (size_t i = 0; i < children.size(); ++i) {
-         const ProcessInfo &info = children.at(i);
+      for (size_t i = 0; i < children.size(); ++i)
+      {
+         const ProcessInfo& info = children.at(i);
 
-         if (::kill(info.pid, signal) == -1) {
+         if (::kill(info.pid, signal) == -1)
+         {
             if (errno != ESRCH)
                err = errno;
          }
@@ -337,7 +369,8 @@ Error killProcessAndChildren(pid_t pid,
 
 Error killProcess(pid_t pid,
                   int signal,
-                  bool ensureChildrenKilled) {
+                  bool ensureChildrenKilled)
+{
    if (ensureChildrenKilled)
       return killProcessAndChildren(pid, signal);
 
@@ -348,12 +381,14 @@ Error killProcess(pid_t pid,
    // the parent is not allowed to send the kill command directly
    // unless the real user ids match, which they do not in this case
 
-   auto killFunc = [=]() {
+   auto killFunc = [=]()
+   {
       // child process func - perform kill
       // we must ONLY use async signal-safe functions here
       // because we are running in a multi-threaded environment
 
-      if (::kill(-pid, signal) == -1) {
+      if (::kill(-pid, signal) == -1)
+      {
          // if the process doesn't exist, treat the kill as a success
          if (errno == ESRCH)
             return 0;
@@ -371,11 +406,13 @@ Error killProcess(pid_t pid,
    return core::system::forkAndRunPrivileged(killFunc);
 }
 
-void setUnprivilegedMode(bool unprivileged) {
+void setUnprivilegedMode(bool unprivileged)
+{
    s_unprivilegedMode = unprivileged;
 }
 
-void setRsandboxPath(const std::string &path) {
+void setRsandboxPath(const std::string& path)
+{
    s_sandboxPath = path;
 }
 
