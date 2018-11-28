@@ -36,13 +36,15 @@ struct SysLoggerOptions
 
 struct FileLoggerOptions
 {
-   FileLoggerOptions() :
-      FileLoggerOptions(FilePath(), "666", 2, true, false)
-   {
-   }
+   static constexpr const char* defaultFileMode = "666";
+   static constexpr int defaultMaxSizeMb = 2;
+   static constexpr bool defaultRotate = true;
+   static constexpr bool defaultIncludePid = false;
+
+   FileLoggerOptions();
 
    FileLoggerOptions(const FilePath& logDir) :
-      FileLoggerOptions(logDir, "666", 2, true, false)
+      FileLoggerOptions(logDir, defaultFileMode, defaultMaxSizeMb, defaultRotate, defaultIncludePid)
    {
    }
 

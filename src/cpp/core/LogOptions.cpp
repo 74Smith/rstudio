@@ -140,6 +140,24 @@ struct LoggerOptionsVisitor : boost::static_visitor<>
 
 } // anonymous namespace
 
+FileLoggerOptions::FileLoggerOptions()
+{
+   // pick default log path location
+#ifdef RSTUDIO_SERVER
+   FilePath defaultLogPath("/var/log/rstudio-server");
+#else
+   // desktop - store logs under user dir
+   FilePath defaultLogPath = core::system::userSettingsPath(core::system::userHomePath(),
+                                                            "R",
+                                                            false).complete("logging");
+#endif
+   logDir = defaultLogPath;
+   fileMode = defaultFileMode;
+   maxSizeMb = defaultMaxSizeMb;
+   rotate = defaultRotate;
+   includePid = defaultIncludePid;
+}
+
 LogOptions::LogOptions(const std::string& executableName) :
    executableName_(executableName),
    defaultLogLevel_(logLevelToString(core::system::kLogLevelWarning)),
@@ -148,7 +166,6 @@ LogOptions::LogOptions(const std::string& executableName) :
    lowestLogLevel_(core::system::kLogLevelWarning)
 {
    initProfile();
-
 }
 
 LogOptions::LogOptions(const std::string& executableName,
