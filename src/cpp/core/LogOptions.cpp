@@ -231,19 +231,27 @@ Error LogOptions::read()
 
 void LogOptions::setLowestLogLevel()
 {
-   std::vector<std::string> sectionNames = profile_.getLevelNames(2);
+   // first, set the log level for this particular binary
+   std::string logLevel;
+   profile_.getParam(kLogLevel, &logLevel, {{0, std::string()}, {1, executableName_}});
+   lowestLogLevel_ = strToLogLevel(logLevel);
 
+   // break out early if we are already at debug level (since we cannot go lower)
+   if (lowestLogLevel_ == core::system::kLogLevelDebug)
+      return;
+
+   // now, override it with the lowest log level specified for named loggers
+   std::vector<std::string> sectionNames = profile_.getLevelNames(2);
    for (const std::string& name : sectionNames)
    {
-      int logLevel;
       profile_.getParam(kLogLevel, &logLevel, {{0, std::string()},
                                                {1, executableName_},
                                                {2, name}});
-      if (logLevel < lowestLogLevel_)
-         lowestLogLevel_ = logLevel;
+      int level = strToLogLevel(logLevel);
+      if (level < lowestLogLevel_)
+         lowestLogLevel_ = level;
 
-      // break out early if we are already at debug level (since we cannot go lower)
-      if (logLevel == core::system::kLogLevelDebug)
+      if (lowestLogLevel_ == core::system::kLogLevelDebug)
          return;
    }
 }

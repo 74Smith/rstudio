@@ -199,6 +199,7 @@ Config Option            | Description                                          
 log-dir                  | The log directory to store log files in.                                                           | `/var/log/rstudio-server`
 logger-type              | The type of logger to use. Can be one of `stderr`, `syslog`, or `file`.                            | `syslog`
 log-file-mode            | The filemode to use when creating the log file. Must be a valid POSIX octal file mode.             | `666` (All read/write)
+log-file-include-pid     | Whether to include the process id in the filename. Useful for differentiating between multiple processes of the same name. Can be `0` (false) or `1` (true) | `0` (false)
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
 max-size-mb              | Maximum allowable size of the file before it is rotated. Only applicable if rotate is enabled.     | `2` (MB)
 
