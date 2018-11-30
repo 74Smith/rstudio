@@ -16,17 +16,37 @@
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import com.google.inject.Inject;
+import com.google.inject.Provider;
+import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.command.CommandBinder;
+import org.rstudio.core.client.command.Handler;
+import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
+import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
+import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 
 public class LauncherJobManagerPro extends LauncherJobManager
 {
+   public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
+
    @Inject
    public LauncherJobManagerPro(JobsServerOperations server,
+                                Commands commands,
+                                Binder binder,
+                                Provider<SourceWindowManager> pSourceManager,
                                 Session session)
    {
       server_ = server;
+      pSourceManager_ = pSourceManager;
       session_ = session;
+      
+      binder.bind(commands, this);
    }
 
    @Override
@@ -45,8 +65,60 @@ public class LauncherJobManagerPro extends LauncherJobManager
       if (session_.getSessionInfo().getLauncherJobsEnabled())
          server_.stopLauncherJobStatusStream("*", new VoidServerRequestCallback());
    }
+   
+   @Handler
+   public void onStartLauncherJob()
+   {
+      // the default is to ask the user to supply a path to a script to run, but
+      // if currently open file in the editor happens to be a .R script, we
+      // default to that.
+      String script = "";
+      String path = pSourceManager_.get().getCurrentDocPath();
+      if (!StringUtil.isNullOrEmpty(path) &&
+          FileSystemItem.getExtensionFromPath(path).toLowerCase() == ".r")
+      {
+         script = path;
+      }
 
+      showJobLauncherDialog(FileSystemItem.createFile(script));
+   }
+   
+   @Handler
+   public void onSourceAsLauncherJob()
+   {
+   }
+   
+   // Private methods ---------------------------------------------------------
+   
+   private void showJobLauncherDialog(FileSystemItem path)
+   {
+      JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Job",
+            path.getName(),
+            path,
+            spec ->
+            {
+               // check to see if we know the encoding of this document
+               SourceDocument doc = pSourceManager_.get().getDocFromPath(spec.path());
+               if (doc != null &&
+                   !StringUtil.isNullOrEmpty(doc.getEncoding()))
+               {
+                  spec.setEncoding(doc.getEncoding());
+               }
+
+               // tell the server to start running this script
+               server_.startJob(spec, new ServerRequestCallback<String>() {
+                  @Override
+                  public void onError(ServerError error)
+                  {
+                     Debug.logError(error);
+                  }
+               });
+            });
+      dialog.showModal();
+   }
+ 
    // injected
    private final JobsServerOperations server_;
+   private final Provider<SourceWindowManager> pSourceManager_;
    private final Session session_;
 }

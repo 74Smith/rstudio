@@ -571,6 +571,10 @@ public abstract class
    public abstract AppCommand activateJobs();
    public abstract AppCommand runSelectionAsJob();
 
+   // Launcher Jobs
+   public abstract AppCommand startLauncherJob();
+   public abstract AppCommand sourceAsLauncherJob();
+
    // Other
    public abstract AppCommand checkSpelling();
    public abstract AppCommand layoutZoomCurrentPane();
