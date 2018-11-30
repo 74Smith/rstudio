@@ -37,6 +37,7 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerCSRFToken.hpp>
+#include <server/auth/ServerPortToken.hpp>
 
 #include "AccountsMapping.hpp"
 #include "../ServerLoginPages.hpp"
@@ -363,6 +364,9 @@ void setUserIdentifier(const std::string& userIdentifier,
 
    // add cross site request forgery detection cookie
    auth::csrf::setCSRFTokenCookie(request, expiry, "", pResponse);
+
+   // add port token cookie for obscuring localhost ports
+   auth::port::setPortTokenCookie(request, expiry, pResponse);
 }
 
 void handleGoogleUserEmailResponse(
