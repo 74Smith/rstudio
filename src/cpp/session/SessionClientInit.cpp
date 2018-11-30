@@ -54,6 +54,10 @@
 #include <core/http/Response.hpp>
 #include <core/system/Environment.hpp>
 
+#ifdef RSTUDIO_SERVER
+#include <server_core/UrlPorts.hpp>
+#endif
+
 #include <session/SessionConsoleProcess.hpp>
 #include <session/SessionClientEventService.hpp>
 #include <session/SessionHttpConnection.hpp>
@@ -119,6 +123,12 @@ void handleClientInit(const boost::function<void()>& initFunction,
       std::string referer = ptrConnection->request().headerValue("referer");
       core::system::setenv("RSTUDIO_HTTP_REFERER", referer);
    }
+
+#ifdef RSTUDIO_SERVER
+   // set port token from cookie
+   persistentState().setPortToken(
+         ptrConnection->request().cookieValue("port-token"));
+#endif
 
    // prepare session info 
    json::Object sessionInfo ;

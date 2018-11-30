@@ -25,6 +25,7 @@ set (SERVER_CORE_SOURCE_FILES
    SecureKeyFile.cpp
    sessions/SessionSignature.cpp
    system/Pam.cpp
+   UrlPorts.cpp
 )
 
 # pro-specific source files
