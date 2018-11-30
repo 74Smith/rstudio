@@ -885,7 +885,7 @@ void proxyLocalhostRequest(
    }
 
    // unscramble the port using the token
-   int portNum = server_core::detransformPort(match[1], portToken);
+   int portNum = server_core::detransformPort(portToken, match[1]);
    if (portNum < 0)
    {
       // act as though there's no content here if we can't determine the correct port

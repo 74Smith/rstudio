@@ -33,6 +33,7 @@
 #include <session/SessionUserSettings.hpp>
 
 #include "shiny/SessionShiny.hpp"
+#include "session-config.h"
 
 using namespace rstudio::core;
 

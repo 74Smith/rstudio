@@ -30,14 +30,12 @@ std::string transformPort(const std::string& token, int port)
    {
       // split the token into the multiplier and the key
       int multiplier = std::stoi(token.substr(0, 4), nullptr, 16);
-      unsigned long key = std::stoul(token.substr(5), nullptr, 16);
+      unsigned long key = std::stoul(token.substr(4), nullptr, 16);
 
-      // xor with the key and return
+      // transform, multiply, xor, and return
       std::ostringstream oss;
       oss << std::setw(8) << std::setfill('0') << std::hex << 
              ((TRANSFORM_PORT(port) * multiplier) ^ key);
-      std::cerr << "port transformed " << token << " - " << port << " => " << oss.str() <<
-         std::endl;
       return oss.str();
    }
    CATCH_UNEXPECTED_EXCEPTION
@@ -50,13 +48,11 @@ int detransformPort(const std::string& token, const std::string& port)
 {
    try
    {
-      // split the token into the multiplier and the key
       int multiplier = std::stoi(token.substr(0, 4), nullptr, 16);
-      unsigned long key = std::stoul(token.substr(5), nullptr, 16);
+      unsigned long key = std::stoul(token.substr(4), nullptr, 16);
 
-      std::cerr << "port detransformed " << token << " - " << port << " => " << DETRANSFORM_PORT((std::stoul(port) ^ key) / multiplier) <<
-         std::endl;
-      return DETRANSFORM_PORT((std::stoul(port) ^ key) / multiplier);
+      // xor, divide, de-transform, and return
+      return DETRANSFORM_PORT((std::stoul(port, nullptr, 16) ^ key) / multiplier);
    }
    CATCH_UNEXPECTED_EXCEPTION
 
@@ -79,7 +75,6 @@ bool portmapPathForLocalhostUrl(const std::string& url, const std::string& token
       if (path.empty())
          path = "/";
       std::string portPath = ipv6 ? "p6/" : "p/";
-      std::cerr << "portmap " << url << std::endl;
 
       // convert port
       auto port = core::safe_convert::stringTo<int>(match[1]);

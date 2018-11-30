@@ -13,11 +13,11 @@
  *
  */
 
-#define kDefaultPortToken "a433e59dc087"
-#define kPortTokenCookie  "port-token"
-
 #ifndef SERVER_CORE_URL_PORTS_HPP
 #define SERVER_CORE_URL_PORTS_HPP
+
+#define kDefaultPortToken "a433e59dc087"
+#define kPortTokenCookie  "port-token"
 
 #include <string>
 

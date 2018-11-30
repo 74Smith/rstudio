@@ -14,6 +14,8 @@
  */
 
 #include <session/SessionUrlPorts.hpp>
+#include <session/SessionPersistentState.hpp>
+#include "session-config.h"
 
 #ifdef RSTUDIO_SERVER
 #include <server_core/UrlPorts.hpp>
