@@ -49,10 +49,6 @@ Error ConfigProfile::validateParam(const std::string& paramName,
 
 Error ConfigProfile::load(const FilePath& filePath)
 {
-   // clear existing levels so this method overwrites the existing
-   // data instead of appending to it
-   levels_.clear();
-
    std::string contents;
 
    Error error = readStringFromFile(filePath, &contents);
@@ -88,6 +84,7 @@ Error ConfigProfile::parseString(const std::string& profileStr)
    }
 
    // build section overrides
+   std::vector<LevelValues> levels;
    for (const ptree::value_type& child : profileTree)
    {
       boost::optional<Level> matchingLevel;
@@ -136,15 +133,20 @@ Error ConfigProfile::parseString(const std::string& profileStr)
       }
 
       std::string levelValue = child.first.substr(matchingLevel.get().second.size());
-      levels_.push_back({{matchingLevel.get().first, levelValue}, values});
+      levels.push_back({{matchingLevel.get().first, levelValue}, values});
    }
 
    // stable sort the levels in ascending level number
    // this will preserve the order of same-level section overrides
    std::stable_sort(
-            levels_.begin(),
-            levels_.end(),
+            levels.begin(),
+            levels.end(),
             [](const LevelValues& a, const LevelValues& b) { return a.first.first < b.first.first; });
+
+   // assign the temporary variable levels to the class member
+   // this assures that we can safely call this method multiple times, preserving the last
+   // good configuration in case we error out above due to invalid configuration
+   levels_ = levels;
 
    return Success();
 }

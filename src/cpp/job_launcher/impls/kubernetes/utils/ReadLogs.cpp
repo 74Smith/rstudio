@@ -117,7 +117,6 @@ int main(int argc, char** argv)
       // register signal handlers to stop process
       boost::asio::signal_set signalSet(ioService);
       signalSet.add(SIGINT);
-      signalSet.add(SIGHUP);
       signalSet.add(SIGTERM);
       signalSet.async_wait(boost::bind(&onSignal, &client, &ioService, _2));
 

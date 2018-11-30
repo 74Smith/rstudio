@@ -110,8 +110,6 @@ Error ignoreSig(int signal)
       return Success();
    }
 }
-
-
    
 int signalForType(SignalType type)
 {
@@ -190,25 +188,78 @@ void initHook()
 }
 
 // statics defined in System.cpp
-extern LogOptions* s_logOptions;
+extern boost::shared_ptr<LogOptions> s_logOptions;
 extern boost::mutex s_loggingMutex;
+extern std::string s_programIdentity;
 
-Error initializeSystemLog(const std::string& programIdentity, int logLevel)
+Error initializeSystemLog(const std::string& programIdentity,
+                          int logLevel,
+                          bool enableConfigReload)
 {
    LOCK_MUTEX(s_loggingMutex)
    {
-      if (!s_logOptions)
-      {
-         // create default syslog logger options
-         SysLoggerOptions options;
-         s_logOptions = new LogOptions(programIdentity, logLevel, kLoggerTypeSysLog, options);
-      }
+      // create default syslog logger options
+      SysLoggerOptions options;
+      s_logOptions.reset(new LogOptions(programIdentity, logLevel, kLoggerTypeSysLog, options));
+      s_programIdentity = programIdentity;
 
-      return initLog(programIdentity);
+      Error error = initLog();
+      if (error)
+         return error;
    }
    END_LOCK_MUTEX
 
+   if (enableConfigReload)
+      initializeLogConfigReload();
+
    return Success();
+}
+
+namespace {
+
+void logConfigReloadThreadFunc(sigset_t waitMask)
+{
+   for(;;)
+   {
+      // wait for SIGHUP
+      int sig = 0;
+      int result = ::sigwait(&waitMask, &sig);
+      if (result != 0)
+         return;
+
+      if (sig == SIGHUP)
+      {
+         LOG_INFO_MESSAGE("Reloading logging configuration...");
+
+         Error error = reinitLog();
+         if (error)
+         {
+            LOG_ERROR(error);
+            LOG_ERROR_MESSAGE("Failed to reload logging configuration");
+         }
+         else
+         {
+            LOG_INFO_MESSAGE("Successfully reloaded logging configuration");
+         }
+      }
+   }
+}
+
+} // anonymous namespace
+
+void initializeLogConfigReload()
+{
+   // block the SIGHUP signal
+   sigset_t waitMask;
+   sigemptyset(&waitMask);
+   sigaddset(&waitMask, SIGHUP);
+
+   int result = ::pthread_sigmask(SIG_BLOCK, &waitMask, NULL);
+   if (result != 0)
+      return;
+
+   // start a thread to handle the SIGHUP signal
+   boost::thread thread(boost::bind(logConfigReloadThreadFunc, waitMask));
 }
    
 Error ignoreTerminalSignals()

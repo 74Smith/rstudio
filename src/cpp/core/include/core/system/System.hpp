@@ -197,17 +197,25 @@ FilePath systemSettingsPath(const std::string& appName, bool create);
 void initHook();
 
 // initialization
-Error initializeSystemLog(const std::string& programIdentity, int logLevel);
-Error initializeStderrLog(const std::string& programIdentity, int logLevel);
+Error initializeSystemLog(const std::string& programIdentity,
+                          int logLevel,
+                          bool enableConfigReload = true);
+
+Error initializeStderrLog(const std::string& programIdentity,
+                          int logLevel,
+                          bool enableConfigReload = true);
+
 Error initializeLog(const std::string& programIdentity,
                     int logLevel,
-                    const FilePath& logDir);
+                    const FilePath& logDir,
+                    bool enableConfigReload = true);
 
-// common initialization function - do not invoke directly
-Error initLog(const std::string& programIdentity);
+void initializeLogConfigReload();
 
-Error setExitFunction(void (*exitFunction) (void));
-   
+// common initialization functions - do not invoke directly
+Error initLog();
+Error reinitLog();
+
 // exit
 int exitFailure(const Error& error, const ErrorLocation& loggedFromLocation);
 int exitFailure(const std::string& errMsg,

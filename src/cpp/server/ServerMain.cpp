@@ -267,7 +267,7 @@ void httpServerAddHandlers()
 
 Error initLog()
 {
-   return initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
+   return initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning, false);
 }
 
 bool reloadLoggingConfiguration()

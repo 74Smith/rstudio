@@ -640,7 +640,6 @@ Server::Server()
    // wait for termination signals
    addTerminationSignal(SIGINT);
    addTerminationSignal(SIGTERM);
-   addTerminationSignal(SIGHUP);
    addTerminationSignal(SIGQUIT);
    addTerminationSignal(SIGUSR1);
    addTerminationSignal(SIGUSR2);

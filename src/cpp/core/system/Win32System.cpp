@@ -176,7 +176,13 @@ void initHook()
    ::ExitProcess(exitCode);
 }
 
-void initializeSystemLog(const std::string& programIdentity, int logLevel)
+void initializeSystemLog(const std::string& programIdentity,
+                         int logLevel,
+                         bool enableConfigReload)
+{
+}
+
+void initializeLogConfigReload()
 {
 }
 

@@ -99,8 +99,11 @@ std::string generateShortenedUuid()
    return core::hash::crc32HexHash(uuid);
 }
 
+// logger's program identity (this process's binary name)
+std::string s_programIdentity;
+
 // logging options representing the latest state of the logging configuration file
-LogOptions* s_logOptions = NULL;
+boost::shared_ptr<LogOptions> s_logOptions;
 
 // mutex for logging synchronization
 boost::mutex s_loggingMutex;
@@ -121,8 +124,7 @@ SecondaryLoggerMap s_secondaryLogWriters;
 // logging configuration file
 std::vector<boost::shared_ptr<LogWriter> > s_additionalLogWriters;
 
-LogWriter* initializeLogWriter(const std::string& programIdentity,
-                               const std::string& logSection = std::string())
+LogWriter* initializeLogWriter(const std::string& logSection = std::string())
 {
    // requires prior synchronization
 
@@ -135,30 +137,30 @@ LogWriter* initializeLogWriter(const std::string& programIdentity,
    switch (loggerType)
    {
       case kLoggerTypeFile:
-         return new FileLogWriter(programIdentity, logLevel, boost::get<FileLoggerOptions>(options), logSection);
+         return new FileLogWriter(s_programIdentity, logLevel, boost::get<FileLoggerOptions>(options), logSection);
       case kLoggerTypeStdErr:
-         return new StderrLogWriter(programIdentity, logLevel);
+         return new StderrLogWriter(s_programIdentity, logLevel);
       case kLoggerTypeSysLog:
       default:
 #ifndef _WIN32
-         return new SyslogLogWriter(programIdentity, logLevel);
+         return new SyslogLogWriter(s_programIdentity, logLevel);
 #else
          return nullptr;
 #endif
    }
 }
 
-void initializeMainLogWriter(const std::string& programIdentity)
+void initializeMainLogWriter()
 {
    // requires prior synchronization
 
    if (s_pLogWriter)
       delete s_pLogWriter;
 
-   s_pLogWriter = initializeLogWriter(programIdentity);
+   s_pLogWriter = initializeLogWriter();
 }
 
-void initializeSecondaryLogWriters(const std::string& programIdentity)
+void initializeSecondaryLogWriters()
 {
    // requires prior synchronization
 
@@ -167,7 +169,7 @@ void initializeSecondaryLogWriters(const std::string& programIdentity)
    std::vector<std::string> logSections = s_logOptions->loggerOverrides();
    for (const std::string& loggerName : logSections)
    {
-      LogWriter* pLogWriter = initializeLogWriter(programIdentity, loggerName);
+      LogWriter* pLogWriter = initializeLogWriter(loggerName);
       if (pLogWriter)
          s_secondaryLogWriters.emplace(loggerName, boost::shared_ptr<LogWriter>(pLogWriter));
    }
@@ -187,7 +189,7 @@ LogLevel lowestLogLevel()
    return kLogLevelWarning;
 }
 
-Error initLog(const std::string& programIdentity)
+Error initLog()
 {
    // requires prior synchronization
 
@@ -195,47 +197,67 @@ Error initLog(const std::string& programIdentity)
    if (error)
       return error;
 
-   initializeMainLogWriter(programIdentity);
-   initializeSecondaryLogWriters(programIdentity);
+   initializeMainLogWriter();
+   initializeSecondaryLogWriters();
 
    return Success();
 }
 
-Error initializeStderrLog(const std::string& programIdentity, int logLevel)
+Error reinitLog()
 {
    LOCK_MUTEX(s_loggingMutex)
    {
-      if (!s_logOptions)
-      {
-         // create default stderr logger options
-         StdErrLoggerOptions options;
-         s_logOptions = new LogOptions(programIdentity, logLevel, kLoggerTypeStdErr, options);
-      }
-
-      return initLog(programIdentity);
+      return initLog();
    }
    END_LOCK_MUTEX
+
+   return Success();
+}
+
+Error initializeStderrLog(const std::string& programIdentity,
+                          int logLevel,
+                          bool enableConfigReload)
+{
+   LOCK_MUTEX(s_loggingMutex)
+   {
+      // create default stderr logger options
+      StdErrLoggerOptions options;
+      s_logOptions.reset(new LogOptions(programIdentity, logLevel, kLoggerTypeStdErr, options));
+      s_programIdentity = programIdentity;
+
+      Error error = initLog();
+      if (error)
+         return error;
+   }
+   END_LOCK_MUTEX
+
+   if (enableConfigReload)
+      initializeLogConfigReload();
 
    return Success();
 }
 
 Error initializeLog(const std::string& programIdentity,
                     int logLevel,
-                    const FilePath& logDir)
+                    const FilePath& logDir,
+                    bool enableConfigReload)
 {
    LOCK_MUTEX(s_loggingMutex)
    {
-      if (!s_logOptions)
-      {
-         // create default file logger options
-         FileLoggerOptions options;
-         options.logDir = logDir;
-         s_logOptions = new LogOptions(programIdentity, logLevel, kLoggerTypeFile, options);
-      }
+      // create default file logger options
+      FileLoggerOptions options;
+      options.logDir = logDir;
+      s_logOptions.reset(new LogOptions(programIdentity, logLevel, kLoggerTypeFile, options));
+      s_programIdentity = programIdentity;
 
-      return initLog(programIdentity);
+      Error error = initLog();
+      if (error)
+         return error;
    }
    END_LOCK_MUTEX
+
+   if (enableConfigReload)
+      initializeLogConfigReload();
 
    return Success();
 }
