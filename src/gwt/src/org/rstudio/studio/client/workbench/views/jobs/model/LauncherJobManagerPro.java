@@ -22,11 +22,13 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.views.jobs.events.JobTypeSelectedEvent;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
@@ -37,12 +39,14 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    @Inject
    public LauncherJobManagerPro(JobsServerOperations server,
+                                EventBus events,
                                 Commands commands,
                                 Binder binder,
                                 Provider<SourceWindowManager> pSourceManager,
                                 Session session)
    {
       server_ = server;
+      events_ = events;
       pSourceManager_ = pSourceManager;
       session_ = session;
       
@@ -65,6 +69,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
       if (session_.getSessionInfo().getLauncherJobsEnabled())
          server_.stopLauncherJobStatusStream("*", new VoidServerRequestCallback());
    }
+
+   // Command handlers -------------------------------------------------------
    
    @Handler
    public void onStartLauncherJob()
@@ -104,6 +110,9 @@ public class LauncherJobManagerPro extends LauncherJobManager
                {
                   spec.setEncoding(doc.getEncoding());
                }
+   
+               // broadcast type of job the user chose to run
+               events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
 
                // tell the server to start running this script
                server_.startJob(spec, new ServerRequestCallback<String>() {
@@ -118,6 +127,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    }
  
    // injected
+   private final EventBus events_;
    private final JobsServerOperations server_;
    private final Provider<SourceWindowManager> pSourceManager_;
    private final Session session_;
