@@ -122,5 +122,8 @@ std::string errorAsLogEntry(const Error& error);
 #define LOG_DEBUG_ACTION_NAMED(logSection, action) rstudio::core::log::logDebugAction(logSection, \
                                                                                       action)
 
+// define named logging sections
+#define kFileLockingLogSection "file-locking"
+
 #endif // CORE_LOG_HPP
 

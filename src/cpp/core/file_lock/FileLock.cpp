@@ -172,7 +172,7 @@ void FileLock::log(const std::string& message)
    {
       // if we were constructed without a path, or file lock logging was not explicitly enabled
       // (legacy option), then debug log to the in-proc logger
-      LOG_DEBUG_MESSAGE_NAMED("file-locking", message);
+      LOG_DEBUG_MESSAGE_NAMED(kFileLockingLogSection, message);
    }
    else
    {
