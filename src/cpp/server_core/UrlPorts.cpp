@@ -13,6 +13,10 @@
  *
  */
 
+#include <boost/random/mersenne_twister.hpp>
+#include <boost/random/uniform_int.hpp>
+#include <boost/random/variate_generator.hpp>
+
 #include <server_core/UrlPorts.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/RegexUtils.hpp>
@@ -53,9 +57,6 @@
 #define TRANSFORM_PORT(x)   ((x * 8854)  % 65535)
 #define DETRANSFORM_PORT(x) ((x * 61279) % 65535)
 #define MAX_TRIES 256
-
-using randomEngine = 
-   std::independent_bits_engine<std::default_random_engine, CHAR_BIT, unsigned char>;
 
 namespace rstudio {
 namespace server_core {
@@ -122,38 +123,25 @@ int detransformPort(const std::string& token, const std::string& port)
 
 std::string generateNewPortToken()
 {
-   // Generate 6 random bytes. The first two bytes are the multiplier, and the last four are the
-   // key. Neither should be zeros since multiplying or XORing with zero will produce invalid or
-   // unobscured results.
-   static randomEngine engine(std::time(NULL));
-   std::vector<unsigned char> token(6);
-   int tries = 0;
-   do
-   {
-      std::generate(begin(token), end(token), std::ref(engine));
-      tries++;
-   } while (tries < MAX_TRIES &&
-            ((token[0] == 0 && token[1] == 0) ||
-             (token[2] == 0 && token[3] == 0 && token[4] == 0 && token[5] == 0)));
+   // configure random number generation for the token
+   static boost::mt19937 gen(std::time(NULL));
+   boost::uniform_int<> dist(1, 65535);  // Avoid zeroes since we'll be multiplying and XORing
+   boost::variate_generator<boost::mt19937&, boost::uniform_int<> > var(gen, dist);
+   std::vector<unsigned short> token;
 
-   std::string portToken;
-   if (tries >= MAX_TRIES)
-   {
-      // Vanishingly unlikely, but if we somehow didn't manage to produce a usable port token value,
-      // use a default
-      LOG_WARNING_MESSAGE("Could not generate port token, using default.");
-      portToken = kDefaultPortToken;
-   }
-   else
-   {
-      // Convert to hex
-      std::ostringstream ostr;
-      for (auto t: token)
-         ostr << std::setw(2) << std::setfill('0') << std::hex << static_cast<int>(t);
-      portToken = ostr.str();
-   }
+   // create 2 random bytes for the multiplier
+   token.push_back(var());
+
+   // create 4 random bytes for the key
+   token.push_back(var());
+   token.push_back(var());
+
+   // convert to hex and format as a token
+   std::ostringstream ostr;
+   for (auto t: token)
+      ostr << std::setw(4) << std::setfill('0') << std::hex << static_cast<int>(t);
    
-   return portToken;
+   return ostr.str();
 }
 
 bool portmapPathForLocalhostUrl(const std::string& url, const std::string& token, 
