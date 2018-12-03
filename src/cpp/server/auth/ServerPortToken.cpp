@@ -32,27 +32,14 @@ namespace server {
 namespace auth {
 namespace port {
 
-using randomEngine = 
-   std::independent_bits_engine<std::default_random_engine, CHAR_BIT, unsigned char>;
-
 void setPortTokenCookie(const http::Request& request, 
                         boost::optional<boost::gregorian::days> expiry,
                         http::Response* pResponse)
 {
-   // Generate 6 random bytes
-   randomEngine engine;
-   std::vector<unsigned char> token(6);
-   std::generate(begin(token), end(token), std::ref(engine));
-
-   // Convert to hex
-   std::ostringstream ostr;
-   for (auto t: token)
-      ostr << std::setw(2) << std::setfill('0') << std::hex << static_cast<int>(t);
-
    http::Cookie cookie(
             request, 
             kPortTokenCookie, 
-            ostr.str(), 
+            server_core::generateNewPortToken(), 
             "/",  // cookie for root path
             true, // HTTP only -- client doesn't get to read this token
             options().getOverlayOption("ssl-enabled") == "1");

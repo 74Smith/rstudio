@@ -16,6 +16,9 @@
 #ifndef SERVER_CORE_URL_PORTS_HPP
 #define SERVER_CORE_URL_PORTS_HPP
 
+// See notes in UrlPorts.cpp for an explanation of how these methods are used to obscure ports in
+// URLs.
+
 #define kDefaultPortToken "a433e59dc087"
 #define kPortTokenCookie  "port-token"
 
@@ -30,6 +33,8 @@ int detransformPort(const std::string& token, const std::string& port);
 
 bool portmapPathForLocalhostUrl(const std::string& url, const std::string& token, 
       std::string* pPath);
+
+std::string generateNewPortToken();
 
 }  // namespace server_core
 }  // namespace rstudio
