@@ -189,6 +189,18 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
 
+## Running the Service
+
+Once configured, you can run the Job Launcher via service by executing the command `sudo rstudio-launcher start`. The Launcher service needs root privilege for performing authentication and authorization, as well as providing any child plugin processes with root privilege (as needed). After initial setup, the Job Launcher lowers its privilege to the server user (see [Configuration Options] for more information).
+
+If the Job Launcher service fails to start and continue running, one of its plugins exited in failure and is likely not configured properly. It is often easier to run the Job Launcher in the terminal directly when getting it set up for the first time so you can more easily see any reported errors and more quickly test configuration changes. In order to run from the console, execute the command `sudo /usr/lib/rstudio-server/rstudio-launcher`. If you are still having troubles starting the service, see [Logging and Troubleshooting].
+
+## Logging and Troubleshooting
+
+By default, the Job Launcher and its plugins write logs to the system logger. If the service fails to start, check the system log to see if there are any errors, which should help you determine what is going wrong. In general, errors are usually a result of misconfiguration of the Job Launcher or one of its plugins. When initially setting up the Launcher, it is sometimes helpful to run it directly from the command line, as opposed to running it via the service. See [Running the Service] for more information.
+
+When running into issues that you are unable to resolve, make sure to enable debug logging for the Job Launcher by adding the line `enable-debug-logging=1` to `/etc/rstudio/launcher.conf`. This will cause the Launcher and all of its plugins to emit debug output. This debug output can be seen on the console (if running the Job Launcher manually in the terminal), or in a debug log file located under the `/var/lib/rstudio-launcher` folder for the Job Launcher service, and under the plugin's subdirectory for plugin-specific logging.
+
 ## Load Balancing and Monitoring
 
 The Job Launcher can be load balanced. It is recommended that you use an active/active setup for maximum throughput and scalability. This means that you should have multiple Job Launcher nodes pointed to your specific cluster back-ends, and have a load balancer configured to round-robin traffic between them.
