@@ -77,8 +77,8 @@ void setUnprivilegedMode(bool unprivileged);
 void setRsandboxPath(const std::string& path);
 
 
-// Builds a command for SSH. To use default values for sshUser, sshKeyFile, and username, pass "".
-// To use the default port pass 0.
+// Builds a command for SSH. Providing default values for sshKeyFile, sshPort, and username will
+// result in the use of `ssh` command's default values (i.e. the current user, and port 22).
 std::string buildSshCommand(const std::string& rawCommand,
                             const std::string& sshHost,
                             const std::string& sshKeyFile = "",

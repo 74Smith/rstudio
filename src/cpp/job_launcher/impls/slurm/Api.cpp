@@ -100,7 +100,9 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
                requestId,
                nextResponseId(),
                ResponseError::UnknownError,
-               "Could not retrieve slurm partitions."));
+               "Could not retrieve slurm partitions. Exit code: " +
+                  safe_convert::numberToString(exitCode) +
+                  "."));
          return;
       }
 

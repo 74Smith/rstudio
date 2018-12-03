@@ -150,7 +150,6 @@ void UserProfiles::getSlurmConfigValue(const std::string& pattern,
    boost::shared_ptr<std::string> resultStr = boost::make_shared<std::string>();
    boost::shared_ptr<bool> wasError = boost::make_shared<bool>(false);
 
-   // We have to run these commands synchronously because there is no mechanism to delay the result.
    ProcessCallbacks callbacks;
    callbacks.onStderr = [](ProcessOperations&, std::string output)
    {

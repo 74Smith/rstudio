@@ -76,7 +76,7 @@ int main(int argc, char** argv)
 
    if (!options.unprivilegedMode())
    {
-      // give up root privilige if requested
+      // give up root privilege if requested
       const std::string& runAsUser = options.serverUser();
       if (!runAsUser.empty())
       {

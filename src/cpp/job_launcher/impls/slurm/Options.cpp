@@ -121,7 +121,11 @@ core::ProgramStatus Options::readImpl(
       }
       else if (result.stdOut != "Test Connection\n")
       {
-         osWarnings << "Unexpected ssh output: " << result.stdOut << std::endl;
+         osWarnings
+            << "Unexpected ssh output: \""
+            << result.stdOut
+            << "\". Expected: \"Test Connection\n\"."
+            << std::endl;
          return ProgramStatus(true, boost::system::errc::protocol_error);
       }
    }
