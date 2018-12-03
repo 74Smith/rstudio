@@ -125,7 +125,7 @@ std::string generateNewPortToken()
    // Generate 6 random bytes. The first two bytes are the multiplier, and the last four are the
    // key. Neither should be zeros since multiplying or XORing with zero will produce invalid or
    // unobscured results.
-   randomEngine engine;
+   static randomEngine engine(std::time(NULL));
    std::vector<unsigned char> token(6);
    int tries = 0;
    do
