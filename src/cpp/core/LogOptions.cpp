@@ -38,6 +38,10 @@ namespace core {
 #define kLoggingLevelWarn  "warn"
 #define kLoggingLevelError "error"
 
+#define kBaseLevel       0
+#define kBinaryLevel     1
+#define kLogSectionLevel 2
+
 namespace {
 
 std::string logLevelToString(int logLevel)
@@ -148,8 +152,8 @@ FileLoggerOptions::FileLoggerOptions()
 #else
    // desktop - store logs under user dir
    FilePath defaultLogPath = core::system::userSettingsPath(core::system::userHomePath(),
-                                                            "R",
-                                                            false).complete("logging");
+                                                            "RStudio-Desktop",
+                                                            false).complete("logs");
 #endif
    logDir = defaultLogPath;
    fileMode = defaultFileMode;
@@ -186,9 +190,9 @@ void LogOptions::initProfile()
    // base level - * (applies to all loggers/binaries)
    // first override - @ (specific binary)
    // second override - (logger name)
-   profile_.addSections({{0, "*"},
-                         {1, "@"},
-                         {2, std::string()}});
+   profile_.addSections({{kBaseLevel, "*"},
+                         {kBinaryLevel, "@"},
+                         {kLogSectionLevel, std::string()}});
 
    // add base params
    profile_.addParams(kLogLevel, defaultLogLevel_,
@@ -233,7 +237,7 @@ void LogOptions::setLowestLogLevel()
 {
    // first, set the log level for this particular binary
    std::string logLevel;
-   profile_.getParam(kLogLevel, &logLevel, {{0, std::string()}, {1, executableName_}});
+   profile_.getParam(kLogLevel, &logLevel, {{kBaseLevel, std::string()}, {kBinaryLevel, executableName_}});
    lowestLogLevel_ = strToLogLevel(logLevel);
 
    // break out early if we are already at debug level (since we cannot go lower)
@@ -241,12 +245,12 @@ void LogOptions::setLowestLogLevel()
       return;
 
    // now, override it with the lowest log level specified for named loggers
-   std::vector<std::string> sectionNames = profile_.getLevelNames(2);
+   std::vector<std::string> sectionNames = profile_.getLevelNames(kLogSectionLevel);
    for (const std::string& name : sectionNames)
    {
-      profile_.getParam(kLogLevel, &logLevel, {{0, std::string()},
-                                               {1, executableName_},
-                                               {2, name}});
+      profile_.getParam(kLogLevel, &logLevel, {{kBaseLevel, std::string()},
+                                               {kBinaryLevel, executableName_},
+                                               {kLogSectionLevel, name}});
       int level = strToLogLevel(logLevel);
       if (level < lowestLogLevel_)
          lowestLogLevel_ = level;
@@ -319,15 +323,15 @@ LoggerOptions LogOptions::loggerOptions(const std::string& loggerName) const
 
 std::vector<ConfigProfile::Level> LogOptions::getLevels(const std::string& loggerName) const
 {
-   std::vector<ConfigProfile::Level> levels = {{0, std::string()}, {1, executableName_}};
+   std::vector<ConfigProfile::Level> levels = {{kBaseLevel, std::string()}, {kBinaryLevel, executableName_}};
       if (!loggerName.empty())
-         levels.push_back({2, loggerName});
+         levels.push_back({kLogSectionLevel, loggerName});
    return levels;
 }
 
 std::vector<std::string> LogOptions::loggerOverrides() const
 {
-   return profile_.getLevelNames(2);
+   return profile_.getLevelNames(kLogSectionLevel);
 }
 
 } // namespace core

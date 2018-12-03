@@ -181,6 +181,9 @@ LogLevel lowestLogLevel()
 {
    LOCK_MUTEX(s_loggingMutex)
    {
+      if (!s_logOptions)
+         return kLogLevelWarning;
+
       return static_cast<LogLevel>(s_logOptions->lowestLogLevel());
    }
    END_LOCK_MUTEX

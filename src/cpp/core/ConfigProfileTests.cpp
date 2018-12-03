@@ -25,10 +25,9 @@ TEST_CASE("config profile")
 {
    SECTION("can parse single level")
    {
-      std::string profileStr =
-          "[*]\n"
-          "param=val\n"
-          "param2=val2";
+      std::string profileStr = R"([*]
+          param=val
+          param2=val2)";
 
       ConfigProfile profile;
       profile.addSections({{0, "*"}});
@@ -58,17 +57,16 @@ TEST_CASE("config profile")
 
    SECTION("can parse two levels")
    {
-      std::string profileStr =
-          "[*]\n"
-          "param=val\n"
-          "param2=val2\n"
-          "\n"
-          "[@user]\n"
-          "param=user-param\n"
-          "param3=user-param3\n"
-          "\n"
-          "[@admin]\n"
-          "adminParam=admin-param";
+      std::string profileStr = R"([*]
+          param=val
+          param2=val2
+
+          [@user]
+          param=user-param
+          param3=user-param3
+
+          [@admin]"
+          adminParam=admin-param)";
 
       ConfigProfile profile;
       profile.addSections({{0, "*"},
@@ -123,21 +121,20 @@ TEST_CASE("config profile")
 
    SECTION("can parse three levels")
    {
-      std::string profileStr =
-          "[*]\n"
-          "param=val\n"
-          "param2=val2\n"
-          "\n"
-          "[@user]\n"
-          "param=user-param\n"
-          "param3=user-param3\n"
-          "\n"
-          "[@admin]\n"
-          "adminParam=admin-param\n"
-          "param3=admin-param3"
-          "\n"
-          "[bdylan]\n"
-          "adminParam=bad-admin";
+      std::string profileStr = R"([*]
+          param=val
+          param2=val2
+
+          [@user]
+          param=user-param
+          param3=user-param3
+
+          [@admin]
+          adminParam=admin-param
+          param3=admin-param3
+
+          [bdylan]
+          adminParam=bad-admin)";
 
       ConfigProfile profile;
       profile.addSections({{0, "*"},
@@ -245,21 +242,20 @@ TEST_CASE("config profile")
 
    SECTION("Can get level names")
    {
-      std::string profileStr =
-          "[*]\n"
-          "param=val\n"
-          "param2=val2\n"
-          "\n"
-          "[@user]\n"
-          "param=user-param\n"
-          "param3=user-param3\n"
-          "\n"
-          "[@admin]\n"
-          "adminParam=admin-param\n"
-          "param3=admin-param3"
-          "\n"
-          "[bdylan]\n"
-          "adminParam=bad-admin";
+      std::string profileStr = R"([*]
+          param=val
+          param2=val2
+
+          [@user]
+          param=user-param
+          param3=user-param3
+
+          [@admin]
+          adminParam=admin-param
+          param3=admin-param3
+
+          [bdylan]
+          adminParam=bad-admin)";
 
       ConfigProfile profile;
       profile.addSections({{0, "*"},

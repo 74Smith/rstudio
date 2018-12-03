@@ -15,6 +15,7 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | rserver.conf         | Core server settings |
 | rsession.conf        | Settings related to individual R sessions |
 | notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
+| logging.conf         | Configuration of the logging system including logger type, location, and level |
 | profiles             | User and group resource limits  [Pro]{.pro-feature}|
 | r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature}|
 | ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature}|
@@ -23,7 +24,6 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
 | file-locks           | Configuration for file locking
 | login.html           | Custom HTML for login page
-| logging.conf         | Configuration of the logging system including logger type, location, and level
 
 The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each RStudio user, so it should be given appropriate permissions (e.g. 644).
 
@@ -152,7 +152,7 @@ $ sudo zypper install <rstudio-server-package.rpm>
 
 ## Logging
 
-RStudio Server provides the ability to change various facets of its logging functionality, such as changing the logger type (syslog vs file) on a per-binary or per-section basis. In most configurations, it is recommended that you do not change the logging configuration, but in some circumstances it is desire to turn on debug logging to help troubleshoot issues.
+RStudio Server provides the ability to change various facets of its logging functionality, such as changing the logger type (syslog vs file) on a per-binary or per-section basis. In most configurations, it is recommended that you do not change the logging configuration, but in some circumstances it is desirable to turn on debug logging to help troubleshoot issues.
 
 ### Configuration File
 
@@ -181,7 +181,7 @@ log-dir=/var/log/file-locking
 log-file-mode=600
 ```
 
-This configuration specifies that by default, all logging should be sent to `syslog` at `info` level or higher. Debug logging is enabled for the `rserver` binary specifically, where logs are written to file with a maximum log file size of 10MB. File locking logging is also specifically redirected to a different logging directory, `/var/log/file-locking`, with a specific file creation mode of `600`. All logging sections named `file-locking` which occur in the `rserver` process will be logged to file, whereas the same logging sections in other binaries will continue to be logged to `syslog`.
+This configuration specifies that by default, all logging should be sent to `syslog` at `info` level or higher. Debug logging is enabled for the `rserver` binary specifically, where logs are written to file with a maximum log file size of 10MB, in the default `/var/log/rstudio-server` directory. File locking logging is also specifically redirected to a different logging directory, `/var/log/file-locking`, with a specific file creation mode of `600`. All logging sections named `file-locking` which occur in the `rserver` process will be logged to file, whereas the same logging sections in other binaries will continue to be logged to `syslog`.
 
 The following settings may be specified:
 
@@ -196,12 +196,21 @@ When using the file logger, the following can also be specified:
 
 Config Option            | Description                                                                                        | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------
-log-dir                  | The log directory to store log files in.                                                           | `/var/log/rstudio-server`
+log-dir                  | The log directory to store log files in. The resulting log file name is based on the binary name (and optionally the process ID). | `/var/log/rstudio-server`
 logger-type              | The type of logger to use. Can be one of `stderr`, `syslog`, or `file`.                            | `syslog`
 log-file-mode            | The filemode to use when creating the log file. Must be a valid POSIX octal file mode.             | `666` (All read/write)
 log-file-include-pid     | Whether to include the process id in the filename. Useful for differentiating between multiple processes of the same name. Can be `0` (false) or `1` (true) | `0` (false)
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
 max-size-mb              | Maximum allowable size of the file before it is rotated. Only applicable if rotate is enabled.     | `2` (MB)
+
+#### List of Logging Sections
+
+The following is a list of logging sections that may be used within the logging configuration file.
+
+Section Name              | Description
+------------------------- | --------------------------------------------------------------------------
+file-locking              | Logging of file locking operations, such as processes acquiring and releasing locks.
+
 
 #### Reloading Configuration
 

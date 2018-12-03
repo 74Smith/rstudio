@@ -129,8 +129,8 @@ void FileLogWriter::rotateLogFilePrivileged()
    // note: on posix, when renaming a file to one that already exists
    // the existing file is replaced atomically, so no prior delete is required
 #ifndef _WIN32
-   const char* fromFile = logFile_.absolutePath().c_str();
-   const char* toFile = rotatedLogFile_.absolutePath().c_str();
+   std::string fromFile = logFile_.absolutePath();
+   std::string toFile = rotatedLogFile_.absolutePath();
 
    auto moveFunc = [=]()
    {
@@ -139,7 +139,7 @@ void FileLogWriter::rotateLogFilePrivileged()
       // (and created the log file as root) and then gave up our privilege
       int err = 0;
 
-      if (::rename(fromFile, toFile) != 0)
+      if (::rename(fromFile.c_str(), toFile.c_str()) != 0)
          err = errno;
 
       return err;
