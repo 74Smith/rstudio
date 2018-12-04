@@ -305,7 +305,6 @@ int main(int argc, char** argv)
    // register signal handlers
    boost::asio::signal_set signalSet(s_httpServer->ioService());
    signalSet.add(SIGINT);
-   signalSet.add(SIGHUP);
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
 

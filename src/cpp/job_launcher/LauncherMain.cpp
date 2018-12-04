@@ -109,8 +109,7 @@ bool printVersion(int argc, char * const argv[])
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
-   addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-launcher", core::system::kLogLevelInfo)));
+   initializeSystemLog("rstudio-launcher", core::system::kLogLevelInfo);
 
    if (printVersion(argc, argv))
       return EXIT_SUCCESS;
@@ -190,8 +189,6 @@ int main (int argc, char * const argv[])
                       new FileLogWriter("rstudio-launcher",
                                         kLogLevelDebug,
                                         config.scratchPath())));
-
-      job_launcher::util::enableDebugLogging(true);
    }
 
    // ensure that we can dump if something goes wrong
@@ -228,7 +225,6 @@ int main (int argc, char * const argv[])
    // register signal handlers
    boost::asio::signal_set signalSet(job_launcher::server().ioService());
    signalSet.add(SIGINT);
-   signalSet.add(SIGHUP);
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
 

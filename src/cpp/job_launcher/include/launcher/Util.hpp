@@ -24,14 +24,13 @@ namespace rstudio {
 namespace job_launcher {
 namespace util {
 
-void enableDebugLogging(bool enabled);
-
 // logs verbose debug statements
 // only builds the logging statement if debug logging is enabled
-void debugLog(boost::function<std::string()>);
+void debugLog(const boost::function<std::string()>& action);
 
 // helper debug log to automatically print important connection variables
-void debugLog(const boost::shared_ptr<RoutingConnectionContext>&, boost::function<std::string()>);
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context,
+              const boost::function<std::string()>& action);
 
 } // namespace util
 } // namespace job_launcher

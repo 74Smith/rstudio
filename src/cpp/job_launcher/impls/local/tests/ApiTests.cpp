@@ -226,7 +226,6 @@ context("LocalLauncherApiTests")
                                     new FileLogWriter("rstudio-local-launcher",
                                         core::system::kLogLevelDebug,
                                         s_testDir)));
-      job_launcher::util::enableDebugLogging(true);
    }
 
    test_that("Can initialize")

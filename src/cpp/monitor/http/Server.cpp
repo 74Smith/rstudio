@@ -106,7 +106,7 @@ public:
    explicit MonitorLogWriter(const FilePath& logDirectory)
       : FileLogWriter(kMonitorLogFileStem,
                       core::system::kLogLevelWarning,
-                      logDirectory)
+                      FileLoggerOptions(logDirectory))
    {
    }
 

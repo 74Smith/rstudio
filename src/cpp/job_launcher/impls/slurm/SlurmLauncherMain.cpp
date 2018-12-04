@@ -71,8 +71,7 @@ void onFrameworkError(const Error& error)
 int main(int argc, char** argv)
 {
     // initialize system log so we capture all errors including ones which occur reading the config file
-    addLogWriter(boost::shared_ptr<LogWriter>(
-                    new SyslogLogWriter("rstudio-slurm-launcher", kLogLevelInfo)));
+    initializeSystemLog("rstudio-slurm-launcher", kLogLevelInfo);
 
     // read program options
     impls::slurm::Options& options = impls::slurm::options();
@@ -93,7 +92,6 @@ int main(int argc, char** argv)
                        new FileLogWriter("rstudio-slurm-launcher",
                                          kLogLevelDebug,
                                          options.scratchPath())));
-       rstudio::job_launcher::util::enableDebugLogging(true);
     }
 
     // load user profiles
@@ -114,7 +112,6 @@ int main(int argc, char** argv)
     // register signal handlers
     boost::asio::signal_set signalSet(comms->ioService());
     signalSet.add(SIGINT);
-    signalSet.add(SIGHUP);
     signalSet.add(SIGTERM);
     signalSet.async_wait(boost::bind(&onSignal, _2));
 

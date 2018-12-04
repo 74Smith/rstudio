@@ -206,8 +206,16 @@ int main(int argc, char * const argv[])
       // initialize log
       initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
 
+      // restore root privilege
+      Error error = core::system::restoreRoot();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+
       // lower our capabilities to just those that we need
-      Error error = dropCaps();
+      error = dropCaps();
       if (error)
       {
           LOG_ERROR(error);

@@ -24,33 +24,20 @@ namespace rstudio {
 namespace job_launcher {
 namespace util {
 
-namespace {
-
-bool s_debug = false;
-
+void debugLog(const boost::function<std::string()>& func)
+{
+   LOG_DEBUG_ACTION(func);
 }
 
-void enableDebugLogging(bool enabled)
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, const boost::function<std::string()>& func)
 {
-   s_debug = enabled;
-}
-
-void debugLog(boost::function<std::string()> func)
-{
-   if (!s_debug) return;
-
-   LOG_DEBUG_MESSAGE(func());
-}
-
-void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, boost::function<std::string()> func)
-{
-   if (!s_debug) return;
-
-   // construct context information to log
-   std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user()).str();
-   std::string logStr = contextStr + " " + func();
-
-   LOG_DEBUG_MESSAGE(logStr);
+   LOG_DEBUG_ACTION([=]()
+   {
+      // construct context information to log
+      std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user()).str();
+      std::string logStr = contextStr + " " + func();
+      return logStr;
+   });
 }
 
 } // namespace util
