@@ -91,7 +91,7 @@ bool isProjectPid(const core::FilePath& pidFile, const std::string& projectId)
 
 bool isSessionPid(const core::FilePath& pidFile, const std::string& sessionId)
 {
-   return pidFile.stem() == sessionId;
+   return (pidFile.stem() == sessionId) || (boost::ends_with(sessionId, pidFile.stem()));
 }
 
 bool accumulateStreams(const core::FilePath& filePath,

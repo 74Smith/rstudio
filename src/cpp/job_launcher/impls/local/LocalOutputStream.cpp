@@ -35,8 +35,7 @@ LocalOutputStream::LocalOutputStream(AsioProcessSupervisor& supervisor, bool str
                                      OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
    OutputStream(onData, onError),
    supervisor_(supervisor), stream_(stream), user_(user), stdoutFile_(stdoutFile), stderrFile_(stderrFile),
-   stopping_(false), stdoutExited_(false),
-   stderrExited_(false), outputWritten_(false)
+   stopping_(false), stdoutExited_(false), stderrExited_(false), exitMask_(0), outputWritten_(false)
 {
 }
 
@@ -158,6 +157,8 @@ void LocalOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
                           safe_convert::numberToString(exitCode));
    }
 
+   exitMask_ |= exitCode;
+
    // stop the stream if all of our collection processes have exited
    bool bothExited = false;
 
@@ -177,15 +178,18 @@ void LocalOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
       bothExited = true;
    }
 
+   bool errorOccurred = (exitMask_ != 0);
+
    // unlock - invocations of onError can lead to cleanup where we again acquire the lock
    // this can lead to recursive locking leading to deadlock
    lock.unlock();
 
    if (bothExited)
    {
-      if (!outputWritten_)
+      if (!outputWritten_ && errorOccurred)
       {
-         // we have not written any output, meaning the tail processes exited on initial invocation
+         // we have not written any output and at least one tail process
+         // exited with a non-zero exit status
          // this indicates that we were not able to read the output, almost certainly due to permissions
          // or missing output files - send an error
          onError_();

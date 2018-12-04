@@ -206,11 +206,37 @@ bool getJobIdAndClusterFromPathParams(const PathParams& params,
    return true;
 }
 
-// create error callback
+int errorCodeToHttpStatus(int errorCode)
+{
+   switch (errorCode)
+   {
+      case ResponseError::InvalidResponse:
+      case ResponseError::UnknownError:
+      case ResponseError::JobControlFailure:
+         return http::status::InternalServerError;
+      case ResponseError::RequestNotSupported:
+         return http::status::NotImplemented;
+      case ResponseError::JobNotFound:
+      case ResponseError::JobOutputNotFound:
+         return http::status::NotFound;
+      case ResponseError::InvalidRequest:
+         return http::status::BadRequest;
+      case ResponseError::PluginRestarted:
+      case ResponseError::Timeout:
+         return http::status::ServiceUnavailable;
+      case ResponseError::JobNotRunning:
+      case ResponseError::InvalidJobState:
+         return http::status::Conflict;
+      default:
+         return http::status::InternalServerError;
+   }
+}
+
 void errorCallback(const boost::shared_ptr<ErrorResponse>& error,
                    boost::shared_ptr<RoutingConnectionContext> pContext)
 {
-   writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
+   int statusCode = errorCodeToHttpStatus(error->errorCode);
+   writeErrorResponse(ApiError(statusCode, static_cast<int>(error->errorCode),
                                error->errorMessage), pContext);
 }
 

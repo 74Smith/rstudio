@@ -64,6 +64,7 @@ private:
    bool stopping_;
    bool stdoutExited_;
    bool stderrExited_;
+   int exitMask_;
 
    std::atomic<bool> outputWritten_;
 

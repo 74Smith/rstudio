@@ -219,9 +219,7 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
             continue;
          }
 
-         if (!date_time::parseUtcTimeFromFormatString(startTime,
-                                                      "%Y-%m-%dT%H:%M:%S%FZ",
-                                                      &info.startTime))
+         if (!date_time::parseUtcTimeFromIso8601String(startTime, &info.startTime))
          {
             LOG_ERROR(Error(json::errc::ParseError, ERROR_LOCATION));
             onCompleted({});
