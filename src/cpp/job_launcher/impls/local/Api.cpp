@@ -224,7 +224,8 @@ Error Api::bootstrap()
    // save jobs in memory
    for (const JobPtr& pJob : jobs)
    {
-      if (pJob->status == impls::Job::Status::Running)
+      if (pJob->status == impls::Job::Status::Running ||
+          pJob->status == impls::Job::Status::Pending)
       {
          if (pJob->pid != boost::none)
          {
