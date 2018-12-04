@@ -129,7 +129,10 @@ jobs::JobState stateFromLauncherStatus(const std::string& launcherStatus)
    return jobs::JobState::JobFailed;
 }
 
-Error timeFromLauncherField(const json::Object& job, const std::string& param, time_t defaultTime, time_t* pTimeResult)
+Error timeFromLauncherField(const json::Object& job,
+                            const std::string& param,
+                            time_t defaultTime,
+                            time_t* pTimeResult)
 {
    std::string timeIsoStr;
    Error error = json::getOptionalParam(job, param, std::string(), &timeIsoStr);

@@ -16,9 +16,14 @@
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
+
 #include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/TcpIpBlockingClient.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
+
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/Environment.hpp>
@@ -41,7 +46,7 @@ void constructRequest(const std::string& endpoint,
 {
    // serialize the payload
    std::ostringstream oss;
-   core::json::write(payload, oss);
+   json::write(payload, oss);
 
    // form the request
    pRequest->setMethod("POST");
@@ -54,7 +59,7 @@ Error handleResponse(const std::string& endpoint,
                      const http::Response& response,
                      json::Value* pResult)
 {
-   if (response.statusCode() != core::http::status::Ok)
+   if (response.statusCode() != http::status::Ok)
    {
       LOG_WARNING_MESSAGE("Server RPC failed: " + endpoint + " " +
                           safe_convert::numberToString(response.statusCode()) +
@@ -85,9 +90,9 @@ Error sendRequest(const FilePath& socketPath,
                   const http::Request& request,
                   json::Value* pResult)
 {
-   core::http::Response response;
+   http::Response response;
 
-   Error error = core::http::sendRequest(socketPath, request, &response);
+   Error error = http::sendRequest(socketPath, request, &response);
    if (error)
       return error;
 
@@ -101,18 +106,103 @@ Error sendRequest(const std::string& address,
                   const http::Request& request,
                   json::Value* pResult)
 {
-   core::http::Response response;
+   http::Response response;
 
    Error error;
    if (ssl)
-      error = core::http::sendSslRequest(address, port, true, request, &response);
+      error = http::sendSslRequest(address, port, true, request, &response);
    else
-      error = core::http::sendRequest(address, port, request, &response);
+      error = http::sendRequest(address, port, request, &response);
 
    if (error)
       return error;
 
    return handleResponse(endpoint, response, pResult);
+}
+
+void onRpcResponse(const std::string& endpoint,
+                   const http::Response& response,
+                   const RpcResultHandler& onResult,
+                   const RpcErrorHandler& onError)
+{
+   json::Value value;
+
+   Error error = handleResponse(endpoint, response, &value);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+
+   onResult(value);
+}
+
+void sendRequestAsync(boost::asio::io_service& ioService,
+                      const FilePath& socketPath,
+                      const std::string& endpoint,
+                      const http::Request& request,
+                      const RpcResultHandler& onResult,
+                      const RpcErrorHandler& onError)
+{
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+            new http::LocalStreamAsyncClient(ioService, socketPath));
+
+   pClient->execute(boost::bind(onRpcResponse, endpoint, _1, onResult, onError), onError);
+}
+
+void sendRequestAsync(boost::asio::io_service& ioService,
+                      const std::string& address,
+                      const std::string& port,
+                      bool ssl,
+                      const std::string& endpoint,
+                      const http::Request& request,
+                      const RpcResultHandler& onResult,
+                      const RpcErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient;
+
+   if (ssl)
+   {
+      pClient.reset(new http::TcpIpAsyncClientSsl(ioService,
+                                                  address,
+                                                  port,
+                                                  true));
+   }
+   else
+   {
+      pClient.reset(new http::TcpIpAsyncClient(ioService,
+                                               address,
+                                               port));
+   }
+
+   pClient->execute(boost::bind(onRpcResponse, endpoint, _1, onResult, onError), onError);
+}
+
+void constructUnixRequest(const std::string& endpoint,
+                          const json::Object& request,
+                          http::Request* pRequest)
+{
+   constructRequest(endpoint, request, pRequest);
+
+   // stamp rpc secret key on header
+   // only used with unix sockets
+   pRequest->setHeader(kServerRpcSecretHeader, s_sessionSharedSecret);
+}
+
+void constructTcpRequest(const std::string& address,
+                         const std::string& endpoint,
+                         const json::Object& request,
+                         http::Request* pRequest)
+{
+   constructRequest(endpoint, request, pRequest);
+
+   // stamp auth cookie on the request
+   // this lets the server know the RPC is coming from a trusted sourcce,
+   // and on behalf of which user
+   pRequest->setHeader(kRstudioRpcCookieHeader, core::system::getenv(kRstudioRpcCookieEnvVar));
+
+   // add additional Host header (needed for TCP connections)
+   pRequest->setHost(address);
 }
 
 } // anonymous namespace
@@ -123,12 +213,7 @@ Error invokeRpc(const FilePath& socketPath,
                 json::Value *pResult)
 {
    http::Request req;
-   constructRequest(endpoint, request, &req);
-
-   // stamp rpc secret key on header
-   // only used with unix sockets
-   req.setHeader(kServerRpcSecretHeader, s_sessionSharedSecret);
-
+   constructUnixRequest(endpoint, request, &req);
    return sendRequest(socketPath, endpoint, req, pResult);
 }
 
@@ -140,17 +225,34 @@ Error invokeRpc(const std::string& address,
                 json::Value *pResult)
 {
    http::Request req;
-   constructRequest(endpoint, request, &req);
-
-   // stamp auth cookie on the request
-   // this lets the server know the RPC is coming from a trusted source,
-   // and on behalf of which user
-   req.setHeader(kRstudioRpcCookieHeader, core::system::getenv(kRstudioRpcCookieEnvVar));
-
-   // add additional Host header (needed for tcp connections)
-   req.setHost(address);
-
+   constructTcpRequest(address, endpoint, request, &req);
    return sendRequest(address, port, ssl, endpoint, req, pResult);
+}
+
+void invokeRpcAsync(boost::asio::io_service& ioService,
+                    const FilePath& socketPath,
+                    const std::string& endpoint,
+                    const json::Object& request,
+                    const RpcResultHandler& onResult,
+                    const RpcErrorHandler& onError)
+{
+   http::Request req;
+   constructUnixRequest(endpoint, request, &req);
+   sendRequestAsync(ioService, socketPath, endpoint, req, onResult, onError);
+}
+
+void invokeRpcAsync(boost::asio::io_service& ioService,
+                    const std::string& address,
+                    const std::string& port,
+                    bool ssl,
+                    const std::string& endpoint,
+                    const json::Object& request,
+                    const RpcResultHandler& onResult,
+                    const RpcErrorHandler& onError)
+{
+   http::Request req;
+   constructTcpRequest(address, endpoint, request, &req);
+   sendRequestAsync(ioService, address, port, ssl, endpoint, req, onResult, onError);
 }
 
 Error initialize()
