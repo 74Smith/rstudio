@@ -426,9 +426,7 @@ Error Job::fromJson(const json::Object &jobJson,
 
    if (!lastUpdateTimeIsoStr.empty())
    {
-      if (!date_time::parseUtcTimeFromFormatString(lastUpdateTimeIsoStr,
-                                                   "%Y-%m-%dT%H:%M:%S%FZ",
-                                                   &job->lastUpdateTime))
+      if (!date_time::parseUtcTimeFromIso8601String(lastUpdateTimeIsoStr, &job->lastUpdateTime))
       {
          return Error(core::json::errc::ParseError, ERROR_LOCATION);
       }
@@ -441,9 +439,7 @@ Error Job::fromJson(const json::Object &jobJson,
 
    if (!submissionTimeIsoStr.empty())
    {
-      if (!date_time::parseUtcTimeFromFormatString(submissionTimeIsoStr,
-                                                   "%Y-%m-%dT%H:%M:%S%FZ",
-                                                   &job->submissionTime))
+      if (!date_time::parseUtcTimeFromIso8601String(submissionTimeIsoStr, &job->submissionTime))
       {
          return Error(core::json::errc::ParseError, ERROR_LOCATION);
       }
@@ -658,10 +654,10 @@ json::Object Job::toJson() const
    object["placementConstraints"] = placementConstraintsArray;
 
    if (lastUpdateTime != boost::posix_time::not_a_date_time)
-      object["lastUpdateTime"] = date_time::format(lastUpdateTime, "%Y-%m-%dT%H:%M:%S%FZ");
+      object["lastUpdateTime"] = date_time::format(lastUpdateTime, date_time::kIso8601Format);
 
    if (submissionTime != boost::posix_time::not_a_date_time)
-      object["submissionTime"] = date_time::format(submissionTime, "%Y-%m-%dT%H:%M:%S%FZ");
+      object["submissionTime"] = date_time::format(submissionTime, date_time::kIso8601Format);
 
    json::Array portsArray;
    std::for_each(exposedPorts.begin(), exposedPorts.end(), [&](const ExposedPort& port)

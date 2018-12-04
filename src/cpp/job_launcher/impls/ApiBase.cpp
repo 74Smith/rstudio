@@ -148,9 +148,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
 
    if (optionalStartTime)
    {
-      if (!date_time::parseUtcTimeFromFormatString(optionalStartTime.get(),
-                                                   "%Y-%m-%dT%H:%M:%S%FZ",
-                                                   &startTime))
+      if (!date_time::parseUtcTimeFromIso8601String(optionalStartTime.get(), &startTime))
       {
          comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
                                             ResponseError::InvalidRequest,
@@ -161,9 +159,7 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
 
    if (optionalEndTime)
    {
-      if (!date_time::parseUtcTimeFromFormatString(optionalEndTime.get(),
-                                                   "%Y-%m-%dT%H:%M:%S%FZ",
-                                                   &endTime))
+      if (!date_time::parseUtcTimeFromIso8601String(optionalEndTime.get(), &endTime))
       {
          comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
                                             ResponseError::InvalidRequest,

@@ -468,20 +468,31 @@ export default class Model {
          }
 
          // Slice off the piece of the status response we haven't seen yet
-         const result = this.statusXHR.responseText.substr(statusBytes);
-         statusBytes = this.statusXHR.responseText.length;
+         let result = this.statusXHR.responseText.substr(statusBytes);
 
-         // Split result into lines and parse each
-         const lines = result.split(/\r?\n/);
-         for (const line of lines) {
+         // Consume as many bytes of the status output as we can parse, one line at a time.
+         while (result.length > 0) {
+            const pos = result.indexOf("\n");
+            if (pos < 0)
+            {
+               // No more JSON to parse
+               break;
+            }
+
+            // Consume the line
+            const line = result.substring(0, pos);
+            statusBytes += (pos + 1); 
+            result = result.substr(pos + 1);
+
             // Ignore empty lines
             if (line.length < 1) {
                continue;
             }
 
-            // Ignore "End of file" (happens when server goes down while status stream is in place)
+            // Ignore "End of file"; happens when server goes down while status stream is in place
+            // -- no further parsing to be done
             if (line === "End of file") {
-               continue;
+               break;
             }
 
             // Parse the line

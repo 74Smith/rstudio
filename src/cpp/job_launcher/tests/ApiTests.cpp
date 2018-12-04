@@ -155,7 +155,7 @@ context("ApiTests")
       REQUIRE(decodedJobId == jobId);
    }
 
-   test_that("Can get version endpoint without authorization")
+   test_that("Can get status endpoint without authorization")
    {
       PluginFixture pluginFixture;
 
@@ -171,7 +171,7 @@ context("ApiTests")
       boost::shared_ptr<Server> server = createAndRunServer();
 
       boost::shared_ptr<http::LocalStreamAsyncClient> client =
-            createClient(server->ioService(), "GET", "/version", false);
+            createClient(server->ioService(), "GET", "/status", false);
 
       bool success = false;
       client->execute(boost::bind(ensureResponseCode, _1, http::status::Ok, &success, nullptr),
