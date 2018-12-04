@@ -415,13 +415,13 @@ std::string buildSshCommand(const std::string& rawCommand,
 {
    std::string command = "setsid ssh ";
    if (!sshKeyFile.empty())
-      command += "-i " + sshKeyFile + " ";
+      command += "-i " + literalQuote(sshKeyFile) + " ";
    if (sshPort != 0)
       command += "-p " + safe_convert::numberToString(sshPort) + " ";
    command += sshHost + " ";
 
    if (!username.empty())
-      command += "sudo -u " + username + " ";
+      command += "sudo -u " + literalQuote(username) + " ";
    command += rawCommand;
 
    return command;
