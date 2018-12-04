@@ -16,6 +16,7 @@
 #include <boost/random/mersenne_twister.hpp>
 #include <boost/random/uniform_int.hpp>
 #include <boost/random/variate_generator.hpp>
+#include <boost/format.hpp>
 
 #include <server_core/UrlPorts.hpp>
 #include <core/SafeConvert.hpp>
@@ -56,13 +57,12 @@
 
 #define TRANSFORM_PORT(x)   ((x * 8854)  % 65535)
 #define DETRANSFORM_PORT(x) ((x * 61279) % 65535)
-#define MAX_TRIES 256
 
 namespace rstudio {
 namespace server_core {
 namespace {
 
-bool splitToken(const std::string& token, int* pMultiplier, unsigned long* pKey)
+bool splitToken(const std::string& token, uint32_t* pMultiplier, uint64_t* pKey)
 {
    try
    {
@@ -80,15 +80,13 @@ bool splitToken(const std::string& token, int* pMultiplier, unsigned long* pKey)
 
 std::string transformPort(const std::string& token, int port)
 {
-   int multiplier;
-   unsigned long key;
+   uint32_t multiplier;
+   uint64_t key;
    if (splitToken(token, &multiplier, &key))
    {
       // transform, multiply, xor, and return
-      std::ostringstream oss;
-      oss << std::setw(8) << std::setfill('0') << std::hex << 
-             static_cast<unsigned long>(((TRANSFORM_PORT(port) * multiplier) ^ key));
-      return oss.str();
+      uint64_t result = ((TRANSFORM_PORT(port) * multiplier) ^ key);
+      return (boost::format("%08x") % result).str();
    }
    else
    {
@@ -101,8 +99,8 @@ std::string transformPort(const std::string& token, int port)
 
 int detransformPort(const std::string& token, const std::string& port)
 {
-   int multiplier;
-   unsigned long key;
+   uint32_t multiplier;
+   uint64_t key;
    if (splitToken(token, &multiplier, &key))
    {
       try
@@ -127,7 +125,7 @@ std::string generateNewPortToken()
    static boost::mt19937 gen(std::time(NULL));
    boost::uniform_int<> dist(1, 65535);  // Avoid zeroes since we'll be multiplying and XORing
    boost::variate_generator<boost::mt19937&, boost::uniform_int<> > var(gen, dist);
-   std::vector<unsigned short> token;
+   std::vector<uint32_t> token;
 
    // create 2 random bytes for the multiplier
    token.push_back(var());
@@ -139,7 +137,7 @@ std::string generateNewPortToken()
    // convert to hex and format as a token
    std::ostringstream ostr;
    for (auto t: token)
-      ostr << std::setw(4) << std::setfill('0') << std::hex << static_cast<int>(t);
+      ostr << std::setw(4) << std::setfill('0') << std::hex << static_cast<uint32_t>(t);
    
    return ostr.str();
 }
