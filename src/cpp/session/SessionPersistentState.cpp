@@ -21,12 +21,14 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
 
+#include <session/SessionOptions.hpp>
+#include <session/SessionModuleContext.hpp>
+
+#include "session-config.h"
+
 #ifdef RSTUDIO_SERVER
 #include <server_core/UrlPorts.hpp>
 #endif
-
-#include <session/SessionOptions.hpp>
-#include <session/SessionModuleContext.hpp>
 
 using namespace rstudio::core ;
 
