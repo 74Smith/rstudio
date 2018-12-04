@@ -894,7 +894,6 @@ void proxyLocalhostRequest(
 
    std::string port = safe_convert::numberToString(portNum);
 
-
    // strip the port part of the uri
    using namespace boost::algorithm;
    std::string portPath = match[0];
