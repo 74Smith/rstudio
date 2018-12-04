@@ -54,10 +54,6 @@
 #include <core/http/Response.hpp>
 #include <core/system/Environment.hpp>
 
-#ifdef RSTUDIO_SERVER
-#include <server_core/UrlPorts.hpp>
-#endif
-
 #include <session/SessionConsoleProcess.hpp>
 #include <session/SessionClientEventService.hpp>
 #include <session/SessionHttpConnection.hpp>
@@ -72,6 +68,10 @@
 #include <session/projects/SessionProjects.hpp>
 
 #include "session-config.h"
+
+#ifdef RSTUDIO_SERVER
+#include <server_core/UrlPorts.hpp>
+#endif
 
 using namespace rstudio::core;
 
@@ -125,9 +125,16 @@ void handleClientInit(const boost::function<void()>& initFunction,
    }
 
 #ifdef RSTUDIO_SERVER
-   // set port token from cookie
-   persistentState().setPortToken(
-         ptrConnection->request().cookieValue("port-token"));
+   // set port token from cookie; don't set one if the cookie is empty. 
+   std::string portTokenCookie = ptrConnection->request().cookieValue(kPortTokenCookie);
+   if (portTokenCookie.empty())
+   {
+      LOG_WARNING_MESSAGE("No port token supplied; using default port token.");
+   }
+   else
+   {
+      persistentState().setPortToken(portTokenCookie);
+   }
 #endif
 
    // prepare session info 
