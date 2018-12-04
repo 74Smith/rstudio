@@ -353,7 +353,7 @@ void Plugin::onStderrCallback(const boost::weak_ptr<Plugin>& instance, const std
 
 void Plugin::onStderr(const std::string& output)
 {
-   LOG_WARNING_MESSAGE("Received stderr from plugin " + name() + ": " + output);
+   LOG_INFO_MESSAGE("Received stderr from plugin " + name() + ": " + output);
 }
 
 void Plugin::parseMessage(const boost::weak_ptr<Plugin>& instance, const std::string& message)
