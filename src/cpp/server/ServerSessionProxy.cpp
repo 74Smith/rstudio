@@ -879,9 +879,8 @@ void proxyLocalhostRequest(
    std::string portToken = ptrConnection->request().cookieValue(kPortTokenCookie);
    if (portToken.empty())
    {
-      // act as though there's no content here if no key was presented
-      ptrConnection->response().setNotFoundError(request);
-      return;
+      // we'll try the default token if no token was supplied on the request
+      portToken = kDefaultPortToken;
    }
 
    // unscramble the port using the token
