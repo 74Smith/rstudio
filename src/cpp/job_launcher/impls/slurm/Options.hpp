@@ -38,7 +38,8 @@ public:
    const std::string& profileConfig() const { return profileConfig_; }
 
    bool useSSH() const { return useSSH_; }
-   std::string sshKeyPath() const { return sshKeyPath_; }
+   const std::string& sshCommand() const { return sshCommand_; }
+   const std::string& sshKeyPath() const { return sshKeyPath_; }
    const std::string& sshHost() const { return sshHost_; }
    unsigned int sshPort() const { return sshPort_; }
    const std::string& rootUser() const { return rootUser_; }
@@ -63,6 +64,7 @@ private:
 
    // SSH Options
    bool useSSH_;
+   std::string sshCommand_;
    std::string sshKeyPath_;
    std::string sshHost_;
    unsigned int sshPort_;

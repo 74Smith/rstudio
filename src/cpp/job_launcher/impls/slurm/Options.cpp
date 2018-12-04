@@ -62,6 +62,9 @@ core::ProgramStatus Options::readImpl(
       ("use-ssh",
        value<bool>(&useSSH_)->default_value(false),
        "whether or not to use SSH to connect sshUser()to the Slurm Cluster")
+      ("ssh-command",
+       value<std::string>(&sshCommand_)->default_value(kDefaultSshCommand),
+       "the SSH command to use")
       ("ssh-key-path",
        value<std::string>(&sshKeyPath_)->default_value(kDefaultSshIdFilePostfix),
        "the path to the private key to use for SSH connections")

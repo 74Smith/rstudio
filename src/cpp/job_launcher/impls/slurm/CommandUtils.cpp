@@ -56,6 +56,7 @@ doBuildSshCommand(const std::string& command,
    }
 
    *sshCommand = process_spawning::buildSshCommand(
+      opts.sshCommand(),
       command,
       opts.sshHost(),
       opts.sshKeyPath(),

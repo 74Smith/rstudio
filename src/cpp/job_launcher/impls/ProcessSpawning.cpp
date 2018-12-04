@@ -407,13 +407,14 @@ void setRsandboxPath(const std::string& path)
    s_sandboxPath = path;
 }
 
-std::string buildSshCommand(const std::string& rawCommand,
+std::string buildSshCommand(const std::string& sshCommand,
+                            const std::string& rawCommand,
                             const std::string& sshHost,
                             const std::string& sshKeyFile,
                             unsigned int sshPort,
                             const std::string& username)
 {
-   std::string command = "setsid ssh ";
+   std::string command = sshCommand + " ";
    if (!sshKeyFile.empty())
       command += "-i " + literalQuote(sshKeyFile) + " ";
    if (sshPort != 0)
