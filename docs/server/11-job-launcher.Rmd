@@ -80,6 +80,20 @@ The path to the `secure-cookie-key` file can be changed, but it is not recommend
 secure-cookie-key-file=/path/to/secure-cookie-key
 ```
 
+When running Launcher sessions in a load balanced RSP deployment, sessions do additional authorization verification to ensure that they are only used by the user that created them. This is accomplished by an RSA key pair, located at `/etc/rstudio/launcher.pem` and `/etc/rstudio/launcher.pub`. These files must be the same on every RSP node, or users will be unable to use their sessions on multiple nodes.
+
+In order to create the RSA files, run the following commands:
+
+```
+sudo openssl genpkey -algorithm RSA -out /etc/rstudio/launcher.pem -pkeyopt rsa_keygen_bits:2048
+sudo openssl rsa -in /etc/rstudio/launcher.pem -pubout > /etc/rstudio/launcher.pub
+sudo chmod 0600 /etc/rstudio/launcher.pem"
+```
+
+You must ensure that the above private key (.pem) file is owned by root and has `600` permissions, as it *must* remain secret to your users.
+
+Once the files are created, simply copy them to each RSP node in your cluster.
+
 #### Containerized sessions
 
 In order to run your R sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. RStudio provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session). 
