@@ -78,7 +78,7 @@ double UserProfiles::defaultCpu(const std::vector<group::Group> groups,
    Error error = profile_.getParam(
       kCpuDefault,
       &defaultCpu,
-      getLevels(groups, userName));
+      createUserProfileLevels(groups, userName));
    if (error)
       LOG_ERROR(error);
 
@@ -95,7 +95,7 @@ void UserProfiles::defaultMemory(const std::vector<group::Group> groups,
       Error error = profile_.getParam(
          kMemoryDefault,
          &defaultMemory,
-         getLevels(groups, userName));
+         createUserProfileLevels(groups, userName));
       if (error)
          LOG_ERROR(error);
    }
@@ -116,7 +116,7 @@ double UserProfiles::cpuLimit(const std::vector<group::Group> groups,
    Error error = profile_.getParam(
       kCpuLimit,
       &defaultCpu,
-      getLevels(groups, userName));
+      createUserProfileLevels(groups, userName));
    if (error)
       LOG_ERROR(error);
 
@@ -132,7 +132,7 @@ void UserProfiles::memoryLimit(const std::vector<group::Group> groups,
       Error error = profile_.getParam(
          kMemoryLimit,
          &maxMemory,
-         getLevels(groups, userName));
+         createUserProfileLevels(groups, userName));
       if (error)
          LOG_ERROR(error);
    }

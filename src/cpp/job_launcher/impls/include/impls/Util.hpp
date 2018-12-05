@@ -28,8 +28,8 @@ namespace impls {
 std::string getConfigFileOption(int argc, char * const argv[]);
 
 std::vector<rstudio::core::ConfigProfile::Level>
-getLevels(const std::vector<rstudio::core::system::group::Group> groups,
-          const std::string& userName);
+createUserProfileLevels(const std::vector<rstudio::core::system::group::Group> groups,
+                        const std::string& userName);
 
 } // namespace impls
 } // namespace job_launcher
