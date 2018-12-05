@@ -228,10 +228,6 @@ Error addLauncherJob(const json::Object& job,
          state = (exitCode == 0) ? jobs::JobSucceeded : jobs::JobFailed;
       }
    }
-   r::sexp::Protect protect;
-
-   // to-do: Generate actions list in a non-R way so this can be safely
-   // called on background thread
 
    jobs::addJob(id,
                 startTime, // use startTime as "recorded" time for launcher jobs
