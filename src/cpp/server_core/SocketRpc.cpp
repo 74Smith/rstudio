@@ -147,6 +147,7 @@ void sendRequestAsync(boost::asio::io_service& ioService,
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
             new http::LocalStreamAsyncClient(ioService, socketPath));
 
+   pClient->request().assign(request);
    pClient->execute(boost::bind(onRpcResponse, endpoint, _1, onResult, onError), onError);
 }
 
@@ -175,6 +176,7 @@ void sendRequestAsync(boost::asio::io_service& ioService,
                                                port));
    }
 
+   pClient->request().assign(request);
    pClient->execute(boost::bind(onRpcResponse, endpoint, _1, onResult, onError), onError);
 }
 
