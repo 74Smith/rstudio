@@ -58,10 +58,10 @@ int main(int argc, char** argv)
    Error error = restoreRoot();
    if (error)
       return exitFailure(error, ERROR_LOCATION);
+
    error = temporarilyDropPriv(options.serverUser());
    if (error)
       return exitFailure(error, ERROR_LOCATION);
-
 
    // create a process supervisor to use for launching jobs.
    AsioProcessSupervisor supervisor(comms->ioService());
