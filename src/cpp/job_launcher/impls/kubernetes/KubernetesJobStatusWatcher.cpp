@@ -13,6 +13,8 @@
  *
  */
 
+#include "KubernetesJobStatusWatcher.hpp"
+
 #include <boost/date_time.hpp>
 
 #include <core/json/RapidJsonRpc.hpp>
@@ -21,7 +23,6 @@
 #include <launcher/Util.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
-#include "KubernetesJobStatusWatcher.hpp"
 
 namespace rstudio {
 namespace job_launcher {

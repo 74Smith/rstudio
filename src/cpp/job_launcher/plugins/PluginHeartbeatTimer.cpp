@@ -13,10 +13,10 @@
  *
  */
 
+#include <launcher/plugins/PluginHeartbeatTimer.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/thread.hpp>
-
-#include <launcher/plugins/PluginHeartbeatTimer.hpp>
 
 namespace rstudio {
 namespace job_launcher {

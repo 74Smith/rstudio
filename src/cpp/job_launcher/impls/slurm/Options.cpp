@@ -13,6 +13,8 @@
 *
 */
 
+#include "Options.hpp"
+
 #include <boost/thread.hpp>
 
 #include <core/ProgramOptions.hpp>
@@ -26,7 +28,6 @@
 
 #include "CommandUtils.hpp"
 #include "Constants.hpp"
-#include "Options.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;

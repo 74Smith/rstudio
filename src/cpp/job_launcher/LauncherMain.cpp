@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/LauncherMain.hpp>
+
 #include <atomic>
 
 #include <boost/asio.hpp>
@@ -27,7 +29,6 @@
 #include <launcher/plugins/PluginManager.hpp>
 
 #include <launcher/LauncherConfig.hpp>
-#include <launcher/LauncherMain.hpp>
 #include <launcher/LauncherServer.hpp>
 #include <launcher/LauncherVersion.hpp>
 #include <launcher/Util.hpp>

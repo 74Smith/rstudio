@@ -13,6 +13,8 @@
  *
  */
 
+#include "Api.hpp"
+
 #include <boost/asio.hpp>
 
 #include <core/Algorithm.hpp>
@@ -24,7 +26,6 @@
 
 #include <launcher/Util.hpp>
 
-#include "Api.hpp"
 #include "KubernetesObjectHelpers.hpp"
 #include "KubernetesOutputStream.hpp"
 #include "KubernetesResourceUtilizationStream.hpp"

@@ -13,6 +13,8 @@
  *
  */
 
+#include "Api.hpp"
+
 #include <boost/asio.hpp>
 #include <boost/make_shared.hpp>
 
@@ -28,10 +30,6 @@
 #include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
-
-
-
-#include "Api.hpp"
 
 namespace rstudio {
 namespace job_launcher {

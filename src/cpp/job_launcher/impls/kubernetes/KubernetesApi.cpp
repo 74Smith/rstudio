@@ -13,13 +13,13 @@
  *
  */
 
+#include "KubernetesApi.hpp"
+
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/URL.hpp>
 
 #include <launcher/Util.hpp>
-
-#include "KubernetesApi.hpp"
 
 namespace rstudio {
 namespace job_launcher {

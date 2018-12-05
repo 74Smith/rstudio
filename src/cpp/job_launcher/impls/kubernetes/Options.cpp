@@ -13,6 +13,8 @@
  *
  */
 
+#include "Options.hpp"
+
 #include <boost/thread.hpp>
 
 #include <core/ProgramOptions.hpp>
@@ -21,8 +23,6 @@
 #include <launcher/plugins/Plugin.hpp>
 
 #include <impls/Util.hpp>
-
-#include "Options.hpp"
 
 namespace rstudio {
 namespace job_launcher {

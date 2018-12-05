@@ -13,11 +13,11 @@
  *
  */
 
+#include <impls/Util.hpp>
+
 #include <core/ProgramOptions.hpp>
 
 #include <launcher/ConfigConstants.hpp>
-
-#include <impls/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {

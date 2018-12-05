@@ -13,11 +13,11 @@
  *
  */
 
+#include <impls/Job.hpp>
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
-
-#include <impls/Job.hpp>
 
 namespace rstudio {
 namespace job_launcher {

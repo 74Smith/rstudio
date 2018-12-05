@@ -13,6 +13,8 @@
  *
  */
 
+#include <impls/ProcessSpawning.hpp>
+
 #include <signal.h>
 
 #include <boost/algorithm/string.hpp>
@@ -24,7 +26,6 @@
 #include <core/system/ShellUtils.hpp>
 
 #include <impls/Constants.hpp>
-#include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
 

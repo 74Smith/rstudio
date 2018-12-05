@@ -13,11 +13,11 @@
  *
  */
 
+#include "UserProfiles.hpp"
+
 #include <boost/algorithm/string.hpp>
 
 #include <impls/Util.hpp>
-
-#include "UserProfiles.hpp"
 
 namespace rstudio {
 namespace job_launcher {

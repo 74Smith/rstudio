@@ -13,13 +13,14 @@
  *
  */
 
+#include <launcher/ConfigParams.hpp>
+
 #include <boost/algorithm/string.hpp>
 #include <boost/foreach.hpp>
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
-#include <launcher/ConfigParams.hpp>
 
 using namespace rstudio::core;
 

@@ -13,7 +13,6 @@
  *
  */
 
-
 #include <server_core/http/SecureCookie.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>

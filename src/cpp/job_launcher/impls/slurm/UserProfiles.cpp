@@ -13,6 +13,8 @@
 *
 */
 
+#include "UserProfiles.hpp"
+
 #include <boost/algorithm/string.hpp>
 #include <boost/shared_ptr.hpp>
 
@@ -25,7 +27,6 @@
 
 #include "CommandUtils.hpp"
 #include "Constants.hpp"
-#include "UserProfiles.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;

@@ -13,9 +13,10 @@
 *
 */
 
+#include "CommandUtils.hpp"
+
 #include <core/system/PosixUser.hpp>
 
-#include "CommandUtils.hpp"
 #include "Constants.hpp"
 #include "Options.hpp"
 

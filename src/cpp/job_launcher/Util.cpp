@@ -13,12 +13,13 @@
  *
  */
 
+#include <launcher/Util.hpp>
+
 #include <boost/format.hpp>
 
 #include <core/system/Crypto.hpp>
 
 #include <launcher/Routing.hpp>
-#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {

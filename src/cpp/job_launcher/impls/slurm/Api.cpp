@@ -13,6 +13,8 @@
  *
  */
 
+#include "Api.hpp"
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/SafeConvert.hpp>
@@ -21,7 +23,6 @@
 
 #include <launcher/Util.hpp>
 
-#include "Api.hpp"
 #include "CommandUtils.hpp"
 #include "Constants.hpp"
 #include "Options.hpp"

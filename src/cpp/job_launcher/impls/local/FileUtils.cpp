@@ -13,6 +13,8 @@
  *
  */
 
+#include "FileUtils.hpp"
+
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
@@ -21,8 +23,6 @@
 #include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
-
-#include "FileUtils.hpp"
 
 namespace rstudio {
 namespace job_launcher {

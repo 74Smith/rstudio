@@ -13,14 +13,14 @@
  *
  */
 
+#include "LocalOutputStream.hpp"
+
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
 #include <core/SafeConvert.hpp>
 
 #include <impls/ProcessSpawning.hpp>
-
-#include "LocalOutputStream.hpp"
 
 namespace rstudio {
 namespace job_launcher {

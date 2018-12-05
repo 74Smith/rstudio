@@ -13,14 +13,14 @@
  *
  */
 
+#include <impls/ApiBase.hpp>
+
 #include <set>
 
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
-
-#include <impls/ApiBase.hpp>
 
 #include <launcher/Util.hpp>
 

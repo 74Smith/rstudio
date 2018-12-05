@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/LauncherConfig.hpp>
+
 #include <iostream>
 #include <set>
 
@@ -37,7 +39,6 @@
 #include <launcher/ConfigParams.hpp>
 #include <launcher/plugins/Plugin.hpp>
 #include <launcher/plugins/PluginMessageHandler.hpp>
-#include <launcher/LauncherConfig.hpp>
 #include <launcher/Util.hpp>
 
 #define kLocalPluginDefaultPath       "/usr/lib/rstudio-server/bin/rstudio-local-launcher"
