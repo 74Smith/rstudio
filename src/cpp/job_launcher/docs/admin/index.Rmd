@@ -194,7 +194,7 @@ In order to use placement constraints, you must attach labels to the node that m
 The Slurm Job Launcher Plugin provides the capability to launch executables on a Slurm cluster. It is recommended not to change the default values which come from the Job Launcher itself and only configure required fields as outlined below.
 
 **/etc/rstudio/launcher.slurm.conf**
-| Config Option        | Description                                                                                                                                                                                                                      | Required (Y/N)         | Default Value  |
+| Config Option        | Description                                                                                                                                                                                                                      | Required (Y/N)         | Default Value                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------- |
 | server-user          | User to run the executable as. The plugin should be started as root and will lower its privilege to this user for normal execution.                                                                                              | **N**                  | rstudio-server                            |
 | thread-pool-size     | Size of the thread pool used by the plugin.                                                                                                                                                                                      | **N**                  | Number of CPUs * 2                        |
@@ -202,12 +202,12 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | scratch-path         | Scratch directory where the plugin writes temporary state.                                                                                                                                                                       | **N**                  | /var/lib/rstudio-launcher                 |
 | job-expiry-hours     | Number of hours before completed jobs are removed from the system.                                                                                                                                                               | **N**                  | 24                                        |
 | profile-config       | Path to the user and group profiles configuration file (explained in more detail below).                                                                                                                                         | **N**                  | /etc/rstudio/launcher.slurm.profiles.conf |
-| slurm-service-user   | The user to run slurm service commands as. This user must have privileges to query the slurm cluster. If using SSH, this user must also have an identity file configued in the appropriate location.                            | **Y**                  |                                           |
+| slurm-service-user   | The user to run slurm service commands as. This user must have privileges to query the slurm cluster. If using SSH, this user must also have an identity file configued in the appropriate location.                             | **Y**                  |                                           |
 | use-ssh              | Enables/disables the use of SSH to connect to the slurm cluster. Can be 1 (enabled) or 0 (disabled).                                                                                                                             | **N**                  | 0                                         |
-| ssh-command          | Sets the ssh process to use. The default is `setsid ssh` because creating a session with the correct process group ID prevents ssh from waiting for input from stdin.                                                           | **N**                  | setsid ssh                                |
+| ssh-command          | Sets the ssh process to use. The default is `setsid ssh` because `setsid` starts the child process without a controlling terminal, which prevents ssh from waiting for input from stdin when the credentails are invalid.        | **N**                  | setsid ssh                                |
 | ssh-host             | The host to connect to when using SSH to connect to the slurm cluster.                                                                                                                                                           | **Y** (When using SSH) |                                           |
 | ssh-port             | The port to user for SSH connections when using SSH to connect to the slurm cluster.                                                                                                                                             | **N**                  | SSH Default Port                          |
-| ssh-key-path         | The path to the SSH identity file to use for SSH connections when using SSH to connect to the slurm cluster. If not running SSH as root, this should be a relative path to the identity file from each user's home directory. | **N**                  | .ssh/id_slurm                             |
+| ssh-key-path         | The path to the SSH identity file to use for SSH connections when using SSH to connect to the slurm cluster. If not running SSH as root, this should be a relative path to the identity file from each user's home directory.    | **N**                  | .ssh/id_slurm                             |
 | run-ssh-as-root      | Whether (1) or not (0) to run SSH as the root user. This requires the configuration of only one identity file, but is significantly less secure. Use with caution.                                                               | **N**                  | 0                                         |
 | root-user            | The root user to use when running SSH as the root user.                                                                                                                                                                          | **N**                  | root                                      |
 
@@ -250,8 +250,8 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 
 **/etc/rstudio/launcher.slurm.profiles.conf** 
 
-| Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------- |
+| Config Option     | Description                                                                                                                  | Required (Y/N) | Default Value                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------------------------- |
 | default-cpus      | Number of CPUs available to a job by default if not specified by the job.                                                    | **N**          | 0.0 (infinite - managed by Slurm) |
 | default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Slurm) |
 | max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Slurm) |
@@ -302,7 +302,7 @@ slurmServiceUser=slurm
 
 ###### Running With SSH
 
-To use the Slurm launcher plugin with SSH, configure the Slurm launcher plugin to connect to a machine which is connected to the desired Slurm cluster via SSH. Then start the Job Launcher. For more information about what is needed to connect a machine to the slurm cluster, see the "Running Without SSH" section.
+To use the Slurm launcher plugin with SSH configure the Slurm launcher plugin to connect to a machine which is connected to the desired Slurm cluster via SSH, then start the Job Launcher. For more information about what is needed to connect a machine to the slurm cluster, see the "Running Without SSH" section.
 
 To configure the Slurm launcher plugin for SSH do the following:
 
