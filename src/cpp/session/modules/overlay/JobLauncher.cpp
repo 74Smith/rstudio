@@ -206,13 +206,6 @@ Error addLauncherJob(const json::Object& job)
          state = (exitCode == 0) ? jobs::JobSucceeded : jobs::JobFailed;
       }
    }
-   r::sexp::Protect protect;
-
-   // create the actions list
-   SEXP actions = R_NilValue;
-   error = r::exec::RFunction(".rs.launcher.scriptActions").call(&actions, &protect);
-   if (error)
-      LOG_ERROR(error);
 
    jobs::addJob(id,
                 startTime, // use startTime as "recorded" time for launcher jobs
@@ -225,7 +218,7 @@ Error addLauncherJob(const json::Object& job)
                 state,
                 jobs::JobType::JobTypeLauncher,
                 false,/*autoRemove*/
-                actions,
+                R_NilValue, /*actions*/
                 false, /*show*/
                 false, /*saveOutput*/
                 tags);
