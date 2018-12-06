@@ -44,7 +44,10 @@ class App extends React.Component <{}, IAppState> {
          this.setState({transitioning: sessionIds});
       };
       return this.state.display === null ?
-         ( <div className="loading" /> ) :
+         ( <div className="loading">
+              <img src="images/spinner.png" className="spinner" />
+              <p>Loading</p>
+           </div>) :
          ( <Homepage display={this.state.display} 
                      remote={this.model}
                      transitioning={this.state.transitioning}

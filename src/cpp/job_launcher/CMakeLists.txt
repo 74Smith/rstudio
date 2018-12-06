@@ -23,6 +23,7 @@ set (JOB_LAUNCHER_LIB_SOURCE_FILES
    ConfigParams.cpp
    Util.cpp
    LauncherConfig.cpp
+   LauncherCommandLineOptions.cpp
    plugins/PluginHeartbeatTimer.cpp
    plugins/PluginMessage.cpp
    plugins/PluginMessageHandler.cpp

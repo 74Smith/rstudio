@@ -816,12 +816,10 @@ public class TextEditingTarget implements
                   boolean enabled = e.getState() == 
                         DocTabDragStateChangedEvent.STATE_NONE;
                   
-                  // disable drag/drop if disabled in preferences
-                  if (enabled)
-                     enabled = prefs.enableTextDrag().getValue();
-                  
-                  // update editor surface
-                  docDisplay_.setDragEnabled(enabled);
+                  // make editor read only while we're dragging and dropping
+                  // tabs; otherwise the editor surface will accept a tab drop
+                  // as text
+                  docDisplay_.setReadOnly(!enabled);
                }
             });
       
@@ -2151,12 +2149,23 @@ public class TextEditingTarget implements
    }
 
    @Override
-   public void verifySqlPrerequisites()
+   public void verifyNewSqlPrerequisites()
    {
-      verifySqlPrequisites(null);
+      verifyNewSqlPrerequisites(null);
+   }
+
+   private void verifyNewSqlPrerequisites(final Command command) 
+   {
+      dependencyManager_.withRSQLite("Previewing SQL scripts", new Command() {
+         @Override
+         public void execute() {
+            if (command != null)
+               command.execute();
+         }
+      });
    }
    
-   private void verifySqlPrequisites(final Command command) 
+   private void verifySqlPrerequisites(final Command command) 
    {
       dependencyManager_.withDBI("Previewing SQL scripts", new Command() {
          @Override
@@ -5431,7 +5440,7 @@ public class TextEditingTarget implements
 
    void previewSql()
    {
-      verifySqlPrequisites(new Command() {
+      verifySqlPrerequisites(new Command() {
          @Override
          public void execute()
          {

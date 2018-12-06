@@ -16,6 +16,8 @@
 #ifndef SERVER_CORE_SOCKET_RPC_HPP
 #define SERVER_CORE_SOCKET_RPC_HPP
 
+#include <boost/asio/io_service.hpp>
+#include <boost/function.hpp>
 #include <core/json/Json.hpp>
 
 #define kServerRpcSocketPath          "/tmp/rstudio-rserver/session-server-rpc.socket"
@@ -34,20 +36,39 @@ namespace server_core {
 
 namespace socket_rpc {
 
+typedef boost::function<void(const core::json::Value&)> RpcResultHandler;
+typedef boost::function<void(const core::Error&)> RpcErrorHandler;
+
 core::Error initialize();
 core::Error initializeSecret(const std::string& rpcSecret);
 
 core::Error invokeRpc(const core::FilePath& socketPath,
                       const std::string& endpoint,
                       const core::json::Object& request,
-                      core::json::Value *pResult);
+                      core::json::Value* pResult);
 
 core::Error invokeRpc(const std::string& address,
                       const std::string& port,
                       bool ssl,
                       const std::string& endpoint,
                       const core::json::Object& request,
-                      core::json::Value *pResult);
+                      core::json::Value* pResult);
+
+void invokeRpcAsync(boost::asio::io_service& ioService,
+                    const core::FilePath& socketPath,
+                    const std::string& endpoint,
+                    const core::json::Object& request,
+                    const RpcResultHandler& onResult,
+                    const RpcErrorHandler& onError);
+
+void invokeRpcAsync(boost::asio::io_service& ioService,
+                    const std::string& address,
+                    const std::string& port,
+                    bool ssl,
+                    const std::string& endpoint,
+                    const core::json::Object& request,
+                    const RpcResultHandler& onResult,
+                    const RpcErrorHandler& onError);
 
 const std::string& secret();
 
