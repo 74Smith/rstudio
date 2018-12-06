@@ -13,13 +13,12 @@
  *
  */
 
+#include "ServerJobLauncherRpc.hpp"
+
 #include <boost/algorithm/string.hpp>
-#include <boost/make_shared.hpp>
 
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncClient.hpp>
-#include <core/http/Request.hpp>
-#include <core/Thread.hpp>
 
 #include <server_core/DistributedEvents.hpp>
 #include <server_core/SocketRpc.hpp>
@@ -34,7 +33,6 @@
 
 #include "ServerSessionRpc.hpp"
 #include "ServerJobLauncher.hpp"
-#include "ServerJobLauncherRpc.hpp"
 
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
@@ -86,23 +84,6 @@ bool getRequestParams(const http::Request& request,
    // if it's not, this is an invalid uri
    if (uriParts.back() != kRpcLauncherSessionBaseUri)
       return false;
-
-   return true;
-}
-
-bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                        rapid_json::JsonRpcRequest* pOutRequest = nullptr)
-{
-   // validate RPC request
-   rapid_json::JsonRpcRequest jsonRequest;
-   Error error = rapid_json::parseJsonRpcRequest(pConnection->request().body(),
-                                           pOutRequest ? pOutRequest : &jsonRequest);
-   if (error)
-   {
-      rapid_json::setJsonRpcError(error, &pConnection->response());
-      pConnection->writeResponse();
-      return false;
-   }
 
    return true;
 }
@@ -1525,17 +1506,24 @@ void getSessionResourceUtilization(const std::string& username,
     }, onError);
 }
 
-void getJobsFeatureAvailable(const std::string& username,
-                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   rapid_json::JsonRpcRequest jsonRequest;
-   if (!validateRpcRequest(pConnection, &jsonRequest))
-      return;
-   rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
-   pConnection->writeResponse();
-}
-
 } // anonymous namespace
+
+bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                        rapid_json::JsonRpcRequest* pOutRequest)
+{
+   // validate RPC request
+   rapid_json::JsonRpcRequest jsonRequest;
+   Error error = rapid_json::parseJsonRpcRequest(pConnection->request().body(),
+                                           pOutRequest ? pOutRequest : &jsonRequest);
+   if (error)
+   {
+      rapid_json::setJsonRpcError(error, &pConnection->response());
+      pConnection->writeResponse();
+      return false;
+   }
+
+   return true;
+}
 
 Error initialize()
 {
@@ -1579,8 +1567,6 @@ Error initialize()
                            boost::bind(&stopResourceUtilizationStream, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/get_session_resource_utilization",
                            boost::bind(&getSessionResourceUtilization, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
-                           boost::bind(&getJobsFeatureAvailable, _1, _2));
 
    return Success();
 }

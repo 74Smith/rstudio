@@ -23,6 +23,7 @@
 #include <session/jobs/JobsApi.hpp>
 
 #include <core/PeriodicCommand.hpp>
+#include <core/Thread.hpp>
 
 #include <r/RExec.hpp>
 #include <r/RJson.hpp>
@@ -73,6 +74,7 @@ struct LauncherJob
 };
 
 std::map<std::string, LauncherJob> s_launcherJobs;
+boost::mutex s_mutex;
 
 SEXP invokeServerRpc(const std::string& method, const json::Object& request)
 {
@@ -108,6 +110,20 @@ SEXP invokeServerRpc(const std::string& method, const json::Object& request)
    return result;
 }
 
+void invokeServerRpcAsync(const std::string& method,
+                          const json::Object& request,
+                          const socket_rpc::RpcResultHandler& onResult,
+                          const socket_rpc::RpcErrorHandler& onError)
+{
+   json::Value rpcResult;
+   server_rpc::invokeServerRpcAsync(method, request, onResult, onError);
+}
+
+void onRpcError(const Error& error)
+{
+   LOG_ERROR(error);
+}
+
 jobs::JobState stateFromLauncherStatus(const std::string& launcherStatus)
 {
    // Note: what launcher calls "job status", RStudio calls "job state"
@@ -129,7 +145,10 @@ jobs::JobState stateFromLauncherStatus(const std::string& launcherStatus)
    return jobs::JobState::JobFailed;
 }
 
-Error timeFromLauncherField(const json::Object& job, const std::string& param, time_t defaultTime, time_t* pTimeResult)
+Error timeFromLauncherField(const json::Object& job,
+                            const std::string& param,
+                            time_t defaultTime,
+                            time_t* pTimeResult)
 {
    std::string timeIsoStr;
    Error error = json::getOptionalParam(job, param, std::string(), &timeIsoStr);
@@ -152,8 +171,11 @@ Error timeFromLauncherField(const json::Object& job, const std::string& param, t
    return Success();
 }
 
-Error addLauncherJob(const json::Object& job)
+Error addLauncherJob(const json::Object& job,
+                     const boost::unique_lock<boost::mutex>& lock)
 {
+   BOOST_ASSERT(lock.owns_lock());
+
    // extract data needed to determine if this is a session or ad-hoc job
    std::string id;
    std::vector<std::string> tags;
@@ -206,13 +228,6 @@ Error addLauncherJob(const json::Object& job)
          state = (exitCode == 0) ? jobs::JobSucceeded : jobs::JobFailed;
       }
    }
-   r::sexp::Protect protect;
-
-   // create the actions list
-   SEXP actions = R_NilValue;
-   error = r::exec::RFunction(".rs.launcher.scriptActions").call(&actions, &protect);
-   if (error)
-      LOG_ERROR(error);
 
    jobs::addJob(id,
                 startTime, // use startTime as "recorded" time for launcher jobs
@@ -225,7 +240,7 @@ Error addLauncherJob(const json::Object& job)
                 state,
                 jobs::JobType::JobTypeLauncher,
                 false,/*autoRemove*/
-                actions,
+                R_NilValue, /*actions*/
                 false, /*show*/
                 false, /*saveOutput*/
                 tags);
@@ -239,8 +254,12 @@ Error addLauncherJob(const json::Object& job)
 // the exit code of a completed launcher job isn't going to change "later";
 // we cache the first non-empty exit code and use it to avoid additional
 // launcher calls.
-jobs::JobState adjustJobState(const std::string& jobId, jobs::JobState reportedState)
+jobs::JobState adjustJobState(const std::string& jobId,
+                              jobs::JobState reportedState,
+                              const boost::unique_lock<boost::mutex>& lock)
 {
+   BOOST_ASSERT(lock.owns_lock());
+
    if (!jobs::Job::completedState(reportedState))
    {
       return reportedState;
@@ -298,6 +317,8 @@ jobs::JobState adjustJobState(const std::string& jobId, jobs::JobState reportedS
 
 Error handleJobStatusChange(const std::string& jobId, const std::string& status)
 {
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
    // see if JobsApi already knows about this jobId
    boost::shared_ptr<jobs::Job> pJob;
    if (jobs::lookupJob(jobId, &pJob))
@@ -305,7 +326,7 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
       jobs::JobState newState = stateFromLauncherStatus(status);
 
       // adjust the state based on exit code (i.e. non-zero means error)
-      newState = adjustJobState(jobId, newState);
+      newState = adjustJobState(jobId, newState, lock);
       jobs::setJobState(pJob, newState);
       return Success();
    }
@@ -328,7 +349,7 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
       if (error)
          return error;
 
-      error = addLauncherJob(job);
+      error = addLauncherJob(job, lock);
       if (error)
          return error;
    }
@@ -337,13 +358,17 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
 
 void handleJobOutput(const std::string& jobId, const std::string& outputType, const std::string& output)
 {
-   boost::shared_ptr<jobs::Job> pJob;
-   if (!jobs::lookupJob(jobId, &pJob))
+   LOCK_MUTEX(s_mutex)
    {
-      LOG_WARNING_MESSAGE("Received streaming output for an unknown job");
-      return;
+      boost::shared_ptr<jobs::Job> pJob;
+      if (!jobs::lookupJob(jobId, &pJob))
+      {
+         LOG_WARNING_MESSAGE("Received streaming output for an unknown job");
+         return;
+      }
+      pJob->addOutput(output, output == "stderr");
    }
-   pJob->addOutput(output, output == "stderr");
+   END_LOCK_MUTEX
 }
 
 void handleResourceUtilization()
@@ -538,9 +563,9 @@ SEXP rs_launcherSubmitJob(
    return invokeServerRpc(method, request.toJsonObject());
 }
 
-Error launcherGetJobs(const std::vector<std::string>& statuses,
-                      const std::vector<std::string>& fields,
-                      core::json::Value* pRpcResult)
+void launcherGetJobs(const std::vector<std::string>& statuses,
+                     const std::vector<std::string>& fields,
+                     const server_core::socket_rpc::RpcResultHandler& onResult)
 {
    std::string method("/job_launcher_rpc/get_jobs");
 
@@ -552,7 +577,7 @@ Error launcherGetJobs(const std::vector<std::string>& statuses,
    request.kwparams["fields"] = jsonFields;
    request.kwparams["statuses"] = jsonStatuses;
 
-   return server_rpc::invokeServerRpc(method, request.toJsonObject(), pRpcResult);
+   server_rpc::invokeServerRpcAsync(method, request.toJsonObject(), onResult, onRpcError);
 }
 
 SEXP rs_launcherGetJobs(SEXP statusesSEXP, SEXP fieldsSEXP)
@@ -653,41 +678,42 @@ std::string getSessionId()
    return project + options().sessionScope().id();
 }
 
-Error refreshJobs()
+void refreshJobs()
 {
    // Get full list of jobs for this user from the launcher. Remember which are sessions (or not),
    // and add the non-sessions to the JobsApi.
-   json::Value rpcResult;
-   Error error = launcherGetJobs({},
-         {"exitCode", "id", "lastUpdateTime", "name", "status", "submissionTime", "tags"},
-         &rpcResult);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return error;
-   }
+   std::vector<std::string> statuses;
+   std::vector<std::string> fields { "exitCode",
+                                     "id",
+                                     "lastUpdateTime",
+                                     "name",
+                                     "status",
+                                     "submissionTime",
+                                     "tags" };
 
-   json::Array jobs;
-   error = json::readObject(rpcResult.get_obj(), "jobs", &jobs);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return error;
-   }
+   launcherGetJobs(statuses, fields,
+    [](const json::Value& rpcResult)
+    {
+       json::Array jobs;
+       Error error = json::readObject(rpcResult.get_obj(), "jobs", &jobs);
+       if (error)
+       {
+          LOG_ERROR(error);
+          return;
+       }
 
-   // Reset our list; this gets rid of jobs that aged out while the session was running.
-   s_launcherJobs.clear();
+       boost::unique_lock<boost::mutex> lock(s_mutex);
 
-   for (const auto& jobValue : jobs)
-   {
-      error = addLauncherJob(jobValue.get_obj());
-      if (error)
-      {
-         LOG_ERROR(error);
-         return error;
-      }
-   }
-   return Success();
+       // Reset our list; this gets rid of jobs that aged out while the session was running.
+       s_launcherJobs.clear();
+
+       for (const auto& jobValue : jobs)
+       {
+          error = addLauncherJob(jobValue.get_obj(), lock);
+          if (error)
+             LOG_ERROR(error);
+       }
+    });
 }
 
 Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
@@ -724,14 +750,19 @@ SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 Error startStatusStream(const json::JsonRpcRequest& request,
                         json::JsonRpcResponse* /*pResponse*/)
 {
+   std::string method("/job_launcher_rpc/start_status_stream");
+
    std::string jobId;
    Error error = json::readParam(request.params, 0, &jobId);
    if (error)
       return error;
 
-   r::sexp::Protect protect;
-   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
-   rs_launcherStartStatusStream(jobIdSEXP);
+   core::json::JsonRpcRequest req;
+   req.method = method;
+   req.params.push_back(getSessionId());
+   req.params.push_back(jobId);
+
+   invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
    return Success();
 }
 
@@ -750,14 +781,20 @@ SEXP rs_launcherStopStatusStream(SEXP jobIdSEXP)
 Error stopStatusStream(const json::JsonRpcRequest& request,
                        json::JsonRpcResponse* /*pResponse*/)
 {
+   std::string method("/job_launcher_rpc/stop_status_stream");
+
    std::string jobId;
    Error error = json::readParam(request.params, 0, &jobId);
    if (error)
       return error;
 
-   r::sexp::Protect protect;
-   SEXP jobIdSEXP = r::sexp::create(jobId, &protect);
-   rs_launcherStopStatusStream(jobIdSEXP);
+   core::json::JsonRpcRequest req;
+   req.method = method;
+   req.params.push_back(getSessionId());
+   req.params.push_back(jobId);
+
+
+   invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
    return Success();
 }
 
@@ -821,6 +858,20 @@ void onShutdown(bool /*terminatedNormally*/)
 bool launcherJobsEnabled()
 {
    return r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
+}
+
+void streamOutput(const std::string& jobId,
+                  bool listening)
+{
+   std::string method = listening ? "/job_launcher_rpc/start_output_stream" :
+                                    "/job_launcher_rpc/stop_output_stream";
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   request.params.push_back(getSessionId());
+   request.params.push_back(jobId);
+
+   return invokeServerRpcAsync(method, request.toJsonObject(), [](const json::Value&){}, onRpcError);
 }
 
 Error initialize()

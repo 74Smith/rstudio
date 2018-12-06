@@ -652,6 +652,47 @@ table.recently-published tr th
    padding-top: 15px;
 }
 
+/*
+ * Loading page
+ */
+
+@keyframes spinner
+{
+    from
+    {
+        -webkit-transform: rotate(0deg);
+        transform: rotate(0deg);
+    }    
+    to
+    {
+        -webkit-transform: rotate(360deg);
+        transform: rotate(360deg);
+    }
+}
+
+.loading
+{
+    margin-top: 20%;
+    text-align: center;
+}
+
+.loading .spinner
+{
+    width: 50px;
+    height: 50px;
+    border: 0px;
+    animation: spinner 3s linear infinite;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.loading p
+{
+    margin-top: 20px;
+    font-size: 12pt;
+    color: #606060;
+}
+    
 /* 
  * Path/name display
  */
