@@ -67,8 +67,13 @@ void onFrameworkError(const Error& error)
 int main(int argc, char** argv)
 {
    // initialize system log so we capture all errors including ones which occur reading the config file
-   addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-kubernetes-launcher", kLogLevelInfo)));
+   initializeSystemLog("rstudio-kubernetes-launcher", kLogLevelInfo);
+
+   // turn on stderr logging while we handle options parsing
+   // this ensures that any configuration-related error information
+   // is delivered to the job launcher service so the user can see it
+   // afterwards, we will disable it to continue logging to syslog
+   setLogToStderr(true);
 
    // read program options
    impls::kubernetes::Options& options = impls::kubernetes::options();
@@ -81,6 +86,9 @@ int main(int argc, char** argv)
 
    if (status.exit())
       return status.exitCode();
+
+   // disable stderr logging and just log to syslog now
+   setLogToStderr(false);
 
    // initialize debug logging if requested
    if (options.enableDebugLogging())

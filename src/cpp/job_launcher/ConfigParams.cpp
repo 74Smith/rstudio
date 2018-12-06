@@ -47,7 +47,7 @@ Error ConfigParams::set(const std::string& key,
    if (iter == params_.end())
    {
       return systemError(boost::system::errc::invalid_argument,
-                         "Parameter " + key + " not supported. Please remove it.",
+                         "Unknown parameter " + key + " . Please remove it.",
                          ERROR_LOCATION);
    }
 

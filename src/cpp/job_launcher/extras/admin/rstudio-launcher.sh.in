@@ -18,6 +18,10 @@ getVersion() {
   ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher --version
 }
 
+testConfig() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher --test-config
+}
+
 case "$1" in
     
     status)
@@ -25,6 +29,7 @@ case "$1" in
         ;;
     
     start)
+        testConfig || exit $?
         daemonCmd "start"
         ;;
 
@@ -33,14 +38,20 @@ case "$1" in
         ;;
 
     restart)
+        testConfig || exit $?
         daemonCmd "restart"
         ;;
 
     version)
         getVersion
         ;;
+
+    test-config)
+        testConfig
+        ;;
+
     *)
-        echo "Usage: rstudio-launcher {status|start|stop|restart|version}"
+        echo "Usage: rstudio-launcher {status|start|stop|restart|version|test-config}"
         exit 2
 esac
 
