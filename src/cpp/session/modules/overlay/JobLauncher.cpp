@@ -240,7 +240,7 @@ Error addLauncherJob(const json::Object& job,
                 state,
                 jobs::JobType::JobTypeLauncher,
                 false,/*autoRemove*/
-                R_NilValue,
+                R_NilValue, /*actions*/
                 false, /*show*/
                 false, /*saveOutput*/
                 tags);

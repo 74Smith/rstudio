@@ -1,7 +1,7 @@
 /*
  * SessionCollabEdit.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -31,8 +31,10 @@
 #include <session/projects/SessionProjects.hpp>
 #include <session/SessionSourceDatabase.hpp>
 #include <session/SessionDistributedEvents.hpp>
+#include <session/SessionPersistentState.hpp>
 
 #include <server_core/DistributedEvents.hpp>
+#include <server_core/UrlPorts.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/Process.hpp>
@@ -205,7 +207,8 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    details["id"] = id;
    details["master"] = master;
    details["rejoining"] = rejoining;
-   details["url"] = server.hostPort;
+   details["url"] = server_core::transformPort(persistentState().portToken(),
+         safe_convert::stringTo<int>(server.hostPort, 0));
    details["cursor_color"] = project_users::computeUserColor();
    details["host_node"] = server.hostNode;
 
