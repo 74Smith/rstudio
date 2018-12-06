@@ -689,6 +689,11 @@ public class UIPrefsAccessor extends Prefs
       return bool("show_jobs_tab", true);
    }
    
+   public PrefValue<Boolean> hideCompletedJobs()
+   {
+      return bool("hide_completed_jobs", false);
+   }
+   
    public PrefValue<Integer> defaultJobsMode()
    {
       return integer("default_jobs_mode", JobConstants.JOB_TYPE_UNKNOWN);
