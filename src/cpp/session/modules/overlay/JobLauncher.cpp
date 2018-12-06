@@ -762,7 +762,6 @@ Error startStatusStream(const json::JsonRpcRequest& request,
    req.params.push_back(getSessionId());
    req.params.push_back(jobId);
 
-
    invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
    return Success();
 }
