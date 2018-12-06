@@ -101,6 +101,7 @@ bool launcherJobsEnabled()
 void streamLauncherOutput(const std::string& jobId,
                           bool listening)
 {
+   return modules::job_launcher::streamOutput(jobId, listening);
 }
 
 } // namespace overlay
