@@ -351,6 +351,10 @@ FilePath Job::outputCacheFile()
 
 void Job::addOutput(const std::string& output, bool asError)
 {
+   // don't bother the client with empty output events
+   if (output.empty())
+      return;
+
    int type = asError ?
             module_context::kCompileOutputError :
             module_context::kCompileOutputNormal;
