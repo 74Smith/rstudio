@@ -324,6 +324,7 @@ export default class Model {
       xhr.open('get', 'model?timestamp=' + timestamp);
       xhr.onload = evt => {
          let result: IModel;
+         let hasJobs: boolean = false;
 
          const contentType = xhr.getResponseHeader("Content-Type");
          const contentLength = xhr.getResponseHeader("Content-Length") || "";
@@ -340,6 +341,7 @@ export default class Model {
             try {
                // Parse the result
                result = JSON.parse(xhr.responseText);
+               hasJobs = result.jobs !== null && result.jobs.length > 0;
             } catch (e) {
                alert("Could not parse model data: " + xhr.responseText + " (" +
                   xhr.getResponseHeader("Content-Type") + ")");
@@ -362,8 +364,7 @@ export default class Model {
          }
 
          // If the model contains any jobs, make sure we're polling for job status
-         if (that.model !== null && 
-             that.model.model.jobs.length > 0) {
+         if (hasJobs) {
             if (that.statusXHR === null || 
                 that.statusXHR.readyState !== XMLHttpRequest.LOADING) {
                that.startStatusXHR();
