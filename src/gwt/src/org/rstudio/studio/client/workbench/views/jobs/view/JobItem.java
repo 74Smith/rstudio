@@ -63,6 +63,9 @@ public class JobItem extends Composite
 
       @Source("info_2x.png")
       ImageResource jobInfo();
+   
+      @Source("launcher_2x.png")
+      ImageResource launcherJobType();
    }
    
    public interface Styles extends CssResource
@@ -85,6 +88,7 @@ public class JobItem extends Composite
       String status();
       String progress();
       String failed();
+      String jobType();
    }
 
    public JobItem(final Job job)
@@ -113,7 +117,15 @@ public class JobItem extends Composite
       
       name_.setText(job.name);
       spinner_.setResource(new ImageResource2x(RESOURCES.jobSpinner()));
-
+      
+      if (job.type == JobConstants.JOB_TYPE_LAUNCHER)
+      {
+         jobType_.setResource(new ImageResource2x(RESOURCES.launcherJobType()));
+         jobType_.setTitle(job.cluster);
+      }
+      else
+         jobType_.setVisible(false);
+      
       ImageResource2x detailsImage = new ImageResource2x(RESOURCES.jobSelect());
       if (JsArrayUtil.jsArrayStringContains(job.actions, JobConstants.ACTION_INFO))
       {
@@ -276,6 +288,7 @@ public class JobItem extends Composite
    @UiField ProgressBar progress_;
    @UiField Image select_;
    @UiField Image spinner_;
+   @UiField Image jobType_;
    @UiField Label elapsed_;
    @UiField Label name_;
    @UiField Label status_;

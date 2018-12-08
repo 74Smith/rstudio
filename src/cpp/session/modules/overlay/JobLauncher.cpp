@@ -197,9 +197,11 @@ Error addLauncherJob(const json::Object& job,
 
    // get rest of data needed to populate Job object
    std::string name;
+   std::string cluster;
    std::string status;
    error = json::readObject(job,
                             "name", &name,
+                            "cluster", &cluster,
                             "status", &status);
 
    time_t startTime;
@@ -239,6 +241,7 @@ Error addLauncherJob(const json::Object& job,
                 0, /*progress*/
                 state,
                 jobs::JobType::JobTypeLauncher,
+                cluster,
                 false,/*autoRemove*/
                 R_NilValue, /*actions*/
                 false, /*show*/
@@ -683,7 +686,8 @@ void refreshJobs()
    // Get full list of jobs for this user from the launcher. Remember which are sessions (or not),
    // and add the non-sessions to the JobsApi.
    std::vector<std::string> statuses;
-   std::vector<std::string> fields { "exitCode",
+   std::vector<std::string> fields { "cluster",
+                                     "exitCode",
                                      "id",
                                      "lastUpdateTime",
                                      "name",
