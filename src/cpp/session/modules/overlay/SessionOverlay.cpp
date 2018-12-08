@@ -104,6 +104,10 @@ void streamLauncherOutput(const std::string& jobId,
    return modules::job_launcher::streamOutput(jobId, listening);
 }
 
+// NOTE: When adding new overlay methods for RStudio Server Pro, be sure
+// to also provide appropriate implementations in SessionDesktopOverlay.cpp
+// or Desktop Pro won't link.
+
 } // namespace overlay
 } // namespace modules
 } // namespace session
