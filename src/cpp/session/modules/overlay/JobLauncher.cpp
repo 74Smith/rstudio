@@ -793,7 +793,6 @@ Error stopStatusStream(const json::JsonRpcRequest& request,
    req.params.push_back(getSessionId());
    req.params.push_back(jobId);
 
-
    invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
    return Success();
 }
@@ -810,6 +809,29 @@ SEXP rs_launcherStreamOutput(SEXP jobIdSEXP, SEXP listeningSEXP)
    request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
 
    return invokeServerRpc(method, request.toJsonObject());
+}
+
+Error stopJob(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse)
+{
+   std::string method("/job_launcher_rpc/control_job");
+
+   std::string jobId;
+   bool kill;
+   Error error = json::readParams(request.params,
+                                 &jobId,
+                                 &kill);
+   if (error)
+      return error;
+
+   std::string command = kill ? "kill" : "stop";
+
+   core::json::JsonRpcRequest req;
+   req.method = method;
+   req.params.push_back(jobId);
+   req.params.push_back(command);
+
+   invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
+   return Success();
 }
 
 SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
@@ -896,6 +918,7 @@ Error initialize()
          (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_stop_job", stopJob))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

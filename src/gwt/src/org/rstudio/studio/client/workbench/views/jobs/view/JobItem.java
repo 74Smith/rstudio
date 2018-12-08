@@ -23,6 +23,7 @@ import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.widget.ProgressBar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobExecuteActionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
@@ -100,10 +101,13 @@ public class JobItem extends Composite
             {
                // TODO: different UI that exposes both "stop" and "kill" if the job
                // supports it. Probably a dialog with a "Force" checkbox which is
-               // always deselected by default. Fires ACTION_KILL if checkbox
-               // is selected, otherwise ACTION_STOP.
-               RStudioGinjector.INSTANCE.getEventBus().fireEvent(
-                     new JobExecuteActionEvent(job.id, JobConstants.ACTION_STOP));
+               // always deselected by default.
+               
+               // TODO: also figure out how to incorporate "cancel", which is used
+               // to stop a job that is still being scheduled; maybe handle that
+               // entirely server-side?
+               RStudioGinjector.INSTANCE.getServer().stopLauncherJob(
+                     job.id, false /*kill*/, new VoidServerRequestCallback());
             });
       initWidget(uiBinder.createAndBindUi(this));
       
