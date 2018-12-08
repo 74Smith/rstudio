@@ -53,9 +53,12 @@ private:
    // detect when we've got the whole response and force a response and a
    // close of the socket (this is because the current version of httpuv
    // expects a close from the client end of the socket)
+   // note that we only do this when we are not streaming with chunked encoding
+   // otherwise, we would prematurely close the socket during the stream
    virtual bool stopReadingAndRespond()
    {
-      return response_.body().length() >= response_.contentLength();
+      return !chunkedEncoding_ &&
+             (response_.body().length() >= response_.contentLength());
    }
 
    // ensure that we don't close the connection when a websockets
@@ -79,7 +82,8 @@ public:
 private:
    virtual bool stopReadingAndRespond()
    {
-      return response_.body().length() >= response_.contentLength();
+      return !chunkedEncoding_ &&
+             (response_.body().length() >= response_.contentLength());
    }
    virtual bool keepConnectionAlive()
    {
@@ -92,7 +96,8 @@ void sendRequest(ClientType pClient,
                  const core::http::Request& request,
                  const core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
-                 const core::http::ErrorHandler& errorHandler)
+                 const core::http::ErrorHandler& errorHandler,
+                 const core::http::ChunkHandler& chunkHandler)
 {
    pClient->request().assign(request, extraHeaders);
 
@@ -106,7 +111,7 @@ void sendRequest(ClientType pClient,
                         boost::static_pointer_cast<core::http::Socket>(pClient));
 
    pClient->execute(boost::bind(responseHandler, _1, pDownstreamSocket),
-                    errorHandler);
+                    errorHandler,chunkHandler);
 }
 
 } // anonymous namespace
@@ -150,19 +155,20 @@ void sendRequest(boost::asio::io_service& ioService,
                  const core::http::Request& request,
                  const core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
-                 const core::http::ErrorHandler& errorHandler)
+                 const core::http::ErrorHandler& errorHandler,
+                 const core::http::ChunkHandler& chunkHandler)
 {
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
          new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port));
-      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler);
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,chunkHandler);
    }
    else
    {
       boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
          new TcpIpProxyAsyncClient(ioService, node.address, node.port));
-      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler);
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,chunkHandler);
    }
 }
 
