@@ -121,7 +121,7 @@ public class JobItem extends Composite
       if (job.type == JobConstants.JOB_TYPE_LAUNCHER)
       {
          jobType_.setResource(new ImageResource2x(RESOURCES.launcherJobType()));
-         jobType_.setTitle(job.cluster);
+         jobType_.setTitle("Cluster: " + job.cluster);
       }
       else
          jobType_.setVisible(false);
