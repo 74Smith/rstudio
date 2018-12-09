@@ -26,14 +26,19 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobTypeSelectedEvent;
+import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunScriptEvent;
+import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 
 public class LauncherJobManagerPro extends LauncherJobManager
+                                   implements LauncherJobRunScriptEvent.Handler,
+                                              LauncherJobRunSelectionEvent.Handler
 {
    public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
 
@@ -43,14 +48,18 @@ public class LauncherJobManagerPro extends LauncherJobManager
                                 Commands commands,
                                 Binder binder,
                                 Provider<SourceWindowManager> pSourceManager,
+                                Provider<WorkbenchContext> pWorkbench,
                                 Session session)
    {
       server_ = server;
       events_ = events;
       pSourceManager_ = pSourceManager;
+      pWorkbench_ = pWorkbench;
       session_ = session;
       
       binder.bind(commands, this);
+      events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
+      events.addHandler(LauncherJobRunSelectionEvent.TYPE, this);
    }
 
    @Override
@@ -69,6 +78,25 @@ public class LauncherJobManagerPro extends LauncherJobManager
       if (session_.getSessionInfo().getLauncherJobsEnabled())
          server_.stopLauncherJobStatusStream("*", new VoidServerRequestCallback());
    }
+   
+   @Override
+   public void onLauncherJobRunScript(LauncherJobRunScriptEvent event)
+   {
+      showJobLauncherDialogPro(FileSystemItem.createFile(event.path()));
+   }
+   
+   @Override
+   public void onLauncherJobRunSelection(LauncherJobRunSelectionEvent event)
+   {
+      FileSystemItem path = null;
+      if (event.path() != null)
+         path = FileSystemItem.createFile(event.path());
+
+      FileSystemItem workingDir = path == null ?
+         pWorkbench_.get().getCurrentWorkingDir() : path.getParentPath();
+
+      showJobLauncherDialogPro(path, workingDir, event.code());
+   }
 
    // Command handlers -------------------------------------------------------
    
@@ -86,19 +114,38 @@ public class LauncherJobManagerPro extends LauncherJobManager
          script = path;
       }
 
-      showJobLauncherDialog(FileSystemItem.createFile(script));
+      showJobLauncherDialogPro(FileSystemItem.createFile(script));
    }
    
-   @Handler
-   public void onSourceAsLauncherJob()
-   {
-   }
-   
+  
    // Private methods ---------------------------------------------------------
    
-   private void showJobLauncherDialog(FileSystemItem path)
+   private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
-      JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Job",
+      String name = (path == null ? "Current" : path.getName()) + " selection";
+      JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Selection as Launcher Job",
+            name,
+            path,
+            workingDir,
+            code,
+            spec ->
+            {
+               // TODO
+//               server_.startJob(spec, new ServerRequestCallback<String>() {
+//                  @Override
+//                  public void onError(ServerError error)
+//                  {
+//                     Debug.logError(error);
+//                  }
+//               });
+            }
+      );
+      dialog.showModal();
+   }
+   
+   private void showJobLauncherDialogPro(FileSystemItem path)
+   {
+      JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Launcher Job",
             path.getName(),
             path,
             spec ->
@@ -115,13 +162,14 @@ public class LauncherJobManagerPro extends LauncherJobManager
                events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
 
                // tell the server to start running this script
-               server_.startJob(spec, new ServerRequestCallback<String>() {
-                  @Override
-                  public void onError(ServerError error)
-                  {
-                     Debug.logError(error);
-                  }
-               });
+               // TODO
+//               server_.startJob(spec, new ServerRequestCallback<String>() {
+//                  @Override
+//                  public void onError(ServerError error)
+//                  {
+//                     Debug.logError(error);
+//                  }
+//               });
             });
       dialog.showModal();
    }
@@ -130,5 +178,6 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private final EventBus events_;
    private final JobsServerOperations server_;
    private final Provider<SourceWindowManager> pSourceManager_;
+   private final Provider<WorkbenchContext> pWorkbench_;
    private final Session session_;
 }

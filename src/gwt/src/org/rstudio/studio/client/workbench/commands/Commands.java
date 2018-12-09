@@ -575,6 +575,7 @@ public abstract class
    // Launcher Jobs
    public abstract AppCommand startLauncherJob();
    public abstract AppCommand sourceAsLauncherJob();
+   public abstract AppCommand runSelectionAsLauncherJob();
 
    // Other
    public abstract AppCommand checkSpelling();

@@ -18,16 +18,16 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobLaunchSpec;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobLaunchSpecPro;
 
 import com.google.gwt.user.client.ui.Widget;
 
-public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpec>
+public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
 {
    public JobLauncherDialogPro(String caption,
                                String jobName,
                                FileSystemItem scriptPath,
-                               OperationWithInput<JobLaunchSpec> operation)
+                               OperationWithInput<JobLaunchSpecPro> operation)
    {
       this(caption, jobName, scriptPath, scriptPath.getParentPath(), null, operation);
    }
@@ -37,7 +37,7 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpec>
                                FileSystemItem scriptPath,
                                FileSystemItem workingDir,
                                String code,
-                               OperationWithInput<JobLaunchSpec> operation)
+                               OperationWithInput<JobLaunchSpecPro> operation)
    {
       super(caption, operation);
 
@@ -59,11 +59,11 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpec>
    }
 
    @Override
-   protected JobLaunchSpec collectInput()
+   protected JobLaunchSpecPro collectInput()
    {
       if (code_ == null)
       {
-         return JobLaunchSpec.create(jobName_,
+         return JobLaunchSpecPro.create(jobName_,
                controls_.scriptPath(), 
                "unknown", // encoding unknown (will try to look it up later)
                controls_.workingDir(),
@@ -72,7 +72,7 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpec>
       }
       else
       {
-         return JobLaunchSpec.create(jobName_,
+         return JobLaunchSpecPro.create(jobName_,
                code_, 
                controls_.workingDir(), 
                controls_.importEnv(), 
@@ -81,7 +81,7 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpec>
    }
    
    @Override
-   protected boolean validate(JobLaunchSpec spec)
+   protected boolean validate(JobLaunchSpecPro spec)
    {
       // we need either a path to a script to run or a code snippet
       return !StringUtil.isNullOrEmpty(spec.path()) || 
