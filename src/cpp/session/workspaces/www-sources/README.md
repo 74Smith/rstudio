@@ -29,6 +29,30 @@ This command will do an `npm run build` for you to produce the production source
 
 For quick, iterative development, you can follow up a local UI compilation by copying the `www-workspaces` tree to `/usr/lib/rstudio-server/www-workspaces` on an existing RStudio Server Pro installation. This saves the trouble of re-building and re-installing the package.
 
+### Debugging
+
+When debugging, you'll want to use a debug build with development sources so that you can have access to un-minified sources and source maps. Here's how to get that set up:
+
+1. Create a debug build of RStudio Server Pro by specifying `CMAKE_BUILD_TYPE=Debug` in the environment when running `make-package`.
+2. Install the resulting package and start the server (the `iterate-pro.sh` script in `vagrant/` makes this convenient).
+3. Start the NPM development server: run `npm start` from inside this directory (`www-sources`). This will start the NPM development server on port 3000.
+4. Open a web browser and go to the RStudio Server Pro home page. 
+5. Append `debug.htm` to the URL to go to the debug version of the home page; for example, if your URL is `http://localhost:8787/s/57ea13c286bd33c286bd3/workspaces/`, go to `http://localhost:8787/s/57ea13c286bd33c286bd3/workspaces/debug.htm`. 
+
+You're now looking at a version of the server homepage which load content from both the RStudio server and the NPM development server. To set breakpoints in the TypeScript sources:
+
+1. Open the browser's Developer Tools (e.g. via Inspect Element)
+2. Click the Sources tab
+3. Press <kbd>Ctrl</kbd>+<kbd>P</kbd> and begin typing the name of the TypeScript file you'd like to set a breakpoint in.
+
+### Unit tests
+
+The unit tests are written using [Jest](https://jestjs.io/).  To run the unit tests, run the following inside the `www-sources` directory:
+
+    $ npm test
+
+In watch mode, the unit tests will automatically run tests on files as you save them.
+
 ### Committing
 
 A feature of the build scripts is that they produce a filename that's different on every build. This ensures that browsers can cache the files forever with impunity.

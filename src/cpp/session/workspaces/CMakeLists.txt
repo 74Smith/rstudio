@@ -62,8 +62,13 @@ target_link_libraries(rworkspaces
 
 # installation rules
 install(TARGETS rworkspaces DESTINATION ${RSTUDIO_INSTALL_BIN})
-install(DIRECTORY www-workspaces DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
-
-
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+   # include all files in debug builds
+   install(DIRECTORY www-workspaces DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
+else()
+   # exclude debug files in other builds
+   install(DIRECTORY www-workspaces DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}
+      PATTERN "debug.*" EXCLUDE)
+endif()
 
 
