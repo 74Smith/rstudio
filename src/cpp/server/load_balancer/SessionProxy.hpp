@@ -74,9 +74,6 @@ private:
             const core::http::Response& response,
             boost::weak_ptr<core::http::Socket> ptrDownstreamSocket);
    void errorHandler(const core::Error& error);
-   bool chunkHandler(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
-                     const core::http::Response& response,
-                     const std::string& content);
 
 private:
 

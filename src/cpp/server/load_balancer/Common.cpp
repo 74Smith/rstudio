@@ -19,13 +19,15 @@
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
 
+#include <core/http/ChunkProxy.hpp>
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/SocketUtils.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -97,7 +99,7 @@ void sendRequest(ClientType pClient,
                  const core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
                  const core::http::ErrorHandler& errorHandler,
-                 const core::http::ChunkHandler& chunkHandler)
+                 const boost::shared_ptr<http::AsyncConnection>& pClientConnection)
 {
    pClient->request().assign(request, extraHeaders);
 
@@ -110,8 +112,14 @@ void sendRequest(ClientType pClient,
    boost::weak_ptr<core::http::Socket> pDownstreamSocket(
                         boost::static_pointer_cast<core::http::Socket>(pClient));
 
+   if (pClientConnection)
+   {
+      boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(pClientConnection));
+      chunkProxy->proxy(pClient);
+   }
+
    pClient->execute(boost::bind(responseHandler, _1, pDownstreamSocket),
-                    errorHandler,chunkHandler);
+                    errorHandler);
 }
 
 } // anonymous namespace
@@ -156,19 +164,19 @@ void sendRequest(boost::asio::io_service& ioService,
                  const core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
                  const core::http::ErrorHandler& errorHandler,
-                 const core::http::ChunkHandler& chunkHandler)
+                 const boost::shared_ptr<core::http::AsyncConnection>& pClientConnection)
 {
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
          new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port));
-      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,chunkHandler);
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
    }
    else
    {
       boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
          new TcpIpProxyAsyncClient(ioService, node.address, node.port));
-      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,chunkHandler);
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection);
    }
 }
 

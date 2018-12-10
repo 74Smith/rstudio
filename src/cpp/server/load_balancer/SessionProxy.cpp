@@ -135,14 +135,6 @@ void SessionProxy::tryNextNode()
          core::http::Headers headers = extraHeaders_;
          headers.push_back(viaHeader(ptrConnection_->request()));
 
-         // if this is a streaming method, create a connection context
-         bool streaming = boost::algorithm::ends_with(ptrConnection_->request().uri(), "stream");
-         boost::shared_ptr<server_core::http::ConnectionContext> pContext;
-         if (streaming)
-         {
-            pContext = boost::make_shared<server_core::http::ConnectionContext>(ptrConnection_);
-         }
-
          sendRequest(ptrConnection_->ioService(),
                      node,
                      ptrConnection_->request(),
@@ -153,11 +145,7 @@ void SessionProxy::tryNextNode()
                      boost::bind(&SessionProxy::errorHandler,
                                  SessionProxy::shared_from_this(),
                                  _1),
-                     streaming ?
-                        boost::bind(&SessionProxy::chunkHandler,
-                                    SessionProxy::shared_from_this(),
-                                    pContext, _1, _2) :
-                        core::http::ChunkHandler());
+                     ptrConnection_);
       }
       else
       {
@@ -201,15 +189,6 @@ void SessionProxy::errorHandler(const Error& error)
    tryNextNode();
 
    maybeLogError(ptrConnection_->request(), error);
-}
-
-bool SessionProxy::chunkHandler(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
-                                const core::http::Response& response,
-                                const std::string& content)
-{
-   // all streaming endpoints return json
-   pContext->writeStreamResponse(content, response.statusCode(), "application/json");
-   return true;
 }
 
 } // namespace load_balancer
