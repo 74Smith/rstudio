@@ -66,17 +66,13 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
          return JobLaunchSpecPro.create(jobName_,
                controls_.scriptPath(), 
                "unknown", // encoding unknown (will try to look it up later)
-               controls_.workingDir(),
-               controls_.importEnv(),
-               controls_.exportEnv());
+               controls_.workingDir());
       }
       else
       {
          return JobLaunchSpecPro.create(jobName_,
                code_, 
-               controls_.workingDir(), 
-               controls_.importEnv(), 
-               controls_.exportEnv());
+               controls_.workingDir());
       }
    }
    

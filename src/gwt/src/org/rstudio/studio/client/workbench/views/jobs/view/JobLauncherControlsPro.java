@@ -25,9 +25,7 @@ import org.rstudio.core.client.widget.FileChooserTextBox;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.ListBox;
 import com.google.gwt.user.client.ui.Widget;
 
 public class JobLauncherControlsPro extends Composite
@@ -45,15 +43,10 @@ public class JobLauncherControlsPro extends Composite
       dir_ = new DirectoryChooserTextBox("Working Directory", null);
 
       initWidget(uiBinder.createAndBindUi(this));
-      
-      exportEnv_.addItem("(Don't copy)", "");
-      exportEnv_.addItem("To global environment", "R_GlobalEnv");
-      exportEnv_.addItem("To results object in global environment", "local");
 
       // load the Javascript for launcher-specific job options UI
-      //String launcherUiURL = server_.getApplicationURL("launcher/js/launcher.js");
       launcherUiLoader_.addCallback(() -> {
-         createLauncherUI(launcherUIDiv_ /*, input: LaunchInput */);
+         createLauncherUI(launcherUIDiv_);
       });
    }
 
@@ -82,23 +75,9 @@ public class JobLauncherControlsPro extends Composite
       return dir_.getText();
    }
 
-   public boolean importEnv()
-   {
-      return importEnv_.getValue();
-   }
-
-   public String exportEnv()
-   {
-      String env = exportEnv_.getSelectedValue();
-      if (env == "local")
-      {
-         env = FileSystemItem.createFile(file_.getText()).getStem() + "_results";
-      }
-      return env;
-   }
-
    public static native JavaScriptObject createLauncherUI(Element container) /*-{
-      var launcherUi = $wnd.launcherUi(container, null);
+      var launchInput = null;
+      var launcherUi = $wnd.launcherUi(container, launchInput);
       return launcherUi;
    }-*/;
 
@@ -107,7 +86,5 @@ public class JobLauncherControlsPro extends Composite
 
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
-   @UiField CheckBox importEnv_;
-   @UiField ListBox exportEnv_;
    @UiField DivElement launcherUIDiv_;
 }

@@ -17,14 +17,13 @@ package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import com.google.inject.Inject;
 import com.google.inject.Provider;
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
-import org.rstudio.studio.client.server.ServerError;
-import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -130,14 +129,14 @@ public class LauncherJobManagerPro extends LauncherJobManager
             code,
             spec ->
             {
-               // TODO
-//               server_.startJob(spec, new ServerRequestCallback<String>() {
-//                  @Override
-//                  public void onError(ServerError error)
-//                  {
-//                     Debug.logError(error);
-//                  }
-//               });
+               // broadcast type of job the user chose to run
+               events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
+
+               // TODO - tell the launcher to start running this job
+               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                     GlobalDisplay.MSG_INFO,
+                     "Not Yet Implemented",
+                     "This is a work in progress.");
             }
       );
       dialog.showModal();
@@ -161,15 +160,11 @@ public class LauncherJobManagerPro extends LauncherJobManager
                // broadcast type of job the user chose to run
                events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
 
-               // tell the server to start running this script
-               // TODO
-//               server_.startJob(spec, new ServerRequestCallback<String>() {
-//                  @Override
-//                  public void onError(ServerError error)
-//                  {
-//                     Debug.logError(error);
-//                  }
-//               });
+               // TODO -- tell the launcher to start running this job
+               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                     GlobalDisplay.MSG_INFO,
+                     "Not Yet Implemented",
+                     "This is a work in progress.");
             });
       dialog.showModal();
    }

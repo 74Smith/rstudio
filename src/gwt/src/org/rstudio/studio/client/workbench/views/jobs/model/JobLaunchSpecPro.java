@@ -40,42 +40,26 @@ public class JobLaunchSpecPro extends JavaScriptObject
       return this.working_dir;
    }-*/;
    
-   public final native boolean importEnv() /*-{
-      return this.import_env;
-   }-*/;
-   
-   public final native String exportEnv() /*-{
-      return this.export_env;
-   }-*/;
-   
    public final native static JobLaunchSpecPro create(
       String name,
       String path,
       String encoding,
-      String workingDir,
-      boolean importEnv,
-      String exportEnv) /*-{
+      String workingDir) /*-{
       return { "name": name,
                "path": path,
                "code": "",
                "encoding": encoding,
-               "working_dir": workingDir,
-               "import_env": importEnv,
-               "export_env": exportEnv };
+               "working_dir": workingDir };
    }-*/;
 
    public final native static JobLaunchSpecPro create(
       String name,
       String code,
-      String workingDir,
-      boolean importEnv,
-      String exportEnv) /*-{
+      String workingDir) /*-{
       return { "name": name,
                "code": code,
                "path": "",
                "encoding": "",
-               "working_dir": workingDir,
-               "import_env": importEnv,
-               "export_env": exportEnv };
+               "working_dir": workingDir };
    }-*/;
 }
