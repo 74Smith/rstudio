@@ -11,6 +11,16 @@ fi
 "Installing mkpasswd..."
 apt-get install -y whois
 
+# Make the home directory root
+echo "Creating home directory root..."
+mkdir -p /rstudio-test/slurm/home
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Cannot make the directory."
+    exit $STATUS
+fi
+echo "Done."
+
 if  [[ $SKIP_SERVICE_USRS -eq 0 ]]; then
     # Create slurm user.
     echo "Creating slurm service user..."

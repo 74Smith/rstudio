@@ -417,13 +417,13 @@ std::string buildSshCommand(const std::string& sshCommand,
 {
    std::string command = sshCommand + " ";
    if (!sshKeyFile.empty())
-      command += "-i " + literalQuote(sshKeyFile) + " ";
+      command += "-i " + shell_utils::escape(sshKeyFile) + " ";
    if (sshPort != 0)
       command += "-p " + safe_convert::numberToString(sshPort) + " ";
    command += sshHost + " ";
 
    if (!username.empty())
-      command += "sudo -u " + literalQuote(username) + " ";
+      command += "sudo -u " + shell_utils::escape(username) + " ";
    command += rawCommand;
 
    return command;
