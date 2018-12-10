@@ -31,5 +31,8 @@
 			<g:InlineLabel text="Copy job results: "></g:InlineLabel>
 			<g:ListBox styleName="{style.check} {style.spaced}" ui:field="exportEnv_"></g:ListBox>
 		</g:HorizontalPanel>
+        <g:HTMLPanel>
+			<div ui:field='launcherUIDiv_' />
+		</g:HTMLPanel>
 	</g:VerticalPanel>
-</ui:UiBinder> 
+</ui:UiBinder>

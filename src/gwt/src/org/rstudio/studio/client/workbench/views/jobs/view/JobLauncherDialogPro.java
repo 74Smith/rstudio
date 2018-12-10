@@ -41,7 +41,7 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
    {
       super(caption, operation);
 
-      controls_ = new JobLauncherControls();
+      controls_ = new JobLauncherControlsPro();
 
       if (scriptPath != null)
          controls_.setScriptPath(scriptPath);
@@ -96,5 +96,5 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
    
    private final String code_;
    private final String jobName_;
-   private JobLauncherControls controls_;
+   private JobLauncherControlsPro controls_;
 }

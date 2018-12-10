@@ -14,6 +14,10 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.dom.client.DivElement;
+import com.google.gwt.dom.client.Element;
+import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
@@ -45,38 +49,44 @@ public class JobLauncherControlsPro extends Composite
       exportEnv_.addItem("(Don't copy)", "");
       exportEnv_.addItem("To global environment", "R_GlobalEnv");
       exportEnv_.addItem("To results object in global environment", "local");
+
+      // load the Javascript for launcher-specific job options UI
+      //String launcherUiURL = server_.getApplicationURL("launcher/js/launcher.js");
+      launcherUiLoader_.addCallback(() -> {
+         createLauncherUI(launcherUIDiv_ /*, input: LaunchInput */);
+      });
    }
-   
+
    public void setScriptPath(FileSystemItem path)
    {
       file_.setText(path.getPath());
    }
-   
+
    public void setWorkingDir(FileSystemItem dir)
    {
       dir_.setText(dir.getPath());
    }
-   
+
    public void hideScript()
    {
       file_.setVisible(false);
    }
-   
+
    public String scriptPath()
    {
       return file_.getText();
    }
-   
+
    public String workingDir()
    {
       return dir_.getText();
    }
-   
+
    public boolean importEnv()
    {
       return importEnv_.getValue();
    }
-   
+
    public String exportEnv()
    {
       String env = exportEnv_.getSelectedValue();
@@ -87,8 +97,17 @@ public class JobLauncherControlsPro extends Composite
       return env;
    }
 
+   public static native JavaScriptObject createLauncherUI(Element container) /*-{
+      var launcherUi = $wnd.launcherUi(container, null);
+      return launcherUi;
+   }-*/;
+
+   private final static ExternalJavaScriptLoader launcherUiLoader_ =
+         new ExternalJavaScriptLoader("/launcher/js/launcher.js");
+
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
    @UiField CheckBox importEnv_;
    @UiField ListBox exportEnv_;
+   @UiField DivElement launcherUIDiv_;
 }
