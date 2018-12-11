@@ -82,7 +82,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       const that = this;
       const model = this.props.display.model;
       this.sessions = [];
-      const sessions = model.sessions.map((s: ISession):JSX.Element => {
+      const sessions = model.sessions.map((s: ISessionFormatted):JSX.Element => {
          const ref = React.createRef<Session>();
          const transitioning = this.props.transitioning.findIndex((c) => c === s.id) >= 0;
          const onSelection = (selected: boolean) => {

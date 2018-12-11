@@ -16,7 +16,7 @@
 import * as React from 'react';
 
 interface ISessionDetailsProps {
-   session: ISession;
+   session: ISessionFormatted;
 }
 
 export default class Session extends React.Component <ISessionDetailsProps, {}> {

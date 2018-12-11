@@ -20,7 +20,7 @@ import Model from "./Model"
 import SessionDetails from "./SessionDetails"
 
 interface ISessionInfoProps {
-   session: ISession;
+   session: ISessionFormatted;
    remote: Model;
 }
 
