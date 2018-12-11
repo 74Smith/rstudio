@@ -197,9 +197,11 @@ Error addLauncherJob(const json::Object& job,
 
    // get rest of data needed to populate Job object
    std::string name;
+   std::string cluster;
    std::string status;
    error = json::readObject(job,
                             "name", &name,
+                            "cluster", &cluster,
                             "status", &status);
 
    time_t startTime;
@@ -239,6 +241,7 @@ Error addLauncherJob(const json::Object& job,
                 0, /*progress*/
                 state,
                 jobs::JobType::JobTypeLauncher,
+                cluster,
                 false,/*autoRemove*/
                 R_NilValue, /*actions*/
                 false, /*show*/
@@ -683,7 +686,8 @@ void refreshJobs()
    // Get full list of jobs for this user from the launcher. Remember which are sessions (or not),
    // and add the non-sessions to the JobsApi.
    std::vector<std::string> statuses;
-   std::vector<std::string> fields { "exitCode",
+   std::vector<std::string> fields { "cluster",
+                                     "exitCode",
                                      "id",
                                      "lastUpdateTime",
                                      "name",
@@ -793,7 +797,6 @@ Error stopStatusStream(const json::JsonRpcRequest& request,
    req.params.push_back(getSessionId());
    req.params.push_back(jobId);
 
-
    invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
    return Success();
 }
@@ -810,6 +813,29 @@ SEXP rs_launcherStreamOutput(SEXP jobIdSEXP, SEXP listeningSEXP)
    request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
 
    return invokeServerRpc(method, request.toJsonObject());
+}
+
+Error stopJob(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse)
+{
+   std::string method("/job_launcher_rpc/control_job");
+
+   std::string jobId;
+   bool kill;
+   Error error = json::readParams(request.params,
+                                 &jobId,
+                                 &kill);
+   if (error)
+      return error;
+
+   std::string command = kill ? "kill" : "stop";
+
+   core::json::JsonRpcRequest req;
+   req.method = method;
+   req.params.push_back(jobId);
+   req.params.push_back(command);
+
+   invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
+   return Success();
 }
 
 SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
@@ -896,6 +922,7 @@ Error initialize()
          (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_stop_job", stopJob))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }
