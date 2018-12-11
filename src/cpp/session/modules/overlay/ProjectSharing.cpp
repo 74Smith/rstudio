@@ -49,6 +49,7 @@
 
 #include "ProjectSharing.hpp"
 #include "ProjectEntry.hpp"
+#include "ProjectUsers.hpp"
 
 #define SHARING_SETTINGS_FILE "project-user-list"
 
@@ -342,6 +343,14 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
          }
 
          error = saveSharedUsers(users);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return error;
+         }
+
+         // reset the user file to inherit the new default ACL
+         error = project_users::resetUserFile();
          if (error)
          {
             LOG_ERROR(error);
