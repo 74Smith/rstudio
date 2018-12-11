@@ -306,6 +306,10 @@ export default class DisplayModel {
                job.status = update.status;
                dirty = true;
             }
+            if (job.statusMessage !== update.statusMessage) {
+               job.statusMessage = update.statusMessage;
+               dirty = true;
+            }
             break;
          }
       }

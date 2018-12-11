@@ -96,8 +96,12 @@ public:
                       const core::http::ErrorHandler& onError);
 
    void getJobPods(const std::string& jobName,
-                   const GetCollectionHandler onGetPods,
+                   const GetCollectionHandler& onGetPods,
                    const core::http::ErrorHandler& onError);
+
+   void getJobPodsSync(const std::string& jobName,
+                       const GetCollectionHandler& onGetPods,
+                       const core::http::ErrorHandler& onError);
 
    void deleteJobPods(const std::string& jobName,
                       const DeleteHandler& onPodsDeleted,
@@ -139,6 +143,10 @@ public:
    StreamHandle watchPods(const boost::optional<unsigned int>& watchPodsTimeout,
                           const OnWatchUpdateHandler& onWatchUpdateHandler,
                           const core::http::ErrorHandler& onError);
+
+   StreamHandle watchEvents(const boost::optional<unsigned int>& watchEventsTimeout,
+                            const OnWatchUpdateHandler& onWatchUpdateHandler,
+                            const core::http::ErrorHandler& onError);
 
    StreamHandle watchPodLogs(const std::string& podName,
                              const OnLogOutputHandler& onLogOutput,
@@ -232,6 +240,11 @@ private:
    void deleteResourceSync(const std::string& url,
                            const DeleteHandler& onResourceDeleted,
                            const core::http::ErrorHandler& onError);
+
+   StreamHandle watch(const std::string& uri,
+                      const boost::optional<unsigned int>& watchTimeout,
+                      const OnWatchUpdateHandler& onWatchUpdateHandler,
+                      const core::http::ErrorHandler& onError);
 
    template <typename T, typename R, typename ...Args>
    core::Error syncCall(R (T::*func)(boost::asio::io_service&, Args...), Args &&... args)

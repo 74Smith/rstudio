@@ -42,7 +42,7 @@ public:
 
    void removeJob(JobPtr job);
 
-private:
+protected:
    // mutex is mutable because we have some const operations that acquire the lock in shared mode
    // this technically means the mutex is not const, but we deem this an acceptable semantic
    mutable boost::shared_mutex jobsMutex_;

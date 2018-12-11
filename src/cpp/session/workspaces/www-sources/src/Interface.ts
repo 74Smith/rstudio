@@ -136,6 +136,7 @@ interface IJob {
 interface IJobStatusUpdate {
    jobId: string;
    status: string;
+   statusMessage?: string;
 }
 
 interface ISessionJobResult {

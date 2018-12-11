@@ -371,6 +371,10 @@ Error Job::fromJson(const json::Object &jobJson,
    if (error)
       return error;
 
+   error = json::getOptionalParam(jobJson, "statusMessage", std::string(), &job->statusMessage);
+   if (error)
+      return error;
+
    pid_t pid;
    error = json::getOptionalParam(jobJson, "pid", -1, &pid);
    if (error)
