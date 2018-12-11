@@ -668,8 +668,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
              profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
              LOG_WARNING_MESSAGE(std::string(kLauncherSessionsCallbackAddress) +
-                                 "must be set when using launcher sessions with project sharing. This should be set "
-                                 " to a reachable address that rserver is running on from any launcher node. "
+                                 " must be set when using launcher sessions with project sharing. This should be set "
+                                 " to a reachable address that rserver is running on from any launcher session node. "
                                  " Disabling project sharing for session " + sessionIdentifier);
           }
        }
