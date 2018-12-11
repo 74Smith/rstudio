@@ -21,23 +21,24 @@ if [[ $STATUS -ne 0 ]]; then
 fi
 echo "Done."
 
+# Create slurm user.
+echo "Creating slurm service user..."
+groupadd -g 1020 slurm
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Unable to create a user group for the slurm user: $STATUS"
+    exit $STATUS
+fi
+
+useradd --base-dir /rstudio-test/slurm/home --create-home -g 1020 -u 1020 -r slurm -p `mkpasswd slurm`
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Unable to create the slurm user: $STATUS"
+    exit $STATUS
+fi
+
+
 if  [[ $SKIP_SERVICE_USRS -eq 0 ]]; then
-    # Create slurm user.
-    echo "Creating slurm service user..."
-    groupadd -g 1020 slurm
-    STATUS=$?
-    if [[ $STATUS -ne 0 ]]; then
-        echo "Unable to create a user group for the slurm user: $STATUS"
-        exit $STATUS
-    fi
-
-    useradd --base-dir /rstudio-test/slurm/home --create-home -g 1020 -u 1020 -r slurm -p `mkpasswd slurm`
-    STATUS=$?
-    if [[ $STATUS -ne 0 ]]; then
-        echo "Unable to create the slurm user: $STATUS"
-        exit $STATUS
-    fi
-
     echo "%vagrant ALL=NOPASSWD:ALL" | tee -a /etc/sudoers.d/vagrant
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then

@@ -9,5 +9,13 @@ How to Launch a Small Slurm Cluster with RStudio
     d. To use a debug build add `CMAKE_BUILD_TYPE=Debug` before the command.
 3. To incorporate changes to the RStudio Launcher Slurm plugin, or changes to the launcher configuration, slurm launcher configuration, or slurm launcher user profiles configuration, run `./restart_slurm_cluster <path/to/cpp-build> [0|1]`. The second parameter chooses whether to copy the debug symbols or not (0 for no, 1 for yes).
 4. Access rstudio server by navigating to 10.0.0.3:8787 in a broswer of your choice.
+5. If you have issues updating root's ssh key to 10.0.0.3 after running the script more than once, try adding the following to `/root/.ssh/config`. This is not secure, so it's important to only do it for 10.0.0.3 and not a pattern or `*`.    
+```
+Host 10.0.0.3
+    StrictHostChecking=no
+    UserKnownHostsFile=/dev/null
+```
+
+If you've run this script before, run `./cleanup_cluster` before re-running the script.
 
 Note: There should only be one `.lic` and `.deb` file in this folder. Results will be unpredictable if not.

@@ -1,0 +1,72 @@
+#!/bin/bash
+
+echo "Cleaning up vagrant cluster..."
+vagrant destroy --force --parallel
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to destroy cluster."
+    exit $STATUS
+fi
+echo "Done."
+
+echo "Cleaning up users..."
+
+# Parse the users file
+USRS_FILE='/rstudio/slurmusers.txt'
+ls $USRS_FILE
+if [[ $? -ne 0 ]]; then
+    USRS_FILE='slurmusers.txt'
+fi
+ls $USRS_FILE
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Unable to find the slurm users file 'slurmusers.txt'"
+    exit $STATUS
+fi
+
+# Unmount the folder
+echo "Unmounting home dir..."
+sudo umount /rstudio-test/slurm/home
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to unmount home dir: $STATUS."
+    exit $STATUS
+fi
+echo "Done."
+
+# Clean up /etc/fstab
+echo "Cleaning up /etc/fstab..."
+sudo sed -i.bak '/\/rstudio-test\/slurm\/home/d' /etc/fstab
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to cleanup /etc/fstab: $STATUS"
+    exit $STATUS
+fi
+echo "Done."
+
+# Create additional requested users
+EXTRA_USERS=($(cat $USRS_FILE | tr "\n" " "))
+for USER in {"slurm",${EXTRA_USERS[*]}}; do
+    echo "Removing user $USER..."
+    sudo userdel -rf $USER
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        if [[ $STATUS -eq 6 ]]; then
+            echo "User $USER does not exist."
+        else
+            echo "Failed to remove user $USER: $STATUS"
+            exit $STATUS
+        fi
+    fi
+done
+echo "Done."
+
+# Clean up root folder
+echo "Cleaning up home dir..."
+sudo rm -rf /rstudio-test/slurm
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to remove home dir: $STATUS."
+    exit $STATUS
+fi
+echo "Done."

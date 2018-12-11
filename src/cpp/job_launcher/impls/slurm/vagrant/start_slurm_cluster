@@ -67,7 +67,7 @@ echo "Done."
 
 echo "Setting up SSH for root and each user..."
 EXTRA_USERS=($(cat slurmusers.txt | tr "\n" " "))
-for USER in {"root",${EXTRA_USERS[*]}}; do
+for USER in {"root","slurm",${EXTRA_USERS[*]}}; do
     ./create_ssh_keys $USER 10.0.0.3
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then
