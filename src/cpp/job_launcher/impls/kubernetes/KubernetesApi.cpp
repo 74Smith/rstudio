@@ -475,12 +475,21 @@ void KubernetesApi::deleteService(const std::string& serviceName,
 }
 
 void KubernetesApi::getJobPods(const std::string& jobName,
-                               const GetCollectionHandler onGetPods,
+                               const GetCollectionHandler& onGetPods,
                                const http::ErrorHandler& onError)
 {
    getCollection(createApiUri("api/v1/namespaces/rstudio/pods?labelSelector=job-name=" + jobName),
                  onGetPods,
                  onError);
+}
+
+void KubernetesApi::getJobPodsSync(const std::string& jobName,
+                                   const GetCollectionHandler& onGetPods,
+                                   const http::ErrorHandler& onError)
+{
+   getCollectionSync(createApiUri("api/v1/namespaces/rstudio/pods?labelSelector=job-name=" + jobName),
+                     onGetPods,
+                     onError);
 }
 
 void KubernetesApi::deleteJobPods(const std::string& jobName,
@@ -745,20 +754,22 @@ KubernetesApi::StreamHandleImpl::~StreamHandleImpl()
    }
 }
 
-KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsigned int>& podWatchTimeoutSeconds,
-                                                     const OnWatchUpdateHandler& onWatchUpdateHandler,
-                                                     const http::ErrorHandler& onError)
+KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
+                                                 const boost::optional<unsigned int>& watchTimeoutSeconds,
+                                                 const OnWatchUpdateHandler& onWatchUpdateHandler,
+                                                 const http::ErrorHandler& onError)
 {
-   std::string uri = "api/v1/namespaces/rstudio/pods?watch=true";
-   if (podWatchTimeoutSeconds)
+   std::string modifiedUri = uri;
+
+   if (watchTimeoutSeconds)
    {
-      std::string timeoutStr = safe_convert::numberToString(podWatchTimeoutSeconds.get());
-      uri += "&timeoutSeconds=" + timeoutStr;
+      std::string timeoutStr = safe_convert::numberToString(watchTimeoutSeconds.get());
+      modifiedUri += "&timeoutSeconds=" + timeoutStr;
    }
 
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
    pClient->request().setMethod("GET");
-   pClient->request().setUri(createApiUri(uri));
+   pClient->request().setUri(createApiUri(modifiedUri));
    boost::weak_ptr<http::IAsyncClient> weak(pClient);
 
    boost::shared_ptr<std::string> pChunkData = boost::make_shared<std::string>();
@@ -767,7 +778,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
     [=](const http::Response& response)
     {
        onError(systemError(boost::system::errc::protocol_error,
-                           "watchPods: received non-streaming response: " +
+                           "watch " + modifiedUri + ": received non-streaming response: " +
                               response.statusMessage() + " - " + response.body(),
                             ERROR_LOCATION));
        return;
@@ -775,14 +786,14 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
     onError,
     [=](const http::Response& response, const std::string& chunk)
     {
-       util::debugLog([&]() { return "Received watchPods chunk: " + chunk; });
+       util::debugLog([&]() { return "Received watch " + modifiedUri + " chunk: " + chunk; });
 
        if (chunk.empty())
        {
           // connection was closed by the Kubernetes server
           // signal failure
           onError(systemError(boost::system::errc::connection_reset,
-                              "watchPods: connection closed",
+                              "watch " + modifiedUri + ": connection closed",
                               ERROR_LOCATION));
           return true;
        }
@@ -803,7 +814,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
 
           std::string jsonObj = pChunkData->substr(0, pos);
           *pChunkData = pChunkData->substr(pos + 1);
-          util::debugLog([&]() { return "Received watchPods object: " + jsonObj; });
+          util::debugLog([&]() { return "Received watch " + modifiedUri + " object: " + jsonObj; });
 
           json::Value value;
           if (!json::parse(jsonObj, &value) ||
@@ -816,7 +827,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
                 client->close();
 
              onError(systemError(boost::system::errc::protocol_error,
-                                 "watchpods: received non-json object chunk: " + chunk,
+                                 "watch " + modifiedUri + ": received non-json object chunk: " + chunk,
                                  ERROR_LOCATION));
              return true;
           }
@@ -828,6 +839,22 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
     });
 
    return boost::make_shared<StreamHandleImpl>(pClient);
+}
+
+KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsigned int>& watchPodsTimeout,
+                                                     const OnWatchUpdateHandler& onWatchUpdateHandler,
+                                                     const http::ErrorHandler& onError)
+{
+   std::string uri = "api/v1/namespaces/rstudio/pods?watch=true";
+   return watch(uri, watchPodsTimeout, onWatchUpdateHandler, onError);
+}
+
+KubernetesApi::StreamHandle KubernetesApi::watchEvents(const boost::optional<unsigned int>& eventWatchTimeoutSeconds,
+                                                       const OnWatchUpdateHandler& onWatchUpdateHandler,
+                                                       const http::ErrorHandler& onError)
+{
+   std::string uri = "api/v1/namespaces/rstudio/events?watch=true";
+   return watch(uri, eventWatchTimeoutSeconds, onWatchUpdateHandler, onError);
 }
 
 KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podName,

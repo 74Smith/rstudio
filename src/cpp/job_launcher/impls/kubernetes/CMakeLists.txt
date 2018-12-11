@@ -23,6 +23,7 @@ set (KUBERNETES_LAUNCHER_SOURCE_FILES
    Api.cpp
    KubernetesApi.cpp
    KubernetesObjectHelpers.cpp
+   KubernetesJobRepository.cpp
    KubernetesJobStatusWatcher.cpp
    KubernetesOutputStream.cpp
    KubernetesResourceUtilizationStream.cpp

@@ -1009,12 +1009,19 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
             return false;
          }
 
+         // read optional status message from the object
+         std::string statusMessage;
+         error = rapid_json::getOptionalParam(jobStatus, "statusMessage", std::string(), &statusMessage);
+
          if (streamType == DistEvtStream)
          {
             // emit a distributed event containing the job status update details
             core::json::Object payload;
             payload["jobId"] = jobId;
             payload["status"] = status;
+
+            if (!statusMessage.empty())
+               payload["statusMessage"] = statusMessage;
 
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
@@ -1025,6 +1032,9 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
             rapid_json::Object payload;
             payload["jobId"] = jobId;
             payload["status"] = status;
+
+            if (!statusMessage.empty())
+               payload["statusMessage"] = statusMessage;
 
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
@@ -1099,7 +1109,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
          }
       };
 
-      auto onJobStatus = [=](const std::string& jobStatus)
+      auto onJobStatus = [=](const std::string& jobStatus, const std::string& statusMessage)
       {
          if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
@@ -1126,6 +1136,9 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
             payload["id"] = jobId;
             payload["status"] = jobStatus;
 
+            if (!statusMessage.empty())
+               payload["statusMessage"] = statusMessage;
+
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
@@ -1135,6 +1148,9 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
             rapid_json::Object payload;
             payload["id"] = jobId;
             payload["status"] = jobStatus;
+
+            if (!statusMessage.empty())
+               payload["statusMessage"] = statusMessage;
 
             pContext->writeStreamResponse(payload, http::status::Ok);
          }

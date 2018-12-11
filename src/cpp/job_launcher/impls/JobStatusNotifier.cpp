@@ -96,7 +96,7 @@ JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotif
 
 void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLock,
                                         JobPtr job,
-                                        const char* jobStatus,
+                                        const std::string& jobStatus,
                                         const std::string& statusMessage,
                                         boost::posix_time::ptime invocationTime)
 {

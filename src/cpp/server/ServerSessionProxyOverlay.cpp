@@ -394,7 +394,7 @@ void proxyToLauncherSession(int requestType,
             {
                // wait for the job to start by streaming its status
                Error error = job_launcher::launcherClient()->getJobStatus(jobId, context.username,
-                [=](const std::string& jobStatus)
+                [=](const std::string& jobStatus, const std::string& /*statusMessage*/)
                 {
                    // we simply check that the job has changed status here, because it
                    // can either start running or fail. either way, we handle this
@@ -578,7 +578,7 @@ bool proxyRequest(
        {
          // wait for the job to quit and update its quitting status
          Error error = job_launcher::launcherClient()->getJobStatus(pJob->id, context.username,
-          [=](const std::string& jobStatus)
+          [=](const std::string& jobStatus, const std::string& /*statusMessage*/)
           {
              if (rstudio::job_launcher::impls::Job::Status::isTerminal(jobStatus))
              {

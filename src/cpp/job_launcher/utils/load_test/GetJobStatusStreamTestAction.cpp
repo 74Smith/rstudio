@@ -59,7 +59,7 @@ void GetJobStatusStreamTestAction::start(boost::shared_ptr<client::LauncherClien
    impls::JobPtr job = randomElement(jobs_->jobs(username_));
    pClient->getJobStatus(job->id,
                          username_,
-                         onStatus,
+                         boost::bind<bool>(onStatus, _1),
                          boost::bind(onFailure, BASE_THIS(), _1));
 }
 
