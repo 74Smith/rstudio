@@ -1,6 +1,8 @@
 How to Launch a Small Slurm Cluster with RStudio
 ================================================
 
+Warning: Following these instructions will create new users on the host machine. The intention is for RSP to run on the host machine and connect to the slurm cluster running on the vagrant machines. It will also modify the hosts `/etc/fstab` so that the new users will have their home folders provided by the nfs server running on one of the vagrant machines.
+
 1. Copy a valid RStudio Pro license file with launcher enabled to this folder.
 2. Run `./start_slurm_cluster`.
     a. Automatically created users have the same password as their username.

@@ -44,7 +44,7 @@ if [[ $STATUS -ne 0 ]]; then
 fi
 echo "Done."
 
-# Create additional requested users
+# Remove additional requested users
 EXTRA_USERS=($(cat $USRS_FILE | tr "\n" " "))
 for USER in {"slurm",${EXTRA_USERS[*]}}; do
     echo "Removing user $USER..."
