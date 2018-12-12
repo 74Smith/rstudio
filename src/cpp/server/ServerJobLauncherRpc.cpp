@@ -28,6 +28,7 @@
 #include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
+#include <server/ServerUriHandlers.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -1522,6 +1523,22 @@ void getSessionResourceUtilization(const std::string& username,
     }, onError);
 }
 
+void proxyLauncherRequest(const std::string& username,
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   std::string method = core::http::util::pathAfterPrefix(pConnection->request(), "/job_launcher_rest");
+   if (method == "/get_info")
+   {
+      getLauncherInfo(username, pConnection);
+   }
+   else
+   {
+      rapid_json::setJsonRpcError(Error(json::errc::InvalidRequest, ERROR_LOCATION), &pConnection->response());
+      pConnection->writeResponse();
+      return;
+   }
+}
+
 } // anonymous namespace
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -1543,6 +1560,8 @@ bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 
 Error initialize()
 {
+   uri_handlers::add("/job_launcher_rest", auth::secureAsyncHttpHandler(proxyLauncherRequest));
+
    session_rpc::addHandler("/" kRpcLauncherSessionBaseUri "/",
                            boost::bind(&handleSessionRpc, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/shutdown_session",

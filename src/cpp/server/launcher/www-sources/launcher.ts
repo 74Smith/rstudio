@@ -22,10 +22,11 @@
 
 class LauncherUI {
    constructor(readonly host: HTMLElement,
+               readonly rpcUrlPrefix: string,
                readonly input: LaunchInput) {
    }
 
-   /** 
+   /**
     * Initialize the launcher UI by loading the cluster information from the
     * server. 
     */
@@ -37,7 +38,8 @@ class LauncherUI {
 
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
-      xhr.open('get', 'job_launcher_rpc/get_info');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rest/get_info');
+      xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: Object = null;
 
@@ -49,11 +51,11 @@ class LauncherUI {
             return;
          }
 
-         // If it looks like an error, show the error in a resonable way
+         // If it looks like an error, show the error in a reasonable way
          if (result.hasOwnProperty("error")) {
 
             // Log the result to the debug console
-            console.log("Failed to execute job_launcher_rpc/get_info");
+            console.log("Failed to execute job_launcher_rest/get_info");
             console.log(result);
 
             // Show error details to user
@@ -71,7 +73,7 @@ class LauncherUI {
       xhr.onerror = evt => {
          this.host.innerText = xhr.statusText;
       }
-      xhr.send();
+      xhr.send(JSON.stringify({method: "get_info"}));
    }
 
    /**
@@ -388,8 +390,8 @@ class LauncherUI {
    info: InfoResult;
 }
 
-function launcherUi(host: HTMLElement, input: LaunchInput) {
-   let ui = new LauncherUI(host, input);
+function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput) {
+   let ui = new LauncherUI(host, rpcUrlPrefix, input);
    ui.initialize();
    return ui;
 }

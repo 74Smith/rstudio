@@ -76,13 +76,13 @@ public class JobLauncherControlsPro extends Composite
    }
 
    public static native JavaScriptObject createLauncherUI(Element container) /*-{
-      var launchInput = null;
-      var launcherUi = $wnd.launcherUi(container, launchInput);
+      var launchInput = {default_name: "", show_non_interactive_clusters: true};
+      var launcherUi = $wnd.launcherUi(container, "", launchInput);
       return launcherUi;
    }-*/;
 
    private final static ExternalJavaScriptLoader launcherUiLoader_ =
-         new ExternalJavaScriptLoader("/launcher/js/launcher.js");
+      new ExternalJavaScriptLoader(GWT.getHostPageBaseURL() + "/launcher/js/launcher.js");
 
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
