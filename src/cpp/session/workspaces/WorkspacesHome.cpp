@@ -472,6 +472,7 @@ private:
          "lastUpdateTime",
          "name",
          "status",
+         "statusMessage",
          "submissionTime",
          "tags",
          "workingDirectory"

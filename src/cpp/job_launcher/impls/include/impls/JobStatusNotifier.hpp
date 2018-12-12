@@ -70,7 +70,7 @@ public:
    void updateJobStatus(
          boost::unique_lock<boost::mutex>& jobLock,
          JobPtr job,
-         const char* jobStatus,
+         const std::string& jobStatus,
          const std::string& statusMessage = std::string(),
          boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time());
 

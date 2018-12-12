@@ -30,6 +30,7 @@
 
 #include "Constants.hpp"
 #include "KubernetesApi.hpp"
+#include "KubernetesJobRepository.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 #include "UserProfiles.hpp"
 
@@ -45,7 +46,7 @@ class Api : public ApiBase
 public:
    Api(const std::string& apiUrl,
        const std::string& authToken,
-       unsigned int podWatchTimeoutSeconds,
+       unsigned int watchTimeoutSeconds,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
        const boost::shared_ptr<UserProfiles>& pProfiles,
@@ -86,7 +87,7 @@ private:
    KubernetesApiPtr kubernetesApi_;
    KubernetesJobStatusWatcherPtr kubernetesJobStatusWatcher_;
 
-   unsigned int podWatchTimeoutSeconds_;
+   unsigned int watchTimeoutSeconds_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<UserProfiles> userProfiles_;
@@ -119,6 +120,8 @@ private:
    static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
                                     const boost::system::error_code& ec);
    void onPruneTimer();
+
+   KubernetesJobRepositoryPtr jobRepository() const;
 };
 
 } // namespace kubernetes

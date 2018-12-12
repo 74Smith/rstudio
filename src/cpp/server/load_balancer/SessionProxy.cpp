@@ -19,8 +19,9 @@
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/http/SocketProxy.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -143,7 +144,8 @@ void SessionProxy::tryNextNode()
                                  _1, _2),
                      boost::bind(&SessionProxy::errorHandler,
                                  SessionProxy::shared_from_this(),
-                                 _1));
+                                 _1),
+                     ptrConnection_);
       }
       else
       {

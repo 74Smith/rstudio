@@ -39,7 +39,7 @@ typedef boost::function<void(const std::vector<impls::JobPtr>&)> GetJobsCompleti
 typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
 typedef boost::function<void()> ControlJobCompletionHandler;
-typedef boost::function<bool(const std::string&)> OnJobStatusHandler;
+typedef boost::function<bool(const std::string&, const std::string&)> OnJobStatusHandler;
 typedef boost::function<bool(const core::json::Object&)> OnJobsStatusHandler;
 typedef boost::function<bool(const core::json::Object&)> OnJobOutputHandler;
 typedef boost::function<bool(const core::json::Object&)> OnJobResourceUtilizationHandler;

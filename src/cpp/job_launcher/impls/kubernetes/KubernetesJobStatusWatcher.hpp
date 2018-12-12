@@ -20,6 +20,7 @@
 #include <impls/JobRepository.hpp>
 
 #include "KubernetesApi.hpp"
+#include "KubernetesJobRepository.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -29,36 +30,56 @@ namespace kubernetes {
 class KubernetesJobStatusWatcher : public boost::enable_shared_from_this<KubernetesJobStatusWatcher>
 {
 public:
-   KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
+   KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                               const KubernetesApiPtr& api,
                               const JobStatusNotifierPtr& notifier,
-                              unsigned int podWatchTimeoutSeconds);
+                              unsigned int watchTimeoutSeconds);
 
    core::Error initialize();
 
-
 private:
+   enum class WatchType
+   {
+      PodWatch,
+      EventWatch
+   };
    typedef boost::shared_ptr<KubernetesJobStatusWatcher> SharedThis;
 
-   JobRepositoryPtr jobRepository_;
+   KubernetesJobRepositoryPtr jobRepository_;
    KubernetesApiPtr api_;
    JobStatusNotifierPtr notifier_;
-   unsigned int podWatchTimeoutSeconds_;
-   unsigned int numFailures_;
-   KubernetesApi::StreamHandle streamHandle_;
+   unsigned int watchTimeoutSeconds_;
+   unsigned int podWatchFailures_;
+   unsigned int eventWatchFailures_;
+   KubernetesApi::StreamHandle podStreamHandle_;
+   KubernetesApi::StreamHandle eventStreamHandle_;
+   boost::mutex mutex_;
+
+   void initPodWatch();
+   void initEventWatch();
+
+   static std::string watchTypeToStr(WatchType type);
 
    static void onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                    const core::json::Object& podUpdate);
    void onPodUpdate(const core::json::Object& podUpdate);
 
+   static void onEventCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                               const core::json::Object& event);
+   void onEvent(const core::json::Object& event);
+
    static void onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
-                               const core::Error& error);
-   void onError(const core::Error& error);
+                               const core::Error& error,
+                               WatchType type);
+   void onError(const core::Error& error,
+                WatchType type);
 
    static void onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                     const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
-                                    const boost::system::error_code& ec);
-   void onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer);
+                                    const boost::system::error_code& ec,
+                                    WatchType type);
+   void onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                     WatchType type);
 };
 
 typedef boost::shared_ptr<KubernetesJobStatusWatcher> KubernetesJobStatusWatcherPtr;

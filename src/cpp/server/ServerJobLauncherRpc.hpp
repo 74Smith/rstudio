@@ -16,12 +16,16 @@
 #ifndef SERVER_JOB_LAUNCHER_RPC_HPP
 #define SERVER_JOB_LAUNCHER_RPC_HPP
 
-#include <core/Error.hpp>
+#include <core/http/AsyncConnection.hpp>
+#include <core/json/JsonRpc.hpp>
 
 namespace rstudio {
 namespace server {
 namespace job_launcher {
 namespace rpc {
+
+bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                        core::json::JsonRpcRequest* pOutRequest = nullptr);
 
 core::Error initialize();
 

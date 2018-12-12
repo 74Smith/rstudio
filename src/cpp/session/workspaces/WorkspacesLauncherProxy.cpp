@@ -60,9 +60,14 @@ void handleLauncherRpcResponse(
 
 bool handleLauncherRpcStream(
    boost::shared_ptr<server_core::http::ConnectionContext> pContext,
+   boost::shared_ptr<std::atomic_bool> pConnectionClosed,
    const core::http::Response& response,
    const std::string& content)
 {
+   // stop streaming if the client connection is closed
+   if (*pConnectionClosed)
+      return false;
+
    // all the job launcher endpoints return JSON, so don't bother to parse (just pass the text through as
    // JSON)
    pContext->writeStreamResponse(content, core::http::status::Ok, "application/json");
@@ -86,12 +91,17 @@ void proxyLauncherRequest(boost::shared_ptr<core::http::AsyncConnection> pConnec
 
    std::string method = core::http::util::pathAfterPrefix(request, kWorkspacesLauncherRpc);
 
-   // if this is a streaming method, create a connection context
+   // create a connection context for any streaming content
    boost::shared_ptr<server_core::http::ConnectionContext> pContext;
+
+   // keep track of the connection state so we can cancel any streams if the client closes its connection
+   boost::shared_ptr<std::atomic_bool> pConnectionClosed = boost::make_shared<std::atomic_bool>(false);
+
    bool streaming = boost::algorithm::ends_with(request.uri(), "stream");
    if (streaming)
    {
       pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+      pContext->setConnectionClosedCallback([=](){pConnectionClosed->store(true);});
    }
 
    server_core::sessions::sendMethodToLocalServer(
@@ -102,7 +112,7 @@ void proxyLauncherRequest(boost::shared_ptr<core::http::AsyncConnection> pConnec
             boost::bind(handleLauncherRpcResponse, pConnection, _1),
             boost::bind(handleLauncherRpcError, pConnection, _1),
             streaming ? 
-               boost::bind(handleLauncherRpcStream, pContext, _1, _2) :
+               boost::bind(handleLauncherRpcStream, pContext, pConnectionClosed, _1, _2) :
                core::http::ChunkHandler());
 }
 

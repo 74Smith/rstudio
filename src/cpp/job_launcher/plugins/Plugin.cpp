@@ -75,7 +75,6 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
 
 Error Plugin::start()
 {
-   // ensure plugin exists
    core::FilePath pluginFile = cluster_->pluginFile();
    if (!pluginFile.exists())
    {
@@ -92,6 +91,9 @@ Error Plugin::start()
                                   boost::weak_ptr<Plugin>(shared_from_this()),
                                   _1);
    callbacks.onStdout = boost::bind(&Plugin::onStdoutCallback,
+                                    boost::weak_ptr<Plugin>(shared_from_this()),
+                                    _2);
+   callbacks.onStderr = boost::bind(&Plugin::onStderrCallback,
                                     boost::weak_ptr<Plugin>(shared_from_this()),
                                     _2);
 
@@ -335,6 +337,22 @@ void Plugin::onStdout(const std::string& output)
          parseMessage(instance, message);
       });
    }
+}
+
+void Plugin::onStderrCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output)
+{
+   // check to make sure the instance is still alive
+   // if not, we just ignore this callback as it is stale, with no object alive to service it
+   if (boost::shared_ptr<Plugin> impl = instance.lock())
+   {
+      // invoke the actual method on the shared ptr
+      impl->onStderr(output);
+   }
+}
+
+void Plugin::onStderr(const std::string& output)
+{
+   LOG_INFO_MESSAGE("Received stderr from plugin " + name() + ": " + output);
 }
 
 void Plugin::parseMessage(const boost::weak_ptr<Plugin>& instance, const std::string& message)

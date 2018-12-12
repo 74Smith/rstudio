@@ -21,9 +21,11 @@ export default class DisplayModel {
    private static formatter = new Formatter();
    private static readonly SessionNameTag = "rstudio-r-session-name";
 
-   public model: IModel;
+   public model: IModelFormatted;
 
-   constructor(model: IModel) {
+   constructor(rawModel: IModel) {
+      const model: IModelFormatted = rawModel as IModelFormatted;
+
       // merge shared projects with MRU projects
       for (const project of model.shared_projects) {
 
@@ -214,7 +216,7 @@ export default class DisplayModel {
     * Given a model and a job, bind the job to the correct session. Returns true if the job was
     * bound to a session.
     */
-   public bindSessionJob(model: IModel, job: IJob): boolean {
+   public bindSessionJob(model: IModelFormatted, job: IJob): boolean {
       // format date/time from ISO to locale
       job.lastUpdateTime = DisplayModel.formatter.formatISODate(job.lastUpdateTime);
 
@@ -304,6 +306,10 @@ export default class DisplayModel {
                job.status = update.status;
                dirty = true;
             }
+            if (job.statusMessage !== update.statusMessage) {
+               job.statusMessage = update.statusMessage;
+               dirty = true;
+            }
             break;
          }
       }
@@ -320,7 +326,7 @@ export default class DisplayModel {
    /**
     * Sort all of the jobs in the display model into active/completed categories.
     */ 
-   public sortJobs(model: IModel): void {
+   public sortJobs(model: IModelFormatted): void {
       // start with empty arrays
       model.active_jobs = [];
       model.completed_jobs = [];

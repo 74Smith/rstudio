@@ -13,6 +13,8 @@
  *
  */
 
+#include "KubernetesJobStatusWatcher.hpp"
+
 #include <boost/date_time.hpp>
 
 #include <core/json/JsonRpc.hpp>
@@ -21,7 +23,6 @@
 #include <launcher/Util.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
-#include "KubernetesJobStatusWatcher.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -30,31 +31,67 @@ namespace kubernetes {
 
 using namespace rstudio::core;
 
-KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const JobRepositoryPtr& jobRepository,
+KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
-                                                       unsigned int podWatchTimeoutSeconds) :
+                                                       unsigned int watchTimeoutSeconds) :
    jobRepository_(jobRepository), api_(api), notifier_(notifier),
-   podWatchTimeoutSeconds_(podWatchTimeoutSeconds), numFailures_(0)
+   watchTimeoutSeconds_(watchTimeoutSeconds), podWatchFailures_(0), eventWatchFailures_(0)
 {
+}
+
+std::string KubernetesJobStatusWatcher::watchTypeToStr(WatchType type)
+{
+   if (type == WatchType::PodWatch)
+      return "Pod";
+   else if (type == WatchType::EventWatch)
+      return "Event";
+   else
+      return "Unknown";
 }
 
 Error KubernetesJobStatusWatcher::initialize()
 {
+   util::debugLog([&]() { return "Initializing job status watcher..."; });
+
+   initPodWatch();
+   initEventWatch();
+
+   return Success();
+}
+
+void KubernetesJobStatusWatcher::initPodWatch()
+{
    util::debugLog([&]() { return "Starting pod watch..."; });
 
    boost::optional<unsigned int> timeout = boost::none;
-   if (podWatchTimeoutSeconds_ != 0)
-      timeout = podWatchTimeoutSeconds_;
+   if (watchTimeoutSeconds_ != 0)
+      timeout = watchTimeoutSeconds_;
 
-   streamHandle_ = api_->watchPods(podWatchTimeoutSeconds_,
-                                   boost::bind(&KubernetesJobStatusWatcher::onPodUpdateCallback,
-                                               boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                               _1),
-                                   boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
-                                               boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
-                                               _1));
-   return Success();
+   podStreamHandle_ = api_->watchPods(timeout,
+                                      boost::bind(&KubernetesJobStatusWatcher::onPodUpdateCallback,
+                                                  boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                  _1),
+                                      boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
+                                                  boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                  _1, WatchType::PodWatch));
+}
+
+void KubernetesJobStatusWatcher::initEventWatch()
+{
+   util::debugLog([&]() { return "Starting event watch..."; });
+
+   boost::optional<unsigned int> timeout = boost::none;
+   if (watchTimeoutSeconds_ != 0)
+      timeout = watchTimeoutSeconds_;
+
+   eventStreamHandle_ = api_->watchEvents(timeout,
+                                          boost::bind(&KubernetesJobStatusWatcher::onEventCallback,
+                                                      boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                      _1),
+                                          boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
+                                                      boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                      _1, WatchType::EventWatch));
 }
 
 void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
@@ -66,10 +103,150 @@ void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<Kuber
    }
 }
 
+void KubernetesJobStatusWatcher::onEventCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                                                 const json::Object& event)
+{
+   if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
+   {
+      impl->onEvent(event);
+   }
+}
+
+void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
+{
+   eventWatchFailures_ = 0;
+   util::debugLog([]() { return "Received event"; });
+
+   // parse the event watch object
+   std::string type;
+   json::Object eventObject;
+   Error error = json::readObject(event,
+                                  "object", &eventObject);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string kind;
+   error = json::readObject(eventObject, "kind", &kind);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (kind != "Event")
+   {
+      LOG_WARNING_MESSAGE("Received non event object while watching events: " + kind +
+                          ", json: " + json::write(event));
+      return;
+   }
+
+   json::Object metadata, involvedObject;
+   std::string message, lastTimestamp;
+   error = json::readObject(eventObject,
+                            "metadata", &metadata,
+                            "involvedObject", &involvedObject,
+                            "message", &message,
+                            "lastTimestamp", &lastTimestamp);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string objectKind;
+   error = json::readObject(involvedObject,
+                            "kind", &objectKind);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // we only care about jobs and their pods
+   if (objectKind != "Job" &&
+       objectKind != "Pod")
+       return;
+
+   std::string name;
+   error = json::readObject(involvedObject,
+                            "name", &name);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   JobPtr pJob;
+   if (objectKind == "Job")
+   {
+      // get the in-memory job object for this job
+      // we SHOULD have it, but if we don't for some reason, fetch it
+      pJob = jobRepository_->getJobById(name, "*");
+      if (!pJob)
+      {
+         LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by event watch: " + name);
+
+         SharedThis instance = shared_from_this();
+
+         api_->getJob(name,
+          [=](const json::Object& job)
+          {
+             JobPtr pJob;
+             Error error = kubernetesJobObjectToJob(job, &pJob);
+             if (error)
+             {
+                LOG_ERROR(error);
+                return;
+             }
+
+             // store the fetched job in the repo
+             instance->jobRepository_->insertJob(pJob);
+
+             // reprocess this pod info
+             instance->onEvent(event);
+          },
+          [=](const Error& error)
+          {
+             LOG_ERROR(error);
+          });
+
+         return;
+      }
+   }
+   else
+   {
+      pJob = jobRepository_->getJobByPod(name);
+      if (!pJob)
+      {
+         // we do not have a job associated with this particular pod being mentioned
+         // just ignore the event as it is not critically necessary information
+         LOG_WARNING_MESSAGE("Job repo did not contain pod mentioned by event watch: " + name);
+         return;
+      }
+   }
+
+   boost::posix_time::ptime lastUpdateTime;
+   error = kubernetesTimeToPTime(lastTimestamp, &lastUpdateTime);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // update job status message based on this event's details
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   notifier_->updateJobStatus(jobLock, pJob, pJob->status,
+                              message, lastUpdateTime);
+}
+
 void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
 {
-   numFailures_ = 0;
-   util::debugLog([&]() { return "Received pod update"; });
+   podWatchFailures_ = 0;
+   util::debugLog([]() { return "Received pod update"; });
 
    // parse the pod watch object
    std::string type;
@@ -110,7 +287,10 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
 
    // read pod metadata to determine which job it belongs to
    json::Object labels;
-   error = json::readObject(metadata, "labels", &labels);
+   std::string podName;
+   error = json::readObject(metadata,
+                            "labels", &labels,
+                            "name", &podName);
    if (error)
    {
       LOG_ERROR(error);
@@ -165,6 +345,9 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
 
       return;
    }
+
+   // associate this job pod with the actual job object
+   jobRepository_->addJobPod(pJob, podName);
 
    // read pod status
    std::string phase;
@@ -363,20 +546,25 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
-                                                 const core::Error& error)
+                                                 const core::Error& error,
+                                                 WatchType type)
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onError(error);
+      impl->onError(error, type);
    }
    else
    {
-      LOG_WARNING_MESSAGE("Error callback not invoked because instance has been freed");
+      LOG_WARNING_MESSAGE("Error callback for " + watchTypeToStr(type) +
+                          " watch not invoked because instance has been freed");
    }
 }
 
-void KubernetesJobStatusWatcher::onError(const core::Error& error)
+void KubernetesJobStatusWatcher::onError(const core::Error& error,
+                                         WatchType type)
 {
+   std::string typeStr = watchTypeToStr(type);
+
    // error occured - keep retrying to connect using an exponential back-off strategy
    if (error.code() != boost::asio::error::connection_reset)
    {
@@ -386,16 +574,17 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error)
    {
       util::debugLog([&]()
       {
-         return "Pod watch connection closed";
+         return typeStr + " watch connection closed";
       });
    }
 
    // cap the retry time at 30 seconds
-   boost::posix_time::milliseconds retryTime((numFailures_ > 8) ? 30000 : ::pow(2, numFailures_) * 100);
+   unsigned int numFailures = type == WatchType::PodWatch ? podWatchFailures_ : eventWatchFailures_;
+   boost::posix_time::milliseconds retryTime((numFailures > 8) ? 30000 : ::pow(2, numFailures) * 100);
 
    util::debugLog([&]()
    {
-      return "Reconnecting to pod watch in " +
+      return "Reconnecting to " + typeStr + " watch in " +
              safe_convert::numberToString(retryTime.total_seconds()) + " seconds";
    });
 
@@ -405,36 +594,46 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error)
    pTimer->async_wait(boost::bind(&KubernetesJobStatusWatcher::onRetryTimerCallback,
                                   boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
                                   pTimer,
-                                  boost::asio::placeholders::error));
+                                  boost::asio::placeholders::error,
+                                  type));
 }
 
 void KubernetesJobStatusWatcher::
 onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                      const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
-                     const boost::system::error_code& ec)
+                     const boost::system::error_code& ec,
+                     WatchType type)
 {
    if (ec == boost::asio::error::operation_aborted)
       return;
 
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onRetryTimer(pTimer);
+      impl->onRetryTimer(pTimer, type);
    }
    else
    {
-      LOG_WARNING_MESSAGE("Retry timer callback not invoked because instance has been freed");
+      LOG_WARNING_MESSAGE("Retry timer callback for " + watchTypeToStr(type) +
+                          " watch not invoked because instance has been freed");
    }
 }
 
-void KubernetesJobStatusWatcher::onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer)
+void KubernetesJobStatusWatcher::onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
+                                              WatchType type)
 {
-   // it is possible (but extremely unlikely) that this can wrap around
+   // it is possible (but extremely unlikely) that inrementing the failure count can wrap around
    // in that case, the timer will simply expire sooner and restart the exponential back-off
    // as such, do not worry about overflow
-   ++numFailures_;
-
-   // attempt to reconnect to the api
-   initialize();
+   if (type == WatchType::PodWatch)
+   {
+      ++podWatchFailures_;
+      initPodWatch();
+   }
+   else if (type == WatchType::EventWatch)
+   {
+      ++eventWatchFailures_;
+      initEventWatch();
+   }
 }
 
 } // namespace kubernetes

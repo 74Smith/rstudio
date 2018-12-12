@@ -31,7 +31,7 @@ launcher-sessions-enabled | Enables launching of rsession processes via the Job 
 launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf configuration value) | **Y** |
 launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. | **Y** |
 launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **Y** | 
-launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing features. This is only required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions. | **Y** |
+launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. This is only required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions, or if you will be submitting Launcher ad-hoc jobs from the launcher sessions. | **N** |
 launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
 launcher-sessions-clusters | Whitelist of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** | 
 launcher-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N** |
@@ -79,6 +79,20 @@ The path to the `secure-cookie-key` file can be changed, but it is not recommend
 ```
 secure-cookie-key-file=/path/to/secure-cookie-key
 ```
+
+When running Launcher sessions in a load balanced RSP deployment, sessions do additional authorization verification to ensure that they are only used by the user that created them. This is accomplished by an RSA key pair, located at `/etc/rstudio/launcher.pem` and `/etc/rstudio/launcher.pub`. These files must be the same on every RSP node, or users will be unable to use their sessions on multiple nodes.
+
+In order to create the RSA files, run the following commands:
+
+```
+sudo openssl genpkey -algorithm RSA -out /etc/rstudio/launcher.pem -pkeyopt rsa_keygen_bits:2048
+sudo openssl rsa -in /etc/rstudio/launcher.pem -pubout > /etc/rstudio/launcher.pub
+sudo chmod 0600 /etc/rstudio/launcher.pem"
+```
+
+You must ensure that the above private key (.pem) file is owned by root and has `600` permissions, as it *must* remain secret to your users.
+
+Once the files are created, simply copy them to each RSP node in your cluster.
 
 #### Containerized sessions
 

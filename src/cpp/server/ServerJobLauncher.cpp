@@ -13,6 +13,8 @@
  *
  */
 
+#include "ServerJobLauncher.hpp"
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/collection/LruCache.hpp>
@@ -28,8 +30,6 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/system/Environment.hpp>
-#include <core/system/FileMode.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -52,9 +52,9 @@
 
 #include "load_balancer/LoadBalancer.hpp"
 #include "ServerActivation.hpp"
-#include "ServerJobLauncher.hpp"
 #include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
+#include "ServerSessionRpc.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "/etc/rstudio/launcher-mounts"
@@ -473,6 +473,16 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
     }, onError);
 }
 
+void getJobsFeatureAvailable(const std::string& username,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!rpc::validateRpcRequest(pConnection, &jsonRequest))
+      return;
+   json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
+   pConnection->writeResponse();
+}
+
 } // anonymous namespace
 
 void getLauncherSessions(const std::string& username,
@@ -658,8 +668,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
              profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
 
              LOG_WARNING_MESSAGE(std::string(kLauncherSessionsCallbackAddress) +
-                                 "must be set when using launcher sessions with project sharing. This should be set "
-                                 " to a reachable address that rserver is running on from any launcher node. "
+                                 " must be set when using launcher sessions with project sharing. This should be set "
+                                 " to a reachable address that rserver is running on from any launcher session node. "
                                  " Disabling project sharing for session " + sessionIdentifier);
           }
        }
@@ -902,15 +912,10 @@ Error initialize()
 {
    using namespace core::system;
 
-   // initialize launcher rpc
-   // We always do this regardless of whether or not launcher or launcher sessions
-   // are enabled. We might want to allow access to launcher jobs without launcher
-   // sessions, for example, and even if launcher is completely disabled still want
-   // to be able to invoke jobs_feature_available endpoint for querying
-   // if launcher jobs are available.
-   Error error = rpc::initialize();
-   if (error)
-      return error;
+   // RPC used to detect if ad-hoc launcher jobs are available; this needs to be
+   // available even if job-launcher and/or launcher jobs are not
+   session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
+                           boost::bind(&getJobsFeatureAvailable, _1, _2));
 
    // do not initialize if the job launcher has not been set up in config
    if (getServerStringOption(kLauncherAddress).empty())
@@ -941,6 +946,14 @@ Error initialize()
       if (error)
          return error;
    }
+
+   // initialize launcher rpc
+   // we always do this if the job launcher information is available,
+   // regardless of whether or not launcher sessions are enabled
+   // (we might want to allow access to launcher jobs without launcher sessions, for example)
+   Error error = rpc::initialize();
+   if (error)
+      return error;
 
    // initialize global client used by other server modules
    const std::string& port = getServerStringOption(kLauncherPort);

@@ -16,6 +16,8 @@
 #ifndef SESSION_JOB_LAUNCHER_HPP
 #define SESSION_JOB_LAUNCHER_HPP
 
+#include <string>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -38,6 +40,9 @@ namespace job_launcher {
 // the rserver, which dispatches the distributed events to the session.
 
 bool launcherJobsEnabled();
+
+void streamOutput(const std::string& jobId,
+                  bool listening);
 
 core::Error initialize();
 

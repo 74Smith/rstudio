@@ -577,7 +577,7 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
       {
          // empty object means the stream has ended - send an
          // empty status to indicate as much to the subscriber
-         onJobStatus(std::string());
+         onJobStatus(std::string(), std::string());
          return false;
       }
 
@@ -589,7 +589,16 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
          return false;
       }
 
-      return onJobStatus(status);
+      // read optional status message
+      std::string statusMessage;
+      error = json::getOptionalParam(streamObject, "statusMessage", std::string(), &statusMessage);
+      if (error)
+      {
+         onError(error);
+         return false;
+      }
+
+      return onJobStatus(status, statusMessage);
    };
 
    pClient->execute(

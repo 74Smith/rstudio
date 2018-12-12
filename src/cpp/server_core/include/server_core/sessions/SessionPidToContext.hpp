@@ -227,6 +227,17 @@ inline void sendMethodToSession(
    sessionRequest.setUri(baseUri + method);
    sessionRequest.setHeader("Accept", "application/json");
 
+   // wrap the chunk handler in a function that will allow the caller to close the connection
+   auto onChunk = [=](const core::http::Response& onResponse, const std::string& chunk)
+   {
+      bool keepStreaming = chunkHandler(onResponse, chunk);
+      if (!keepStreaming)
+      {
+         pClient->close();
+      }
+      return keepStreaming;
+   };
+
    if (chunkHandler.empty())
    {
       // there's no handler for individual chunks so close the connection once we're done
@@ -244,7 +255,7 @@ inline void sendMethodToSession(
    sessionRequest.setContentType("application/json");
    sessionRequest.setBody(ostr.str());
 
-   pClient->execute(responseHandler, errorHandler, chunkHandler);
+   pClient->execute(responseHandler, errorHandler, onChunk);
 }
 
 } // anonymous namespace

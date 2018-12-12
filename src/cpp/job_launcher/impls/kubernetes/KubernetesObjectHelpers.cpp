@@ -861,9 +861,6 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         if (active > 0)
-            pJob->status = Job::Status::Running;
-
          std::string startTime;
          error = json::readObject(status, "startTime", &startTime);
          if (error)
@@ -875,6 +872,9 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       }
    }
 
+   // if we weren't able to determine the status of the job based on the job object alone,
+   // simply mark it as Pending. This will be updated by the pod status updater as the job
+   // actually changes status (as statuses are primarily pod-level)
    if (pJob->status.empty())
       pJob->status = Job::Status::Pending;
 
