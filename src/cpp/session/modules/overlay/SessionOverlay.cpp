@@ -98,6 +98,11 @@ bool launcherJobsEnabled()
    return modules::job_launcher::launcherJobsEnabled();
 }
 
+void streamLauncherOutput(const std::string& jobId,
+                          bool listening)
+{
+}
+
 } // namespace overlay
 } // namespace modules
 } // namespace session
