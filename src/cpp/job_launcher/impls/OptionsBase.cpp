@@ -92,8 +92,10 @@ core::ProgramStatus OptionsBase::read(
                                            core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
       if (error)
       {
-         osWarnings << "Could not set permissions on scratch path - "
-                       "it is recommended to set them to rwxr-xr-x" << std::endl;
+         osWarnings << "Could not set permissions on scratch path ("
+                    << scratchPath().absolutePath()
+                    << ")- it is recommended to set them to rwxr-xr-x"
+                    << std::endl;
          return ProgramStatus(true, error.code().value());
       }
    }
