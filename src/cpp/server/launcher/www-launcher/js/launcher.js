@@ -379,7 +379,7 @@ class LauncherUI {
     initialize() {
         this.host.innerText = "Loading...";
         const xhr = new XMLHttpRequest();
-        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rest/get_info');
+        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rest');
         xhr.setRequestHeader('Content-Type', 'application/json');
         xhr.onload = evt => {
             let result = null;

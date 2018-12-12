@@ -38,7 +38,7 @@ class LauncherUI {
 
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
-      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rest/get_info');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rest');
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: Object = null;

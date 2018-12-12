@@ -1523,16 +1523,25 @@ void getSessionResourceUtilization(const std::string& username,
     }, onError);
 }
 
+// Takes a request in JsonRpc format and dispatches it to the Job Launcher by directly invoking the
+// session-rpc handler for the same launcher method.
 void proxyLauncherRequest(const std::string& username,
                           boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   std::string method = core::http::util::pathAfterPrefix(pConnection->request(), "/job_launcher_rest");
-   if (method == "/get_info")
+   // extract the method
+   rapid_json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   // If this gets very long we'll want a declarative scheme to map methods to functions, as used for
+   // session_rpc::addHandler below.
+   if (jsonRequest.method == "get_info")
    {
       getLauncherInfo(username, pConnection);
    }
    else
    {
+      LOG_ERROR_MESSAGE("Unsupported launcher method: " + jsonRequest.method);
       rapid_json::setJsonRpcError(Error(json::errc::InvalidRequest, ERROR_LOCATION), &pConnection->response());
       pConnection->writeResponse();
       return;
@@ -1560,10 +1569,14 @@ bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 
 Error initialize()
 {
+   // Accept some job-launcher calls, formatted as JsonRpc, directly from authenticated browser
    uri_handlers::add("/job_launcher_rest", auth::secureAsyncHttpHandler(proxyLauncherRequest));
 
+   // Forward an RPC bound for a launcher session
    session_rpc::addHandler("/" kRpcLauncherSessionBaseUri "/",
                            boost::bind(&handleSessionRpc, _1, _2));
+
+   // Accept job-launcher calls, formatted as JsonRpc, via session-rpc
    session_rpc::addHandler("/job_launcher_rpc/shutdown_session",
                            boost::bind(&stopSession, false, _1, _2));
    session_rpc::addHandler("/job_launcher_rpc/kill_session",
