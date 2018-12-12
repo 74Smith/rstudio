@@ -183,10 +183,7 @@ int main (int argc, char * const argv[])
          int sig = 0;
          int res = ::prctl(PR_GET_PDEATHSIG, &sig);
          if (res != 0)
-         {
             LOG_ERROR(systemError(errno, ERROR_LOCATION));
-            return EXIT_FAILURE;
-         }
 
          // drop root priv
          Error error = temporarilyDropPriv(runAsUser);
@@ -201,10 +198,7 @@ int main (int argc, char * const argv[])
          {
             res = ::prctl(PR_SET_PDEATHSIG, sig);
             if (res != 0)
-            {
                LOG_ERROR(systemError(errno, ERROR_LOCATION));
-               return EXIT_FAILURE;
-            }
          }
       }
    }
