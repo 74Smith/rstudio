@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/plugins/PluginManager.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
@@ -23,7 +25,6 @@
 #include <core/system/PosixUser.hpp>
 #include <core/Thread.hpp>
 
-#include <launcher/plugins/PluginManager.hpp>
 #include <launcher/Util.hpp>
 
 using namespace rstudio::core;

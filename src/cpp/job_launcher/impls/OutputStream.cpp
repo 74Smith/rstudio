@@ -13,12 +13,12 @@
  *
  */
 
+#include <impls/OutputStream.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
 #include <core/Thread.hpp>
-
-#include <impls/OutputStream.hpp>
 
 namespace rstudio {
 namespace job_launcher {

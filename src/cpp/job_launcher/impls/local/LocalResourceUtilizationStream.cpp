@@ -13,10 +13,10 @@
  *
  */
 
+#include "LocalResourceUtilizationStream.hpp"
+
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
-
-#include "LocalResourceUtilizationStream.hpp"
 
 namespace rstudio {
 namespace job_launcher {

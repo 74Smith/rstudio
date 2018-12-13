@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/LauncherApi.hpp>
+
 #include <boost/algorithm/string.hpp>
 #include <boost/date_time.hpp>
 #include <boost/foreach.hpp>
@@ -32,8 +34,6 @@
 #include <launcher/LauncherVersion.hpp>
 #include <launcher/Routing.hpp>
 #include <launcher/Util.hpp>
-
-#include <launcher/LauncherApi.hpp>
 
 namespace rstudio {
 namespace job_launcher {

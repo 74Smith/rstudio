@@ -13,11 +13,11 @@
  *
  */
 
+#include <impls/Util.hpp>
+
 #include <core/ProgramOptions.hpp>
 
 #include <launcher/ConfigConstants.hpp>
-
-#include <impls/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -50,6 +50,20 @@ std::string getConfigFileOption(int argc, char * const argv[])
    notify(vm);
 
    return configFile;
+}
+
+std::vector<ConfigProfile::Level> createUserProfileLevels(const std::vector<system::group::Group> groups,
+                                                          const std::string& userName)
+{
+   std::vector<ConfigProfile::Level> levels = {{0, std::string()},
+                                               {2, userName}};
+
+   for (const system::group::Group& group : groups)
+   {
+      levels.push_back({1, group.name});
+   }
+
+   return levels;
 }
 
 } // namespace impls

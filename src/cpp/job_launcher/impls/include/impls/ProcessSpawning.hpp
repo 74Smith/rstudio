@@ -21,13 +21,12 @@
 
 #include <impls/Job.hpp>
 
-#ifndef LAUNCHER_IMPLS_LOCAL_PROCESS_SPAWNING_HPP
-#define LAUNCHER_IMPLS_LOCAL_PROCESS_SPAWNING_HPP
+#ifndef LAUNCHER_IMPLS_PROCESS_SPAWNING_HPP
+#define LAUNCHER_IMPLS_PROCESS_SPAWNING_HPP
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace local {
 namespace process_spawning {
 
 core::Error
@@ -77,8 +76,17 @@ void setUnprivilegedMode(bool unprivileged);
 // to override the default hard-coded path
 void setRsandboxPath(const std::string& path);
 
+
+// Builds a command for SSH. Providing default values for sshKeyFile, sshPort, and username will
+// result in the use of `ssh` command's default values (i.e. the current user, and port 22).
+std::string buildSshCommand(const std::string& sshCommand,
+                            const std::string& rawCommand,
+                            const std::string& sshHost,
+                            const std::string& sshKeyFile = "",
+                            unsigned int sshPort = 0,
+                            const std::string& username = "");
+
 } // namespace process_spawning
-} // namespace local
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

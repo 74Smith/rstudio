@@ -16,14 +16,22 @@
 #ifndef LAUNCHER_IMPLS_SLURM_API_HPP
 #define LAUNCHER_IMPLS_SLURM_API_HPP
 
-#include <impls/ApiBase.hpp>
-
-#include <boost/asio/deadline_timer.hpp>
-
 #include <core/FilePath.hpp>
 
+#include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 
+#include "UserProfiles.hpp"
+
+namespace rstudio {
+namespace core {
+namespace system {
+class AsioAsyncChildProcess;
+class AsioProcessSupervisor;
+class ProcessCallbacks;
+}
+}
+}
 
 namespace rstudio {
 namespace job_launcher {
@@ -36,15 +44,27 @@ namespace json = core::rapid_json;
 class Api : public ApiBase
 {
 public:
-   Api(boost::shared_ptr<IFrameworkCommunicator> comms);
+   Api(core::system::AsioProcessSupervisor& supervisor,
+       boost::shared_ptr<UserProfiles> pProfiles,
+       boost::shared_ptr<IFrameworkCommunicator> comms);
 
    virtual ~Api() {}
 
-   virtual core::Error init();
+   core::Error init() override;
 
 protected:
-    virtual JobStatusNotifierPtr createJobStatusNotifier();
-    virtual JobRepositoryPtr createJobRepository();
+   JobStatusNotifierPtr createJobStatusNotifier() override;
+   JobRepositoryPtr createJobRepository() override;
+
+   // Request handler impls
+   void getClusterInfo(uint64_t requestId, const std::string& username) override;
+
+private:
+   core::system::AsioProcessSupervisor& supervisor_;
+   boost::shared_ptr<UserProfiles> userProfiles_;
+   boost::shared_ptr<IFrameworkCommunicator> comms_;
+
+   core::Error bootstrap();
 };
 
 } // namespace slurm

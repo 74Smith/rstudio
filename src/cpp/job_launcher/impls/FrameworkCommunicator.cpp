@@ -13,6 +13,8 @@
  *
  */
 
+#include <impls/FrameworkCommunicator.hpp>
+
 #include <string>
 
 #include <boost/asio.hpp>
@@ -23,7 +25,6 @@
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
-#include <impls/FrameworkCommunicator.hpp>
 #include <launcher/Util.hpp>
 
 namespace rstudio {

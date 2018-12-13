@@ -13,9 +13,9 @@
  *
  */
 
-#include <core/http/URL.hpp>
-
 #include "WebsocketClient.hpp"
+
+#include <core/http/URL.hpp>
 
 namespace rstudio {
 namespace job_launcher {

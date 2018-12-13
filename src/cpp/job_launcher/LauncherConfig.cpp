@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/LauncherConfig.hpp>
+
 #include <iostream>
 #include <set>
 
@@ -37,11 +39,12 @@
 #include <launcher/ConfigParams.hpp>
 #include <launcher/plugins/Plugin.hpp>
 #include <launcher/plugins/PluginMessageHandler.hpp>
-#include <launcher/LauncherConfig.hpp>
 #include <launcher/Util.hpp>
 
 #define kLocalPluginDefaultPath       "/usr/lib/rstudio-server/bin/rstudio-local-launcher"
 #define kKubernetesPluginDefaultPath  "/usr/lib/rstudio-server/bin/rstudio-kubernetes-launcher"
+#define kSlurmPluginDefaultPath       "/usr/lib/rstudio-server/bin/rstudio-slurm-launcher"
+
 
 using namespace rstudio::core;
 
@@ -237,6 +240,9 @@ private:
 
       else if (lowerType == "kubernetes")
          cluster->pluginFile_ = kKubernetesPluginDefaultPath;
+
+      else if (lowerType == "slurm")
+         cluster->pluginFile_ = kSlurmPluginDefaultPath;
    }
 
    // perform additional hard-validation

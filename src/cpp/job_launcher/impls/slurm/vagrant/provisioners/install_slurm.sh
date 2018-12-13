@@ -40,37 +40,13 @@ SLURM_URL="https://download.schedmd.com/slurm/slurm-${SLURM_V}.tar.bz2"
 MUNGE_URL="https://github.com/dun/munge/archive/munge-${MUNGE_V}.tar.gz"
 
 # Install required packages to install more software 
-TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base" "gdebi")
+TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base" "gdebi" "openssl")
 echo "Installing ${TO_INSTALL[@]}..."
 apt-get update && \
 apt-get install -y ${TO_INSTALL[@]}
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "An error occurred while installing packages (${TO_INSTALL[@]}): ${STATUS}"
-    exit $STATUS
-fi
-echo "Done."
-
-# Create slurm user.
-echo "Creating slurm user..."
-groupadd -g 1021 slurm
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then
-    echo "Unable to create a user group for the slurm user: $STATUS"
-    exit $STATUS
-fi
-
-useradd -g 1021 -u 1021 -r slurm 
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then
-    echo "Unable to create the slurm user: $STATUS"
-    exit $STATUS
-fi
-
-echo "%vagrant ALL=NOPASSWD:ALL" | tee -a /etc/sudoers.d/vagrant
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then
-    echo "Unable to update slurm password rules: $STATUS"
     exit $STATUS
 fi
 echo "Done."
@@ -105,8 +81,9 @@ mkdir -p temp/slurm \
 && make install \
 && mkdir -p /var/spool/slurm/slurmd \
 && chown -R slurm:slurm /var/spool/slurm \
+&& chown -R root:root /var/spool/slurm/slurmd \
 && cd ../.. \
-&& cp /vagrant/slurm.conf /usr/local/etc/slurm.conf \
+&& cp /rstudio/slurm.conf /usr/local/etc/slurm.conf \
 && rm -rf temp/
 
 STATUS=$?

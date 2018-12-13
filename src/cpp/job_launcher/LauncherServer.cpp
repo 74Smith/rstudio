@@ -12,6 +12,9 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
+#include <launcher/LauncherConfig.hpp>
+
 #include <iostream>
 
 #include <core/Error.hpp>
@@ -29,7 +32,6 @@
 #include <server_core/sessions/SessionSignature.hpp>
 
 #include <launcher/LauncherApi.hpp>
-#include <launcher/LauncherConfig.hpp>
 #include <launcher/LauncherServer.hpp>
 #include <launcher/LauncherVersion.hpp>
 #include <launcher/Util.hpp>

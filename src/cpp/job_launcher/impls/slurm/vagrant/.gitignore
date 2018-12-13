@@ -1,0 +1,6 @@
+*.deb
+*.log
+*.cbp
+*.lic
+rstudio-slurm-launcher
+

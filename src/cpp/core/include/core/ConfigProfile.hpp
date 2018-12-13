@@ -135,7 +135,6 @@ public:
       return Success();
    }
 
-
 private:
    typedef std::map<std::string, boost::any> DefaultParamValuesMap;
    DefaultParamValuesMap defaultValues_;

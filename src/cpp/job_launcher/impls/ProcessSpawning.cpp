@@ -13,6 +13,8 @@
  *
  */
 
+#include <impls/ProcessSpawning.hpp>
+
 #include <signal.h>
 
 #include <boost/algorithm/string.hpp>
@@ -23,15 +25,13 @@
 #include <core/system/Environment.hpp>
 #include <core/system/ShellUtils.hpp>
 
-#include <launcher/Util.hpp>
+#include <impls/Constants.hpp>
 
-#include "Constants.hpp"
-#include "ProcessSpawning.hpp"
+#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace local {
 namespace process_spawning {
 
 using namespace core;
@@ -130,7 +130,7 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    if (redirectStdErrToStdOut)
       shellCommand += " 2>&1";
    else if (redirectStdErr)
-       shellCommand += " 2> " + shell_utils::escape(stderrFile);
+      shellCommand += " 2> " + shell_utils::escape(stderrFile);
 
    // construct all sandbox options
    std::vector<std::string> sandboxArgs;
@@ -187,13 +187,13 @@ void logProcessSpawn(const std::vector<std::string>& sandboxArgs,
                      const std::string& launchProfile)
 {
    util::debugLog([&]()
-   {
-      std::string argsStr = boost::algorithm::join(sandboxArgs, " ");
-      return std::string() +
-             "Launching rsandbox.\n" +
-             "Args: " + argsStr + "\n" +
-             "Launch profile: " + launchProfile;
-   });
+                  {
+                     std::string argsStr = boost::algorithm::join(sandboxArgs, " ");
+                     return std::string() +
+                            "Launching rsandbox.\n" +
+                            "Args: " + argsStr + "\n" +
+                            "Launch profile: " + launchProfile;
+                  });
 }
 
 } // anonymous namespace
@@ -284,15 +284,6 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
 
    // write launch profile to stdin
    child->asyncWriteToStdin(launchProfile, true);
-   if (error)
-   {
-      // could not write launch profile - ensure that the child is terminated
-      Error terminationError = child->terminate();
-      if (terminationError)
-         LOG_ERROR(terminationError);
-
-      return error;
-   }
 
    if (pChild)
       *pChild = child;
@@ -417,8 +408,28 @@ void setRsandboxPath(const std::string& path)
    s_sandboxPath = path;
 }
 
+std::string buildSshCommand(const std::string& sshCommand,
+                            const std::string& rawCommand,
+                            const std::string& sshHost,
+                            const std::string& sshKeyFile,
+                            unsigned int sshPort,
+                            const std::string& username)
+{
+   std::string command = sshCommand + " ";
+   if (!sshKeyFile.empty())
+      command += "-i " + shell_utils::escape(sshKeyFile) + " ";
+   if (sshPort != 0)
+      command += "-p " + safe_convert::numberToString(sshPort) + " ";
+   command += sshHost + " ";
+
+   if (!username.empty())
+      command += "sudo -u " + shell_utils::escape(username) + " ";
+   command += rawCommand;
+
+   return command;
+}
+
 } // namespace process_spawning
-} // namespace local
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

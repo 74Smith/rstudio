@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/Routing.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/bind.hpp>
@@ -20,8 +22,6 @@
 
 #include <core/http/Util.hpp>
 #include <core/Thread.hpp>
-
-#include <launcher/Routing.hpp>
 
 namespace rstudio {
 namespace job_launcher {

@@ -13,6 +13,8 @@
  *
  */
 
+#include "ResourceUtilization.hpp"
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/FilePath.hpp>
@@ -20,8 +22,6 @@
 #include <core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
-
-#include "ResourceUtilization.hpp"
 
 #define VIRTUAL_MEMORY  0
 #define PHYSICAL_MEMORY 1

@@ -22,12 +22,13 @@
 #include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
+#include <impls/ProcessSpawning.hpp>
+
 #include <launcher/Util.hpp>
 
 #include <tests/TestThat.hpp>
 
 #include "../Api.hpp"
-#include "../ProcessSpawning.hpp"
 
 using namespace rstudio::core;
 using namespace boost::posix_time;

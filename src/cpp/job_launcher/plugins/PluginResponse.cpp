@@ -13,12 +13,12 @@
  *
  */
 
+#include <launcher/plugins/PluginResponse.hpp>
+
 #include <boost/foreach.hpp>
 
 #include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
-
-#include <launcher/plugins/PluginResponse.hpp>
 
 namespace rstudio {
 namespace job_launcher {
