@@ -62,7 +62,7 @@ if [[ "$OSTYPE" != "darwin"* ]]; then
       fi
       		
       cd $LLVM_DIR
-      mkdir -p build
+      mkdir -p build && cd build
       cmake ../ -DLLVM_BUILD_TYPE=Release
       make ${MAKEFLAGS:=j3} 
    else
