@@ -29,9 +29,12 @@
 #include <launcher/plugins/PluginManager.hpp>
 
 #include <launcher/LauncherConfig.hpp>
+#include <launcher/LauncherCommandLineOptions.hpp>
 #include <launcher/LauncherServer.hpp>
 #include <launcher/LauncherVersion.hpp>
 #include <launcher/Util.hpp>
+
+#include <sys/prctl.h>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -89,20 +92,11 @@ void onTotalFailure()
    signalShutdown();
 }
 
-bool printVersion(int argc, char * const argv[])
-{
-   for (int i = 1; i < argc; ++i)
-   {
-      if (strcmp(argv[i], "--version") == 0)
-      {
-         std::cout << "Version " <<
-                      job_launcher::version::versionMajor << "." <<
-                      job_launcher::version::versionMinor << std::endl;
-         return true;
-      }
-   }
-
-   return false;
+void printVersion()
+{  
+   std::cout << "Version " <<
+                job_launcher::version::versionMajor << "." <<
+                job_launcher::version::versionMinor << std::endl;
 }
 
 } // anyonymous namespace
@@ -113,20 +107,23 @@ int main (int argc, char * const argv[])
    addLogWriter(boost::shared_ptr<LogWriter>(
                    new SyslogLogWriter("rstudio-launcher", core::system::kLogLevelInfo)));
 
-   if (printVersion(argc, argv))
-      return EXIT_SUCCESS;
+   // read command-line options
+   std::ostringstream osWarnings;
+   job_launcher::CommandLineOptions& options = job_launcher::options();
+   ProgramStatus status = options.read(argc, argv, osWarnings);
+   std::string warnings = osWarnings.str();
 
-   // read launcher options
-   if (argc > 2)
+   if (options.checkVersion())
    {
-      std::cout << "Usage: rstudio-launcher [optional path to config file]" << std::endl;
-      return EXIT_FAILURE;
+      printVersion();
+      return EXIT_SUCCESS;
    }
-   else if (argc == 2)
+
+   if (!options.configFile().empty())
    {
       // executable called with configuration path specified
       // override the default configuration
-      job_launcher::useFileConfig(argv[1]);
+      job_launcher::useFileConfig(options.configFile());
    }
 
    job_launcher::Config& config = job_launcher::config();
@@ -143,6 +140,14 @@ int main (int argc, char * const argv[])
    {
       LOG_ERROR(error);
       return EXIT_FAILURE;
+   }
+
+   if (status.exit())
+   {
+      if (!warnings.empty())
+         program_options::reportWarnings(warnings, ERROR_LOCATION);
+
+      return status.exitCode();
    }
 
    // initialize secure cookie
@@ -174,12 +179,27 @@ int main (int argc, char * const argv[])
       std::string runAsUser = config.serverUser();
       if (!runAsUser.empty())
       {
+         // before dropping privilege, get the current value of PDEATHSIG
+         // if this is set, we need to restore it after changing users
+         int sig = 0;
+         int res = ::prctl(PR_GET_PDEATHSIG, &sig);
+         if (res != 0)
+            LOG_ERROR(systemError(errno, ERROR_LOCATION));
+
          // drop root priv
          Error error = temporarilyDropPriv(runAsUser);
          if (error)
          {
             LOG_ERROR(error);
             return EXIT_FAILURE;
+         }
+
+         // restore PDEATHSIG (if it was set)
+         if (sig > 0)
+         {
+            res = ::prctl(PR_SET_PDEATHSIG, sig);
+            if (res != 0)
+               LOG_ERROR(systemError(errno, ERROR_LOCATION));
          }
       }
    }
@@ -203,7 +223,7 @@ int main (int argc, char * const argv[])
       return EXIT_FAILURE;
    }
 
-   // create and start plugin manager
+   // create plugin manager
    using namespace job_launcher::plugins;
    s_pluginManager.reset(
             new PluginManager(config.threadPoolSize(), config.clusters(),
@@ -212,6 +232,8 @@ int main (int argc, char * const argv[])
                               config.heartbeatIntervalSeconds(),
                               config.maxMessageSize(),
                               onTotalFailure));
+
+   // start plugin manager and begin communication with plugins
    error = s_pluginManager->start();
    if (error)
       return exitFailure(error, ERROR_LOCATION);

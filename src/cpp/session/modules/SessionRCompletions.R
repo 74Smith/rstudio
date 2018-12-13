@@ -154,11 +154,15 @@ assign(x = ".rs.acCompletionTypes",
    tags <- c(
       "@aliases ",
       "@author ",
-      "@concepts ",
+      "@backref ",
+      "@concept ",
       "@describeIn ",
       "@description ",
       "@details ",
       "@docType ",
+      "@encoding ",
+      "@eval ",
+      "@evalNamespace ",
       "@evalRd ",
       "@example ",
       "@examples ",
@@ -185,8 +189,8 @@ assign(x = ".rs.acCompletionTypes",
       "@noMd",
       "@noRd",
       "@param ",
-      "@rawRd ",
       "@rawNamespace ",
+      "@rawRd ",
       "@rdname ",
       "@references ",
       "@return ",
@@ -2100,21 +2104,20 @@ assign(x = ".rs.acCompletionTypes",
       # NOTE: For Markdown link completions, we overload the meaning of the
       # function call string here, and use it as a signal to generate paths
       # relative to the R markdown path.
-      isMarkdownLink <- identical(functionCallString, "useFile")
       isRmd <- .rs.endsWith(tolower(filePath), ".rmd")
       
       path <- NULL
       
-      if (!isMarkdownLink && isRmd) 
+      # if in an Rmd file, ask it for its desired working dir (can be changed
+      # with the knitr root.dir option)
+      if (isRmd)
       {
-         # if in an Rmd file, ask it for its desired working dir (can be changed
-         # with the knitr root.dir option)
          path <- .Call("rs_getRmdWorkingDir", filePath, documentId)
       }
 
-      if (is.null(path) && (isMarkdownLink || isRmd)) 
+      if (is.null(path) && isRmd)
       {
-         # for links, or R Markdown without an explicit working dir, use the
+         # for R Markdown documents without an explicit working dir, use the
          # base directory of the file
          path <- suppressWarnings(.rs.normalizePath(dirname(filePath)))
       }

@@ -18,30 +18,33 @@
 
 interface ISession {
    display_name: string;
-   display_name_formatted: string;
    id: string;
    url: string;
    label: string;
    running: boolean;
    executing: boolean;
    suspend_size: number;
-   suspend_size_formatted: number;
-   job_status: string;
-   pending: boolean;
    r_version: string;
    r_version_label: string;
    r_version_home: string;
    project_id: string;
-   job_id: string;
-   job_start_time: string;
    launch_parameters: LaunchSpec;
    working_dir: string;
-   working_dir_formatted: string;
    created: number;
-   created_formatted: string;
    last_used: number;
+}
+
+interface ISessionFormatted extends ISession {
+   working_dir_formatted: string;
+   display_name_formatted: string;
+   suspend_size_formatted: number;
    last_used_formatted: string;
+   created_formatted: string;
+   pending: boolean;
    jobs: IJob[];
+   job_status: string;
+   job_id: string;
+   job_start_time: string;
 }
 
 interface INewSessionRequest {
@@ -111,21 +114,21 @@ interface IJob {
    cluster: string;
    environment: IEnvVar[];
    exe: string;
-   exitCode: number;
+   exitCode?: number;
    host: string;
    id: string;
    lastUpdateTime: string;
    name: string;
-   pid: number;
+   pid?: number;
    queues: string[];
    status: string;
-   statusMessage: string;
+   statusMessage?: string;
    stdin: string;
    submissionTime: string;
    tags: string[];
    user: string;
    workingDirectory: string;
-   container: IContainer;
+   container?: IContainer;
    resourceLimits: ResourceLimit[];
    placementConstraints: PlacementConstraint[];
 }
@@ -133,6 +136,7 @@ interface IJob {
 interface IJobStatusUpdate {
    jobId: string;
    status: string;
+   statusMessage?: string;
 }
 
 interface ISessionJobResult {
@@ -144,6 +148,25 @@ interface IModel {
    sessions: ISession[];
    shared_projects: ISharedProject[];
    projects: IRecentProject[];
+   recently_published: IPublishRecord[];
+   jobs: IJob[];
+   jobs_error: string | null;
+   launcher_sessions: boolean;
+   commit: string;
+   version: string;
+   build: string;
+   timestamp: number;
+   empty_project_id: string;
+   workspaces_project_id: string;
+   new_project_url: string;
+   new_session_url: string;
+   open_project_url: string;
+}
+
+interface IModelFormatted extends IModel {
+   sessions: ISessionFormatted[];
+   published_apps: IPublishRecord[];
+   published_reports: IPublishRecord[];
    has_sessions: boolean;
    has_projects: boolean;
    has_apps: boolean;
@@ -151,22 +174,8 @@ interface IModel {
    has_published: boolean;
    has_active_jobs: boolean;
    has_completed_jobs: boolean;
-   recently_published: IPublishRecord[];
-   published_apps: IPublishRecord[];
-   published_reports: IPublishRecord[];
-   jobs: IJob[];
    active_jobs: IJob[];
    completed_jobs: IJob[];
-   jobs_error: string;
-   launcher_sessions: boolean;
-   commit: string;
    short_commit: string;
-   version: string;
-   build: string;
-   timestamp: number;
-   empty_project_id: string;
-   workspaces_project_id: string;
-   new_project_url: string;
-   open_project_url: string;
 }
 

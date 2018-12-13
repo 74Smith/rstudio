@@ -69,11 +69,6 @@
     stop("'jobId' must be a single element character vector")
 })
 
-.rs.addFunction("launcher.scriptActions", function() {
-   list(stop = function(id) {.Call("rs_launcherStopJob", id, FALSE, PACKAGE = "(embedding)")},
-        kill = function(id) {.Call("rs_launcherStopJob", id, TRUE,  PACKAGE = "(embedding)")})
-})
-
 # -------------------------------------------------------------
 # invoke launcher job APIs from R
 # -------------------------------------------------------------
@@ -103,8 +98,10 @@
   jobs <- result[["jobs"]]
   if (includeSessions) {
     jobs
-  } else {
+  } else if (length(jobs) > 0) {
     jobs[sapply(jobs, function(x) { !("rstudio-r-session" %in% x$tags)})]
+  } else {
+    return(list())
   }
 })
 

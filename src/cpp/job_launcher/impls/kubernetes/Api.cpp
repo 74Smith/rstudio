@@ -60,14 +60,14 @@ std::string placementConstraintsStr(const std::set<PlacementConstraint>& constra
 
 Api::Api(const std::string& apiUrl,
          const std::string& authToken,
-         unsigned int podWatchTimeoutSeconds,
+         unsigned int watchTimeoutSeconds,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          const boost::shared_ptr<UserProfiles>& pProfiles,
          boost::shared_ptr<IFrameworkCommunicator> comms) :
    ApiBase(comms),
    kubernetesApi_(new KubernetesApi(comms->ioService(), apiUrl, authToken)),
-   podWatchTimeoutSeconds_(podWatchTimeoutSeconds),
+   watchTimeoutSeconds_(watchTimeoutSeconds),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime),
    userProfiles_(pProfiles),
@@ -94,7 +94,7 @@ Error Api::init()
    // create kubernetes job status watcher to monitor for job updates
    // coming from the kubernetes api
    kubernetesJobStatusWatcher_.reset(
-            new KubernetesJobStatusWatcher(jobRepository_, kubernetesApi_, notifier_, podWatchTimeoutSeconds_));
+            new KubernetesJobStatusWatcher(jobRepository(), kubernetesApi_, notifier_, watchTimeoutSeconds_));
    error = kubernetesJobStatusWatcher_->initialize();
    if (error)
       return error;
@@ -107,7 +107,12 @@ Error Api::init()
 JobRepositoryPtr Api::createJobRepository()
 {
    // initialize job repository
-   return JobRepositoryPtr(new JobRepository());
+   return JobRepositoryPtr(new KubernetesJobRepository());
+}
+
+KubernetesJobRepositoryPtr Api::jobRepository() const
+{
+   return boost::static_pointer_cast<KubernetesJobRepository>(jobRepository_);
 }
 
 JobStatusNotifierPtr Api::createJobStatusNotifier()
@@ -142,7 +147,34 @@ Error Api::bootstrap()
              continue;
           }
 
-          jobRepository_->insertJob(pJob);
+          jobRepository()->insertJob(pJob);
+
+          // associate job pods with their jobs
+          kubernetesApi_->getJobPodsSync(pJob->id,
+           [pJob, &error, this](const json::Array& pods)
+           {
+              if (pods.size() == 0)
+                 return;
+
+              for (const json::Value& pod : pods)
+              {
+                 const json::Object& podObject = pod.get_obj();
+
+                 std::string podName;
+                 Error err = getPodNameFromPodObject(podObject, &podName);
+                 if (err)
+                 {
+                    error = err;
+                    return;
+                 }
+
+                 jobRepository()->addJobPod(pJob, podName);
+              }
+           },
+           [&](const Error& err)
+           {
+              error = err;
+           });
 
           // fill in any details from exposed service for the job (if any)
           kubernetesApi_->getJobServiceSync(pJob->id,

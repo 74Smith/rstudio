@@ -324,6 +324,7 @@ export default class Model {
       xhr.open('get', 'model?timestamp=' + timestamp);
       xhr.onload = evt => {
          let result: IModel;
+         let hasJobs: boolean = false;
 
          const contentType = xhr.getResponseHeader("Content-Type");
          const contentLength = xhr.getResponseHeader("Content-Length") || "";
@@ -340,6 +341,7 @@ export default class Model {
             try {
                // Parse the result
                result = JSON.parse(xhr.responseText);
+               hasJobs = result.jobs !== null && result.jobs.length > 0;
             } catch (e) {
                alert("Could not parse model data: " + xhr.responseText + " (" +
                   xhr.getResponseHeader("Content-Type") + ")");
@@ -362,8 +364,7 @@ export default class Model {
          }
 
          // If the model contains any jobs, make sure we're polling for job status
-         if (that.model !== null && 
-             that.model.model.jobs.length > 0) {
+         if (hasJobs) {
             if (that.statusXHR === null || 
                 that.statusXHR.readyState !== XMLHttpRequest.LOADING) {
                that.startStatusXHR();
@@ -468,20 +469,31 @@ export default class Model {
          }
 
          // Slice off the piece of the status response we haven't seen yet
-         const result = this.statusXHR.responseText.substr(statusBytes);
-         statusBytes = this.statusXHR.responseText.length;
+         let result = this.statusXHR.responseText.substr(statusBytes);
 
-         // Split result into lines and parse each
-         const lines = result.split(/\r?\n/);
-         for (const line of lines) {
+         // Consume as many bytes of the status output as we can parse, one line at a time.
+         while (result.length > 0) {
+            const pos = result.indexOf("\n");
+            if (pos < 0)
+            {
+               // No more JSON to parse
+               break;
+            }
+
+            // Consume the line
+            const line = result.substring(0, pos);
+            statusBytes += (pos + 1); 
+            result = result.substr(pos + 1);
+
             // Ignore empty lines
             if (line.length < 1) {
                continue;
             }
 
-            // Ignore "End of file" (happens when server goes down while status stream is in place)
+            // Ignore "End of file"; happens when server goes down while status stream is in place
+            // -- no further parsing to be done
             if (line === "End of file") {
-               continue;
+               break;
             }
 
             // Parse the line

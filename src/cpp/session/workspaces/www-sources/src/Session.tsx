@@ -20,7 +20,7 @@ import SessionInfo from './SessionInfo'
 
 interface ISessionProps {
    remote: Model;
-   session: ISession;
+   session: ISessionFormatted;
    transitioning: boolean;
    launcher: boolean;
    onSelection: (selected: boolean) => void;

@@ -28,6 +28,8 @@
 #include <core/http/Socket.hpp>
 #include <core/http/AsyncConnection.hpp>
 
+#include <server_core/http/ConnectionContext.hpp>
+
 #include <server/ServerConstants.hpp>
 
 #include "Node.hpp"

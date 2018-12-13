@@ -121,8 +121,11 @@ private:
    static void onExitCallback(const boost::weak_ptr<Plugin>& instance, int exitCode);
    void onExit(int exitCode);
 
-   static void onStdoutCallback(const boost::weak_ptr<Plugin>& instance, const std::string& outPut);
+   static void onStdoutCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output);
    void onStdout(const std::string& output);
+
+   static void onStderrCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output);
+   void onStderr(const std::string& output);
 
    static void onSendHeartbeatTimerCallback(const boost::weak_ptr<Plugin>& instance);
    void onSendHeartbeatTimer();

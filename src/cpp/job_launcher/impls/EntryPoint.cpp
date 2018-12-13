@@ -68,7 +68,14 @@ ProgramStatus initialize(
    OptionsBase* options,
    boost::shared_ptr<impls::FrameworkCommunicator>& comms)
 {
-   addLogWriter(boost::shared_ptr<LogWriter>(new SyslogLogWriter(pluginName, kLogLevelInfo)));
+   // initialize system log so we capture all errors including ones which occur reading the config file
+   initializeSystemLog(pluginName, kLogLevelInfo);
+
+   // turn on stderr logging while we handle options parsing
+   // this ensures that any configuration-related error information
+   // is delivered to the job launcher service so the user can see it
+   // afterwards, we will disable it to continue logging to syslog
+   setLogToStderr(true);
 
    std::ostringstream osWarnings;
    ProgramStatus status = options->read(argc, argv, osWarnings) ;
@@ -79,6 +86,9 @@ ProgramStatus initialize(
 
    if (status.exit())
       return status;
+
+   // disable stderr logging and just log to syslog now
+   setLogToStderr(false);
 
    // initialize debug logging if requested
    if (options->enableDebugLogging())

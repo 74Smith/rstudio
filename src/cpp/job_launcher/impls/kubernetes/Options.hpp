@@ -41,7 +41,7 @@ public:
    virtual ~Options() {}
 
    // process config
-   unsigned int podWatchTimeoutSeconds() const { return podWatchTimeoutSeconds_; }
+   unsigned int watchTimeoutSeconds() const { return watchTimeoutSeconds_; }
    const std::string& apiUrl() const { return apiUrl_; }
    const std::string& authToken() const { return authToken_; }
    const std::string& profileConfig() const { return profileConfig_; }
@@ -55,7 +55,7 @@ protected:
       boost::program_options::options_description& program) override;
 
 private:
-   unsigned int podWatchTimeoutSeconds_;
+   unsigned int watchTimeoutSeconds_;
    std::string apiUrl_;
    std::string authToken_;
    std::string profileConfig_;

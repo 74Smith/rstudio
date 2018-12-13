@@ -32,6 +32,7 @@
 #define kRVersionsJson                       "r-versions-json"
 #define kSessionProxyEnabled                 "session-proxy-enabled"
 #define kSessionProxyPort                    "session-proxy-port"
+#define kSessionLauncherJobsDisabled         "session-launcher-jobs-disabled"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

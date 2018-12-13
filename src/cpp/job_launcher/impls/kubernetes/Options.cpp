@@ -52,9 +52,9 @@ core::ProgramStatus Options::readImpl(
       ("auth-token",
        value<std::string>(&authToken_),
        "auth token to use for authenticating with Kubernetes")
-      ("pod-watch-timeout-seconds",
-       value<unsigned int>(&podWatchTimeoutSeconds_)->default_value(300), // 5 minutes
-       "timeout for pod watch endpoint - recommended to have a proactive timeout to prevent hung streams")
+      ("watch-timeout-seconds",
+       value<unsigned int>(&watchTimeoutSeconds_)->default_value(300), // 5 minutes
+       "timeout for watch endpoints - recommended to have a proactive timeout to prevent hanging streams")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
        "path to profile configuration");
