@@ -1,0 +1,44 @@
+/*
+ * AppRoute.tsx
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+import * as React from 'react';
+import App from './App';
+import JobPage from './JobPage';
+
+class AppRoute extends React.Component <{}, {}> {
+   public render() {
+
+      // Read the job value from the querystring
+      let job: string | null = null;
+      const values = window.location.search.substring(1).split("&");
+      for (const value of values) {
+         const parsed = value.split("=");
+         if (parsed[0] === "job" && parsed.length === 2) {
+            job = parsed[1];
+            break;
+         }
+      }
+
+      if (job === null) {
+         // No querystring parameter specified; render homepage
+         return <App />
+      } else {
+         // Load requested job
+         return <JobPage id={job} />
+      }
+   }
+}
+
+export default AppRoute

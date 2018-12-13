@@ -19,7 +19,7 @@ interface IJobDetailsProps {
    job: IJob;
 }
 
-export default class Session extends React.Component <IJobDetailsProps, {}> {
+export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
 
    constructor(props: any) {
       super(props);
@@ -48,7 +48,7 @@ export default class Session extends React.Component <IJobDetailsProps, {}> {
       return (
          <div className="job-details">
             <div className={"job-status " + job.status}>{job.status}</div>
-            <h3>{job.name}</h3>
+            <h3><a href={window.location.pathname + "?job=" + job.id}>{job.name}</a></h3>
             <table>
                {job.cluster && 
                   <tr>

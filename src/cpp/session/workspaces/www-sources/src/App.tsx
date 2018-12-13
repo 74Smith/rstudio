@@ -16,6 +16,7 @@
 import * as React from 'react';
 import DisplayModel from './DisplayModel';
 import Homepage from './Homepage';
+import LoadSpinner from './LoadSpinner';
 import Model from './Model';
 
 interface IAppState {
@@ -44,10 +45,7 @@ class App extends React.Component <{}, IAppState> {
          this.setState({transitioning: sessionIds});
       };
       return this.state.display === null ?
-         ( <div className="loading">
-              <img src="images/spinner.png" className="spinner" />
-              <p>Loading</p>
-           </div>) :
+         ( <LoadSpinner />) :
          ( <Homepage display={this.state.display} 
                      remote={this.model}
                      transitioning={this.state.transitioning}

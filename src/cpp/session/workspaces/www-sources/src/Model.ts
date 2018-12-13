@@ -188,6 +188,32 @@ export default class Model {
       }));
    }
 
+   public getJob(id: string,
+                 onSuccess: (result: IJob) => void,
+                 onError: (error: string) => void)
+   {
+      const xhr = new XMLHttpRequest();
+      xhr.open('get', 'job_launcher_rpc/jobs/' + id);
+      xhr.onload = evt => {
+         let result: IJob | null = null;
+         try {
+            result = JSON.parse(xhr.responseText);
+         } catch (e)  {
+            onError("Could not parse job details: " + xhr.responseText);
+         }
+
+         if (result !== null) {
+            onSuccess(result);
+         }
+      }
+      xhr.onerror = evt => {
+         if (xhr.statusText !== "abort") {
+            onError("Could not get job details: " + xhr.status + " - " + xhr.statusText);
+         }
+      }
+      xhr.send();
+   }
+
    /**
     * Determines whether there's an active (pending or running) job for the given session.
     */
