@@ -93,7 +93,7 @@ then
    $DEPOT_TOOLS_DIR/ninja -C out/Default
 
    # fix up permissions (if run as root, bin dir will be unreadable by others)
-   chmod 755 -R out
+   chmod -R 755 out
 else
    echo "crashpad already installed in $CRASHPAD_BIN_DIR"
 fi
