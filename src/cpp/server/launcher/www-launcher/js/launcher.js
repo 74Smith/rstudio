@@ -379,7 +379,7 @@ class LauncherUI {
     initialize() {
         this.host.innerText = "Loading...";
         const xhr = new XMLHttpRequest();
-        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rest');
+        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
         xhr.setRequestHeader('Content-Type', 'application/json');
         xhr.onload = evt => {
             let result = null;
@@ -391,7 +391,7 @@ class LauncherUI {
                 return;
             }
             if (result.hasOwnProperty("error")) {
-                console.log("Failed to execute job_launcher_rest/get_info");
+                console.log("Failed to execute job_launcher_rpc/get_info");
                 console.log(result);
                 this.renderError(result.error);
                 return;

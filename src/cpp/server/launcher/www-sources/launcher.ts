@@ -38,7 +38,7 @@ class LauncherUI {
 
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
-      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rest');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: Object = null;
@@ -55,7 +55,7 @@ class LauncherUI {
          if (result.hasOwnProperty("error")) {
 
             // Log the result to the debug console
-            console.log("Failed to execute job_launcher_rest/get_info");
+            console.log("Failed to execute job_launcher_rpc/get_info");
             console.log(result);
 
             // Show error details to user
