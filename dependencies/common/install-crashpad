@@ -58,7 +58,7 @@ if [[ "$OSTYPE" != "darwin"* ]]; then
          tar xvf llvm-$LLVM_VERSION.src.tar.xz
          tar xvf cfe-$LLVM_VERSION.src.tar.xz
          mv llvm-$LLVM_VERSION.src llvm-$LLVM_VERSION
-         mv cfe-$LLVM_VERSION.src.tar.xz llvm-$LLVM_VERSION/tools/clang
+         mv cfe-$LLVM_VERSION.src llvm-$LLVM_VERSION/tools/clang
       fi
       		
       cd $LLVM_DIR
