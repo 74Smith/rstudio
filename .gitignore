@@ -36,7 +36,4 @@ GPATH
 GRTAGS
 GSYMS
 GTAGS
-src/cpp/job_launcher/impls/slurm/vagrant/*.log
-src/cpp/job_launcher/impls/slurm/vagrant/*.deb
-src/cpp/job_launcher/impls/slurm/vagrant/*.lic
 

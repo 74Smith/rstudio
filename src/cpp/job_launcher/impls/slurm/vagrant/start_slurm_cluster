@@ -1,0 +1,86 @@
+#!/bin/bash
+if [[ -z $FIRST_UID ]]; then
+    FIRST_UID=6000
+fi
+
+# Create additional requested users
+sudo ./provisioners/create_users.sh $FIRST_UID 1
+
+VAGRANT_DIR=$(pwd)
+PKG_DIR="../../../../../../package/linux"
+if [[ -z $BUILD_RSTUDIO_PKG || $BUILD_RSTUDIO_PKG -ne 0 ]]; then
+    echo "Rebuilding RStudio package..."
+    cd $PKG_DIR
+    ./make-server-package DEB
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        echo "Error: Failed to build package."
+        exit $STATUS
+    fi
+    echo "Done."
+fi
+
+echo "Copying RStudio package..."
+cd $VAGRANT_DIR
+ls rstudio*.deb 2> /dev/null 
+if [[ $? -eq 0 ]]; then
+    echo "Cleaning up old package(s)..."
+    rm rstudio*.deb
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        echo "Error: Unable to remove the old package(s)."
+        exit $STATUS
+    fi
+fi
+PKG_FOLDER="/build-Server-DEB"
+if [[ $CMAKE_BUILD_TYPE != "" ]]; then
+    PKG_FOLDER=$PKG_FOLDER"-"$CMAKE_BUILD_TYPE
+fi
+cp $PKG_DIR$PKG_FOLDER/rstudio*.deb ./
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Error: Unable to copy the new package."
+    exit $STATUS
+fi
+echo "Done."
+
+echo "Running vagrant..."
+vagrant status | grep running
+if [[ $? -eq 0 ]]; then
+    echo "Cleaning up old deployment..."
+    vagrant destroy --force --parallel
+    vagrant status | grep running
+    STATUS=$?
+    if [[ $STATUS -eq 0 ]]; then
+        echo "Error: Unable to destroy the old vagrant deployment."
+        exit $STATUS
+    fi
+fi
+
+FIRST_UID=$FIRST_UID vagrant up --parallel
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Error: Unable to start the vagrant cluster."
+    exit $STATUS
+fi
+echo "Done."
+
+echo "Setting up SSH for root and each user..."
+EXTRA_USERS=($(cat slurmusers.txt | tr "\n" " "))
+for USER in {"root","slurm",${EXTRA_USERS[*]}}; do
+    ./create_ssh_keys $USER 10.0.0.3
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        echo "Error: Unable to configure SSH for user $USER. Try again by running ./create_ssh_keys $USER 10.0.0.3"
+    fi
+done
+echo "Done."
+
+echo "Setting NFS..."
+sudo ./provisioners/provision_nfs_client.sh
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then 
+    echo "Unable to configure NFS for the host machine. Try running ./provisioners/provision_nfs_client.sh"
+    exit $STATUS
+fi
+echo "Done."

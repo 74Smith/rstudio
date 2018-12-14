@@ -13,9 +13,9 @@
  *
  */
 
-#include <boost/bind.hpp>
-
 #include <impls/ResourceUtilizationStream.hpp>
+
+#include <boost/bind.hpp>
 
 namespace rstudio {
 namespace job_launcher {

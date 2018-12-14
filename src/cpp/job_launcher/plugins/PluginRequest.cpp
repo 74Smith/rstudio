@@ -13,10 +13,10 @@
  *
  */
 
+#include <launcher/plugins/PluginRequest.hpp>
+
 #include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
-
-#include <launcher/plugins/PluginRequest.hpp>
 
 namespace rstudio {
 namespace job_launcher {

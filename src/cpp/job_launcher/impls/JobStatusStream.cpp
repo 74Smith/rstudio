@@ -13,10 +13,11 @@
  *
  */
 
+#include <impls/JobStatusStream.hpp>
+
 #include <core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
-#include <impls/JobStatusStream.hpp>
 
 namespace rstudio {
 namespace job_launcher {

@@ -16,15 +16,9 @@
 #ifndef LAUNCHER_IMPLS_SLURM_OPTIONS_HPP
 #define LAUNCHER_IMPLS_SLURM_OPTIONS_HPP
 
-#include <string>
+#include <impls/OptionsBase.hpp>
 
-#include <boost/utility.hpp>
-
-#include <core/FilePath.hpp>
-#include <core/ProgramOptions.hpp>
-#include <core/ProgramStatus.hpp>
-
-#include <impls/Job.hpp>
+#include "Constants.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -32,35 +26,50 @@ namespace impls {
 namespace slurm {
 
 class Options;
-Options& options();
 
-class Options : boost::noncopyable
+Options &options();
+
+class Options : public OptionsBase
 {
-
 public:
    virtual ~Options() {}
-   core::ProgramStatus read(int argc,
-                            char * const argv[],
-                            std::ostream& osWarnings);
 
-   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
-   unsigned int jobExpiryHours() const { return jobExpiryHours_; }
-   std::string serverUser() const { return serverUser_; }
-   bool enableDebugLogging() const { return enableDebugLogging_; }
-   unsigned int threadPoolSize() const { return threadPoolSize_; }
-   unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
+   const std::string& slurmServiceUser() const { return slurmServiceUser_; }
+   const std::string& profileConfig() const { return profileConfig_; }
+
+   bool useSSH() const { return useSSH_; }
+   const std::string& sshCommand() const { return sshCommand_; }
+   const std::string& sshKeyPath() const { return sshKeyPath_; }
+   const std::string& sshHost() const { return sshHost_; }
+   unsigned int sshPort() const { return sshPort_; }
+   const std::string& rootUser() const { return rootUser_; }
+   bool runSshAsRoot() const { return runSshAsRoot_; }
+
+protected:
+   core::ProgramStatus readImpl(
+      int argc,
+      char * const argv[],
+      const std::string& configFile,
+      std::ostream& osWarnings,
+      boost::program_options::options_description& program) override;
 
 private:
-   Options() {}
+   Options() : OptionsBase(kConfDefaultFile) {}
    friend Options& options();
    // COPYING: boost::noncopyable
 
-   std::string scratchPath_;
-   unsigned int jobExpiryHours_;
-   std::string serverUser_;
-   bool enableDebugLogging_;
-   unsigned int threadPoolSize_;
-   unsigned int heartbeatIntervalSeconds_;
+   // General options
+   std::string slurmServiceUser_;
+   std::string profileConfig_;
+
+   // SSH Options
+   bool useSSH_;
+   std::string sshCommand_;
+   std::string sshKeyPath_;
+   std::string sshHost_;
+   unsigned int sshPort_;
+   std::string rootUser_;
+   bool runSshAsRoot_;
 };
 
 } // namespace slurm

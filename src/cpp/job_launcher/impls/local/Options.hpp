@@ -16,13 +16,7 @@
 #ifndef LAUNCHER_IMPLS_LOCAL_OPTIONS_HPP
 #define LAUNCHER_IMPLS_LOCAL_OPTIONS_HPP
 
-#include <string>
-
-#include <boost/utility.hpp>
-
-#include <core/FilePath.hpp>
-#include <core/ProgramOptions.hpp>
-#include <core/ProgramStatus.hpp>
+#include <impls/OptionsBase.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -33,39 +27,32 @@ namespace local {
 class Options ;
 Options& options();   
    
-class Options : boost::noncopyable
+class Options : public OptionsBase
 {
 private:
-   Options() {}
+   Options() : OptionsBase("/etc/rstudio/launcher.local.conf") {}
    friend Options& options();
    // COPYING: boost::noncopyable
    
 public:
    virtual ~Options() {}
-   core::ProgramStatus read(int argc,
-                            char * const argv[],
-                            std::ostream& osWarnings);
 
-   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
    std::string rsandboxPath() const { return rsandboxPath_; }
-   unsigned int jobExpiryHours() const { return jobExpiryHours_; }
    bool saveUnspecifiedOutput() const { return saveUnspecifiedOutput_; }
-   std::string serverUser() const { return serverUser_; }
-   unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
-   bool enableDebugLogging() const { return enableDebugLogging_; }
-   unsigned int threadPoolSize() const { return threadPoolSize_; }
    bool unprivilegedMode() const { return unprivilegedMode_; }
    core::FilePath secureCookieKeyFile() const { return core::FilePath(secureCookieKeyFile_); }
 
+protected:
+   core::ProgramStatus readImpl(
+      int argc,
+      char * const argv[],
+      const std::string& configFile,
+      std::ostream& osWarnings,
+      boost::program_options::options_description& program) override;
+
 private:
-   std::string scratchPath_;
    std::string rsandboxPath_;
-   unsigned int jobExpiryHours_;
    bool saveUnspecifiedOutput_;
-   std::string serverUser_;
-   bool enableDebugLogging_;
-   unsigned int threadPoolSize_;
-   unsigned int heartbeatIntervalSeconds_;
    bool unprivilegedMode_;
    std::string secureCookieKeyFile_;
 };

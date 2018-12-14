@@ -1,4 +1,5 @@
 #!/bin/bash
+
 HOSTNAME=$(hostname)
 echo "Starting slurmd on $HOSTNAME..."
 slurmd
