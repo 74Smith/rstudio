@@ -28,7 +28,6 @@
 #include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
-#include <server/ServerUriHandlers.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -1521,31 +1520,6 @@ void getSessionResourceUtilization(const std::string& username,
           onError(error);
 
     }, onError);
-}
-
-// Takes a request in JsonRpc format and dispatches it to the Job Launcher by directly invoking the
-// session-rpc handler for the same launcher method.
-void proxyLauncherRequest(const std::string& username,
-                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   // extract the method
-   rapid_json::JsonRpcRequest jsonRequest;
-   if (!validateRpcRequest(pConnection, &jsonRequest))
-      return;
-
-   // If this gets very long we'll want a declarative scheme to map methods to functions, as used for
-   // session_rpc::addHandler below.
-   if (jsonRequest.method == "get_info")
-   {
-      getLauncherInfo(username, pConnection);
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE("Unsupported launcher method: " + jsonRequest.method);
-      rapid_json::setJsonRpcError(Error(json::errc::InvalidRequest, ERROR_LOCATION), &pConnection->response());
-      pConnection->writeResponse();
-      return;
-   }
 }
 
 } // anonymous namespace
