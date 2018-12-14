@@ -25,7 +25,6 @@
 
 #include <impls/ApiBase.hpp>
 
-#include "Constants.hpp"
 #include "FileUtils.hpp"
 #include "LocalOutputStream.hpp"
 #include "LocalResourceUtilizationStream.hpp"

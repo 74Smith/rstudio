@@ -99,10 +99,6 @@ private:
    boost::mutex subscriptionMutex_;
    std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;
 
-   bool getUserGroups(uint64_t requestId,
-                      const std::string& username,
-                      std::vector<core::system::group::Group>* pGroups);
-
    bool validateLimit(uint64_t requestId,
                       double limit,
                       const std::string& requestedLimit,

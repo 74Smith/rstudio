@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef LAUNCHER_IMPLS_LOCAL_CONSTANTS_HPP
-#define LAUNCHER_IMPLS_LOCAL_CONSTANTS_HPP
+#ifndef LAUNCHER_IMPLS_CONSTANTS_HPP
+#define LAUNCHER_IMPLS_CONSTANTS_HPP
 
 #define kDefaultSandboxPath "/usr/lib/rstudio-server/bin/rsandbox"
 

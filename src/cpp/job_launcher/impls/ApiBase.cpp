@@ -13,14 +13,14 @@
  *
  */
 
+#include <impls/ApiBase.hpp>
+
 #include <set>
 
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
-
-#include <impls/ApiBase.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -764,6 +764,27 @@ bool ApiBase::getJob(uint64_t requestId,
                                          ResponseError::JobNotFound,
                                          "Job not found"));
 
+      return false;
+   }
+
+   return true;
+}
+
+bool ApiBase::getUserGroups(uint64_t requestId,
+                            const std::string& username,
+                            std::vector<system::group::Group>* pGroups)
+{
+   // if auth is disabled or the super user is making the request,
+   // we do not care about groups - they have no limits
+   if (username == "*")
+      return true;
+
+   Error error = system::group::userGroups(username, pGroups);
+   if (error)
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::UnknownError,
+                                         "Could not get groups for user " + username));
       return false;
    }
 

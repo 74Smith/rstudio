@@ -26,10 +26,12 @@ set (JOB_LAUNCHER_IMPLS_SOURCE_FILES
    JobRepository.cpp
    JobStatusNotifier.cpp
    JobStatusStream.cpp
+   OptionsBase.cpp
    OutputStream.cpp
+   ProcessSpawning.cpp
    ResourceUtilizationStream.cpp
    Util.cpp
-)
+   EntryPoint.cpp)
 
 # include directories
 include_directories(

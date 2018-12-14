@@ -13,6 +13,8 @@
  *
  */
 
+#include <client/LauncherClient.hpp>
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/http/Cookie.hpp>
@@ -27,7 +29,6 @@
 #include <server_core/sessions/SessionSignature.hpp>
 
 #include <launcher/LauncherKey.hpp>
-#include <client/LauncherClient.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::job_launcher::impls;

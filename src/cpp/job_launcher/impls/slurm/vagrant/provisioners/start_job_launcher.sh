@@ -1,3 +1,5 @@
+#!/bin/bash
+
 echo "Starting RStudio Job Launcher..."
 rstudio-launcher start
 STATUS=$?

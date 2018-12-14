@@ -13,13 +13,14 @@
  *
  */
 
+#include <launcher/plugins/PluginMessageHandler.hpp>
+
 #include <algorithm>
 
 #include <boost/asio.hpp>
 #include <boost/system/error_code.hpp>
 
 #include <core/SafeConvert.hpp>
-#include <launcher/plugins/PluginMessageHandler.hpp>
 
 namespace rstudio {
 namespace job_launcher {
