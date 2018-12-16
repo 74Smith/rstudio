@@ -150,11 +150,11 @@ public class LauncherJobManagerPro extends LauncherJobManager
             spec ->
             {
                // check to see if we know the encoding of this document
-               SourceDocument doc = pSourceManager_.get().getDocFromPath(spec.path());
+               SourceDocument doc = pSourceManager_.get().getDocFromPath(spec.path);
                if (doc != null &&
                    !StringUtil.isNullOrEmpty(doc.getEncoding()))
                {
-                  spec.setEncoding(doc.getEncoding());
+                  spec.encoding = doc.getEncoding();
                }
    
                // broadcast type of job the user chose to run

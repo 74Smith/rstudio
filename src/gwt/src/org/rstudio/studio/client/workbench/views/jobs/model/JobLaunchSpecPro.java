@@ -14,52 +14,40 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
-import com.google.gwt.core.client.JavaScriptObject;
+import jsinterop.annotations.JsType;
 
-public class JobLaunchSpecPro extends JavaScriptObject
+@JsType
+public class JobLaunchSpecPro
 {
-   protected JobLaunchSpecPro() {}
+   public String path;
+   public String code;
+   public String encoding;
+   public String working_dir;
    
-   public final native String path() /*-{
-      return this.path;
+   public final native static JobLaunchSpecPro createScriptPathSpec(
+         String name,
+         String path,
+         String encoding,
+         String workingDir) /*-{
+      return {
+         "code": "",
+         "encoding": encoding,
+         "name": name,
+         "path": path,
+         "working_dir": workingDir
+      };
    }-*/;
    
-   public final native String code() /*-{
-      return this.code;
-   }-*/;
-   
-   public final native String encoding() /*-{
-      return this.encoding;
-   }-*/;
-   
-   public final native void setEncoding(String encoding) /*-{
-      this.encoding = encoding;
-   }-*/;
-   
-   public final native String workingDir() /*-{
-      return this.working_dir;
-   }-*/;
-   
-   public final native static JobLaunchSpecPro create(
-      String name,
-      String path,
-      String encoding,
-      String workingDir) /*-{
-      return { "name": name,
-               "path": path,
-               "code": "",
-               "encoding": encoding,
-               "working_dir": workingDir };
-   }-*/;
-
-   public final native static JobLaunchSpecPro create(
-      String name,
-      String code,
-      String workingDir) /*-{
-      return { "name": name,
-               "code": code,
-               "path": "",
-               "encoding": "",
-               "working_dir": workingDir };
+   public final native static JobLaunchSpecPro createCodeSpec(
+         String name,
+         String code,
+         String workingDir) /*-{
+      return {
+         "code": code,
+         "encoding": "",
+         "name": name,
+         "path": "",
+         "working_dir": workingDir
+      };
    }-*/;
 }
