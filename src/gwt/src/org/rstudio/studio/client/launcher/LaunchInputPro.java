@@ -27,12 +27,3 @@ public class LaunchInputPro
    public boolean show_non_interactive_clusters;
    public LaunchSpecPro launch_spec;
 }
-
-//   interface LaunchSpec {
-//      cluster: string;
-//      container_image: string;
-//      placement_constraints: Array<PlacementConstraint>;
-//      queues: Array<string>;
-//      name: string;
-//      resource_limits: Array<ResourceLimit>;
-//   }
