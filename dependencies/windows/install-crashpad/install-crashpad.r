@@ -18,12 +18,14 @@ PATH$prepend("../tools")
 # initialize variables
 depot_tools_url <- "https://storage.googleapis.com/chrome-infra/depot_tools.zip"
 depot_tools_filename <- basename(depot_tools_url)
+output_dir <- normalizePath(file.path(owd, ".."), winslash = "/")
 depot_tools_dirname <- tools::file_path_sans_ext(depot_tools_filename)
-crashpad_dirname <- "crashpad"
-crashpad_output_dir <- "out\\Default"
-crashpad_binary <- "out\\Default\\crashpad_handler.exe"
+depot_tools_dir <- file.path(output_dir, depot_tools_dirname)
+crashpad_dir <- file.path(output_dir, "crashpad")
+crashpad_output_dir <- file.path(crashpad_dir, "crashpad", "out", "Default")
+crashpad_binary <- file.path(crashpad_output_dir, "crashpad_handler.exe")
 
-if (!file.exists(depot_tools_dirname)) {
+if (!file.exists(depot_tools_dir)) {
    
    # download depot_tools if we don't have it
    if (!file.exists(depot_tools_filename)) {
@@ -35,20 +37,20 @@ if (!file.exists(depot_tools_dirname)) {
    
    # extract depot_tools
    progress("Extracting archive -- please wait a moment...")
-   exec("7z.exe", "x -mmt4", depot_tools_filename, sprintf("-o%s", depot_tools_dirname))   
+   exec("7z.exe", "x -mmt4", depot_tools_filename, sprintf("-o%s", depot_tools_dir))   
 }
 
-if (!file.exists(crashpad_dirname)) {
+if (!file.exists(crashpad_dir)) {
    
    # create crashpad directory
-   dir.create(crashpad_dirname)
+   dir.create(crashpad_dir)
    
-   setwd("crashpad")
+   setwd(crashpad_dir)
    
    # use depot_tools to fetch crashpad
    exec("..\\depot_tools\\fetch", "crashpad")
 } else {
-   setwd("crashpad")
+   setwd(crashpad_dir)
 }
 
 setwd("crashpad")

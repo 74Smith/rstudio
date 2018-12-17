@@ -11,4 +11,6 @@ winutils/
 rtools*
 winpty*/
 openssl*/
+depot_tools/
+crashpad/
 *.zip
