@@ -36,8 +36,6 @@ bool launcherJobsEnabled();
 void streamLauncherOutput(const std::string& jobId,
                           bool listening);
 
-std::string getProjectId();
-
 core::Error initialize();
    
 } // namespace overlay
