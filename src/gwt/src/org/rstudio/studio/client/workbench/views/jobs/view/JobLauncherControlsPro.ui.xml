@@ -24,7 +24,7 @@
 		<rw:FileChooserTextBox styleName="{style.spaced}" ui:field="file_"></rw:FileChooserTextBox>
 		<rw:DirectoryChooserTextBox styleName="{style.spaced}" ui:field="dir_"></rw:DirectoryChooserTextBox>
         <g:HTMLPanel>
-			<div ui:field='launcherUIDiv_' />
+			<div ui:field='launcherUiDiv_' />
 		</g:HTMLPanel>
 	</g:VerticalPanel>
 </ui:UiBinder>
