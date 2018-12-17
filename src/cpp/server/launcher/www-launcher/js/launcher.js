@@ -371,14 +371,16 @@ class ResourceControl extends LauncherControl {
     }
 }
 class LauncherUI {
-    constructor(host, input) {
+    constructor(host, rpcUrlPrefix, input) {
         this.host = host;
+        this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
     }
     initialize() {
         this.host.innerText = "Loading...";
         const xhr = new XMLHttpRequest();
-        xhr.open('get', 'job_launcher_rpc/get_info');
+        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
+        xhr.setRequestHeader('Content-Type', 'application/json');
         xhr.onload = evt => {
             let result = null;
             try {
@@ -404,7 +406,7 @@ class LauncherUI {
         xhr.onerror = evt => {
             this.host.innerText = xhr.statusText;
         };
-        xhr.send();
+        xhr.send(JSON.stringify({ method: "get_info" }));
     }
     renderError(error) {
         this.host.innerHTML = "";
@@ -610,8 +612,8 @@ class LauncherUI {
             this.input.launch_spec !== null;
     }
 }
-function launcherUi(host, input) {
-    let ui = new LauncherUI(host, input);
+function launcherUi(host, rpcUrlPrefix, input) {
+    let ui = new LauncherUI(host, rpcUrlPrefix, input);
     ui.initialize();
     return ui;
 }

@@ -160,7 +160,8 @@ export default class Model {
                          onError: (error: string) => void)
    {
       const xhr = new XMLHttpRequest();
-      xhr.open('post', 'job_launcher_rpc/get_jobs');
+      xhr.open('post', '/job_launcher_rpc/get_jobs');
+      xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: ISessionJobResult | null = null;
 
@@ -184,7 +185,10 @@ export default class Model {
       // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
       // unique per user, and RPC only returns results for the current user.
       xhr.send(JSON.stringify({
-         tags: [session.id]
+         kwparams: {
+            tags: [session.id]
+         },
+         method: "get_jobs"
       }));
    }
 
@@ -195,7 +199,8 @@ export default class Model {
                              onResult: (result: boolean) => void,
                              onError: (error: string) => void) {
       const xhr = new XMLHttpRequest();
-      xhr.open('post', 'job_launcher_rpc/get_jobs');
+      xhr.open('post', '/job_launcher_rpc/get_jobs');
+      xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: ISessionJobResult | null = null;
 
@@ -219,9 +224,12 @@ export default class Model {
       // Look for pending or running jobs tagged with this session's ID. We only return the ID field
       // since we only need a count of jobs
       xhr.send(JSON.stringify({
-         fields: ["id"],
-         statuses: ["Pending", "Running"],
-         tags: [session.id],
+         kwparams: {
+            fields: ["id"],
+            statuses: ["Pending", "Running"],
+            tags: [session.id],
+         },
+         method: "get_jobs"
       }));
    }
 
@@ -245,12 +253,15 @@ export default class Model {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
-      $.ajax("job_launcher_rpc/launch_session", {
+      $.ajax("/job_launcher_rpc/launch_session", {
          contentType: "application/json; charset=utf-8",
          data: JSON.stringify({
-           "launch_parameters": params,
-           "session_url":       newSession.url,
-           "username":          username,
+            kwparams: {
+               "launch_parameters": params,
+               "session_url":       newSession.url,
+               "username":          username
+            },
+            method: "launch_session"
          }),
          dataType: "json",
          error: (jqXHR, exception) => {
@@ -453,7 +464,7 @@ export default class Model {
 
       // Define the request to invoke status streaming
       this.statusXHR = new XMLHttpRequest();
-      this.statusXHR.open('POST', 'job_launcher_rpc/status_stream');
+      this.statusXHR.open('POST', '/job_launcher_rpc/status_stream');
       this.statusXHR.setRequestHeader("Content-Type", "application/json");
       this.statusXHR.onprogress = progress => {
          if (this.statusXHR === null) {
@@ -511,10 +522,12 @@ export default class Model {
             }
          }
       };
-      this.statusXHR.send(JSON.stringify([
+      this.statusXHR.send(JSON.stringify({
+         method: "status_stream",
+         params: [
             "",  // no specific session
             "*", // all jobs
-         ]
+         ]}
       ));
    }
 }

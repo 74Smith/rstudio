@@ -35,7 +35,6 @@
 
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
-#include "WorkspacesLauncherProxy.hpp"
 
 #include "workspaces-config.h"
 
@@ -707,8 +706,6 @@ Error Server::init()
 
       httpServer_.addHandler(kDistributedEventsEndpoint,
                              distributed_events::fireDistributedEventAsync);
-
-      httpServer_.addHandler(kWorkspacesLauncherRpc, proxyLauncherRequest);
 
       error = distributed_events::initializeAsync(home::handleEvent);
       if (error)

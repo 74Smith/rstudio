@@ -14,10 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.DivElement;
-import com.google.gwt.dom.client.Element;
-import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
@@ -27,6 +24,9 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
+import org.rstudio.studio.client.launcher.LaunchInputPro;
+import org.rstudio.studio.client.launcher.LauncherUiFactoryPro;
+import org.rstudio.studio.client.launcher.LauncherUiPro;
 
 public class JobLauncherControlsPro extends Composite
 {
@@ -45,8 +45,12 @@ public class JobLauncherControlsPro extends Composite
       initWidget(uiBinder.createAndBindUi(this));
 
       // load the Javascript for launcher-specific job options UI
-      launcherUiLoader_.addCallback(() -> {
-         createLauncherUI(launcherUIDiv_);
+      LauncherUiFactoryPro.launcherUiLoader.addCallback(() -> {
+         LaunchInputPro input = new LaunchInputPro();
+         input.default_name = "New Job";
+         input.launch_spec = null;
+         input.show_non_interactive_clusters = true;
+         launcherUi_ = LauncherUiFactoryPro.createLauncherUI(launcherUiDiv_, "", input);
       });
    }
 
@@ -75,16 +79,9 @@ public class JobLauncherControlsPro extends Composite
       return dir_.getText();
    }
 
-   public static native JavaScriptObject createLauncherUI(Element container) /*-{
-      var launchInput = null;
-      var launcherUi = $wnd.launcherUi(container, launchInput);
-      return launcherUi;
-   }-*/;
-
-   private final static ExternalJavaScriptLoader launcherUiLoader_ =
-         new ExternalJavaScriptLoader("/launcher/js/launcher.js");
+   private LauncherUiPro launcherUi_;
 
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
-   @UiField DivElement launcherUIDiv_;
+   @UiField DivElement launcherUiDiv_;
 }

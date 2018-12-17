@@ -126,8 +126,9 @@ declare class ResourceControl extends LauncherControl {
 }
 declare class LauncherUI {
     readonly host: HTMLElement;
+    readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
-    constructor(host: HTMLElement, input: LaunchInput);
+    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput);
     initialize(): void;
     renderError(error: ServerError): void;
     renderUI(info: InfoResult): void;
@@ -144,4 +145,4 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
 }
-declare function launcherUi(host: HTMLElement, input: LaunchInput): LauncherUI;
+declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput): LauncherUI;

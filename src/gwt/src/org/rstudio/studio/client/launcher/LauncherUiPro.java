@@ -1,7 +1,7 @@
 /*
- * WorkspacesLauncherProxy.hpp
+ * LauncherUiPro.java
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -12,21 +12,17 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+package org.rstudio.studio.client.launcher;
 
-#ifndef SESSION_WORKSPACES_LAUNCHER_PROXY_HPP
-#define SESSION_WORKSPACES_LAUNCHER_PROXY_HPP
+import jsinterop.annotations.JsPackage;
+import jsinterop.annotations.JsType;
 
-#include <boost/shared_ptr.hpp>
-#include <core/http/AsyncConnection.hpp>
+/**
+ * launcher.js wrapper
+ */
+@JsType(isNative= true, namespace = JsPackage.GLOBAL, name = "LauncherUI")
+public class LauncherUiPro
+{
+   public native LaunchSpecPro getLaunchSpec();
+}
 
-namespace rstudio {
-namespace session {
-namespace workspaces {
-
-void proxyLauncherRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
-
-} // namespace workspaces
-} // namespace session
-} // namespace rstudio
-
-#endif

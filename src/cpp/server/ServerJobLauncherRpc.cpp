@@ -1543,46 +1543,50 @@ bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 
 Error initialize()
 {
+   // Forward an RPC bound for a launcher session
    session_rpc::addHandler("/" kRpcLauncherSessionBaseUri "/",
                            boost::bind(&handleSessionRpc, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/shutdown_session",
-                           boost::bind(&stopSession, false, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/kill_session",
-                           boost::bind(&stopSession, true, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/kill_all_sessions",
-                           boost::bind(&killAllSessions, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/suspend_all_sessions",
-                           boost::bind(&suspendAllSessions, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/launch_session",
-                           boost::bind(&launchSession, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/get_sessions",
-                           boost::bind(&getSessions, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/get_info",
-                           boost::bind(&getLauncherInfo, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/submit_job",
-                           boost::bind(&submitJob, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/get_jobs",
-                           boost::bind(&getJobs, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/get_job",
-                           boost::bind(&getJobState, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/control_job",
-                           boost::bind(&controlJob, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/status_stream",
-                           boost::bind(&startJobStatusStream, _1, _2, HttpStream));
-   session_rpc::addHandler("/job_launcher_rpc/start_status_stream",
-                           boost::bind(&startJobStatusStream, _1, _2, DistEvtStream));
-   session_rpc::addHandler("/job_launcher_rpc/stop_status_stream",
-                           boost::bind(&stopStatusStream, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/start_output_stream",
-                           boost::bind(&startJobOutputStream, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/stop_output_stream",
-                           boost::bind(&stopOutputStream, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/start_resource_utilization_stream",
-                           boost::bind(&startJobResourceUtilizationStream, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/stop_resource_utilization_stream",
-                           boost::bind(&stopResourceUtilizationStream, _1, _2));
-   session_rpc::addHandler("/job_launcher_rpc/get_session_resource_utilization",
-                           boost::bind(&getSessionResourceUtilization, _1, _2));
+
+   // Accept job-launcher calls, formatted as JsonRpc, via session-rpc or
+   // via HTTP to server URL (with login cookies)
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/shutdown_session",
+                                    boost::bind(&stopSession, false, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/kill_session",
+                                    boost::bind(&stopSession, true, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/kill_all_sessions",
+                                    boost::bind(&killAllSessions, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/suspend_all_sessions",
+                                    boost::bind(&suspendAllSessions, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/launch_session",
+                                    boost::bind(&launchSession, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_sessions",
+                                    boost::bind(&getSessions, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_info",
+                                    boost::bind(&getLauncherInfo, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/submit_job",
+                                    boost::bind(&submitJob, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_jobs",
+                                    boost::bind(&getJobs, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_job",
+                                    boost::bind(&getJobState, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/control_job",
+                                    boost::bind(&controlJob, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/status_stream",
+                                    boost::bind(&startJobStatusStream, _1, _2, HttpStream));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_status_stream",
+                                    boost::bind(&startJobStatusStream, _1, _2, DistEvtStream));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_status_stream",
+                                    boost::bind(&stopStatusStream, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_output_stream",
+                                    boost::bind(&startJobOutputStream, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_output_stream",
+                                    boost::bind(&stopOutputStream, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_resource_utilization_stream",
+                                    boost::bind(&startJobResourceUtilizationStream, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_resource_utilization_stream",
+                                    boost::bind(&stopResourceUtilizationStream, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_resource_utilization",
+                                    boost::bind(&getSessionResourceUtilization, _1, _2));
 
    return Success();
 }
