@@ -116,6 +116,7 @@ public class JobItem extends Composite
                RStudioGinjector.INSTANCE.getServer().controlLauncherJob(
                      job.id, "stop", new ServerRequestCallback<Boolean>()
                {
+                  @Override
                   public void onResponseReceived(Boolean started)
                   {
                   }

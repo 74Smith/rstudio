@@ -72,6 +72,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          server_.refreshLauncherJobs(new VoidServerRequestCallback());
          server_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
+            @Override
             public void onResponseReceived(Boolean started)
             {
             }
@@ -92,6 +93,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       {
          server_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
+            @Override
             public void onResponseReceived(Boolean started)
             {
             }
