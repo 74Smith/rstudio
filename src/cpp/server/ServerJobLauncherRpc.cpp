@@ -1213,6 +1213,8 @@ void startJobStatusStream(const std::string& username,
       return;
    }
 
+   std::cerr << "startJobStatusStream(sessionId=" << sessionId << ", jobId=" << jobId << ")\n";
+
    // start a new connection context
    auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
    

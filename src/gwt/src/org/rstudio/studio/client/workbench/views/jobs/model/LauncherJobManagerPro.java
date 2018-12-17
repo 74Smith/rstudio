@@ -97,7 +97,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
             public void onResponseReceived(Boolean started)
             {
             }
-   
+
             @Override
             public void onError(ServerError error)
             {
