@@ -19,9 +19,10 @@ import jsinterop.annotations.JsType;
 @JsType
 public class JobLaunchSpecPro
 {
-   public String path;
    public String code;
    public String encoding;
+   public String name;
+   public String path;
    public String working_dir;
    
    public final native static JobLaunchSpecPro createScriptPathSpec(
