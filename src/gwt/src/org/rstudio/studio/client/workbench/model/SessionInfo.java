@@ -576,4 +576,7 @@ public class SessionInfo extends JavaScriptObject
       return this.r_libs_user;
    }-*/;
    
+   public final native String getProjectId() /*-{
+      return this.project_id;
+   }-*/;
 }

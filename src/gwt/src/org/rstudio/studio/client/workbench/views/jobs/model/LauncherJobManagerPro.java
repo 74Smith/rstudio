@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import com.google.inject.Inject;
 import com.google.inject.Provider;
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
@@ -24,6 +25,8 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -67,7 +70,18 @@ public class LauncherJobManagerPro extends LauncherJobManager
       if (session_.getSessionInfo().getLauncherJobsEnabled())
       {
          server_.refreshLauncherJobs(new VoidServerRequestCallback());
-         server_.startLauncherJobStatusStream("*", new VoidServerRequestCallback());
+         server_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
+         {
+            public void onResponseReceived(Boolean started)
+            {
+            }
+
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+            }
+         });
       }
    }
    
@@ -75,7 +89,20 @@ public class LauncherJobManagerPro extends LauncherJobManager
    void stopTrackingAllJobStatuses()
    {
       if (session_.getSessionInfo().getLauncherJobsEnabled())
-         server_.stopLauncherJobStatusStream("*", new VoidServerRequestCallback());
+      {
+         server_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
+         {
+            public void onResponseReceived(Boolean started)
+            {
+            }
+   
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+            }
+         });
+      }
    }
    
    @Override
