@@ -105,14 +105,6 @@ ProgramStatus initialize(
       options->threadPoolSize(),
       onFrameworkError));
 
-   // ensure that we can dump if something goes wrong
-   Error error = rstudio::core::system::enableCoreDumps();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return ProgramStatus(true, EXIT_FAILURE);
-   }
-
    return status;
 }
 
@@ -131,6 +123,11 @@ int run(
    signalSet.add(SIGHUP);
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
+
+   // ensure that we can dump if something goes wrong
+   error = rstudio::core::system::enableCoreDumps();
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
 
    error = api->init();
    if (error)
