@@ -100,9 +100,16 @@ class LauncherUI {
     * Given information about the available clusters, creates the HTML
     */
    renderUI(info: InfoResult): void {
-      if (!this.input.show_non_interactive_clusters) {
-         // filter out any clusters that do not support interactive sessions
-         info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+      switch (this.input.show_clusters) {
+         case ShowClusterType.Interactive:
+            info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+            break;
+         case ShowClusterType.NonInteractive:
+            info.clusters = info.clusters.filter(function(item, index) { return item.supports_adhoc_jobs });
+            break;
+         case ShowClusterType.All:
+         default:
+            break;
       }
 
       this.info = info;

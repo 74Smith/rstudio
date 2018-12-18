@@ -574,13 +574,15 @@ void getSessions(const std::string& username,
    getLauncherSessions(requestUsername, fields, statuses, onComplete, onError);
 }
 
-void markInteractiveSessionClusters(rapid_json::Array& clusters)
+void markWhitelistedClusters(const std::string& settingName,
+                             const std::string& jsonAttributeName,
+                             rapid_json::Array& clusters)
 {
-   std::string sessionClusters = options().getOverlayOption(kLauncherSessionsClusters);
-   if (!sessionClusters.empty())
+   std::string listedClusters = options().getOverlayOption(settingName);
+   if (!listedClusters.empty())
    {
-      std::vector<std::string> interactiveClusters;
-      boost::algorithm::split(interactiveClusters, sessionClusters, boost::is_any_of(","));
+      std::vector<std::string> supportedClusters;
+      boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
       for (const rapid_json::Value& val : clusters)
       {
@@ -595,30 +597,39 @@ void markInteractiveSessionClusters(rapid_json::Array& clusters)
          std::string name;
          Error error = rapid_json::readObject(clusterObj, "name", &name);
 
-         bool supportsInteractiveSessions;
+         bool supported;
 
          if (error)
          {
             LOG_ERROR(error);
-            supportsInteractiveSessions = false;
+            supported = false;
          }
          else
          {
-            supportsInteractiveSessions =
-                           std::find(interactiveClusters.begin(), interactiveClusters.end(), name) !=
-                           interactiveClusters.end();
+            supported =
+                  std::find(supportedClusters.begin(), supportedClusters.end(), name) != supportedClusters.end();
          }
 
-         clusterObj["supports_interactive_sessions"] = supportsInteractiveSessions;
+         clusterObj[jsonAttributeName] = supported;
       }
    }
    else
    {
       for (const rapid_json::Value& val : clusters)
       {
-         val.get_obj()["supports_interactive_sessions"] = true;
+         val.get_obj()[jsonAttributeName] = true;
       }
    }
+}
+
+void markInteractiveSessionClusters(rapid_json::Array& clusters)
+{
+   markWhitelistedClusters(kLauncherSessionsClusters, "supports_interactive_sessions", clusters);
+}
+
+void markAdhocJobsClusters(rapid_json::Array& clusters)
+{
+   markWhitelistedClusters(kLauncherAdhocJobsClusters, "supports_adhoc_jobs", clusters);
 }
 
 void getLauncherInfo(const std::string& username,
@@ -645,6 +656,7 @@ void getLauncherInfo(const std::string& username,
       }
 
       markInteractiveSessionClusters(clusters);
+      markAdhocJobsClusters(clusters);
 
       rapid_json::JsonRpcResponse response;
       response.setField("clusters", clusters);

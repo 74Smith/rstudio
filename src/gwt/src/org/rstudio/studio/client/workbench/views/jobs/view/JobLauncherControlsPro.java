@@ -49,7 +49,7 @@ public class JobLauncherControlsPro extends Composite
          LaunchInputPro input = new LaunchInputPro();
          input.default_name = "New Job";
          input.launch_spec = null;
-         input.show_non_interactive_clusters = true;
+         input.show_clusters = "non-interactive";
          launcherUi_ = LauncherUiFactoryPro.createLauncherUI(launcherUiDiv_, "", input);
       });
    }

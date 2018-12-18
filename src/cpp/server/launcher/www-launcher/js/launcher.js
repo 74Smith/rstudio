@@ -139,6 +139,12 @@ class ImageControl extends LauncherControl {
         this.input = null;
     }
 }
+var ShowClusterType;
+(function (ShowClusterType) {
+    ShowClusterType["All"] = "all";
+    ShowClusterType["Interactive"] = "interactive";
+    ShowClusterType["NonInteractive"] = "non-interactive";
+})(ShowClusterType || (ShowClusterType = {}));
 class LimitInput {
     constructor(input, hint, limit, units) {
         this.input = input;
@@ -420,8 +426,16 @@ class LauncherUI {
         this.host.appendChild(msg);
     }
     renderUI(info) {
-        if (!this.input.show_non_interactive_clusters) {
-            info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
+        switch (this.input.show_clusters) {
+            case ShowClusterType.Interactive:
+                info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
+                break;
+            case ShowClusterType.NonInteractive:
+                info.clusters = info.clusters.filter(function (item, index) { return item.supports_adhoc_jobs; });
+                break;
+            case ShowClusterType.All:
+            default:
+                break;
         }
         this.info = info;
         this.host.innerHTML = "";
