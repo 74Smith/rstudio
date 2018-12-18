@@ -1,4 +1,4 @@
-#/bin/bash
+#!/bin/bash
 
 skipCompile=false
 scriptDir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
