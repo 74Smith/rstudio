@@ -718,7 +718,19 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
    }
 
    // cap the retry time at 30 seconds
-   unsigned int numFailures = type == WatchType::PodWatch ? podWatchFailures_ : eventWatchFailures_;
+   unsigned int numFailures = 0;
+   switch (type)
+   {
+      case WatchType::PodWatch:
+         numFailures = podWatchFailures_;
+         break;
+      case WatchType::EventWatch:
+         numFailures = eventWatchFailures_;
+         break;
+      case WatchType::ServiceWatch:
+         numFailures = serviceWatchFailures_;
+         break;
+   }
    boost::posix_time::milliseconds retryTime((numFailures > 8) ? 30000 : ::pow(2, numFailures) * 100);
 
    util::debugLog([&]()
@@ -772,6 +784,11 @@ void KubernetesJobStatusWatcher::onRetryTimer(const boost::shared_ptr<boost::asi
    {
       ++eventWatchFailures_;
       initEventWatch();
+   }
+   else if (type == WatchType::ServiceWatch)
+   {
+      ++serviceWatchFailures_;
+      initServiceWatch();
    }
 }
 
