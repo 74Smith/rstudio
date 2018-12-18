@@ -1,4 +1,4 @@
-#!/bin/bash
+#/bin/bash
 
 skipCompile=false
 scriptDir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -35,6 +35,7 @@ sleep 5
 
 # mount rpm into the minikube VM
 echo "Mounting $rpmDir to /docker/build on minikube..."
+sudo chown `whoami` $rpmDir
 minikube mount $rpmDir:/docker/build &
 sleep 5
 

@@ -24,6 +24,6 @@ import jsinterop.annotations.JsType;
 public class LaunchInputPro
 {
    public String default_name;
-   public boolean show_non_interactive_clusters;
+   public String show_clusters;
    public LaunchSpecPro launch_spec;
 }

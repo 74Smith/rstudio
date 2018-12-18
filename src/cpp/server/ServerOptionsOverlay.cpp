@@ -273,8 +273,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsClusters,
        value<std::string>(&overlayOptions_[kLauncherSessionsClusters])
                                    ->default_value(""),
-       "available clusters for launching interactive sessions (or all launcher clusters if empty)");
-
+       "available clusters for launching interactive sessions (or all launcher clusters if empty)")
+      (kLauncherAdhocJobsClusters,
+       value<std::string>(&overlayOptions_[kLauncherAdhocJobsClusters])
+                                   ->default_value(""),
+       "available clusters for launching adhoc jobs (or all launcher clusters if empty)");
    pRSession->add_options()
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])

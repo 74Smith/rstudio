@@ -35,6 +35,7 @@ interface Cluster {
    defaultImage: string;
    allowUnknownImages: boolean;
    supports_interactive_sessions: boolean;
+   supports_adhoc_jobs: boolean;
 }
 
 interface Version {
@@ -67,10 +68,16 @@ interface ErrorResult {
    error: ServerError; 
 }
 
+enum ShowClusterType {
+   All = "all",
+   Interactive = "interactive",
+   NonInteractive= "non-interactive"
+}
+
 interface LaunchInput {
    default_name: string;
    launch_spec: LaunchSpec | null;
-   show_non_interactive_clusters: boolean;
+   show_clusters: ShowClusterType;
 }
 
 interface LaunchSpec {
