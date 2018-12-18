@@ -34,7 +34,6 @@ gather_info () {
   echo "R_HOME: $R_HOME"
   R --version
 
-  # TODO: do we need all files, or should we be grabbing just a subset?
   add_label "R config files"
   R_CONFIG_DIR="$(echo $R_HOME | cut -d '"' -f2)/etc"
   for f in $(ls $R_CONFIG_DIR)
@@ -86,7 +85,6 @@ gather_info () {
   rstudio-server license-manager status
   echo "Offline license status:"
   rstudio-server license-manager status-offline
-  # TODO enhance to check with --proxy flag, if need be
 
   add_label "Machine environment"
   env
@@ -107,9 +105,6 @@ gather_info () {
   Rscript -e '.libPaths()'
   echo "R_HOME"
   echo $R_HOME
-
-  # TODO: Is there a way to get the R environment from within RStudio?
-  # Would have to log in as a particular user, and would need to check that RSP is up first
 
   add_label "RStudio messages in the system log"
   case $DISTRO in
@@ -143,7 +138,6 @@ gather_info () {
   add_label "Network connections"
   echo "http_proxy env var: $http_proxy"
   echo "all_proxy env var: $all_proxy"
-  # TODO: Check for ping, wget before trying? telnet to port 80 if ping doesn't work
   if ping -c 1 www.google.com &> /dev/null; then
     echo "ping to www.google.com successful"
   else
@@ -151,17 +145,13 @@ gather_info () {
   fi
   echo "GET headers:"
   curl -vs www.google.com 1> /dev/null
-  # TODO: test connection to RSP; may need to scrape host, port from rstudio-server.conf if defined
   echo ""
   echo "Check websocket handshake headers:"
-  # TODO: adapt this to check for host, port in rstudio-server.conf
   curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Host: localhost:8787" -H "Origin: localhost:8787" http://localhost:8787
-  # TODO check file system for correct permissions for server user, ability to establish a file lock
   date
 
 }
 
-# TODO add function for script flag for project sharing checks - and add results to OUTPUT_FILE if those flags are set
 gather_info &> $OUTPUT_FILE
 echo ""
 echo "All done! Output file is here: $OUTPUT_FILE"
