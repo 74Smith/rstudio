@@ -772,7 +772,7 @@ onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
 void KubernetesJobStatusWatcher::onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
                                               WatchType type)
 {
-   // it is possible (but extremely unlikely) that inrementing the failure count can wrap around
+   // it is possible (but extremely unlikely) that incrementing the failure count can wrap around
    // in that case, the timer will simply expire sooner and restart the exponential back-off
    // as such, do not worry about overflow
    if (type == WatchType::PodWatch)
