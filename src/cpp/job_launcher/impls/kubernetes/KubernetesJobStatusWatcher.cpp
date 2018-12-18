@@ -36,8 +36,13 @@ KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobReposi
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
                                                        unsigned int watchTimeoutSeconds) :
-   jobRepository_(jobRepository), api_(api), notifier_(notifier),
-   watchTimeoutSeconds_(watchTimeoutSeconds), podWatchFailures_(0), eventWatchFailures_(0)
+   jobRepository_(jobRepository),
+   api_(api),
+   notifier_(notifier),
+   watchTimeoutSeconds_(watchTimeoutSeconds),
+   podWatchFailures_(0),
+   eventWatchFailures_(0),
+   serviceWatchFailures_(0)
 {
 }
 
@@ -47,6 +52,8 @@ std::string KubernetesJobStatusWatcher::watchTypeToStr(WatchType type)
       return "Pod";
    else if (type == WatchType::EventWatch)
       return "Event";
+   else if (type == WatchType::ServiceWatch)
+      return "Service";
    else
       return "Unknown";
 }
@@ -57,6 +64,7 @@ Error KubernetesJobStatusWatcher::initialize()
 
    initPodWatch();
    initEventWatch();
+   initServiceWatch();
 
    return Success();
 }
@@ -95,6 +103,23 @@ void KubernetesJobStatusWatcher::initEventWatch()
                                                       _1, WatchType::EventWatch));
 }
 
+void KubernetesJobStatusWatcher::initServiceWatch()
+{
+   util::debugLog([&]() { return "Starting service watch..."; });
+
+   boost::optional<unsigned int> timeout = boost::none;
+   if (watchTimeoutSeconds_ != 0)
+      timeout = watchTimeoutSeconds_;
+
+   serviceStreamHandle_ = api_->watchServices(timeout,
+                                              boost::bind(&KubernetesJobStatusWatcher::onServiceUpdateCallback,
+                                                          boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                          _1),
+                                              boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
+                                                          boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                          _1, WatchType::ServiceWatch));
+}
+
 void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                                      const json::Object& podUpdate)
 {
@@ -110,6 +135,15 @@ void KubernetesJobStatusWatcher::onEventCallback(const boost::weak_ptr<Kubernete
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
       impl->onEvent(event);
+   }
+}
+
+void KubernetesJobStatusWatcher::onServiceUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                                                         const json::Object& serviceUpdate)
+{
+   if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
+   {
+      impl->onServiceUpdate(serviceUpdate);
    }
 }
 
@@ -544,6 +578,110 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
                                   Job::Status::Canceled : Job::Status::Killed);
       notifier_->updateJobStatus(jobLock, pJob, jobStatus);
    }
+}
+
+void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpdate)
+{
+   serviceWatchFailures_ = 0;
+   util::debugLog([]() { return "Received service update"; });
+
+   // parse the service watch object
+   std::string type;
+   json::Object serviceObject;
+   Error error = json::readObject(serviceUpdate,
+                                  "type", &type,
+                                  "object", &serviceObject);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string kind;
+   error = json::readObject(serviceObject, "kind", &kind);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (kind != "Service")
+   {
+      LOG_WARNING_MESSAGE("Received non service object while watching services: " + kind +
+                          ", json: " + json::write(serviceUpdate));
+      return;
+   }
+
+   // if the service was deleted, we don't care about it as it likely indicates
+   // that the job was deleted - simply ignore the update
+   if (type == "DELETED")
+      return;
+
+   // get the job id from the service object
+   json::Object metadata;
+   error = json::readObject(serviceObject,
+                            "metadata", &metadata);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object labels;
+   error = json::readObject(metadata,
+                            "labels", &labels);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string jobName;
+   error = json::readObject(labels,
+                            "job-name", &jobName);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // check to see if we have the job being referred to
+   // if not, we need to fetch it
+   JobPtr pJob = jobRepository_->getJobById(jobName, "*");
+   if (!pJob)
+   {
+      LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by service watch: " + jobName);
+
+      SharedThis instance = shared_from_this();
+
+      api_->getJob(jobName,
+       [=](const json::Object& job)
+       {
+          JobPtr pJob;
+          Error error = kubernetesJobObjectToJob(job, &pJob);
+          if (error)
+          {
+             LOG_ERROR(error);
+             return;
+          }
+
+          // store the fetched job in the repo
+          instance->jobRepository_->insertJob(pJob);
+
+          // reprocess this service info
+          instance->onServiceUpdate(serviceUpdate);
+       },
+       [=](const Error& error)
+       {
+          LOG_ERROR(error);
+       });
+
+      return;
+   }
+
+   // update the job with the service details
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   fillJobWithKubernetesServiceData(pJob, serviceObject);
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
