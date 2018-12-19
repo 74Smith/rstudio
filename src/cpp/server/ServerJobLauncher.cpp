@@ -957,9 +957,12 @@ void applyEnvironment(JobTypeScope scope,
 void applyExposedPorts(JobTypeScope scope,
                        rstudio::job_launcher::impls::Job* pJob)
 {
-   // apply hard-coded ports first - these MUST always be present in a containerized session
-   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
-   pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyDefaultPort, 8789));
+   if (scope == JobTypeScope::SESSION)
+   {
+      // apply hard-coded ports first - these MUST always be present in a containerized session
+      pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
+      pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyDefaultPort, 8789));
+   }
 
    // apply user-defined exposed ports
    const auto ports = (scope == JobTypeScope::ADHOC) ? s_adhocPorts : s_sessionPorts;
