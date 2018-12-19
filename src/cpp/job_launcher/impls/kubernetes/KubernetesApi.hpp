@@ -148,6 +148,10 @@ public:
                             const OnWatchUpdateHandler& onWatchUpdateHandler,
                             const core::http::ErrorHandler& onError);
 
+   StreamHandle watchServices(const boost::optional<unsigned int>& watchServicesTimeout,
+                              const OnWatchUpdateHandler& onWatchUpdateHandler,
+                              const core::http::ErrorHandler& onError);
+
    StreamHandle watchPodLogs(const std::string& podName,
                              const OnLogOutputHandler& onLogOutput,
                              const core::http::ErrorHandler& onError);

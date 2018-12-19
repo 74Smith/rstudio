@@ -857,6 +857,14 @@ KubernetesApi::StreamHandle KubernetesApi::watchEvents(const boost::optional<uns
    return watch(uri, eventWatchTimeoutSeconds, onWatchUpdateHandler, onError);
 }
 
+KubernetesApi::StreamHandle KubernetesApi::watchServices(const boost::optional<unsigned int>& serviceWatchTimeoutSeconds,
+                                                         const OnWatchUpdateHandler& onWatchUpdateHandler,
+                                                         const http::ErrorHandler& onError)
+{
+   std::string uri = "api/v1/namespaces/rstudio/services?watch=true";
+   return watch(uri, serviceWatchTimeoutSeconds, onWatchUpdateHandler, onError);
+}
+
 KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podName,
                                                         const OnLogOutputHandler& onLogOutput,
                                                         const http::ErrorHandler& onError)
