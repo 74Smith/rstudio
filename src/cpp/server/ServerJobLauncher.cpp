@@ -59,6 +59,8 @@
 #define kLauncherMountsFile        "/etc/rstudio/launcher-mounts"
 #define kLauncherEnvFile           "/etc/rstudio/launcher-env"
 #define kLauncherPortsFile         "/etc/rstudio/launcher-ports"
+#define kLauncherAdhocEnvFile      "/etc/rstudio/launcher-adhoc-env"
+#define kLauncherAdhocPortsFile    "/etc/rstudio/launcher-adhoc-ports"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -80,11 +82,17 @@ boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 // client variable
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> s_launcherClient;
 
-// launcher collections (for containers)
+// mounts to apply to container jobs
 std::vector<std::pair<JobTypeScope, rstudio::job_launcher::impls::Mount>> s_mounts;
-core::system::Options s_environment;
+
+// environment variables to apply to container jobs (one set for session jobs, another for ad-hoc jobs)
+core::system::Options s_sessionEnvironment;
+core::system::Options s_adhocEnvironment;
+
+// ports to open for container jobs (one set for session jobs, another for ad-hoc jobs)
 typedef std::vector<rstudio::job_launcher::impls::ExposedPort> ExposedPorts;
-ExposedPorts s_ports;
+ExposedPorts s_sessionPorts;
+ExposedPorts s_adhocPorts;
 
 Error parseJobTypeString(const std::string& jobType, JobTypeScope defaultType, JobTypeScope* pScope)
 {
@@ -338,15 +346,13 @@ private:
    std::string user_;
 };
 
-Error parseLauncherEnvironmentFile()
+Error parseLauncherEnvironmentFile(const FilePath& envFile, core::system::Options* pOptions)
 {
-   FilePath envFile(kLauncherEnvFile);
-
    // environment variable overrides are not required
    if (!envFile.exists())
       return Success();
 
-   Error error = readCollectionFromFile<core::system::Options>(envFile, &s_environment,
+   Error error = readCollectionFromFile<core::system::Options>(envFile, pOptions,
     [=](const std::string& line, core::system::Option* pPair)
     {
        // filter out comments
@@ -360,21 +366,30 @@ Error parseLauncherEnvironmentFile()
        pPair->first = line.substr(0, pos);
        pPair->second = line.substr(pos+1);
 
-       return ReadCollectionAddLine ;
+       return ReadCollectionAddLine;
     });
 
    return error;
 }
 
-Error parseLauncherPortsFile()
+Error parseLauncherEnvironmentFiles()
 {
-   FilePath portsFile(kLauncherPortsFile);
+   FilePath envFile(kLauncherEnvFile);
+   Error error = parseLauncherEnvironmentFile(envFile, &s_sessionEnvironment);
+   if (error)
+      return error;
 
+   FilePath adhocEnvFile(kLauncherAdhocEnvFile);
+   return parseLauncherEnvironmentFile(adhocEnvFile, &s_adhocEnvironment);
+}
+
+Error parseLauncherPortsFile(const FilePath& portsFile, ExposedPorts* pPorts)
+{
    // additional port forwards are not required
    if (!portsFile.exists())
       return Success();
 
-   Error error = readCollectionFromFile<ExposedPorts>(portsFile, &s_ports,
+   Error error = readCollectionFromFile<ExposedPorts>(portsFile, pPorts,
     [=](const std::string& line, rstudio::job_launcher::impls::ExposedPort* pPort)
     {
        // filter out comments
@@ -390,6 +405,17 @@ Error parseLauncherPortsFile()
     });
 
    return error;
+}
+
+Error parseLauncherPortsFiles()
+{
+   FilePath portsFile(kLauncherPortsFile);
+   Error error = parseLauncherPortsFile(portsFile, &s_sessionPorts);
+   if (error)
+      return error;
+
+   FilePath adhocPortsFile(kLauncherAdhocPortsFile);
+   return parseLauncherPortsFile(adhocPortsFile, &s_adhocPorts);
 }
 
 void launcherHandler(const http::Request& request, http::Response* pResponse)
@@ -911,12 +937,12 @@ void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
    }
 }
 
-
 void applyEnvironment(JobTypeScope scope,
                       rstudio::job_launcher::impls::Job* pJob,
                       core::system::Options* pOptions)
 {
-   for (const core::system::Option& env : s_environment)
+   const auto environment = (scope == JobTypeScope::ADHOC) ? s_adhocEnvironment : s_sessionEnvironment;
+   for (const core::system::Option& env : environment)
    {
       core::system::Option copy = env;
       boost::replace_all(copy.second, "{USER}", pJob->user);
@@ -936,7 +962,8 @@ void applyExposedPorts(JobTypeScope scope,
    pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyDefaultPort, 8789));
 
    // apply user-defined exposed ports
-   for (const rstudio::job_launcher::impls::ExposedPort& port : s_ports)
+   const auto ports = (scope == JobTypeScope::ADHOC) ? s_adhocPorts : s_sessionPorts;
+   for (const rstudio::job_launcher::impls::ExposedPort& port : ports)
    {
       pJob->exposedPorts.push_back(port);
    }
@@ -973,11 +1000,11 @@ Error initialize()
    if (error)
       return error;
 
-   error = parseLauncherEnvironmentFile();
+   error = parseLauncherEnvironmentFiles();
    if (error)
       return error;
 
-   error = parseLauncherPortsFile();
+   error = parseLauncherPortsFiles();
    if (error)
       return error;
 

@@ -704,6 +704,9 @@ void submitJob(const std::string& username,
    }
 
    applyMounts(JobTypeScope::ADHOC, pJob.get());
+   core::system::Options options;
+   applyEnvironment(JobTypeScope::ADHOC, pJob.get(), &options);
+   applyExposedPorts(JobTypeScope::ADHOC, pJob.get());
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
       if (!pJob)
