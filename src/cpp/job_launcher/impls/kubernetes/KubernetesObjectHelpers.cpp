@@ -222,8 +222,7 @@ Error fillJobWithKubernetesServiceData(JobPtr pJob,
       bool existingPort = false;
       for (ExposedPort& exposedPort : pJob->exposedPorts)
       {
-         if (exposedPort.targetPort == targetPort &&
-             !exposedPort.publishedPort)
+         if (exposedPort.targetPort == targetPort)
          {
             existingPort = true;
             exposedPort.publishedPort = nodePort;

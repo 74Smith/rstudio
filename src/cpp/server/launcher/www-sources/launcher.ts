@@ -22,10 +22,11 @@
 
 class LauncherUI {
    constructor(readonly host: HTMLElement,
+               readonly rpcUrlPrefix: string,
                readonly input: LaunchInput) {
    }
 
-   /** 
+   /**
     * Initialize the launcher UI by loading the cluster information from the
     * server. 
     */
@@ -37,7 +38,8 @@ class LauncherUI {
 
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
-      xhr.open('get', 'job_launcher_rpc/get_info');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
+      xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: Object = null;
 
@@ -49,7 +51,7 @@ class LauncherUI {
             return;
          }
 
-         // If it looks like an error, show the error in a resonable way
+         // If it looks like an error, show the error in a reasonable way
          if (result.hasOwnProperty("error")) {
 
             // Log the result to the debug console
@@ -71,7 +73,7 @@ class LauncherUI {
       xhr.onerror = evt => {
          this.host.innerText = xhr.statusText;
       }
-      xhr.send();
+      xhr.send(JSON.stringify({method: "get_info"}));
    }
 
    /**
@@ -98,9 +100,16 @@ class LauncherUI {
     * Given information about the available clusters, creates the HTML
     */
    renderUI(info: InfoResult): void {
-      if (!this.input.show_non_interactive_clusters) {
-         // filter out any clusters that do not support interactive sessions
-         info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+      switch (this.input.show_clusters) {
+         case ShowClusterType.Interactive:
+            info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+            break;
+         case ShowClusterType.NonInteractive:
+            info.clusters = info.clusters.filter(function(item, index) { return item.supports_adhoc_jobs });
+            break;
+         case ShowClusterType.All:
+         default:
+            break;
       }
 
       this.info = info;
@@ -388,8 +397,8 @@ class LauncherUI {
    info: InfoResult;
 }
 
-function launcherUi(host: HTMLElement, input: LaunchInput) {
-   let ui = new LauncherUI(host, input);
+function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput) {
+   let ui = new LauncherUI(host, rpcUrlPrefix, input);
    ui.initialize();
    return ui;
 }

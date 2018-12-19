@@ -41,6 +41,7 @@ interface Cluster {
     defaultImage: string;
     allowUnknownImages: boolean;
     supports_interactive_sessions: boolean;
+    supports_adhoc_jobs: boolean;
 }
 interface Version {
     major: number;
@@ -67,10 +68,15 @@ interface ServerError {
 interface ErrorResult {
     error: ServerError;
 }
+declare enum ShowClusterType {
+    All = "all",
+    Interactive = "interactive",
+    NonInteractive = "non-interactive"
+}
 interface LaunchInput {
     default_name: string;
     launch_spec: LaunchSpec | null;
-    show_non_interactive_clusters: boolean;
+    show_clusters: ShowClusterType;
 }
 interface LaunchSpec {
     cluster: string;
@@ -126,8 +132,9 @@ declare class ResourceControl extends LauncherControl {
 }
 declare class LauncherUI {
     readonly host: HTMLElement;
+    readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
-    constructor(host: HTMLElement, input: LaunchInput);
+    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput);
     initialize(): void;
     renderError(error: ServerError): void;
     renderUI(info: InfoResult): void;
@@ -144,4 +151,4 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
 }
-declare function launcherUi(host: HTMLElement, input: LaunchInput): LauncherUI;
+declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput): LauncherUI;

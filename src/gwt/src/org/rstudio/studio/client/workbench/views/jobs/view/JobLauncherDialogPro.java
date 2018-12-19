@@ -63,14 +63,14 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
    {
       if (code_ == null)
       {
-         return JobLaunchSpecPro.create(jobName_,
+         return JobLaunchSpecPro.createScriptPathSpec(jobName_,
                controls_.scriptPath(), 
                "unknown", // encoding unknown (will try to look it up later)
                controls_.workingDir());
       }
       else
       {
-         return JobLaunchSpecPro.create(jobName_,
+         return JobLaunchSpecPro.createCodeSpec(jobName_,
                code_, 
                controls_.workingDir());
       }
@@ -80,7 +80,7 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
    protected boolean validate(JobLaunchSpecPro spec)
    {
       // we need either a path to a script to run or a code snippet
-      return !StringUtil.isNullOrEmpty(spec.path()) || 
+      return !StringUtil.isNullOrEmpty(spec.path) ||
              !StringUtil.isNullOrEmpty(code_);
    }
 

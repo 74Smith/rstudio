@@ -43,7 +43,8 @@ private:
    enum class WatchType
    {
       PodWatch,
-      EventWatch
+      EventWatch,
+      ServiceWatch
    };
    typedef boost::shared_ptr<KubernetesJobStatusWatcher> SharedThis;
 
@@ -53,12 +54,15 @@ private:
    unsigned int watchTimeoutSeconds_;
    unsigned int podWatchFailures_;
    unsigned int eventWatchFailures_;
+   unsigned int serviceWatchFailures_;
    KubernetesApi::StreamHandle podStreamHandle_;
    KubernetesApi::StreamHandle eventStreamHandle_;
+   KubernetesApi::StreamHandle serviceStreamHandle_;
    boost::mutex mutex_;
 
    void initPodWatch();
    void initEventWatch();
+   void initServiceWatch();
 
    static std::string watchTypeToStr(WatchType type);
 
@@ -69,6 +73,10 @@ private:
    static void onEventCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                const json::Object& event);
    void onEvent(const json::Object& event);
+
+   static void onServiceUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                                       const json::Object& serviceUpdate);
+   void onServiceUpdate(const json::Object& serviceUpdate);
 
    static void onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                const core::Error& error,

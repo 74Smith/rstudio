@@ -144,10 +144,10 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       if (this.modal.current !== null &&
           this.body.current !== null) {
          this.session = session;
-         this.launcher = launcherUi(this.body.current, {
+         this.launcher = launcherUi(this.body.current, "..", {
             "default_name": this.session.display_name,
             "launch_spec": this.session.launch_parameters,
-            "show_non_interactive_clusters": false
+            "show_clusters": ShowClusterType.Interactive
          });
          $(this.modal.current).modal("show");
       }
@@ -161,10 +161,10 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       if (this.modal.current !== null &&
           this.body.current !== null) {
          this.project = project;
-         this.launcher = launcherUi(this.body.current, {
+         this.launcher = launcherUi(this.body.current, "..", {
             "default_name": defaultName,
             "launch_spec": null,
-            "show_non_interactive_clusters": false
+            "show_clusters": ShowClusterType.Interactive
          });
          $(this.modal.current).modal("show");
       }

@@ -139,6 +139,12 @@ class ImageControl extends LauncherControl {
         this.input = null;
     }
 }
+var ShowClusterType;
+(function (ShowClusterType) {
+    ShowClusterType["All"] = "all";
+    ShowClusterType["Interactive"] = "interactive";
+    ShowClusterType["NonInteractive"] = "non-interactive";
+})(ShowClusterType || (ShowClusterType = {}));
 class LimitInput {
     constructor(input, hint, limit, units) {
         this.input = input;
@@ -371,14 +377,16 @@ class ResourceControl extends LauncherControl {
     }
 }
 class LauncherUI {
-    constructor(host, input) {
+    constructor(host, rpcUrlPrefix, input) {
         this.host = host;
+        this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
     }
     initialize() {
         this.host.innerText = "Loading...";
         const xhr = new XMLHttpRequest();
-        xhr.open('get', 'job_launcher_rpc/get_info');
+        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
+        xhr.setRequestHeader('Content-Type', 'application/json');
         xhr.onload = evt => {
             let result = null;
             try {
@@ -404,7 +412,7 @@ class LauncherUI {
         xhr.onerror = evt => {
             this.host.innerText = xhr.statusText;
         };
-        xhr.send();
+        xhr.send(JSON.stringify({ method: "get_info" }));
     }
     renderError(error) {
         this.host.innerHTML = "";
@@ -418,8 +426,16 @@ class LauncherUI {
         this.host.appendChild(msg);
     }
     renderUI(info) {
-        if (!this.input.show_non_interactive_clusters) {
-            info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
+        switch (this.input.show_clusters) {
+            case ShowClusterType.Interactive:
+                info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
+                break;
+            case ShowClusterType.NonInteractive:
+                info.clusters = info.clusters.filter(function (item, index) { return item.supports_adhoc_jobs; });
+                break;
+            case ShowClusterType.All:
+            default:
+                break;
         }
         this.info = info;
         this.host.innerHTML = "";
@@ -610,8 +626,8 @@ class LauncherUI {
             this.input.launch_spec !== null;
     }
 }
-function launcherUi(host, input) {
-    let ui = new LauncherUI(host, input);
+function launcherUi(host, rpcUrlPrefix, input) {
+    let ui = new LauncherUI(host, rpcUrlPrefix, input);
     ui.initialize();
     return ui;
 }
