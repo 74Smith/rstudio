@@ -22,6 +22,11 @@ abstract class LauncherControl {
       let label = document.createElement('label');
       label.className = "col-sm-3 control-label";
       label.innerText = this.label();
+
+      // Allow word-breaking (labels are arbitrary and unbroken words can create very unslightly
+      // layouts)
+      label.style.wordWrap = "break-word";
+
       host.appendChild(label);
 
       // Create the host host for the control

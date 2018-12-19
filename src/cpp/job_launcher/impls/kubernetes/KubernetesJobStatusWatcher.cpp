@@ -42,8 +42,14 @@ KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobReposi
    watchTimeoutSeconds_(watchTimeoutSeconds),
    podWatchFailures_(0),
    eventWatchFailures_(0),
-   serviceWatchFailures_(0)
+   serviceWatchFailures_(0),
+   watchId_(0)
 {
+}
+
+uint_least64_t KubernetesJobStatusWatcher::nextWatchId()
+{
+   return watchId_.fetch_add(1);
 }
 
 std::string KubernetesJobStatusWatcher::watchTypeToStr(WatchType type)
@@ -125,7 +131,7 @@ void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<Kuber
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onPodUpdate(podUpdate);
+      impl->onPodUpdate(podUpdate, impl->nextWatchId());
    }
 }
 
@@ -134,7 +140,7 @@ void KubernetesJobStatusWatcher::onEventCallback(const boost::weak_ptr<Kubernete
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onEvent(event);
+      impl->onEvent(event, impl->nextWatchId());
    }
 }
 
@@ -143,14 +149,19 @@ void KubernetesJobStatusWatcher::onServiceUpdateCallback(const boost::weak_ptr<K
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onServiceUpdate(serviceUpdate);
+      impl->onServiceUpdate(serviceUpdate, impl->nextWatchId());
    }
 }
 
-void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
+void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
+                                         uint_least64_t watchId)
 {
    eventWatchFailures_ = 0;
-   util::debugLog([]() { return "Received event"; });
+
+   util::debugLog([&]()
+   {
+      return "Received event with ID " + safe_convert::numberToString(watchId);
+   });
 
    // parse the event watch object
    std::string type;
@@ -242,7 +253,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
              instance->jobRepository_->insertJob(pJob);
 
              // reprocess this pod info
-             instance->onEvent(event);
+             instance->onEvent(event, watchId);
           },
           [=](const Error& error)
           {
@@ -262,7 +273,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
          LOG_WARNING_MESSAGE("Job repo did not contain pod mentioned by event watch: " + name);
          return;
       }
-   }
+   }   
 
    boost::posix_time::ptime lastUpdateTime;
    error = kubernetesTimeToPTime(lastTimestamp, &lastUpdateTime);
@@ -272,16 +283,39 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
       return;
    }
 
-   // update job status message based on this event's details
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // do not process this event if it is stale
+   uint_least64_t lastEventId = jobRepository_->getLastEventId(pJob);
+   if (lastEventId > watchId)
+   {
+      util::debugLog([&]()
+      {
+         return "Discarding event with ID " +
+                safe_convert::numberToString(watchId) +
+                " - already processed higher event with ID " +
+                safe_convert::numberToString(lastEventId);
+      });
+
+      return;
+   }
+
+   // update job status message based on this event's details
    notifier_->updateJobStatus(jobLock, pJob, pJob->status,
                               message, lastUpdateTime);
+
+   jobRepository_->setLastEventId(pJob, watchId);
 }
 
-void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
+void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
+                                             uint_least64_t watchId)
 {
    podWatchFailures_ = 0;
-   util::debugLog([]() { return "Received pod update"; });
+
+   util::debugLog([&]()
+   {
+      return "Received pod update with ID " + safe_convert::numberToString(watchId);
+   });
 
    // parse the pod watch object
    std::string type;
@@ -371,7 +405,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
           instance->jobRepository_->insertJob(pJob);
 
           // reprocess this pod info
-          instance->onPodUpdate(podUpdate);
+          instance->onPodUpdate(podUpdate, watchId);
        },
        [=](const Error& error)
        {
@@ -550,9 +584,26 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
       }
    }
 
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // do not process this pod update if it is stale
+   uint_least64_t lastEventId = jobRepository_->getLastPodUpdateId(pJob);
+   if (lastEventId > watchId)
+   {
+      util::debugLog([&]()
+      {
+         return "Discarding pod update with ID " +
+                safe_convert::numberToString(watchId) +
+                " - already processed higher pod update with ID " +
+                safe_convert::numberToString(lastEventId);
+      });
+
+      return;
+   }
+
+
    // update job details since we are gauranteed to get the latest snapshot
    // of the job's pod
-   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
    pJob->exitCode = exitCode;
 
    error = json::getOptionalParam(status, "hostIP", std::string(), &pJob->host);
@@ -578,12 +629,19 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
                                   Job::Status::Canceled : Job::Status::Killed);
       notifier_->updateJobStatus(jobLock, pJob, jobStatus);
    }
+
+   jobRepository_->setLastPodUpdateId(pJob, watchId);
 }
 
-void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpdate)
+void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpdate,
+                                                 uint_least64_t watchId)
 {
    serviceWatchFailures_ = 0;
-   util::debugLog([]() { return "Received service update"; });
+
+   util::debugLog([&]()
+   {
+      return "Received service update with ID " + safe_convert::numberToString(watchId);
+   });
 
    // parse the service watch object
    std::string type;
@@ -669,7 +727,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
           instance->jobRepository_->insertJob(pJob);
 
           // reprocess this service info
-          instance->onServiceUpdate(serviceUpdate);
+          instance->onServiceUpdate(serviceUpdate, watchId);
        },
        [=](const Error& error)
        {
@@ -679,9 +737,27 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
       return;
    }
 
-   // update the job with the service details
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // do not process this service update if it is stale
+   uint_least64_t lastEventId = jobRepository_->getLastServiceUpdateId(pJob);
+   if (lastEventId > watchId)
+   {
+      util::debugLog([&]()
+      {
+         return "Discarding service update with ID " +
+                safe_convert::numberToString(watchId) +
+                " - already processed higher service update with ID " +
+                safe_convert::numberToString(lastEventId);
+      });
+
+      return;
+   }
+
+   // update the job with the service details
    fillJobWithKubernetesServiceData(pJob, serviceObject);
+
+   jobRepository_->setLastServiceUpdateId(pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
