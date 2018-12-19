@@ -55,10 +55,25 @@ private:
    unsigned int podWatchFailures_;
    unsigned int eventWatchFailures_;
    unsigned int serviceWatchFailures_;
+   std::atomic_uint_least64_t watchId_;
    KubernetesApi::StreamHandle podStreamHandle_;
    KubernetesApi::StreamHandle eventStreamHandle_;
    KubernetesApi::StreamHandle serviceStreamHandle_;
    boost::mutex mutex_;
+
+   // get a unique ID for the watch payload
+   // used to discard stale payloads that should not be processed
+   //
+   // due to the use of multithreading and the fact that job cache misses
+   // requeue the watch to be processed at a later time on the thread pool,
+   // it is possible that watches can be processed out of order
+   //
+   // this id is used to check if a newer watch has been processed for a particular job
+   // and if so, the watch object is simply discarded
+   //
+   // an unsigned 64+ bit integer is used because it is impossible to overflow
+   // (would take many thousands of years)
+   uint_least64_t nextWatchId();
 
    void initPodWatch();
    void initEventWatch();
@@ -68,15 +83,18 @@ private:
 
    static void onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                    const json::Object& podUpdate);
-   void onPodUpdate(const json::Object& podUpdate);
+   void onPodUpdate(const json::Object& podUpdate,
+                    uint_least64_t watchId);
 
    static void onEventCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                const json::Object& event);
-   void onEvent(const json::Object& event);
+   void onEvent(const json::Object& event,
+                uint_least64_t watchId);
 
    static void onServiceUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                        const json::Object& serviceUpdate);
-   void onServiceUpdate(const json::Object& serviceUpdate);
+   void onServiceUpdate(const json::Object& serviceUpdate,
+                        uint_least64_t watchId);
 
    static void onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                const core::Error& error,
