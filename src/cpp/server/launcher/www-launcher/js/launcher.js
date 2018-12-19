@@ -5,6 +5,7 @@ class LauncherControl {
         let label = document.createElement('label');
         label.className = "col-sm-3 control-label";
         label.innerText = this.label();
+        label.style.wordWrap = "break-word";
         host.appendChild(label);
         let col = document.createElement('div');
         col.className = "col-sm-6";

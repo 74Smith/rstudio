@@ -421,6 +421,10 @@ Error parseLauncherPortsFiles()
 void launcherHandler(const http::Request& request, http::Response* pResponse)
 {
    FilePath wwwPath(options().getOverlayOption(kLauncherWwwPath));
+
+   // force revalidation on shipped files (so new copies are served after upgrade)
+   pResponse->setCacheWithRevalidationHeaders();
+
    pResponse->setCacheableFile(
          wwwPath.complete(http::util::pathAfterPrefix(request, "/launcher/")),
          request);
