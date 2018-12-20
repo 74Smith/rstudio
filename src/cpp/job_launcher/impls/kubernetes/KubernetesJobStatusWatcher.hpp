@@ -20,6 +20,7 @@
 #include <impls/JobRepository.hpp>
 
 #include "KubernetesApi.hpp"
+#include "KubernetesJobPruner.hpp"
 #include "KubernetesJobRepository.hpp"
 
 namespace rstudio {
@@ -35,6 +36,7 @@ public:
    KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                               const KubernetesApiPtr& api,
                               const JobStatusNotifierPtr& notifier,
+                              const KubernetesJobPrunerPtr& jobPruner,
                               unsigned int watchTimeoutSeconds);
 
    core::Error initialize();
@@ -51,6 +53,7 @@ private:
    KubernetesJobRepositoryPtr jobRepository_;
    KubernetesApiPtr api_;
    JobStatusNotifierPtr notifier_;
+   KubernetesJobPrunerPtr jobPruner_;
    unsigned int watchTimeoutSeconds_;
    unsigned int podWatchFailures_;
    unsigned int eventWatchFailures_;
