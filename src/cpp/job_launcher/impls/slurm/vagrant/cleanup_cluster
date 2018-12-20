@@ -1,14 +1,5 @@
 #!/bin/bash
 
-echo "Cleaning up vagrant cluster..."
-vagrant destroy --force --parallel
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then
-    echo "Failed to destroy cluster."
-    exit $STATUS
-fi
-echo "Done."
-
 echo "Cleaning up users..."
 
 # Parse the users file
@@ -67,6 +58,15 @@ sudo rm -rf /rstudio-test/slurm
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Failed to remove home dir: $STATUS."
+    exit $STATUS
+fi
+echo "Done."
+
+echo "Cleaning up vagrant cluster..."
+vagrant destroy --force --parallel --provider=virtualbox
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to destroy cluster."
     exit $STATUS
 fi
 echo "Done."

@@ -57,7 +57,7 @@ if [[ $? -eq 0 ]]; then
     fi
 fi
 
-FIRST_UID=$FIRST_UID vagrant up --parallel
+FIRST_UID=$FIRST_UID vagrant up --parallel --provider=virtualbox
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Error: Unable to start the vagrant cluster."
