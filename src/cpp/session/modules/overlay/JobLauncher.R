@@ -91,7 +91,13 @@
   .rs.launcherhelper.validatefields(fields)
   .rs.launcherhelper.validatestatuses(statuses)
 
-  result <- .Call("rs_launcherGetJobs", statuses, fields)
+  if (is.null(statuses))
+    statuses <- list()
+  if (is.null(fields))
+    fields <- list()
+
+  args <- list(fields=fields, statuses=statuses)
+  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_jobs", args)
   if (result$result == FALSE) {
     return(NULL)
   }
@@ -116,7 +122,7 @@
 
 .rs.addFunction("launcher.container",
                 function(image, runAsUserId = NULL, runAsGroupId = NULL) {
-  list(image = image, runAsUserId = runAsUserId, runAsGroupId = runAsGroupId)
+  list(image=.rs.scalar(image), runAsUserId=.rs.scalar(runAsUserId), runAsGroupId=.rs.scalar(runAsGroupId))
 })
 
 .rs.addFunction("launcher.submitJob",
@@ -141,7 +147,6 @@
                          user=Sys.getenv("USER"),
                          workingDirectory = NULL) {
 
-
   if (!is.null(environment) &&
       (!is.vector(environment, mode="character") || is.null(names(environment))))
       stop("'environment' must be a named character vector")
@@ -163,27 +168,40 @@
       stop("'exposedPorts' must be a integer vector")
   }
 
-  result <- .Call("rs_launcherSubmitJob",
-                  args,
-                  cluster,
-                  command,
-                  container,
-                  environment,
-                  exe,
-                  exposedPorts,
-                  host,
-                  name,
-                  stderrFile,
-                  stdin,
-                  stdoutFile,
-                  tags,
-                  user,
-                  workingDirectory)
-
-  if (result$result == FALSE) {
-    return(NULL)
+  #     c(MYVAR1="foo", MYVAR2="bar")
+  # to
+  #     list(list(name="MYVAR1", value="foo"),
+  #          list(name="MYVAR2", value="bar"))
+  env <- NULL
+  if (!is.null(environment)) {
+    for (i in 1:length(environment)) {
+      env[[i]] <-.rs.scalarListFromList(list(name=names(environment)[[i]], value=environment[[i]]))
+    }
   }
-  result$job$id
+
+  #     c(123L, 456L, 789L)
+  # to
+  #     list(list(targetPort=123L),
+  #          list(targetPort=456L),
+  #          list(targetPort=789L))
+  ports <- lapply(exposedPorts, function(x) .rs.scalarListFromList(list(targetPort=x)))
+
+  args <- list(list(args=args,
+                    cluster=.rs.scalar(cluster),
+                    command=.rs.scalar(command),
+                    container=container,
+                    environment=env,
+                    exe=.rs.scalar(exe),
+                    exposedPorts=ports,
+                    host=.rs.scalar(host),
+                    name=.rs.scalar(name),
+                    stderrFile=.rs.scalar(stderrFile),
+                    stdin=.rs.scalar(stdin),
+                    stdoutFile=.rs.scalar(stdoutFile),
+                    tags=tags,
+                    user=.rs.scalar(user),
+                    workingDirectory=.rs.scalar(workingDirectory)))
+  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/submit_job", args)
 })
 
 .rs.addFunction("launcher.controlJob", function(jobId, operation) {
