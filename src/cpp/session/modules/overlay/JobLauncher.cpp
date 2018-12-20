@@ -433,6 +433,7 @@ SEXP rs_launcherSubmitJob(
       SEXP containerSEXP,
       SEXP environmentSEXP,
       SEXP exeSEXP,
+      SEXP exposedPortsSEXP,
       SEXP hostSEXP,
       SEXP nameSEXP,
       SEXP stderrFileSEXP,
@@ -541,6 +542,29 @@ SEXP rs_launcherSubmitJob(
    }
 
    jobObj["exe"] = r::sexp::safeAsString(exeSEXP);
+
+   if (!r::sexp::isNull(exposedPortsSEXP))
+   {
+      // get the ports into array of integers
+      std::vector<int> targetPorts;
+      error = r::sexp::extract(exposedPortsSEXP, &targetPorts);
+      if (error)
+      {
+         LOG_ERROR(error);
+         r::exec::error("unable to determine 'exposedPorts' values");
+         return R_NilValue;
+      }
+
+      json::Array exposedPortsArray;
+      for (auto targetPort : targetPorts)
+      {
+         json::Object portObj;
+         portObj["targetPort"] = targetPort;
+         exposedPortsArray.push_back(portObj);
+      }
+      jobObj["exposedPorts"] = exposedPortsArray;
+   }
+
    jobObj["host"] = r::sexp::safeAsString(hostSEXP);
    jobObj["name"] = r::sexp::safeAsString(nameSEXP);
    jobObj["stderrFile"] = r::sexp::safeAsString(stderrFileSEXP);

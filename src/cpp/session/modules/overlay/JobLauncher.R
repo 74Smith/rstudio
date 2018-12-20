@@ -127,6 +127,7 @@
                          container = NULL,
                          environment = NULL,
                          exe = NULL,
+                         exposedPorts = NULL,
                          host = NULL,
 # mounts
                          name,
@@ -158,6 +159,10 @@
       stop("'command' or 'exe' must be supplied, not both")
   }
 
+  if (!is.null(exposedPorts) && !is.vector(exposedPorts, mode="integer")) {
+      stop("'exposedPorts' must be a integer vector")
+  }
+
   result <- .Call("rs_launcherSubmitJob",
                   args,
                   cluster,
@@ -165,6 +170,7 @@
                   container,
                   environment,
                   exe,
+                  exposedPorts,
                   host,
                   name,
                   stderrFile,
