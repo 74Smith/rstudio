@@ -245,34 +245,3 @@
   invisible(.Call("rs_launcherStreamOutput", jobId, listening))
 })
 
-# -------------------------------------------------------------
-# session-related job launcher APIs
-# -------------------------------------------------------------
-
-.rs.addFunction("launcher.getSessions", function(statuses = NULL,
-                                                 fields = NULL,
-                                                 user = Sys.getenv("USER")) {
-  .rs.launcherhelper.validatefields(fields)
-  .rs.launcherhelper.validatestatuses(statuses)
-
-  result <- .Call("rs_launcherGetSessions", statuses, fields, user)
-  if (result$result == FALSE) {
-    return(NULL)
-  }
-  result$sessions
-})
-
-.rs.addFunction("launcher.getSessionId", function(jobId) {
-  job <- .rs.launcher.getJob(jobId)
-  if (is.null(job)) {
-    return(NULL)
-  }
-  line <- grep("^rstudio-r-session-id:", job[["tags"]], value = TRUE)
-  substr(line, nchar("rstudio-r-session-id:") + 1, nchar(line))
-})
-
-.rs.addFunction("launcher.getSessionResourceUtilization",
-                function(sessionId, user = Sys.getenv("USER")) {
-  .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_session_resource_utilization", c(sessionId, user))
-})
-
