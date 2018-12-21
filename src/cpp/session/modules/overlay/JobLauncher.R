@@ -69,6 +69,10 @@
     stop("'jobId' must be a single element character vector")
 })
 
+.rs.addApiFunction("checkListMemberClass", function(theList, expectedClass) {
+  sum(unlist(lapply(theList, function(x) { inherits(x, expectedClass) }))) == length(theList)
+})
+
 # -------------------------------------------------------------
 # invoke launcher job APIs from R
 # -------------------------------------------------------------
@@ -120,9 +124,26 @@
   result$job
 })
 
-.rs.addFunction("launcher.container",
+.rs.addFunction("launcher.new_Container",
                 function(image, runAsUserId = NULL, runAsGroupId = NULL) {
-  list(image=.rs.scalar(image), runAsUserId=.rs.scalar(runAsUserId), runAsGroupId=.rs.scalar(runAsGroupId))
+  structure(list(image=.rs.scalar(image), runAsUserId=.rs.scalar(runAsUserId), runAsGroupId=.rs.scalar(runAsGroupId)),
+            class="rs_launcher_container")
+})
+
+.rs.addFunction("launcher.new_HostMount",
+                function(path, mountPath, readOnly = TRUE) {
+
+  hostMount <- list(path=.rs.scalar(path))
+  structure(list(hostMount=.rs.scalar(hostMount), mountPath=.rs.scalar(mountPath), readOnly=.rs.scalar(readOnly)),
+            class=c("rs_launcher_hostMount", "rs_launcher_mount"))
+})
+
+.rs.addFunction("launcher.new_NfsMount",
+                function(host, path, mountPath, readOnly = TRUE) {
+
+  nfsMount <- list(host=.rs.scalar(host), path=.rs.scalar(path))
+  structure(list(nfsMount=.rs.scalar(nfsMount), mountPath=.rs.scalar(mountPath), readOnly=.rs.scalar(readOnly)),
+            class=c("rs_launcher_nfsMount", "rs_launcher_mount"))
 })
 
 .rs.addFunction("launcher.submitJob",
@@ -135,7 +156,7 @@
                          exe = NULL,
                          exposedPorts = NULL,
                          host = NULL,
-# mounts
+                         mounts = NULL,
                          name,
 # placementConstraints
 # queues
@@ -152,8 +173,8 @@
       stop("'environment' must be a named character vector")
 
   if (!is.null(container)) {
-    if (is.null(container$image) || !is.character(container$image) || (length(container$image) != 1)) {
-      stop("'container$image' must contain one image name")
+    if (!inherits(container, "rs_launcher_container")) {
+      stop("'container' must be of type 'rs_launcher_container'")
     }
     # allow container to be started without a command, or only one of 'command' or 'exe'; implies a container
     # that knows what work to do without being given a command
@@ -161,17 +182,19 @@
       stop("cannot specify both 'command' and 'exe'")
     }
   } else if (length(c(command, exe)) != 1) {
-      stop("'command' or 'exe' must be supplied, not both")
+    stop("'command' or 'exe' must be supplied, not both")
   }
 
   if (!is.null(exposedPorts) && !is.vector(exposedPorts, mode="integer")) {
-      stop("'exposedPorts' must be a integer vector")
+    stop("'exposedPorts' must be a integer vector")
   }
 
-  #     c(MYVAR1="foo", MYVAR2="bar")
-  # to
-  #     list(list(name="MYVAR1", value="foo"),
-  #          list(name="MYVAR2", value="bar"))
+  if (!is.null(mounts)) {
+    if (!.rs.api.checkListMemberClass(mounts, "rs_launcher_mount")) {
+      stop("'mounts' must be of class 'rs_launcher_mounts'")
+    }
+  }
+
   env <- NULL
   if (!is.null(environment)) {
     for (i in 1:length(environment)) {
@@ -179,11 +202,6 @@
     }
   }
 
-  #     c(123L, 456L, 789L)
-  # to
-  #     list(list(targetPort=123L),
-  #          list(targetPort=456L),
-  #          list(targetPort=789L))
   ports <- lapply(exposedPorts, function(x) .rs.scalarListFromList(list(targetPort=x)))
 
   args <- list(list(args=args,
@@ -194,6 +212,7 @@
                     exe=.rs.scalar(exe),
                     exposedPorts=ports,
                     host=.rs.scalar(host),
+                    mounts=mounts,
                     name=.rs.scalar(name),
                     stderrFile=.rs.scalar(stderrFile),
                     stdin=.rs.scalar(stdin),
@@ -202,6 +221,10 @@
                     user=.rs.scalar(user),
                     workingDirectory=.rs.scalar(workingDirectory)))
   result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/submit_job", args)
+  if (result$result == FALSE) {
+    return(NULL)
+  }
+  result$job$id
 })
 
 .rs.addFunction("launcher.controlJob", function(jobId, operation) {
