@@ -17,6 +17,7 @@
 #define RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_JOB_REPOSITORY_HPP
 
 #include <map>
+#include <set>
 
 #include <impls/JobRepository.hpp>
 
@@ -33,8 +34,35 @@ public:
 
    JobPtr getJobByPod(const std::string& podName);
 
+   uint_least64_t getLastEventId(const JobPtr& pJob);
+   void setLastEventId(const JobPtr& pJob,
+                       uint_least64_t id);
+
+   uint_least64_t getLastPodUpdateId(const JobPtr& pJob);
+   void setLastPodUpdateId(const JobPtr& pJob,
+                           uint_least64_t id);
+
+   uint_least64_t getLastServiceUpdateId(const JobPtr& pJob);
+   void setLastServiceUpdateId(const JobPtr& pJob,
+                               uint_least64_t id);
+
+   virtual void removeJob(JobPtr pJob);
+
 private:
+   typedef std::map<std::string, uint_least64_t> IdMap;
+   typedef IdMap::value_type::second_type IdType;
+   IdType getWatchId(const JobPtr& pJob,
+                     IdMap& map);
+   void setWatchId(const JobPtr& pJob,
+                   IdMap& map,
+                   IdType id);
+
    std::map<std::string, JobPtr> podJobs_;
+   std::map<JobPtr, std::set<std::string> > jobPods_;
+
+   IdMap eventIds_;
+   IdMap podUpdateIds_;
+   IdMap serviceUpdateIds_;
 };
 
 typedef boost::shared_ptr<KubernetesJobRepository> KubernetesJobRepositoryPtr;

@@ -331,6 +331,11 @@ export default class Model {
     */
    private startXHR(timestamp: number): void {
       const that = this;
+
+      // Cancel any existing model update to ensure that we don't stack requests
+      this.cancelActiveUpdate();
+
+      // Create a new XHR to manage the model update
       const xhr = new XMLHttpRequest();
       xhr.open('get', 'model?timestamp=' + timestamp);
       xhr.onload = evt => {
@@ -390,6 +395,9 @@ export default class Model {
             alert("Error HTTP/" + xhr.status + " fetching session information: '" + xhr.statusText + "'");
          }
       }
+
+      // Save the XHR and submit it
+      this.modelXHR = xhr;
       xhr.send();
    }
 
@@ -419,7 +427,6 @@ export default class Model {
     * Reloads the model immediately by requesting updated data as of time 0 (all data)
     */
    private reloadModelNow(): void {
-      this.cancelActiveUpdate();
       this.startXHR(0);
    }
 
