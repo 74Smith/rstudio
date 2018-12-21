@@ -86,6 +86,14 @@ Error Api::init()
    if (error)
       return error;
 
+   // initialize job pruner
+   kubernetesJobPruner_.reset(
+            new KubernetesJobPruner(comms_->ioService(),
+                                    jobRepository(),
+                                    kubernetesApi_,
+                                    jobExpirationTime_,
+                                    jobPruneCheckTime_));
+
    // bootstrap jobs - pull kubernetes jobs into memory for quick caching
    error = bootstrap();
    if (error)
@@ -94,12 +102,17 @@ Error Api::init()
    // create kubernetes job status watcher to monitor for job updates
    // coming from the kubernetes api
    kubernetesJobStatusWatcher_.reset(
-            new KubernetesJobStatusWatcher(jobRepository(), kubernetesApi_, notifier_, watchTimeoutSeconds_));
+            new KubernetesJobStatusWatcher(jobRepository(),
+                                           kubernetesApi_,
+                                           notifier_,
+                                           kubernetesJobPruner_,
+                                           watchTimeoutSeconds_));
    error = kubernetesJobStatusWatcher_->initialize();
    if (error)
       return error;
 
-   restartPruneTimer();
+   // start job pruner
+   kubernetesJobPruner_->restartPruneTimer();
 
    return Success();
 }
@@ -195,80 +208,9 @@ Error Api::bootstrap()
     });
 
    // prune any jobs that may have expired while the program was not running
-   pruneExpiredJobs();
+   kubernetesJobPruner_->pruneExpiredJobs();
 
    return error;
-}
-
-void Api::restartPruneTimer()
-{
-   pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
-                                                     jobPruneCheckTime_));
-   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimerCallback,
-                                       boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                                       boost::asio::placeholders::error));
-}
-
-void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost::system::error_code& ec)
-{
-   if (ec == boost::asio::error::operation_aborted)
-      return;
-
-   // attempt to upgrade the weak pointer to a shared pointer
-   // if that fails, the instance that requested the callback has been freed, so do nothing
-   if (boost::shared_ptr<Api> impl = instance.lock())
-   {
-      impl->onPruneTimer();
-   }
-}
-
-void Api::onPruneTimer()
-{
-   pruneExpiredJobs();
-   restartPruneTimer();
-}
-
-void Api::pruneExpiredJobs()
-{
-   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-
-   std::vector<JobPtr> jobs = jobRepository_->jobs("*");
-   std::vector<JobPtr> pruneJobs ;
-
-   // determine which jobs to prune
-   for (const JobPtr& pJob : jobs)
-   {
-      // lock the job to ensure it is not updated while we are reading
-      // its last update time
-      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-
-      if (pJob->status == Job::Status::Running)
-         continue;
-
-      if ((now - pJob->lastUpdateTime) > jobExpirationTime_)
-         pruneJobs.push_back(pJob);
-   }
-
-   LOG_INFO_MESSAGE("Pruning " + safe_convert::numberToString(pruneJobs.size()) + " jobs");
-
-   // prune the expired jobs
-   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
-   for (const JobPtr& pJob : pruneJobs)
-   {
-      auto pruneError = [pJob](const Error& error)
-      {
-         LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
-         LOG_ERROR(error);
-      };
-
-      kubernetesApi_->fullyDeleteJob(pJob->id,
-       [=]()
-       {
-          util::debugLog([&]() { return "Pruned job " + pJob->id; });
-          instance->jobRepository_->removeJob(pJob);
-       },
-       pruneError);
-   }
 }
 
 void Api::saveJobSubscriptionHandle(const std::string& key,

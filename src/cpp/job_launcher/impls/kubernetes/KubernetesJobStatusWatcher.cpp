@@ -35,10 +35,12 @@ namespace json = rapid_json;
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
+                                                       const KubernetesJobPrunerPtr& jobPruner,
                                                        unsigned int watchTimeoutSeconds) :
    jobRepository_(jobRepository),
    api_(api),
    notifier_(notifier),
+   jobPruner_(jobPruner),
    watchTimeoutSeconds_(watchTimeoutSeconds),
    podWatchFailures_(0),
    eventWatchFailures_(0),
@@ -623,12 +625,29 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    }
    else
    {
-      // job was deleted - this was either caused by killing the job or canceling it
+      // job was deleted - this was either caused by killing the job, canceling it,
+      // or from it being pruned by another Kubernetes plugin
       // determine which it was based on the current status of the job
-      const char* jobStatus = (pJob->status == Job::Status::Pending ?
-                                  Job::Status::Canceled : Job::Status::Killed);
-      notifier_->updateJobStatus(jobLock, pJob, jobStatus);
+      std::string jobStatus;
+      if (pJob->status == Job::Status::Pending)
+         jobStatus = Job::Status::Canceled;
+      else if (!Job::Status::isTerminal(pJob->status))
+         jobStatus = Job::Status::Killed;
+
+      // else - job was deleted while it was already in a terminal state
+      // this means that it was likely pruned by another kubernetes plugin
+      // in this case, we do not need to update the job status
+      if (!jobStatus.empty())
+         notifier_->updateJobStatus(jobLock, pJob, jobStatus);
    }
+
+   // if the job is now in a terminal state, tell the pruner to
+   // prune it specifically - we do this instead of relying on the
+   // prune interval because in a load-balanced scenario, we ideally
+   // want to prune jobs ASAP when another plugin has pruned them for consistency
+   // (the scheduled pruner task is effectively a back-up catch-all)
+   if (Job::Status::isTerminal(pJob->status))
+      jobPruner_->scheduleJobPruning(jobLock, pJob);
 
    jobRepository_->setLastPodUpdateId(pJob, watchId);
 }
