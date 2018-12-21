@@ -185,6 +185,10 @@
     stop("'command' or 'exe' must be supplied, not both")
   }
 
+  # the launcher supports specifying protocol and publishedPort in addition to
+  # the targetPort we are exposing here; this limitation matches the current
+  # limitation for customizing ports via the launcher-ports and launcher-adhoc-ports
+  # config files
   if (!is.null(exposedPorts) && !is.vector(exposedPorts, mode="integer")) {
     stop("'exposedPorts' must be a integer vector")
   }
