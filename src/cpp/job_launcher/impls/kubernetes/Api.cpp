@@ -246,7 +246,7 @@ Error Api::bootstrap()
               if (!service.empty())
               {
                  hasService = true;
-                 err = fillJobWithKubernetesServiceData(pJob, service);
+                 Error err = fillJobWithKubernetesServiceData(pJob, service);
                  if (err)
                     LOG_ERROR(err);
               }
