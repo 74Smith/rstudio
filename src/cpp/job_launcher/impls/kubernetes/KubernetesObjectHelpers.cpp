@@ -146,12 +146,16 @@ const char* kubernetesPhaseToJobStatus(const std::string phase)
 void jobToKubernetesServiceObject(JobPtr pJob,
                                   json::Object* pKubernetesServiceObj)
 {
+   std::string servicePrefix = "service-";
+   std::string jobId = formatName(pJob->id, kMaxJobNameLength - servicePrefix.size());
+   std::string serviceName = servicePrefix + jobId;
+
    json::Object& kubeService = *pKubernetesServiceObj;
    kubeService["apiVersion"] = "v1";
    kubeService["kind"] = "Service";
 
    json::Object serviceMetadata;
-   serviceMetadata["generateName"] = "service-";
+   serviceMetadata["name"] = serviceName;
 
    json::Object serviceLabels;
    serviceLabels["job-name"] = pJob->id;
@@ -275,6 +279,17 @@ void jobToKubernetesJobObject(JobPtr pJob,
    jobAnnotations["user"] = pJob->user;
    jobAnnotations["name"] = pJob->name;
 
+   // store list of desired service ports
+   json::Array exposedPorts;
+   for (const ExposedPort& exposedPort : pJob->exposedPorts)
+   {
+      // port is only a service port if it's to be dynamically mapped
+      // otherwise, it is directly exposed via the container spec
+      if (!exposedPort.publishedPort)
+         exposedPorts.push_back(exposedPort.toJson());
+   }
+   jobAnnotations["service_ports"] = json::write(exposedPorts);
+
    jobTemplateMetadata["annotations"] = jobAnnotations;
    jobTemplateMetadata["generateName"] = jobNamePrefix;
 
@@ -376,9 +391,8 @@ void jobToKubernetesJobObject(JobPtr pJob,
    container["env"] = envArray;
 
    // build container ports
-   const std::vector<ExposedPort>& exposedPorts = pJob->exposedPorts;
    json::Array portsArray;
-   for (const ExposedPort& port : exposedPorts)
+   for (const ExposedPort& port : pJob->exposedPorts)
    {
       // do not directly expose any ports that have no static mapping
       // this will have to be done later via creation of a service
@@ -517,6 +531,41 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       else if (member.name() == "stdin")
       {
          pJob->stdin = member.value().get_str();
+      }
+      else if (member.name() == "service_ports")
+      {
+         const std::string& portsStr = member.value().get_str();
+
+         json::Value ports;
+         if (!json::parse(portsStr, &ports) ||
+             ports.type() != json::ArrayType)
+         {
+            LOG_ERROR_MESSAGE("Invalid service_ports annotation: " + portsStr);
+            continue;
+         }
+
+         const json::Array& portsArray = ports.get_array();
+
+         for (const json::Value& value : portsArray)
+         {
+            if (value.type() != json::ObjectType)
+            {
+               LOG_ERROR_MESSAGE("Could not read exposed port from Kubernetes job object: " +
+                                 json::write(value));
+               continue;
+            }
+
+            ExposedPort exposedPort;
+            Error error = ExposedPort::fromJson(value.get_obj(), &exposedPort);
+            if (error)
+            {
+               LOG_ERROR_MESSAGE("Could not read exposed port from kubernetes job object: " +
+                                 json::write(value));
+               continue;
+            }
+
+            pJob->exposedPorts.push_back(exposedPort);
+         }
       }
    }
 
