@@ -25,7 +25,6 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.launcher.model.LaunchInputPro;
-import org.rstudio.studio.client.launcher.ui.LauncherUiFactoryPro;
 import org.rstudio.studio.client.launcher.ui.LauncherUiPro;
 
 public class JobLauncherControlsPro extends Composite
@@ -45,12 +44,12 @@ public class JobLauncherControlsPro extends Composite
       initWidget(uiBinder.createAndBindUi(this));
 
       // load the Javascript for launcher-specific job options UI
-      LauncherUiFactoryPro.launcherUiLoader.addCallback(() -> {
+      LauncherUiPro.launcherUiLoader.addCallback(() -> {
          LaunchInputPro input = new LaunchInputPro();
          input.default_name = "New Job";
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
-         launcherUi_ = LauncherUiFactoryPro.createLauncherUI(launcherUiDiv_, "", input);
+         launcherUi_ = LauncherUiPro.launcherUi(launcherUiDiv_, "", input);
       });
    }
 

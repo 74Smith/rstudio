@@ -14,16 +14,29 @@
  */
 package org.rstudio.studio.client.launcher.ui;
 
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.Element;
+import jsinterop.annotations.JsMethod;
+import jsinterop.annotations.JsOverlay;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
+import org.rstudio.core.client.ExternalJavaScriptLoader;
+import org.rstudio.studio.client.launcher.model.LaunchInputPro;
 import org.rstudio.studio.client.launcher.model.LaunchSpecPro;
 
 /**
  * launcher.js wrapper
  */
-@JsType(isNative= true, namespace = JsPackage.GLOBAL, name = "LauncherUI")
+@JsType(isNative= true, namespace = JsPackage.GLOBAL, name = "Object")
 public class LauncherUiPro
 {
    public native LaunchSpecPro getLaunchSpec();
+
+   @JsMethod(namespace = JsPackage.GLOBAL)
+   public static native LauncherUiPro launcherUi(Element host, String rpcUrlPrefix, LaunchInputPro input);
+
+   @JsOverlay
+   public final static ExternalJavaScriptLoader launcherUiLoader =
+      new ExternalJavaScriptLoader(GWT.getHostPageBaseURL() + "/launcher/js/launcher.js");
 }
 
