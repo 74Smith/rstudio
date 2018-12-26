@@ -12,10 +12,11 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.launcher;
+package org.rstudio.studio.client.launcher.ui;
 
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
+import org.rstudio.studio.client.launcher.model.LaunchSpecPro;
 
 /**
  * launcher.js wrapper

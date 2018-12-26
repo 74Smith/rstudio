@@ -12,11 +12,12 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.launcher;
+package org.rstudio.studio.client.launcher.ui;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Element;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
+import org.rstudio.studio.client.launcher.model.LaunchInputPro;
 
 /**
  * Factory to load the launcher.js UI for specifying job launcher parameters.

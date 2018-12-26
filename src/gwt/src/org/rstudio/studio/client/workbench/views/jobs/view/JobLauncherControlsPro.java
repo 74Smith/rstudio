@@ -24,9 +24,9 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
-import org.rstudio.studio.client.launcher.LaunchInputPro;
-import org.rstudio.studio.client.launcher.LauncherUiFactoryPro;
-import org.rstudio.studio.client.launcher.LauncherUiPro;
+import org.rstudio.studio.client.launcher.model.LaunchInputPro;
+import org.rstudio.studio.client.launcher.ui.LauncherUiFactoryPro;
+import org.rstudio.studio.client.launcher.ui.LauncherUiPro;
 
 public class JobLauncherControlsPro extends Composite
 {

@@ -12,7 +12,7 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.launcher;
+package org.rstudio.studio.client.launcher.model;
 
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
@@ -20,7 +20,7 @@ import jsinterop.annotations.JsType;
 /**
  * Specification of a job to be started by job launcher
  */
-@JsType(namespace = JsPackage.GLOBAL, name = "LaunchSpec")
+@JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
 public class LaunchSpecPro
 {
    public String cluster;
