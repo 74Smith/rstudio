@@ -14,20 +14,19 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobLaunchSpecPro;
+import org.rstudio.studio.client.launcher.model.LauncherJobPro;
 
 import com.google.gwt.user.client.ui.Widget;
 
-public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
+public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
 {
    public JobLauncherDialogPro(String caption,
                                String jobName,
                                FileSystemItem scriptPath,
-                               OperationWithInput<JobLaunchSpecPro> operation)
+                               OperationWithInput<LauncherJobPro> operation)
    {
       this(caption, jobName, scriptPath, scriptPath.getParentPath(), null, operation);
    }
@@ -37,7 +36,7 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
                                FileSystemItem scriptPath,
                                FileSystemItem workingDir,
                                String code,
-                               OperationWithInput<JobLaunchSpecPro> operation)
+                               OperationWithInput<LauncherJobPro> operation)
    {
       super(caption, operation);
 
@@ -59,29 +58,41 @@ public class JobLauncherDialogPro extends ModalDialog<JobLaunchSpecPro>
    }
 
    @Override
-   protected JobLaunchSpecPro collectInput()
+   protected LauncherJobPro collectInput()
    {
-      if (code_ == null)
-      {
-         return JobLaunchSpecPro.createScriptPathSpec(jobName_,
-               controls_.scriptPath(), 
-               "unknown", // encoding unknown (will try to look it up later)
-               controls_.workingDir());
-      }
-      else
-      {
-         return JobLaunchSpecPro.createCodeSpec(jobName_,
-               code_, 
-               controls_.workingDir());
-      }
+      // build up launcher job definition based on UI selections
+
+      // if launcher settings not valid, return null
+      if (controls_.getLaunchSpec() == null)
+         return null;
+
+      return new LauncherJobPro();
+
+      // TODO (gary) populate job settings
+//      if (code_ == null)
+//      {
+//         return JobLaunchSpecPro.createScriptPathSpec(jobName_,
+//               controls_.scriptPath(),
+//               "unknown", // encoding unknown (will try to look it up later)
+//               controls_.workingDir());
+//      }
+//      else
+//      {
+//         return JobLaunchSpecPro.createCodeSpec(jobName_,
+//               code_,
+//               controls_.workingDir());
+//      }
    }
    
    @Override
-   protected boolean validate(JobLaunchSpecPro spec)
+   protected boolean validate(LauncherJobPro launcherJobSpec)
    {
+      if (launcherJobSpec == null)
+         return false;
+
       // we need either a path to a script to run or a code snippet
-      return !StringUtil.isNullOrEmpty(spec.path) ||
-             !StringUtil.isNullOrEmpty(code_);
+      // TODO (gary)
+      return true;
    }
 
    @Override

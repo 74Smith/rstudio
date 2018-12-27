@@ -25,6 +25,7 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.launcher.model.LaunchInputPro;
+import org.rstudio.studio.client.launcher.model.LaunchSpecPro;
 import org.rstudio.studio.client.launcher.ui.LauncherUiPro;
 
 public class JobLauncherControlsPro extends Composite
@@ -76,6 +77,14 @@ public class JobLauncherControlsPro extends Composite
    public String workingDir()
    {
       return dir_.getText();
+   }
+
+   public LaunchSpecPro getLaunchSpec()
+   {
+      if (launcherUi_ == null)
+         return null;
+
+      return launcherUi_.getLaunchSpec();
    }
 
    private LauncherUiPro launcherUi_;

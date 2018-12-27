@@ -156,7 +156,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
             path,
             workingDir,
             code,
-            spec ->
+            launcherJobSpec ->
             {
                // broadcast type of job the user chose to run
                events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
@@ -176,16 +176,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
       JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Launcher Job",
             path.getName(),
             path,
-            spec ->
+            launcherJobSpec ->
             {
-               // check to see if we know the encoding of this document
-               SourceDocument doc = pSourceManager_.get().getDocFromPath(spec.path);
-               if (doc != null &&
-                   !StringUtil.isNullOrEmpty(doc.getEncoding()))
-               {
-                  spec.encoding = doc.getEncoding();
-               }
-   
                // broadcast type of job the user chose to run
                events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
 
