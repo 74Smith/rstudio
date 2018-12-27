@@ -14,9 +14,12 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.studio.client.launcher.model.ContainerPro;
+import org.rstudio.studio.client.launcher.model.LaunchSpecPro;
 import org.rstudio.studio.client.launcher.model.LauncherJobPro;
 
 import com.google.gwt.user.client.ui.Widget;
@@ -63,10 +66,23 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
       // build up launcher job definition based on UI selections
 
       // if launcher settings not valid, return null
-      if (controls_.getLaunchSpec() == null)
+      LaunchSpecPro launcherSpec = controls_.getLaunchSpec();
+      if (launcherSpec == null)
          return null;
 
-      return new LauncherJobPro();
+      LauncherJobPro jobSpec = new LauncherJobPro();
+      jobSpec.cluster = launcherSpec.cluster;
+      if (!StringUtil.isNullOrEmpty(launcherSpec.container_image))
+      {
+         jobSpec.container = new ContainerPro();
+         jobSpec.container.image = launcherSpec.container_image;
+      }
+      jobSpec.placementConstraints = launcherSpec.placement_constraints;
+      jobSpec.queues = launcherSpec.queues;
+      jobSpec.name = launcherSpec.name;
+      jobSpec.resourceLimits = launcherSpec.resource_limits;
+
+      return jobSpec;
 
       // TODO (gary) populate job settings
 //      if (code_ == null)

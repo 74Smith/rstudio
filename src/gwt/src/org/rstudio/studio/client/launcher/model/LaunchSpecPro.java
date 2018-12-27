@@ -18,7 +18,7 @@ import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 /**
- * Specification of a job to be started by job launcher
+ * Launcher-settings returned by the launcher.js UI
  */
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
 public class LaunchSpecPro
