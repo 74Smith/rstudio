@@ -25,8 +25,8 @@ public class LaunchSpecPro
 {
    public String cluster;
    public String container_image;
-//   placement_constraints: Array<PlacementConstraint>;
-//   queues: Array<string>;
+   public PlacementConstraintPro[] placement_constraints;
+   public String[] queues;
    public String name;
-//   resource_limits: Array<ResourceLimit>;
+   public ResourceLimitPro[] resource_limits;
 }
