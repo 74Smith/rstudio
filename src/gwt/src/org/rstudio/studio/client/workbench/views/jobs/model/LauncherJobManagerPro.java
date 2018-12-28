@@ -22,9 +22,11 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.jsonrpc.AdaptObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.model.LauncherJobPro;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
@@ -36,7 +38,6 @@ import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunScrip
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
-import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 
 public class LauncherJobManagerPro extends LauncherJobManager
                                    implements LauncherJobRunScriptEvent.Handler,
@@ -144,30 +145,49 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
       showJobLauncherDialogPro(FileSystemItem.createFile(script));
    }
-   
-  
+
    // Private methods ---------------------------------------------------------
+
+   private void submitJob(LauncherJobPro jobSpec)
+   {
+      server_.submitLauncherJob(AdaptObject.fromJsInterop(jobSpec),
+                                new ServerRequestCallback<Boolean>()
+      {
+         @Override
+         public void onResponseReceived(Boolean result)
+         {
+            // broadcast type of job the user chose to run
+            events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
+
+            // TODO -- tell the launcher to start running this job
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+               GlobalDisplay.MSG_INFO,
+               "Not Yet Implemented",
+               "This is a work in progress.");
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+               GlobalDisplay.MSG_INFO,
+               "Not Yet Implemented",
+               "Error trying to run job");
+            Debug.logError(error);
+         }
+      });
+   }
    
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
       String name = (path == null ? "Current" : path.getName()) + " selection";
       JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Selection as Launcher Job",
             name,
+            session_.getSessionInfo().getUserIdentity(),
             path,
             workingDir,
             code,
-            launcherJobSpec ->
-            {
-               // broadcast type of job the user chose to run
-               events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
-
-               // TODO - tell the launcher to start running this job
-               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-                     GlobalDisplay.MSG_INFO,
-                     "Not Yet Implemented",
-                     "This is a work in progress.");
-            }
-      );
+            this::submitJob);
       dialog.showModal();
    }
    
@@ -175,18 +195,9 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Launcher Job",
             path.getName(),
+            session_.getSessionInfo().getUserIdentity(),
             path,
-            launcherJobSpec ->
-            {
-               // broadcast type of job the user chose to run
-               events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
-
-               // TODO -- tell the launcher to start running this job
-               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-                     GlobalDisplay.MSG_INFO,
-                     "Not Yet Implemented",
-                     "This is a work in progress.");
-            });
+            this::submitJob);
       dialog.showModal();
    }
  

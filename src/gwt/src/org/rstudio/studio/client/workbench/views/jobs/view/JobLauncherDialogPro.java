@@ -28,14 +28,16 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
 {
    public JobLauncherDialogPro(String caption,
                                String jobName,
+                               String userName,
                                FileSystemItem scriptPath,
                                OperationWithInput<LauncherJobPro> operation)
    {
-      this(caption, jobName, scriptPath, scriptPath.getParentPath(), null, operation);
+      this(caption, jobName, userName, scriptPath, scriptPath.getParentPath(), null, operation);
    }
    
    public JobLauncherDialogPro(String caption,
                                String jobName,
+                               String userName,
                                FileSystemItem scriptPath,
                                FileSystemItem workingDir,
                                String code,
@@ -56,6 +58,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
       
       code_ = code;
       jobName_ = jobName;
+      user_ = userName;
 
       setOkButtonCaption("Start");
    }
@@ -81,6 +84,12 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
       jobSpec.queues = launcherSpec.queues;
       jobSpec.name = launcherSpec.name;
       jobSpec.resourceLimits = launcherSpec.resource_limits;
+      jobSpec.user = user_;
+
+      // TODO (gary) remove this, only a test
+      jobSpec.args = new String[] {"--slave", "--no-save", "--no-restore"};
+      jobSpec.command = "R";
+      jobSpec.stdin = "for (i in 1:120) {cat(i);cat('\n');Sys.sleep(1)}";
 
       return jobSpec;
 
@@ -119,5 +128,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
    
    private final String code_;
    private final String jobName_;
+   private final String user_;
    private JobLauncherControlsPro controls_;
 }

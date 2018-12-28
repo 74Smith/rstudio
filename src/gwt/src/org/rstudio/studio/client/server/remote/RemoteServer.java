@@ -5712,6 +5712,15 @@ public class RemoteServer implements Server
       sendRequest(JOB_LAUNCHER_RPC_SCOPE, "control_job", params, callback);
    }
 
+   @Override
+   public void submitLauncherJob(JavaScriptObject jobSpec, ServerRequestCallback<Boolean> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONObject(jobSpec));
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, callback);
+   }
+
+   @Override
    public void hasShinyTestDependenciesInstalled(ServerRequestCallback<Boolean> callback)
    {
       sendRequest(RPC_SCOPE,
