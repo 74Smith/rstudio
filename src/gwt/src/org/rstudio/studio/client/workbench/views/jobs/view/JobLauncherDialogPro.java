@@ -45,7 +45,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
    {
       super(caption, operation);
 
-      controls_ = new JobLauncherControlsPro();
+      controls_ = new JobLauncherControlsPro(jobName);
 
       if (scriptPath != null)
          controls_.setScriptPath(scriptPath);
@@ -85,28 +85,19 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
       jobSpec.name = launcherSpec.name;
       jobSpec.resourceLimits = launcherSpec.resource_limits;
       jobSpec.user = user_;
-
-      // TODO (gary) remove this, only a test
-      jobSpec.args = new String[] {"--slave", "--no-save", "--no-restore"};
       jobSpec.command = "R";
-      jobSpec.stdin = "for (i in 1:120) {cat(i);cat('\n');Sys.sleep(1)}";
+      jobSpec.workingDirectory = controls_.workingDir();
 
+      if (code_ == null)
+      {
+         jobSpec.args = new String[] {"--slave", "--no-save", "--no-restore", "-file", controls_.scriptPath()};
+      }
+      else
+      {
+         jobSpec.args = new String[] {"--slave", "--no-save", "--no-restore"};
+         jobSpec.stdin = code_;
+      }
       return jobSpec;
-
-      // TODO (gary) populate job settings
-//      if (code_ == null)
-//      {
-//         return JobLaunchSpecPro.createScriptPathSpec(jobName_,
-//               controls_.scriptPath(),
-//               "unknown", // encoding unknown (will try to look it up later)
-//               controls_.workingDir());
-//      }
-//      else
-//      {
-//         return JobLaunchSpecPro.createCodeSpec(jobName_,
-//               code_,
-//               controls_.workingDir());
-//      }
    }
    
    @Override

@@ -37,7 +37,7 @@ public class JobLauncherControlsPro extends Composite
    {
    }
 
-   public JobLauncherControlsPro()
+   public JobLauncherControlsPro(String jobName)
    {
       file_ = new FileChooserTextBox("R Script", null);
       dir_ = new DirectoryChooserTextBox("Working Directory", null);
@@ -47,7 +47,7 @@ public class JobLauncherControlsPro extends Composite
       // load the Javascript for launcher-specific job options UI
       LauncherUiPro.launcherUiLoader.addCallback(() -> {
          LaunchInputPro input = new LaunchInputPro();
-         input.default_name = "New Job";
+         input.default_name = jobName;
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
          launcherUi_ = LauncherUiPro.launcherUi(launcherUiDiv_, "", input);

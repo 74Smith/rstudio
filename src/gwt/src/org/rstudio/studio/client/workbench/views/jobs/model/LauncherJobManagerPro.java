@@ -172,21 +172,15 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             // broadcast type of job the user chose to run
             events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
-
-            // TODO -- tell the launcher to start running this job
-            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-               GlobalDisplay.MSG_INFO,
-               "Not Yet Implemented",
-               "This is a work in progress.");
          }
 
          @Override
          public void onError(ServerError error)
          {
             RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-               GlobalDisplay.MSG_INFO,
-               "Not Yet Implemented",
-               "Error trying to run job");
+               GlobalDisplay.MSG_ERROR,
+               "Error",
+               "Unable to start the job.");
             Debug.logError(error);
          }
       });
