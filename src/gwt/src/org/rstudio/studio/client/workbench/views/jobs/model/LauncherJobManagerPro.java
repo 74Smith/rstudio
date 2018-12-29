@@ -27,9 +27,10 @@ import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.launcher.model.LauncherJobPro;
+import org.rstudio.studio.client.server.Server;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
@@ -46,7 +47,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
 
    @Inject
-   public LauncherJobManagerPro(JobsServerOperations server,
+   public LauncherJobManagerPro(RemoteServerPro server,
                                 EventBus events,
                                 Commands commands,
                                 Binder binder,
@@ -70,7 +71,14 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       if (session_.getSessionInfo().getLauncherJobsEnabled())
       {
-         server_.refreshLauncherJobs(new VoidServerRequestCallback());
+         server_.refreshLauncherJobs(new ServerRequestCallback<Void>()
+         {
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+            }
+         });
          server_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
             @Override
@@ -125,6 +133,12 @@ public class LauncherJobManagerPro extends LauncherJobManager
          pWorkbench_.get().getCurrentWorkingDir() : path.getParentPath();
 
       showJobLauncherDialogPro(path, workingDir, event.code());
+   }
+
+   @Override
+   public void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback)
+   {
+      server_.controlLauncherJob(jobId, operation, callback);
    }
 
    // Command handlers -------------------------------------------------------
@@ -203,7 +217,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
  
    // injected
    private final EventBus events_;
-   private final JobsServerOperations server_;
+   private final RemoteServerPro server_;
    private final Provider<SourceWindowManager> pSourceManager_;
    private final Provider<WorkbenchContext> pWorkbench_;
    private final Session session_;

@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
-import com.google.gwt.core.client.JavaScriptObject;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 
@@ -27,9 +26,4 @@ public interface JobsServerOperations
    void startJob(JobLaunchSpec spec, ServerRequestCallback<String> callback);
    void clearJobs(ServerRequestCallback<Void> callback);
    void executeJobAction(String id, String action, ServerRequestCallback<Void> callback);
-   void startLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
-   void stopLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
-   void refreshLauncherJobs(ServerRequestCallback<Void> callback);
-   void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback);
-   void submitLauncherJob(JavaScriptObject jobSpec, ServerRequestCallback<Boolean> callback);
 }
