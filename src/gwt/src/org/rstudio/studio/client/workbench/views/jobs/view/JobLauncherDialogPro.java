@@ -57,7 +57,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
          controls_.hideScript();
       
       code_ = code;
-      jobName_ = jobName;
       user_ = userName;
 
       setOkButtonCaption("Start");
@@ -97,13 +96,28 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
 
       if (code_ == null)
       {
-         rCommand += " -f " + controls_.scriptPath();
+         String scriptPath = encodeScriptPath(controls_.scriptPath());
+         if (!scriptPath.isEmpty())
+         {
+            jobSpec.tags = new String[] {"rstudio-r-script-job:" + controls_.scriptPath()};
+            rCommand += " -f " + scriptPath;
+         }
+         else
+         {
+            // use this to signal "no script selected"
+            rCommand = "";
+         }
       }
       else
       {
+         jobSpec.tags = new String[] {"rstudio-r-code-job"};
          jobSpec.stdin = code_;
       }
-      jobSpec.args = new String[] {"-c", rCommand};
+      if (!StringUtil.isNullOrEmpty(rCommand))
+         jobSpec.args = new String[] {"-c", rCommand};
+      else
+         jobSpec.args = new String[]{};
+      
       return jobSpec;
    }
    
@@ -112,10 +126,13 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
    {
       if (launcherJobSpec == null)
          return false;
+      
+      if (StringUtil.isNullOrEmpty(launcherJobSpec.name))
+         launcherJobSpec.name = "Unnamed Launcher Job";
 
       // we need either a path to a script to run or a code snippet
-      // TODO (gary)
-      return true;
+      return !(launcherJobSpec.args.length == 0) ||
+             !StringUtil.isNullOrEmpty(launcherJobSpec.stdin);
    }
 
    @Override
@@ -123,9 +140,39 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
    {
       return controls_;
    }
+  
+   private String encodeScriptPath(String path)
+   {
+      if (StringUtil.isNullOrEmpty(path))
+      {
+         return "";
+      }
+   
+      // if script path begins with "~/", pass it literally so bash can process
+      // it when invoked by the launcher.
+      //
+      // Encode every character after that with backslash to support spaces
+      // and any other bash reserved characters.
+      //
+      // This would not work with a path beginning with "~username/..." form, but
+      // that should not be an issue with scripts passed to ad-hoc launcher jobs.
+      int startAt = path.startsWith("~/") ? 2 : 0;
+      int len = path.length();
+      
+      StringBuilder result = new StringBuilder((len - startAt) * 2 + startAt);
+      if (startAt == 2)
+      {
+         result.append("~/");
+      }
+      for (int i = startAt; i < len; i++)
+      {
+         result.append("\\");
+         result.append(path.charAt(i));
+      }
+      return result.toString();
+   }
    
    private final String code_;
-   private final String jobName_;
    private final String user_;
    private JobLauncherControlsPro controls_;
 }
