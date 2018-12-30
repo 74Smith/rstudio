@@ -85,18 +85,25 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
       jobSpec.name = launcherSpec.name;
       jobSpec.resourceLimits = launcherSpec.resource_limits;
       jobSpec.user = user_;
-      jobSpec.command = "R";
-      jobSpec.workingDirectory = controls_.workingDir();
+      jobSpec.exe = "/bin/bash";
+      
+      String rCommand;
+      if (StringUtil.isNullOrEmpty(controls_.workingDir()))
+         rCommand = "";
+      else
+         rCommand = "cd " + controls_.workingDir() + " && ";
+
+      rCommand += "R --slave --no-save --no-restore";
 
       if (code_ == null)
       {
-         jobSpec.args = new String[] {"--slave", "--no-save", "--no-restore", "-file", controls_.scriptPath()};
+         rCommand += " -f " + controls_.scriptPath();
       }
       else
       {
-         jobSpec.args = new String[] {"--slave", "--no-save", "--no-restore"};
          jobSpec.stdin = code_;
       }
+      jobSpec.args = new String[] {"-c", rCommand};
       return jobSpec;
    }
    
