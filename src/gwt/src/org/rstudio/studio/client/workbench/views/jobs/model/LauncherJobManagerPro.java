@@ -60,6 +60,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       pSourceManager_ = pSourceManager;
       pWorkbench_ = pWorkbench;
       session_ = session;
+      commands_ = commands;
       
       binder.bind(commands, this);
       events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
@@ -164,6 +165,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    private void submitJob(LauncherJobPro jobSpec)
    {
+      commands_.activateJobs().execute();
       server_.submitLauncherJob(AdaptObject.fromJsInterop(jobSpec),
                                 new ServerRequestCallback<Boolean>()
       {
@@ -215,4 +217,5 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private final Provider<SourceWindowManager> pSourceManager_;
    private final Provider<WorkbenchContext> pWorkbench_;
    private final Session session_;
+   private Commands commands_;
 }
