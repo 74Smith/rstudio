@@ -11,7 +11,7 @@ The RStudio Job Launcher provides the ability for various RStudio applications, 
 
 ### Job Launcher Configuration
 
-Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](http://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options.
+Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options.
 
 The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Server Pro server user, specified in the `server-user` configuration paremter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
 
@@ -212,4 +212,4 @@ Once it is configured, you can run the Job Launcher by invoking the command `sud
 
 Plugins allow communication with specific batch cluster / container orchestration systems like Platform LSF and Kubernetes. However, you may be using a system that RStudio does not natively support. Fortunately, the Job Launcher provides a fairly simple means of creating custom plugins that can allow you to spawn jobs on any cluster software you desire. 
 
-Documentation for creating plugins can be found [here](http://docs.rstudio.com/job-launcher/`r params$version`/creating-plugins.html).
+Documentation for creating plugins can be found [here](https://docs.rstudio.com/job-launcher/`r params$version`/creating-plugins.html).

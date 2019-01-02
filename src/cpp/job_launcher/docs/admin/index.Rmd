@@ -188,11 +188,11 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 
 In order for the Kubernetes plugin to run correctly, the following assumptions about the Kubernetes cluster must be true:
 
-* The Kubernetes API must be enabled and reachable from the machine running the Job Launcher. It must not be exposed via `kubectl proxy`, as that does not proxy websockets, which are required by the Kubernetes plugin.
+* The Kubernetes API must be enabled and reachable from the machine running the Job Launcher
 * There must be a namespace named rstudio
 * There must be a service account named `job-launcher` in the rstudio namespace
 * The service account must have full cluster-admin privileges, provided by a rolebinding
-* The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming.
+* The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
 
