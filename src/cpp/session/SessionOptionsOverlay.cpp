@@ -91,8 +91,12 @@ void Options::addOverlayOptions(
    // get R versions json (override of R versions file for containers)
    std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);
    core::system::unsetenv(kRStudioRVersionsJson);
-
    overlayOptions_[kRVersionsJson] = versionsJson;
+
+   // check to see if soft user license limit was reached
+   std::string userLicenseSoftLimitReached = core::system::getenv(kRStudioSessionUserLicenseSoftLimitReached);
+   core::system::unsetenv(kRStudioSessionUserLicenseSoftLimitReached);
+   overlayOptions_[kSessionUserLicenseSoftLimitReached] = userLicenseSoftLimitReached;
 }
 
 bool isLoadBalanced()

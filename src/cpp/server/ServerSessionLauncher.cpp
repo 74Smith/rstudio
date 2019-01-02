@@ -308,7 +308,8 @@ Error jobLauncherSessionLaunch(boost::asio::io_service& ioService,
 }
 
 Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& activeSessions,
-                        const std::string& username)
+                        const std::string& username,
+                        bool* pSoftUserLimitReached)
 {
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
@@ -338,12 +339,30 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 
       if (maxUsers > 0)
       {
-         // check to make sure we haven't hit the maximum amount of unique users
+         // get list of unique users running a session
          std::set<std::string> uniqueUsers;
          for (const server_core::sessions::SessionInfo& session : activeSessions)
          {
             uniqueUsers.insert(session.username);
          }
+
+         // check to see if the amount of total concurrent users has been hit
+         // if this user is not already in the pending user list, we need to subtract him
+         // from the max user total (since pending launches should count against the total)
+         int thisUserCountModifier = s_pendingUserLaunchCount.count(username) == 1 ? 0 : 1;
+         int uniqueUserCount = static_cast<int>(uniqueUsers.size());
+         int pendingUserLaunchCount = static_cast<int>(s_pendingUserLaunchCount.size());
+
+         // we consider the "soft" limit to be reached when the number of provisioned users
+         // in the license has been reached
+         //
+         // we consider the "hard" limit to be reached when the number of provisioned users
+         // x2 has been reached
+         //
+         // if the soft limit is hit, the user will see a license warning in their IDE
+         bool hardLimitReached = (uniqueUserCount > (maxUsers * 2) - pendingUserLaunchCount - thisUserCountModifier);
+         bool softLimitReached = (uniqueUserCount > maxUsers - pendingUserLaunchCount - thisUserCountModifier);
+         *pSoftUserLimitReached = softLimitReached;
 
          if (uniqueUsers.count(username) == 1)
          {
@@ -351,16 +370,11 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
                ++s_pendingLaunchCount;
 
             // user already has a running session, so he can start another one
+            // regardless of whether or not the concurrent limit has been reached
             return Success();
          }
 
-         // check to see if the amount of total concurrent users has been hit
-         // if this user is not already in the pending user list, we need to subtact him
-         // from the max user total (since pending launches should count against the total)
-         int thisUserCountModifier = s_pendingUserLaunchCount.count(username) == 1 ? 0 : 1;
-         int uniqueUserCount = static_cast<int>(uniqueUsers.size());
-         int pendingUserLaunchCount = static_cast<int>(s_pendingUserLaunchCount.size());
-         if (uniqueUserCount > maxUsers - pendingUserLaunchCount - thisUserCountModifier)
+         if (hardLimitReached)
          {
             // maximum amount of users has been hit
             Error error = systemError(boost::system::errc::operation_not_permitted,
@@ -435,7 +449,7 @@ void getSessions(boost::function<void(std::vector<server_core::sessions::Session
 }
 
 void getLauncherSessionLimit(const std::string& username,
-                             boost::function<void(bool)> onComplete,
+                             boost::function<void(bool, bool)> onComplete,
                              const http::ErrorHandler& onError)
 {
    int maxUsers = core::activation::users();
@@ -444,14 +458,15 @@ void getLauncherSessionLimit(const std::string& username,
    if (maxUsers <= 0 && maxSessions <= 0)
    {
       // we're done - there is no license limit in place
-      onComplete(false);
+      onComplete(false, false);
       return;
    }
 
    getLauncherSessions(
     [=](const std::vector<server_core::sessions::SessionInfo>& sessionInfos)
     {
-       Error error = checkSessionLimit(sessionInfos, username);
+       bool softLimitReached = false;
+       Error error = checkSessionLimit(sessionInfos, username, &softLimitReached);
        if (error)
        {
           LOG_ERROR(error);
@@ -460,12 +475,13 @@ void getLauncherSessionLimit(const std::string& username,
        }
 
        // done - there is a license limit in place, but this session is allowed to launch
-       onComplete(true);
+       onComplete(true, softLimitReached);
     }, onError);
 }
 
 Error getSessionLimit(const std::string& username,
-                      bool* pLicenseLimitedSession)
+                      bool* pLicenseLimitedSession,
+                      bool* pSoftLimitReached)
 {
    *pLicenseLimitedSession = false;
 
@@ -482,7 +498,7 @@ Error getSessionLimit(const std::string& username,
       if (error)
          return error;
 
-      error = checkSessionLimit(activeSessions, username);
+      error = checkSessionLimit(activeSessions, username, pSoftLimitReached);
       if (error)
          return error;
    }
@@ -527,6 +543,11 @@ void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConn
     });
 }
 
+void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
+{
+   profile.config.environment.push_back({kRStudioSessionUserLicenseSoftLimitReached, "1"});
+}
+
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       UidType serverUserUid,
@@ -536,6 +557,8 @@ Error enqueueSessionLaunch(
       const http::ResponseHandler& onLaunch,
       const http::ErrorHandler& onError)
 {
+   r_util::SessionLaunchProfile modifiedProfile = profile;
+
    // short circuit - if we are in Job Launcher mode and this is a request to launch an actual session
    // use the jobLauncherSessionLaunch function to route this request through the Job Launcher
    if (useJobLauncher() && profile.executablePath.find("rsession") != std::string::npos)
@@ -544,9 +567,13 @@ Error enqueueSessionLaunch(
       pRequest->assign(request);
 
       getLauncherSessionLimit(profile.context.username,
-       [&ioService, profile, pRequest, onLaunch, onError](bool licenseLimitedSession)
+       [&ioService, modifiedProfile, pRequest, onLaunch, onError]
+       (bool licenseLimitedSession, bool softLimitReached) mutable
        {
-          Error error = jobLauncherSessionLaunch(ioService, profile, *pRequest,
+          if (softLimitReached)
+             applyLicenseWarning(modifiedProfile);
+
+          Error error = jobLauncherSessionLaunch(ioService, modifiedProfile, *pRequest,
                                                  licenseLimitedSession, onLaunch, onError);
           if (error)
              onError(error);
@@ -557,22 +584,33 @@ Error enqueueSessionLaunch(
       return Success();
    }
 
-   // local session mode (no job launcher)
-   // use the traditional launching mechanism
-   std::string profileStr;
-   Error error = writeSessionLaunchProfile(profile, &profileStr);
-   if (error)
-      return error;
-
    // check to make sure the concurrent user/sessions count has not been exceeded
    // we only check this if we are launching an actual session process - other user
    // processes (like workspaces) do not count against the limit
    bool licenseLimitedSession = false;
    if (profile.executablePath.find("rsession") != std::string::npos)
    {
-      error = getSessionLimit(profile.context.username, &licenseLimitedSession);
+      bool softLimitReached = false;
+      Error error = getSessionLimit(profile.context.username, &licenseLimitedSession, &softLimitReached);
       if (error)
          return error;
+
+      if (softLimitReached)
+         applyLicenseWarning(modifiedProfile);
+   }
+
+   // local session mode (no job launcher)
+   // use the traditional launching mechanism
+   std::string profileStr;
+   Error error = writeSessionLaunchProfile(modifiedProfile, &profileStr);
+   if (error)
+   {
+      // failed to write profile, but the user was marked as pending launch
+      // so it needs to be cleared
+      if (licenseLimitedSession)
+         removePendingLaunch(profile.context.username);
+
+      return error;
    }
 
    // emit launch request
