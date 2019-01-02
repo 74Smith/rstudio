@@ -33,6 +33,5 @@
 #define kSessionProxyEnabled                 "session-proxy-enabled"
 #define kSessionProxyPort                    "session-proxy-port"
 #define kSessionLauncherJobsDisabled         "session-launcher-jobs-disabled"
-#define kSessionUserLicenseSoftLimitReached  "session-user-license-soft-limit-reached"
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 
