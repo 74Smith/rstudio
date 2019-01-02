@@ -347,7 +347,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          }
 
          // check to see if the amount of total concurrent users has been hit
-         // if this user is not already in the pending user list, we need to subtact him
+         // if this user is not already in the pending user list, we need to subtract him
          // from the max user total (since pending launches should count against the total)
          int thisUserCountModifier = s_pendingUserLaunchCount.count(username) == 1 ? 0 : 1;
          int uniqueUserCount = static_cast<int>(uniqueUsers.size());
