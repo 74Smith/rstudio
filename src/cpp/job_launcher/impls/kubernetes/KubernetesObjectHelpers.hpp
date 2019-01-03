@@ -39,8 +39,9 @@ void jobToKubernetesServiceObject(JobPtr pJob,
 void jobToKubernetesJobObject(JobPtr pJob,
                               json::Object* pKubernetesJobObj);
 
-core::Error jobNameFromKubernetesJobResponse(const json::Object& kubernetesResponse,
-                                             std::string* pName);
+core::Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
+                                          std::string* pJobName,
+                                          boost::posix_time::ptime* pCreationTime);
 
 core::Error kubernetesJobObjectToJob(const json::Object& kubernetesJob,
                                      JobPtr* ppOutJob);

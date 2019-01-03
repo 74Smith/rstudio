@@ -454,16 +454,23 @@ void jobToKubernetesJobObject(JobPtr pJob,
    util::debugLog([=](){ return "Constructed kubernetes job: " + json::write(kubeJob); });
 }
 
-Error jobNameFromKubernetesJobResponse(const json::Object& kubernetesResponse,
-                                       std::string* pName)
+Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
+                                    std::string* pJobName,
+                                    boost::posix_time::ptime* pCreationTime)
 {
    json::Object jobMetadata;
    Error error = json::readObject(kubernetesResponse, "metadata", &jobMetadata);
    if (error)
       return error;
 
-   return json::readObject(jobMetadata,
-                           "name", pName);
+   std::string creationTime;
+   error = json::readObject(jobMetadata,
+                            "name", pJobName,
+                            "creationTimestamp", &creationTime);
+   if (error)
+      return error;
+
+   return kubernetesTimeToPTime(creationTime, pCreationTime);
 }
 
 Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,

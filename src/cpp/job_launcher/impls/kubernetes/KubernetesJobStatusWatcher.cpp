@@ -619,9 +619,11 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    if (type != "DELETED")
    {
       // pass in the last update time gathered from the json payload from Kubernetes as that
-      // is the true update time - if one was not specified, we will just use the current time
+      // is the true update time - if one was not specified, we will just use the previously captured value
+      // we cannot use our own concept of true time, because clock skew could hurt us, but passing the same
+      // update time as the last update we received is not harmful (if just barely a little disingenuous)
       if (lastUpdateTime.is_not_a_date_time())
-         lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
+         lastUpdateTime = pJob->lastUpdateTime;
       notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase),
                                  statusMessage, lastUpdateTime);
    }
