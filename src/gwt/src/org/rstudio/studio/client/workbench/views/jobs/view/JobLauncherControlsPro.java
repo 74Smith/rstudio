@@ -24,9 +24,9 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
-import org.rstudio.studio.client.launcher.LaunchInputPro;
-import org.rstudio.studio.client.launcher.LauncherUiFactoryPro;
-import org.rstudio.studio.client.launcher.LauncherUiPro;
+import org.rstudio.studio.client.launcher.model.LaunchInput;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.ui.LauncherUi;
 
 public class JobLauncherControlsPro extends Composite
 {
@@ -37,7 +37,7 @@ public class JobLauncherControlsPro extends Composite
    {
    }
 
-   public JobLauncherControlsPro()
+   public JobLauncherControlsPro(String jobName)
    {
       file_ = new FileChooserTextBox("R Script", null);
       dir_ = new DirectoryChooserTextBox("Working Directory", null);
@@ -45,12 +45,12 @@ public class JobLauncherControlsPro extends Composite
       initWidget(uiBinder.createAndBindUi(this));
 
       // load the Javascript for launcher-specific job options UI
-      LauncherUiFactoryPro.launcherUiLoader.addCallback(() -> {
-         LaunchInputPro input = new LaunchInputPro();
-         input.default_name = "New Job";
+      LauncherUi.launcherUiLoader.addCallback(() -> {
+         LaunchInput input = new LaunchInput();
+         input.default_name = jobName;
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
-         launcherUi_ = LauncherUiFactoryPro.createLauncherUI(launcherUiDiv_, "", input);
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input);
       });
    }
 
@@ -79,7 +79,15 @@ public class JobLauncherControlsPro extends Composite
       return dir_.getText();
    }
 
-   private LauncherUiPro launcherUi_;
+   public LaunchSpec getLaunchSpec()
+   {
+      if (launcherUi_ == null)
+         return null;
+
+      return launcherUi_.getLaunchSpec();
+   }
+
+   private LauncherUi launcherUi_;
 
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;

@@ -1,5 +1,5 @@
 /*
- * LaunchSpecPro.java
+ * LaunchInput.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -12,21 +12,18 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.launcher;
+package org.rstudio.studio.client.launcher.model;
 
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 /**
- * Specification of a job to be started by job launcher
+ * Parameters loaded into launcher.ui control
  */
-@JsType(namespace = JsPackage.GLOBAL, name = "LaunchSpec")
-public class LaunchSpecPro
+@JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
+public class LaunchInput
 {
-   public String cluster;
-   public String container_image;
-//   placement_constraints: Array<PlacementConstraint>;
-//   queues: Array<string>;
-   public String name;
-//   resource_limits: Array<ResourceLimit>;
+   public String default_name;
+   public String show_clusters;
+   public LaunchSpec launch_spec;
 }

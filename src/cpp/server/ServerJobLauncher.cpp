@@ -225,7 +225,7 @@ Error parseLauncherMount(const std::string& launcherMount,
    std::string host = string_utils::trimWhitespace(fields["Host"]);
    bool readOnly = (boost::iequals(string_utils::trimWhitespace(fields["ReadOnly"]), "true"));
    std::string jobType = string_utils::trimWhitespace(fields["JobType"]);
-   error = parseJobTypeString(jobType, JobTypeScope::ANY, pScope);
+   error = parseJobTypeString(jobType, JobTypeScope::SESSION, pScope);
    if (error)
       return error;
 

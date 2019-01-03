@@ -1,5 +1,5 @@
 /*
- * LauncherUiFactoryPro.java
+ * LauncherUi.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -12,22 +12,31 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.launcher;
+package org.rstudio.studio.client.launcher.ui;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Element;
+import jsinterop.annotations.JsMethod;
+import jsinterop.annotations.JsOverlay;
+import jsinterop.annotations.JsPackage;
+import jsinterop.annotations.JsType;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
+import org.rstudio.studio.client.launcher.model.LaunchInput;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
 
 /**
- * Factory to load the launcher.js UI for specifying job launcher parameters.
+ * launcher.js wrapper
  */
-public class LauncherUiFactoryPro
+@JsType(isNative= true, namespace = JsPackage.GLOBAL, name = "Object")
+public class LauncherUi
 {
-   public static native LauncherUiPro createLauncherUI(
-         Element host, String rpcUrlPrefix, LaunchInputPro input) /*-{
-      return $wnd.launcherUi(host, rpcUrlPrefix, input);
-   }-*/;
-   
+   public native LaunchSpec getLaunchSpec();
+
+   @JsMethod(namespace = JsPackage.GLOBAL)
+   public static native LauncherUi launcherUi(Element host, String rpcUrlPrefix, LaunchInput input);
+
+   @JsOverlay
    public final static ExternalJavaScriptLoader launcherUiLoader =
       new ExternalJavaScriptLoader(GWT.getHostPageBaseURL() + "/launcher/js/launcher.js");
 }
+

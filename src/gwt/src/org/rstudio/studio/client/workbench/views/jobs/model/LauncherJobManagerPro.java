@@ -22,12 +22,14 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.jsonrpc.AdaptObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
@@ -36,7 +38,6 @@ import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunScrip
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
-import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 
 public class LauncherJobManagerPro extends LauncherJobManager
                                    implements LauncherJobRunScriptEvent.Handler,
@@ -45,7 +46,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
 
    @Inject
-   public LauncherJobManagerPro(JobsServerOperations server,
+   public LauncherJobManagerPro(RemoteServerPro server,
                                 EventBus events,
                                 Commands commands,
                                 Binder binder,
@@ -58,6 +59,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       pSourceManager_ = pSourceManager;
       pWorkbench_ = pWorkbench;
       session_ = session;
+      commands_ = commands;
       
       binder.bind(commands, this);
       events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
@@ -69,7 +71,14 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       if (session_.getSessionInfo().getLauncherJobsEnabled())
       {
-         server_.refreshLauncherJobs(new VoidServerRequestCallback());
+         server_.refreshLauncherJobs(new ServerRequestCallback<Void>()
+         {
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+            }
+         });
          server_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
             @Override
@@ -126,6 +135,12 @@ public class LauncherJobManagerPro extends LauncherJobManager
       showJobLauncherDialogPro(path, workingDir, event.code());
    }
 
+   @Override
+   public void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback)
+   {
+      server_.controlLauncherJob(jobId, operation, callback);
+   }
+
    // Command handlers -------------------------------------------------------
    
    @Handler
@@ -144,30 +159,48 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
       showJobLauncherDialogPro(FileSystemItem.createFile(script));
    }
-   
-  
+
    // Private methods ---------------------------------------------------------
+
+   private void submitJob(LauncherJob jobSpec)
+   {
+      server_.submitLauncherJob(AdaptObject.fromJsInterop(jobSpec),
+                                new ServerRequestCallback<Boolean>()
+      {
+         @Override
+         public void onResponseReceived(Boolean result)
+         {
+            // TODO (gary): what are implications of "result == false"?
+
+            // show pane
+            commands_.activateJobs().execute();
+            
+            // broadcast type of job the user chose to run
+            events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+               GlobalDisplay.MSG_ERROR,
+               "Error",
+               "Unable to start the job.");
+            Debug.logError(error);
+         }
+      });
+   }
    
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
       String name = (path == null ? "Current" : path.getName()) + " selection";
       JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Selection as Launcher Job",
             name,
+            session_.getSessionInfo().getUserIdentity(),
             path,
             workingDir,
             code,
-            spec ->
-            {
-               // broadcast type of job the user chose to run
-               events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
-
-               // TODO - tell the launcher to start running this job
-               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-                     GlobalDisplay.MSG_INFO,
-                     "Not Yet Implemented",
-                     "This is a work in progress.");
-            }
-      );
+            this::submitJob);
       dialog.showModal();
    }
    
@@ -175,33 +208,17 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Launcher Job",
             path.getName(),
+            session_.getSessionInfo().getUserIdentity(),
             path,
-            spec ->
-            {
-               // check to see if we know the encoding of this document
-               SourceDocument doc = pSourceManager_.get().getDocFromPath(spec.path);
-               if (doc != null &&
-                   !StringUtil.isNullOrEmpty(doc.getEncoding()))
-               {
-                  spec.encoding = doc.getEncoding();
-               }
-   
-               // broadcast type of job the user chose to run
-               events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
-
-               // TODO -- tell the launcher to start running this job
-               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-                     GlobalDisplay.MSG_INFO,
-                     "Not Yet Implemented",
-                     "This is a work in progress.");
-            });
+            this::submitJob);
       dialog.showModal();
    }
  
    // injected
    private final EventBus events_;
-   private final JobsServerOperations server_;
+   private final RemoteServerPro server_;
    private final Provider<SourceWindowManager> pSourceManager_;
    private final Provider<WorkbenchContext> pWorkbench_;
    private final Session session_;
+   private Commands commands_;
 }
