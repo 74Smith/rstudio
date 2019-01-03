@@ -96,7 +96,8 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 
       if (code_ == null)
       {
-         String scriptPath = encodeScriptPath(controls_.scriptPath());
+         String scriptPath = StringUtil.escapeBashPath(controls_.scriptPath(),
+                                                       false /*encodeLeadingTilde*/);
          if (!scriptPath.isEmpty())
          {
             jobSpec.tags = new String[] {"rstudio-r-script-job:" + controls_.scriptPath()};
@@ -139,37 +140,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    protected Widget createMainWidget()
    {
       return controls_;
-   }
-  
-   private String encodeScriptPath(String path)
-   {
-      if (StringUtil.isNullOrEmpty(path))
-      {
-         return "";
-      }
-   
-      // if script path begins with "~/", pass it literally so bash can process
-      // it when invoked by the launcher.
-      //
-      // Encode every character after that with backslash to support spaces
-      // and any other bash reserved characters.
-      //
-      // This would not work with a path beginning with "~username/..." form, but
-      // that should not be an issue with scripts passed to ad-hoc launcher jobs.
-      int startAt = path.startsWith("~/") ? 2 : 0;
-      int len = path.length();
-      
-      StringBuilder result = new StringBuilder((len - startAt) * 2 + startAt);
-      if (startAt == 2)
-      {
-         result.append("~/");
-      }
-      for (int i = startAt; i < len; i++)
-      {
-         result.append("\\");
-         result.append(path.charAt(i));
-      }
-      return result.toString();
    }
    
    private final String code_;
