@@ -1,5 +1,5 @@
 /*
- * MountPro.java
+ * Mount.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -18,10 +18,10 @@ import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class MountPro
+public class Mount
 {
    public String mountPath;
    public boolean readOnly;
-   public HostMountPro hostMount;
-   public NfsMountPro nfsMount;
+   public HostMount hostMount;
+   public NfsMount nfsMount;
 }

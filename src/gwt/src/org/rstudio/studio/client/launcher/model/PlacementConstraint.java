@@ -1,5 +1,5 @@
 /*
- * PlacementConstraintPro.java
+ * PlacementConstraint.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -18,7 +18,7 @@ import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class PlacementConstraintPro
+public class PlacementConstraint
 {
    public String name;
    public String value;

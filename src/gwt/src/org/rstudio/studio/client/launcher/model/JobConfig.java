@@ -1,5 +1,5 @@
 /*
- * LaunchSpecPro.java
+ * JobConfig.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -17,16 +17,10 @@ package org.rstudio.studio.client.launcher.model;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
-/**
- * Launcher-settings returned by the launcher.js UI
- */
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class LaunchSpecPro
+public class JobConfig
 {
-   public String cluster;
-   public String container_image;
-   public PlacementConstraintPro[] placement_constraints;
-   public String[] queues;
    public String name;
-   public ResourceLimitPro[] resource_limits;
+   public String valueType;
+   public String value;
 }

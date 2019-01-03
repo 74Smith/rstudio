@@ -1,5 +1,5 @@
 /*
- * LauncherUiPro.java
+ * LauncherUi.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -21,19 +21,19 @@ import jsinterop.annotations.JsOverlay;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
-import org.rstudio.studio.client.launcher.model.LaunchInputPro;
-import org.rstudio.studio.client.launcher.model.LaunchSpecPro;
+import org.rstudio.studio.client.launcher.model.LaunchInput;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
 
 /**
  * launcher.js wrapper
  */
 @JsType(isNative= true, namespace = JsPackage.GLOBAL, name = "Object")
-public class LauncherUiPro
+public class LauncherUi
 {
-   public native LaunchSpecPro getLaunchSpec();
+   public native LaunchSpec getLaunchSpec();
 
    @JsMethod(namespace = JsPackage.GLOBAL)
-   public static native LauncherUiPro launcherUi(Element host, String rpcUrlPrefix, LaunchInputPro input);
+   public static native LauncherUi launcherUi(Element host, String rpcUrlPrefix, LaunchInput input);
 
    @JsOverlay
    public final static ExternalJavaScriptLoader launcherUiLoader =

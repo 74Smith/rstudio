@@ -18,19 +18,19 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
-import org.rstudio.studio.client.launcher.model.ContainerPro;
-import org.rstudio.studio.client.launcher.model.LaunchSpecPro;
-import org.rstudio.studio.client.launcher.model.LauncherJobPro;
+import org.rstudio.studio.client.launcher.model.Container;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 
 import com.google.gwt.user.client.ui.Widget;
 
-public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
+public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 {
    public JobLauncherDialogPro(String caption,
                                String jobName,
                                String userName,
                                FileSystemItem scriptPath,
-                               OperationWithInput<LauncherJobPro> operation)
+                               OperationWithInput<LauncherJob> operation)
    {
       this(caption, jobName, userName, scriptPath, scriptPath.getParentPath(), null, operation);
    }
@@ -41,7 +41,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
                                FileSystemItem scriptPath,
                                FileSystemItem workingDir,
                                String code,
-                               OperationWithInput<LauncherJobPro> operation)
+                               OperationWithInput<LauncherJob> operation)
    {
       super(caption, operation);
 
@@ -63,20 +63,20 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
    }
 
    @Override
-   protected LauncherJobPro collectInput()
+   protected LauncherJob collectInput()
    {
       // build up launcher job definition based on UI selections
 
       // if launcher settings not valid, return null
-      LaunchSpecPro launcherSpec = controls_.getLaunchSpec();
+      LaunchSpec launcherSpec = controls_.getLaunchSpec();
       if (launcherSpec == null)
          return null;
 
-      LauncherJobPro jobSpec = new LauncherJobPro();
+      LauncherJob jobSpec = new LauncherJob();
       jobSpec.cluster = launcherSpec.cluster;
       if (!StringUtil.isNullOrEmpty(launcherSpec.container_image))
       {
-         jobSpec.container = new ContainerPro();
+         jobSpec.container = new Container();
          jobSpec.container.image = launcherSpec.container_image;
       }
       jobSpec.placementConstraints = launcherSpec.placement_constraints;
@@ -122,7 +122,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJobPro>
    }
    
    @Override
-   protected boolean validate(LauncherJobPro launcherJobSpec)
+   protected boolean validate(LauncherJob launcherJobSpec)
    {
       if (launcherJobSpec == null)
          return false;

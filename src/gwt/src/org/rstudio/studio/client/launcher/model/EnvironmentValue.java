@@ -1,5 +1,5 @@
 /*
- * LaunchInputPro.java
+ * EnvironmentValue.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -17,13 +17,9 @@ package org.rstudio.studio.client.launcher.model;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
-/**
- * Parameters loaded into launcher.ui control
- */
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class LaunchInputPro
+public class EnvironmentValue
 {
-   public String default_name;
-   public String show_clusters;
-   public LaunchSpecPro launch_spec;
+   public String name;
+   public String value;
 }

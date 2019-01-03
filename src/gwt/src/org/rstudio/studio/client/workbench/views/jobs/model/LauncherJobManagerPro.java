@@ -26,8 +26,7 @@ import org.rstudio.core.client.jsonrpc.AdaptObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
-import org.rstudio.studio.client.launcher.model.LauncherJobPro;
-import org.rstudio.studio.client.server.Server;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.remote.RemoteServerPro;
@@ -163,7 +162,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    // Private methods ---------------------------------------------------------
 
-   private void submitJob(LauncherJobPro jobSpec)
+   private void submitJob(LauncherJob jobSpec)
    {
       commands_.activateJobs().execute();
       server_.submitLauncherJob(AdaptObject.fromJsInterop(jobSpec),

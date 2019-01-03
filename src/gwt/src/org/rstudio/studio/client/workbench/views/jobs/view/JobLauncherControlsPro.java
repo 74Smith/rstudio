@@ -24,9 +24,9 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
-import org.rstudio.studio.client.launcher.model.LaunchInputPro;
-import org.rstudio.studio.client.launcher.model.LaunchSpecPro;
-import org.rstudio.studio.client.launcher.ui.LauncherUiPro;
+import org.rstudio.studio.client.launcher.model.LaunchInput;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.ui.LauncherUi;
 
 public class JobLauncherControlsPro extends Composite
 {
@@ -45,12 +45,12 @@ public class JobLauncherControlsPro extends Composite
       initWidget(uiBinder.createAndBindUi(this));
 
       // load the Javascript for launcher-specific job options UI
-      LauncherUiPro.launcherUiLoader.addCallback(() -> {
-         LaunchInputPro input = new LaunchInputPro();
+      LauncherUi.launcherUiLoader.addCallback(() -> {
+         LaunchInput input = new LaunchInput();
          input.default_name = jobName;
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
-         launcherUi_ = LauncherUiPro.launcherUi(launcherUiDiv_, "", input);
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input);
       });
    }
 
@@ -79,7 +79,7 @@ public class JobLauncherControlsPro extends Composite
       return dir_.getText();
    }
 
-   public LaunchSpecPro getLaunchSpec()
+   public LaunchSpec getLaunchSpec()
    {
       if (launcherUi_ == null)
          return null;
@@ -87,7 +87,7 @@ public class JobLauncherControlsPro extends Composite
       return launcherUi_.getLaunchSpec();
    }
 
-   private LauncherUiPro launcherUi_;
+   private LauncherUi launcherUi_;
 
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;

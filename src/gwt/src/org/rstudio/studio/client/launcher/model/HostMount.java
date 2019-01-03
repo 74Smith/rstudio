@@ -1,5 +1,5 @@
 /*
- * NfsMountPro.java
+ * HostMount.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -18,8 +18,7 @@ import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class NfsMountPro
+public class HostMount
 {
-   public String host;
    public String path;
 }

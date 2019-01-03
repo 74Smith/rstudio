@@ -1,5 +1,5 @@
 /*
- * ExposedPortPro.java
+ * Container.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -18,9 +18,9 @@ import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class ExposedPortPro
+public class Container
 {
-   public int targetPort;
-   public String protocol;
-   public int publishedPort;
+   public String image;
+   public int runAsGroupId;
+   public int runAsUserId;
 }

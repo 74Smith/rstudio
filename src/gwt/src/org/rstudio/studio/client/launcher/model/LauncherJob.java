@@ -1,5 +1,5 @@
 /*
- * LauncherJobPro.java
+ * LauncherJob.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -21,26 +21,26 @@ import jsinterop.annotations.JsType;
  * Job description consumed and emitted by the Job Launcher REST APIs
  */
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class LauncherJobPro
+public class LauncherJob
 {
    public String[] args;
    public String cluster;
    public String command;
-   public JobConfigPro[] config;
-   public ContainerPro container;
-   public EnvironmentValuePro[] environment;
+   public JobConfig[] config;
+   public Container container;
+   public EnvironmentValue[] environment;
    public String exe;
    public int exitCode;
-   public ExposedPortPro[] exposedPorts;
+   public ExposedPort[] exposedPorts;
    public String host;
    public String id;
    public String lastUpdateTime;
-   public MountPro[] mounts;
+   public Mount[] mounts;
    public String name;
    public int pid;
-   public PlacementConstraintPro[] placementConstraints;
+   public PlacementConstraint[] placementConstraints;
    public String[] queues;
-   public ResourceLimitPro[] resourceLimits;
+   public ResourceLimit[] resourceLimits;
    public String status;
    public String statusMessage;
    public String stderrFile;

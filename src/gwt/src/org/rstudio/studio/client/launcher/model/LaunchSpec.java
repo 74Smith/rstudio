@@ -1,5 +1,5 @@
 /*
- * HostMountPro.java
+ * LaunchSpec.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -17,8 +17,16 @@ package org.rstudio.studio.client.launcher.model;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
+/**
+ * Launcher-settings returned by the launcher.js UI
+ */
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class HostMountPro
+public class LaunchSpec
 {
-   public String path;
+   public String cluster;
+   public String container_image;
+   public PlacementConstraint[] placement_constraints;
+   public String[] queues;
+   public String name;
+   public ResourceLimit[] resource_limits;
 }

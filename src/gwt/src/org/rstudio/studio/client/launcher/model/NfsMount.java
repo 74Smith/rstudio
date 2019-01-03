@@ -1,5 +1,5 @@
 /*
- * ResourceLimitPro.java
+ * NfsMount.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -18,11 +18,8 @@ import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class ResourceLimitPro
+public class NfsMount
 {
-   public String type;
-   public String value;
-   public String defaultValue;
-   public String maxValue;
+   public String host;
+   public String path;
 }
-

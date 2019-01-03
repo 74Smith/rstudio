@@ -1,5 +1,5 @@
 /*
- * JobConfigPro.java
+ * LaunchInput.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -17,10 +17,13 @@ package org.rstudio.studio.client.launcher.model;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
+/**
+ * Parameters loaded into launcher.ui control
+ */
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
-public class JobConfigPro
+public class LaunchInput
 {
-   public String name;
-   public String valueType;
-   public String value;
+   public String default_name;
+   public String show_clusters;
+   public LaunchSpec launch_spec;
 }
