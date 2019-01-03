@@ -164,13 +164,17 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    private void submitJob(LauncherJob jobSpec)
    {
-      commands_.activateJobs().execute();
       server_.submitLauncherJob(AdaptObject.fromJsInterop(jobSpec),
                                 new ServerRequestCallback<Boolean>()
       {
          @Override
          public void onResponseReceived(Boolean result)
          {
+            // TODO (gary): what are implications of "result == false"?
+
+            // show pane
+            commands_.activateJobs().execute();
+            
             // broadcast type of job the user chose to run
             events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
          }
