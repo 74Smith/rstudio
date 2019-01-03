@@ -938,8 +938,23 @@ Error getPodNameFromPodObject(const json::Object& pod, std::string* pOut)
    if (error)
       return error;
 
-   error = json::readObject(metadata, "name", pOut);
-   return error;
+   return json::readObject(metadata, "name", pOut);
+}
+
+Error getJobNameFromKubernetesObject(const json::Object& object,
+                                     std::string* pOut)
+{
+   json::Object metadata;
+   Error error = json::readObject(object, "metadata", &metadata);
+   if (error)
+      return error;
+
+   json::Object labels;
+   error = json::readObject(metadata, "labels", &labels);
+   if (error)
+      return error;
+
+   return json::readObject(labels, "job-name", pOut);
 }
 
 double getKubernetesMultiplier(const std::string& multiplierStr)
