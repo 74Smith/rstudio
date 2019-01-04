@@ -603,7 +603,7 @@ void Api::submitJob(uint64_t requestId,
           return;
        }
 
-       pJob->miscData["kubernetes-uid"] = uid;
+       pJob->miscData[kKubernetesUid] = uid;
 
        // update job status for the newly created job
        // we use the creation time from Kubernetes' point-of-view

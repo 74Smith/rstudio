@@ -14,6 +14,7 @@
  */
 
 #include "KubernetesObjectHelpers.hpp"
+#include "Constants.hpp"
 
 #include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
@@ -148,7 +149,7 @@ void jobToKubernetesServiceObject(JobPtr pJob,
 {
    // get kubernetes uid for the job
    std::string serviceName;
-   auto iter = pJob->miscData.find("kubernetes-uid");
+   auto iter = pJob->miscData.find(kKubernetesUid);
    if (iter == pJob->miscData.end())
    {
       // we somehow don't have the information we need
@@ -513,7 +514,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   pJob->miscData["kubernetes-uid"] = uid;
+   pJob->miscData[kKubernetesUid] = uid;
 
    error = kubernetesTimeToPTime(creationTime, &pJob->submissionTime);
    if (error)
