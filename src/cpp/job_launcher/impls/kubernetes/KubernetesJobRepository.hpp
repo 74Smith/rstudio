@@ -29,40 +29,46 @@ namespace kubernetes {
 class KubernetesJobRepository : public JobRepository
 {
 public:
-   void addJobPod(const JobPtr& pJob,
+   void addJobPod(const boost::unique_lock<boost::mutex>& jobLock,
+                  const JobPtr& pJob,
                   const std::string& podName);
 
    JobPtr getJobByPod(const std::string& podName);
 
-   uint_least64_t getLastEventId(const JobPtr& pJob);
-   void setLastEventId(const JobPtr& pJob,
+   uint_least64_t getLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                                 const JobPtr& pJob);
+
+   void setLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                       const JobPtr& pJob,
                        uint_least64_t id);
 
-   uint_least64_t getLastPodUpdateId(const JobPtr& pJob);
-   void setLastPodUpdateId(const JobPtr& pJob,
+   uint_least64_t getLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                     const JobPtr& pJob);
+
+   void setLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                           const JobPtr& pJob,
                            uint_least64_t id);
 
-   uint_least64_t getLastServiceUpdateId(const JobPtr& pJob);
-   void setLastServiceUpdateId(const JobPtr& pJob,
+   uint_least64_t getLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                         const JobPtr& pJob);
+
+   void setLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                               const JobPtr& pJob,
                                uint_least64_t id);
 
    virtual void removeJob(JobPtr pJob);
 
 private:
-   typedef std::map<std::string, uint_least64_t> IdMap;
-   typedef IdMap::value_type::second_type IdType;
+   typedef uint_least64_t IdType;
+
    IdType getWatchId(const JobPtr& pJob,
-                     IdMap& map);
+                     const std::string& idKey);
+
    void setWatchId(const JobPtr& pJob,
-                   IdMap& map,
+                   const std::string& idKey,
                    IdType id);
 
    std::map<std::string, JobPtr> podJobs_;
-   std::map<JobPtr, std::set<std::string> > jobPods_;
-
-   IdMap eventIds_;
-   IdMap podUpdateIds_;
-   IdMap serviceUpdateIds_;
 };
 
 typedef boost::shared_ptr<KubernetesJobRepository> KubernetesJobRepositoryPtr;

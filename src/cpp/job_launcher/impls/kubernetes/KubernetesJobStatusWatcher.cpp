@@ -288,7 +288,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // do not process this event if it is stale
-   uint_least64_t lastEventId = jobRepository_->getLastEventId(pJob);
+   uint_least64_t lastEventId = jobRepository_->getLastEventId(jobLock, pJob);
    if (lastEventId > watchId)
    {
       util::debugLog([&]()
@@ -306,7 +306,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    notifier_->updateJobStatus(jobLock, pJob, pJob->status,
                               message, lastUpdateTime);
 
-   jobRepository_->setLastEventId(pJob, watchId);
+   jobRepository_->setLastEventId(jobLock, pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
@@ -416,9 +416,6 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 
       return;
    }
-
-   // associate this job pod with the actual job object
-   jobRepository_->addJobPod(pJob, podName);
 
    // read pod status
    std::string phase;
@@ -588,8 +585,11 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
+   // associate this job pod with the actual job object
+   jobRepository_->addJobPod(jobLock, pJob, podName);
+
    // do not process this pod update if it is stale
-   uint_least64_t lastEventId = jobRepository_->getLastPodUpdateId(pJob);
+   uint_least64_t lastEventId = jobRepository_->getLastPodUpdateId(jobLock, pJob);
    if (lastEventId > watchId)
    {
       util::debugLog([&]()
@@ -653,7 +653,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    if (Job::Status::isTerminal(pJob->status))
       jobPruner_->scheduleJobPruning(jobLock, pJob);
 
-   jobRepository_->setLastPodUpdateId(pJob, watchId);
+   jobRepository_->setLastPodUpdateId(jobLock, pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpdate,
@@ -763,7 +763,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // do not process this service update if it is stale
-   uint_least64_t lastEventId = jobRepository_->getLastServiceUpdateId(pJob);
+   uint_least64_t lastEventId = jobRepository_->getLastServiceUpdateId(jobLock, pJob);
    if (lastEventId > watchId)
    {
       util::debugLog([&]()
@@ -780,7 +780,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    // update the job with the service details
    fillJobWithKubernetesServiceData(pJob, serviceObject);
 
-   jobRepository_->setLastServiceUpdateId(pJob, watchId);
+   jobRepository_->setLastServiceUpdateId(jobLock, pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,

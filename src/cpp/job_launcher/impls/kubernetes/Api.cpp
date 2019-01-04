@@ -249,7 +249,7 @@ Error Api::bootstrap()
           // associate the pod with its job
           JobPtr pJob = jobRepository()->getJobById(jobName, "*");
           if (pJob)
-             jobRepository()->addJobPod(pJob, podName);
+             jobRepository()->addJobPod(pJob->lock(), pJob, podName);
        }
     },
     [&](const Error& err)
@@ -592,8 +592,9 @@ void Api::submitJob(uint64_t requestId,
        boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
        // get important info from returned Kubernetes job object
+       std::string uid;
        boost::posix_time::ptime creationTime;
-       Error error = infoFromKubernetesJobResponse(response, &pJob->id, &creationTime);
+       Error error = infoFromKubernetesJobResponse(response, &pJob->id, &uid, &creationTime);
        if (error)
        {
           instance->comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
@@ -601,6 +602,8 @@ void Api::submitJob(uint64_t requestId,
                                                        "Kubernetes did not return proper job object"));
           return;
        }
+
+       pJob->miscData["kubernetes-uid"] = uid;
 
        // update job status for the newly created job
        // we use the creation time from Kubernetes' point-of-view

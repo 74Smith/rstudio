@@ -146,9 +146,24 @@ const char* kubernetesPhaseToJobStatus(const std::string phase)
 void jobToKubernetesServiceObject(JobPtr pJob,
                                   json::Object* pKubernetesServiceObj)
 {
-   std::string servicePrefix = "service-";
-   std::string jobId = formatName(pJob->id, kMaxJobNameLength - servicePrefix.size());
-   std::string serviceName = servicePrefix + jobId;
+   // get kubernetes uid for the job
+   std::string serviceName;
+   auto iter = pJob->miscData.find("kubernetes-uid");
+   if (iter == pJob->miscData.end())
+   {
+      // we somehow don't have the information we need
+      // fall back to generating the service name from the job name
+      LOG_WARNING_MESSAGE("Missing Kubernetes UID for job " + pJob->id + " - falling back "
+                          "to non-unique service name generation based on job name");
+
+      std::string servicePrefix = "service-";
+      std::string jobId = formatName(pJob->id, kMaxJobNameLength - servicePrefix.size());
+      std::string serviceName = servicePrefix+ jobId;
+   }
+   else
+   {
+      serviceName = "service-" + boost::any_cast<const std::string&>(iter->second);
+   }
 
    json::Object& kubeService = *pKubernetesServiceObj;
    kubeService["apiVersion"] = "v1";
@@ -456,6 +471,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
 
 Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
                                     std::string* pJobName,
+                                    std::string* pUid,
                                     boost::posix_time::ptime* pCreationTime)
 {
    json::Object jobMetadata;
@@ -466,6 +482,7 @@ Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
    std::string creationTime;
    error = json::readObject(jobMetadata,
                             "name", pJobName,
+                            "uid", pUid,
                             "creationTimestamp", &creationTime);
    if (error)
       return error;
@@ -488,11 +505,15 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       return error;
 
    std::string creationTime;
+   std::string uid;
    error = json::readObject(jobMetadata,
                             "name", &pJob->id,
-                            "creationTimestamp", &creationTime);
+                            "creationTimestamp", &creationTime,
+                            "uid", &uid);
    if (error)
       return error;
+
+   pJob->miscData["kubernetes-uid"] = uid;
 
    error = kubernetesTimeToPTime(creationTime, &pJob->submissionTime);
    if (error)

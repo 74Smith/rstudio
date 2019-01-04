@@ -41,6 +41,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
 
 core::Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
                                           std::string* pJobName,
+                                          std::string* pUid,
                                           boost::posix_time::ptime* pCreationTime);
 
 core::Error kubernetesJobObjectToJob(const json::Object& kubernetesJob,
