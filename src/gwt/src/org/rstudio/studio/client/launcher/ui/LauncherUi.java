@@ -36,7 +36,15 @@ public class LauncherUi
    public static native LauncherUi launcherUi(Element host, String rpcUrlPrefix, LaunchInput input);
 
    @JsOverlay
-   public final static ExternalJavaScriptLoader launcherUiLoader =
+   public final static void load(Runnable ready)
+   {
+      launcherUiLoader.addCallback(() -> {
+         ready.run();
+      });
+   }
+
+   @JsOverlay
+   private final static ExternalJavaScriptLoader launcherUiLoader =
       new ExternalJavaScriptLoader(GWT.getHostPageBaseURL() + "/launcher/js/launcher.js");
 }
 

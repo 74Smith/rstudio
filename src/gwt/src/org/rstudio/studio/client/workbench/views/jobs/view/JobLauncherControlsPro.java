@@ -45,7 +45,7 @@ public class JobLauncherControlsPro extends Composite
       initWidget(uiBinder.createAndBindUi(this));
 
       // load the Javascript for launcher-specific job options UI
-      LauncherUi.launcherUiLoader.addCallback(() -> {
+      LauncherUi.load(() -> {
          LaunchInput input = new LaunchInput();
          input.default_name = jobName;
          input.launch_spec = null;
