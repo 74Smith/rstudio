@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include <boost/any.hpp>
 #include <boost/optional/optional_io.hpp>
 #include <boost/thread.hpp>
 
@@ -233,6 +234,10 @@ public:
    std::string stderrFile;
    boost::posix_time::ptime lastUpdateTime;
    boost::posix_time::ptime submissionTime;
+
+   // misc data - not intended to be serialized/deserialized
+   // used to store ancillary information with the job
+   std::map<std::string, boost::any> miscData;
 
    bool matchesTags(const std::vector<std::string>& tags);
    bool getJobConfig(const std::string& configOption, std::string* pValue);
