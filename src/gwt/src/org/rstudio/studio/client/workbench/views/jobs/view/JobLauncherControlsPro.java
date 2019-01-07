@@ -1,7 +1,7 @@
 /*
  * JobLauncherControlsPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
 import org.rstudio.studio.client.launcher.ui.LauncherUi;
 
 public class JobLauncherControlsPro extends Composite
@@ -50,7 +51,11 @@ public class JobLauncherControlsPro extends Composite
          input.default_name = jobName;
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
-         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input);
+         LauncherUiOptions options = new LauncherUiOptions();
+         options.job_name_label = "Job Name";
+         options.job_name_placeholder = "New Job";
+         
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
       });
    }
 

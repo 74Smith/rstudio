@@ -23,6 +23,7 @@
 		<g:Label styleName="{style.header}" text="Script Paths"></g:Label>
 		<rw:FileChooserTextBox styleName="{style.spaced}" ui:field="file_"></rw:FileChooserTextBox>
 		<rw:DirectoryChooserTextBox styleName="{style.spaced}" ui:field="dir_"></rw:DirectoryChooserTextBox>
+		<g:Label styleName="{style.header}" text="Launcher Options"></g:Label>
         <g:HTMLPanel>
 			<div ui:field='launcherUiDiv_' />
 		</g:HTMLPanel>

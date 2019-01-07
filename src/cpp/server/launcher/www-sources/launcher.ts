@@ -1,7 +1,7 @@
 /*
  * launcher.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,7 +23,8 @@
 class LauncherUI {
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string,
-               readonly input: LaunchInput) {
+               readonly input: LaunchInput,
+               readonly uiOptions: LauncherUIOptions) {
    }
 
    /**
@@ -65,7 +66,7 @@ class LauncherUI {
 
          // Otherwise, render the result
          try {
-            this.renderUI(<InfoResult> result);
+            this.renderUI(<InfoResult> result, this.uiOptions);
          } catch (e) {
             this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
          }
@@ -99,7 +100,7 @@ class LauncherUI {
    /** 
     * Given information about the available clusters, creates the HTML
     */
-   renderUI(info: InfoResult): void {
+   renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void {
       switch (this.input.show_clusters) {
          case ShowClusterType.Interactive:
             info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
@@ -124,7 +125,7 @@ class LauncherUI {
       let nameGroup = document.createElement('div');
       nameGroup.className = "form-group";
       let nameLabel = document.createElement('label');
-      nameLabel.innerText = "Session Name";
+      nameLabel.innerText = uiOptions.job_name_label;
       nameLabel.className = "col-sm-3 control-label";
       nameGroup.appendChild(nameLabel);
       let nameHost = document.createElement('div');
@@ -132,7 +133,7 @@ class LauncherUI {
       let nameInput = <HTMLInputElement>document.createElement('input');
       nameInput.type = "text";
       nameInput.value = this.input.default_name;
-      nameInput.placeholder = "New Session";
+      nameInput.placeholder = uiOptions.job_name_placeholder;
       nameInput.maxLength = 30;
       nameInput.className = "form-control";
       nameHost.appendChild(nameInput);
@@ -397,8 +398,8 @@ class LauncherUI {
    info: InfoResult;
 }
 
-function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput) {
-   let ui = new LauncherUI(host, rpcUrlPrefix, input);
+function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions: LauncherUIOptions) {
+   let ui = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
    ui.initialize();
    return ui;
 }

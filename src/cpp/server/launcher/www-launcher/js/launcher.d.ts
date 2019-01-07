@@ -86,6 +86,10 @@ interface LaunchSpec {
     name: string;
     resource_limits: Array<ResourceLimit>;
 }
+interface LauncherUIOptions {
+    job_name_label: string;
+    job_name_placeholder: string;
+}
 declare class LimitInput {
     readonly input: HTMLInputElement;
     readonly hint: HTMLElement;
@@ -134,10 +138,11 @@ declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
-    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput);
+    readonly uiOptions: LauncherUIOptions;
+    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions: LauncherUIOptions);
     initialize(): void;
     renderError(error: ServerError): void;
-    renderUI(info: InfoResult): void;
+    renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void;
     hasCollection(collection: Array<any>): boolean;
     showClusterOptions(index: number): void;
     getLaunchSpec(): LaunchSpec;
@@ -151,4 +156,4 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
 }
-declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput): LauncherUI;
+declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions: LauncherUIOptions): LauncherUI;

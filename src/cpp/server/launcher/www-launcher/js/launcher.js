@@ -378,10 +378,11 @@ class ResourceControl extends LauncherControl {
     }
 }
 class LauncherUI {
-    constructor(host, rpcUrlPrefix, input) {
+    constructor(host, rpcUrlPrefix, input, uiOptions) {
         this.host = host;
         this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
+        this.uiOptions = uiOptions;
     }
     initialize() {
         this.host.innerText = "Loading...";
@@ -404,7 +405,7 @@ class LauncherUI {
                 return;
             }
             try {
-                this.renderUI(result);
+                this.renderUI(result, this.uiOptions);
             }
             catch (e) {
                 this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
@@ -426,7 +427,7 @@ class LauncherUI {
             error.error.message;
         this.host.appendChild(msg);
     }
-    renderUI(info) {
+    renderUI(info, uiOptions) {
         switch (this.input.show_clusters) {
             case ShowClusterType.Interactive:
                 info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
@@ -445,7 +446,7 @@ class LauncherUI {
         let nameGroup = document.createElement('div');
         nameGroup.className = "form-group";
         let nameLabel = document.createElement('label');
-        nameLabel.innerText = "Session Name";
+        nameLabel.innerText = uiOptions.job_name_label;
         nameLabel.className = "col-sm-3 control-label";
         nameGroup.appendChild(nameLabel);
         let nameHost = document.createElement('div');
@@ -453,7 +454,7 @@ class LauncherUI {
         let nameInput = document.createElement('input');
         nameInput.type = "text";
         nameInput.value = this.input.default_name;
-        nameInput.placeholder = "New Session";
+        nameInput.placeholder = uiOptions.job_name_placeholder;
         nameInput.maxLength = 30;
         nameInput.className = "form-control";
         nameHost.appendChild(nameInput);
@@ -627,8 +628,8 @@ class LauncherUI {
             this.input.launch_spec !== null;
     }
 }
-function launcherUi(host, rpcUrlPrefix, input) {
-    let ui = new LauncherUI(host, rpcUrlPrefix, input);
+function launcherUi(host, rpcUrlPrefix, input, uiOptions) {
+    let ui = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
     ui.initialize();
     return ui;
 }

@@ -1,7 +1,7 @@
 /*
  * LaunchModal.tsx
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -148,6 +148,9 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
             "default_name": this.session.display_name,
             "launch_spec": this.session.launch_parameters,
             "show_clusters": ShowClusterType.Interactive
+         }, {
+            "job_name_label": "Session Name",
+            "job_name_placeholder": "New Session"
          });
          $(this.modal.current).modal("show");
       }
@@ -165,6 +168,9 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
             "default_name": defaultName,
             "launch_spec": null,
             "show_clusters": ShowClusterType.Interactive
+         }, {
+            "job_name_label": "Session Name",
+            "job_name_placeholder": "New Session"
          });
          $(this.modal.current).modal("show");
       }
