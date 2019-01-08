@@ -21,6 +21,13 @@ then
 fi
 SERVER="$2"
 
+if test -z "$3"
+then
+    KEY=""
+else
+    KEY="-i $3"
+fi
+
 # get home path for the user
 HOME_PATH=$(sudo -Hiu $USER printenv HOME)
 
@@ -32,7 +39,7 @@ PUBKEY=$(sudo -u $USER cat $HOME_PATH/.ssh/id_slurm.pub)
 
 # ssh into the server and add our public key to the authorized_keys file
 # this will likely prompt for a password
-sudo -u $USER ssh -o StrictHostKeyChecking=no $SERVER "mkdir -p $HOME_PATH/.ssh && echo $PUBKEY >> $HOME_PATH/.ssh/authorized_keys && chmod 644 $HOME_PATH/.ssh/authorized_keys"
+sudo -u $USER ssh $KEY -o StrictHostKeyChecking=no $SERVER "mkdir -p $HOME_PATH/.ssh && echo $PUBKEY >> $HOME_PATH/.ssh/authorized_keys && chmod 644 $HOME_PATH/.ssh/authorized_keys"
 
 # test key login
 sudo -u $USER ssh -o StrictHostKeyChecking=no -i $HOME_PATH/.ssh/id_slurm $SERVER "echo Successfully connected"

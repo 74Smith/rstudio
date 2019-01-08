@@ -8,7 +8,7 @@ fi
 
 [[ -z $2 ]] && SKIP_SERVICE_USRS=0 || SKIP_SERVICE_USRS=$2
 
-"Installing mkpasswd..."
+echo "Installing mkpasswd..."
 apt-get install -y whois
 
 # Make the home directory root

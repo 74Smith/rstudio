@@ -1,14 +1,5 @@
 #!/bin/bash
 
-echo "Cleaning up vagrant cluster..."
-vagrant destroy --force --parallel
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then
-    echo "Failed to destroy cluster."
-    exit $STATUS
-fi
-echo "Done."
-
 echo "Cleaning up users..."
 
 # Parse the users file
@@ -21,7 +12,6 @@ ls $USRS_FILE
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Unable to find the slurm users file 'slurmusers.txt'"
-    exit $STATUS
 fi
 
 # Unmount the folder
@@ -30,7 +20,6 @@ sudo umount /rstudio-test/slurm/home
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Failed to unmount home dir: $STATUS."
-    exit $STATUS
 fi
 echo "Done."
 
@@ -40,7 +29,6 @@ sudo sed -i.bak '/\/rstudio-test\/slurm\/home/d' /etc/fstab
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Failed to cleanup /etc/fstab: $STATUS"
-    exit $STATUS
 fi
 echo "Done."
 
@@ -55,18 +43,35 @@ for USER in {"slurm",${EXTRA_USERS[*]}}; do
             echo "User $USER does not exist."
         else
             echo "Failed to remove user $USER: $STATUS"
-            exit $STATUS
         fi
     fi
 done
 echo "Done."
 
-# Clean up root folder
+# Clean up home folders
 echo "Cleaning up home dir..."
 sudo rm -rf /rstudio-test/slurm
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Failed to remove home dir: $STATUS."
-    exit $STATUS
+fi
+echo "Done."
+
+# Clean up hosts
+echo "Removing cluster entries from /etc/hosts..."
+for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
+    sudo sh -c "sed /$MACHINE/d /etc/hosts > /etc/hosts.bak"
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        echo "Failed to remove $MACHINE from /etc/hosts: $STATUS"
+    fi
+    sudo sh -c "cat /etc/hosts.bak > /etc/hosts"
+done
+
+echo "Cleaning up vagrant cluster..."
+vagrant destroy --force --parallel
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to destroy cluster."
 fi
 echo "Done."
