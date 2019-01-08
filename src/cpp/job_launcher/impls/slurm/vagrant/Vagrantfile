@@ -2,6 +2,7 @@ conf = YAML.load_file(File.join(File.dirname(__FILE__), 'aws-conf.yml'))
 
 Vagrant.configure("2") do |config|
     config.vm.synced_folder ".", "/rstudio"
+    config.vm.provision "shell", inline: "sleep 20 && apt-get update"
     config.vm.provision "shell", path:"provisioners/create_users.sh", args: ENV['FIRST_UID']
 
     # Common setup for all machines (using AWS) that needs to be done first
@@ -37,6 +38,7 @@ Vagrant.configure("2") do |config|
                         echo control > /etc/hostname
                         hostname `cat /etc/hostname`"
         end
+        control.vm.provision "shell", path: "provisioners/create_cert.sh"
         control.vm.provision "shell", path: "provisioners/install_slurm.sh"
         control.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
         control.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"

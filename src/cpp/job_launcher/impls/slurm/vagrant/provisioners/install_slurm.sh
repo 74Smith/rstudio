@@ -39,11 +39,6 @@ shopt -u nocasematch
 SLURM_URL="https://download.schedmd.com/slurm/slurm-${SLURM_V}.tar.bz2"
 MUNGE_URL="https://github.com/dun/munge/archive/munge-${MUNGE_V}.tar.gz"
 
-# Sleep to give time for the instance to get connected to the internet (especially with AWS)
-echo "Sleeping for 20 seconds for startup time..."
-sleep 20
-echo "Done"
-
 # Install required packages to install more software 
 TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base" "gdebi" "openssl")
 echo "Installing ${TO_INSTALL[@]}..."
