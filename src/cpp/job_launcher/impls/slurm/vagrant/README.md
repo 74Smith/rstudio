@@ -11,7 +11,7 @@ Warning: Following these instructions will create new users on the host machine.
     d. To use a debug build add `CMAKE_BUILD_TYPE=Debug` before the command.
     e. To change the provider, add `PROVIDER=<provider name>` before the command. Currently supported providers are `virtualbox` (default) and `aws`. Note that only one cluster can be running on a given host regardless of provider. Only one `aws` provided cluster can be running per AWS VPN.
 3. To incorporate changes to the RStudio Launcher Slurm plugin, or changes to the launcher configuration, slurm launcher configuration, or slurm launcher user profiles configuration, run `./restart_slurm_cluster <path/to/cpp-build> [0|1]`. The second parameter chooses whether to copy the debug symbols or not (0 for no, 1 for yes).
-4. Access rstudio server by navigating to 10.0.0.3:8787 in a broswer of your choice. (When using AWS as a vagrant provider, use 10.0.1.13:8787 instead).
+4. Access rstudio server by navigating to 10.0.0.3 in a broswer of your choice. (When using AWS as a vagrant provider, use the public IP of the control node instead).
 5. Alternately, you can configure the Slurm Launcher Plugin to connect to the `control` node via SSH and start RStudio Server locally.
 
 
