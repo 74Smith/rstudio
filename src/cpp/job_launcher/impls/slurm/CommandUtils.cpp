@@ -60,7 +60,7 @@ doBuildSshCommand(const std::string& command,
       opts.sshCommand(),
       command,
       opts.sshHost(),
-      opts.sshKeyPath(),
+      keyPath,
       opts.sshPort(),
       destUser);
 
