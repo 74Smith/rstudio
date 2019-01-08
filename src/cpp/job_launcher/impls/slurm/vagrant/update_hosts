@@ -1,0 +1,15 @@
+#!/bin/bash
+
+if [[ -z $1 ]]; then
+    echo "Provider not set. Useage: ./update_hosts <provider>"
+fi
+
+if [[ $1 == "aws" ]]; then
+    for MACHINE in {"control","node1","node2","node3","slurmnfs"}; do
+        SPLIT_EIP_FILE=($(cat .vagrant/machines/$MACHINE/aws/elastic_ip | tr ":" " "))
+        EIP=($(echo ${SPLIT_EIP_FILE[${#SPLIT_EIP_FILE[@]}-1]} | tr '"' " "))
+        sudo sh -c "echo $EIP    $MACHINE >> /etc/hosts"
+    done
+else
+    cat "$1_hosts" >> /etc/hosts
+fi
