@@ -1,3 +1,5 @@
+#!/bin/bash
+
 # Check if the directory is already mounted (useful for the local machine), and skip if it is.
 STATRES=$(stat -f -L -c %T /rstudio-test/slurm/home)
 if [[ $STATRES == "nfs" ]]; then
