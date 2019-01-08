@@ -1,6 +1,6 @@
 declare abstract class LauncherControl {
-    make(): HTMLElement;
-    abstract create(column: HTMLElement, group: HTMLElement): void;
+    make(uiOptions: LauncherUIOptions): HTMLElement;
+    abstract create(column: HTMLElement, group: HTMLElement, uiOptions: LauncherUIOptions): void;
     abstract label(): string;
 }
 declare class ImageControl extends LauncherControl {
@@ -89,6 +89,12 @@ interface LaunchSpec {
 interface LauncherUIOptions {
     job_name_label: string;
     job_name_placeholder: string;
+    table_layout?: boolean;
+    form_group_class?: string;
+    label_class?: string;
+    textbox_class?: string;
+    select_class?: string;
+    fieldset_class?: string;
 }
 declare class LimitInput {
     readonly input: HTMLInputElement;
@@ -133,6 +139,15 @@ declare class ResourceControl extends LauncherControl {
     value(): ResourceLimit;
     set(value: string): void;
     input: LimitInput;
+}
+declare class LabeledFormControl {
+    readonly uiOptions: LauncherUIOptions;
+    constructor(uiOptions: LauncherUIOptions, labelText: string);
+    addControl(controlElement: HTMLElement): void;
+    topDiv: HTMLDivElement;
+    private groupTable;
+    private row;
+    private controlParent;
 }
 declare class LauncherUI {
     readonly host: HTMLElement;

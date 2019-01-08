@@ -14,7 +14,7 @@
  */
 
 abstract class LauncherControl {
-   make(): HTMLElement {
+   make(uiOptions: LauncherUIOptions): HTMLElement {
       let host = document.createElement('div');
       host.className = "form-group";
 
@@ -39,12 +39,12 @@ abstract class LauncherControl {
       host.appendChild(col);
 
       // Ask the derived class to inject the created control
-      this.create(col, group);
+      this.create(col, group, uiOptions);
 
       return host;
    }
 
-   abstract create(column: HTMLElement, group: HTMLElement): void;
+   abstract create(column: HTMLElement, group: HTMLElement, uiOptions: LauncherUIOptions): void;
    abstract label(): string;
 }
 

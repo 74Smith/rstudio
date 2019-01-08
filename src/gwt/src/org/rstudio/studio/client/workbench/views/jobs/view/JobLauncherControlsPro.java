@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.dom.client.DivElement;
+import com.google.gwt.resources.client.CssResource;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
@@ -38,6 +39,15 @@ public class JobLauncherControlsPro extends Composite
    {
    }
 
+   public interface Styles extends CssResource
+   {
+      String spaced();
+      String header();
+      String outer();
+      String check();
+      String fieldset();
+   }
+   
    public JobLauncherControlsPro(String jobName)
    {
       file_ = new FileChooserTextBox("R Script", null);
@@ -51,10 +61,18 @@ public class JobLauncherControlsPro extends Composite
          input.default_name = jobName;
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
+
+         // override UI styles to match Gwt (versus default bootstrap)
          LauncherUiOptions options = new LauncherUiOptions();
          options.job_name_label = "Job Name";
          options.job_name_placeholder = "New Job";
-         
+         options.table_layout = true;
+         options.form_group_class = styles_.spaced();
+         options.label_class = "gwt-Label";
+         options.textbox_class = "gwt-TextBox";
+         options.select_class = "gwt-ListBox";
+         options.fieldset_class = styles_.fieldset();
+
          launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
       });
    }
@@ -97,4 +115,5 @@ public class JobLauncherControlsPro extends Composite
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
    @UiField DivElement launcherUiDiv_;
+   @UiField Styles styles_;
 }

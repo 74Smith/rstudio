@@ -92,5 +92,11 @@ interface LaunchSpec {
 interface LauncherUIOptions {
    job_name_label: string;
    job_name_placeholder: string;
+   table_layout?: boolean;
+   form_group_class?: string;
+   label_class?: string;
+   textbox_class?: string;
+   select_class?: string;
+   fieldset_class?: string;
 }
 
