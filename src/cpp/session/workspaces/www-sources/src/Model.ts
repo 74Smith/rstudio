@@ -193,13 +193,13 @@ export default class Model {
    }
 
    public getJob(id: string,
-                 onSuccess: (result: IJob) => void,
+                 onSuccess: (result: IJobResult) => void,
                  onError: (error: string) => void)
    {
       const xhr = new XMLHttpRequest();
-      xhr.open('get', 'job_launcher_rpc/jobs/' + id);
+      xhr.open('post', '/job_launcher_rpc/get_job');
       xhr.onload = evt => {
-         let result: IJob | null = null;
+         let result: IJobResult | null = null;
          try {
             result = JSON.parse(xhr.responseText);
          } catch (e)  {
@@ -215,7 +215,10 @@ export default class Model {
             onError("Could not get job details: " + xhr.status + " - " + xhr.statusText);
          }
       }
-      xhr.send();
+      xhr.send(JSON.stringify({
+         method: "get_job",
+         params: [ id ],
+      }));
    }
 
    /**

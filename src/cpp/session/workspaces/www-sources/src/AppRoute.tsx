@@ -25,7 +25,7 @@ class AppRoute extends React.Component <{}, {}> {
       const values = window.location.search.substring(1).split("&");
       for (const value of values) {
          const parsed = value.split("=");
-         if (parsed[0] === "job" && parsed.length === 2) {
+         if (parsed[0] === "job" && parsed.length > 1) {
             job = parsed[1];
             break;
          }

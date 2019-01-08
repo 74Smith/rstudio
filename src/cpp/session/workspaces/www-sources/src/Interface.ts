@@ -143,6 +143,10 @@ interface ISessionJobResult {
    jobs: IJob[];
 }
 
+interface IJobResult {
+   job: IJob;
+}
+
 interface IModel {
    username: string;
    sessions: ISession[];

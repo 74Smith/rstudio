@@ -49,8 +49,8 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
 
    public componentDidMount() {
       this.model.getJob(this.props.id, 
-         (result: IJob) => {
-            this.setState({ job: result });
+         (result: IJobResult) => {
+            this.setState({ job: result.job });
          },
          (error: string) => {
             // TODO: handle error
