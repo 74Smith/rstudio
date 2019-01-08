@@ -3,6 +3,10 @@ if [[ -z $FIRST_UID ]]; then
     FIRST_UID=6000
 fi
 
+if [[ -z $PROVISIONER ]]; then
+    PROVISIONER="virtualbox"
+fi
+
 # Create additional requested users
 sudo ./provisioners/create_users.sh $FIRST_UID 1
 
@@ -45,19 +49,7 @@ fi
 echo "Done."
 
 echo "Running vagrant..."
-vagrant status | grep running
-if [[ $? -eq 0 ]]; then
-    echo "Cleaning up old deployment..."
-    vagrant destroy --force --parallel
-    vagrant status | grep running
-    STATUS=$?
-    if [[ $STATUS -eq 0 ]]; then
-        echo "Error: Unable to destroy the old vagrant deployment."
-        exit $STATUS
-    fi
-fi
-
-FIRST_UID=$FIRST_UID vagrant up --parallel --provider=virtualbox
+FIRST_UID=$FIRST_UID vagrant up --provider=$PROVISIONER --no-parallel
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Error: Unable to start the vagrant cluster."
@@ -65,13 +57,31 @@ if [[ $STATUS -ne 0 ]]; then
 fi
 echo "Done."
 
+# Update hosts
+echo "Updating hosts.."
+./update_hosts $PROVISIONER
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to update hosts."
+    exit $STATUS
+fi
+echo "Done"
+
 echo "Setting up SSH for root and each user..."
+if [[ $PROVISIONER == "aws" ]]; then
+    HOST="control"
+    KEYFILE=$(cat ./aws-conf.yml | grep private-key | tr ":" "\t" | cut -f2)
+else
+    HOST="10.0.0.3"
+    KEYFILE=""
+fi
+
 EXTRA_USERS=($(cat slurmusers.txt | tr "\n" " "))
 for USER in {"root","slurm",${EXTRA_USERS[*]}}; do
-    ./create_ssh_keys $USER 10.0.0.3
+    ./create_ssh_keys $USER $HOST $KEYFILE
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then
-        echo "Error: Unable to configure SSH for user $USER. Try again by running ./create_ssh_keys $USER 10.0.0.3"
+        echo "Error: Unable to configure SSH for user $USER. Try again by running ./create_ssh_keys $USER $HOST [keyfile]"
     fi
 done
 echo "Done."
