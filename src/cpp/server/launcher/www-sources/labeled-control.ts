@@ -31,9 +31,6 @@ class LabeledFormControl {
 
       // label
       let label = document.createElement('label');
-      if (uiOptions.table_layout) {
-         labelText = labelText + ":";
-      }
       label.innerText = labelText;
       label.className = uiOptions.label_class;
 

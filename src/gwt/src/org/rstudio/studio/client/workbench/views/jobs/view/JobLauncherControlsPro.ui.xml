@@ -39,8 +39,14 @@
 			padding-left: 4px;
 		}
 
-		.nudgeleft {
+		.linktweaks{
 			padding-left: 4px;
+			display: inline-block;
+		}
+
+		.labelwidth {
+			display: inline-block;
+			width: 85px;
 		}
 	</ui:style>
 	<g:VerticalPanel styleName="{styles_.outer}" width="350px">

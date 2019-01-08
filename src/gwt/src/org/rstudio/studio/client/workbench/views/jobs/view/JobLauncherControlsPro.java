@@ -50,7 +50,8 @@ public class JobLauncherControlsPro extends Composite
       String inputerror();
       String inputaddon();
       String inputhint();
-      String nudgeleft();
+      String linktweaks();
+      String labelwidth();
    }
    
    public JobLauncherControlsPro(String jobName)
@@ -76,9 +77,9 @@ public class JobLauncherControlsPro extends Composite
          options.input_hint_error_class = styles_.inputhint() + " " + styles_.inputerror();
          options.job_name_label = "Job Name";
          options.job_name_placeholder = "New Job";
-         options.label_class = "gwt-Label";
+         options.label_class = "gwt-Label" + " " + styles_.labelwidth();
          options.link_label_class = "rstudio-HyperlinkLabel" + " " +
-            ThemeStyles.INSTANCE.handCursor() + " " + styles_.nudgeleft();
+            ThemeStyles.INSTANCE.handCursor() + " " + styles_.linktweaks();
          options.select_class = "gwt-ListBox";
          options.show_legend = false;
          options.table_layout = true;

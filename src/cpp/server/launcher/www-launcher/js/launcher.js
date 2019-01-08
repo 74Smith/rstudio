@@ -397,9 +397,6 @@ class LabeledFormControl {
         this.host.className = uiOptions.form_group_class;
         this.controlParent = this.host;
         let label = document.createElement('label');
-        if (uiOptions.table_layout) {
-            labelText = labelText + ":";
-        }
         label.innerText = labelText;
         label.className = uiOptions.label_class;
         label.style.wordWrap = "break-word";
