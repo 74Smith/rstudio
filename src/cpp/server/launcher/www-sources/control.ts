@@ -14,8 +14,9 @@
  */
 
 abstract class LauncherControl {
-   make(uiOptions: LauncherUIOptions): HTMLElement {
-      this.formControl = new LabeledFormControl(uiOptions, this.label());
+   make(options: LauncherUIOptions): HTMLElement {
+      this.uiOptions = options;
+      this.formControl = new LabeledFormControl(options, this.label());
 
       // Create the host host for the control
       let col = document.createElement('div');
@@ -27,14 +28,15 @@ abstract class LauncherControl {
       this.formControl.addControl(col);
 
       // Ask the derived class to inject the created control
-      this.create(col, group, uiOptions);
+      this.create(col, group);
 
       return this.formControl.host;
    }
 
-   abstract create(column: HTMLElement, group: HTMLElement, uiOptions: LauncherUIOptions): void;
+   abstract create(column: HTMLElement, group: HTMLElement): void;
    abstract label(): string;
    private formControl: LabeledFormControl;
+   protected uiOptions: LauncherUIOptions;
 }
 
 

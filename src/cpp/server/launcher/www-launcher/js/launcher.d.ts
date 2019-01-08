@@ -1,8 +1,9 @@
 declare abstract class LauncherControl {
-    make(uiOptions: LauncherUIOptions): HTMLElement;
-    abstract create(column: HTMLElement, group: HTMLElement, uiOptions: LauncherUIOptions): void;
+    make(options: LauncherUIOptions): HTMLElement;
+    abstract create(column: HTMLElement, group: HTMLElement): void;
     abstract label(): string;
     private formControl;
+    protected uiOptions: LauncherUIOptions;
 }
 declare class ImageControl extends LauncherControl {
     readonly images: Array<string>;
@@ -88,22 +89,28 @@ interface LaunchSpec {
     resource_limits: Array<ResourceLimit>;
 }
 interface LauncherUIOptions {
+    fieldset_class: string;
+    form_group_class: string;
+    input_addon_class: string;
+    input_hint_class: string;
+    input_hint_error_class: string;
     job_name_label: string;
     job_name_placeholder: string;
-    table_layout?: boolean;
-    show_legend?: boolean;
-    form_group_class?: string;
-    label_class?: string;
-    textbox_class?: string;
-    select_class?: string;
-    fieldset_class?: string;
+    label_class: string;
+    link_label_class: string;
+    select_class: string;
+    show_legend: boolean;
+    table_layout: boolean;
+    textbox_class: string;
+    textbox_error_class: string;
 }
 declare class LimitInput {
     readonly input: HTMLInputElement;
     readonly hint: HTMLElement;
+    readonly uiOptions: LauncherUIOptions;
     readonly limit: ResourceLimit;
     readonly units: string;
-    constructor(input: HTMLInputElement, hint: HTMLElement, limit: ResourceLimit, units: string);
+    constructor(input: HTMLInputElement, hint: HTMLElement, uiOptions: LauncherUIOptions, limit: ResourceLimit, units: string);
     formatNumber(num: string): string;
     clearHint(): void;
     showError(error: string): void;
@@ -155,8 +162,8 @@ declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
-    readonly uiOptions: LauncherUIOptions;
-    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions: LauncherUIOptions);
+    uiOptions?: LauncherUIOptions;
+    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
     initialize(): void;
     renderError(error: ServerError): void;
     renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void;
@@ -173,4 +180,4 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
 }
-declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions: LauncherUIOptions): LauncherUI;
+declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

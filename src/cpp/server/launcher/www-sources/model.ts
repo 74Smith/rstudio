@@ -90,14 +90,19 @@ interface LaunchSpec {
 }
 
 interface LauncherUIOptions {
+   fieldset_class: string;
+   form_group_class: string;
+   input_addon_class: string;
+   input_hint_class: string;
+   input_hint_error_class: string;
    job_name_label: string;
    job_name_placeholder: string;
-   table_layout?: boolean;
-   show_legend?: boolean;
-   form_group_class?: string;
-   label_class?: string;
-   textbox_class?: string;
-   select_class?: string;
-   fieldset_class?: string;
+   label_class: string;
+   link_label_class: string;
+   select_class: string;
+   show_legend: boolean;
+   table_layout: boolean;
+   textbox_class: string;
+   textbox_error_class: string;
 }
 

@@ -20,13 +20,18 @@ import jsinterop.annotations.JsType;
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
 public class LauncherUiOptions
 {
+   public String fieldset_class;
+   public String form_group_class;
+   public String link_label_class;
+   public String input_addon_class;
+   public String input_hint_class;
+   public String input_hint_error_class;
    public String job_name_label;
    public String job_name_placeholder;
-   public boolean table_layout;
-   public boolean show_legend;
-   public String form_group_class;
    public String label_class;
-   public String textbox_class;
    public String select_class;
-   public String fieldset_class;
+   public boolean show_legend;
+   public boolean table_layout;
+   public String textbox_class;
+   public String textbox_error_class;
 }

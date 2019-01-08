@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.dom.client.DivElement;
 import com.google.gwt.resources.client.CssResource;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
 
@@ -46,6 +47,10 @@ public class JobLauncherControlsPro extends Composite
       String outer();
       String check();
       String fieldset();
+      String inputerror();
+      String inputaddon();
+      String inputhint();
+      String nudgeleft();
    }
    
    public JobLauncherControlsPro(String jobName)
@@ -64,16 +69,22 @@ public class JobLauncherControlsPro extends Composite
 
          // override UI styles to match Gwt (versus default bootstrap)
          LauncherUiOptions options = new LauncherUiOptions();
+         options.fieldset_class = styles_.fieldset();
+         options.form_group_class = styles_.spaced();
+         options.input_addon_class = styles_.inputaddon();
+         options.input_hint_class = styles_.inputhint();
+         options.input_hint_error_class = styles_.inputhint() + " " + styles_.inputerror();
          options.job_name_label = "Job Name";
          options.job_name_placeholder = "New Job";
-         options.table_layout = true;
-         options.show_legend = false;
-         options.form_group_class = styles_.spaced();
          options.label_class = "gwt-Label";
-         options.textbox_class = "gwt-TextBox";
+         options.link_label_class = "rstudio-HyperlinkLabel" + " " +
+            ThemeStyles.INSTANCE.handCursor() + " " + styles_.nudgeleft();
          options.select_class = "gwt-ListBox";
-         options.fieldset_class = styles_.fieldset();
-
+         options.show_legend = false;
+         options.table_layout = true;
+         options.textbox_class = "gwt-TextBox";
+         options.textbox_error_class = "gwt-TextBox " + styles_.inputerror();
+   
          launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
       });
    }

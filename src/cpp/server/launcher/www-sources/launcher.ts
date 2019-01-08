@@ -25,7 +25,7 @@ class LauncherUI {
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string,
                readonly input: LaunchInput,
-               readonly uiOptions: LauncherUIOptions) {
+               public uiOptions?: LauncherUIOptions) {
    }
 
    /**
@@ -38,21 +38,25 @@ class LauncherUI {
       // element)
       this.host.innerText = "Loading...";
 
-      // set default UI options (bootstrap classes)
-      if (typeof this.uiOptions.table_layout !== "boolean")
-         this.uiOptions.table_layout = false;
-      if (typeof this.uiOptions.show_legend !== "boolean")
-         this.uiOptions.show_legend = true;
-      if (typeof this.uiOptions.form_group_class !== "string")
-         this.uiOptions.form_group_class = "form-group";
-      if (typeof this.uiOptions.label_class !== "string")
-         this.uiOptions.label_class = "col-sm-3 control-label";
-      if (typeof this.uiOptions.textbox_class !== "string")
-         this.uiOptions.textbox_class = "form-control";
-      if (typeof this.uiOptions.select_class !== "string")
-         this.uiOptions.select_class = "form-control";
-      if (typeof this.uiOptions.fieldset_class !== "string")
-         this.uiOptions.fieldset_class = "";
+      // set default UI options (bootstrap layout/session launching)
+      if (this.uiOptions == undefined) {
+         this.uiOptions = {
+            fieldset_class: "",
+            form_group_class: "form-group",
+            input_addon_class: "input-group-addon",
+            input_hint_class: "form-text text-muted",
+            input_hint_error_class: "form-text text-muted input-error",
+            job_name_label: "Session Name",
+            job_name_placeholder: "New Session",
+            label_class: "col-sm-3 control-label",
+            link_label_class: "",
+            select_class: "form-control",
+            show_legend: true,
+            table_layout: false,
+            textbox_class: "form-control",
+            textbox_error_class: "form-control input-error"
+         };
+      }
 
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
@@ -412,7 +416,7 @@ class LauncherUI {
    info: InfoResult;
 }
 
-function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions: LauncherUIOptions) {
+function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions) {
    let ui = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
    ui.initialize();
    return ui;
