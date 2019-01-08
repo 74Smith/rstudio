@@ -23,16 +23,23 @@ class LabeledFormControl {
                labelText: string) {
 
       // div that holds the control (including optional table)
-      this.topDiv = document.createElement('div');
-      this.topDiv.className = uiOptions.form_group_class;
+      this.host = document.createElement('div');
+      this.host.className = uiOptions.form_group_class;
 
       // where is next control element inserted?
-      this.controlParent = this.topDiv;
+      this.controlParent = this.host;
 
       // label
-      let clusterLabel = document.createElement('label');
-      clusterLabel.innerText = labelText;
-      clusterLabel.className = uiOptions.label_class;
+      let label = document.createElement('label');
+      if (uiOptions.table_layout) {
+         labelText = labelText + ":";
+      }
+      label.innerText = labelText;
+      label.className = uiOptions.label_class;
+
+      // Allow word-breaking (labels are arbitrary and unbroken words can create very unsightly
+      // layouts)
+      label.style.wordWrap = "break-word";
 
       if (uiOptions.table_layout) {
          this.groupTable = document.createElement('table');
@@ -41,7 +48,7 @@ class LabeledFormControl {
          this.row = this.groupTable.createTBody().insertRow();
          this.controlParent = this.row.insertCell();
       }
-      this.controlParent.appendChild(clusterLabel);
+      this.controlParent.appendChild(label);
    }
 
    addControl(controlElement: HTMLElement): void {
@@ -56,14 +63,14 @@ class LabeledFormControl {
       this.controlParent.appendChild(controlElement);
 
       if (this.uiOptions.table_layout) {
-         this.topDiv.appendChild(this.groupTable);
+         this.host.appendChild(this.groupTable);
       }
 
       // single-use object (label and one control)
       this.controlParent = null;
    }
 
-   public topDiv: HTMLDivElement;
+   public host: HTMLDivElement;
    private groupTable: HTMLTableElement;
    private row: HTMLTableRowElement;
    private controlParent: HTMLElement;

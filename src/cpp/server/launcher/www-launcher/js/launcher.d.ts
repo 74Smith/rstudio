@@ -2,6 +2,7 @@ declare abstract class LauncherControl {
     make(uiOptions: LauncherUIOptions): HTMLElement;
     abstract create(column: HTMLElement, group: HTMLElement, uiOptions: LauncherUIOptions): void;
     abstract label(): string;
+    private formControl;
 }
 declare class ImageControl extends LauncherControl {
     readonly images: Array<string>;
@@ -90,6 +91,7 @@ interface LauncherUIOptions {
     job_name_label: string;
     job_name_placeholder: string;
     table_layout?: boolean;
+    show_legend?: boolean;
     form_group_class?: string;
     label_class?: string;
     textbox_class?: string;
@@ -144,7 +146,7 @@ declare class LabeledFormControl {
     readonly uiOptions: LauncherUIOptions;
     constructor(uiOptions: LauncherUIOptions, labelText: string);
     addControl(controlElement: HTMLElement): void;
-    topDiv: HTMLDivElement;
+    host: HTMLDivElement;
     private groupTable;
     private row;
     private controlParent;

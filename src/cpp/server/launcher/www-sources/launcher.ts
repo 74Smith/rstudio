@@ -41,6 +41,8 @@ class LauncherUI {
       // set default UI options (bootstrap classes)
       if (typeof this.uiOptions.table_layout !== "boolean")
          this.uiOptions.table_layout = false;
+      if (typeof this.uiOptions.show_legend !== "boolean")
+         this.uiOptions.show_legend = true;
       if (typeof this.uiOptions.form_group_class !== "string")
          this.uiOptions.form_group_class = "form-group";
       if (typeof this.uiOptions.label_class !== "string")
@@ -153,7 +155,7 @@ class LauncherUI {
 
       this.name = nameInput;
       nameControl.addControl(nameHost);
-      form.appendChild(nameControl.topDiv);
+      form.appendChild(nameControl.host);
 
       // Create the cluster selection control
       let clusterControl = new LabeledFormControl(this.uiOptions, "Cluster");
@@ -189,7 +191,7 @@ class LauncherUI {
       clusterHost.appendChild(this.cluster);
 
       clusterControl.addControl(clusterHost);
-      form.appendChild(clusterControl.topDiv);
+      form.appendChild(clusterControl.host);
 
       // Append the fieldset hosting cluster-specific options; empty for now.
       this.options = document.createElement('fieldset');
@@ -233,11 +235,13 @@ class LauncherUI {
          return;
       }
       
-      // Add legend 
-      let legend = document.createElement('legend');
-      legend.innerText = 'Options';
-      legend.className = 'options';
-      this.options.appendChild(legend);
+      // Add legend
+      if (this.uiOptions.show_legend) {
+         let legend = document.createElement('legend');
+         legend.innerText = 'Options';
+         legend.className = 'options';
+         this.options.appendChild(legend);
+      }
 
       // Show the resource limits
       if (this.hasCollection(cluster.resourceLimits)) {

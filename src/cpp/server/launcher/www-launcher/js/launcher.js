@@ -1,20 +1,14 @@
 class LauncherControl {
     make(uiOptions) {
-        let host = document.createElement('div');
-        host.className = "form-group";
-        let label = document.createElement('label');
-        label.className = "col-sm-3 control-label";
-        label.innerText = this.label();
-        label.style.wordWrap = "break-word";
-        host.appendChild(label);
+        this.formControl = new LabeledFormControl(uiOptions, this.label());
         let col = document.createElement('div');
         col.className = "col-sm-6";
         let group = document.createElement('div');
         group.className = "input-group";
         col.appendChild(group);
-        host.appendChild(col);
+        this.formControl.addControl(col);
         this.create(col, group, uiOptions);
-        return host;
+        return this.formControl.host;
     }
 }
 class ImageControl extends LauncherControl {
@@ -380,12 +374,16 @@ class ResourceControl extends LauncherControl {
 class LabeledFormControl {
     constructor(uiOptions, labelText) {
         this.uiOptions = uiOptions;
-        this.topDiv = document.createElement('div');
-        this.topDiv.className = uiOptions.form_group_class;
-        this.controlParent = this.topDiv;
-        let clusterLabel = document.createElement('label');
-        clusterLabel.innerText = labelText;
-        clusterLabel.className = uiOptions.label_class;
+        this.host = document.createElement('div');
+        this.host.className = uiOptions.form_group_class;
+        this.controlParent = this.host;
+        let label = document.createElement('label');
+        if (uiOptions.table_layout) {
+            labelText = labelText + ":";
+        }
+        label.innerText = labelText;
+        label.className = uiOptions.label_class;
+        label.style.wordWrap = "break-word";
         if (uiOptions.table_layout) {
             this.groupTable = document.createElement('table');
             this.groupTable.style.setProperty("cellspacing", "0");
@@ -393,7 +391,7 @@ class LabeledFormControl {
             this.row = this.groupTable.createTBody().insertRow();
             this.controlParent = this.row.insertCell();
         }
-        this.controlParent.appendChild(clusterLabel);
+        this.controlParent.appendChild(label);
     }
     addControl(controlElement) {
         if (this.controlParent === null) {
@@ -405,7 +403,7 @@ class LabeledFormControl {
         }
         this.controlParent.appendChild(controlElement);
         if (this.uiOptions.table_layout) {
-            this.topDiv.appendChild(this.groupTable);
+            this.host.appendChild(this.groupTable);
         }
         this.controlParent = null;
     }
@@ -421,6 +419,8 @@ class LauncherUI {
         this.host.innerText = "Loading...";
         if (typeof this.uiOptions.table_layout !== "boolean")
             this.uiOptions.table_layout = false;
+        if (typeof this.uiOptions.show_legend !== "boolean")
+            this.uiOptions.show_legend = true;
         if (typeof this.uiOptions.form_group_class !== "string")
             this.uiOptions.form_group_class = "form-group";
         if (typeof this.uiOptions.label_class !== "string")
@@ -500,7 +500,7 @@ class LauncherUI {
         nameHost.appendChild(nameInput);
         this.name = nameInput;
         nameControl.addControl(nameHost);
-        form.appendChild(nameControl.topDiv);
+        form.appendChild(nameControl.host);
         let clusterControl = new LabeledFormControl(this.uiOptions, "Cluster");
         let clusterHost = document.createElement('div');
         clusterHost.className = "col-sm-6 input-group";
@@ -527,7 +527,7 @@ class LauncherUI {
         });
         clusterHost.appendChild(this.cluster);
         clusterControl.addControl(clusterHost);
-        form.appendChild(clusterControl.topDiv);
+        form.appendChild(clusterControl.host);
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
             this.options.className = this.uiOptions.fieldset_class;
@@ -552,10 +552,12 @@ class LauncherUI {
             !this.hasCollection(cluster.images)) {
             return;
         }
-        let legend = document.createElement('legend');
-        legend.innerText = 'Options';
-        legend.className = 'options';
-        this.options.appendChild(legend);
+        if (this.uiOptions.show_legend) {
+            let legend = document.createElement('legend');
+            legend.innerText = 'Options';
+            legend.className = 'options';
+            this.options.appendChild(legend);
+        }
         if (this.hasCollection(cluster.resourceLimits)) {
             for (let limit of cluster.resourceLimits) {
                 let control = new ResourceControl(limit);

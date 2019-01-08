@@ -23,6 +23,7 @@ public class LauncherUiOptions
    public String job_name_label;
    public String job_name_placeholder;
    public boolean table_layout;
+   public boolean show_legend;
    public String form_group_class;
    public String label_class;
    public String textbox_class;

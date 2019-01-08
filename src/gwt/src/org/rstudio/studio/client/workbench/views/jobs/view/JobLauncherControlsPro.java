@@ -67,6 +67,7 @@ public class JobLauncherControlsPro extends Composite
          options.job_name_label = "Job Name";
          options.job_name_placeholder = "New Job";
          options.table_layout = true;
+         options.show_legend = false;
          options.form_group_class = styles_.spaced();
          options.label_class = "gwt-Label";
          options.textbox_class = "gwt-TextBox";
