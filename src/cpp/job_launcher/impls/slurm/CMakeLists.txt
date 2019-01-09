@@ -52,6 +52,7 @@ target_link_libraries(rstudio-slurm-launcher
    rstudio-core
    rstudio-launcher-lib
    rstudio-launcher-impls-lib
+   ${CRASHPAD_LIBRARIES}
 )
 
 # install binary

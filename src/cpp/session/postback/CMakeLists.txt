@@ -43,6 +43,7 @@ endif()
 # set link dependencies
 target_link_libraries(rpostback
    rstudio-core
+   ${CRASHPAD_LIBRARIES}
 )
 
 if (RSTUDIO_SERVER)

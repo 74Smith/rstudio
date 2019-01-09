@@ -15,6 +15,7 @@
 
 #include <boost/asio.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/FileLogWriter.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/LogWriter.hpp>
@@ -99,10 +100,15 @@ int main(int argc, char** argv)
                                         options.scratchPath())));
    }
 
+   // catch unhandled exceptions
+   Error error = crash_handler::initialize();
+   if (error)
+      LOG_ERROR(error);
+
    // load user profiles
    boost::shared_ptr<impls::kubernetes::UserProfiles> pProfiles =
          boost::make_shared<impls::kubernetes::UserProfiles>();
-   Error error = pProfiles->load(options.profileConfig());
+   error = pProfiles->load(options.profileConfig());
    if (error)
    {
       LOG_ERROR(error);

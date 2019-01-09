@@ -60,6 +60,7 @@ target_link_libraries(rstudio-kubernetes-launcher
    rstudio-core
    rstudio-launcher-lib
    rstudio-launcher-impls-lib
+   ${CRASHPAD_LIBRARIES}
 )
 
 # install binary

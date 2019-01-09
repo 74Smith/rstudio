@@ -17,6 +17,7 @@
 #include <boost/thread/mutex.hpp>
 #include <boost/thread/condition_variable.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/LogWriter.hpp>
@@ -136,6 +137,11 @@ int main(int argc, char** argv)
        LOG_ERROR(error);
        return EXIT_FAILURE;
     }
+
+    // catch unhandled exceptions
+    error = crash_handler::initialize();
+    if (error)
+       LOG_ERROR(error);
 
     // initialize api to process requests from launcher framework
     boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(comms));

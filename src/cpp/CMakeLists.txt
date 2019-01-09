@@ -249,6 +249,40 @@ add_definitions(-DRSTUDIO_BOOST_SIGNALS_VERSION=${RSTUDIO_BOOST_SIGNALS_VERSION}
 # add boost as system include directory
 include_directories(SYSTEM ${Boost_INCLUDE_DIRS})
 
+# Crashpad
+if(UNIX)
+   set(RSTUDIO_TOOLS_CRASHPAD "/opt/rstudio-tools/crashpad")
+else()
+    set(RSTUDIO_TOOLS_CRASHPAD "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/crashpad")
+endif()
+
+set(CRASHPAD_INCLUDE_DIR "${RSTUDIO_TOOLS_CRASHPAD}")
+set(CRASHPAD_INNER_DIR "${RSTUDIO_TOOLS_CRASHPAD}/crashpad")
+include_directories(SYSTEM ${CRASHPAD_INCLUDE_DIR})
+include_directories(SYSTEM ${CRASHPAD_INNER_DIR})
+include_directories(SYSTEM "${CRASHPAD_INNER_DIR}/third_party/mini_chromium/mini_chromium")
+set(CRASHPAD_OUTPUT_DIR "${CRASHPAD_INNER_DIR}/out/Default")
+set(CRASHPAD_LIBRARY_DIR "${CRASHPAD_OUTPUT_DIR}/obj")
+
+# find crashpad libraries, ensuring the client library is the first one found
+# otherwise, the link order will be incorrect
+if(UNIX)
+   file(GLOB_RECURSE CRASHPAD_LIBRARIES "${CRASHPAD_LIBRARY_DIR}/*client.a" "${CRASHPAD_LIBRARY_DIR}/*.a")
+else()
+   file(GLOB_RECURSE CRASHPAD_LIBRARIES "${CRASHPAD_LIBRARY_DIR}/*client.lib" "${CRASHPAD_LIBRARY_DIR}/*.lib")
+endif()
+list(LENGTH CRASHPAD_LIBRARIES CRASHPAD_LIB_COUNT)
+
+if (CRASHPAD_LIB_COUNT EQUAL 0)
+   message(STATUS "No Crashpad libraries found under ${CRASHPAD_LIBRARY_DIR}. Crashpad integration disabled.")
+else()
+   message(STATUS "Crashpad libraries found under ${CRASHPAD_LIBRARY_DIR}. Crashpad integration enabled.")
+   add_definitions(-DRSTUDIO_CRASHPAD_ENABLED=1)
+
+   # ensure the crashpad_handler binary is installed with the installation package
+   install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_handler" DESTINATION ${RSTUDIO_INSTALL_BIN})
+endif()
+
 if(WIN32)
      # winpty - pseudoterminal support on Windows
      set(WINPTY_ARCH "64")

@@ -73,6 +73,7 @@ endif()
 target_link_libraries(rstudio-launcher
    rstudio-core
    rstudio-launcher-lib
+   ${CRASHPAD_LIBRARIES}
 )
 
 # install binary

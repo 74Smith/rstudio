@@ -19,6 +19,7 @@
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/Exec.hpp>
@@ -223,6 +224,11 @@ int main(int argc, char * const argv[])
 
       // ignore SIGPIPE
       Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
+      if (error)
+         LOG_ERROR(error);
+
+      // catch unhandled exceptions
+      error = rstudio::core::crash_handler::initialize();
       if (error)
          LOG_ERROR(error);
 

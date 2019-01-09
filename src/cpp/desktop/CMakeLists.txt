@@ -431,6 +431,7 @@ if(NOT APPLE)
       ${QT_LIBRARIES}
       ${Boost_LIBRARIES}
       rstudio-core
+      ${CRASHPAD_LIBRARIES}
       ${LINK_FLAGS}
    )
 

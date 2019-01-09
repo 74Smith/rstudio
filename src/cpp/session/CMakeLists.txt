@@ -428,6 +428,7 @@ target_link_libraries(rsession
    ${SESSION_SYSTEM_LIBRARIES}
    ${CMAKE_DL_LIBS}
    ${LIBR_LIBRARIES}
+   ${CRASHPAD_LIBRARIES}
 )
 
 if (RSTUDIO_SERVER)

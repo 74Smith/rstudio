@@ -15,6 +15,7 @@
 
 #include <boost/asio.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/FileLogWriter.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/LogWriter.hpp>
@@ -156,6 +157,11 @@ int main(int argc, char** argv)
                                         kLogLevelDebug,
                                         options.scratchPath())));
    }
+
+   // catch unhandled exceptions
+   error = crash_handler::initialize();
+   if (error)
+      LOG_ERROR(error);
 
    // create a process supervisor to use for launching jobs
    rstudio::core::system::AsioProcessSupervisor supervisor(comms->ioService());
