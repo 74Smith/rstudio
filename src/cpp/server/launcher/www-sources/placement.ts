@@ -1,7 +1,7 @@
 /*
  * placement.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -31,7 +31,7 @@ class PlacementControl extends LauncherControl {
       if (this.values.length > 0) {
          // Constraint is a list; create a select box listing each constraint value
          let select = <HTMLSelectElement>document.createElement('select');
-         select.className = "form-control";
+         select.className = this.uiOptions.select_class;
          let defaultVal = <HTMLOptionElement> document.createElement('option');
          defaultVal.value = "";    // Provide a default (empty) choice
          defaultVal.text = "Default";
@@ -49,7 +49,7 @@ class PlacementControl extends LauncherControl {
          // Constraint is free-form (no defined value); create a textbox instead
          this.input = <HTMLInputElement>document.createElement('input');
          this.input.type = "text";
-         this.input.className = "form-control";
+         this.input.className = this.uiOptions.textbox_class;
          group.appendChild(this.input);
       }
    }
