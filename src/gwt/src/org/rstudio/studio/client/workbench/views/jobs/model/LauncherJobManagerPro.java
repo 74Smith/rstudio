@@ -1,7 +1,7 @@
 /*
  * LauncherJobManagerPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -36,6 +36,7 @@ import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobTypeSelectedEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunScriptEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunSelectionEvent;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialog;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 
@@ -193,9 +194,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
    
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
-      String name = (path == null ? "Current" : path.getName()) + " selection";
       JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Selection as Launcher Job",
-            name,
+            JobLauncherDialog.JobSource.Selection,
             session_.getSessionInfo().getUserIdentity(),
             path,
             workingDir,
@@ -207,7 +207,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private void showJobLauncherDialogPro(FileSystemItem path)
    {
       JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Launcher Job",
-            path.getName(),
+            JobLauncherDialog.JobSource.Script,
             session_.getSessionInfo().getUserIdentity(),
             path,
             this::submitJob);

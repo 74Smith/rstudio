@@ -170,6 +170,8 @@ declare class LauncherUI {
     hasCollection(collection: Array<any>): boolean;
     showClusterOptions(index: number): void;
     getLaunchSpec(): LaunchSpec;
+    setJobName(name: string): void;
+    getJobName(): string;
     resuming(): boolean;
     options: HTMLElement;
     cluster: HTMLSelectElement;

@@ -682,6 +682,12 @@ class LauncherUI {
         }
         return spec;
     }
+    setJobName(name) {
+        this.name.value = name;
+    }
+    getJobName() {
+        return this.name.value;
+    }
     resuming() {
         return typeof (this.input.launch_spec) !== "undefined" &&
             this.input.launch_spec !== null;

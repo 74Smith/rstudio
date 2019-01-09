@@ -1,7 +1,7 @@
 /*
  * JobLauncherDialogPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -27,16 +27,16 @@ import com.google.gwt.user.client.ui.Widget;
 public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 {
    public JobLauncherDialogPro(String caption,
-                               String jobName,
+                               JobLauncherDialog.JobSource source,
                                String userName,
                                FileSystemItem scriptPath,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, jobName, userName, scriptPath, scriptPath.getParentPath(), null, operation);
+      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation);
    }
    
    public JobLauncherDialogPro(String caption,
-                               String jobName,
+                               JobLauncherDialog.JobSource source,
                                String userName,
                                FileSystemItem scriptPath,
                                FileSystemItem workingDir,
@@ -45,6 +45,15 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    {
       super(caption, operation);
 
+      String jobName;
+      if (source == JobLauncherDialog.JobSource.Script)
+      {
+         jobName = scriptPath.getName();
+      }
+      else
+      {
+         jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
+      }
       controls_ = new JobLauncherControlsPro(jobName);
 
       if (scriptPath != null)
