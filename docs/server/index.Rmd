@@ -11,9 +11,9 @@ output:
     includes:
       in_header: preamble.tex
       before_body: cover.tex
-    pandoc_args: [
-      "--variable", "title="
-    ]
+    pandoc_args: 
+    - --variable
+    - title=
 documentclass: book
 classoption: oneside
 geometry: margin=1in

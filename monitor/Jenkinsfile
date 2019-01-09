@@ -68,7 +68,10 @@ try {
                 node('docker') {
                     stage('prepare ws/container') {
                         prepareWorkspace()
-                        container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'monitor', dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}", build_args: jenkins_user_build_args())
+                        container = pullBuildPush(image_name: 'jenkins/ide',
+                                                  image_tag: "monitor-${current_container.os}",
+                                                  dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}",
+                                                  build_args: jenkins_user_build_args())
                     }
                     stage('build monitor package') {
                         container.inside() {
