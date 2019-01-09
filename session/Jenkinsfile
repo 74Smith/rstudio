@@ -43,9 +43,6 @@ try {
           [os: 'debian9', arch: 'x86_64']
         ]
 
-        // launch jenkins agents to build in parallel
-        spotScaleSwarm layer_name: 'swarm-ide', instance_count: containers.size(), duration_seconds: 7000
-
         def parallel_containers = [:]
         for (int j = 0; j < containers.size(); j++) {
             def index = j
@@ -54,7 +51,10 @@ try {
                 node('docker') {
                     stage('prepare ws/container') {
                         prepareWorkspace()
-                        container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'session', dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}", build_args: jenkins_user_build_args())
+                        container = pullBuildPush(image_name: 'jenkins/ide',
+                                                  image_tag: "session-${current_container.os}",
+                                                  dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}",
+                                                  build_args: jenkins_user_build_args())
                     }
                     stage('build session package') {
                         container.inside() {
