@@ -280,7 +280,11 @@ else()
    add_definitions(-DRSTUDIO_CRASHPAD_ENABLED=1)
 
    # ensure the crashpad_handler binary is installed with the installation package
-   install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_handler" DESTINATION ${RSTUDIO_INSTALL_BIN})
+   if(UNIX)
+      install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_handler" DESTINATION ${RSTUDIO_INSTALL_BIN})
+   else()
+      install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_handler.com" DESTINATION ${RSTUDIO_INSTALL_BIN})
+   endif()
 endif()
 
 if(WIN32)
