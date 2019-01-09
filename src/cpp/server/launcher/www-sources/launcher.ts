@@ -401,6 +401,20 @@ class LauncherUI {
       return spec;
    }
 
+   /**
+    * Update the job name
+    */
+   setJobName(name: string ): void {
+      this.name.value = name;
+   }
+
+   /**
+    * Get the job name
+    */
+   getJobName(): string {
+      return this.name.value;
+   }
+
    resuming(): boolean {
       return typeof(this.input.launch_spec) !== "undefined" &&
              this.input.launch_spec !== null;

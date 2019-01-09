@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.dom.client.DivElement;
 import com.google.gwt.resources.client.CssResource;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
@@ -56,7 +57,21 @@ public class JobLauncherControlsPro extends Composite
    
    public JobLauncherControlsPro(String jobName)
    {
-      file_ = new FileChooserTextBox("R Script", null);
+      initialJobName_ = jobName;
+
+      file_ = new FileChooserTextBox("R Script", null, null, () -> {
+         // if user hasn't edited job name, then update it to match selected script
+         if (launcherUi_ != null)
+         {
+            if (StringUtil.equals(launcherUi_.getJobName(), initialJobName_))
+            {
+               String newName = FileSystemItem.getNameFromPath(file_.getText());
+               launcherUi_.setJobName(newName);
+               initialJobName_ = newName;
+            }
+         }
+      });
+
       dir_ = new DirectoryChooserTextBox("Working Directory", null);
 
       initWidget(uiBinder.createAndBindUi(this));
@@ -64,7 +79,7 @@ public class JobLauncherControlsPro extends Composite
       // load the Javascript for launcher-specific job options UI
       LauncherUi.load(() -> {
          LaunchInput input = new LaunchInput();
-         input.default_name = jobName;
+         input.default_name = initialJobName_;
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
 
@@ -124,6 +139,7 @@ public class JobLauncherControlsPro extends Composite
    }
 
    private LauncherUi launcherUi_;
+   private String initialJobName_;
 
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;

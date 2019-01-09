@@ -32,6 +32,8 @@ import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
 public class LauncherUi
 {
    public native LaunchSpec getLaunchSpec();
+   public native void setJobName(String name);
+   public native String getJobName();
 
    @JsMethod(namespace = JsPackage.GLOBAL)
    public static native LauncherUi launcherUi(Element host,
@@ -42,9 +44,7 @@ public class LauncherUi
    @JsOverlay
    public final static void load(Runnable ready)
    {
-      launcherUiLoader.addCallback(() -> {
-         ready.run();
-      });
+      launcherUiLoader.addCallback(ready::run);
    }
 
    @JsOverlay
