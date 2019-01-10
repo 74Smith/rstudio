@@ -116,44 +116,31 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 
       std::string cpuLimitStr, cpuDefaultStr;
       double cpuLimit = userProfiles_->cpuLimit(groups, username);
-      double defaultCpuLimit = userProfiles_->defaultCpu(groups, username);
+      double defaultCpu = userProfiles_->defaultCpu(groups, username);
       if (cpuLimit != 0.0)
          cpuLimitStr = safe_convert::numberToString(cpuLimit);
-      if (defaultCpuLimit != 0.0)
-         cpuDefaultStr = safe_convert::numberToString(defaultCpuLimit);
+      if (defaultCpu != 0.0)
+         cpuDefaultStr = safe_convert::numberToString(defaultCpu);
       ResourceLimit cpuResourceLimit(ResourceLimit::Type::CpuCount, cpuLimitStr, cpuDefaultStr);
       resourceLimits->push_back(cpuResourceLimit.toJson());
 
-      userProfiles_->memoryLimit(
-         groups,
-         username,
-         [this, resourceLimits, groups, username, requestId, queues](double result)
-         {
-            std::string memoryLimitStr;
-            if (result != 0.0)
-               memoryLimitStr = safe_convert::numberToString(result);
+      std::string memoryLimitStr, memoryDefaultStr;
+      double memoryLimit = userProfiles_->memoryLimit(groups, username);
+      double defaultMemory = userProfiles_->memoryLimit(groups, username);
+      if (memoryLimit != 0.0)
+         memoryLimitStr = safe_convert::numberToString(memoryLimit);
+      if (defaultMemory != 0.0)
+         memoryDefaultStr = safe_convert::numberToString(defaultMemory);
+      ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
+      resourceLimits->push_back(memoryResourceLimit.toJson());
 
-            userProfiles_->defaultMemory(
-               groups,
-               username,
-               [this, resourceLimits, groups, username, memoryLimitStr, requestId, queues](double result)
-               {
-                  std::string memoryDefaultStr;
-                  if (result != 0.0)
-                     memoryDefaultStr = safe_convert::numberToString(result);
-
-                  ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
-                  resourceLimits->push_back(memoryResourceLimit.toJson());
-
-                  comms_->sendResponse(ClusterInfoResponse(
-                     requestId,
-                     nextResponseId(),
-                     false,
-                     *queues,
-                     json::Array(),
-                     *resourceLimits));
-               });
-         });
+      comms_->sendResponse(ClusterInfoResponse(
+         requestId,
+         nextResponseId(),
+         false,
+         *queues,
+         json::Array(),
+         *resourceLimits));
    };
 
    callbacks.onStderr = [](ProcessOperations&, const std::string& errOutput)
