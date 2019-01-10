@@ -4,6 +4,7 @@ Vagrant.configure("2") do |config|
     config.vm.synced_folder ".", "/rstudio"
     config.vm.provision "shell", inline: "sleep 20 && apt-get update"
     config.vm.provision "shell", path:"provisioners/create_users.sh", args: ENV['FIRST_UID']
+    config.vm.provision "copy_slurm_conf", type: "shell", inline: "cp /rstudio/slurm.conf /usr/local/etc/slurm.conf", run: "never"
 
     # Common setup for all machines (using AWS) that needs to be done first
     config.vm.provider "aws" do |aws, override|
