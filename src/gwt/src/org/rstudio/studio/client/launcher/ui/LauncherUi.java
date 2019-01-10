@@ -1,7 +1,7 @@
 /*
  * LauncherUi.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,6 +23,7 @@ import jsinterop.annotations.JsType;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
 
 /**
  * launcher.js wrapper
@@ -31,16 +32,19 @@ import org.rstudio.studio.client.launcher.model.LaunchSpec;
 public class LauncherUi
 {
    public native LaunchSpec getLaunchSpec();
+   public native void setJobName(String name);
+   public native String getJobName();
 
    @JsMethod(namespace = JsPackage.GLOBAL)
-   public static native LauncherUi launcherUi(Element host, String rpcUrlPrefix, LaunchInput input);
+   public static native LauncherUi launcherUi(Element host,
+                                              String rpcUrlPrefix,
+                                              LaunchInput input,
+                                              LauncherUiOptions options);
 
    @JsOverlay
    public final static void load(Runnable ready)
    {
-      launcherUiLoader.addCallback(() -> {
-         ready.run();
-      });
+      launcherUiLoader.addCallback(ready::run);
    }
 
    @JsOverlay

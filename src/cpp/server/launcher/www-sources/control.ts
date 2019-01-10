@@ -1,7 +1,7 @@
 /*
  * control.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,20 +14,9 @@
  */
 
 abstract class LauncherControl {
-   make(): HTMLElement {
-      let host = document.createElement('div');
-      host.className = "form-group";
-
-      // Create the label for the control 
-      let label = document.createElement('label');
-      label.className = "col-sm-3 control-label";
-      label.innerText = this.label();
-
-      // Allow word-breaking (labels are arbitrary and unbroken words can create very unslightly
-      // layouts)
-      label.style.wordWrap = "break-word";
-
-      host.appendChild(label);
+   make(options: LauncherUIOptions): HTMLElement {
+      this.uiOptions = options;
+      this.formControl = new LabeledFormControl(options, this.label());
 
       // Create the host host for the control
       let col = document.createElement('div');
@@ -36,16 +25,18 @@ abstract class LauncherControl {
       group.className = "input-group";
 
       col.appendChild(group);
-      host.appendChild(col);
+      this.formControl.addControl(col);
 
       // Ask the derived class to inject the created control
       this.create(col, group);
 
-      return host;
+      return this.formControl.host;
    }
 
    abstract create(column: HTMLElement, group: HTMLElement): void;
    abstract label(): string;
+   private formControl: LabeledFormControl;
+   protected uiOptions: LauncherUIOptions;
 }
 
 
