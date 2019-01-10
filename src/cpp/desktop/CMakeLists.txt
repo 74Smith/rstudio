@@ -358,11 +358,6 @@ if(WIN32)
    set(
       CMAKE_EXE_LINKER_FLAGS
       "${CMAKE_EXE_LINKER_FLAGS} /subsystem:windows")
-
-elseif(APPLE)
-   find_library(APPLICATION_SERVICES_LIBRARY NAMES ApplicationServices)
-   find_library(COCOA_LIBRARY NAMES Cocoa)
-   find_library(SECURITY_LIBRARY NAMES Security)
 endif(WIN32)
 
 
@@ -475,7 +470,8 @@ else()
       rstudio-core
       ${APPLICATION_SERVICES_LIBRARY}
       ${COCOA_LIBRARY}
-      ${SECURITY_LIBRARY})
+      ${SECURITY_LIBRARY}
+      ${CRASHPAD_LIBRARIES})
 
 endif()
 

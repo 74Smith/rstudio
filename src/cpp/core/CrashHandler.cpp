@@ -16,6 +16,7 @@
 #include <core/CrashHandler.hpp>
 #include <core/Settings.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/Environment.hpp>
 
 #include <crashpad/client/crashpad_client.h>
 #include <crashpad/client/crash_report_database.h>
@@ -31,6 +32,8 @@
 #define kUploadUrlDefault             "https://sentry.io/api/ide/minidump/?sentry_key=<key>"
 #define kUploadDumps                  "uploads-enabled"
 #define kUploadDumpsDefault           true
+
+#define kCrashHandlerEnvVar           "RS_CRASH_HANDLER_PATH"
 
 namespace rstudio {
 namespace core {
@@ -118,13 +121,28 @@ Error initialize()
    if (error)
       return error;
 
-#ifndef _WIN32
-   // for unix, we use the crash handler proxy to ensure that the crashpad handler
-   // is run with the correct permissions (otherwise ptrace will not work)
-   base::FilePath handlerPath(exePath.parent().childPath("crash-handler-proxy").absolutePath());
-#else
-   base::FilePath handlerPath(exePath.parent().childPath("crashpad_handler.com").absolutePath());
+   // get the path for the crash handler - this may be overridden via env var
+   // for supporting development setups
+   base::FilePath handlerPath;
+   std::string crashHandlerPathEnv = core::system::getenv(kCrashHandlerEnvVar);
+   if (!crashHandlerPathEnv.empty())
+   {
+      handlerPath = base::FilePath(crashHandlerPathEnv);
+   }
+   else
+   {
+      #ifndef _WIN32
+         // for server, we use the crash handler proxy to ensure that the crashpad handler
+         // is run with the correct permissions (otherwise ptrace will not work if setuid is used)
+         #ifdef RSTUDIO_SERVER
+            handlerPath = base::FilePath(exePath.parent().childPath("crash-handler-proxy").absolutePath());
+         #else
+            handlerPath = base::FilePath(exePath.parent().childPath("crashpad_handler").absolutePath());
+         #endif
+      #else
+         handlerPath = base::FilePath(exePath.parent().childPath("crashpad_handler.com").absolutePath());
 #endif
+   }
 
    // open the crashpad database
    std::unique_ptr<crashpad::CrashReportDatabase> pDatabase =

@@ -72,6 +72,16 @@ if(UNIX)
    if(APPLE)
       add_definitions(-Wno-unknown-warning-option -Wsign-compare -Wno-unused-local-typedefs
                       -Wno-deprecated-declarations)
+
+      find_library(APPLICATION_SERVICES_LIBRARY NAMES ApplicationServices)
+      find_library(COCOA_LIBRARY NAMES Cocoa)
+      find_library(SECURITY_LIBRARY NAMES Security)
+
+      # additional frameworks needed for crashpad
+      find_library(IOKIT_LIBRARY NAMES IOKit)
+      find_library(CORE_FOUNDATION_LIBRARY NAMES CoreFoundation)
+      find_library(FOUNDATION_LIBRARY NAMES Foundation)
+      find_library(BSM_LIBRARY NAMES bsm)
    endif()
 
    # workaround boost bug (https://svn.boost.org/trac/boost/ticket/4568)
@@ -268,6 +278,16 @@ set(CRASHPAD_LIBRARY_DIR "${CRASHPAD_OUTPUT_DIR}/obj")
 # otherwise, the link order will be incorrect
 if(UNIX)
    file(GLOB_RECURSE CRASHPAD_LIBRARIES "${CRASHPAD_LIBRARY_DIR}/*client.a" "${CRASHPAD_LIBRARY_DIR}/*.a")
+
+   if(APPLE)
+      # add necessary macos frameworks so crashpad applications can link correctly
+      list(APPEND CRASHPAD_LIBRARIES ${APPLICATION_SERVICES_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${CORE_FOUNDATION_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${FOUNDATION_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${IOKIT_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${SECURITY_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${BSM_LIBRARY})
+   endif()
 else()
    file(GLOB_RECURSE CRASHPAD_LIBRARIES "${CRASHPAD_LIBRARY_DIR}/*client.lib" "${CRASHPAD_LIBRARY_DIR}/*.lib")
 endif()
