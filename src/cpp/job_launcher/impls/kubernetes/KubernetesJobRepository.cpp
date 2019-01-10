@@ -20,21 +20,29 @@ namespace job_launcher {
 namespace impls {
 namespace kubernetes {
 
-void KubernetesJobRepository::addJobPod(const JobPtr& pJob,
+#define kJobPods   "pods"
+#define kEventId   "eventid"
+#define kPodId     "podid"
+#define kServiceId "serviceid"
+
+void KubernetesJobRepository::addJobPod(const boost::unique_lock<boost::mutex>& jobLock,
+                                        const JobPtr& pJob,
                                         const std::string& podName)
 {
+   BOOST_ASSERT(jobLock.owns_lock());
+
    boost::unique_lock<boost::shared_mutex> writeLock(jobsMutex_);
 
    podJobs_[podName] = pJob;
 
-   auto iter = jobPods_.find(pJob);
-   if (iter == jobPods_.end())
+   auto iter = pJob->miscData.find(kJobPods);
+   if (iter == pJob->miscData.end())
    {
-      jobPods_[pJob] = std::set<std::string>{podName};
+      pJob->miscData[kJobPods] = std::set<std::string>{podName};
    }
    else
    {
-      iter->second.insert(podName);
+      boost::any_cast<std::set<std::string>&>(iter->second).insert(podName);
    }
 }
 
@@ -50,60 +58,66 @@ JobPtr KubernetesJobRepository::getJobByPod(const std::string& podName)
 }
 
 KubernetesJobRepository::IdType KubernetesJobRepository::getWatchId(const JobPtr& pJob,
-                                                                    IdMap& map)
+                                                                    const std::string& idKey)
 {
-   boost::upgrade_lock<boost::shared_mutex> upgradeLock(jobsMutex_);
+   auto iter = pJob->miscData.find(idKey);
+   if (iter != pJob->miscData.end())
+      return boost::any_cast<IdType>(iter->second);
 
-   auto iter = map.find(pJob->id);
-   if (iter != map.end())
-      return iter->second;
-
-   boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
-
-   map.insert({pJob->id, 0});
+   pJob->miscData[idKey] = 0;
    return 0;
 }
 
 void KubernetesJobRepository::setWatchId(const JobPtr& pJob,
-                                         IdMap& map,
+                                         const std::string& idKey,
                                          IdType id)
 {
-   boost::unique_lock<boost::shared_mutex> writeLock(jobsMutex_);
-
-   map[pJob->id] = id;
+   pJob->miscData[idKey] = id;
 }
 
-uint_least64_t KubernetesJobRepository::getLastEventId(const JobPtr& pJob)
+uint_least64_t KubernetesJobRepository::getLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                       const JobPtr& pJob)
 {
-   return getWatchId(pJob, eventIds_);
+   BOOST_ASSERT(jobLock.owns_lock());
+   return getWatchId(pJob, kEventId);
 }
 
-void KubernetesJobRepository::setLastEventId(const JobPtr& pJob,
+void KubernetesJobRepository::setLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                                             const JobPtr& pJob,
                                              uint_least64_t id)
 {
-   setWatchId(pJob, eventIds_, id);
+   BOOST_ASSERT(jobLock.owns_lock());
+   setWatchId(pJob, kEventId, id);
 }
 
-uint_least64_t KubernetesJobRepository::getLastPodUpdateId(const JobPtr& pJob)
+uint_least64_t KubernetesJobRepository::getLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                           const JobPtr& pJob)
 {
-   return getWatchId(pJob, podUpdateIds_);
+   BOOST_ASSERT(jobLock.owns_lock());
+   return getWatchId(pJob, kPodId);
 }
 
-void KubernetesJobRepository::setLastPodUpdateId(const JobPtr& pJob,
+void KubernetesJobRepository::setLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                 const JobPtr& pJob,
                                                  uint_least64_t id)
 {
-   setWatchId(pJob, podUpdateIds_, id);
+   BOOST_ASSERT(jobLock.owns_lock());
+   setWatchId(pJob, kPodId, id);
 }
 
-uint_least64_t KubernetesJobRepository::getLastServiceUpdateId(const JobPtr& pJob)
+uint_least64_t KubernetesJobRepository::getLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                               const JobPtr& pJob)
 {
-   return getWatchId(pJob, serviceUpdateIds_);
+   BOOST_ASSERT(jobLock.owns_lock());
+   return getWatchId(pJob, kServiceId);
 }
 
-void KubernetesJobRepository::setLastServiceUpdateId(const JobPtr& pJob,
+void KubernetesJobRepository::setLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                     const JobPtr& pJob,
                                                      uint_least64_t id)
 {
-   setWatchId(pJob, serviceUpdateIds_, id);
+   BOOST_ASSERT(jobLock.owns_lock());
+   setWatchId(pJob, kServiceId, id);
 }
 
 void KubernetesJobRepository::removeJob(JobPtr pJob)
@@ -116,22 +130,17 @@ void KubernetesJobRepository::removeJob(JobPtr pJob)
    // remove all the extra information we are tracking for this particular job
 
    // erase all pods that are no longer pointing to existing jobs
-   auto iter = jobPods_.find(pJob);
-   if (iter != jobPods_.end())
+   auto iter = pJob->miscData.find(kJobPods);
+   if (iter != pJob->miscData.end())
    {
-      const std::set<std::string>& pods = iter->second;
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+      const std::set<std::string>& pods = boost::any_cast<const std::set<std::string>&>(iter->second);
       for (const std::string& pod : pods)
       {
          podJobs_.erase(pod);
       }
-
-      jobPods_.erase(iter);
    }
-
-   // erase all watch id entries
-   eventIds_.erase(pJob->id);
-   podUpdateIds_.erase(pJob->id);
-   serviceUpdateIds_.erase(pJob->id);
 }
 
 } // namespace kubernetes

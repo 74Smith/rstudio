@@ -56,17 +56,66 @@ std::string placementConstraintsStr(const std::set<PlacementConstraint>& constra
    return result;
 }
 
+std::vector<ExposedPort> getServicePorts(const std::vector<ExposedPort>& exposedPorts)
+{
+   std::vector<ExposedPort> servicePorts;
+   for (const ExposedPort& exposedPort : exposedPorts)
+   {
+      if (!exposedPort.publishedPort)
+      {
+         // this port should be randomly generated, thus needs a kubernetes service
+         servicePorts.push_back(exposedPort);
+      }
+   }
+   return servicePorts;
+}
+
+void onJobServiceCreated(const json::Object& response,
+                         JobPtr& pJob)
+{
+   // update job service port numbers with service data returned from kubernetes
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   Error error = fillJobWithKubernetesServiceData(pJob, response);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   util::debugLog([&]() { return "Successfully created service for job: " + pJob->id; });
+}
+
+void onJobServiceCreationError(const Error& error,
+                               const std::string& id)
+{
+   LOG_ERROR_MESSAGE("Could not create kubernetes service for job: " + id);
+   LOG_ERROR(error);
+}
+
+void onJobStdinWritten(const std::string& id)
+{
+   util::debugLog([&]() { return "Wrote stdin to job: " + id; });
+}
+
+void onJobStdinWriteError(const Error& error,
+                          const std::string& id)
+{
+   LOG_ERROR_MESSAGE("Could not write stdin for job: " + id);
+   LOG_ERROR(error);
+}
+
 } // anonymous namespace
 
 Api::Api(const std::string& apiUrl,
          const std::string& authToken,
+         unsigned int fetchLimit,
          unsigned int watchTimeoutSeconds,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          const boost::shared_ptr<UserProfiles>& pProfiles,
          boost::shared_ptr<IFrameworkCommunicator> comms) :
    ApiBase(comms),
-   kubernetesApi_(new KubernetesApi(comms->ioService(), apiUrl, authToken)),
+   kubernetesApi_(new KubernetesApi(comms->ioService(), apiUrl, authToken, fetchLimit)),
    watchTimeoutSeconds_(watchTimeoutSeconds),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime),
@@ -86,6 +135,14 @@ Error Api::init()
    if (error)
       return error;
 
+   // initialize job pruner
+   kubernetesJobPruner_.reset(
+            new KubernetesJobPruner(comms_->ioService(),
+                                    jobRepository(),
+                                    kubernetesApi_,
+                                    jobExpirationTime_,
+                                    jobPruneCheckTime_));
+
    // bootstrap jobs - pull kubernetes jobs into memory for quick caching
    error = bootstrap();
    if (error)
@@ -94,12 +151,17 @@ Error Api::init()
    // create kubernetes job status watcher to monitor for job updates
    // coming from the kubernetes api
    kubernetesJobStatusWatcher_.reset(
-            new KubernetesJobStatusWatcher(jobRepository(), kubernetesApi_, notifier_, watchTimeoutSeconds_));
+            new KubernetesJobStatusWatcher(jobRepository(),
+                                           kubernetesApi_,
+                                           notifier_,
+                                           kubernetesJobPruner_,
+                                           watchTimeoutSeconds_));
    error = kubernetesJobStatusWatcher_->initialize();
    if (error)
       return error;
 
-   restartPruneTimer();
+   // start job pruner
+   kubernetesJobPruner_->restartPruneTimer();
 
    return Success();
 }
@@ -124,69 +186,70 @@ JobStatusNotifierPtr Api::createJobStatusNotifier()
 
 Error Api::bootstrap()
 {
-   // synchronously pull down all jobs from kubernetes
+   // synchronously pull down vital state from kubernetes
    // we do this synchronously because we want to prevent
    // additional initialization if this fails
+
    Error error = Success();
 
    kubernetesApi_->getJobsSync(
-    [&error, this](const json::Array& jobs)
+    [&](const json::Array& jobs)
     {
-       for (const json::Value& val : jobs)
-       {
-          const json::Object& job = val.get_obj();
-          JobPtr pJob;
+      for (const json::Value& val : jobs)
+      {
+         const json::Object& job = val.get_obj();
 
-          Error err = kubernetesJobObjectToJob(job, &pJob);
+         JobPtr pJob;
+         Error err = kubernetesJobObjectToJob(job, &pJob);
+         if (err)
+         {
+            // if we cannot parse the kubernetes job, simply log the error
+            // if we returned failure for this, an externally placed job that is malformed
+            // by our standards could prevent us from starting
+            LOG_ERROR(err);
+            continue;
+         }
+
+         jobRepository()->insertJob(pJob);
+      }
+    },
+    [&](const Error& err)
+    {
+       error = err;
+    });
+
+   if (error)
+      return error;
+
+   kubernetesApi_->getPodsSync(
+    [&](const json::Array& pods)
+    {
+       // map pods to jobs
+       for (const json::Value& pod : pods)
+       {
+          const json::Object& podObject = pod.get_obj();
+
+          std::string podName;
+          Error err = getPodNameFromPodObject(podObject, &podName);
           if (err)
           {
-             // if we cannot parse the kubernetes job, simply log the error
-             // if we returned failure for this, an externally placed job that is malformed
-             // by our standards could prevent us from starting
              LOG_ERROR(err);
              continue;
           }
 
-          jobRepository()->insertJob(pJob);
+          // determine which job this pod belongs to
+          std::string jobName;
+          err = getJobNameFromKubernetesObject(podObject, &jobName);
+          if (err)
+          {
+             LOG_ERROR(err);
+             continue;
+          }
 
-          // associate job pods with their jobs
-          kubernetesApi_->getJobPodsSync(pJob->id,
-           [pJob, &error, this](const json::Array& pods)
-           {
-              if (pods.size() == 0)
-                 return;
-
-              for (const json::Value& pod : pods)
-              {
-                 const json::Object& podObject = pod.get_obj();
-
-                 std::string podName;
-                 Error err = getPodNameFromPodObject(podObject, &podName);
-                 if (err)
-                 {
-                    error = err;
-                    return;
-                 }
-
-                 jobRepository()->addJobPod(pJob, podName);
-              }
-           },
-           [&](const Error& err)
-           {
-              error = err;
-           });
-
-          // fill in any details from exposed service for the job (if any)
-          kubernetesApi_->getJobServiceSync(pJob->id,
-           [&error, &pJob, this](const json::Object& service)
-           {
-              if (!service.empty())
-                 error = fillJobWithKubernetesServiceData(pJob, service);
-           },
-           [&](const Error& err)
-           {
-              error = err;
-           });
+          // associate the pod with its job
+          JobPtr pJob = jobRepository()->getJobById(jobName, "*");
+          if (pJob)
+             jobRepository()->addJobPod(pJob->lock(), pJob, podName);
        }
     },
     [&](const Error& err)
@@ -194,81 +257,131 @@ Error Api::bootstrap()
        error = err;
     });
 
-   // prune any jobs that may have expired while the program was not running
-   pruneExpiredJobs();
+   if (error)
+      return error;
 
-   return error;
-}
+   std::set<std::string> jobsWithServices;
+   kubernetesApi_->getServicesSync(
+    [&](const json::Array& services)
+    {
+       for (const json::Value& service : services)
+       {
+          const json::Object& serviceObject = service.get_obj();
 
-void Api::restartPruneTimer()
-{
-   pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
-                                                     jobPruneCheckTime_));
-   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimerCallback,
-                                       boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                                       boost::asio::placeholders::error));
-}
+          // determine which job this service belongs to
+          std::string jobName;
+          Error err = getJobNameFromKubernetesObject(serviceObject, &jobName);
+          if (err)
+          {
+             LOG_ERROR(err);
+             continue;
+          }
 
-void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost::system::error_code& ec)
-{
-   if (ec == boost::asio::error::operation_aborted)
-      return;
+          JobPtr pJob = jobRepository()->getJobById(jobName, "*");
+          if (pJob)
+          {
+             // fill in any details from exposed service for the job (if any)
+             Error err = fillJobWithKubernetesServiceData(pJob, serviceObject);
+             if (err)
+             {
+                LOG_ERROR(err);
+                continue;
+             }
 
-   // attempt to upgrade the weak pointer to a shared pointer
-   // if that fails, the instance that requested the callback has been freed, so do nothing
-   if (boost::shared_ptr<Api> impl = instance.lock())
+             // mark this job as having a service associated with it
+             jobsWithServices.insert(pJob->id);
+          }
+       }
+    },
+    [&](const Error& err)
+    {
+       error = err;
+    });
+
+   if (error)
+      return error;
+
+   for (const JobPtr& pJob : jobRepository()->jobs("*"))
    {
-      impl->onPruneTimer();
-   }
-}
+      // check to see if we need to create a service for this job
+      // it is possible it was not created before the plugin was restarted
+      std::vector<ExposedPort> servicePorts = getServicePorts(pJob->exposedPorts);
+      bool needsService = jobsWithServices.count(pJob->id) == 0 && !servicePorts.empty();
 
-void Api::onPruneTimer()
-{
-   pruneExpiredJobs();
-   restartPruneTimer();
-}
+      // check if stdin should be written for the job
+      // we have no way to determine if we already wrote stdin, but it can only be written once
+      // therefore, it's safe to just go ahead and attempt to write it again
+      bool needsStdin = !pJob->stdin.empty();
 
-void Api::pruneExpiredJobs()
-{
-   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-
-   std::vector<JobPtr> jobs = jobRepository_->jobs("*");
-   std::vector<JobPtr> pruneJobs ;
-
-   // determine which jobs to prune
-   for (const JobPtr& pJob : jobs)
-   {
-      // lock the job to ensure it is not updated while we are reading
-      // its last update time
-      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-
-      if (pJob->status == Job::Status::Running)
+      if (!needsService && !needsStdin)
          continue;
 
-      if ((now - pJob->lastUpdateTime) > jobExpirationTime_)
-         pruneJobs.push_back(pJob);
-   }
+      SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
 
-   LOG_INFO_MESSAGE("Pruning " + safe_convert::numberToString(pruneJobs.size()) + " jobs");
-
-   // prune the expired jobs
-   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
-   for (const JobPtr& pJob : pruneJobs)
-   {
-      auto pruneError = [pJob](const Error& error)
+      auto writeStdin = [=](const JobPtr& pJob)
       {
-         LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
-         LOG_ERROR(error);
+         if (needsStdin)
+         {
+            instance->kubernetesApi_->writeStdinToJob(pJob->id,
+                                                      pJob->stdin,
+                                                      boost::bind(onJobStdinWritten, pJob->id),
+                                                      boost::bind(onJobStdinWriteError, _1, pJob->id));
+         }
       };
 
-      kubernetesApi_->fullyDeleteJob(pJob->id,
-       [=]()
-       {
-          util::debugLog([&]() { return "Pruned job " + pJob->id; });
-          instance->jobRepository_->removeJob(pJob);
-       },
-       pruneError);
+      auto createService = [=](const JobPtr& pJob)
+      {
+         if (needsService)
+         {
+            json::Object kubernetesService;
+            jobToKubernetesServiceObject(pJob, &kubernetesService);
+
+            instance->kubernetesApi_->createService(kubernetesService,
+                                                    boost::bind(onJobServiceCreated, _1, pJob),
+                                                    boost::bind(onJobServiceCreationError, _1, pJob->id));
+         }
+      };
+
+      if (pJob->status == Job::Status::Pending)
+      {
+         // job has not started yet, but we'll need to create a service or write stdin when it does
+         // start a status watcher to handle it
+         std::string subscriptionKey = "BOOTSTRAP." + pJob->id;
+         JobStatusNotifier::SubscriptionHandle subscription = notifier_->subscribeToJob(pJob->id,
+          [=](JobPtr pUpdatedJob)
+          {
+             boost::unique_lock<boost::mutex> jobLock = pUpdatedJob->lock();
+
+             if (pUpdatedJob->status == Job::Status::Running)
+             {
+                writeStdin(pUpdatedJob);
+                createService(pUpdatedJob);
+             }
+
+             if (pJob->status != Job::Status::Pending)
+             {
+                // stop listening to the job subscription as we no longer care about its status updates
+                instance->removeJobSubscriptionHandle(subscriptionKey);
+             }
+          });
+
+         // save the subscription handle to keep it alive
+         saveJobSubscriptionHandle(subscriptionKey, subscription);
+      }
+      else if (pJob->status == Job::Status::Running)
+      {
+         // job is running and is supposed to have a running service or stdin but doesn't
+         // this is likely because this plugin was not running when the job transitioned
+         // to the running state - we need to explicitly handle this now
+         writeStdin(pJob);
+         createService(pJob);
+      }
    }
+
+   // prune any jobs that may have expired while the program was not running
+   kubernetesJobPruner_->pruneExpiredJobs();
+
+   return error;
 }
 
 void Api::saveJobSubscriptionHandle(const std::string& key,
@@ -478,18 +591,24 @@ void Api::submitJob(uint64_t requestId,
     {       
        boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
-       // get the job name generated by Kubernetes
-       Error error = jobNameFromKubernetesJobResponse(response, &pJob->id);
+       // get important info from returned Kubernetes job object
+       std::string uid;
+       boost::posix_time::ptime creationTime;
+       Error error = infoFromKubernetesJobResponse(response, &pJob->id, &uid, &creationTime);
        if (error)
        {
           instance->comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                                        ResponseError::UnknownError,
-                                                       "Kubernetes did not return job name on creation"));
+                                                       "Kubernetes did not return proper job object"));
           return;
        }
 
+       pJob->miscData[kKubernetesUid] = uid;
+
        // update job status for the newly created job
-       instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Pending);
+       // we use the creation time from Kubernetes' point-of-view
+       // to prevent issues with clock skew
+       instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Pending, std::string(), creationTime);
        instance->jobRepository_->insertJob(pJob);
 
        // send the current job status back to the client
@@ -497,15 +616,7 @@ void Api::submitJob(uint64_t requestId,
        instance->comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 
        // determine which ports need to be exposed via a service, if any
-       std::vector<ExposedPort> servicePorts;
-       for (const ExposedPort& exposedPort : pJob->exposedPorts)
-       {
-          if (!exposedPort.publishedPort)
-          {
-             // this port should be randomly generated, thus needs a kubernetes service
-             servicePorts.push_back(exposedPort);
-          }
-       }
+       std::vector<ExposedPort> servicePorts = getServicePorts(pJob->exposedPorts);
 
        // if we need to send stdin or expose a service, do so once the container starts
        if (pJob->stdin.empty() && servicePorts.empty())
@@ -521,17 +632,10 @@ void Api::submitJob(uint64_t requestId,
            {
               if (!pUpdatedJob->stdin.empty())
               {
-                 // write stdin
-                 instance->kubernetesApi_->writeStdinToJob(pUpdatedJob->id, pUpdatedJob->stdin,
-                  [=]()
-                  {
-                     util::debugLog([&]() { return "Wrote stdin to job: " + pUpdatedJob->id; });
-                  },
-                  [=](const Error& error)
-                  {
-                     LOG_ERROR_MESSAGE("Could not write stdin for job: " + pUpdatedJob->id);
-                     LOG_ERROR(error);
-                 });
+                 instance->kubernetesApi_->writeStdinToJob(pUpdatedJob->id,
+                                                           pUpdatedJob->stdin,
+                                                           boost::bind(onJobStdinWritten, pUpdatedJob->id),
+                                                           boost::bind(onJobStdinWriteError, _1, pUpdatedJob->id));
               }
 
               if (!servicePorts.empty())
@@ -540,25 +644,8 @@ void Api::submitJob(uint64_t requestId,
                  jobToKubernetesServiceObject(pUpdatedJob, &kubernetesService);
 
                  instance->kubernetesApi_->createService(kubernetesService,
-                  [=](const json::Object& response)
-                  {
-                     // update job service port numbers with service data returned from kubernetes
-                     Error error = fillJobWithKubernetesServiceData(pUpdatedJob, response);
-                     if (error)
-                     {
-                        LOG_ERROR(error);
-                        return;
-                     }
-
-                     util::debugLog([&]() { return "Successfully created service for job: " +
-                                            pUpdatedJob->id; });
-
-                  },
-                  [=](const Error& error)
-                  {
-                     LOG_ERROR_MESSAGE("Could not create kubernetes service for job: " + pUpdatedJob->id);
-                     LOG_ERROR(error);
-                  });
+                                                         boost::bind(onJobServiceCreated, _1, pUpdatedJob),
+                                                         boost::bind(onJobServiceCreationError, _1, pUpdatedJob->id));
               }
            }
 

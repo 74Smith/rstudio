@@ -29,11 +29,30 @@ namespace kubernetes {
 using namespace rstudio::core;
 namespace json = rapid_json;
 
+namespace {
+
+std::string addQueryParam(const std::string& uri,
+                          const std::string& queryParam)
+{
+   if (uri.find('?') == std::string::npos)
+   {
+      return uri + "?" + queryParam;
+   }
+   else
+   {
+      return uri + "&" + queryParam;
+   }
+}
+
+} // anonymous namespace
+
 KubernetesApi::KubernetesApi(boost::asio::io_service& ioService,
                              const std::string& baseUrl,
-                             const std::string& authToken) :
+                             const std::string& authToken,
+                             unsigned int collectionFetchLimit) :
    ioService_(ioService), baseUrl_(baseUrl), authToken_(authToken)
 {
+   fetchLimitStr_ = "limit=" + safe_convert::numberToString(collectionFetchLimit);
 }
 
 Error KubernetesApi::parseUrl()
@@ -141,11 +160,7 @@ void KubernetesApi::getResourceImpl(boost::asio::io_service& ioService,
        }
 
        onGetResource(value.get_obj());
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+    }, onError);
 }
 
 void KubernetesApi::getResource(const std::string& url,
@@ -169,63 +184,116 @@ void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
                                       const GetCollectionHandler& onGetCollection,
                                       const http::ErrorHandler& onError)
 {
+   // work bound to the passed in io_service is created on first invocation
+   // this is necessary if this method was invoked as a syncCall, as we need to keep the
+   // io_service running until all of our API calls to Kubernetes have finished
+   // otherwise, the first call to Kubernetes would cause the io_service to complete its run loop
+   getCollectionImpl(ioService,
+                     url,
+                     onGetCollection,
+                     onError,
+                     boost::make_shared<json::Array>(),
+                     boost::make_shared<boost::asio::io_service::work>(ioService),
+                     std::string());
+}
+
+void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
+                                      const std::string& url,
+                                      const GetCollectionHandler& onGetCollection,
+                                      const http::ErrorHandler& onError,
+                                      const boost::shared_ptr<json::Array>& pItems,
+                                      const boost::shared_ptr<boost::asio::io_service::work>& pWork,
+                                      const std::string& continueStr)
+{
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
    pClient->request().setMethod("GET");
-   pClient->request().setUri(url);
-   pClient->execute(
-    [=](const http::Response& response)
-    {
-       util::debugLog([&](){ return "Received get collection response from " + url + ": " +
-                             response.statusMessage() + " - " + response.body(); });
 
-       if (response.statusCode() != http::status::Ok)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "Error retrieving collection at " + url + ": " +
-                                 response.statusMessage() + " - " + response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
+   std::string modifiedUrl = addQueryParam(url, fetchLimitStr_);
+   if (!continueStr.empty())
+      modifiedUrl = addQueryParam(modifiedUrl, "continue=" + continueStr);
 
-       json::Value value;
-       json::parse(response.body(), &value);
+   pClient->request().setUri(modifiedUrl);
 
-       if (value.type() != json::ObjectType)
-       {
-          onError(systemError(boost::system::errc::protocol_error,
-                              "Invalid body returned from get collection at " + url + ": " +
-                                 response.body(),
-                              ERROR_LOCATION));
-          return;
-       }
+   SharedThis instance = shared_from_this();
+   auto onResponse = [&ioService, url, modifiedUrl, onGetCollection, onError, pItems, pWork, instance]
+   (const http::Response& response) mutable
+   {
+      util::debugLog([&](){ return "Received get collection response from " + modifiedUrl
+                               + ": " + response.statusMessage() + " - " + response.body(); });
 
-       const json::Object& list = value.get_obj();
-       json::Array items;
-       Error error = json::readObject(list, "items", &items);
-       if (error)
-       {
-          onError(error);
-          return;
-       }
+      if (response.statusCode() != http::status::Ok)
+      {
+         onError(systemError(boost::system::errc::protocol_error,
+                             "Error retrieving collection at " + modifiedUrl + ": " +
+                                response.statusMessage() + " - " + response.body(),
+                             ERROR_LOCATION));
+         return;
+      }
 
-       for (const json::Value& val : items)
-       {
-          if (val.type() != json::ObjectType)
-          {
-             onError(systemError(boost::system::errc::protocol_error,
-                                 "Invalid body returned from get resource at " + url + ": " +
-                                    response.body(),
-                                 ERROR_LOCATION));
-             return;
-          }
-       }
+      json::Value value;
+      json::parse(response.body(), &value);
 
-       onGetCollection(items);
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+      if (value.type() != json::ObjectType)
+      {
+         onError(systemError(boost::system::errc::protocol_error,
+                             "Invalid body returned from get collection at " + modifiedUrl
+                                + ": " + response.body(),
+                             ERROR_LOCATION));
+         return;
+      }
+
+      const json::Object& list = value.get_obj();
+
+      json::Object metadata;
+      json::Array items;
+      Error error = json::readObject(list,
+                                     "metadata", &metadata,
+                                     "items", &items);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      // if the service has indicated that there are more items than our specified per-call limit,
+      // we need to keep reading from the collection with the continue value until no such value is returned
+      std::string continueStr;
+      error = json::getOptionalParam(metadata, "continue", std::string(), &continueStr);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      for (const json::Value& val : items)
+      {
+         if (val.type() != json::ObjectType)
+         {
+            onError(systemError(boost::system::errc::protocol_error,
+                                "Invalid body returned from get resource at " + modifiedUrl
+                                   + ": " + response.body(),
+                                ERROR_LOCATION));
+            return;
+         }
+
+         pItems->push_back(val);
+      }
+
+      if (continueStr.empty())
+      {
+         // lack of continue string on the Kubernetes object indicates that
+         // there are no more items - invoke callback
+         onGetCollection(*pItems);
+      }
+      else
+      {
+         // call the endpoint again with a modified continue value to continue
+         // fetching items from the collection
+         instance->getCollectionImpl(ioService, url, onGetCollection, onError, pItems, pWork, continueStr);
+      }
+   };
+
+   pClient->execute(onResponse, onError);
 }
 
 void KubernetesApi::getCollection(const std::string& url,
@@ -239,7 +307,14 @@ void KubernetesApi::getCollectionSync(const std::string& url,
                                       const GetCollectionHandler& onGetCollection,
                                       const http::ErrorHandler& onError)
 {
-   Error error = syncCall(&KubernetesApi::getCollectionImpl, url, onGetCollection, onError);
+   Error error = syncCall<KubernetesApi,
+                          void,
+                          const std::string&,
+                          const GetCollectionHandler&,
+                          const http::ErrorHandler&>(&KubernetesApi::getCollectionImpl,
+                                                     url,
+                                                     onGetCollection,
+                                                     onError);
    if (error)
       onError(error);
 }
@@ -282,11 +357,7 @@ void KubernetesApi::createResourceImpl(boost::asio::io_service& ioService,
        }
 
        onResourceCreated(value.get_obj());
-    },
-    [=](const Error& error)
-    {
-       onError(error);
-    });
+    }, onError);
 }
 
 void KubernetesApi::createResource(const std::string& url,
@@ -384,6 +455,22 @@ void KubernetesApi::createJob(const json::Object& kubernetesJob,
                   onError);
 }
 
+void KubernetesApi::getServices(const GetCollectionHandler& onGetServices,
+                                const http::ErrorHandler& onError)
+{
+   getCollection(createApiUri("api/v1/namespaces/rstudio/services"),
+                 onGetServices,
+                 onError);
+}
+
+void KubernetesApi::getServicesSync(const GetCollectionHandler& onGetServices,
+                                    const http::ErrorHandler& onError)
+{
+   getCollectionSync(createApiUri("api/v1/namespaces/rstudio/services"),
+                     onGetServices,
+                     onError);
+}
+
 void KubernetesApi::getJobServiceImpl(boost::asio::io_service& ioService,
                                       const std::string& jobName,
                                       const GetResourceHandler& onGetService,
@@ -472,6 +559,22 @@ void KubernetesApi::deleteService(const std::string& serviceName,
    deleteResource(createApiUri("api/v1/namespaces/rstudio/services/" + serviceName + "?gracePeriodSeconds=0"),
                   onServiceDeleted,
                   onError);
+}
+
+void KubernetesApi::getPods(const GetCollectionHandler& onGetPods,
+                            const http::ErrorHandler& onError)
+{
+   getCollection(createApiUri("api/v1/namespaces/rstudio/pods"),
+                 onGetPods,
+                 onError);
+}
+
+void KubernetesApi::getPodsSync(const GetCollectionHandler& onGetPods,
+                                const http::ErrorHandler& onError)
+{
+   getCollectionSync(createApiUri("api/v1/namespaces/rstudio/pods"),
+                     onGetPods,
+                     onError);
 }
 
 void KubernetesApi::getJobPods(const std::string& jobName,

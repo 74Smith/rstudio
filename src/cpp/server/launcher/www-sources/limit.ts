@@ -17,7 +17,8 @@
 
 class LimitInput {
    constructor(readonly input: HTMLInputElement, 
-               readonly hint: HTMLElement, 
+               readonly hint: HTMLElement,
+               readonly uiOptions: LauncherUIOptions,
                readonly limit: ResourceLimit, 
                readonly units: string) {
 
@@ -47,8 +48,8 @@ class LimitInput {
 
    clearHint(): void {
       // Reset the classes
-      this.input.className = "form-control";
-      this.hint.className = "form-text text-muted";
+      this.input.className = this.uiOptions.textbox_class;
+      this.hint.className = this.uiOptions.input_hint_class;
       if (typeof this.limit.maxValue === "string") {
          // Show the maximum value as the hint if we know it
          this.hint.innerText = "Maximum " + this.formatNumber(this.limit.maxValue) + " " + this.units;
@@ -59,8 +60,8 @@ class LimitInput {
    }
 
    showError(error: string): void {
-      this.input.className = "form-control input-error";
-      this.hint.className = "form-text text-muted input-error";
+      this.input.className = this.uiOptions.textbox_error_class;
+      this.hint.className = this.uiOptions.input_hint_error_class;
       this.hint.style.display = "";
       this.hint.innerText = error;
    }

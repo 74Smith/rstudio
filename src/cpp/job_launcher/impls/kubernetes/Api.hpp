@@ -30,6 +30,7 @@
 
 #include "Constants.hpp"
 #include "KubernetesApi.hpp"
+#include "KubernetesJobPruner.hpp"
 #include "KubernetesJobRepository.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 #include "UserProfiles.hpp"
@@ -47,6 +48,7 @@ class Api : public ApiBase
 public:
    Api(const std::string& apiUrl,
        const std::string& authToken,
+       unsigned int fetchLimit,
        unsigned int watchTimeoutSeconds,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
@@ -87,14 +89,13 @@ protected:
 private:
    KubernetesApiPtr kubernetesApi_;
    KubernetesJobStatusWatcherPtr kubernetesJobStatusWatcher_;
+   KubernetesJobPrunerPtr kubernetesJobPruner_;
 
    unsigned int watchTimeoutSeconds_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
-
-   boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
    boost::mutex subscriptionMutex_;
    std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;
@@ -111,12 +112,6 @@ private:
    typedef boost::shared_ptr<Api> SharedThis;
 
    core::Error bootstrap();
-
-   void restartPruneTimer();
-   void pruneExpiredJobs();
-   static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
-                                    const boost::system::error_code& ec);
-   void onPruneTimer();
 
    KubernetesJobRepositoryPtr jobRepository() const;
 };

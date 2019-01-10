@@ -1,7 +1,7 @@
 /*
  * resource.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -62,18 +62,37 @@ class ResourceControl extends LauncherControl {
    create(column: HTMLElement, group: HTMLElement): void {
       let units = this.resourceUnits(this.limit.type);
 
+      // create optional table to hold input + units
+      let controlParent: HTMLElement = group;
+      let groupTable: HTMLTableElement;
+      let groupTableRow: HTMLTableRowElement;
+      if (this.uiOptions.table_layout) {
+         groupTable = document.createElement('table');
+         groupTable.style.setProperty("cellspacing", "0");
+         groupTable.style.setProperty("cellpadding", "0");
+         groupTableRow = groupTable.createTBody().insertRow();
+         controlParent = groupTableRow.insertCell();
+      }
+
       // Add the control itself
       let input = document.createElement('input');
       input.type = "text";
-      input.className = "form-control";
-      group.appendChild(input);
+      input.className = this.uiOptions.textbox_class;
+      controlParent.appendChild(input);
 
       // Add the units if we have them
       if (units !== "") {
+         if (this.uiOptions.table_layout) {
+            controlParent = groupTableRow.insertCell();
+         }
          let unitLabel = document.createElement('div');
          unitLabel.innerText = units;
-         unitLabel.className = "input-group-addon";
-         group.appendChild(unitLabel);
+         unitLabel.className = this.uiOptions.input_addon_class;
+         controlParent.appendChild(unitLabel);
+      }
+
+      if (this.uiOptions.table_layout) {
+         group.appendChild(groupTable);
       }
 
       // Add an input hint
@@ -81,7 +100,7 @@ class ResourceControl extends LauncherControl {
       column.appendChild(hint);
 
       // Create the limit
-      this.input = new LimitInput(input, hint, this.limit, units);
+      this.input = new LimitInput(input, hint, this.uiOptions, this.limit, units);
    }
 
    value(): ResourceLimit {

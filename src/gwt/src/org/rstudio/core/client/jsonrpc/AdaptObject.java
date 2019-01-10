@@ -1,5 +1,5 @@
 /*
- * LaunchSpecPro.java
+ * AdaptObject.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -12,21 +12,20 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.launcher;
+package org.rstudio.core.client.jsonrpc;
 
-import jsinterop.annotations.JsPackage;
-import jsinterop.annotations.JsType;
+import com.google.gwt.core.client.JavaScriptObject;
 
 /**
- * Specification of a job to be started by job launcher
+ * Creates a JavaScriptObject from a jsinterop-based (@JsType isNative) object.
  */
-@JsType(namespace = JsPackage.GLOBAL, name = "LaunchSpec")
-public class LaunchSpecPro
+public class AdaptObject extends JavaScriptObject
 {
-   public String cluster;
-   public String container_image;
-//   placement_constraints: Array<PlacementConstraint>;
-//   queues: Array<string>;
-   public String name;
-//   resource_limits: Array<ResourceLimit>;
+   protected AdaptObject()
+   {
+   }
+
+   public final static native AdaptObject fromJsInterop(Object obj) /*-{
+      return obj;
+   }-*/;
 }

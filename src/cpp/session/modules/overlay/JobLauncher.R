@@ -69,6 +69,10 @@
     stop("'jobId' must be a single element character vector")
 })
 
+.rs.addApiFunction("checkListMemberClass", function(theList, expectedClass) {
+  sum(unlist(lapply(theList, function(x) { inherits(x, expectedClass) }))) == length(theList)
+})
+
 # -------------------------------------------------------------
 # invoke launcher job APIs from R
 # -------------------------------------------------------------
@@ -91,7 +95,13 @@
   .rs.launcherhelper.validatefields(fields)
   .rs.launcherhelper.validatestatuses(statuses)
 
-  result <- .Call("rs_launcherGetJobs", statuses, fields)
+  if (is.null(statuses))
+    statuses <- list()
+  if (is.null(fields))
+    fields <- list()
+
+  args <- list(fields=fields, statuses=statuses)
+  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_jobs", args)
   if (result$result == FALSE) {
     return(NULL)
   }
@@ -114,9 +124,26 @@
   result$job
 })
 
-.rs.addFunction("launcher.container",
+.rs.addFunction("launcher.new_Container",
                 function(image, runAsUserId = NULL, runAsGroupId = NULL) {
-  list(image = image, runAsUserId = runAsUserId, runAsGroupId = runAsGroupId)
+  structure(list(image=.rs.scalar(image), runAsUserId=.rs.scalar(runAsUserId), runAsGroupId=.rs.scalar(runAsGroupId)),
+            class="rs_launcher_container")
+})
+
+.rs.addFunction("launcher.new_HostMount",
+                function(path, mountPath, readOnly = TRUE) {
+
+  hostMount <- list(path=.rs.scalar(path))
+  structure(list(hostMount=.rs.scalar(hostMount), mountPath=.rs.scalar(mountPath), readOnly=.rs.scalar(readOnly)),
+            class=c("rs_launcher_hostMount", "rs_launcher_mount"))
+})
+
+.rs.addFunction("launcher.new_NfsMount",
+                function(host, path, mountPath, readOnly = TRUE) {
+
+  nfsMount <- list(host=.rs.scalar(host), path=.rs.scalar(path))
+  structure(list(nfsMount=.rs.scalar(nfsMount), mountPath=.rs.scalar(mountPath), readOnly=.rs.scalar(readOnly)),
+            class=c("rs_launcher_nfsMount", "rs_launcher_mount"))
 })
 
 .rs.addFunction("launcher.submitJob",
@@ -127,8 +154,9 @@
                          container = NULL,
                          environment = NULL,
                          exe = NULL,
+                         exposedPorts = NULL,
                          host = NULL,
-# mounts
+                         mounts = NULL,
                          name,
 # placementConstraints
 # queues
@@ -140,14 +168,13 @@
                          user=Sys.getenv("USER"),
                          workingDirectory = NULL) {
 
-
   if (!is.null(environment) &&
       (!is.vector(environment, mode="character") || is.null(names(environment))))
       stop("'environment' must be a named character vector")
 
   if (!is.null(container)) {
-    if (is.null(container$image) || !is.character(container$image) || (length(container$image) != 1)) {
-      stop("'container$image' must contain one image name")
+    if (!inherits(container, "rs_launcher_container")) {
+      stop("'container' must be of type 'rs_launcher_container'")
     }
     # allow container to be started without a command, or only one of 'command' or 'exe'; implies a container
     # that knows what work to do without being given a command
@@ -155,25 +182,49 @@
       stop("cannot specify both 'command' and 'exe'")
     }
   } else if (length(c(command, exe)) != 1) {
-      stop("'command' or 'exe' must be supplied, not both")
+    stop("'command' or 'exe' must be supplied, not both")
   }
 
-  result <- .Call("rs_launcherSubmitJob",
-                  args,
-                  cluster,
-                  command,
-                  container,
-                  environment,
-                  exe,
-                  host,
-                  name,
-                  stderrFile,
-                  stdin,
-                  stdoutFile,
-                  tags,
-                  user,
-                  workingDirectory)
+  # the launcher supports specifying protocol and publishedPort in addition to
+  # the targetPort we are exposing here; this limitation matches the current
+  # limitation for customizing ports via the launcher-ports and launcher-adhoc-ports
+  # config files
+  if (!is.null(exposedPorts) && !is.vector(exposedPorts, mode="integer")) {
+    stop("'exposedPorts' must be a integer vector")
+  }
 
+  if (!is.null(mounts)) {
+    if (!.rs.api.checkListMemberClass(mounts, "rs_launcher_mount")) {
+      stop("'mounts' must be of class 'rs_launcher_mounts'")
+    }
+  }
+
+  env <- NULL
+  if (!is.null(environment)) {
+    for (i in 1:length(environment)) {
+      env[[i]] <-.rs.scalarListFromList(list(name=names(environment)[[i]], value=environment[[i]]))
+    }
+  }
+
+  ports <- lapply(exposedPorts, function(x) .rs.scalarListFromList(list(targetPort=x)))
+
+  args <- list(list(args=args,
+                    cluster=.rs.scalar(cluster),
+                    command=.rs.scalar(command),
+                    container=container,
+                    environment=env,
+                    exe=.rs.scalar(exe),
+                    exposedPorts=ports,
+                    host=.rs.scalar(host),
+                    mounts=mounts,
+                    name=.rs.scalar(name),
+                    stderrFile=.rs.scalar(stderrFile),
+                    stdin=.rs.scalar(stdin),
+                    stdoutFile=.rs.scalar(stdoutFile),
+                    tags=tags,
+                    user=.rs.scalar(user),
+                    workingDirectory=.rs.scalar(workingDirectory)))
+  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/submit_job", args)
   if (result$result == FALSE) {
     return(NULL)
   }
@@ -196,36 +247,5 @@
 
 .rs.addFunction("launcher.streamOutput", function(jobId, listening) {
   invisible(.Call("rs_launcherStreamOutput", jobId, listening))
-})
-
-# -------------------------------------------------------------
-# session-related job launcher APIs
-# -------------------------------------------------------------
-
-.rs.addFunction("launcher.getSessions", function(statuses = NULL,
-                                                 fields = NULL,
-                                                 user = Sys.getenv("USER")) {
-  .rs.launcherhelper.validatefields(fields)
-  .rs.launcherhelper.validatestatuses(statuses)
-
-  result <- .Call("rs_launcherGetSessions", statuses, fields, user)
-  if (result$result == FALSE) {
-    return(NULL)
-  }
-  result$sessions
-})
-
-.rs.addFunction("launcher.getSessionId", function(jobId) {
-  job <- .rs.launcher.getJob(jobId)
-  if (is.null(job)) {
-    return(NULL)
-  }
-  line <- grep("^rstudio-r-session-id:", job[["tags"]], value = TRUE)
-  substr(line, nchar("rstudio-r-session-id:") + 1, nchar(line))
-})
-
-.rs.addFunction("launcher.getSessionResourceUtilization",
-                function(sessionId, user = Sys.getenv("USER")) {
-  .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_session_resource_utilization", c(sessionId, user))
 })
 

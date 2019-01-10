@@ -1,5 +1,5 @@
 /*
- * LauncherUiPro.java
+ * LaunchSpec.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -12,17 +12,21 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.launcher;
+package org.rstudio.studio.client.launcher.model;
 
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 /**
- * launcher.js wrapper
+ * Launcher-settings returned by the launcher.js UI
  */
-@JsType(isNative= true, namespace = JsPackage.GLOBAL, name = "LauncherUI")
-public class LauncherUiPro
+@JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
+public class LaunchSpec
 {
-   public native LaunchSpecPro getLaunchSpec();
+   public String cluster;
+   public String container_image;
+   public PlacementConstraint[] placement_constraints;
+   public String[] queues;
+   public String name;
+   public ResourceLimit[] resource_limits;
 }
-

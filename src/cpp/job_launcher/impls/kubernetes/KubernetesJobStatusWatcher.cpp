@@ -35,10 +35,12 @@ namespace json = rapid_json;
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
+                                                       const KubernetesJobPrunerPtr& jobPruner,
                                                        unsigned int watchTimeoutSeconds) :
    jobRepository_(jobRepository),
    api_(api),
    notifier_(notifier),
+   jobPruner_(jobPruner),
    watchTimeoutSeconds_(watchTimeoutSeconds),
    podWatchFailures_(0),
    eventWatchFailures_(0),
@@ -286,7 +288,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // do not process this event if it is stale
-   uint_least64_t lastEventId = jobRepository_->getLastEventId(pJob);
+   uint_least64_t lastEventId = jobRepository_->getLastEventId(jobLock, pJob);
    if (lastEventId > watchId)
    {
       util::debugLog([&]()
@@ -304,7 +306,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    notifier_->updateJobStatus(jobLock, pJob, pJob->status,
                               message, lastUpdateTime);
 
-   jobRepository_->setLastEventId(pJob, watchId);
+   jobRepository_->setLastEventId(jobLock, pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
@@ -414,9 +416,6 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 
       return;
    }
-
-   // associate this job pod with the actual job object
-   jobRepository_->addJobPod(pJob, podName);
 
    // read pod status
    std::string phase;
@@ -586,8 +585,11 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
+   // associate this job pod with the actual job object
+   jobRepository_->addJobPod(jobLock, pJob, podName);
+
    // do not process this pod update if it is stale
-   uint_least64_t lastEventId = jobRepository_->getLastPodUpdateId(pJob);
+   uint_least64_t lastEventId = jobRepository_->getLastPodUpdateId(jobLock, pJob);
    if (lastEventId > watchId)
    {
       util::debugLog([&]()
@@ -616,21 +618,42 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    // notify listeners that the job has been updated
    if (type != "DELETED")
    {
-      // pass in the last update time gathered from the json payload from Kubernetes
-      // as that is the true update time
+      // pass in the last update time gathered from the json payload from Kubernetes as that
+      // is the true update time - if one was not specified, we will just use the previously captured value
+      // we cannot use our own concept of true time, because clock skew could hurt us, but passing the same
+      // update time as the last update we received is not harmful (if just barely a little disingenuous)
+      if (lastUpdateTime.is_not_a_date_time())
+         lastUpdateTime = pJob->lastUpdateTime;
       notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase),
                                  statusMessage, lastUpdateTime);
    }
    else
    {
-      // job was deleted - this was either caused by killing the job or canceling it
+      // job was deleted - this was either caused by killing the job, canceling it,
+      // or from it being pruned by another Kubernetes plugin
       // determine which it was based on the current status of the job
-      const char* jobStatus = (pJob->status == Job::Status::Pending ?
-                                  Job::Status::Canceled : Job::Status::Killed);
-      notifier_->updateJobStatus(jobLock, pJob, jobStatus);
+      std::string jobStatus;
+      if (pJob->status == Job::Status::Pending)
+         jobStatus = Job::Status::Canceled;
+      else if (!Job::Status::isTerminal(pJob->status))
+         jobStatus = Job::Status::Killed;
+
+      // else - job was deleted while it was already in a terminal state
+      // this means that it was likely pruned by another kubernetes plugin
+      // in this case, we do not need to update the job status
+      if (!jobStatus.empty())
+         notifier_->updateJobStatus(jobLock, pJob, jobStatus);
    }
 
-   jobRepository_->setLastPodUpdateId(pJob, watchId);
+   // if the job is now in a terminal state, tell the pruner to
+   // prune it specifically - we do this instead of relying on the
+   // prune interval because in a load-balanced scenario, we ideally
+   // want to prune jobs ASAP when another plugin has pruned them for consistency
+   // (the scheduled pruner task is effectively a back-up catch-all)
+   if (Job::Status::isTerminal(pJob->status))
+      jobPruner_->scheduleJobPruning(jobLock, pJob);
+
+   jobRepository_->setLastPodUpdateId(jobLock, pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpdate,
@@ -740,7 +763,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // do not process this service update if it is stale
-   uint_least64_t lastEventId = jobRepository_->getLastServiceUpdateId(pJob);
+   uint_least64_t lastEventId = jobRepository_->getLastServiceUpdateId(jobLock, pJob);
    if (lastEventId > watchId)
    {
       util::debugLog([&]()
@@ -757,7 +780,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    // update the job with the service details
    fillJobWithKubernetesServiceData(pJob, serviceObject);
 
-   jobRepository_->setLastServiceUpdateId(pJob, watchId);
+   jobRepository_->setLastServiceUpdateId(jobLock, pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,

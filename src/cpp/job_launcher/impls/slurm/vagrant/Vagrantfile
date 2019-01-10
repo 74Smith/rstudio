@@ -1,13 +1,44 @@
+conf = YAML.load_file(File.join(File.dirname(__FILE__), 'aws-conf.yml'))
+
 Vagrant.configure("2") do |config|
-    # This is the "src/" folder under "rstudio-pro"
-    config.vm.provision "shell", inline:"cat /rstudio/hosts >>/etc/hosts"
+    config.vm.synced_folder ".", "/rstudio"
+    config.vm.provision "shell", inline: "sleep 20 && apt-get update"
     config.vm.provision "shell", path:"provisioners/create_users.sh", args: ENV['FIRST_UID']
 
-    config.vm.define "control", primary: true do |control|
-        control.vm.box = "ubuntu/xenial64"
-        control.vm.hostname = "control"
-        control.vm.network "private_network", ip: "10.0.0.3" 
+    # Common setup for all machines (using AWS) that needs to be done first
+    config.vm.provider "aws" do |aws, override|
+        aws.access_key_id = conf["access-key"]
+        aws.secret_access_key = conf["secret-key"]
+        aws.keypair_name = "SlurmCluster-Key"
+        aws.ami = "ami-076e276d85f524150"
+        aws.region = "us-west-2"
+        aws.subnet_id = "subnet-0127184620def2f92"
+        aws.security_groups = "sg-0164fcf088d78a1a8"
+        aws.elastic_ip = true
 
+        override.ssh.username = "ubuntu"
+        override.ssh.private_key_path = conf["private-key"]
+
+        aws.tags = {
+            "rs:environment" => "qa",
+            "rs:owner" => conf["owner"],
+            "rs:project" => conf["project"]
+        }
+    end
+    # Common setup for all machines (using virtualbox) that needs to be done first
+
+    config.vm.provider "virtualbox" do |vb, override|
+        override.vm.provision "shell", inline:"cat /rstudio/virtualbox_hosts >>/etc/hosts"
+    end
+
+    # Define the slurm control machine
+    config.vm.define "control", primary: true do |control| 
+        control.vm.provision "shell" do |sh|
+            sh.inline = "echo '127.0.0.1 control' >> /etc/hosts
+                        echo control > /etc/hostname
+                        hostname `cat /etc/hostname`"
+        end
+        control.vm.provision "shell", path: "provisioners/create_cert.sh"
         control.vm.provision "shell", path: "provisioners/install_slurm.sh"
         control.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
         control.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"
@@ -19,43 +50,84 @@ Vagrant.configure("2") do |config|
         control.vm.provision "replace_slurm", type: "shell", path: "provisioners/replace_slurm_exe.sh", run: "never"
         control.vm.provision "start_job_launcher", type: "shell", path: "provisioners/start_job_launcher.sh"
 
-        config.vm.synced_folder ".", "/rstudio"
-        config.vm.synced_folder ".", "/home/vagrant/rstudio"
+        control.vm.provider "virtualbox" do |vb, override|
+            override.vm.box = "ubuntu/xenial64"
+            override.vm.hostname = "control"
+            override.vm.network "private_network", ip: "10.0.0.3"
+        end
+
+        control.vm.provider "aws" do |aws, override|
+            override.vm.box = "aws"
+            aws.instance_type = "t2.nano"
+            override.vm.provision "shell" , inline: "cat /rstudio/aws_hosts >> /etc/hosts"
+            aws.tags = {
+                "Name" => "Slurm Control"
+            }
+            aws.private_ip_address = "10.0.1.13"
+        end
     end
 
+    # Define each of the slurm node machines
     (1..3).each do |i|
         config.vm.define "node#{i}" do |node|
-            node.vm.box = "ubuntu/xenial64"
-            node.vm.hostname = "node#{i}" 
+            node.vm.provision "shell" do |sh|
+                sh.inline = "echo '127.0.0.1 node#{i}' >> /etc/hosts
+                            echo 'node#{i}' > /etc/hostname
+                            hostname `cat /etc/hostname`"
+            end
 
             node.vm.provision "shell", path: "provisioners/install_slurm.sh"
             node.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
             node.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"
             node.vm.provision "shell", path: "provisioners/install_rstudio.sh"
-
-            node.vm.network "private_network", ip: "10.0.0.#{i+3}"
-            node.vm.provision "start_slurmd", type: "shell", path: "provisioners/start_slurmd.sh"
             node.vm.provision "stop_rserver", type: "shell", path: "provisioners/stop_rserver.sh"
 
-            config.vm.synced_folder ".", "/rstudio"
-            config.vm.synced_folder ".", "/home/vagrant/rstudio"
+            node.vm.provider "virtualbox" do |vb, override|
+                vb.vm.box = "ubuntu/xenial64"
+                vb.vm.hostname = "node#{i}" 
+                override.vm.network "private_network", ip: "10.0.0.#{i+3}"
+                override.vm.provision "start_slurmd", type: "shell", path: "provisioners/start_slurmd.sh"
+            end
+
+            node.vm.provider "aws" do |aws, override|
+                override.vm.box = "aws"
+                override.vm.provision "shell" , inline: "cat /rstudio/aws_hosts >> /etc/hosts"
+                override.vm.provision "start_slurmd", type: "shell", path: "provisioners/start_slurmd.sh"
+
+                aws.instance_type = "t3.micro"
+                aws.private_ip_address = "10.0.1.1#{i+3}"
+                aws.tags = {
+                    "Name" => "Slurm Node #{i}"
+                }
+            end
         end
     end
 
-
-    # define NFSv3 box; can be used with or without the load balancer.
-    config.vm.define "nfs" do |nfs|
-        nfs.vm.box = "ubuntu/trusty64"
-        nfs.vm.network "private_network", ip: "10.0.0.7"
-        nfs.vm.provision "shell", path: "provisioners/provision_nfs.sh"
-
+    # define NFSv3 box
+    config.vm.define "slurmnfs" do |nfs|
         # just a file server
-        nfs.vm.provider "virtualbox" do |vb|
+        nfs.vm.provider "virtualbox" do |vb, override|
             vb.memory = "512"
             vb.cpus = "1"
+            override.vm.box = "ubuntu/xenial64"
+            override.vm.network "private_network", ip: "10.0.0.7"
+            override.vm.provision "shell", path: "provisioners/provision_nfs.sh", args: ["/rstudio/" + conf["private-key"], "ubuntu"]
         end
 
-        config.vm.synced_folder ".", "/rstudio"
-        config.vm.synced_folder ".", "/home/vagrant/rstudio"
+        nfs.vm.provider "aws" do |aws, override|
+            override.vm.box = "aws"
+            aws.instance_type = "t2.nano"
+            aws.private_ip_address = "10.0.1.17"
+            aws.tags = { "Name" => "Slurm NFS" }
+
+
+            override.vm.provision "shell" do |sh|
+                sh.inline = "echo '127.0.0.1 slurmnfs' >> /etc/hosts
+                        echo 'slurmnfs' > /etc/hostname
+                        hostname `cat /etc/hostname`"
+            end
+            override.vm.provision "shell" , inline: "cat /rstudio/aws_hosts >> /etc/hosts"
+            override.vm.provision "shell", path: "provisioners/provision_nfs.sh", args: ["/rstudio/" + conf["private-key"], "ubuntu"]
+        end
     end
 end

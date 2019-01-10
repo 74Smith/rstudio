@@ -12,7 +12,8 @@
         "model.ts", 
         "placement.ts", 
         "queue.ts", 
-        "resource.ts"
+        "resource.ts",
+        "labeled-control.ts"
     ]
 }
 

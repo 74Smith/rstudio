@@ -14,6 +14,7 @@
  */
 
 #include "KubernetesObjectHelpers.hpp"
+#include "Constants.hpp"
 
 #include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
@@ -146,12 +147,31 @@ const char* kubernetesPhaseToJobStatus(const std::string phase)
 void jobToKubernetesServiceObject(JobPtr pJob,
                                   json::Object* pKubernetesServiceObj)
 {
+   // get kubernetes uid for the job
+   std::string serviceName;
+   auto iter = pJob->miscData.find(kKubernetesUid);
+   if (iter == pJob->miscData.end())
+   {
+      // we somehow don't have the information we need
+      // fall back to generating the service name from the job name
+      LOG_WARNING_MESSAGE("Missing Kubernetes UID for job " + pJob->id + " - falling back "
+                          "to non-unique service name generation based on job name");
+
+      std::string servicePrefix = "service-";
+      std::string jobId = formatName(pJob->id, kMaxJobNameLength - servicePrefix.size());
+      std::string serviceName = servicePrefix+ jobId;
+   }
+   else
+   {
+      serviceName = "service-" + boost::any_cast<const std::string&>(iter->second);
+   }
+
    json::Object& kubeService = *pKubernetesServiceObj;
    kubeService["apiVersion"] = "v1";
    kubeService["kind"] = "Service";
 
    json::Object serviceMetadata;
-   serviceMetadata["generateName"] = "service-";
+   serviceMetadata["name"] = serviceName;
 
    json::Object serviceLabels;
    serviceLabels["job-name"] = pJob->id;
@@ -275,6 +295,17 @@ void jobToKubernetesJobObject(JobPtr pJob,
    jobAnnotations["user"] = pJob->user;
    jobAnnotations["name"] = pJob->name;
 
+   // store list of desired service ports
+   json::Array exposedPorts;
+   for (const ExposedPort& exposedPort : pJob->exposedPorts)
+   {
+      // port is only a service port if it's to be dynamically mapped
+      // otherwise, it is directly exposed via the container spec
+      if (!exposedPort.publishedPort)
+         exposedPorts.push_back(exposedPort.toJson());
+   }
+   jobAnnotations["service_ports"] = json::write(exposedPorts);
+
    jobTemplateMetadata["annotations"] = jobAnnotations;
    jobTemplateMetadata["generateName"] = jobNamePrefix;
 
@@ -376,9 +407,8 @@ void jobToKubernetesJobObject(JobPtr pJob,
    container["env"] = envArray;
 
    // build container ports
-   const std::vector<ExposedPort>& exposedPorts = pJob->exposedPorts;
    json::Array portsArray;
-   for (const ExposedPort& port : exposedPorts)
+   for (const ExposedPort& port : pJob->exposedPorts)
    {
       // do not directly expose any ports that have no static mapping
       // this will have to be done later via creation of a service
@@ -440,16 +470,25 @@ void jobToKubernetesJobObject(JobPtr pJob,
    util::debugLog([=](){ return "Constructed kubernetes job: " + json::write(kubeJob); });
 }
 
-Error jobNameFromKubernetesJobResponse(const json::Object& kubernetesResponse,
-                                       std::string* pName)
+Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
+                                    std::string* pJobName,
+                                    std::string* pUid,
+                                    boost::posix_time::ptime* pCreationTime)
 {
    json::Object jobMetadata;
    Error error = json::readObject(kubernetesResponse, "metadata", &jobMetadata);
    if (error)
       return error;
 
-   return json::readObject(jobMetadata,
-                           "name", pName);
+   std::string creationTime;
+   error = json::readObject(jobMetadata,
+                            "name", pJobName,
+                            "uid", pUid,
+                            "creationTimestamp", &creationTime);
+   if (error)
+      return error;
+
+   return kubernetesTimeToPTime(creationTime, pCreationTime);
 }
 
 Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
@@ -467,11 +506,15 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       return error;
 
    std::string creationTime;
+   std::string uid;
    error = json::readObject(jobMetadata,
                             "name", &pJob->id,
-                            "creationTimestamp", &creationTime);
+                            "creationTimestamp", &creationTime,
+                            "uid", &uid);
    if (error)
       return error;
+
+   pJob->miscData[kKubernetesUid] = uid;
 
    error = kubernetesTimeToPTime(creationTime, &pJob->submissionTime);
    if (error)
@@ -517,6 +560,41 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       else if (member.name() == "stdin")
       {
          pJob->stdin = member.value().get_str();
+      }
+      else if (member.name() == "service_ports")
+      {
+         const std::string& portsStr = member.value().get_str();
+
+         json::Value ports;
+         if (!json::parse(portsStr, &ports) ||
+             ports.type() != json::ArrayType)
+         {
+            LOG_ERROR_MESSAGE("Invalid service_ports annotation: " + portsStr);
+            continue;
+         }
+
+         const json::Array& portsArray = ports.get_array();
+
+         for (const json::Value& value : portsArray)
+         {
+            if (value.type() != json::ObjectType)
+            {
+               LOG_ERROR_MESSAGE("Could not read exposed port from Kubernetes job object: " +
+                                 json::write(value));
+               continue;
+            }
+
+            ExposedPort exposedPort;
+            Error error = ExposedPort::fromJson(value.get_obj(), &exposedPort);
+            if (error)
+            {
+               LOG_ERROR_MESSAGE("Could not read exposed port from kubernetes job object: " +
+                                 json::write(value));
+               continue;
+            }
+
+            pJob->exposedPorts.push_back(exposedPort);
+         }
       }
    }
 
@@ -889,8 +967,23 @@ Error getPodNameFromPodObject(const json::Object& pod, std::string* pOut)
    if (error)
       return error;
 
-   error = json::readObject(metadata, "name", pOut);
-   return error;
+   return json::readObject(metadata, "name", pOut);
+}
+
+Error getJobNameFromKubernetesObject(const json::Object& object,
+                                     std::string* pOut)
+{
+   json::Object metadata;
+   Error error = json::readObject(object, "metadata", &metadata);
+   if (error)
+      return error;
+
+   json::Object labels;
+   error = json::readObject(metadata, "labels", &labels);
+   if (error)
+      return error;
+
+   return json::readObject(labels, "job-name", pOut);
 }
 
 double getKubernetesMultiplier(const std::string& multiplierStr)
