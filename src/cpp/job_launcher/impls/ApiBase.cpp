@@ -751,6 +751,34 @@ void ApiBase::sendJobOutputNotFoundError(uint64_t requestId)
                                       "The job output could not be found"));
 }
 
+bool ApiBase::validateLimit(uint64_t requestId,
+                            double limit,
+                            const std::string& requestedLimit,
+                            const std::string& limitName)
+{
+   double requestedValue = safe_convert::stringTo(requestedLimit, 0.0);
+   if (requestedValue <= 0.0)
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::InvalidRequest,
+                                         "Specified " + limitName + " resource limit invalid. "
+                                                                    "Must be a positive non-zero number."));
+      return false;
+   }
+
+   if (limit != 0.0 && requestedValue > limit)
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::InvalidRequest,
+                                         "Specified " + limitName + " resource limit invalid. "
+                                                                    "Must be a positive non-zero number which is less than or equal to " +
+                                         safe_convert::numberToString(limit)));
+      return false;
+   }
+
+   return true;
+}
+
 bool ApiBase::getJob(uint64_t requestId,
                      const std::string& jobId,
                      const std::string& user,

@@ -187,6 +187,11 @@ protected:
    void sendJobNotRunningError(uint64_t requestId);
    void sendJobOutputNotFoundError(uint64_t requestId);
 
+   bool validateLimit(uint64_t requestId,
+                      double limit,
+                      const std::string& requestedLimit,
+                      const std::string& limitName);
+
 private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    std::atomic<uint64_t> responseId_;
