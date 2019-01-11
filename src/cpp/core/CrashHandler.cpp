@@ -14,15 +14,34 @@
  */
 
 #include <core/CrashHandler.hpp>
+
+#include <sstream>
+
 #include <core/Settings.hpp>
-#include <core/system/PosixSystem.hpp>
+#include <core/StringUtils.hpp>
+#include <core/system/System.hpp>
 #include <core/system/Environment.hpp>
+
+#include "config.h"
+
+#ifndef RSTUDIO_CRASHPAD_ENABLED
+namespace rstudio {
+namespace core {
+namespace crash_handler {
+
+Error initialize()
+{
+   return Success();
+}
+
+} // namespace crash_handler
+} // namespace core
+} // namespace rstudio
+#else
 
 #include <crashpad/client/crashpad_client.h>
 #include <crashpad/client/crash_report_database.h>
 #include <crashpad/client/settings.h>
-
-#include "config.h"
 
 #define kCrashHandlingEnabled         "crash-handling-enabled"
 #define kCrashHandlingEnabledDefault  true
@@ -73,6 +92,43 @@ Error readOptions(Settings* pSettings)
    return Success();
 }
 
+base::FilePath googleFilePath(const std::string& str)
+{
+#ifdef _WIN32
+   std::string utf8Str = core::string_utils::systemToUtf8(str);
+   std::wstring wideStr = core::string_utils::utf8ToWide(utf8Str);
+   return base::FilePath(wideStr);
+#else
+   return base::FilePath(str);
+#endif
+}
+
+void logClientCreation(const base::FilePath& handlerPath,
+                       const base::FilePath& databasePath,
+                       const std::string& uploadUrl)
+{
+#ifdef _WIN32
+   std::wstringstream msg;
+   std::wstring uploadUrlStr = core::string_utils::utf8ToWide(uploadUrl);
+#else
+   std::sstringstream msg;
+   const std::string& uploadUrlStr = uploadUrl;
+#endif
+
+    msg << "Initializing crashpad client:" <<
+           " handlerPath=" << handlerPath.value() <<
+           " databasePath=" << databasePath.value() <<
+           " uploadUrl=" << uploadUrlStr;
+
+#ifdef _WIN32
+    std::string message = core::string_utils::wideToUtf8(msg.str());
+#else
+    std::string message = msg.str();
+#endif
+
+    LOG_INFO_MESSAGE(message);
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -109,7 +165,7 @@ Error initialize()
                                                        true).childPath("crashpad_database").absolutePath();
 #endif
    }
-   base::FilePath databasePath(databasePathStr);
+   base::FilePath databasePath = googleFilePath(databasePathStr);
 
    // determine if dumps should be uploaded automatically
    std::string uploadUrl = settings.get(kUploadUrl, kUploadUrlDefault);
@@ -127,7 +183,7 @@ Error initialize()
    std::string crashHandlerPathEnv = core::system::getenv(kCrashHandlerEnvVar);
    if (!crashHandlerPathEnv.empty())
    {
-      handlerPath = base::FilePath(crashHandlerPathEnv);
+      handlerPath = googleFilePath(crashHandlerPathEnv);
    }
    else
    {
@@ -135,12 +191,12 @@ Error initialize()
          // for server, we use the crash handler proxy to ensure that the crashpad handler
          // is run with the correct permissions (otherwise ptrace will not work if setuid is used)
          #ifdef RSTUDIO_SERVER
-            handlerPath = base::FilePath(exePath.parent().childPath("crash-handler-proxy").absolutePath());
+            handlerPath = googleFilePath(exePath.parent().childPath("crash-handler-proxy").absolutePath());
          #else
-            handlerPath = base::FilePath(exePath.parent().childPath("crashpad_handler").absolutePath());
+            handlerPath = googleFilePath(exePath.parent().childPath("crashpad_handler").absolutePath());
          #endif
       #else
-         handlerPath = base::FilePath(exePath.parent().childPath("crashpad_handler.com").absolutePath());
+         handlerPath = googleFilePath(exePath.parent().childPath("crashpad_handler.com").absolutePath());
 #endif
    }
 
@@ -152,10 +208,7 @@ Error initialize()
    else
       return systemError(boost::system::errc::no_such_file_or_directory, ERROR_LOCATION);
 
-   LOG_INFO_MESSAGE(std::string("Initializing crashpad client:") +
-                    " handlerPath=" + handlerPath.value() +
-                    " databasePath=" + databasePath.value() +
-                    " uploadUrl=" + uploadUrl);
+   logClientCreation(handlerPath, databasePath, uploadUrl);
 
    // initialize and start crashpad client
    s_crashpadClient.reset(new crashpad::CrashpadClient());
@@ -188,5 +241,4 @@ Error initialize()
 } // namespace core
 } // namespace rstudio
 
-
-
+#endif

@@ -14,6 +14,9 @@
  */
 
 #include "ActivationVerifyConfig.hpp"
+
+#include <iostream>
+
 #include "ActivationSystem.hpp"
 
 #include <core/system/System.hpp>

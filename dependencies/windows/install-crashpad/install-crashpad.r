@@ -16,57 +16,31 @@ options(log.dir = normalizePath("logs"))
 PATH$prepend("../tools")
 
 # initialize variables
-depot_tools_url <- "https://storage.googleapis.com/chrome-infra/depot_tools.zip"
-depot_tools_filename <- basename(depot_tools_url)
-output_dir <- normalizePath(file.path(owd, ".."), winslash = "/")
-depot_tools_dirname <- tools::file_path_sans_ext(depot_tools_filename)
-depot_tools_dir <- file.path(output_dir, depot_tools_dirname)
-crashpad_dir <- file.path(output_dir, "crashpad")
-crashpad_output_dir <- file.path(crashpad_dir, "crashpad", "out", "Default")
-crashpad_binary <- file.path(crashpad_output_dir, "crashpad_handler.exe")
+crashpad_debug_url <- "https://s3.amazonaws.com/rstudio-buildtools/crashpad-debug.zip"
+crashpad_release_url <- "https://s3.amazonaws.com/rstudio-buildtools/crashpad-release.zip"
+output_dir <- normalizePath(file.path(owd, ".."), winslash = "\\")
+crashpad_debug_dir <- file.path(output_dir, "crashpad-debug")
+crashpad_release_dir <- file.path(output_dir, "crashpad-release")
+crashpad_debug_zip <- file.path(output_dir, "crashpad-debug.zip")
+crashpad_release_zip <- file.path(output_dir, "crashpad-release.zip")
 
-if (!file.exists(depot_tools_dir)) {
-   
-   # download depot_tools if we don't have it
-   if (!file.exists(depot_tools_filename)) {
-      section("Downloading depot_tools...")
-      download(depot_tools_url, destfile = depot_tools_filename)
-      if (!file.exists(depot_tools_filename))
-         fatal("Failed to download '%s'", depot_tools_filename)
+downloadAndUnzip <- function(outputFile, extractDir, outputDir, url) {
+   # download debug zip if we don't already have it
+   if (!file.exists(outputFile)) {
+      section("Downloading '%s' from '%s'", outputFile, url)
+	  download(url, destfile = outputFile)
+	  if (!file.exists(outputFile))
+	     fatal("Failed to download '%s'", outputFile)
    }
    
-   # extract depot_tools
-   progress("Extracting archive -- please wait a moment...")
-   exec("7z.exe", "x -mmt4", depot_tools_filename, sprintf("-o%s", depot_tools_dir))   
+   if (!file.exists(outputDir)) {
+      # extract zip file
+      progress("Extracting zip file '%s'", outputFile)
+      exec("7z.exe", "x", outputFile, sprintf("-o%s", extractDir))
+   }
 }
 
-if (!file.exists(crashpad_dir)) {
-   
-   # create crashpad directory
-   dir.create(crashpad_dir)
-   
-   setwd(crashpad_dir)
-   
-   # use depot_tools to fetch crashpad
-   exec("..\\depot_tools\\fetch", "crashpad")
-} else {
-   setwd(crashpad_dir)
-}
+downloadAndUnzip(crashpad_debug_zip, output_dir, crashpad_debug_dir, crashpad_debug_url)
+downloadAndUnzip(crashpad_release_zip, output_dir, crashpad_release_dir, crashpad_release_url)
 
-setwd("crashpad")
-
-if (!file.exists(crashpad_output_dir)) {
-   # generate crashpad makefiles
-   exec("..\\..\\depot_tools\\gn", "gen", "out/Default")
-   
-   # build crashpad
-   exec("..\\..\\depot_tools\\ninja", "-C", "out/Default")
-}
-
-# ensure crashpad binary exists
-if (!file.exists(crashpad_binary)) {
-   fatal("Failed to build crashpad handler '%s'", crashpad_binary)
-}
-
-setwd(owd)
-progress("crashpad built successfully!")
+progress("crashpad installed successfully!")
