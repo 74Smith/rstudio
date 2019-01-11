@@ -1,7 +1,7 @@
 #
 # JobLauncher.R
 #
-# Copyright (C) 2009-18 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -32,8 +32,8 @@
   if (!is.null(fields) &&
       (sum(fields %in% .rs.launcherhelper.fieldnames()) != length(fields))) {
     stop(paste0("Supported 'fields' are: ",
-           paste0(.rs.launcherhelper.fieldnames(), sep="", collapse=", "),
-         sep="", collapse=""))
+           paste0(.rs.launcherhelper.fieldnames(), sep = "", collapse = ", "),
+         sep = "", collapse = ""))
   }
 })
 
@@ -48,8 +48,8 @@
   if (!is.null(statuses) &&
       (sum(statuses %in% .rs.launcherhelper.statusnames()) != length(statuses))) {
     stop(paste0("Supported 'statuses' are: ",
-           paste0(.rs.launcherhelper.statusnames(), sep="", collapse=", "),
-         sep="", collapse=""))
+           paste0(.rs.launcherhelper.statusnames(), sep = "", collapse = ", "),
+         sep = "", collapse = ""))
   }
 })
 
@@ -91,7 +91,7 @@
 
 .rs.addFunction("launcher.getJobs", function(statuses = NULL,
                                              fields = NULL,
-                                             includeSessions=FALSE) {
+                                             includeSessions = FALSE) {
   .rs.launcherhelper.validatefields(fields)
   .rs.launcherhelper.validatestatuses(statuses)
 
@@ -100,7 +100,7 @@
   if (is.null(fields))
     fields <- list()
 
-  args <- list(fields=fields, statuses=statuses)
+  args <- list(fields = fields, statuses = statuses)
   result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_jobs", args)
   if (result$result == FALSE) {
     return(NULL)
@@ -126,24 +126,24 @@
 
 .rs.addFunction("launcher.new_Container",
                 function(image, runAsUserId = NULL, runAsGroupId = NULL) {
-  structure(list(image=.rs.scalar(image), runAsUserId=.rs.scalar(runAsUserId), runAsGroupId=.rs.scalar(runAsGroupId)),
-            class="rs_launcher_container")
+  structure(list(image = .rs.scalar(image), runAsUserId = .rs.scalar(runAsUserId), runAsGroupId = .rs.scalar(runAsGroupId)),
+            class = "rs_launcher_container")
 })
 
 .rs.addFunction("launcher.new_HostMount",
                 function(path, mountPath, readOnly = TRUE) {
 
-  hostMount <- list(path=.rs.scalar(path))
-  structure(list(hostMount=.rs.scalar(hostMount), mountPath=.rs.scalar(mountPath), readOnly=.rs.scalar(readOnly)),
-            class=c("rs_launcher_hostMount", "rs_launcher_mount"))
+  hostMount <- list(path = .rs.scalar(path))
+  structure(list(hostMount = .rs.scalar(hostMount), mountPath = .rs.scalar(mountPath), readOnly = .rs.scalar(readOnly)),
+            class = c("rs_launcher_hostMount", "rs_launcher_mount"))
 })
 
 .rs.addFunction("launcher.new_NfsMount",
                 function(host, path, mountPath, readOnly = TRUE) {
 
-  nfsMount <- list(host=.rs.scalar(host), path=.rs.scalar(path))
-  structure(list(nfsMount=.rs.scalar(nfsMount), mountPath=.rs.scalar(mountPath), readOnly=.rs.scalar(readOnly)),
-            class=c("rs_launcher_nfsMount", "rs_launcher_mount"))
+  nfsMount <- list(host = .rs.scalar(host), path = .rs.scalar(path))
+  structure(list(nfsMount = .rs.scalar(nfsMount), mountPath = .rs.scalar(mountPath), readOnly = .rs.scalar(readOnly)),
+            class = c("rs_launcher_nfsMount", "rs_launcher_mount"))
 })
 
 .rs.addFunction("launcher.submitJob",
@@ -165,11 +165,11 @@
                          stdin = NULL,
                          stdoutFile = NULL,
                          tags = NULL,
-                         user=Sys.getenv("USER"),
+                         user = Sys.getenv("USER"),
                          workingDirectory = NULL) {
 
   if (!is.null(environment) &&
-      (!is.vector(environment, mode="character") || is.null(names(environment))))
+      (!is.vector(environment, mode = "character") || is.null(names(environment))))
       stop("'environment' must be a named character vector")
 
   if (!is.null(container)) {
@@ -189,7 +189,7 @@
   # the targetPort we are exposing here; this limitation matches the current
   # limitation for customizing ports via the launcher-ports and launcher-adhoc-ports
   # config files
-  if (!is.null(exposedPorts) && !is.vector(exposedPorts, mode="integer")) {
+  if (!is.null(exposedPorts) && !is.vector(exposedPorts, mode = "integer")) {
     stop("'exposedPorts' must be a integer vector")
   }
 
@@ -202,28 +202,28 @@
   env <- NULL
   if (!is.null(environment)) {
     for (i in 1:length(environment)) {
-      env[[i]] <-.rs.scalarListFromList(list(name=names(environment)[[i]], value=environment[[i]]))
+      env[[i]] <-.rs.scalarListFromList(list(name = names(environment)[[i]], value = environment[[i]]))
     }
   }
 
-  ports <- lapply(exposedPorts, function(x) .rs.scalarListFromList(list(targetPort=x)))
+  ports <- lapply(exposedPorts, function(x) .rs.scalarListFromList(list(targetPort = x)))
 
-  args <- list(list(args=args,
-                    cluster=.rs.scalar(cluster),
-                    command=.rs.scalar(command),
-                    container=container,
-                    environment=env,
-                    exe=.rs.scalar(exe),
-                    exposedPorts=ports,
-                    host=.rs.scalar(host),
-                    mounts=mounts,
-                    name=.rs.scalar(name),
-                    stderrFile=.rs.scalar(stderrFile),
-                    stdin=.rs.scalar(stdin),
-                    stdoutFile=.rs.scalar(stdoutFile),
-                    tags=tags,
-                    user=.rs.scalar(user),
-                    workingDirectory=.rs.scalar(workingDirectory)))
+  args <- list(list(args = args,
+                    cluster = .rs.scalar(cluster),
+                    command = .rs.scalar(command),
+                    container = container,
+                    environment = env,
+                    exe = .rs.scalar(exe),
+                    exposedPorts = ports,
+                    host = .rs.scalar(host),
+                    mounts = mounts,
+                    name = .rs.scalar(name),
+                    stderrFile = .rs.scalar(stderrFile),
+                    stdin = .rs.scalar(stdin),
+                    stdoutFile = .rs.scalar(stdoutFile),
+                    tags = tags,
+                    user = .rs.scalar(user),
+                    workingDirectory = .rs.scalar(workingDirectory)))
   result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/submit_job", args)
   if (result$result == FALSE) {
     return(NULL)
