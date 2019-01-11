@@ -15,6 +15,7 @@
 
 import * as React from 'react';
 import JobDetails from './JobDetails';
+import JobOutput from './JobOutput';
 import LoadSpinner from './LoadSpinner';
 import Model from './Model';
 
@@ -44,7 +45,11 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    public render() {
       return this.state.job === null ?
          ( <LoadSpinner />) :
-         ( <JobDetails job={this.state.job} /> ) 
+         ( <div>
+            <JobDetails job={this.state.job} /> 
+            <h2>Output</h2>
+            <JobOutput jobId={this.state.job.id} remote={this.model} />
+           </div>) 
    }
 
    public componentDidMount() {

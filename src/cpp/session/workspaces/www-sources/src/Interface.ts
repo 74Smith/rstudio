@@ -147,6 +147,12 @@ interface IJobResult {
    job: IJob;
 }
 
+interface IJobOutput {
+   output: string;
+   outputType: string;
+   jobId: string;
+}
+
 interface IModel {
    username: string;
    sessions: ISession[];
