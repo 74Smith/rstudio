@@ -111,7 +111,7 @@ void logClientCreation(const base::FilePath& handlerPath,
    std::wstringstream msg;
    std::wstring uploadUrlStr = core::string_utils::utf8ToWide(uploadUrl);
 #else
-   std::sstringstream msg;
+   std::stringstream msg;
    const std::string& uploadUrlStr = uploadUrl;
 #endif
 
