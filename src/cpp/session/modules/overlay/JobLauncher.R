@@ -64,6 +64,17 @@
   }
 })
 
+.rs.addFunction("launcherhelper.resourcelimits", function() {
+  c("cpuCount", "cpuFrequency", "cpuSet", "cpuTime", "memory", "memorySwap")
+})
+
+.rs.addFunction("launcherhelper.validateresourcelimit", function(limit) {
+  if (is.null(limit) || !is.character(limit) || length(limit) != 1 ||
+      (!(limit %in% .rs.launcherhelper.resourcelimits()))) {
+    stop("'resourcelimit' must be one of 'cpuCount', 'cpuFrequency', 'cpuSet', 'cpuTime', 'memory', or 'memorySwap'")
+  }
+})
+
 .rs.addFunction("launcherhelper.validatejobid", function(jobId) {
   if (is.null(jobId) || !is.character(jobId) || length(jobId) != 1)
     stop("'jobId' must be a single element character vector")
@@ -124,6 +135,12 @@
   result$job
 })
 
+.rs.addFunction("launcher.new_Config",
+                function(name, value = NULL, valueType = NULL) {
+  structure(list(name = .rs.scalar(name), value = .rs.scalar(value), valueType = .rs.scalar(valueType)),
+            class = "rs_launcher_config")
+})
+
 .rs.addFunction("launcher.new_Container",
                 function(image, runAsUserId = NULL, runAsGroupId = NULL) {
   structure(list(image = .rs.scalar(image), runAsUserId = .rs.scalar(runAsUserId), runAsGroupId = .rs.scalar(runAsGroupId)),
@@ -146,11 +163,23 @@
             class = c("rs_launcher_nfsMount", "rs_launcher_mount"))
 })
 
+.rs.addFunction("launcher.new_PlacementConstraint",
+                function(name, value = NULL) {
+  structure(list(name = .rs.scalar(name), value = .rs.scalar(value)),
+            class = "rs_launcher_placement")
+})
+
+.rs.addFunction("launcher.new_resourceLimit",
+                function(type, value) {
+  structure(list(type = .rs.scalar(type), value = .rs.scalar(value)),
+            class = "rs_launcher_resourcelimit")
+})
+
 .rs.addFunction("launcher.submitJob",
                 function(args = NULL,
                          cluster = "Local",
                          command = NULL,
-# config
+                         config = NULL,
                          container = NULL,
                          environment = NULL,
                          exe = NULL,
@@ -158,9 +187,9 @@
                          host = NULL,
                          mounts = NULL,
                          name,
-# placementConstraints
-# queues
-# resourceLimits
+                         placementConstraints = NULL,
+                         queues = NULL,
+                         resourceLimits = NULL,
                          stderrFile = NULL,
                          stdin = NULL,
                          stdoutFile = NULL,
@@ -171,6 +200,12 @@
   if (!is.null(environment) &&
       (!is.vector(environment, mode = "character") || is.null(names(environment))))
       stop("'environment' must be a named character vector")
+
+  if (!is.null(config)) {
+    if (!.rs.api.checkListMemberClass(config, "rs_launcher_config")) {
+      stop("'config' must be of class 'rs_launcher_config'")
+    }
+  }
 
   if (!is.null(container)) {
     if (!inherits(container, "rs_launcher_container")) {
@@ -199,6 +234,19 @@
     }
   }
 
+  if (!is.null(placementConstraints)) {
+    if (!.rs.api.checkListMemberClass(placementConstraints, "rs_launcher_placement")) {
+      stop("'placementConstraints' must be of class 'rs_launcher_placement'")
+    }
+  }
+
+  if (!is.null(resourceLimits)) {
+    if (!.rs.api.checkListMemberClass(resourceLimits, "rs_launcher_resourcelimit")) {
+      stop("'resourceLimits' must be of class 'rs_launcher_resourcelimit'")
+    }
+    lapply(resourceLimits, function(x) { .rs.launcherhelper.validateresourcelimit(x$type) })
+  }
+
   env <- NULL
   if (!is.null(environment)) {
     for (i in 1:length(environment)) {
@@ -211,6 +259,7 @@
   args <- list(list(args = args,
                     cluster = .rs.scalar(cluster),
                     command = .rs.scalar(command),
+                    config = config,
                     container = container,
                     environment = env,
                     exe = .rs.scalar(exe),
@@ -218,6 +267,9 @@
                     host = .rs.scalar(host),
                     mounts = mounts,
                     name = .rs.scalar(name),
+                    placementConstraints = placementConstraints,
+                    queues = queues,
+                    resourceLimits = resourceLimits,
                     stderrFile = .rs.scalar(stderrFile),
                     stdin = .rs.scalar(stdin),
                     stdoutFile = .rs.scalar(stdoutFile),
