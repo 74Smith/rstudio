@@ -22,6 +22,9 @@ interface IJobOutputProps {
    remote: Model;
 }
 
+/**
+ * JobOutput is a component that displays the streaming output from a job.
+ */
 export default class JobOutput extends React.Component <IJobOutputProps, {}> {
    private console: React.RefObject<HTMLDivElement>;
 
@@ -35,12 +38,19 @@ export default class JobOutput extends React.Component <IJobOutputProps, {}> {
       return <div ref={this.console} />
    }
 
+   /**
+    * Runs after component is attached to the DOM; starts the job output stream 
+    */
    public componentDidMount() {
       this.props.remote.startJobOutputStream(this.props.jobId, (output: IJobOutput) => {
          if (this.console.current) {
+
+            // Create an element to host the job's output
             const emitted = document.createElement("span");
             emitted.innerText = output.output;
             emitted.className = "job-output-" + output.outputType;
+
+            // Append to the DOM
             this.console.current.appendChild(emitted);
          }
       });

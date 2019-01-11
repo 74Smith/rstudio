@@ -1275,7 +1275,7 @@ void startJobOutputStream(const std::string& username,
 
       auto onJobOutput = [=](const rapid_json::Object& jobOutput)
       {
-         if (!pSentSuccess->load())
+         if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
             sendStreamOperationSuccess(pConnection);
             *pSentSuccess = true;
@@ -1338,20 +1338,25 @@ void startJobOutputStream(const std::string& username,
    };
 
 
-   // write a success response indicating that we have started the stream
-   rapid_json::JsonRpcResponse response;
-   response.setResult(true);
-
-   rapid_json::setJsonRpcResponse(response, &pConnection->response());
-   pConnection->writeResponse();
-
-   // register this listener
-   bool inserted = insertStreamListener(s_jobOutputListeners, sessionId + "." + jobId, pContinueStream);
-   if (!inserted)
+   if (streamType == DistEvtStream)
    {
-      // stream already exists - no need to do anything
-      sendStreamOperationSuccess(pConnection);
-      return;
+      // register this listener
+      bool inserted = insertStreamListener(s_jobOutputListeners, sessionId + "." + jobId, pContinueStream);
+      if (!inserted)
+      {
+         // stream already exists - no need to do anything
+         sendStreamOperationSuccess(pConnection);
+         return;
+      }
+   }
+   else if (streamType == HttpStream)
+   {
+      // for http streaming, just terminate when the connection does
+      pContext->setConnectionClosedCallback(
+         [=]()
+         {
+            pContinueStream->store(false);
+         });
    }
 
    // create an exponential backoff timer for restarting the streaming operation
