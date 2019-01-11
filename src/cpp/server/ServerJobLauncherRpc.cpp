@@ -1233,7 +1233,8 @@ void stopResourceUtilizationStream(const std::string& username,
 }
 
 void startJobOutputStream(const std::string& username,
-                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                          StreamType streamType)
 {
    rapid_json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
@@ -1250,11 +1251,14 @@ void startJobOutputStream(const std::string& username,
    boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
+   // start a new connection context
+   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
       auto onError = [=](const Error& error)
       {
-         LOG_ERROR_MESSAGE("Error occurred while streaming job status");
+         LOG_ERROR_MESSAGE("Error occurred while streaming job output");
 
          if (pSentSuccess->load())
          {
@@ -1301,14 +1305,26 @@ void startJobOutputStream(const std::string& username,
             cancel = true;
          }
 
-         // create and emit a distributed event containing the job status update details
-         core::json::Object payload;
-         payload["jobId"] = jobId;
-         payload["outputType"] = outputType;
-         payload["output"] = output;
+         if (streamType == DistEvtStream)
+         {
+            // create and emit a distributed event containing the job status update details
+            core::json::Object payload;
+            payload["jobId"] = jobId;
+            payload["outputType"] = outputType;
+            payload["output"] = output;
 
-         server_core::DistributedEvent event(server_core::DistEvtLauncherJobOutput, payload);
-         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+            server_core::DistributedEvent event(server_core::DistEvtLauncherJobOutput, payload);
+            emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+         }
+         else if (streamType == HttpStream)
+         {
+            rapid_json::Object payload;
+            payload["jobId"] = jobId;
+            payload["outputType"] = outputType;
+            payload["output"] = output;
+
+            pContext->writeStreamResponse(payload, http::status::Ok);
+         }
 
          // keep listening for updates or cancel them, based on the value
          // of the atomic boolean indicating whether or not the stream has been canceled
@@ -1541,8 +1557,10 @@ Error initialize()
                                     boost::bind(&startJobStatusStream, _1, _2, DistEvtStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_status_stream",
                                     boost::bind(&stopStatusStream, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/output_stream",
+                                    boost::bind(&startJobOutputStream, _1, _2, HttpStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_output_stream",
-                                    boost::bind(&startJobOutputStream, _1, _2));
+                                    boost::bind(&startJobOutputStream, _1, _2, DistEvtStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_output_stream",
                                     boost::bind(&stopOutputStream, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_resource_utilization_stream",
