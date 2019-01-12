@@ -80,8 +80,9 @@
     stop("'jobId' must be a single element character vector")
 })
 
-.rs.addApiFunction("checkListMemberClass", function(theList, expectedClass) {
-  sum(unlist(lapply(theList, function(x) { inherits(x, expectedClass) }))) == length(theList)
+# ensure that all entries in list 'theList' inherit from 'expectedClass'
+.rs.addFunction("checkListMemberClass", function(theList, expectedClass) {
+  all(vapply(theList, inherits, expectedClass, FUN.VALUE = character(1)))
 })
 
 # -------------------------------------------------------------
@@ -135,19 +136,19 @@
   result$job
 })
 
-.rs.addFunction("launcher.new_Config",
+.rs.addFunction("launcher.newConfig",
                 function(name, value = NULL, valueType = NULL) {
   structure(list(name = .rs.scalar(name), value = .rs.scalar(value), valueType = .rs.scalar(valueType)),
             class = "rs_launcher_config")
 })
 
-.rs.addFunction("launcher.new_Container",
+.rs.addFunction("launcher.newContainer",
                 function(image, runAsUserId = NULL, runAsGroupId = NULL) {
   structure(list(image = .rs.scalar(image), runAsUserId = .rs.scalar(runAsUserId), runAsGroupId = .rs.scalar(runAsGroupId)),
             class = "rs_launcher_container")
 })
 
-.rs.addFunction("launcher.new_HostMount",
+.rs.addFunction("launcher.newHostMount",
                 function(path, mountPath, readOnly = TRUE) {
 
   hostMount <- list(path = .rs.scalar(path))
@@ -155,7 +156,7 @@
             class = c("rs_launcher_hostMount", "rs_launcher_mount"))
 })
 
-.rs.addFunction("launcher.new_NfsMount",
+.rs.addFunction("launcher.newNfsMount",
                 function(host, path, mountPath, readOnly = TRUE) {
 
   nfsMount <- list(host = .rs.scalar(host), path = .rs.scalar(path))
@@ -163,20 +164,21 @@
             class = c("rs_launcher_nfsMount", "rs_launcher_mount"))
 })
 
-.rs.addFunction("launcher.new_PlacementConstraint",
+.rs.addFunction("launcher.newPlacementConstraint",
                 function(name, value = NULL) {
   structure(list(name = .rs.scalar(name), value = .rs.scalar(value)),
             class = "rs_launcher_placement")
 })
 
-.rs.addFunction("launcher.new_resourceLimit",
+.rs.addFunction("launcher.newResourceLimit",
                 function(type, value) {
   structure(list(type = .rs.scalar(type), value = .rs.scalar(value)),
             class = "rs_launcher_resourcelimit")
 })
 
 .rs.addFunction("launcher.submitJob",
-                function(args = NULL,
+                function(name,
+                         args = NULL,
                          cluster = "Local",
                          command = NULL,
                          config = NULL,
@@ -186,7 +188,6 @@
                          exposedPorts = NULL,
                          host = NULL,
                          mounts = NULL,
-                         name,
                          placementConstraints = NULL,
                          queues = NULL,
                          resourceLimits = NULL,
@@ -202,7 +203,7 @@
       stop("'environment' must be a named character vector")
 
   if (!is.null(config)) {
-    if (!.rs.api.checkListMemberClass(config, "rs_launcher_config")) {
+    if (!.rs.checkListMemberClass(config, "rs_launcher_config")) {
       stop("'config' must be of class 'rs_launcher_config'")
     }
   }
@@ -229,19 +230,19 @@
   }
 
   if (!is.null(mounts)) {
-    if (!.rs.api.checkListMemberClass(mounts, "rs_launcher_mount")) {
+    if (!.rs.checkListMemberClass(mounts, "rs_launcher_mount")) {
       stop("'mounts' must be of class 'rs_launcher_mounts'")
     }
   }
 
   if (!is.null(placementConstraints)) {
-    if (!.rs.api.checkListMemberClass(placementConstraints, "rs_launcher_placement")) {
+    if (!.rs.checkListMemberClass(placementConstraints, "rs_launcher_placement")) {
       stop("'placementConstraints' must be of class 'rs_launcher_placement'")
     }
   }
 
   if (!is.null(resourceLimits)) {
-    if (!.rs.api.checkListMemberClass(resourceLimits, "rs_launcher_resourcelimit")) {
+    if (!.rs.checkListMemberClass(resourceLimits, "rs_launcher_resourcelimit")) {
       stop("'resourceLimits' must be of class 'rs_launcher_resourcelimit'")
     }
     lapply(resourceLimits, function(x) { .rs.launcherhelper.validateresourcelimit(x$type) })
@@ -250,7 +251,7 @@
   env <- NULL
   if (!is.null(environment)) {
     for (i in 1:length(environment)) {
-      env[[i]] <-.rs.scalarListFromList(list(name = names(environment)[[i]], value = environment[[i]]))
+      env[[i]] <- .rs.scalarListFromList(list(name = names(environment)[[i]], value = environment[[i]]))
     }
   }
 
