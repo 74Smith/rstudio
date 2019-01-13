@@ -266,7 +266,6 @@ public class LauncherJobManagerPro extends LauncherJobManager
     */
    private void stopJob(String jobId)
    {
-      // yesOperation
       RStudioGinjector.INSTANCE.getGlobalDisplay().showYesNoMessage(
          MessageDialog.QUESTION,
          "Stop Launcher Job",
