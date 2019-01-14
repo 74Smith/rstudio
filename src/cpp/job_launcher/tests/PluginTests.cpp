@@ -99,7 +99,7 @@ context("PluginTests")
       std::string clusterInfoType = safe_convert::numberToString(
                ResponseType::ClusterInfoResponse);
       PluginFixture pluginFixture;
-      pluginFixture.bootstrapResponse = "{\"invalid\":\"true\", \"messageType\":0,"
+      pluginFixture.bootstrapResponse = "{\"invalid\":\"true\", \"messageType\":3,"
                                         "\"requestId\":0,\"responseId\":0}";
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
       PluginCallbacks callbacks;

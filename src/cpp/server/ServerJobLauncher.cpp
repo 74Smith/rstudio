@@ -18,6 +18,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/collection/LruCache.hpp>
+#include <core/ExponentialBackoff.hpp>
 #include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncServer.hpp>
@@ -493,6 +494,69 @@ void getJobsFeatureAvailable(const std::string& username,
       return;
    rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
    pConnection->writeResponse();
+}
+
+void ensureServerUserIsLauncherAdmin()
+{
+   auto getUserInfo = [](ExponentialBackoffPtr pBackoff)
+   {
+      auto stopServer = []()
+      {
+         LOG_WARNING_MESSAGE("Stopping server...");
+
+         Error error = core::system::killProcess(::getpid(), SIGTERM);
+         if (error)
+            LOG_ERROR(error);
+      };
+
+      launcherClient()->getUser(options().serverUser(),
+       [=](const rapid_json::Object& user)
+       {
+          bool isAdmin;
+          Error error = rapid_json::readObject(user,
+                                               "isAdmin", &isAdmin);
+          if (error)
+          {
+             LOG_ERROR(error);
+             LOG_ERROR_MESSAGE("Unable to determine if server user is a Job Launcher admin - "
+                               "please ensure that the rserver.conf server-user's group matches the "
+                               "Job Launcher admin-group parameter");
+             stopServer();
+             return;
+          }
+
+          if (!isAdmin)
+          {
+             LOG_ERROR_MESSAGE("server-user is not a Job Launcher admin - "
+                               "you must ensure that the rserver.conf server-user's group matches the "
+                               "Job Launcher admin-group parameter in order to correctly use the launcher");
+             stopServer();
+          }
+       },
+       [=](const Error& error)
+       {
+          LOG_ERROR(error);
+
+          // keep trying
+          bool keepTrying = pBackoff->next();
+          if (!keepTrying)
+          {
+             // we have tried to determine if the server user is a launcher admin
+             // but we are continuously failing to connect - stop the server as this
+             // is an unrecoverable error condition
+             LOG_ERROR_MESSAGE("Could not get user information from Job Launcher");
+             stopServer();
+          }
+       });
+   };
+
+   ExponentialBackoffPtr exponentialBackoff =
+         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+                                                boost::posix_time::milliseconds(500),
+                                                boost::posix_time::milliseconds(5000),
+                                                25, // approximately 2 minutes
+                                                getUserInfo);
+   exponentialBackoff->next();
 }
 
 } // anonymous namespace
@@ -1040,7 +1104,15 @@ Error initialize()
                                                                  getServerBoolOption(kLauncherUseSsl)));
    }
 
-   return s_launcherClient->initialize();
+   error = s_launcherClient->initialize();
+   if (error)
+      return error;
+
+   // ensure that the running server user is a Job Launcher admin
+   // this is required for impersonation of various users to work properly
+   // and without it, various launcher features will not work correctly
+   ensureServerUserIsLauncherAdmin();
+   return Success();
 }
 
 } // namespace job_launcher

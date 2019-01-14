@@ -65,6 +65,7 @@ void getClusters(boost::shared_ptr<RoutingConnectionContext> pContext);
 // misc endpoints
 void getStatus(boost::shared_ptr<RoutingConnectionContext> pContext);
 void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext);
+void getUser(boost::shared_ptr<RoutingConnectionContext> pContext);
 
 // used to encode/decode our base-64 encoded job ID into the cluster it belongs to and the
 // actual ID used by the cluster

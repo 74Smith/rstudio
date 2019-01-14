@@ -24,6 +24,7 @@
 #include <core/http/AsyncUriHandler.hpp>
 #include <core/http/AsyncServer.hpp>
 
+#include <launcher/ConfigConstants.hpp>
 #include <launcher/Routing.hpp>
 
 namespace rstudio {
@@ -44,19 +45,19 @@ class Server : boost::noncopyable
 public:
    Server(const std::string& unixSocketFilePath,
           bool authEnabled = true,
-          const std::string& adminGroup = std::string());
+          const std::string& adminGroup = kConfigAdminGroupDefault);
 
    Server(const std::string& address,
           const std::string& port,
           bool authEnabled = true,
-          const std::string& adminGroup = std::string());
+          const std::string& adminGroup = kConfigAdminGroupDefault);
 
    Server(const std::string& address,
           const std::string& port,
           const std::string& certFile,
           const std::string& certKeyFile,
           bool authEnabled = true,
-          const std::string& adminGroup = std::string());
+          const std::string& adminGroup = kConfigAdminGroupDefault);
 
    virtual ~Server() {}
 
@@ -87,9 +88,13 @@ private:
    // callback specified in call to registerEndpoint
    void onApiRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
-   // gets the user from the secure_cookie contained in the request
-   // or empty string if not available
-   std::string getRequestUser(const core::http::Request& request) const;
+   // gets the real and effective user info from the secure_cookie contained in the request
+   // or empty string(s) if not available
+   // returns true if authorization was successful
+   bool getRequestUser(const core::http::Request& request,
+                       bool authRequired,
+                       std::string* pRealUser,
+                       std::string* pEffectiveUser) const;
 
 private:
    enum ServerType { UnixServerType, TCPServerType, SSLServerType };

@@ -29,6 +29,7 @@ namespace job_launcher {
 #define kCertKeyFile                    "certificate-key-file"
 #define kConfigServerUser               "server-user"
 #define kConfigAdminGroup               "admin-group"
+#define kConfigAdminGroupDefault        "rstudio-server"
 #define kConfigAuthEnabled              "authorization-enabled"
 #define kConfigThreadPoolSize           "thread-pool-size"
 #define kConfigRequestTimeoutSeconds    "request-timeout-seconds"

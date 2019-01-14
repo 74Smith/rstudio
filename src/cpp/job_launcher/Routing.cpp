@@ -32,8 +32,12 @@ namespace json = core::rapid_json;
 
 RoutingConnectionContext::RoutingConnectionContext(
          const boost::shared_ptr<core::http::AsyncConnection>& connection,
-         const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount):
-   ConnectionContext(connection), connectionCount_(connectionCount), user_(user), id_(id)
+         const LauncherUser& user,
+      uint64_t id, std::atomic<unsigned int>& connectionCount):
+   ConnectionContext(connection),
+   connectionCount_(connectionCount),
+   user_(user),
+   id_(id)
 {
   // increment connection counter
   connectionCount_.fetch_add(1);
