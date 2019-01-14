@@ -23,6 +23,7 @@ import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.jsonrpc.AdaptObject;
+import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -261,22 +262,37 @@ public class LauncherJobManagerPro extends LauncherJobManager
    }
    
    /**
-    * Stop or Kill a running job.
-    * @param jobId
+    * Prompt to Stop or Kill a running job.
     */
    private void stopJob(String jobId)
    {
-      // TODO: different UI that exposes both "stop" and "kill" if the job
-      // supports it. Probably a dialog with a "Force" checkbox which is
-      // always deselected by default.
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showYesNoMessage(
+         MessageDialog.QUESTION,
+         "Stop Launcher Job",
+         "Do you want to stop the job?\n\nNote: Force Kill should only be used if job is failing to stop.",
+         true, /*includeCancel*/
+         () -> stopJob(jobId, false), // yes
+         () -> stopJob(jobId, true),  // no
+         () -> {}, // cancel
+         "Stop Job", // yes
+         "Force Kill Job", // no
+         true /*yesIsDefault*/);
+   }
+
+   /**
+    *  Tell launcher to stop or kill a job
+    */
+   private void stopJob(String jobId, boolean kill)
+   {
+      String jobControlOperation = kill ? "kill" : "stop";
       RStudioGinjector.INSTANCE.getJobManager().controlLauncherJob(
-            jobId, "stop", new ServerRequestCallback<Boolean>()
+            jobId, jobControlOperation, new ServerRequestCallback<Boolean>()
       {
          @Override
          public void onResponseReceived(Boolean result)
          {
          }
-         
+
          @Override
          public void onError(ServerError error)
          {
@@ -284,7 +300,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
       });
    }
- 
+
    // injected
    private final EventBus events_;
    private final RemoteServerPro server_;
