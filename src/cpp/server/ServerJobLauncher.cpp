@@ -1108,10 +1108,14 @@ Error initialize()
    if (error)
       return error;
 
-   // ensure that the running server user is a Job Launcher admin
-   // this is required for impersonation of various users to work properly
-   // and without it, various launcher features will not work correctly
-   ensureServerUserIsLauncherAdmin();
+   if (launcherSessionsEnabled(false))
+   {
+      // ensure that the running server user is a Job Launcher admin
+      // this is required for impersonation of various users to work properly
+      // and without it, various launcher features will not work correctly
+      ensureServerUserIsLauncherAdmin();
+   }
+
    return Success();
 }
 
