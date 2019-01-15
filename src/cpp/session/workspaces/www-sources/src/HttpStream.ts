@@ -13,6 +13,11 @@
  *
  */
 
+/**
+ * HttpStream handles streaming output from an HTTP endpoint. Given a callback, it will listen to
+ * streaming JSON from the endpoint and invoke the callback for each complete line of successfully
+ * parsed JSON received.
+ */
 export default class HttpStream<T> {
    private request: XMLHttpRequest;
 

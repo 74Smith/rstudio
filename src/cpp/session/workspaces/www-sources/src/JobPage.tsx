@@ -30,6 +30,9 @@ interface IJobPageProps {
    id: string
 }
 
+/**
+ * JobPage is the top-level component for the job details page.
+ */
 class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    private model: Model;
    private output: React.RefObject<JobOutput>;
@@ -47,7 +50,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    }
 
    /**
-    * Top-level render method for the server homepage
+    * Top-level render method for the job page
     */
    public render() {
       return this.state.job === null ?
@@ -72,7 +75,10 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    public componentDidMount() {
       this.model.getJob(this.props.id, 
          (result: IJobResult) => {
+            // Load the job into the UI
             this.setState({ job: result.job });
+
+            // Begin streaming status, output, and resource use
             this.beginStreams();
          },
          (error: string) => {
