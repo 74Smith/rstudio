@@ -584,6 +584,11 @@ input[type="checkbox"].task-checkbox
     margin-bottom: 20px;
 }
 
+.job-output .job-output-stdout,
+.job-output .job-output-stderr {
+    white-space: pre-wrap;
+}
+
 .job-output .job-output-stdout {
     color: #f0f0f0;
 }
@@ -596,6 +601,11 @@ input[type="checkbox"].task-checkbox
     margin-top: 10px;
     height: 25px;
     width: 25px;
+}
+
+.jobs-page .resources {
+    overflow: hidden;
+    text-align: right;
 }
 
 /* 

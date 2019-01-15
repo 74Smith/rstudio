@@ -1,7 +1,7 @@
 /*
  * JobPage.tsx
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,11 +16,14 @@
 import * as React from 'react';
 import JobDetails from './JobDetails';
 import JobOutput from './JobOutput';
+import JobResources from './JobResources';
 import LoadSpinner from './LoadSpinner';
 import Model from './Model';
 
 interface IJobPageState {
-   job: IJob | null,
+   job: IJob | null;
+   output: IJobOutput[];
+   resources: IJobResourceUtilization | null;
 }
 
 interface IJobPageProps {
@@ -29,13 +32,17 @@ interface IJobPageProps {
 
 class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    private model: Model;
+   private output: React.RefObject<JobOutput>;
 
    constructor(props: any) {
       super(props);
       this.model = new Model();
+      this.output = React.createRef<JobOutput>();
 
       this.state = {
-         job: null
+         job: null,
+         output: [],
+         resources: null
      }
    }
 
@@ -51,9 +58,12 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
                   <div>
                      <JobDetails job={this.state.job} embedded={false} /> 
                   </div>
-                  <h3>Output</h3>
-                  <JobOutput job={this.state.job} 
-                             remote={this.model} />
+                  { this.state.resources !== null && (
+                     <div className="resources">
+                        <JobResources resources={this.state.resources} /> 
+                     </div>) }
+                  <JobOutput ref={this.output} output={this.state.output} 
+                             running={this.state.job.status === "Running"} />
                </div>
              </div>
            </div>) 
@@ -71,6 +81,8 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    }
 
    private beginStreams() {
+
+      // Stream job status
       this.model.startJobStatusStream(this.props.id, (status: IJobStatusUpdate) => {
          if (this.state.job !== null) {
             const job = this.state.job;
@@ -78,6 +90,18 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
             job.statusMessage = status.statusMessage;
             this.setState({"job": job});
          }
+      });
+
+      // Stream resource utilization
+      this.model.startJobResourceStream(this.props.id, (resources: IJobResourceUtilization) => {
+         this.setState({"resources": resources});
+      });
+
+      // Stream output
+      this.model.startJobOutputStream(this.props.id, (output: IJobOutput) => {
+         const stream = this.state.output;
+         stream.push(output);
+         this.setState({"output": stream});
       });
    }
 }
