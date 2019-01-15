@@ -17,6 +17,7 @@ import * as React from 'react';
 
 interface IJobDetailsProps {
    job: IJob;
+   embedded: boolean;
 }
 
 export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
@@ -47,8 +48,16 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
 
       return (
          <div className="job-details">
-            <div className={"job-status " + job.status}>{job.status}</div>
-            <h3><a href={window.location.pathname + "?job=" + job.id}>{job.name}</a></h3>
+            <div className="job-status-badge">
+              <div className={"job-status " + job.status}>{job.status}</div>
+                {this.props.embedded && 
+                  <a href={window.location.pathname + "?job=" + job.id} target="_blank">
+                    Details <span className="glyphicon glyphicon-new-window" />
+                   </a>}
+              </div>
+            <h3>
+              {job.name}
+            </h3>
             <table>
                {job.cluster && 
                   <tr>

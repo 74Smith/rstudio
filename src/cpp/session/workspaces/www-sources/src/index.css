@@ -512,15 +512,25 @@ input[type="checkbox"].task-checkbox
     padding-right: 5px;
 }
 
+.job-status-badge {
+    float: right;
+    margin-right: 5px;
+}
+
+.job-status-badge a {
+    display: block;
+    font-size: 10px;
+    margin-top: 5px;
+    text-align: right;
+}
+
 .job-status {
     border-radius: 3px; 
     background-color: #909090;
     padding: 5px;
-    float: right;
     color: #ffffff;
     text-transform: uppercase;
     font-weight: bold;
-    margin-right: 5px;
 }
 
 .job-status.Running {
@@ -578,6 +588,12 @@ input[type="checkbox"].task-checkbox
 
 .job-output .job-output-stderr {
     color: #ff1010;
+}
+
+.job-output .spinner {
+    margin-top: 10px;
+    height: 25px;
+    width: 25px;
 }
 
 /* 
@@ -698,14 +714,19 @@ table.recently-published tr th
     text-align: center;
 }
 
-.loading .spinner
+.loading .spinner 
 {
     width: 50px;
     height: 50px;
-    border: 0px;
-    animation: spinner 3s linear infinite;
     margin-left: auto;
     margin-right: auto;
+}
+
+.loading .spinner,
+.job-output .spinner
+{
+    border: 0px;
+    animation: spinner 3s linear infinite;
 }
 
 .loading p

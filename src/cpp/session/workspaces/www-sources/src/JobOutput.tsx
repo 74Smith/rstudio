@@ -18,7 +18,7 @@ import * as React from 'react';
 import Model from './Model'
 
 interface IJobOutputProps {
-   jobId: string;
+   job: IJob;
    remote: Model;
 }
 
@@ -35,14 +35,23 @@ export default class JobOutput extends React.Component <IJobOutputProps, {}> {
    }
 
    public render() {
-      return <div className="job-output" ref={this.console} />
+      return (
+         <div className="job-output">
+           <div ref={this.console} />
+           { this.props.job.status === "Running" && 
+              ( <div className="spinner">
+                  <img src="images/spinner-small-white.png" />
+                </div> ) 
+           }
+         </div>
+      );
    }
 
    /**
     * Runs after component is attached to the DOM; starts the job output stream 
     */
    public componentDidMount() {
-      this.props.remote.startJobOutputStream(this.props.jobId, (output: IJobOutput) => {
+      this.props.remote.startJobOutputStream(this.props.job.id, (output: IJobOutput) => {
          if (this.console.current) {
 
             // Create an element to host the job's output

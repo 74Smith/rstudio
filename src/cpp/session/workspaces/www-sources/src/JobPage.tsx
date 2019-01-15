@@ -48,9 +48,10 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          ( <div id="view" className="container">
              <div className="row">
                <div>
-                  <JobDetails job={this.state.job} /> 
+                  <JobDetails job={this.state.job} embedded={false} /> 
                   <h3>Output</h3>
-                  <JobOutput jobId={this.state.job.id} remote={this.model} />
+                  <JobOutput job={this.state.job} 
+                             remote={this.model} />
                </div>
              </div>
            </div>) 
