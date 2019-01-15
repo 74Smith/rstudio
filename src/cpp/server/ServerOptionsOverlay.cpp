@@ -734,21 +734,13 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
    }
 
-   // validation if launcher sessions are enabled
+   // validation of launcher settings
+   std::string launcherAddress = getServerStringOption(kLauncherAddress);
    if (getServerBoolOption(kLauncherSessionsEnabled))
    {
-      bool isIpAddress = http::util::isIpAddress(getServerStringOption(kLauncherAddress));
-      std::string port = getServerStringOption(kLauncherPort);
-
-      if (isIpAddress && port.empty())
+      if (launcherAddress.empty())
       {
-         *pErrMsg = "IP Address specified for launcher address but no port was specified.";
-         return false;
-      }
-
-      if (port.empty() && getServerBoolOption(kLauncherUseSsl))
-      {
-         *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
+         *pErrMsg = kLauncherAddress " must be specified when using launcher sessions";
          return false;
       }
 
@@ -768,6 +760,24 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       {
          *pErrMsg = "Cannot combine options " kLauncherSessionsContainerRunAsRoot
                     " and " kLauncherSessionsCreateContainerUser;
+         return false;
+      }
+   }
+
+   if (!launcherAddress.empty())
+   {
+      bool isIpAddress = http::util::isIpAddress(launcherAddress);
+      std::string port = getServerStringOption(kLauncherPort);
+
+      if (isIpAddress && port.empty())
+      {
+         *pErrMsg = "IP Address specified for launcher address but no port was specified.";
+         return false;
+      }
+
+      if (port.empty() && getServerBoolOption(kLauncherUseSsl))
+      {
+         *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
          return false;
       }
    }
