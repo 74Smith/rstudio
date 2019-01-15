@@ -97,11 +97,11 @@ void ApiBase::handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   // get username to run the job as
    std::string username = request->username;
 
+   // validate job username
    // if auth is turned off or the request was sent by a super user, request username will be "*"
-   // in that case, we need to turn to the json payload to determine what user to launch the process as
+   // in that case, we need to turn to the json payload to determine what the job user is
    if (username == "*")
       username = pJob->user;
    else

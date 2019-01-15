@@ -331,11 +331,9 @@ Error Job::fromJson(const json::Object &jobJson,
 
    if (validate)
    {
-      // when validating a job object, the name and user are required
-      // this is used when parsing a job on submit
+      // when validating a job object, the job name is required
       Error error = json::readObject(jobJson,
-                                     "name", &job->name,
-                                     "user", &job->user);
+                                     "name", &job->name);
       if (error)
          return error;
    }
@@ -344,14 +342,14 @@ Error Job::fromJson(const json::Object &jobJson,
       Error error = json::getOptionalParam(jobJson, "name", std::string(), &job->name);
       if (error)
          return error;
-
-      error = json::getOptionalParam(jobJson, "user", std::string(), &job->user);
-      if (error)
-         return error;
    }
 
    // read optional params
-   Error error = json::getOptionalParam(jobJson, "id", std::string(), &job->id);
+   Error error = json::getOptionalParam(jobJson, "user", std::string(), &job->user);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "id", std::string(), &job->id);
    if (error)
       return error;
 
