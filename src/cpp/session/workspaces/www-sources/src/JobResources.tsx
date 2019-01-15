@@ -16,7 +16,8 @@
 import * as React from 'react';
 
 interface IJobResourcesProps {
-   resources: IJobResourceUtilization;
+   resources: IJobResourceUtilization | null;
+   running: boolean;
 }
 
 /**
@@ -29,11 +30,32 @@ export default class JobResources extends React.Component <IJobResourcesProps, {
 
    public render() {
       const resources = this.props.resources;
-      return (
-         <div>
-            <strong>CPU</strong> {resources.cpuPercent.toFixed(2)}%, {resources.cpuTime.toFixed(2)}s
-            &nbsp; &nbsp; 
-            <strong>Mem</strong> {resources.residentMemory.toFixed(2)}M res, {resources.virtualMemory.toFixed(2)}M virtual
-         </div>);
+      if (resources === null)
+      {
+         if (this.props.running) {
+            // If the job is running, we'll get resources soon, so draw some placeholders
+            return (
+               <div>
+                  <strong>CPU</strong> &mdash;
+                  &nbsp; &nbsp; 
+                  <strong>Mem</strong> &mdash;
+               </div>);
+         }
+         else
+         {
+            // Job is not running; just return an empty div
+            return <div />;
+         }
+      }
+      else
+      {
+         // We have resources to draw
+         return (
+            <div>
+               <strong>CPU</strong> {resources.cpuPercent.toFixed(2)}%, {resources.cpuTime.toFixed(2)}s
+               &nbsp; &nbsp; 
+               <strong>Mem</strong> {resources.residentMemory.toFixed(2)}M res, {resources.virtualMemory.toFixed(2)}M virtual
+            </div>);
+      }
    }
 }

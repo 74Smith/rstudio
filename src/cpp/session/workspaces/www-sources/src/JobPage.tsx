@@ -53,6 +53,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
     * Top-level render method for the job page
     */
    public render() {
+      const running = this.state.job === null ? false : this.state.job.status === "Running";
       return this.state.job === null ?
          ( <LoadSpinner />) :
          ( <div id="view" className="jobs-page container">
@@ -61,12 +62,13 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
                   <div>
                      <JobDetails job={this.state.job} embedded={false} /> 
                   </div>
-                  { this.state.resources !== null && (
+                  { this.state.job.status === "Running" && (
                      <div className="resources">
-                        <JobResources resources={this.state.resources} /> 
+                        <JobResources resources={this.state.resources} 
+                                      running={running}/> 
                      </div>) }
                   <JobOutput ref={this.output} output={this.state.output} 
-                             running={this.state.job.status === "Running"} />
+                             running={running}/>
                </div>
              </div>
            </div>) 
@@ -87,21 +89,25 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    }
 
    private beginStreams() {
-
       // Stream job status
       this.model.startJobStatusStream(this.props.id, (status: IJobStatusUpdate) => {
          if (this.state.job !== null) {
             const job = this.state.job;
+
+            // Begin streaming resource usage if the job enters the Run state while we're watching
+            if (job.status !== "Running" && status.status === "Running") {
+               this.beginResourceStream();
+            }
             job.status = status.status;
             job.statusMessage = status.statusMessage;
             this.setState({"job": job});
          }
       });
 
-      // Stream resource utilization
-      this.model.startJobResourceStream(this.props.id, (resources: IJobResourceUtilization) => {
-         this.setState({"resources": resources});
-      });
+      // Begin streaming resource usage if job is currently running
+      if (this.state.job !== null && this.state.job.status === "Running") {
+         this.beginResourceStream();
+      }
 
       // Stream output
       this.model.startJobOutputStream(this.props.id, (output: IJobOutput) => {
@@ -109,6 +115,14 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          stream.push(output);
          this.setState({"output": stream});
       });
+   }
+
+   private beginResourceStream()
+   {
+      this.model.startJobResourceStream(this.props.id, 
+         (resources: IJobResourceUtilization) => {
+            this.setState({"resources": resources});
+          });
    }
 }
 
