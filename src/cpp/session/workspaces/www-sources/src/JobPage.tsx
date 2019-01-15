@@ -76,7 +76,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
             this.beginStreams();
          },
          (error: string) => {
-            // TODO: handle error
+            alert(error);
          });
    }
 

@@ -89,6 +89,12 @@ input[type="checkbox"]:checked:before {
   background-position-y: 2px;
 }
 
+
+.content-list
+{
+    margin-top: 40px;
+}
+
 .content-box
 {
     border: 1px solid #c6c7ca;
@@ -281,6 +287,11 @@ h3.task-header
     border: 0;
 }
 
+.task-tools.expander
+{
+    margin-left: 15px;
+}
+
 .select-all
 {
     margin-top: 20px;
@@ -301,7 +312,6 @@ h3.task-header
 .task-list
 {
     padding-left: 0px;
-    padding-bottom: 30px;
 }
 
 .task-list .task
