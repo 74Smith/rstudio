@@ -24,7 +24,8 @@ set (SLURM_LAUNCHER_SOURCE_FILES
    Options.cpp
    SlurmLauncherMain.cpp
    CommandUtils.cpp
-   UserProfiles.cpp)
+   UserProfiles.cpp
+   SlurmObjectHelpers.cpp)
 
 # include directories
 include_directories(

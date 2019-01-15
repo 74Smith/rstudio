@@ -68,7 +68,7 @@ int main(int argc, char** argv)
 
    // load user profiles
     boost::shared_ptr<impls::slurm::UserProfiles> pProfiles =
-          boost::make_shared<impls::slurm::UserProfiles>(supervisor);
+          boost::make_shared<impls::slurm::UserProfiles>();
     error = pProfiles->load(options.profileConfig());
     if (error)
     {

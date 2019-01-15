@@ -23,9 +23,33 @@
 #define kDefaultSshIdFilePostfix ".ssh/id_slurm"
 #define kNoDefault ""
 #define kDefaultRootUser "root"
+#define kDefaultOutputFilePostfix "-%j.out"
+#define kDefaultErrorFilePostfix "-%j.err"
 
 // Slurm commands
 #define kSlurmPartitionsCmd "sinfo -ho \"%R\""
-#define kSlurmConfigCmd "scontrol show config"
+#define kSlurmSubmitJobCmd "sbatch "
+
+// Submit Job Options
+#define kSlurmOneTask "--ntasks=1"
+#define kSlurmJobName "--job-name="
+#define kSlurmUser "--uid="
+#define kSlurmQueues "--partitions="
+#define kSlurmWorkingDir "--chdir="
+#define kSlurmCpuCores "--cpus-per-task="
+#define kSlurmMemory "--mem="
+#define kSlurmOutput "--output="
+#define kSlurmError "--error="
+#define kSlurmParsable "--parsable"
+
+// Submit Job Repsonses
+#define kSlurmBadJob "sbatch: error: Batch job submission failed: Requested node configuration is not available"
+
+// Miscellaneous constants
+#define kStdinEscape "SrunStdInEscape"
+#define kStdinEscapeStart " <<" kStdinEscape "\n"
+#define kStdinEscapeEnd "\n" kStdinEscape
+#define kTagsStart "tags="
+#define kComma ","
 
 #endif

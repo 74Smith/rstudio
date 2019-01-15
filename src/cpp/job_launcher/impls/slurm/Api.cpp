@@ -26,6 +26,8 @@
 #include "CommandUtils.hpp"
 #include "Constants.hpp"
 #include "Options.hpp"
+#include "SlurmJob.hpp"
+#include "SlurmObjectHelpers.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -79,14 +81,15 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
    {
       std::vector<std::string> lines;
       boost::split(lines, output, boost::is_any_of("\n"));
-      for (std::string line: lines)
+      for (std::string& line: lines)
       {
          if (!line.empty())
             queues->push_back(json::Value(line));
       }
    };
 
-   callbacks.onExit = [this, requestId, queues, username](int exitCode)
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   callbacks.onExit = [instance, requestId, queues, username](int exitCode)
    {
       util::debugLog([=]() {
          return kSlurmPartitionsCmd " exited with code " +
@@ -96,10 +99,10 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 
       if (exitCode)
       {
-         comms_->sendResponse(
+         instance->comms_->sendResponse(
             ErrorResponse(
                requestId,
-               nextResponseId(),
+               instance->nextResponseId(),
                ResponseError::UnknownError,
                "Could not retrieve slurm partitions. Exit code: " +
                   safe_convert::numberToString(exitCode) +
@@ -109,14 +112,14 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 
       // Populate the resource limits.
       std::vector<group::Group> groups;
-      if (!getUserGroups(requestId, username, &groups))
+      if (!instance->getUserGroups(requestId, username, &groups))
          return;
 
       boost::shared_ptr<json::Array> resourceLimits = boost::make_shared<json::Array>();
 
       std::string cpuLimitStr, cpuDefaultStr;
-      double cpuLimit = userProfiles_->cpuLimit(groups, username);
-      double defaultCpu = userProfiles_->defaultCpu(groups, username);
+      double cpuLimit = instance->userProfiles_->cpuLimit(groups, username);
+      double defaultCpu = instance->userProfiles_->defaultCpu(groups, username);
       if (cpuLimit != 0.0)
          cpuLimitStr = safe_convert::numberToString(cpuLimit);
       if (defaultCpu != 0.0)
@@ -125,8 +128,8 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
       resourceLimits->push_back(cpuResourceLimit.toJson());
 
       std::string memoryLimitStr, memoryDefaultStr;
-      double memoryLimit = userProfiles_->memoryLimit(groups, username);
-      double defaultMemory = userProfiles_->memoryLimit(groups, username);
+      double memoryLimit = instance->userProfiles_->memoryLimit(groups, username);
+      double defaultMemory = instance->userProfiles_->memoryLimit(groups, username);
       if (memoryLimit != 0.0)
          memoryLimitStr = safe_convert::numberToString(memoryLimit);
       if (defaultMemory != 0.0)
@@ -134,9 +137,9 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
       ResourceLimit memoryResourceLimit(ResourceLimit::Type::Memory, memoryLimitStr, memoryDefaultStr);
       resourceLimits->push_back(memoryResourceLimit.toJson());
 
-      comms_->sendResponse(ClusterInfoResponse(
+      instance->comms_->sendResponse(ClusterInfoResponse(
          requestId,
-         nextResponseId(),
+         instance->nextResponseId(),
          false,
          *queues,
          json::Array(),
@@ -161,6 +164,183 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
             nextResponseId(),
             error.code().value(),
             error.summary()));
+}
+
+void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob)
+{
+   std::vector<group::Group> groups;
+   if (!getUserGroups(requestId, username, &groups))
+      return;
+
+   double cpuLimit = userProfiles_->cpuLimit(groups, username);
+   double memoryLimit = userProfiles_->memoryLimit(groups, username);
+
+   bool cpuLimitSpecified = false;
+   bool memoryLimitSpecified = false;
+
+   // check to ensure requested cpu and memory limits are within permissable range
+   for (const ResourceLimit& limit : pJob->resourceLimits)
+   {
+      if (limit.type == ResourceLimit::Type::CpuCount)
+      {
+         if (!validateLimit(requestId, cpuLimit, limit.value, "CPU"))
+            return;
+
+         cpuLimitSpecified = true;
+      }
+      else if (limit.type == ResourceLimit::Type::Memory)
+      {
+         if (!validateLimit(requestId, memoryLimit, limit.value, "Memory"))
+            return;
+
+         memoryLimitSpecified = true;
+      }
+   }
+
+   // stamp default limits if none were specified
+   if (!cpuLimitSpecified)
+   {
+      double defaultCpu = userProfiles_->defaultCpu(groups, username);
+      if (defaultCpu != 0.0)
+      {
+         pJob->resourceLimits.emplace_back(ResourceLimit::Type::CpuCount,
+                                           safe_convert::numberToString(defaultCpu));
+      }
+   }
+
+   if (!memoryLimitSpecified)
+   {
+      double defaultMemory = userProfiles_->defaultMemory(groups, username);
+      if (defaultMemory != 0)
+      {
+         pJob->resourceLimits.emplace_back(ResourceLimit::Type::Memory,
+                                           safe_convert::numberToString(defaultMemory));
+      }
+   }
+
+   // set submission time of the job
+   // this will eventually be overwritten when Slurm receives it
+   // but we stamp this here so we have an initial value
+   pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
+
+   boost::shared_ptr<SlurmJob> slurmJob = boost::make_shared<SlurmJob>();
+   jobToSlurmJobObject(pJob, username != pJob->user, slurmJob.get());
+
+   // Set up callbacks for submitting the job.
+   ProcessCallbacks callbacks;
+   callbacks.onStdout = [pJob, username](ProcessOperations&, const std::string& output)
+   {
+      static const boost::regex expr("^(\\d+)\n?$");
+      boost::smatch match;
+      if (boost::regex_search(output, match, expr) && (match.size() == 2))
+         pJob->id = std::string(match[1].first, match[1].second);
+      else
+      {
+         std::string message =
+            "Unexpected response for job " +
+            pJob->name +
+            " submitted " +
+            (pJob->user.empty() ? "by " + username: "on behalf of " + pJob->user) +
+            " from Slurm: \"" +
+            output +
+            "\".";
+         util::debugLog([message]() { return message; });
+      }
+   };
+
+   boost::shared_ptr<std::string> invalidRequestErr = boost::make_shared<std::string>();
+   callbacks.onStderr = [pJob, username, invalidRequestErr](ProcessOperations&, const std::string& output)
+   {
+      std::string message =
+         "An error occurred when submitting job " +
+         pJob->name +
+         " for " +
+         (pJob->user.empty() ? username : pJob->user) +
+         ": \"" +
+         output +
+         "\".";
+      util::debugLog([message]() { return message; });
+
+      *invalidRequestErr = output;
+   };
+
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   callbacks.onExit = [instance, pJob, slurmJob, requestId, invalidRequestErr](int exitCode)
+   {
+      if (exitCode != 0)
+      {
+         std::string argsList = "[";
+         for (std::string arg: slurmJob->sbatchArgs)
+         {
+            if (argsList == "[")
+               argsList = "[" + arg;
+            else
+               argsList += ", " + arg;
+         }
+         argsList += "]";
+         std::string message =
+            kSlurmSubmitJobCmd " with arguments " +
+            argsList +
+            " and input \"" +
+            slurmJob->stdIn +
+            "\" exited with code " +
+            safe_convert::numberToString(exitCode) +
+            ".";
+         util::debugLog([message]() { return  message; });
+
+         if (!invalidRequestErr->empty())
+         {
+            instance->comms_->sendResponse(
+               ErrorResponse(
+                  requestId,
+                  instance->nextResponseId(),
+                  ResponseError::InvalidRequest,
+                  *invalidRequestErr));
+         }
+         else
+         {
+            instance->comms_->sendResponse(
+               ErrorResponse(
+                  requestId,
+                  instance->nextResponseId(),
+                  ResponseError::UnknownError,
+                  "Job submission failed with exit code " + safe_convert::numberToString(exitCode)));
+         }
+         return;
+      }
+
+      if (pJob->id.empty())
+      {
+         instance->comms_->sendResponse(
+            ErrorResponse(
+               requestId,
+               instance->nextResponseId(),
+               ResponseError::UnknownError,
+               "Unable to parse job ID from job submission response."));
+         return;
+      }
+
+      instance->comms_->sendResponse(
+         JobStateResponse(requestId, instance->nextResponseId(), pJob->toJson()));
+   };
+
+   Error error = command_utils::runCommandAsync(
+      supervisor_,
+      kSlurmSubmitJobCmd,
+      username,
+      callbacks,
+      "",
+      "",
+      slurmJob->stdIn,
+      slurmJob->sbatchArgs);
+
+   if (error)
+     comms_->sendResponse(
+        ErrorResponse(
+           requestId,
+           nextResponseId(),
+           error.code().value(),
+           error.summary()));
 }
 
 Error Api::bootstrap()

@@ -16,6 +16,8 @@
 #ifndef LAUNCHER_IMPLS_SLURM_COMMAND_UTILS_HPP
 #define LAUNCHER_IMPLS_SLURM_COMMAND_UTILS_HPP
 
+#include "SlurmJob.hpp"
+
 #include <core/Error.hpp>
 
 #include <impls/ProcessSpawning.hpp>
@@ -38,6 +40,8 @@ runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
                 const core::system::ProcessCallbacks& callbacks,
                 const std::string& stdoutFile = "",
                 const std::string& stderrFile = "",
+                const std::string& stdIn = "",
+                const std::vector<std::string>& args = std::vector<std::string>(),
                 boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
 
 } // namespace command_utils

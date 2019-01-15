@@ -16,6 +16,8 @@
 #ifndef LAUNCHER_IMPLS_SLURM_API_HPP
 #define LAUNCHER_IMPLS_SLURM_API_HPP
 
+#include <boost/enable_shared_from_this.hpp>
+
 #include <core/FilePath.hpp>
 
 #include <impls/ApiBase.hpp>
@@ -58,6 +60,7 @@ protected:
 
    // Request handler impls
    void getClusterInfo(uint64_t requestId, const std::string& username) override;
+   void submitJob(uint64_t requestId, const std::string& username, JobPtr pJob) override;
 
 private:
    core::system::AsioProcessSupervisor& supervisor_;
@@ -65,6 +68,8 @@ private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    core::Error bootstrap();
+
+   typedef boost::shared_ptr<Api> SharedThis;
 };
 
 } // namespace slurm
