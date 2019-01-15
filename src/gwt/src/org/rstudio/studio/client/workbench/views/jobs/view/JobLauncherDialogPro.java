@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.launcher.model.Container;
@@ -54,16 +55,17 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       {
          jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
       }
-      controls_ = new JobLauncherControlsPro(jobName);
+      envControls_ = new JobLauncherEnvironmentControls();
+      clusterControls_ = new JobLauncherClusterControls(jobName);
 
       if (scriptPath != null)
-         controls_.setScriptPath(scriptPath);
+         envControls_.setScriptPath(scriptPath);
 
       if (workingDir != null)
-         controls_.setWorkingDir(workingDir);
+         envControls_.setWorkingDir(workingDir);
 
       if (code != null)
-         controls_.hideScript();
+         envControls_.hideScript();
       
       code_ = code;
       user_ = userName;
@@ -77,7 +79,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       // build up launcher job definition based on UI selections
 
       // if launcher settings not valid, return null
-      LaunchSpec launcherSpec = controls_.getLaunchSpec();
+      LaunchSpec launcherSpec = clusterControls_.getLaunchSpec();
       if (launcherSpec == null)
          return null;
 
@@ -96,20 +98,20 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       jobSpec.exe = "/bin/bash";
       
       String rCommand;
-      if (StringUtil.isNullOrEmpty(controls_.workingDir()))
+      if (StringUtil.isNullOrEmpty(envControls_.workingDir()))
          rCommand = "";
       else
-         rCommand = "cd " + controls_.workingDir() + " && ";
+         rCommand = "cd " + envControls_.workingDir() + " && ";
 
       rCommand += "R --slave --no-save --no-restore";
 
       if (code_ == null)
       {
-         String scriptPath = StringUtil.escapeBashPath(controls_.scriptPath(),
+         String scriptPath = StringUtil.escapeBashPath(envControls_.scriptPath(),
                                                        false /*encodeLeadingTilde*/);
          if (!scriptPath.isEmpty())
          {
-            jobSpec.tags = new String[] {"rstudio-r-script-job:" + controls_.scriptPath()};
+            jobSpec.tags = new String[] {"rstudio-r-script-job:" + envControls_.scriptPath()};
             rCommand += " -f " + scriptPath;
          }
          else
@@ -148,10 +150,26 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    @Override
    protected Widget createMainWidget()
    {
-      return controls_;
+      DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel();
+      tabPanel.add(clusterControls_, "Launcher Options");
+      tabPanel.add(envControls_, "Environment");
+      tabPanel.setWidth("485px");
+      tabPanel.setHeight("500px");
+      
+      // If no script selected and source code not supplied, select the
+      // Environment tab so user can select a script, otherwise show the
+      // launcher settings tab.
+      int defaultTab = 0; // Launcher Options
+      if (code_ == null && StringUtil.isNullOrEmpty(envControls_.scriptPath()))
+      {
+         defaultTab = 1;  // Environment
+      }
+      tabPanel.selectTab(defaultTab);
+      return tabPanel;
    }
    
    private final String code_;
    private final String user_;
-   private JobLauncherControlsPro controls_;
+   private JobLauncherEnvironmentControls envControls_;
+   private JobLauncherClusterControls clusterControls_;
 }

@@ -2,21 +2,13 @@
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
 	xmlns:g="urn:import:com.google.gwt.user.client.ui"
 	xmlns:rw="urn:import:org.rstudio.core.client.widget">
-	<ui:style field="styles_" type="org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherControlsPro.Styles">
-		.spaced, .header {
+	<ui:style field="styles_" type="org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherClusterControls.Styles">
+		.spaced {
 			margin-bottom: 5px;
 		}
 
 		.outer {
 			margin: 5px;
-		}
-
-		.header {
-			font-weight: bold;
-		}
-
-		.check {
-			display: block;
 		}
 
 		.fieldset {
@@ -50,10 +42,6 @@
 		}
 	</ui:style>
 	<g:VerticalPanel styleName="{styles_.outer}" width="350px">
-		<g:Label styleName="{styles_.header}" text="Script Paths"></g:Label>
-		<rw:FileChooserTextBox styleName="{styles_.spaced}" ui:field="file_"></rw:FileChooserTextBox>
-		<rw:DirectoryChooserTextBox styleName="{styles_.spaced}" ui:field="dir_"></rw:DirectoryChooserTextBox>
-		<g:Label styleName="{styles_.header}" text="Launcher Options"></g:Label>
         <g:HTMLPanel>
 			<div ui:field='launcherUiDiv_' />
 		</g:HTMLPanel>

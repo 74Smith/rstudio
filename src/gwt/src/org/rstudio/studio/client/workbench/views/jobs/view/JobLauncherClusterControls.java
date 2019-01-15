@@ -1,5 +1,5 @@
 /*
- * JobLauncherControlsPro.java
+ * JobLauncherClusterControls.java
  *
  * Copyright (C) 2009-19 by RStudio, Inc.
  *
@@ -19,34 +19,33 @@ import com.google.gwt.resources.client.CssResource;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.res.ThemeStyles;
-import org.rstudio.core.client.widget.DirectoryChooserTextBox;
-import org.rstudio.core.client.widget.FileChooserTextBox;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
 import org.rstudio.studio.client.launcher.ui.LauncherUi;
+import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobScriptSelectedEvent;
 
-public class JobLauncherControlsPro extends Composite
+public class JobLauncherClusterControls extends Composite
+   implements LauncherJobScriptSelectedEvent.Handler
 {
-   private static JobLauncherControlsProUiBinder uiBinder = GWT
-         .create(JobLauncherControlsProUiBinder.class);
+   private static JobLauncherClusterControlsUiBinder uiBinder = GWT
+         .create(JobLauncherClusterControlsUiBinder.class);
 
-   interface JobLauncherControlsProUiBinder extends UiBinder<Widget, JobLauncherControlsPro>
+   interface JobLauncherClusterControlsUiBinder extends UiBinder<Widget, JobLauncherClusterControls>
    {
    }
 
    public interface Styles extends CssResource
    {
       String spaced();
-      String header();
       String outer();
-      String check();
       String fieldset();
       String inputerror();
       String inputaddon();
@@ -55,24 +54,9 @@ public class JobLauncherControlsPro extends Composite
       String labelwidth();
    }
    
-   public JobLauncherControlsPro(String jobName)
+   public JobLauncherClusterControls(String jobName)
    {
       initialJobName_ = jobName;
-
-      file_ = new FileChooserTextBox("R Script", null, null, () -> {
-         // if user hasn't edited job name, then update it to match selected script
-         if (launcherUi_ != null)
-         {
-            if (StringUtil.equals(launcherUi_.getJobName(), initialJobName_))
-            {
-               String newName = FileSystemItem.getNameFromPath(file_.getText());
-               launcherUi_.setJobName(newName);
-               initialJobName_ = newName;
-            }
-         }
-      });
-
-      dir_ = new DirectoryChooserTextBox("Working Directory", null);
 
       initWidget(uiBinder.createAndBindUi(this));
 
@@ -103,31 +87,7 @@ public class JobLauncherControlsPro extends Composite
    
          launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
       });
-   }
-
-   public void setScriptPath(FileSystemItem path)
-   {
-      file_.setText(path.getPath());
-   }
-
-   public void setWorkingDir(FileSystemItem dir)
-   {
-      dir_.setText(dir.getPath());
-   }
-
-   public void hideScript()
-   {
-      file_.setVisible(false);
-   }
-
-   public String scriptPath()
-   {
-      return file_.getText();
-   }
-
-   public String workingDir()
-   {
-      return dir_.getText();
+      RStudioGinjector.INSTANCE.getEventBus().addHandler(LauncherJobScriptSelectedEvent.TYPE, this);
    }
 
    public LaunchSpec getLaunchSpec()
@@ -137,12 +97,25 @@ public class JobLauncherControlsPro extends Composite
 
       return launcherUi_.getLaunchSpec();
    }
-
+   
+   @Override
+   public void onLauncherJobScriptSelected(LauncherJobScriptSelectedEvent event)
+   {
+      // if user hasn't edited job name, then update it to match selected script
+      if (launcherUi_ != null)
+      {
+         if (StringUtil.equals(launcherUi_.getJobName(), initialJobName_))
+         {
+            String newName = FileSystemItem.getNameFromPath(event.getScriptPath());
+            launcherUi_.setJobName(newName);
+            initialJobName_ = newName;
+         }
+      }
+   }
+   
    private LauncherUi launcherUi_;
    private String initialJobName_;
 
-   @UiField(provided=true) FileChooserTextBox file_;
-   @UiField(provided=true) DirectoryChooserTextBox dir_;
    @UiField DivElement launcherUiDiv_;
    @UiField Styles styles_;
 }
