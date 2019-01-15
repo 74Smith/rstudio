@@ -87,9 +87,13 @@ private:
    // callback specified in call to registerEndpoint
    void onApiRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
-   // gets the user from the secure_cookie contained in the request
-   // or empty string if not available
-   std::string getRequestUser(const core::http::Request& request) const;
+   // gets the real and effective user info from the secure_cookie contained in the request
+   // or empty string(s) if not available
+   // returns true if authorization was successful
+   bool getRequestUser(const core::http::Request& request,
+                       bool authRequired,
+                       std::string* pRealUser,
+                       std::string* pEffectiveUser) const;
 
 private:
    enum ServerType { UnixServerType, TCPServerType, SSLServerType };

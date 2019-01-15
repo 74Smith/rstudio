@@ -43,12 +43,13 @@ void debugLog(boost::function<std::string()> func)
    LOG_DEBUG_MESSAGE(func());
 }
 
-void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, boost::function<std::string()> func)
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context,
+              boost::function<std::string()> func)
 {
    if (!s_debug) return;
 
    // construct context information to log
-   std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user()).str();
+   std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user().effectiveUser()).str();
    std::string logStr = contextStr + " " + func();
 
    LOG_DEBUG_MESSAGE(logStr);

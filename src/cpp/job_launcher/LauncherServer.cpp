@@ -246,6 +246,7 @@ Error Server::init()
    // misc endpoints
    registerStaticEndpoint("GET", "/info", api::v1::getInfo);
    registerStaticEndpoint("GET", "/status", api::v1::getStatus, false);
+   registerStaticEndpoint("GET", "/user", api::v1::getUser);
 
    return Success();
 }
@@ -347,24 +348,20 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 #endif
 
    // perform authorization before invoking the registered handler (if required)
-   std::string requestUser;
-   if (authEnabled_)
+   std::string realUser, effectiveUser;
+   bool successfulAuth = getRequestUser(request, authRequired, &realUser, &effectiveUser);
+   if (!successfulAuth)
    {
-      requestUser = getRequestUser(request);
-      if (requestUser.empty())
-      {
-         if (authRequired)
-            return writeUnauthorizedError(pConnection);
-         else
-            requestUser = "*";
-      }
+      LOG_ERROR_MESSAGE("No authorization provided for request: " + request.method() + " " + request.uri());
+      return writeUnauthorizedError(pConnection);
    }
-   else
-      requestUser = "*";
 
    // construct connection context
    boost::shared_ptr<RoutingConnectionContext> context(
-            new RoutingConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1), connectionCount_));
+            new RoutingConnectionContext(pConnection,
+                                         LauncherUser(realUser, effectiveUser),
+                                         nextRequestId_.fetch_add(1),
+                                         connectionCount_));
 
    // log the incoming request
    util::debugLog(context, [&]() { return "Incoming request: " + request.method() + " " + request.uri(); });
@@ -373,11 +370,13 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    func(context);
 }
 
-std::string Server::getRequestUser(const http::Request& request) const
+bool Server::getRequestUser(const http::Request& request,
+                            bool authRequired,
+                            std::string* pRealUser,
+                            std::string* pEffectiveUser) const
 {
    // attempt to read bearer token first
    const std::string& authHeader = request.headerValue("Authorization");
-   std::string user;
 
    if (!authHeader.empty())
    {
@@ -386,30 +385,43 @@ std::string Server::getRequestUser(const http::Request& request) const
       if (pos != std::string::npos && authHeader.size() > tokenPos)
       {
          std::string token = authHeader.substr(tokenPos);
-         user = core::http::secure_cookie::readSecureCookie(token);
+         *pRealUser = core::http::secure_cookie::readSecureCookie(token);
       }
    }
 
-   if (user.empty())
+   if (pRealUser->empty())
    {
       // no bearer token found - attempt to read auth token from cookie
-      user = core::http::secure_cookie::readSecureCookie(request, "user-id");
+      *pRealUser = core::http::secure_cookie::readSecureCookie(request, "user-id");
    }
 
-   if (user.empty())
+   if (pRealUser->empty())
    {
       util::debugLog([]() { return "Could not read secure cookie username for request"; });
    }
-   else if (isAdmin(user, adminGroup_))
+   else if (isAdmin(*pRealUser, adminGroup_))
    {
-      util::debugLog([&]() { return "Received request from admin user " + user +
-                                    " - setting user identity to *";});
+      util::debugLog([&]() { return "Received request from admin user " + *pRealUser +
+                                    " - setting effective user identity to *";});
 
-      // we set the user to * if it's an admin to allow this request to fetch data for all users
-      user = "*";
+      // we set the effective user to * if it's an admin to allow this request to fetch data for all users
+      *pEffectiveUser = "*";
+   }
+   else
+   {
+      *pEffectiveUser = *pRealUser;
    }
 
-   return user;
+   bool successfulAuth = !pRealUser->empty();
+   if (!authEnabled_ || !authRequired)
+   {
+      // authorization completely disabled or auth not required for this endpoint
+      // simply provide full admin privileges
+      *pEffectiveUser = "*";
+      successfulAuth = true;
+   }
+
+   return successfulAuth;
 }
 
 Error Server::run(int threadPoolSize)

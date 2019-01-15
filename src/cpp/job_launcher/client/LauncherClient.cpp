@@ -388,6 +388,30 @@ Error LauncherClient::getInfo(const std::string& username,
    return Success();
 }
 
+Error LauncherClient::getUser(const std::string& username,
+                              const GetUserCompletionHandler& onComplete,
+                              const ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
+
+   std::string requestUri = "/v1/user";
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createLauncherAuthCookie(username, req));
+
+   Error error = server_core::sessions::signRequest(launcherKey(), req, false);
+   if (error)
+      return error;
+
+   pClient->execute(boost::bind(&LauncherClient::handleGetUserResponse,
+                                shared_from_this(), _1, onComplete, onError),
+                    onError);
+
+   return Success();
+}
+
 Error LauncherClient::getCluster(const std::string& cluster,
                                  const std::string& username,
                                  const GetClusterCompletionHandler& onComplete,
@@ -1031,6 +1055,37 @@ void LauncherClient::handleGetInfoResponse(const http::Response& response,
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get info endpoint returned invalid response: " +
+                                   response.body(),
+                                ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   onComplete(val.get_obj());
+}
+
+void LauncherClient::handleGetUserResponse(const http::Response& response,
+                                           const GetUserCompletionHandler& onComplete,
+                                           const ErrorHandler& onError)
+{
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
+      return;
+
+   json::Value val;
+   if (!json::parse(response.body(), &val))
+   {
+      Error error = clientError(errc::InvalidResponse,
+                                "Launcher get user endpoint returned invalid response: " +
+                                   response.body(),
+                                ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   if (val.type() != json::ObjectType)
+   {
+      Error error = clientError(errc::InvalidResponse,
+                                "Launcher get user endpoint returned invalid response: " +
                                    response.body(),
                                 ERROR_LOCATION);
       onError(error);
