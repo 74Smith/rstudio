@@ -276,7 +276,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             </div>
             <div className="row">
               <div className="col-md-12 text-muted">
-               RStudio Server Pro {model.version}, build {model.build} ({model.short_commit}). &copy; 2009 &ndash; 2018 RStudio, Inc. 
+               RStudio Server Pro {model.version}, build {model.build} ({model.short_commit}). &copy; 2009 &ndash; 2019 RStudio, Inc. 
               </div>
             </div>
             <div id="dialogHost" />

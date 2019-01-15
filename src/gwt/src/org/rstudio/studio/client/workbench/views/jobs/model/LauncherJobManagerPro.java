@@ -23,6 +23,7 @@ import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.jsonrpc.AdaptObject;
+import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -36,13 +37,15 @@ import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobTypeSelectedEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunScriptEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunSelectionEvent;
+import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobStopEvent;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialog;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 
 public class LauncherJobManagerPro extends LauncherJobManager
                                    implements LauncherJobRunScriptEvent.Handler,
-                                              LauncherJobRunSelectionEvent.Handler
+                                              LauncherJobRunSelectionEvent.Handler,
+                                              LauncherJobStopEvent.Handler
 {
    public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
 
@@ -65,6 +68,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       binder.bind(commands, this);
       events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
       events.addHandler(LauncherJobRunSelectionEvent.TYPE, this);
+      events.addHandler(LauncherJobStopEvent.TYPE, this);
    }
 
    @Override
@@ -141,7 +145,23 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       server_.controlLauncherJob(jobId, operation, callback);
    }
-
+   
+   @Override
+   public void onLauncherJobStop(LauncherJobStopEvent event)
+   {
+      switch(event.getState())
+      {
+         case JobConstants.STATE_IDLE:
+            cancelJob(event.getJobId());
+            break;
+         case JobConstants.STATE_RUNNING:
+            stopJob(event.getJobId());
+            break;
+         default:
+            break;
+      }
+   }
+ 
    // Command handlers -------------------------------------------------------
    
    @Handler
@@ -213,7 +233,74 @@ public class LauncherJobManagerPro extends LauncherJobManager
             this::submitJob);
       dialog.showModal();
    }
- 
+   
+   /**
+    * Attempt to cancel a job that hasn't started yet.
+    * @param jobId
+    */
+   private void cancelJob(String jobId)
+   {
+      RStudioGinjector.INSTANCE.getJobManager().controlLauncherJob(
+            jobId, "cancel", new ServerRequestCallback<Boolean>()
+      {
+         @Override
+         public void onResponseReceived(Boolean result)
+         {
+         }
+         
+         @Override
+         public void onError(ServerError error)
+         {
+            // if the job switches to running after we queried its state
+            // the "cancel" will return this error code; we treat this
+            // rare case as a no-op; if user hits the Stop button again it
+            // will go down the other path and issue "stop" or "kill"
+            if (error.getCode() != ServerError.TRANSMISSION)
+               Debug.logError(error);
+         }
+      });
+   }
+   
+   /**
+    * Prompt to Stop or Kill a running job.
+    */
+   private void stopJob(String jobId)
+   {
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showYesNoMessage(
+         MessageDialog.QUESTION,
+         "Stop Launcher Job",
+         "Do you want to stop the job?\n\nNote: Force Kill should only be used if job is failing to stop.",
+         true, /*includeCancel*/
+         () -> stopJob(jobId, false), // yes
+         () -> stopJob(jobId, true),  // no
+         () -> {}, // cancel
+         "Stop Job", // yes
+         "Force Kill Job", // no
+         true /*yesIsDefault*/);
+   }
+
+   /**
+    *  Tell launcher to stop or kill a job
+    */
+   private void stopJob(String jobId, boolean kill)
+   {
+      String jobControlOperation = kill ? "kill" : "stop";
+      RStudioGinjector.INSTANCE.getJobManager().controlLauncherJob(
+            jobId, jobControlOperation, new ServerRequestCallback<Boolean>()
+      {
+         @Override
+         public void onResponseReceived(Boolean result)
+         {
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+         }
+      });
+   }
+
    // injected
    private final EventBus events_;
    private final RemoteServerPro server_;

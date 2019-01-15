@@ -369,7 +369,7 @@ void handleJobOutput(const std::string& jobId, const std::string& outputType, co
          LOG_WARNING_MESSAGE("Received streaming output for an unknown job");
          return;
       }
-      pJob->addOutput(output, output == "stderr");
+      pJob->addOutput(output, outputType == "stderr");
    }
    END_LOCK_MUTEX
 }
