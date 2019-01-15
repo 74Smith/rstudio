@@ -1182,7 +1182,7 @@ void startJobStatusStream(const std::string& username,
    
    if (!jobId.empty() && jobId != "*")
    {
-      startSingleJobStatusStream(pContext, sessionId, username, jobId, streamType);
+      startSingleJobStatusStream(pContext, sessionId, jobId, username, streamType);
    }
    else
    {

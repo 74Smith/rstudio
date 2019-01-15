@@ -39,9 +39,7 @@ export default class JobOutput extends React.Component <IJobOutputProps, {}> {
          <div className="job-output">
            <div ref={this.console} />
            { this.props.job.status === "Running" && 
-              ( <div className="spinner">
-                  <img src="images/spinner-small-white.png" />
-                </div> ) 
+              <img src="images/spinner-small-white.png" className="spinner" />
            }
          </div>
       );

@@ -548,7 +548,8 @@ input[type="checkbox"].task-checkbox
     padding-bottom: 20px;
 }
 
-.job-details:last-child {
+.job-details:last-child
+{
     border-bottom: 0;
 }
 
@@ -580,6 +581,7 @@ input[type="checkbox"].task-checkbox
     border: 2px solid #404040;
     border-radius: 4px;
     font-family: monospace;
+    margin-bottom: 20px;
 }
 
 .job-output .job-output-stdout {

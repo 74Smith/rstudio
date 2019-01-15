@@ -45,10 +45,12 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    public render() {
       return this.state.job === null ?
          ( <LoadSpinner />) :
-         ( <div id="view" className="container">
+         ( <div id="view" className="jobs-page container">
              <div className="row">
                <div>
-                  <JobDetails job={this.state.job} embedded={false} /> 
+                  <div>
+                     <JobDetails job={this.state.job} embedded={false} /> 
+                  </div>
                   <h3>Output</h3>
                   <JobOutput job={this.state.job} 
                              remote={this.model} />
