@@ -115,7 +115,7 @@ private:
                "user that the Job Launcher server will run as (unprivileged)", "rstudio-server");
       serverSettings_.addConfigParam<std::string>(kConfigAdminGroup, &adminGroup_,
                                                   "administrator group that can control all user jobs",
-                                                  "rstudio-server");
+                                                  std::string());
       serverSettings_.addConfigParam<bool>(kConfigAuthEnabled, &authEnabled_,
                                            "whether or not authorization is enabled",
                                            true);

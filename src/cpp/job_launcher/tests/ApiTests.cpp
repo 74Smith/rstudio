@@ -70,7 +70,7 @@ std::string getSockPath()
 
 boost::shared_ptr<Server> createAndRunServer()
 {
-   boost::shared_ptr<Server> server(new Server(getSockPath()));
+   boost::shared_ptr<Server> server(new Server(getSockPath(), true, "rstudio-server"));
    Error error = server->init();
 
    REQUIRE_FALSE(error);

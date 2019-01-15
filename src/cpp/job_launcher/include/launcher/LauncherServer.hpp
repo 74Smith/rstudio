@@ -24,7 +24,6 @@
 #include <core/http/AsyncUriHandler.hpp>
 #include <core/http/AsyncServer.hpp>
 
-#include <launcher/ConfigConstants.hpp>
 #include <launcher/Routing.hpp>
 
 namespace rstudio {
@@ -45,19 +44,19 @@ class Server : boost::noncopyable
 public:
    Server(const std::string& unixSocketFilePath,
           bool authEnabled = true,
-          const std::string& adminGroup = kConfigAdminGroupDefault);
+          const std::string& adminGroup = std::string());
 
    Server(const std::string& address,
           const std::string& port,
           bool authEnabled = true,
-          const std::string& adminGroup = kConfigAdminGroupDefault);
+          const std::string& adminGroup = std::string());
 
    Server(const std::string& address,
           const std::string& port,
           const std::string& certFile,
           const std::string& certKeyFile,
           bool authEnabled = true,
-          const std::string& adminGroup = kConfigAdminGroupDefault);
+          const std::string& adminGroup = std::string());
 
    virtual ~Server() {}
 
