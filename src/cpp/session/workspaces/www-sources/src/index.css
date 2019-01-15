@@ -1,34 +1,3 @@
-
-/* 
- * Styles shared among the homepage elements
- */
-
-body
-{
-    background-color: #e5e6ea;
-    font-family: "Lucida Sans", "DejaVu Sans", "Lucida Grande", "Segoe UI", Verdana, Helvetica, sans-serif;
-    font-size: 12px;
-}
-
-h2
-{
-    font-size: 1.7em;
-}
-
-h3
-{
-    font-size: 1.1em;
-    text-transform: uppercase;
-}
-
-h4
-{
-    border-bottom: 1px solid #989898;
-    margin-top: 0px;
-    padding-bottom: 5px;
-    font-size: 1.1em;
-}
-
 /* do nothing section for modal title
    the previous h4 section was causing an
    errant line due to border-bottom */
@@ -156,59 +125,6 @@ input[type="checkbox"]:checked:before {
 {
     padding-top: 5px;
     padding-bottom: 5px;
-}
-
-/* 
- * RStudio Server Pro header
- */
-
-.header-image
-{
-    float: left; 
-    margin-top: -25px;
-    margin-left: 5px;
-    margin-right: 5px;
-}
-
-.logo-image
-{
-    float: left; 
-    margin-top: -15px;
-    margin-left: 5px;
-    margin-right: 5px;
-}
-
-/* 
- * RStudio Server Pro banner
- */
-
-.header-box
-{
-    border: 1px solid #c6c7ca;
-    border-radius: 10px;
-    margin-top: 40px;
-    background-color: #eff0f3;
-}
-
-.header-box h2
-{
-    margin-top: 10px;
-    margin-bottom: 10px;
-    color: #6e7fa1;
-}
-
-.username
-{
-    float: right;
-    font-size: 1.1em;
-    margin: 10px;
-    margin-top: 13px;
-}
-
-.username input
-{
-    vertical-align: top;
-    margin-top: -1px;
 }
 
 /* 
