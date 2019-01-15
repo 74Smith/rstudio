@@ -37,7 +37,7 @@ export default class Job extends React.Component <IJobProps, {}> {
                href={href}>
              {job.name}
             </a>
-            <a className="task-info" href={href}>
+            <a className="task-info no-label" href={href}>
               <div className="status">{job.status}</div>
               <div>
                 {job.lastUpdateTime}

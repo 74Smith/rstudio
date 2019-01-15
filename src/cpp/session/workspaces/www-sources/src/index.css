@@ -559,6 +559,27 @@ input[type="checkbox"].task-checkbox
     overflow-y: auto;
 }
 
+/*
+ * Job details page
+ */
+
+.job-output {
+    background-color: #101010;
+    color: #f0f0f0;
+    padding: 15px;
+    border: 2px solid #404040;
+    border-radius: 4px;
+    font-family: monospace;
+}
+
+.job-output .job-output-stdout {
+    color: #f0f0f0;
+}
+
+.job-output .job-output-stderr {
+    color: #ff1010;
+}
+
 /* 
  * Help & Documentation
  */

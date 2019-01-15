@@ -1370,7 +1370,8 @@ void startJobOutputStream(const std::string& username,
 }
 
 void startJobResourceUtilizationStream(const std::string& username,
-                                       boost::shared_ptr<core::http::AsyncConnection> pConnection)
+                                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                       StreamType streamType)
 {
    rapid_json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
@@ -1386,6 +1387,9 @@ void startJobResourceUtilizationStream(const std::string& username,
 
    boost::shared_ptr<std::atomic_bool> pContinueStream = boost::make_shared<std::atomic_bool>(true);
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
+
+   // start a new connection context
+   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
 
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
@@ -1408,7 +1412,7 @@ void startJobResourceUtilizationStream(const std::string& username,
 
       auto onResourceOutput = [=](const rapid_json::Object& resourceUtil)
       {
-         if (!pSentSuccess->load())
+         if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
             sendStreamOperationSuccess(pConnection);
             *pSentSuccess = true;
@@ -1428,14 +1432,22 @@ void startJobResourceUtilizationStream(const std::string& username,
          }
 
          // create and emit a distributed event containing the job status update details
-         core::json::Value value;
-         core::json::parse(rapid_json::write(resourceUtil), &value);
+         if (streamType == DistEvtStream)
+         {
+            core::json::Value value;
+            core::json::parse(rapid_json::write(resourceUtil), &value);
 
-         core::json::Object payload = value.get_obj();
-         payload["jobId"] = jobId;
+            core::json::Object payload = value.get_obj();
+            payload["jobId"] = jobId;
 
-         server_core::DistributedEvent event(server_core::DistEvtLauncherJobResourceUtilization, payload);
-         emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+            server_core::DistributedEvent event(server_core::DistEvtLauncherJobResourceUtilization, payload);
+            emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
+         }
+         else
+         {
+            resourceUtil["jobId"] = jobId;
+            pContext->writeStreamResponse(resourceUtil, http::status::Ok);
+         }
 
          // keep listening for updates or cancel them, based on the value
          // of the atomic boolean indicating whether or not the stream has been canceled
@@ -1448,13 +1460,25 @@ void startJobResourceUtilizationStream(const std::string& username,
          onError(error);
    };
 
-   // register this listener
-   bool inserted = insertStreamListener(s_jobResourceUtilizationListeners, sessionId + "." + jobId, pContinueStream);
-   if (!inserted)
+   if (streamType == DistEvtStream)
    {
-      // stream already exists - no need to do anything
-      sendStreamOperationSuccess(pConnection);
-      return;
+      // register this listener
+      bool inserted = insertStreamListener(s_jobResourceUtilizationListeners, sessionId + "." + jobId, pContinueStream);
+      if (!inserted)
+      {
+         // stream already exists - no need to do anything
+         sendStreamOperationSuccess(pConnection);
+         return;
+      }
+   }
+   else if (streamType == HttpStream)
+   {
+      // for http streaming, just terminate when the connection does
+      pContext->setConnectionClosedCallback(
+         [=]()
+         {
+            pContinueStream->store(false);
+         });
    }
 
    // create an exponential backoff timer for restarting the streaming operation
@@ -1568,8 +1592,12 @@ Error initialize()
                                     boost::bind(&startJobOutputStream, _1, _2, DistEvtStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_output_stream",
                                     boost::bind(&stopOutputStream, _1, _2));
-   session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_resource_utilization_stream",
-                                    boost::bind(&startJobResourceUtilizationStream, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/resource_utilization_stream",
+                                    boost::bind(&startJobResourceUtilizationStream, _1, _2,
+                                       HttpStream));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_resource_utilization_stream",
+                                    boost::bind(&startJobResourceUtilizationStream, _1, _2,
+                                       DistEvtStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_resource_utilization_stream",
                                     boost::bind(&stopResourceUtilizationStream, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_resource_utilization",

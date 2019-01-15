@@ -45,10 +45,14 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    public render() {
       return this.state.job === null ?
          ( <LoadSpinner />) :
-         ( <div>
-            <JobDetails job={this.state.job} /> 
-            <h2>Output</h2>
-            <JobOutput jobId={this.state.job.id} remote={this.model} />
+         ( <div id="view" className="container">
+             <div className="row">
+               <div>
+                  <JobDetails job={this.state.job} /> 
+                  <h3>Output</h3>
+                  <JobOutput jobId={this.state.job.id} remote={this.model} />
+               </div>
+             </div>
            </div>) 
    }
 
@@ -56,10 +60,22 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
       this.model.getJob(this.props.id, 
          (result: IJobResult) => {
             this.setState({ job: result.job });
+            this.beginStreams();
          },
          (error: string) => {
             // TODO: handle error
          });
+   }
+
+   private beginStreams() {
+      this.model.startJobStatusStream(this.props.id, (status: IJobStatusUpdate) => {
+         if (this.state.job !== null) {
+            const job = this.state.job;
+            job.status = status.status;
+            job.statusMessage = status.statusMessage;
+            this.setState({"job": job});
+         }
+      });
    }
 }
 

@@ -240,7 +240,7 @@ export default class Model {
             onError("Could not find running job: " + xhr.responseText);
          }
 
-         if (result !== null) {
+         if (result !== null && result.jobs) {
             // If any jobs were returned, the session has an active job
             onResult(result.jobs.length > 0);
          }
@@ -282,16 +282,44 @@ export default class Model {
     */
    public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
       const stream = new HttpStream<IJobOutput>(
-         '/job_launcher_rpc/output_stream',
-         (output: IJobOutput) => {
-            callback(output);
-         });
+         '/job_launcher_rpc/output_stream', callback);
 
       stream.begin({
          method: "output_stream",
          params: [
             "",    // no specific session
-            jobId, // requested job
+            jobId, // the job requested
+         ]});
+   }
+
+   /**
+    * Starts a long-running HTTP request for job status information. 
+    */
+   public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
+      const stream = new HttpStream<IJobStatusUpdate>(
+         '/job_launcher_rpc/status_stream', callback);
+
+      stream.begin({
+         method: "status_stream",
+         params: [
+            "",    // no specific session
+            jobId, // the job requested
+         ]});
+   }
+
+   /**
+    * Starts a long-running HTTP request for job resource utilization.
+    */
+   public startJobResourceStream(jobId: string, 
+      callback: (update: IJobResourceUtilization) => void) {
+      const stream = new HttpStream<IJobResourceUtilization>(
+         '/job_launcher_rpc/resource_utilization_stream', callback);
+
+      stream.begin({
+         method: "status_stream",
+         params: [
+            "",    // no specific session
+            jobId, // the job requested
          ]});
    }
 

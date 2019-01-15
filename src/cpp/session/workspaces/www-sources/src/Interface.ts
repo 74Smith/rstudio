@@ -139,6 +139,14 @@ interface IJobStatusUpdate {
    statusMessage?: string;
 }
 
+interface IJobResourceUtilization {
+   jobId: string;
+   cpuPercent: number;
+   cpuTime: number;
+   residentMemory: number;
+   virtualMemory: number;
+}
+
 interface ISessionJobResult {
    jobs: IJob[];
 }
