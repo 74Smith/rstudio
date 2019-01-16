@@ -1,10 +1,10 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import App from './App';
+import AppRoute from './AppRoute';
 import './index.css';
 
 ReactDOM.render(
-  <App />,
+  <AppRoute />,
   document.getElementById('root') as HTMLElement
 );
 

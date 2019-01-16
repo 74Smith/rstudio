@@ -58,6 +58,12 @@ input[type="checkbox"]:checked:before {
   background-position-y: 2px;
 }
 
+
+.content-list
+{
+    margin-top: 40px;
+}
+
 .content-box
 {
     border: 1px solid #c6c7ca;
@@ -197,6 +203,11 @@ h3.task-header
     border: 0;
 }
 
+.task-tools.expander
+{
+    margin-left: 15px;
+}
+
 .select-all
 {
     margin-top: 20px;
@@ -217,7 +228,6 @@ h3.task-header
 .task-list
 {
     padding-left: 0px;
-    padding-bottom: 30px;
 }
 
 .task-list .task
@@ -247,6 +257,7 @@ h3.task-header
 }
 
 .task-list .session:hover,
+.task-list .job:hover,
 .task-list .session.hijack
 {
     box-shadow: inset 0px 0px 2px 3px rgba(0,0,0,0.10); 
@@ -427,15 +438,25 @@ input[type="checkbox"].task-checkbox
     padding-right: 5px;
 }
 
+.job-status-badge {
+    float: right;
+    margin-right: 5px;
+}
+
+.job-status-badge a {
+    display: block;
+    font-size: 10px;
+    margin-top: 5px;
+    text-align: right;
+}
+
 .job-status {
     border-radius: 3px; 
     background-color: #909090;
     padding: 5px;
-    float: right;
     color: #ffffff;
     text-transform: uppercase;
     font-weight: bold;
-    margin-right: 5px;
 }
 
 .job-status.Running {
@@ -453,7 +474,8 @@ input[type="checkbox"].task-checkbox
     padding-bottom: 20px;
 }
 
-.job-details:last-child {
+.job-details:last-child
+{
     border-bottom: 0;
 }
 
@@ -472,6 +494,44 @@ input[type="checkbox"].task-checkbox
 .session-info-tabs .tab-pane {
     height: 300px; 
     overflow-y: auto;
+}
+
+/*
+ * Job details page
+ */
+
+.job-output {
+    background-color: #101010;
+    color: #f0f0f0;
+    padding: 15px;
+    border: 2px solid #404040;
+    border-radius: 4px;
+    font-family: monospace;
+    margin-bottom: 20px;
+}
+
+.job-output .job-output-stdout,
+.job-output .job-output-stderr {
+    white-space: pre-wrap;
+}
+
+.job-output .job-output-stdout {
+    color: #f0f0f0;
+}
+
+.job-output .job-output-stderr {
+    color: #ff1010;
+}
+
+.job-output .spinner {
+    margin-top: 10px;
+    height: 25px;
+    width: 25px;
+}
+
+.jobs-page .resources {
+    overflow: hidden;
+    text-align: right;
 }
 
 /* 
@@ -592,14 +652,19 @@ table.recently-published tr th
     text-align: center;
 }
 
-.loading .spinner
+.loading .spinner 
 {
     width: 50px;
     height: 50px;
-    border: 0px;
-    animation: spinner 3s linear infinite;
     margin-left: auto;
     margin-right: auto;
+}
+
+.loading .spinner,
+.job-output .spinner
+{
+    border: 0px;
+    animation: spinner 3s linear infinite;
 }
 
 .loading p

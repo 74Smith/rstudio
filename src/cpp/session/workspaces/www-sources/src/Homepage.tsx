@@ -200,14 +200,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                <div className="row">
                   <div className="col-md-9 col-xs-9">
                      <h3 className="task-header">Completed Jobs ({completedJobs.length})</h3>
-                     <button className="task-tools" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
+                     <button className="task-tools expander" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
                   </div>
                </div>),
                (<div className="row task-list collapse" id="completed-row">
                   {completedJobs}
                 </div>)
             ] }
-            <div className="row">
+            <div className="row content-list">
             <div className="col-md-8 col-xs-8">
               <div className="content-box">
                <img className="header-image" src="images/rstudio-project-large.png" />
