@@ -61,35 +61,57 @@ namespace crash_handler {
 namespace {
 
 boost::shared_ptr<crashpad::CrashpadClient> s_crashpadClient;
+boost::shared_ptr<Settings> s_settings;
 
-Error readOptions(Settings* pSettings)
+FilePath adminConfFile()
 {
-#ifdef RSTUDIO_SERVER
-   FilePath optionsFile("/etc/rstudio/crash-handler.conf");
+#ifndef _WIN32
+   return FilePath("/etc/rstudio/crash-handler.conf");
 #else
-   #ifdef _WIN32
-      FilePath optionsFile = core::system::systemSettingsPath("RStudio", false).complete("crash-handler.conf");
-   #else
-      FilePath optionsFile = FilePath("/etc/rstudio/crash-handler.conf");
-   #endif
+   return core::system::systemSettingsPath("RStudio", false).complete("crash-handler.conf");
+#endif
+}
 
+FilePath userConfFile()
+{
+   return core::system::userSettingsPath(core::system::userHomePath(),
+                                         "R",
+                                         false).complete("crash-handler.conf");
+}
+
+void readOptions()
+{
+   s_settings.reset(new Settings());
+
+   FilePath optionsFile = adminConfFile();
+#ifndef RSTUDIO_SERVER
    if (!optionsFile.exists())
    {
       // admin-level file does not exist - check for existence of user file
-      optionsFile = core::system::userSettingsPath(core::system::userHomePath(),
-                                                   "R",
-                                                   false).complete("crash-handler.conf");
+      // this is only done for desktop mode, as only the admin file should be
+      // respected in server mode
+      optionsFile = userConfFile();
+
+      // if the user options file does not explicitly exist, we will forcefully create it
+      // this is to ensure that there is an actual file backing for the settings
+      // as multiple user clients can update it simultaneously, so we need to have it
+      // backed to file as opposed to just hanging around in memory so that all clients
+      // can properly see the state at all times
+      if (!optionsFile.exists())
+      {
+         Error error = optionsFile.ensureFile();
+         if (error)
+            LOG_ERROR(error);
+      }
    }
 #endif
 
    if (optionsFile.exists())
    {
-      Error error = pSettings->initialize(optionsFile);
+      Error error = s_settings->initialize(optionsFile);
       if (error)
          LOG_ERROR(error);
    }
-
-   return Success();
 }
 
 base::FilePath googleFilePath(const std::string& str)
@@ -137,24 +159,21 @@ Error initialize()
    return Success();
 #endif
 
-   Settings settings;
-   Error error = readOptions(&settings);
-   if (error)
-      return error;
+   readOptions();
 
    // if crash handling is explicitly disabled, exit out
-   bool crashHandlingEnabled = settings.getBool(kCrashHandlingEnabled, kCrashHandlingEnabledDefault);
+   bool crashHandlingEnabled = s_settings->getBool(kCrashHandlingEnabled, kCrashHandlingEnabledDefault);
    if (!crashHandlingEnabled)
       return Success();
 
    // get the path to the crashpad database
-   std::string databasePathStr = settings.get(kCrashDatabasePath, kCrashDatabasePathDefault);
+   std::string databasePathStr = s_settings->get(kCrashDatabasePath, kCrashDatabasePathDefault);
    if (databasePathStr.empty())
    {
 #ifdef RSTUDIO_SERVER
       // server mode - default database path to default tmp location
       FilePath tmpPath;
-      error = FilePath::tempFilePath(&tmpPath);
+      Error error = FilePath::tempFilePath(&tmpPath);
       if (error)
          return error;
       databasePathStr = tmpPath.parent().childPath("crashpad_database").absolutePath();
@@ -168,12 +187,12 @@ Error initialize()
    base::FilePath databasePath = googleFilePath(databasePathStr);
 
    // determine if dumps should be uploaded automatically
-   std::string uploadUrl = settings.get(kUploadUrl, kUploadUrlDefault);
-   bool uploadDumps = settings.getBool(kUploadDumps, kUploadDumpsDefault) && !uploadUrl.empty();
+   std::string uploadUrl = s_settings->get(kUploadUrl, kUploadUrlDefault);
+   bool uploadDumps = s_settings->getBool(kUploadDumps, kUploadDumpsDefault) && !uploadUrl.empty();
 
    // get the path to the crashpad handler
    FilePath exePath;
-   error = core::system::executablePath(nullptr, &exePath);
+   Error error = core::system::executablePath(nullptr, &exePath);
    if (error)
       return error;
 
@@ -235,6 +254,58 @@ Error initialize()
 #endif
 
    return success ? Success() : systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+}
+
+ConfigSource configSource()
+{
+   FilePath settingsPath = s_settings->filePath();
+   if (settingsPath.empty())
+      return Default;
+
+   if (settingsPath == adminConfFile())
+      return Admin;
+   else if (settingsPath == userConfFile())
+      return User;
+   else
+      return Default;
+}
+
+bool isHandlerEnabled()
+{
+   return s_settings->getBool(kCrashHandlingEnabled, kCrashHandlingEnabledDefault);
+}
+
+Error setUserHandlerEnabled(bool handlerEnabled)
+{
+   ConfigSource source = configSource();
+
+   if (source == Admin)
+   {
+      // the admin setting is in effect so there's nothing to change
+      return Success();
+   }
+
+   if (source == Default)
+   {
+      FilePath userFile = userConfFile();
+      Error error = userFile.ensureFile();
+      if (error)
+         return error;
+
+      Settings settings;
+      error = settings.initialize(userFile);
+      if (error)
+         return error;
+
+      settings.set(kCrashHandlingEnabled, handlerEnabled);
+   }
+   else
+   {
+      // we already have the user file open - simply update the settings directly
+      s_settings->set(kCrashHandlingEnabled, handlerEnabled);
+   }
+
+   return Success();
 }
 
 } // namespace crash_handler

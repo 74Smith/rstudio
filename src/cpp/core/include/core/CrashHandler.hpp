@@ -23,7 +23,31 @@ class Error;
 
 namespace crash_handler {
 
+enum ConfigSource
+{
+   Default,
+   Admin,
+   User
+};
+
+// initialize crash handler, starting the crash handler process
+// to catch this process's uncaught exceptions if configured to do so
 Error initialize();
+
+// gets the source of the crash handler configuration
+// this can come from the admin or user file, or can be Default to indicate
+// that the no configuration file is specified and default settings are used
+ConfigSource configSource();
+
+// returns the current setting indicating whether or not crash handling
+// is currently enabled
+bool isHandlerEnabled();
+
+// explicitly enables/disables crash handling for this particular user
+// this overwrites the user settings file on disk
+// note: this does not actually start/stop the handler for this process
+// and does not take affect until the process is restarted
+Error setUserHandlerEnabled(bool handlerEnabled);
 
 } // namespace crash_handler
 } // namespace core
