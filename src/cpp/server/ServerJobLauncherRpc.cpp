@@ -1595,7 +1595,7 @@ Error initialize()
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/resource_utilization_stream",
                                     boost::bind(&startJobResourceUtilizationStream, _1, _2,
                                        HttpStream));
-   session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_resource_utilization_stream",
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_resource_utilization_stream",
                                     boost::bind(&startJobResourceUtilizationStream, _1, _2,
                                        DistEvtStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/stop_resource_utilization_stream",
