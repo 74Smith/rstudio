@@ -19,6 +19,7 @@ import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.ModalDialog;
@@ -229,7 +230,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          LauncherUi.load(() -> {
             LaunchInput input = new LaunchInput();
             input.default_name = "New Session";
-            input.launch_spec = null;
+            input.launch_spec = getCurrentLaunchParams();
             input.show_clusters = "non-interactive";
    
             // override UI styles to match Gwt (versus default bootstrap)
@@ -255,6 +256,23 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       }
       return container;
    }
+   
+   private static LaunchSpec getCurrentLaunchParams()
+   {
+      JsObject launchParams =
+            RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters();
+      return launchParametersAsLaunchSpec(launchParams);
+   }
+   
+   /**
+    * Get LaunchSpecs as JsInterop object from JSNI object
+    *
+    * @param params launch parameters as a JsObject
+    * @return LaunchSpec
+    */
+   private final static native LaunchSpec launchParametersAsLaunchSpec(JsObject params) /*-{
+      return params;
+   }-*/;
 
    @Override
    protected Result collectInput() 
