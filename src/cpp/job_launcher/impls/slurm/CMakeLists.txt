@@ -35,7 +35,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rstudio-slurm-launcher SlurmLauncherMain.cpp
+add_stripped_executable(rstudio-slurm-launcher SlurmLauncherMain.cpp
    ${SLURM_LAUNCHER_SOURCE_FILES}
    ${SLURM_LAUNCHER_HEADER_FILES}
 )

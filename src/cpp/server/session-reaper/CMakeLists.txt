@@ -29,7 +29,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rserver-session-reaper
+add_stripped_executable(rserver-session-reaper
                ${SESSION_REAPER_SOURCE_FILES} ${SESSION_REAPER_HEADER_FILES})
 
 # add origin rpath for suse/sles

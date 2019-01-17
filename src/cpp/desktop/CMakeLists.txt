@@ -399,7 +399,7 @@ endif()
 # define executable (Windows & Linux)
 if(NOT APPLE)
 
-   add_executable(rstudio
+   add_stripped_executable(rstudio
       ${DESKTOP_SOURCE_FILES}
       ${MOC_DESKTOP_SOURCE_FILES}
       ${DESKTOP_RESOURCES_SOURCES}
@@ -456,7 +456,7 @@ else()
    # define bundle name and executable
    set(MACOSX_BUNDLE_BUNDLE_NAME "RStudio")
 
-   add_executable(RStudio MACOSX_BUNDLE
+   add_stripped_executable(RStudio MACOSX_BUNDLE
       ${DESKTOP_SOURCE_FILES}
       ${MOC_DESKTOP_SOURCE_FILES}
       ${DESKTOP_RESOURCES_SOURCES}

@@ -26,7 +26,7 @@ include_directories(
 
 
 # define executable
-add_executable(rserver-monitor ${RSERVER_MONITOR_SOURCE_FILES}
+add_stripped_executable(rserver-monitor ${RSERVER_MONITOR_SOURCE_FILES}
                                ${RSERVER_MONITOR_HEADER_FILES})
 
 # add origin rpath for suse/sles

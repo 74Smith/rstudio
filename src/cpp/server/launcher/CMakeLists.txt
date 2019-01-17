@@ -35,7 +35,7 @@ include_directories(
 
 
 # define executable
-add_executable(rserver-launcher
+add_stripped_executable(rserver-launcher
                ${LAUNCHER_SOURCE_FILES} ${LAUNCHER_HEADER_FILES})
 
 # add origin rpath for suse/sles

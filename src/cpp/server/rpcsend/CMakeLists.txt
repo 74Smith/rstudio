@@ -22,7 +22,7 @@ include_directories(
 
 
 # define executable
-add_executable(rpcsend
+add_stripped_executable(rpcsend
                ${RPC_SEND_SOURCE_FILES} ${RPC_SEND_HEADER_FILES})
 
 # set link dependencies

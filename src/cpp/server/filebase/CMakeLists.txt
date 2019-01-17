@@ -33,7 +33,7 @@ set(FILEBASE_SOURCE_FILES
    FilebaseNode.cpp
 )
 
-add_executable(filebase
+add_stripped_executable(filebase
   ${FILEBASE_SOURCE_FILES}
   FilebaseMain.cpp
 )

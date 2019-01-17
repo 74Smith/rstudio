@@ -43,7 +43,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rstudio-kubernetes-launcher KubernetesLauncherMain.cpp
+add_stripped_executable(rstudio-kubernetes-launcher KubernetesLauncherMain.cpp
    ${KUBERNETES_LAUNCHER_SOURCE_FILES}
    ${KUBERNETES_LAUNCHER_HEADER_FILES}
 )

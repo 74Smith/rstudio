@@ -39,7 +39,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rstudio-local-launcher LocalLauncherMain.cpp
+add_stripped_executable(rstudio-local-launcher LocalLauncherMain.cpp
    ${LOCAL_LAUNCHER_SOURCE_FILES}
    ${LOCAL_LAUNCHER_HEADER_FILES}
 )

@@ -23,7 +23,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rsandbox
+add_stripped_executable(rsandbox
                ${SANDBOX_SOURCE_FILES} ${SANDBOX_HEADER_FILES})
 
 # set link dependencies

@@ -34,6 +34,21 @@ Error initialize()
    return Success();
 }
 
+ConfigSource configSource()
+{
+   return Default;
+}
+
+bool isHandlerEnabled()
+{
+   return false;
+}
+
+Error setUserHandlerEnabled(bool)
+{
+   return Success();
+}
+
 } // namespace crash_handler
 } // namespace core
 } // namespace rstudio
