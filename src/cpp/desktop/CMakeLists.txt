@@ -548,7 +548,7 @@ if(RSTUDIO_BUNDLE_QT)
       endif()
 
       # this copies over the frameworks and plugins
-      install(CODE "execute_process(COMMAND \"${MACDEPLOYQT_COMMAND}\" \"${APPS}\" -verbose=1 -always-overwrite)")
+      install(CODE "execute_process(COMMAND \"${MACDEPLOYQT_COMMAND}\" \"${APPS}\" -verbose=1 -always-overwrite -no-strip)")
 
       # fixups needed after running macdeployqt
       install(CODE "execute_process(COMMAND install_name_tool -add_rpath \"@executable_path/../Frameworks\" \"${RSTUDIO_APP_BIN}\")")
