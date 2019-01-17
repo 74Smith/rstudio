@@ -183,9 +183,9 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    // Private methods ---------------------------------------------------------
 
-   private void submitJob(LauncherJob jobSpec)
+   private void submitJob(LauncherJob launcherJob)
    {
-      server_.submitLauncherJob(AdaptObject.fromJsInterop(jobSpec),
+      server_.submitLauncherJob(AdaptObject.fromJsInterop(launcherJob),
                                 new ServerRequestCallback<Boolean>()
       {
          @Override

@@ -1,7 +1,7 @@
 /*
  * JobLauncherServerOperationsPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,6 +23,13 @@ public interface JobLauncherServerOperationsPro
    void stopLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
    void refreshLauncherJobs(ServerRequestCallback<Void> callback);
    void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback);
-   void submitLauncherJob(JavaScriptObject jobSpec, ServerRequestCallback<Boolean> callback);
+
+   void submitLauncherJob(JavaScriptObject launcherJob, // LauncherJob as JavaScriptObject
+                          ServerRequestCallback<Boolean> callback);
+   
+   void launchSession(String sessionUrl,
+                      String username,
+                      JavaScriptObject launchSpec, // LaunchSpec as JavaScriptObject
+                      ServerRequestCallback<Boolean> callback);
 }
 

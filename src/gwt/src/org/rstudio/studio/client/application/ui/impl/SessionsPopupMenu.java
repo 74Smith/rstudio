@@ -1,7 +1,7 @@
 /*
  * SessionsPopupMenu.java
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -82,7 +82,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       callback.onPopupMenu(SessionsPopupMenu.this);
       
       // set click tracking states to false
-      newSession_ = false;
       newWindow_ = false;
       quitSession_ = false;
       
@@ -148,8 +147,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                   JsArray<ActiveSession> sessions)
    {
       // array list to return
-      ArrayList<ActiveSession> displaySessions = 
-            new ArrayList<ActiveSession>();
+      ArrayList<ActiveSession> displaySessions = new ArrayList<>();
       
       // return immediately if empty
       if (sessions.length() == 0)
@@ -177,13 +175,15 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       }
       
       // display only the directory name
-      ArrayList<String> paths = new ArrayList<String>();
-      for (int i = 0; i<displaySessions.size(); i++)
+      ArrayList<String> paths = new ArrayList<>();
+      for (ActiveSession displaySession : displaySessions)
       {
          String path = FileSystemItem.getNameFromPath(
-                       displaySessions.get(i).getDisplayName());
+               displaySession.getDisplayName());
          if (path.equals(FileSystemItem.HOME_PATH))
+         {
             path = "(Home)";
+         }
          paths.add(path);
       }
       for (int i = 0; i<displaySessions.size(); i++)
@@ -220,11 +220,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          @Override
          public void execute()
          {
-            if (newSession_)
-            {
-               commands_.newSession().execute();
-            }
-            else if (newWindow_)
+            if (newWindow_)
             {
                globalDisplay_.openWindow(session.getUrl());
             }
@@ -329,7 +325,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String formatSessionLastUsed(ActiveSession session)
    {
-      Double lastUsed = new Double(session.getLastUsed());
+      Double lastUsed = session.getLastUsed();
       Date lastUsedDate = new Date(lastUsed.longValue());
       return LAST_USED_FORMAT.format(lastUsedDate);
    }
@@ -409,14 +405,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                         RES.openInNewWindow());
    }
    
-   void appendNewSessionImage(SafeHtmlBuilder sb, boolean isProject)
-   {
-      appendImageButton(sb, 
-                        NEW_SESSION_ID,
-                        getNewSessionTooltip(isProject),
-                        commands_.newSession().getImageResource());
-   }
-   
    void appendEmptyImage(SafeHtmlBuilder sb)
    {
       SafeHtmlUtil.appendSpan(sb, RES.styles().noImage(), " ");
@@ -480,8 +468,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    private void applySessionLabel(String label)
    {
-      server_.setSessionLabel(label, 
-            new SimpleRequestCallback<Void>("Error Applying Label"));
+      server_.setSessionLabel(label,
+            new SimpleRequestCallback<>("Error Applying Label"));
    }
    
    private void labelActiveSession(String existingLabel)
@@ -509,9 +497,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
         Element element = DOM.eventGetTarget(event);
         switch (DOM.eventGetType(event)) {
           case Event.ONCLICK: {
-             if (element.getId().equals(NEW_SESSION_ID))
-                newSession_ = true;
-             else if (element.getId().equals(NEW_WINDOW_ID))
+             if (element.getId().equals(NEW_WINDOW_ID))
                 newWindow_ = true;
              else if (element.getId().equals(QUIT_ID))
                 quitSession_ = true;
@@ -521,7 +507,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       }
    }
    
-   private boolean newSession_ = false;
    private boolean newWindow_ = false;
    private boolean quitSession_ = false;
    
@@ -556,7 +541,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    private static final String QUIT_ID = "4b8986c4-dd00-406b-b1a0-4bfd4e7a27ba";
    private static final String NEW_WINDOW_ID = "c9c028fb-81a7-43d7-a4f6-4e072fd5ae88";
-   private static final String NEW_SESSION_ID = "c463dba9-2480-4568-a85e-f26b8d20629a";
    
    private static final Resources RES =  
                               (Resources) GWT.create(Resources.class);
