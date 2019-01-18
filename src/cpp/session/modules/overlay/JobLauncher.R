@@ -89,7 +89,7 @@
 # invoke launcher job APIs from R
 # -------------------------------------------------------------
 
-.rs.addFunction("launcher.getInfo", function() {
+.rs.addApiFunction("launcher.getInfo", function() {
   result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_info", NULL)
   if (result[["result"]] == FALSE) {
     return(NULL)
@@ -97,13 +97,13 @@
   result
 })
 
-.rs.addFunction("launcher.jobsFeatureAvailable", function() {
+.rs.addApiFunction("launcher.jobsFeatureAvailable", function() {
    .Call("rs_launcherJobsFeatureAvailable")
 })
 
-.rs.addFunction("launcher.getJobs", function(statuses = NULL,
-                                             fields = NULL,
-                                             includeSessions = FALSE) {
+.rs.addApiFunction("launcher.getJobs", function(statuses = NULL,
+                                                fields = NULL,
+                                                includeSessions = FALSE) {
   .rs.launcherhelper.validatefields(fields)
   .rs.launcherhelper.validatestatuses(statuses)
 
@@ -127,7 +127,7 @@
   }
 })
 
-.rs.addFunction("launcher.getJob", function(jobId) {
+.rs.addApiFunction("launcher.getJob", function(jobId) {
   .rs.launcherhelper.validatejobid(jobId)
   result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_job", jobId)
   if (result[["result"]] == FALSE) {
@@ -136,19 +136,19 @@
   result$job
 })
 
-.rs.addFunction("launcher.newConfig",
+.rs.addApiFunction("launcher.newConfig",
                 function(name, value = NULL, valueType = NULL) {
   structure(list(name = .rs.scalar(name), value = .rs.scalar(value), valueType = .rs.scalar(valueType)),
             class = "rs_launcher_config")
 })
 
-.rs.addFunction("launcher.newContainer",
+.rs.addApiFunction("launcher.newContainer",
                 function(image, runAsUserId = NULL, runAsGroupId = NULL) {
   structure(list(image = .rs.scalar(image), runAsUserId = .rs.scalar(runAsUserId), runAsGroupId = .rs.scalar(runAsGroupId)),
             class = "rs_launcher_container")
 })
 
-.rs.addFunction("launcher.newHostMount",
+.rs.addApiFunction("launcher.newHostMount",
                 function(path, mountPath, readOnly = TRUE) {
 
   hostMount <- list(path = .rs.scalar(path))
@@ -156,7 +156,7 @@
             class = c("rs_launcher_hostMount", "rs_launcher_mount"))
 })
 
-.rs.addFunction("launcher.newNfsMount",
+.rs.addApiFunction("launcher.newNfsMount",
                 function(host, path, mountPath, readOnly = TRUE) {
 
   nfsMount <- list(host = .rs.scalar(host), path = .rs.scalar(path))
@@ -164,19 +164,19 @@
             class = c("rs_launcher_nfsMount", "rs_launcher_mount"))
 })
 
-.rs.addFunction("launcher.newPlacementConstraint",
+.rs.addApiFunction("launcher.newPlacementConstraint",
                 function(name, value = NULL) {
   structure(list(name = .rs.scalar(name), value = .rs.scalar(value)),
             class = "rs_launcher_placement")
 })
 
-.rs.addFunction("launcher.newResourceLimit",
+.rs.addApiFunction("launcher.newResourceLimit",
                 function(type, value) {
   structure(list(type = .rs.scalar(type), value = .rs.scalar(value)),
             class = "rs_launcher_resourcelimit")
 })
 
-.rs.addFunction("launcher.submitJob",
+.rs.addApiFunction("launcher.submitJob",
                 function(name,
                          args = NULL,
                          cluster = "Local",
@@ -284,21 +284,21 @@
   result$job$id
 })
 
-.rs.addFunction("launcher.controlJob", function(jobId, operation) {
+.rs.addApiFunction("launcher.controlJob", function(jobId, operation) {
   .rs.launcherhelper.validatejobid(jobId)
   .rs.launcherhelper.validateoperation(operation)
   .Call("rs_invokeServerRpc", "/job_launcher_rpc/control_job", c(jobId, operation))
 })
 
-.rs.addFunction("launcher.startStatusStream", function(jobId = "*") {
+.rs.addApiFunction("launcher.startStatusStream", function(jobId = "*") {
   invisible(.Call("rs_launcherStartStatusStream", jobId))
 })
 
-.rs.addFunction("launcher.stopStatusStream", function(jobId = "*") {
+.rs.addApiFunction("launcher.stopStatusStream", function(jobId = "*") {
   invisible(.Call("rs_launcherStopStatusStream", jobId))
 })
 
-.rs.addFunction("launcher.streamOutput", function(jobId, listening) {
+.rs.addApiFunction("launcher.streamOutput", function(jobId, listening) {
   invisible(.Call("rs_launcherStreamOutput", jobId, listening))
 })
 
