@@ -43,7 +43,7 @@
 	</ui:style>
 	<g:VerticalPanel styleName="{styles_.outer}" width="350px">
         <g:HTMLPanel>
-			<div ui:field='launcherUiDiv_' />
+			<div ui:field='launcherUiDiv_'>Loading...</div>
 		</g:HTMLPanel>
 	</g:VerticalPanel>
 </ui:UiBinder>

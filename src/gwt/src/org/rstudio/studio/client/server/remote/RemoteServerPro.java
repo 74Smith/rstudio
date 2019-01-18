@@ -16,6 +16,7 @@ package org.rstudio.studio.client.server.remote;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.json.client.JSONArray;
+import com.google.gwt.json.client.JSONNull;
 import com.google.gwt.json.client.JSONObject;
 import com.google.gwt.json.client.JSONString;
 import com.google.inject.Inject;
@@ -83,11 +84,26 @@ public class RemoteServerPro extends RemoteServer
    }
 
    @Override
-   public void submitLauncherJob(JavaScriptObject jobSpec, ServerRequestCallback<Boolean> callback)
+   public void submitLauncherJob(JavaScriptObject launcherJob, // LauncherJob
+                                 ServerRequestCallback<Boolean> callback)
    {
       JSONArray params = new JSONArray();
-      params.set(0, new JSONObject(jobSpec));
+      params.set(0, new JSONObject(launcherJob));
       sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, callback);
+   }
+
+   @Override
+   public void launchSession(String sessionUrl,
+                             String username,
+                             JavaScriptObject launchSpec, // LaunchSpec
+                             ServerRequestCallback<Boolean> callback)
+   {
+      JSONObject kwparams = new JSONObject();
+      kwparams.put("session_url", new JSONString(sessionUrl));
+      kwparams.put("username", new JSONString(username));
+      kwparams.put("launch_parameters",
+            launchSpec != null ? new JSONObject(launchSpec) : JSONNull.getInstance());
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "launch_session", null, kwparams, callback);
    }
 
    // url scopes

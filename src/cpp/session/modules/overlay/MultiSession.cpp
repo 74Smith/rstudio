@@ -1,7 +1,7 @@
 /*
  * MultiSession.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -54,11 +54,13 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    bool isProject;
    std::string hostPageUrl, directory;
    json::Value rVersionJson;
+   json::Value launchSpec;
    Error error = json::readParams(request.params,
                                   &hostPageUrl,
                                   &isProject,
                                   &directory,
-                                  &rVersionJson);
+                                  &rVersionJson,
+                                  &launchSpec);
    if (error)
       return error;
 
@@ -69,7 +71,7 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    error = module_context::activeSessions().create(
                                  isProject ? directory : kProjectNone,
                                  directory,
-                                 json::Value(),
+                                 launchSpec,
                                  false,
                                  &id);
    if (error)
