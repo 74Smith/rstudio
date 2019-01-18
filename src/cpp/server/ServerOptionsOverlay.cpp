@@ -498,7 +498,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    }
 
    // ensure that options not supported with load balancing aren't specified
-   // ensure that kAuthPamSessionsUsePassword isn't used w/ load balancing
    if (load_balancer::isLoadBalanced())
    {
       // not supported because the RSA public/private key is not shared state
@@ -761,6 +760,33 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "Cannot combine options " kLauncherSessionsContainerRunAsRoot
                     " and " kLauncherSessionsCreateContainerUser;
          return false;
+      }
+
+      // disable PAM logins if password forwarding was not specified
+      // this is required since launcher jobs do not run as root, and thus do not have permission
+      // to use the pam_rootok model to login as other users
+      if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          !getServerBoolOption(kAuthPamSessionsUsePassword))
+      {
+         osWarnings <<
+           "The " << std::string(kAuthPamSessionsEnabled) << " option"
+           " cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
+           " option if using Launcher Sessions, as they run as unprivileged (non-root) users"
+           " and can not use pam_rootok. Disabling PAM sessions." << std::endl;
+         setOverlayOption(kAuthPamSessionsEnabled, false);
+      }
+
+      // disable PAM logins if SSL is not used with the launcher
+      // without SSL it is not safe to forward the password into the launcher session
+      // as it could be sniffed over the network
+      if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          !getServerBoolOption(kLauncherUseSsl))
+      {
+         osWarnings <<
+           "The " << std::string(kAuthPamSessionsEnabled) << " option"
+           " cannot be used without the " << std::string(kLauncherUseSsl) <<
+           " option if using Launcher Sessions to protect user passwords. Disabling PAM sessions." << std::endl;
+         setOverlayOption(kAuthPamSessionsEnabled, false);
       }
    }
 
