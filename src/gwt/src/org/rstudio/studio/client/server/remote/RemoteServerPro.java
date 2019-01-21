@@ -1,7 +1,7 @@
 /*
  * RemoteServerPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.server.remote;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.json.client.JSONArray;
 import com.google.gwt.json.client.JSONNull;
 import com.google.gwt.json.client.JSONObject;
@@ -22,12 +23,16 @@ import com.google.gwt.json.client.JSONString;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
+
+import java.util.List;
 
 @Singleton
 public class RemoteServerPro extends RemoteServer
@@ -104,6 +109,21 @@ public class RemoteServerPro extends RemoteServer
       kwparams.put("launch_parameters",
             launchSpec != null ? new JSONObject(launchSpec) : JSONNull.getInstance());
       sendRequest(JOB_LAUNCHER_RPC_SCOPE, "launch_session", null, kwparams, callback);
+   }
+
+   @Override
+   public void getJobs(
+         List<String> fields,
+         List<String> statuses,
+         List<String> tags,
+         ServerRequestCallback<JsArray<JsObject>> callback)
+   {
+      JSONObject kwparams = new JSONObject();
+      kwparams.put("fields", JSONUtils.toJSONStringArray(fields));
+      kwparams.put("statuses", JSONUtils.toJSONStringArray(statuses));
+      kwparams.put("tags", JSONUtils.toJSONStringArray(tags));
+      
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "get_jobs", null, kwparams, "jobs", callback);
    }
 
    // url scopes

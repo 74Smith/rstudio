@@ -15,7 +15,11 @@
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+
+import java.util.List;
 
 public interface JobLauncherServerOperationsPro
 {
@@ -31,5 +35,8 @@ public interface JobLauncherServerOperationsPro
                       String username,
                       JavaScriptObject launchSpec, // LaunchSpec as JavaScriptObject
                       ServerRequestCallback<Boolean> callback);
+   
+   void getJobs(List<String> fields, List<String> statuses, List<String> tags,
+                ServerRequestCallback<JsArray<JsObject>> callback);
 }
 

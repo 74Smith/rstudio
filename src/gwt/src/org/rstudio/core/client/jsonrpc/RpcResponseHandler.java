@@ -16,5 +16,28 @@ package org.rstudio.core.client.jsonrpc;
 
 public abstract class RpcResponseHandler
 {
+   /**
+    * Determine Rpc Response from the standard "result" field
+    */
+   public RpcResponseHandler()
+   {
+      resultFieldName_ = null;
+   }
+   
+   /**
+    * Determine Rpc Response from the specified field
+    */
+   public RpcResponseHandler(String resultFieldName)
+   {
+      resultFieldName_ = resultFieldName;
+   }
+   
    public abstract void onResponseReceived(RpcResponse response);
+   
+   public String getResultFieldName()
+   {
+      return resultFieldName_;
+   }
+   
+   private final String resultFieldName_;
 }

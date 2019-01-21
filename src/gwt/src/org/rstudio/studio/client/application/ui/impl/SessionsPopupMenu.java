@@ -15,8 +15,10 @@
 package org.rstudio.studio.client.application.ui.impl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.StringUtil;
@@ -32,8 +34,11 @@ import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.server.Void;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
@@ -53,16 +58,20 @@ import com.google.gwt.user.client.DOM;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.MenuItem;
+import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
 public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 {
    public SessionsPopupMenu(ApplicationServerOperations server,
+                            JobLauncherServerOperationsPro launcherServer,
                             EventBus eventBus,
                             GlobalDisplay globalDisplay,
                             Commands commands)
    {
       super();
       server_ = server;
+      launcherServer_ = launcherServer;
       eventBus_ = eventBus;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
@@ -239,7 +248,49 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             }
             else
             {
-               Window.Location.replace(session.getUrl());
+               // Look for pending or running jobs tagged with this session's ID.
+               // We only return the ID field since we only need a count of jobs
+               launcherServer_.getJobs(
+                     Arrays.asList("id"),
+                     Arrays.asList("Pending", "Running"),
+                     Arrays.asList(session.getSessionId()),
+                     new ServerRequestCallback<JsArray<JsObject>>() {
+                        @Override
+                        public void onResponseReceived(JsArray<JsObject> response)
+                        {
+                           // If any jobs were returned, the session has an active job
+                           if (response != null && response.length() > 0)
+                           {
+                              // Navigate to the running session
+                              Window.Location.replace(session.getUrl());
+                              
+                           }
+                           else
+                           {
+                              new ResumeLauncherSessionDialog(
+                                    AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                                    new OperationWithInput<ResumeLauncherSessionDialog.State>()
+                              {
+                                 @Override
+                                 public void execute(ResumeLauncherSessionDialog.State input)
+                                 {
+                                    Window.Location.replace(session.getUrl());
+         
+                                 }
+                              }).showModal();
+                           }
+                        }
+                        
+                        @Override
+                        public void onError(ServerError error)
+                        {
+                           globalDisplay_.showErrorMessage(
+                                 "Resume Session",
+                                 "Could not determine session job state." +
+                                       (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                                             "" : "\n\n" + error.getMessage()));
+                        }
+                     });
             }
          }
       });
@@ -315,7 +366,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                             SessionButton.NewWindow;
        
       // create html
-      return createSessionHtml(image, 
+      return createSessionHtml(image,
+                               AdaptObject.asLaunchSpec(session.getLaunchParameters()),
                                session.getDisplayName(),
                                session.getLabel(),
                                sb.toSafeHtml(),
@@ -335,10 +387,11 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String createSessionHtml(ImageResource icon, String name)
    {
-      return createSessionHtml(icon, 
+      return createSessionHtml(icon,
+                               null, // LaunchSpec
                                name, 
-                               null,
-                               null, 
+                               null, // label
+                               null, // infoHtml
                                SessionButton.None, 
                                false);
    }
@@ -350,7 +403,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       NewWindow
    }
    
-   String createSessionHtml(ImageResource icon, 
+   String createSessionHtml(ImageResource icon,
+                            LaunchSpec launchSpec,
                             String name,
                             String label,
                             SafeHtml infoHtml,
@@ -359,9 +413,21 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
-      
+     
       // info sub-builder
       SafeHtmlBuilder sib = new SafeHtmlBuilder();
+      
+      if (launchSpec != null && !StringUtil.isNullOrEmpty(launchSpec.name))
+      {
+         sib.appendHtmlConstant("<div class=\"" + RES.styles().jobName() + "\">");
+         sib.appendEscaped(launchSpec.name);
+         sib.appendHtmlConstant(
+               "<span class=\"" + RES.styles().clusterName()  + ")\"> &ndash; ");
+         sib.appendEscaped(launchSpec.cluster);
+         sib.appendHtmlConstant("</span>");
+         sib.appendHtmlConstant("</div>");
+      }
+      
       sib.appendHtmlConstant("<div class=\"" + RES.styles().name() + "\">");
       sib.appendEscaped(name);
       if (!StringUtil.isNullOrEmpty(label))
@@ -529,6 +595,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       String icon();
       String name();
       String label();
+      String jobName();
+      String clusterName();
       String info();
       String center();
       String imageButton();
@@ -546,6 +614,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                               (Resources) GWT.create(Resources.class);
    
    private ApplicationServerOperations server_;
+   private JobLauncherServerOperationsPro launcherServer_;
    private EventBus eventBus_;
    private Commands commands_;
    private GlobalDisplay globalDisplay_;

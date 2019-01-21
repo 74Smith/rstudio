@@ -47,6 +47,19 @@
    opacity: 0.5;
 }
 
+.jobName {
+   width: 250px;
+   float: left;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   margin-bottom: 4px;
+}
+
+.clusterName {
+   opacity: 0.5;
+}
+
 .info {
    width: 250px;
    float: left;

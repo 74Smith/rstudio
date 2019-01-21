@@ -16,7 +16,7 @@ package org.rstudio.studio.client.workbench;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import org.rstudio.core.client.Debug;
-import org.rstudio.core.client.jsonrpc.AdaptObject;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.Desktop;
