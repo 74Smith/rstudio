@@ -15,10 +15,8 @@
 package org.rstudio.studio.client.application.ui.impl;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Date;
 
-import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.StringUtil;
@@ -36,8 +34,6 @@ import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
-import org.rstudio.studio.client.server.ServerError;
-import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
 import com.google.gwt.core.client.GWT;
@@ -58,20 +54,17 @@ import com.google.gwt.user.client.DOM;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.MenuItem;
-import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
+import org.rstudio.studio.client.workbench.model.LauncherSession;
 
 public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 {
    public SessionsPopupMenu(ApplicationServerOperations server,
-                            JobLauncherServerOperationsPro launcherServer,
                             EventBus eventBus,
                             GlobalDisplay globalDisplay,
                             Commands commands)
    {
       super();
       server_ = server;
-      launcherServer_ = launcherServer;
       eventBus_ = eventBus;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
@@ -231,7 +224,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          {
             if (newWindow_)
             {
-               globalDisplay_.openWindow(session.getUrl());
+               LauncherSession.navigateToSession(session, () -> {
+                  globalDisplay_.openWindow(session.getUrl());
+               });
             }
             else if (quitSession_)
             {
@@ -241,72 +236,18 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                }
                else
                {
-                  String url = ApplicationAction.addAction(
-                                 session.getUrl(), ApplicationAction.QUIT);
-                  globalDisplay_.openWindow(url);
+                  LauncherSession.navigateToSession(session, () -> {
+                     String url = ApplicationAction.addAction(
+                           session.getUrl(), ApplicationAction.QUIT);
+                     globalDisplay_.openWindow(url);
+                  });
                }
             }
             else
             {
-               // Look for pending or running jobs tagged with this session's ID.
-               // We only return the ID field since we only need a count of jobs
-               launcherServer_.getJobs(
-                     Arrays.asList("id"),
-                     Arrays.asList("Pending", "Running"),
-                     Arrays.asList(session.getSessionId()),
-                     new ServerRequestCallback<JsArray<JsObject>>() {
-                        @Override
-                        public void onResponseReceived(JsArray<JsObject> response)
-                        {
-                           // If any jobs were returned, the session has an active job
-                           if (response != null && response.length() > 0)
-                           {
-                              // There's a job running for this session, so we can navigate
-                              // there directly.
-                              Window.Location.replace(session.getUrl());
-                           }
-                           else
-                           {
-                              // No job running; we will need to start a new job to resume the
-                              // session. Prompt for the launch parameters for the new job.
-                              
-                              // By default, we resume the session...
-                              String verb = "Resume";
-                              if (session.getRunning())
-                              {
-                                 // ... but if the session thinks it's running, we're actually
-                                 // doing a restore.
-                                 verb = "Restore";
-                              }
-                              String caption = verb + " Session";
-                              String okButton = verb + " Session";
-                              
-                              new ResumeLauncherSessionDialog(
-                                    caption,
-                                    okButton,
-                                    AdaptObject.asLaunchSpec(session.getLaunchParameters()),
-                                    new OperationWithInput<ResumeLauncherSessionDialog.State>()
-                              {
-                                 @Override
-                                 public void execute(ResumeLauncherSessionDialog.State input)
-                                 {
-                                    Window.Location.replace(session.getUrl());
-         
-                                 }
-                              }).showModal();
-                           }
-                        }
-                        
-                        @Override
-                        public void onError(ServerError error)
-                        {
-                           globalDisplay_.showErrorMessage(
-                                 "Resume Session",
-                                 "Could not determine session job state." +
-                                       (StringUtil.isNullOrEmpty(error.getMessage()) ?
-                                             "" : "\n\n" + error.getMessage()));
-                        }
-                     });
+               LauncherSession.navigateToSession(session, () -> {
+                  Window.Location.replace(session.getUrl());
+               });
             }
          }
       });
@@ -630,7 +571,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                               (Resources) GWT.create(Resources.class);
    
    private ApplicationServerOperations server_;
-   private JobLauncherServerOperationsPro launcherServer_;
    private EventBus eventBus_;
    private Commands commands_;
    private GlobalDisplay globalDisplay_;

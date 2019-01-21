@@ -15,14 +15,28 @@
 package org.rstudio.studio.client.workbench.model;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.RStudioGinjectorPro;
+import org.rstudio.studio.client.application.model.ActiveSession;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
+import java.util.Arrays;
+
+/**
+ * Job-Launcher-aware methods for starting/resuming sessions. Will prompt for
+ * launcher settings, start jobs, etc., as needed if job-launcher sessions are
+ * being used.
+ */
 public class LauncherSession
 {
    /**
@@ -35,41 +49,134 @@ public class LauncherSession
                                        boolean deleteSessionOnFailure,
                                        Runnable sessionReady)
    {
-      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession())
+      if (!isLauncherSession())
       {
-         JavaScriptObject params = AdaptObject.fromJsInterop(launchSpec);
-         RStudioGinjectorPro.INSTANCE.getJobLauncherServerOperationsPro().launchSession(
-            url,
-            user,
-            params,
-            new ServerRequestCallback<Boolean>() {
-               
-               @Override
-               public void onResponseReceived(Boolean response)
+         sessionReady.run();
+         return;
+      }
+      
+      JavaScriptObject params = AdaptObject.fromJsInterop(launchSpec);
+      serverPro().launchSession(
+         url,
+         user,
+         params,
+         new ServerRequestCallback<Boolean>() {
+            
+            @Override
+            public void onResponseReceived(Boolean response)
+            {
+               sessionReady.run();
+            }
+            
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+               globalDisplay().showErrorMessage(
+                     "Launch Session",
+                     "Unable to start session." +
+                           (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                           "" : "\n\n" + error.getMessage()));
+
+               if (deleteSessionOnFailure)
                {
-                  sessionReady.run();
+                  // TODO (gary)
+                  // delete the session if it failed to launch
+                  // see `delete_session_dir` in workspaces
+               }
+            }
+         });
+   }
+   
+   /**
+    * Prepare to navigate to a session URL; if using launcher sessions, this takes
+    * care of checking to see if the session has a running job, prompting for
+    * launcher parameters, and starting a job if necessary.
+    * @param session
+    * @param navigate
+    */
+   public static void navigateToSession(ActiveSession session, Runnable navigate)
+   {
+      if (!isLauncherSession())
+      {
+         navigate.run();
+         return;
+      }
+      
+      // Look for pending or running jobs tagged with this session's ID.
+      // We only return the ID field since we only need a count of jobs
+      serverPro().getJobs(
+            Arrays.asList("id"),
+            Arrays.asList("Pending", "Running"),
+            Arrays.asList(session.getSessionId()),
+            new ServerRequestCallback<JsArray<JsObject>>()
+            {
+               @Override
+               public void onResponseReceived(JsArray<JsObject> response)
+               {
+                  // If any jobs were returned, the session has an active job
+                  if (response != null && response.length() > 0)
+                  {
+                     navigate.run();
+                     return;
+                  }
+
+                  // No job running; we will need to start a new job to resume the
+                  // session. Prompt for the launch parameters for the new job.
+                  
+                  // By default, we resume the session...
+                  String verb = "Resume";
+                  if (session.getRunning())
+                  {
+                     // ... but if the session thinks it's running, we're actually
+                     // doing a restore.
+                     verb = "Restore";
+                  }
+                  String caption = verb + " Session";
+                  String okButton = verb + " Session";
+                  
+                  new ResumeLauncherSessionDialog(
+                        caption,
+                        okButton,
+                        AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                        input -> launchSessionJob(
+                              session.getUrl(),
+                              userIdentity(),
+                              input.getLaunchSpec(),
+                              false, /*deleteSessionOnFailure*/
+                              navigate)
+                     ).showModal();
                }
                
                @Override
                public void onError(ServerError error)
                {
-                  Debug.logError(error);
-                  RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
-                        "Launch Session",
-                        "Unable to start session.\n\n" + error.getMessage());
-
-                  if (deleteSessionOnFailure)
-                  {
-                     // TODO (gary)
-                     // delete the session if it failed to launch
-                     // see `delete_session_dir` in workspaces
-                  }
+                  globalDisplay().showErrorMessage(
+                        "Resume Session",
+                        "Could not determine session job state." +
+                              (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                                    "" : "\n\n" + error.getMessage()));
                }
             });
-      }
-      else
-      {
-         sessionReady.run();
-      }
+   }
+   
+   private static boolean isLauncherSession()
+   {
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
+   }
+   
+   private static JobLauncherServerOperationsPro serverPro()
+   {
+      return RStudioGinjectorPro.INSTANCE.getJobLauncherServerOperationsPro();
+   }
+   
+   private static GlobalDisplay globalDisplay()
+   {
+      return RStudioGinjector.INSTANCE.getGlobalDisplay();
+   }
+   
+   private static String userIdentity()
+   {
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
    }
 }

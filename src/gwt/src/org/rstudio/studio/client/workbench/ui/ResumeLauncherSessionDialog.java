@@ -23,13 +23,13 @@ import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
 import org.rstudio.studio.client.launcher.ui.LauncherUi;
-import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog.State;
 
-public class ResumeLauncherSessionDialog extends ModalDialog<State>
+public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessionDialog.Result>
 {
    interface JobLauncherSessionDialogUiBinder extends UiBinder<Widget, ResumeLauncherSessionDialog>
    {
@@ -38,14 +38,22 @@ public class ResumeLauncherSessionDialog extends ModalDialog<State>
    private static JobLauncherSessionDialogUiBinder uiBinder = GWT
          .create(JobLauncherSessionDialogUiBinder.class);
    
-   public static class State
+   public static class Result
    {
+      public Result(LaunchSpec launchSpec)
+      {
+         launchSpec_ = launchSpec;
+      }
+   
+      public LaunchSpec getLaunchSpec() { return launchSpec_; }
+      
+      private final LaunchSpec launchSpec_;
    }
    
    public ResumeLauncherSessionDialog(String caption,
                                       String okButtonCaption,
                                       LaunchSpec launchSpec,
-                                      OperationWithInput<State> operation)
+                                      OperationWithInput<ResumeLauncherSessionDialog.Result> operation)
    {
       super(caption, operation);
       setOkButtonCaption(okButtonCaption);
@@ -82,14 +90,20 @@ public class ResumeLauncherSessionDialog extends ModalDialog<State>
     }
   
    @Override
-   protected State collectInput()
+   protected Result collectInput()
    {
-      return new State();
+      return new Result(getLaunchSpec());
    }
    
    @Override
-   protected boolean validate(State input)
+   protected boolean validate(Result input)
    {
+      if (input != null)
+         return true;
+      
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+            "Launcher Options Incomplete",
+            "You must specify job launcher options to resume the session.");
       return false;
    }
    
@@ -97,6 +111,17 @@ public class ResumeLauncherSessionDialog extends ModalDialog<State>
    protected Widget createMainWidget()
    {
       return mainWidget_;
+   }
+   
+   private LaunchSpec getLaunchSpec()
+   {
+      if (launcherUi_ == null)
+      {
+         // not using launcher or launcher UI hasn't completed loading
+         return null;
+      }
+      
+      return launcherUi_.getLaunchSpec();
    }
    
    static interface Styles extends CssResource
