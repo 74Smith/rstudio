@@ -222,8 +222,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    private void addSessionMenu(final ActiveSession session)
    {
       MenuItem menuItem = new MenuItem(
-            createSessionHtml(session), 
-            true, 
+            createSessionHtml(session),
+            true,
             new Command()
       {
          @Override
@@ -261,13 +261,29 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                            // If any jobs were returned, the session has an active job
                            if (response != null && response.length() > 0)
                            {
-                              // Navigate to the running session
+                              // There's a job running for this session, so we can navigate
+                              // there directly.
                               Window.Location.replace(session.getUrl());
-                              
                            }
                            else
                            {
+                              // No job running; we will need to start a new job to resume the
+                              // session. Prompt for the launch parameters for the new job.
+                              
+                              // By default, we resume the session...
+                              String verb = "Resume";
+                              if (session.getRunning())
+                              {
+                                 // ... but if the session thinks it's running, we're actually
+                                 // doing a restore.
+                                 verb = "Restore";
+                              }
+                              String caption = verb + " Session";
+                              String okButton = verb + " Session";
+                              
                               new ResumeLauncherSessionDialog(
+                                    caption,
+                                    okButton,
                                     AdaptObject.asLaunchSpec(session.getLaunchParameters()),
                                     new OperationWithInput<ResumeLauncherSessionDialog.State>()
                               {

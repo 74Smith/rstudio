@@ -20,12 +20,9 @@ import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Widget;
-import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
-import org.rstudio.studio.client.application.model.ActiveSession;
-import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
@@ -45,11 +42,13 @@ public class ResumeLauncherSessionDialog extends ModalDialog<State>
    {
    }
    
-   public ResumeLauncherSessionDialog(LaunchSpec launchSpec,
+   public ResumeLauncherSessionDialog(String caption,
+                                      String okButtonCaption,
+                                      LaunchSpec launchSpec,
                                       OperationWithInput<State> operation)
    {
-      super("Resume Session", operation);
-      setOkButtonCaption("Resume Session");
+      super(caption, operation);
+      setOkButtonCaption(okButtonCaption);
       
       mainWidget_ = uiBinder.createAndBindUi(this);
       
