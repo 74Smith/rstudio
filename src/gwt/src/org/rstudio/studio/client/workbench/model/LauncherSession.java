@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
-import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
@@ -55,11 +54,10 @@ public class LauncherSession
          return;
       }
       
-      JavaScriptObject params = AdaptObject.fromJsInterop(launchSpec);
       serverPro().launchSession(
          url,
          user,
-         params,
+         launchSpec,
          new ServerRequestCallback<Boolean>() {
             
             @Override

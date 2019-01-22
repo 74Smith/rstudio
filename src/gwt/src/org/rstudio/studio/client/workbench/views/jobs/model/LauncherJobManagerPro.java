@@ -22,7 +22,6 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
-import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -185,8 +184,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    private void submitJob(LauncherJob launcherJob)
    {
-      server_.submitLauncherJob(AdaptObject.fromJsInterop(launcherJob),
-                                new ServerRequestCallback<Boolean>()
+      server_.submitLauncherJob(launcherJob, new ServerRequestCallback<Boolean>()
       {
          @Override
          public void onResponseReceived(Boolean result)

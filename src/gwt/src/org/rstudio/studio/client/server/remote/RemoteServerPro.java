@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.server.remote;
 
-import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.json.client.JSONArray;
 import com.google.gwt.json.client.JSONNull;
@@ -28,6 +27,9 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
@@ -89,25 +91,25 @@ public class RemoteServerPro extends RemoteServer
    }
 
    @Override
-   public void submitLauncherJob(JavaScriptObject launcherJob, // LauncherJob
-                                 ServerRequestCallback<Boolean> callback)
+   public void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<Boolean> callback)
    {
       JSONArray params = new JSONArray();
-      params.set(0, new JSONObject(launcherJob));
+      params.set(0, new JSONObject(AdaptObject.fromJsInterop(launcherJob)));
       sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, callback);
    }
 
    @Override
    public void launchSession(String sessionUrl,
                              String username,
-                             JavaScriptObject launchSpec, // LaunchSpec
+                             LaunchSpec launchSpec,
                              ServerRequestCallback<Boolean> callback)
    {
       JSONObject kwparams = new JSONObject();
       kwparams.put("session_url", new JSONString(sessionUrl));
       kwparams.put("username", new JSONString(username));
       kwparams.put("launch_parameters",
-            launchSpec != null ? new JSONObject(launchSpec) : JSONNull.getInstance());
+            launchSpec != null ? new JSONObject(AdaptObject.fromJsInterop(launchSpec)) :
+                                 JSONNull.getInstance());
       sendRequest(JOB_LAUNCHER_RPC_SCOPE, "launch_session", null, kwparams, callback);
    }
 
