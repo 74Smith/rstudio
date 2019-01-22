@@ -83,17 +83,27 @@ then
 
    # download crashpad using google tools
    fetch crashpad || sync crashpad
+
+   # add the rstudio fork and switch to the rstudio branch which
+   # contains all of the patches we need to make it work for us
+   cd crashpad
+   git remote add rstudio https://github.com/rstudio/crashpad.git
+   git fetch rstudio
+   git checkout rstudio 
    
    # add custom built clang to path so it can be picked up by crashpad build
    export PATH=$LLVM_BIN_DIR:$PATH
 
    # build crashpad
-   cd crashpad
    $DEPOT_TOOLS_DIR/gn gen out/Default
 
    if [[ "$OSTYPE" = "darwin"* ]]; then
       # on macos, we need to specify the minimum os target to support
       echo "mac_deployment_target=\"10.12\"" > out/Default/args.gn
+      $DEPOT_TOOLS_DIR/gn gen out/Default
+   else
+      # on Linux, we need to enable SSL
+      echo "crashpad_use_boringssl_for_http_transport_socket=true" > out/Default/args.gn
       $DEPOT_TOOLS_DIR/gn gen out/Default
    fi
 
