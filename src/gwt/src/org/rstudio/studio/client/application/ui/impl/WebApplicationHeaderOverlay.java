@@ -1,7 +1,7 @@
 /*
  * WebApplicationHeaderOverlay.java
  *
- * Copyright (C) 2009-19 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -96,7 +96,7 @@ public class WebApplicationHeaderOverlay
       
       if (isMultiSession())
       {
-         sessionsMenu_ = new SessionsPopupMenu(server_,
+         sessionsMenu_ = new SessionsPopupMenu(server_, 
                                                eventBus_,
                                                globalDisplay_,
                                                commands_); 
