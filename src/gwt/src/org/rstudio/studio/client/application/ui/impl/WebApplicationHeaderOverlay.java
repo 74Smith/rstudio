@@ -1,7 +1,7 @@
 /*
  * WebApplicationHeaderOverlay.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -44,7 +44,6 @@ import com.google.gwt.user.client.ui.MenuItem;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
 public class WebApplicationHeaderOverlay
 {
@@ -78,7 +77,6 @@ public class WebApplicationHeaderOverlay
    @Inject
    public void initialize(Commands commands,
                           ApplicationServerOperations server,
-                          JobLauncherServerOperationsPro launcherServer,
                           ProjectsServerOperations projectsServer,
                           GlobalDisplay globalDisplay,
                           Provider<Session> pSession,
@@ -86,7 +84,6 @@ public class WebApplicationHeaderOverlay
    {
       commands_ = commands;
       server_ = server;
-      launcherServer_ = launcherServer;
       globalDisplay_ = globalDisplay;
       pSession_ = pSession;
       eventBus_ = eventBus;
@@ -100,7 +97,6 @@ public class WebApplicationHeaderOverlay
       if (isMultiSession())
       {
          sessionsMenu_ = new SessionsPopupMenu(server_,
-                                               launcherServer_,
                                                eventBus_,
                                                globalDisplay_,
                                                commands_); 
@@ -237,7 +233,6 @@ public class WebApplicationHeaderOverlay
    private Commands commands_;
    
    private ApplicationServerOperations server_;
-   private JobLauncherServerOperationsPro launcherServer_;
    private GlobalDisplay globalDisplay_;
    private EventBus eventBus_;
    private Provider<Session> pSession_;
