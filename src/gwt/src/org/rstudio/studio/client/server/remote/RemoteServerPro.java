@@ -30,6 +30,7 @@ import org.rstudio.studio.client.common.satellite.SatelliteManager;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
+import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
@@ -91,11 +92,25 @@ public class RemoteServerPro extends RemoteServer
    }
 
    @Override
-   public void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<Boolean> callback)
+   public void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback)
    {
       JSONArray params = new JSONArray();
       params.set(0, new JSONObject(AdaptObject.fromJsInterop(launcherJob)));
-      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, callback);
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, null, "job",
+                  new ServerRequestCallback<JsObject>()
+      {
+         @Override
+         public void onResponseReceived(JsObject response)
+         {
+            callback.onResponseReceived(AdaptObject.asLauncherJob(response));
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            callback.onError(error);
+         }
+      });
    }
 
    @Override

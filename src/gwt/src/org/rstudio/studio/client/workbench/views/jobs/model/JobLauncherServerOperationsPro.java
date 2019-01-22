@@ -28,7 +28,7 @@ public interface JobLauncherServerOperationsPro
    void stopLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
    void refreshLauncherJobs(ServerRequestCallback<Void> callback);
    void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback);
-   void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<Boolean> callback);
+   void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback);
    
    void launchSession(String sessionUrl,
                       String username,

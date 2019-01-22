@@ -42,4 +42,15 @@ public class AdaptObject extends JavaScriptObject
    public final static native LaunchSpec asLaunchSpec(JsObject params) /*-{
       return params;
    }-*/;
+
+   /**
+    * Get LauncherJob from JSNI object
+    *
+    * @param params launcher jobs as a JsObject
+    * @return LauncherJob
+    */
+   public final static native LauncherJob asLauncherJob(JsObject params) /*-{
+      return params;
+   }-*/;
 }
+

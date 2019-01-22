@@ -184,13 +184,11 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    private void submitJob(LauncherJob launcherJob)
    {
-      server_.submitLauncherJob(launcherJob, new ServerRequestCallback<Boolean>()
+      server_.submitLauncherJob(launcherJob, new ServerRequestCallback<LauncherJob>()
       {
          @Override
-         public void onResponseReceived(Boolean result)
+         public void onResponseReceived(LauncherJob result)
          {
-            // TODO (gary): what are implications of "result == false"?
-
             // show pane
             commands_.activateJobs().execute();
             
