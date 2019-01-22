@@ -16,6 +16,7 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | rsession.conf        | Settings related to individual R sessions |
 | notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
 | logging.conf         | Configuration of the logging system including logger type, location, and level |
+| crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting]) |
 | profiles             | User and group resource limits  [Pro]{.pro-feature}|
 | r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature}|
 | ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature}|
@@ -304,4 +305,37 @@ Setting this option to `1` will display the server logs in the server's time zon
 
 Note that the ability to login as other users and assume control of existing sessions is not available if you are authenticating with [Google Accounts]. This is because Google authentication uses a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
 
+## Automated Crash Reporting
 
+RStudio Server allows you to automatically capture crash dumps for all RStudio processes and upload them to our crash database for easy reporting, allowing us to more easily determine the exact cause of crashes without adding administrative overhead to your team by requiring you to manually collect crash dumps. As user privacy is of utmost concern, these crash dumps **only** contain stack information, such as the names of the functions that were on the callstack at the time of the crash. **No** heap information is stored within the dumps, so no sensitive user data is captured in the crash dumps.
+
+### Crash Handler Configuration
+
+A separate RStudio process is responsible for handling crashes, and may be configured similar to other RStudio processes by modifying the config file `/etc/rstudio/crash-handler.conf`. In RStudio Server Pro, automated crash handling is disabled by default, though we recommend that you enable it. The following shows a table of available configuration options.
+
+**/etc/rstudio/crash-handler.conf**
+
+Config Option | Description | Required (Y/N) | Default Value
+------------------------ | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
+crash-handling-enabled | Enables/disables automatic capturing of crash dumps for all RStudio processes. | **N** | 0 (disabled) for RStudio Server Pro, 1 (enabled) for RStudio Server Open Source
+crash-db-path | Location of the path where crash dumps should be stored on disk. This path must be readable and writeable by all RStudio users. | **N** | /tmp/crashpad_database
+uploads-enabled | Enables/disables automatic uploading of crash dumps to our crash reporting service. If this is disabled, you will have to manually upload crash dumps. | **N** | 1 (enabled)
+upload-url | Web URL where crash reports are uploaded. You should likely not change this setting unless RStudio Support instructs you to do so. | **N** | https://sentry.io/api/ide/minidump
+
+For most RStudio Open Source installations, it is sufficient to use the default configuration and not mofify the configuration file. For most RStudio Server Pro installations, it is sufficient to merely set `crash-handling-enabled=1` in the config file, like so:
+
+**/etc/rstudio/crash-handler.conf**
+
+```ini
+crash-handling-enabled=1
+```
+
+### Manually Uploading Crash Dumps
+
+In some cases, you may be unable to automatically upload crash dumps to the crash reporting service because of lack of internet connectivity. RStudio ships with a binary, `crashpad_http_upload` which can be found under the `/usr/lib/rstudio-server/bin` directory. This binary can be used to manually upload a particular crash dump from an internet connected computer.
+
+To manually upload a crash dump, run the following command:
+
+```
+/usr/lib/rstudio-server/bin/crashpad_http_upload -f upload_file_minidump=/path/to/minidump --u https://sentry.io/api/ide/minidump
+```
