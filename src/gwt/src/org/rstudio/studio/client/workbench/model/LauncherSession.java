@@ -19,12 +19,16 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.RStudioGinjectorPro;
 import org.rstudio.studio.client.application.model.ActiveSession;
+import org.rstudio.studio.client.application.model.SessionScope;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
+import org.rstudio.studio.client.server.Server;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.Void;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
@@ -78,9 +82,13 @@ public class LauncherSession
 
                if (deleteSessionOnFailure)
                {
-                  // TODO (gary)
+                  SessionScope sessionScope = SessionScope.scopeFromUrl(url);
+                  if (StringUtil.isNullOrEmpty(sessionScope.getSessionId()))
+                     return;
+
                   // delete the session if it failed to launch
-                  // see `delete_session_dir` in workspaces
+                  server().deleteSessionDir(sessionScope.getSessionId(),
+                                            new VoidServerRequestCallback());
                }
             }
          });
@@ -176,5 +184,10 @@ public class LauncherSession
    private static String userIdentity()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
+   }
+   
+   private static Server server()
+   {
+      return RStudioGinjector.INSTANCE.getServer();
    }
 }
