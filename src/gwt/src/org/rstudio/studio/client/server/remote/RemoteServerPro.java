@@ -35,6 +35,7 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Singleton
@@ -133,14 +134,33 @@ public class RemoteServerPro extends RemoteServer
          List<String> fields,
          List<String> statuses,
          List<String> tags,
-         ServerRequestCallback<JsArray<JsObject>> callback)
+         ServerRequestCallback<List<LauncherJob>> callback)
    {
       JSONObject kwparams = new JSONObject();
       kwparams.put("fields", JSONUtils.toJSONStringArray(fields));
       kwparams.put("statuses", JSONUtils.toJSONStringArray(statuses));
       kwparams.put("tags", JSONUtils.toJSONStringArray(tags));
       
-      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "get_jobs", null, kwparams, "jobs", callback);
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "get_jobs", null, kwparams, "jobs",
+            new ServerRequestCallback<JsArray<JsObject>>()
+      {
+         @Override
+         public void onResponseReceived(JsArray<JsObject> response)
+         {
+            ArrayList<LauncherJob> jobs = new ArrayList<>(response.length());
+            for (int i = 0; i < response.length(); i++)
+            {
+               jobs.add(AdaptObject.asLauncherJob(response.get(i)));
+            }
+            callback.onResponseReceived(jobs);
+         }
+   
+         @Override
+         public void onError(ServerError error)
+         {
+            callback.onError(error);
+         }
+      });
    }
 
    // url scopes

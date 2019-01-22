@@ -14,22 +14,22 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
-import com.google.gwt.core.client.JsArray;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
-import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.RStudioGinjectorPro;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Job-Launcher-aware methods for starting/resuming sessions. Will prompt for
@@ -107,13 +107,13 @@ public class LauncherSession
             Arrays.asList("id"),
             Arrays.asList("Pending", "Running"),
             Arrays.asList(session.getSessionId()),
-            new ServerRequestCallback<JsArray<JsObject>>()
+            new ServerRequestCallback<List<LauncherJob>>()
             {
                @Override
-               public void onResponseReceived(JsArray<JsObject> response)
+               public void onResponseReceived(List<LauncherJob> response)
                {
                   // If any jobs were returned, the session has an active job
-                  if (response != null && response.length() > 0)
+                  if (response != null && response.size() > 0)
                   {
                      navigate.run();
                      return;

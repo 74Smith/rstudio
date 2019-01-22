@@ -14,8 +14,6 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
-import com.google.gwt.core.client.JsArray;
-import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -29,13 +27,9 @@ public interface JobLauncherServerOperationsPro
    void refreshLauncherJobs(ServerRequestCallback<Void> callback);
    void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback);
    void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback);
-   
-   void launchSession(String sessionUrl,
-                      String username,
-                      LaunchSpec launchSpec,
+   void launchSession(String sessionUrl, String username, LaunchSpec launchSpec,
                       ServerRequestCallback<Boolean> callback);
-   
    void getJobs(List<String> fields, List<String> statuses, List<String> tags,
-                ServerRequestCallback<JsArray<JsObject>> callback);
+                ServerRequestCallback<List<LauncherJob>> callback);
 }
 
