@@ -32,6 +32,7 @@ import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
@@ -231,7 +232,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             LaunchInput input = new LaunchInput();
             input.default_name = "New Session";
             input.launch_spec = getCurrentLaunchParams();
-            input.show_clusters = "non-interactive";
+            input.show_clusters = "interactive";
    
             // override UI styles to match Gwt (versus default bootstrap)
             LauncherUiOptions options = new LauncherUiOptions();
@@ -261,18 +262,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    {
       JsObject launchParams =
             RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters();
-      return launchParametersAsLaunchSpec(launchParams);
+      return AdaptObject.asLaunchSpec(launchParams);
    }
-   
-   /**
-    * Get LaunchSpecs as JsInterop object from JSNI object
-    *
-    * @param params launch parameters as a JsObject
-    * @return LaunchSpec
-    */
-   private final static native LaunchSpec launchParametersAsLaunchSpec(JsObject params) /*-{
-      return params;
-   }-*/;
 
    @Override
    protected Result collectInput() 

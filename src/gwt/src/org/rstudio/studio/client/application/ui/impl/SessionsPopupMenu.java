@@ -32,8 +32,9 @@ import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.server.Void;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
@@ -53,6 +54,7 @@ import com.google.gwt.user.client.DOM;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.MenuItem;
+import org.rstudio.studio.client.workbench.model.LauncherSession;
 
 public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 {
@@ -213,8 +215,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    private void addSessionMenu(final ActiveSession session)
    {
       MenuItem menuItem = new MenuItem(
-            createSessionHtml(session), 
-            true, 
+            createSessionHtml(session),
+            true,
             new Command()
       {
          @Override
@@ -222,7 +224,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          {
             if (newWindow_)
             {
-               globalDisplay_.openWindow(session.getUrl());
+               LauncherSession.navigateToSession(session, () -> {
+                  globalDisplay_.openWindow(session.getUrl());
+               });
             }
             else if (quitSession_)
             {
@@ -232,14 +236,18 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                }
                else
                {
-                  String url = ApplicationAction.addAction(
-                                 session.getUrl(), ApplicationAction.QUIT);
-                  globalDisplay_.openWindow(url);
+                  LauncherSession.navigateToSession(session, () -> {
+                     String url = ApplicationAction.addAction(
+                           session.getUrl(), ApplicationAction.QUIT);
+                     globalDisplay_.openWindow(url);
+                  });
                }
             }
             else
             {
-               Window.Location.replace(session.getUrl());
+               LauncherSession.navigateToSession(session, () -> {
+                  Window.Location.replace(session.getUrl());
+               });
             }
          }
       });
@@ -315,7 +323,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                             SessionButton.NewWindow;
        
       // create html
-      return createSessionHtml(image, 
+      return createSessionHtml(image,
+                               AdaptObject.asLaunchSpec(session.getLaunchParameters()),
                                session.getDisplayName(),
                                session.getLabel(),
                                sb.toSafeHtml(),
@@ -335,10 +344,11 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String createSessionHtml(ImageResource icon, String name)
    {
-      return createSessionHtml(icon, 
+      return createSessionHtml(icon,
+                               null, // LaunchSpec
                                name, 
-                               null,
-                               null, 
+                               null, // label
+                               null, // infoHtml
                                SessionButton.None, 
                                false);
    }
@@ -350,7 +360,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       NewWindow
    }
    
-   String createSessionHtml(ImageResource icon, 
+   String createSessionHtml(ImageResource icon,
+                            LaunchSpec launchSpec,
                             String name,
                             String label,
                             SafeHtml infoHtml,
@@ -359,9 +370,21 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
-      
+     
       // info sub-builder
       SafeHtmlBuilder sib = new SafeHtmlBuilder();
+      
+      if (launchSpec != null && !StringUtil.isNullOrEmpty(launchSpec.name))
+      {
+         sib.appendHtmlConstant("<div class=\"" + RES.styles().jobName() + "\">");
+         sib.appendEscaped(launchSpec.name);
+         sib.appendHtmlConstant(
+               "<span class=\"" + RES.styles().clusterName()  + ")\"> &ndash; ");
+         sib.appendEscaped(launchSpec.cluster);
+         sib.appendHtmlConstant("</span>");
+         sib.appendHtmlConstant("</div>");
+      }
+      
       sib.appendHtmlConstant("<div class=\"" + RES.styles().name() + "\">");
       sib.appendEscaped(name);
       if (!StringUtil.isNullOrEmpty(label))
@@ -529,6 +552,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       String icon();
       String name();
       String label();
+      String jobName();
+      String clusterName();
       String info();
       String center();
       String imageButton();

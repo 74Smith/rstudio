@@ -1,7 +1,7 @@
 /*
  * AdaptObject.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -12,12 +12,13 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.core.client.jsonrpc;
+package org.rstudio.studio.client.launcher.model;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import org.rstudio.core.client.js.JsObject;
 
 /**
- * Creates a JavaScriptObject from a jsinterop-based (@JsType isNative) object.
+ * Interop between JsInterop and JSNI
  */
 public class AdaptObject extends JavaScriptObject
 {
@@ -25,7 +26,31 @@ public class AdaptObject extends JavaScriptObject
    {
    }
 
+   /**
+    * Creates a JavaScriptObject from a jsinterop-based (@JsType isNative) object.
+    */
    public final static native AdaptObject fromJsInterop(Object obj) /*-{
       return obj;
    }-*/;
+
+   /**
+    * Get LaunchSpecs from JSNI object
+    *
+    * @param params launch parameters as a JsObject
+    * @return LaunchSpec
+    */
+   public final static native LaunchSpec asLaunchSpec(JsObject params) /*-{
+      return params;
+   }-*/;
+
+   /**
+    * Get LauncherJob from JSNI object
+    *
+    * @param params launcher jobs as a JsObject
+    * @return LauncherJob
+    */
+   public final static native LauncherJob asLauncherJob(JsObject params) /*-{
+      return params;
+   }-*/;
 }
+

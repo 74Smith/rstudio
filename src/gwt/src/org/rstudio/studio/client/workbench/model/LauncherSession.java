@@ -1,0 +1,193 @@
+/*
+ * LauncherSession.java
+ *
+ * Copyright (C) 2009-19 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+package org.rstudio.studio.client.workbench.model;
+
+import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.RStudioGinjectorPro;
+import org.rstudio.studio.client.application.model.ActiveSession;
+import org.rstudio.studio.client.application.model.SessionScope;
+import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
+import org.rstudio.studio.client.server.Server;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.Void;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Job-Launcher-aware methods for starting/resuming sessions. Will prompt for
+ * launcher settings, start jobs, etc., as needed if job-launcher sessions are
+ * being used.
+ */
+public class LauncherSession
+{
+   /**
+    * Launches a launcher job for a session.
+    * Note that the session ID must already be allocated.
+    */
+   public static void launchSessionJob(String url,
+                                       String user,
+                                       LaunchSpec launchSpec,
+                                       boolean deleteSessionOnFailure,
+                                       Runnable sessionReady)
+   {
+      if (!isLauncherSession())
+      {
+         sessionReady.run();
+         return;
+      }
+      
+      serverPro().launchSession(
+         url,
+         user,
+         launchSpec,
+         new ServerRequestCallback<Boolean>() {
+            
+            @Override
+            public void onResponseReceived(Boolean response)
+            {
+               sessionReady.run();
+            }
+            
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+               globalDisplay().showErrorMessage(
+                     "Launch Session",
+                     "Unable to start session." +
+                           (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                           "" : "\n\n" + error.getMessage()));
+
+               if (deleteSessionOnFailure)
+               {
+                  SessionScope sessionScope = SessionScope.scopeFromUrl(url);
+                  if (StringUtil.isNullOrEmpty(sessionScope.getSessionId()))
+                     return;
+
+                  // delete the session if it failed to launch
+                  server().deleteSessionDir(sessionScope.getSessionId(),
+                                            new VoidServerRequestCallback());
+               }
+            }
+         });
+   }
+   
+   /**
+    * Prepare to navigate to a session URL; if using launcher sessions, this takes
+    * care of checking to see if the session has a running job, prompting for
+    * launcher parameters, and starting a job if necessary.
+    * @param session
+    * @param navigate
+    */
+   public static void navigateToSession(ActiveSession session, Runnable navigate)
+   {
+      if (!isLauncherSession())
+      {
+         navigate.run();
+         return;
+      }
+      
+      // Look for pending or running jobs tagged with this session's ID.
+      // We only return the ID field since we only need a count of jobs
+      serverPro().getJobs(
+            Arrays.asList("id"),
+            Arrays.asList("Pending", "Running"),
+            Arrays.asList(session.getSessionId()),
+            new ServerRequestCallback<List<LauncherJob>>()
+            {
+               @Override
+               public void onResponseReceived(List<LauncherJob> response)
+               {
+                  // If any jobs were returned, the session has an active job
+                  if (response != null && response.size() > 0)
+                  {
+                     navigate.run();
+                     return;
+                  }
+
+                  // No job running; we will need to start a new job to resume the
+                  // session. Prompt for the launch parameters for the new job.
+                  
+                  // By default, we resume the session...
+                  String verb = "Resume";
+                  if (session.getRunning())
+                  {
+                     // ... but if the session thinks it's running, we're actually
+                     // doing a restore.
+                     verb = "Restore";
+                  }
+                  String caption = verb + " Session";
+                  String okButton = verb + " Session";
+                  
+                  new ResumeLauncherSessionDialog(
+                        caption,
+                        okButton,
+                        AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                        input -> launchSessionJob(
+                              session.getUrl(),
+                              userIdentity(),
+                              input.getLaunchSpec(),
+                              false, /*deleteSessionOnFailure*/
+                              navigate)
+                     ).showModal();
+               }
+               
+               @Override
+               public void onError(ServerError error)
+               {
+                  globalDisplay().showErrorMessage(
+                        "Resume Session",
+                        "Could not determine session job state." +
+                              (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                                    "" : "\n\n" + error.getMessage()));
+               }
+            });
+   }
+   
+   private static boolean isLauncherSession()
+   {
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
+   }
+   
+   private static JobLauncherServerOperationsPro serverPro()
+   {
+      return RStudioGinjectorPro.INSTANCE.getJobLauncherServerOperationsPro();
+   }
+   
+   private static GlobalDisplay globalDisplay()
+   {
+      return RStudioGinjector.INSTANCE.getGlobalDisplay();
+   }
+   
+   private static String userIdentity()
+   {
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
+   }
+   
+   private static Server server()
+   {
+      return RStudioGinjector.INSTANCE.getServer();
+   }
+}

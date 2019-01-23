@@ -1,7 +1,7 @@
 /*
  * RemoteServerPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,7 +14,7 @@
  */
 package org.rstudio.studio.client.server.remote;
 
-import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.json.client.JSONArray;
 import com.google.gwt.json.client.JSONNull;
 import com.google.gwt.json.client.JSONObject;
@@ -22,12 +22,21 @@ import com.google.gwt.json.client.JSONString;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
+import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Singleton
 public class RemoteServerPro extends RemoteServer
@@ -84,26 +93,74 @@ public class RemoteServerPro extends RemoteServer
    }
 
    @Override
-   public void submitLauncherJob(JavaScriptObject launcherJob, // LauncherJob
-                                 ServerRequestCallback<Boolean> callback)
+   public void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback)
    {
       JSONArray params = new JSONArray();
-      params.set(0, new JSONObject(launcherJob));
-      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, callback);
+      params.set(0, new JSONObject(AdaptObject.fromJsInterop(launcherJob)));
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, null, "job",
+                  new ServerRequestCallback<JsObject>()
+      {
+         @Override
+         public void onResponseReceived(JsObject response)
+         {
+            callback.onResponseReceived(AdaptObject.asLauncherJob(response));
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            callback.onError(error);
+         }
+      });
    }
 
    @Override
    public void launchSession(String sessionUrl,
                              String username,
-                             JavaScriptObject launchSpec, // LaunchSpec
+                             LaunchSpec launchSpec,
                              ServerRequestCallback<Boolean> callback)
    {
       JSONObject kwparams = new JSONObject();
       kwparams.put("session_url", new JSONString(sessionUrl));
       kwparams.put("username", new JSONString(username));
       kwparams.put("launch_parameters",
-            launchSpec != null ? new JSONObject(launchSpec) : JSONNull.getInstance());
+            launchSpec != null ? new JSONObject(AdaptObject.fromJsInterop(launchSpec)) :
+                                 JSONNull.getInstance());
       sendRequest(JOB_LAUNCHER_RPC_SCOPE, "launch_session", null, kwparams, callback);
+   }
+
+   @Override
+   public void getJobs(
+         List<String> fields,
+         List<String> statuses,
+         List<String> tags,
+         ServerRequestCallback<List<LauncherJob>> callback)
+   {
+      JSONObject kwparams = new JSONObject();
+      kwparams.put("fields", JSONUtils.toJSONStringArray(fields));
+      kwparams.put("statuses", JSONUtils.toJSONStringArray(statuses));
+      kwparams.put("tags", JSONUtils.toJSONStringArray(tags));
+      
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "get_jobs", null, kwparams, "jobs",
+            new ServerRequestCallback<JsArray<JsObject>>()
+      {
+         @Override
+         public void onResponseReceived(JsArray<JsObject> response)
+         {
+            ArrayList<LauncherJob> jobs = new ArrayList<>(response.length());
+            for (int i = 0; i < response.length(); i++)
+            {
+               jobs.add(AdaptObject.asLauncherJob(response.get(i)));
+            }
+            callback.onResponseReceived(jobs);
+         }
+   
+         @Override
+         public void onError(ServerError error)
+         {
+            callback.onError(error);
+         }
+      });
    }
 
    // url scopes

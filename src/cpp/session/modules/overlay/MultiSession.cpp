@@ -168,6 +168,26 @@ Error setSessionLabel(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error deleteSessionDir(const json::JsonRpcRequest& request,
+                       json::JsonRpcResponse* pResponse)
+{
+   std::string sessionId;
+   Error error = json::readParams(request.params, &sessionId);
+   if (error)
+      return error;
+
+   // delete session directory
+   r_util::ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
+
+   error = pSession->destroy();
+   if (error)
+   {
+      return error;
+   }
+   return Success();
+}
+
 void onSessionActivity(boost::shared_ptr<bool> pHadInput)
 {
    *pHadInput = true;
@@ -239,6 +259,7 @@ Error initialize()
       (bind(registerRpcMethod, "get_new_session_url", getNewSessionUrl))
       (bind(registerRpcMethod, "get_active_sessions", getActiveSessions))
       (bind(registerRpcMethod, "set_session_label", setSessionLabel))
+      (bind(registerRpcMethod, "delete_session_dir", deleteSessionDir))
    ;
    return initBlock.execute();
 }

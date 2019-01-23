@@ -103,16 +103,28 @@
 
 .rs.addApiFunction("launcher.getJobs", function(statuses = NULL,
                                                 fields = NULL,
+                                                tags = NULL,
                                                 includeSessions = FALSE) {
   .rs.launcherhelper.validatefields(fields)
   .rs.launcherhelper.validatestatuses(statuses)
 
+  if (!is.null(tags) && !is.character(tags)) {
+    stop("'tags' should be a character vector or NULL")
+  }
+
   if (is.null(statuses))
     statuses <- list()
-  if (is.null(fields))
+  if (is.null(fields)) {
     fields <- list()
+  } else if (!includeSessions) {
+    # must have "tags" field to exclude session jobs
+    tagfield <- c("tags")
+    fields <- union(fields, tagfield)
+  }
+  if (is.null(tags))
+    tags <- list()
 
-  args <- list(fields = fields, statuses = statuses)
+  args <- list(fields = fields, statuses = statuses, tags = tags)
   result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/get_jobs", args)
   if (result$result == FALSE) {
     return(NULL)

@@ -78,11 +78,11 @@ public class ActiveSession extends JavaScriptObject
    public native final int getSuspendedSize() /*-{
       return this.suspend_size || 0;
    }-*/;
-
+   
    public final native JsObject getLaunchParameters() /*-{
       return this.launch_parameters;
    }-*/;
-
+   
    public final native String getSessionId() /*-{
       return this.id;
    }-*/;
