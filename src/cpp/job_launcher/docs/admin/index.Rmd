@@ -197,6 +197,17 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
 
+The following sample script can be run to create the `job-launcher` service account and `rstudio` namespace, granting the launcher full API access to manage RStudio jobs:
+
+```
+kubectl create namespace rstudio
+kubectl create serviceaccount job-launcher --namespace rstudio
+kubectl create rolebinding job-launcher-admin \
+   --clusterrole=cluster-admin \
+   --group=system:serviceaccounts:rstudio \
+   --namespace=rstudio
+```
+
 #### Slurm Plugin
 
 The Slurm Job Launcher Plugin provides the capability to launch executables on a Slurm cluster. It is recommended not to change the default values which come from the Job Launcher itself and only configure required fields as outlined below.
