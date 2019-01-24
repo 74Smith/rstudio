@@ -26,7 +26,7 @@ class AppRoute extends React.Component <{}, {}> {
       for (const value of values) {
          const parsed = value.split("=");
          if (parsed[0] === "job" && parsed.length > 1) {
-            job = parsed[1];
+            job = decodeURIComponent(parsed[1]);
             break;
          }
       }

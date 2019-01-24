@@ -51,7 +51,7 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
             <div className="job-status-badge">
               <div className={"job-status " + job.status}>{job.status}</div>
                 {this.props.embedded && 
-                  <a href={window.location.pathname + "?job=" + job.id} target="_blank">
+                  <a href={window.location.pathname + "?job=" + encodeURIComponent(job.id)} target="_blank">
                     Details <span className="glyphicon glyphicon-new-window" />
                    </a>}
               </div>
