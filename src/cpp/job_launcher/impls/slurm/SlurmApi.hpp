@@ -1,0 +1,111 @@
+/*
+* SlurmApi.hpp
+*
+* Copyright (C) 2019 by RStudio, Inc.
+*
+* Unless you have received this program directly from RStudio pursuant
+* to the terms of a commercial license agreement with RStudio, then
+* this program is licensed to you under the terms of version 3 of the
+* GNU Affero General Public License. This program is distributed WITHOUT
+* ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+* MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+* AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+*
+*/
+
+#ifndef RSTUDIO_CPP_SLURMAPI_HPP
+#define RSTUDIO_CPP_SLURMAPI_HPP
+
+#include <map>
+#include <string>
+
+#include <boost/function.hpp>
+
+#include <core/Error.hpp>
+#include <core/system/PosixProcess.hpp>
+
+#include <impls/Job.hpp>
+
+namespace rstudio {
+namespace job_launcher {
+namespace impls {
+namespace slurm {
+
+struct SlurmCommand;
+
+typedef std::map<std::string, std::string> JobDesc;
+typedef std::map<std::string, JobDesc> JobList;
+
+class SlurmApi
+{
+public:
+   SlurmApi(core::system::AsioProcessSupervisor& supervisor) :
+      supervisor_(supervisor) { };
+
+   core::Error getJob(const std::string& id,
+                      const std::string& username,
+                      boost::function<void(const JobDesc& job, core::Error error)> onResult);
+
+   core::Error getJobs(const std::string& username,
+                       boost::function<void(const JobList& jobs, core::Error error)> onResult);
+
+   core::Error getJobsSync(const std::string& username, JobList* pJobs);
+
+   core::Error getPartitions(const std::string& username,
+                             boost::function<void(
+                                const std::vector<std::string>& partitions,
+                                core::Error error)> onResult);
+
+   core::Error submitJob(JobPtr pJob,
+                         const std::string& username,
+                         boost::function<void(core::Error error)> onSubmit);
+
+private:
+   core::system::AsioProcessSupervisor& supervisor_;
+
+   core::Error doExecCmd(const SlurmCommand& command,
+                         const std::string& username,
+                         boost::function<void(const std::string& result, core::Error error)> onResult);
+};
+
+// Job Field constants.
+struct JobField
+{
+   static const std::string Command;
+   static const std::string EligibleTime;
+   static const std::string EndTime;
+   static const std::string ErrorFile;
+   static const std::string ExitCode;
+   static const std::string Id;
+   static const std::string Input;
+   static const std::string LastCheckTime;
+   static const std::string Name;
+   static const std::string NodeList;
+   static const std::string OutputFile;
+   static const std::string Partition;
+   static const std::string Reason;
+   static const std::string StartTime;
+   static const std::string State;
+   static const std::string SubmitTime;
+   static const std::string User;
+   static const std::string WorkingDir;
+};
+
+// Job States
+class JobState
+{
+public:
+   static core::Error toJobStatus(const JobDesc& slurmJobDesc, JobPtr pJob);
+
+private:
+   static const std::map<std::string, std::string> stateMap_;
+   static const std::map<std::string, std::string> stateMessageMap_;
+};
+
+
+} // namespace slurm
+} // namespace impls
+} // namespace job_launcher
+} // namespace rstudio
+
+#endif

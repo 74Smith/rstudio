@@ -16,16 +16,22 @@
 #ifndef RSTUDIO_CPP_SLURMOBJECTHELPERS_HPP
 #define RSTUDIO_CPP_SLURMOBJECTHELPERS_HPP
 
-#include "SlurmJob.hpp"
+#include <core/Error.hpp>
 
 #include <impls/Job.hpp>
+
+#include "SlurmApi.hpp"
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-void jobToSlurmJobObject(JobPtr pJob, bool setUser, SlurmJob* slurmJob);
+struct SlurmCommand;
+
+core::Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* pJob);
+
+void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmJob);
 
 } // namespace slurm
 } // namespace impls

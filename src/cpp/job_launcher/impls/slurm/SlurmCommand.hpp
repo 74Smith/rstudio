@@ -1,0 +1,109 @@
+/*
+* SlurmCommand.hpp
+*
+* Copyright (C) 2019 by RStudio, Inc.
+*
+* Unless you have received this program directly from RStudio pursuant
+* to the terms of a commercial license agreement with RStudio, then
+* this program is licensed to you under the terms of version 3 of the
+* GNU Affero General Public License. This program is distributed WITHOUT
+* ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+* MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+* AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+*
+*/
+
+#ifndef RSTUDIO_CPP_SLURMCOMMAND_HPP
+#define RSTUDIO_CPP_SLURMCOMMAND_HPP
+
+#include <string>
+#include <vector>
+
+namespace rstudio {
+namespace job_launcher {
+namespace impls {
+namespace slurm {
+
+struct SlurmCommand
+{
+   SlurmCommand() {};
+
+   SlurmCommand(const std::string& command) :
+      cmd(command) {};
+
+   SlurmCommand(const std::string& command, const std::vector<std::string>& args) :
+      cmd(command),
+      args(args)
+   { };
+
+   std::string cmd;
+   std::vector<std::string> args;
+   std::string stdin;
+
+   static const SlurmCommand Partitions;
+   static const SlurmCommand Batch;
+   static const SlurmCommand Control;
+
+   std::string formatAsString() const;
+};
+
+struct SlurmOption
+{
+   friend class BatchOptions;
+   friend class ControlOptions;
+
+   const std::string& toString() const
+   {
+      return option_;
+   };
+
+   std::string toString(const std::string& value) const
+   {
+      return option_ + "=" + value;
+   };
+
+   std::string toString(const std::vector<std::string>& values) const
+   {
+      std::string output;
+      for (std::string value: values)
+      {
+         if (output.empty())
+            output = option_ + "=" + value;
+         else
+            output += "," + value;
+      }
+
+      return output;
+   }
+
+private:
+   explicit SlurmOption(const std::string& option) :
+      option_(option) {};
+
+   const std::string option_;
+};
+
+struct BatchOptions
+{
+   static const SlurmOption JobName;
+   static const SlurmOption User;
+   static const SlurmOption Partitions;
+   static const SlurmOption WorkingDir;
+   static const SlurmOption CpuCount;
+   static const SlurmOption Memory;
+   static const SlurmOption Output;
+   static const SlurmOption Error;
+};
+
+struct ControlOptions
+{
+   static const SlurmOption Jobs;
+};
+
+
+} // namespace slurm
+} // namespace impls
+} // namespace job_launcher
+} // namespace rstudio
+
+#endif

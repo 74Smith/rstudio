@@ -23,6 +23,7 @@
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 
+#include "SlurmApi.hpp"
 #include "UserProfiles.hpp"
 
 namespace rstudio {
@@ -66,6 +67,7 @@ private:
    core::system::AsioProcessSupervisor& supervisor_;
    boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
+   SlurmApi api_;
 
    core::Error bootstrap();
 

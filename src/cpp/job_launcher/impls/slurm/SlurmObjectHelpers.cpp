@@ -15,9 +15,17 @@
 
 #include "SlurmObjectHelpers.hpp"
 
+#include <boost/algorithm/string.hpp>
+#include <boost/date_time.hpp>
+
 #include <core/SafeConvert.hpp>
 
+#include <launcher/Util.hpp>
+
 #include "Constants.hpp"
+#include "SlurmApi.hpp"
+#include "SlurmCommand.hpp"
+#include "SlurmError.hpp"
 
 using namespace rstudio::core;
 
@@ -26,9 +34,129 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-void jobToSlurmJobObject(JobPtr pJob, bool setUser, SlurmJob* slurmJob)
+namespace {
+
+inline boost::posix_time::ptime parseTime(const std::string& str)
 {
-   assert(slurmJob);
+   return boost::date_time::parse_delimited_time<boost::posix_time::ptime>(str, 'T');
+}
+
+} // anonymous namespace
+
+
+// Miscallaneous constants
+const std::string kStdinEscape = "SrunStdInEscape";
+const std::string kStdinEscapeStart = " <<" + kStdinEscape + "\n";
+const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
+const std::string kTagsStart = "tags=";
+const std::string kDefaultOutputFilePostfix = "-%j.out";
+const std::string kDefaultErrorFilePostfix = "-%j.err";
+
+Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
+{
+   JobPtr pJob = boost::make_shared<Job>();
+
+   pJob->id = slurmJob.find(JobField::Id)->second;
+
+   // Parse name & tags from the generated name.
+   static const boost::regex nameRegex("^" kSlurmJobPrefix "(.*?)(?:-tags=(.*))?");
+   boost::smatch match;
+   if (!boost::regex_search(slurmJob.find(JobField::Name)->second, match, nameRegex) &&
+       (match.size() >= 2) && (match.size() <= 3))
+   {
+      pJob->name = match.str(1);
+
+      if (match.size() == 3)
+      {
+         std::string tagsStr = match.str(2);
+         boost::split(pJob->tags, tagsStr, boost::is_any_of(","));
+      }
+   }
+   else
+   {
+      util::debugLog([slurmJob]
+                     {
+                        return "Slurm job did not have a properly formatted name: " +
+                               slurmJob.find(JobField::Name)->second;
+                     });
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
+   // User is in the form "uname(uid)". Just return the "uname" part.
+   std::vector<std::string> splitVec;
+   boost::split(splitVec, slurmJob.find(JobField::User)->second, boost::is_any_of("("));
+   pJob->user = splitVec[0];
+
+   // Job can only be running on one queue.
+   pJob->queues.push_back(slurmJob.find(JobField::Partition)->second);
+   pJob->workingDirectory = slurmJob.find(JobField::WorkingDir)->second;
+   pJob->host = slurmJob.find(JobField::NodeList)->second;
+
+   // Update the status
+   JobState::toJobStatus(slurmJob, pJob);
+
+   // ExitCode is in the from "script:slurm". We want whichever is non-zero.
+   splitVec.clear();
+   boost::split(splitVec, slurmJob.find(JobField::ExitCode)->second, boost::is_any_of(":"));
+   pJob->exitCode = (splitVec[0] == "0") ?
+      safe_convert::stringTo<int>(splitVec[1]) :
+      safe_convert::stringTo<int>(splitVec[0]);
+
+   pJob->command = slurmJob.find(JobField::Command)->second;
+
+   const std::string& input = slurmJob.find(JobField::Input)->second;
+   if (input != "/dev/null")
+      pJob->stdin = input;
+
+   pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
+   pJob->stdoutFile = slurmJob.find(JobField::ErrorFile)->second;
+
+   // TODO: try to get the timezone of the slurm cluster from the `date` command (or something
+   // similar).
+   pJob->submissionTime = parseTime(slurmJob.find(JobField::SubmitTime)->second);
+
+   // Find the most recently updated time field
+   const std::string& endTime = slurmJob.find(JobField::EndTime)->second;
+   const std::string& startTime = slurmJob.find(JobField::StartTime)->second;
+   const std::string& lastCheckTime = slurmJob.find(JobField::LastCheckTime)->second;
+   const std::string& eligTime = slurmJob.find(JobField::EligibleTime)->second;
+   static const boost::posix_time::ptime notATime;
+   boost::posix_time::ptime lastUpdatedTime;
+
+   static const std::string kUnknownTime = "Unknown";
+   if (endTime != kUnknownTime)
+      lastUpdatedTime = parseTime(endTime);
+   if (startTime != kUnknownTime)
+   {
+      boost::posix_time::ptime temp = parseTime(startTime);
+      if ((notATime == lastUpdatedTime) || (temp > lastUpdatedTime))
+         lastUpdatedTime = temp;
+   }
+   if (lastCheckTime != kUnknownTime)
+   {
+      boost::posix_time::ptime temp = parseTime(lastCheckTime);
+      if ((notATime == lastUpdatedTime) || (temp > lastUpdatedTime))
+         lastUpdatedTime = temp;
+   }
+   if (eligTime != kUnknownTime)
+   {
+      boost::posix_time::ptime temp = parseTime(eligTime);
+      if ((notATime == lastUpdatedTime) || (temp > lastUpdatedTime))
+         lastUpdatedTime = temp;
+   }
+   if (notATime == lastUpdatedTime)
+      lastUpdatedTime = pJob->submissionTime;
+
+   pJob->lastUpdateTime = lastUpdatedTime;
+
+   *ppJob = pJob;
+   return Success();
+}
+
+void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
+{
+   assert(slurmCommand);
+   *slurmCommand = SlurmCommand::Batch;
 
    // Set up the sh script as stdIn.
    std::string* cmd;
@@ -36,35 +164,33 @@ void jobToSlurmJobObject(JobPtr pJob, bool setUser, SlurmJob* slurmJob)
       cmd = &pJob->exe;
    else
       cmd = &pJob->command;
-   slurmJob->stdIn = "#!/bin/sh\nsrun " + *cmd;
+   slurmCommand->stdin = "#!/bin/sh\nsrun " + *cmd;
 
    for (std::string arg: pJob->args)
-      slurmJob->stdIn += " " + arg;
+      slurmCommand->stdin += " " + arg;
 
    if (!pJob->stdin.empty())
-      slurmJob->stdIn +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
+      slurmCommand->stdin +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
 
-   // Set up args. There should always be only one task and the outut should always be parsable.
-   slurmJob->sbatchArgs.push_back(kSlurmOneTask);
-   slurmJob->sbatchArgs.push_back(kSlurmParsable);
-
+   // Set up args.
    std::string tagsStr;
    for (std::string tag: pJob->tags)
    {
       if (tagsStr.empty())
          tagsStr = kTagsStart + tag;
       else
-         tagsStr += kComma + tag;
+         tagsStr += "," + tag;
    }
 
    // There should always be a name. One will be set before calling this function if the user didn't
    // specify it.
-   slurmJob->sbatchArgs.push_back(kSlurmJobName + pJob->name + "-" + tagsStr);
+   slurmCommand->args.push_back(
+      BatchOptions::JobName.toString(kSlurmJobPrefix + pJob->name + "-" + tagsStr));
 
    // If job name wasn't specified by the user, one should be generated before this is called.
 
    if (setUser)
-      slurmJob->sbatchArgs.push_back(kSlurmUser + pJob->user);
+      slurmCommand->args.push_back(BatchOptions::User.toString(pJob->user));
 
    if (!pJob->queues.empty())
    {
@@ -72,15 +198,15 @@ void jobToSlurmJobObject(JobPtr pJob, bool setUser, SlurmJob* slurmJob)
       for (std::string queue: pJob->queues)
       {
          if (partitionArg.empty())
-            partitionArg = kSlurmQueues + queue;
+            partitionArg = queue;
          else
-            partitionArg = kComma + queue;
+            partitionArg = "," + queue;
       }
-      slurmJob->sbatchArgs.push_back(partitionArg);
+      slurmCommand->args.push_back(BatchOptions::Partitions.toString(partitionArg));
    }
 
    if (!pJob->workingDirectory.empty())
-      slurmJob->sbatchArgs.push_back(kSlurmWorkingDir + pJob->workingDirectory);
+      slurmCommand->args.push_back(BatchOptions::WorkingDir.toString(pJob->workingDirectory));
 
    if (!pJob->resourceLimits.empty())
    {
@@ -96,21 +222,23 @@ void jobToSlurmJobObject(JobPtr pJob, bool setUser, SlurmJob* slurmJob)
 
          // All memory resource limit values are indicated in MB.
          if (limit.type == ResourceLimit::Type::CpuCount)
-            slurmJob->sbatchArgs.push_back(kSlurmCpuCores + value);
+            slurmCommand->args.push_back(BatchOptions::CpuCount.toString(value));
          else if (limit.type == ResourceLimit::Type::Memory)
-            slurmJob->sbatchArgs.push_back(kSlurmMemory + value);
+            slurmCommand->args.push_back(BatchOptions::Memory.toString(value));
       }
    }
 
    if (!pJob->stdoutFile.empty())
-      slurmJob->sbatchArgs.push_back(kSlurmOutput + pJob->stdoutFile);
+      slurmCommand->args.push_back(BatchOptions::Output.toString(pJob->stdoutFile));
    else
-      slurmJob->sbatchArgs.push_back(kSlurmOutput +  pJob->name + kDefaultOutputFilePostfix);
+      slurmCommand->args.push_back(
+         BatchOptions::Output.toString(pJob->name + kDefaultOutputFilePostfix));
 
    if (!pJob->stderrFile.empty())
-      slurmJob->sbatchArgs.push_back(kSlurmError + pJob->stderrFile);
+      slurmCommand->args.push_back(BatchOptions::Error.toString(pJob->stderrFile));
    else
-      slurmJob->sbatchArgs.push_back(kSlurmError + pJob->name + kDefaultErrorFilePostfix);
+      slurmCommand->args.push_back(
+         BatchOptions::Error.toString(pJob->name + kDefaultErrorFilePostfix));
 }
 
 } // namespace slurm

@@ -19,6 +19,7 @@
 
 #include "Constants.hpp"
 #include "Options.hpp"
+#include "SlurmCommand.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -74,6 +75,15 @@ runCommand(const std::string& command,
            const std::string& username,
            ProcessResult* pResult)
 {
+   return runCommand(command, username, std::vector<std::string>(), pResult);
+}
+
+Error
+runCommand(const std::string& command,
+           const std::string& username,
+           const std::vector<std::string>& arguments,
+           core::system::ProcessResult* pResult)
+{
    const Options& opts = options();
    if (opts.useSSH())
    {
@@ -85,6 +95,7 @@ runCommand(const std::string& command,
 
       return process_spawning::runCommand(
          sshCommand,
+         arguments,
          runAsUser,
          pResult);
    }
@@ -96,23 +107,19 @@ runCommand(const std::string& command,
 
 Error
 runCommandAsync(AsioProcessSupervisor& supervisor,
-                const std::string& command,
+                const SlurmCommand& slurmCommand,
                 const std::string& username,
                 const ProcessCallbacks& callbacks,
-                const std::string& stdoutFile,
-                const std::string& stderrFile,
-                const std::string& stdIn,
-                const std::vector<std::string>& args,
                 boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    const Options& opts = options();
    const std::string empty;
-   std::string processedCommand = command;
+   std::string processedCommand = slurmCommand.cmd;
    const std::string& runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : username;
 
    if (opts.useSSH())
    {
-      Error error = doBuildSshCommand(command, username, runAsUser, &processedCommand);
+      Error error = doBuildSshCommand(slurmCommand.cmd, username, runAsUser, &processedCommand);
       if (error)
          return error;
    }
@@ -121,12 +128,12 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       supervisor,
       true,
       processedCommand,
-      args,
-      stdIn,
+      slurmCommand.args,
+      slurmCommand.stdin,
       std::vector<std::pair<std::string, std::string> >(),
       runAsUser,
-      stdoutFile,
-      stderrFile,
+      empty,
+      empty,
       empty,
       empty,
       empty,
