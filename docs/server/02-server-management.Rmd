@@ -337,5 +337,5 @@ In some cases, you may be unable to automatically upload crash dumps to the cras
 To manually upload a crash dump, run the following command:
 
 ```
-/usr/lib/rstudio-server/bin/crashpad_http_upload -f upload_file_minidump=/path/to/minidump --u https://sentry.io/api/ide/minidump
+/usr/lib/rstudio-server/bin/crashpad_http_upload -f upload_file_minidump=/path/to/minidump --u https://sentry.io/api/1379214/minidump/?sentry_key=4e76b8d2cffb49419fec1b431e09247c
 ```
