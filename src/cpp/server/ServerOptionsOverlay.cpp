@@ -260,11 +260,11 @@ void Options::addOverlayOptions(
        "container image to use for default-created launcher sessions")
       (kLauncherSessionsContainerRunAsRoot,
        value<std::string>(&overlayOptions_[kLauncherSessionsContainerRunAsRoot])
-                                   ->default_value("1"),
+                                   ->default_value("0"),
        "whether to run the session containers as root. uses the requesting user's UID if not")
       (kLauncherSessionsCreateContainerUser,
        value<std::string>(&overlayOptions_[kLauncherSessionsCreateContainerUser])
-                                   ->default_value("0"),
+                                   ->default_value("1"),
        "whether to create a user for the container's owner when running launcher session containers")
       (kLauncherSessionsConnectionTimeoutSeconds,
        value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])
@@ -760,6 +760,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "Cannot combine options " kLauncherSessionsContainerRunAsRoot
                     " and " kLauncherSessionsCreateContainerUser;
          return false;
+      }
+
+      // spit out warning if running containers as root
+      if (getServerBoolOption(kLauncherSessionsContainerRunAsRoot))
+      {
+         osWarnings <<
+            "It is recommended not to run containers as root. Only do this if you know "
+            "what you are doing, or only in experimental cases. In most cases, it is desirable "
+            "to run containers as the launching user." << std::endl;
       }
 
       // disable PAM logins if password forwarding was not specified
