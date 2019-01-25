@@ -320,7 +320,7 @@ Config Option | Description | Required (Y/N) | Default Value
 crash-handling-enabled | Enables/disables automatic capturing of crash dumps for all RStudio processes. | **N** | 0 (disabled) for RStudio Server Pro, 1 (enabled) for RStudio Server Open Source
 crash-db-path | Location of the path where crash dumps should be stored on disk. This path must be readable and writeable by all RStudio users. | **N** | /tmp/crashpad_database
 uploads-enabled | Enables/disables automatic uploading of crash dumps to our crash reporting service. If this is disabled, you will have to manually upload crash dumps. | **N** | 1 (enabled)
-upload-url | Web URL where crash reports are uploaded. You should likely not change this setting unless RStudio Support instructs you to do so. | **N** | https://sentry.io/api/ide/minidump
+upload-url | Web URL where crash reports are uploaded. You should likely not change this setting unless RStudio Support instructs you to do so. | **N** | https://sentry.io/api/1379214/minidump/?sentry_key=4e76b8d2cffb49419fec1b431e09247c
 
 For most RStudio Open Source installations, it is sufficient to use the default configuration and not mofify the configuration file. For most RStudio Server Pro installations, it is sufficient to merely set `crash-handling-enabled=1` in the config file, like so:
 

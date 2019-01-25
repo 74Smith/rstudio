@@ -63,7 +63,7 @@ Error setUserHandlerEnabled(bool)
 #define kCrashDatabasePath            "crash-db-path"
 #define kCrashDatabasePathDefault     ""
 #define kUploadUrl                    "upload-url"
-#define kUploadUrlDefault             "https://sentry.io/api/ide/minidump/?sentry_key=<key>"
+#define kUploadUrlDefault             "https://sentry.io/api/1379214/minidump/?sentry_key=4e76b8d2cffb49419fec1b431e09247c"
 #define kUploadDumps                  "uploads-enabled"
 #define kUploadDumpsDefault           true
 
@@ -247,7 +247,7 @@ Error initialize()
    // initialize and start crashpad client
    s_crashpadClient.reset(new crashpad::CrashpadClient());
    std::map<std::string, std::string> annotations;
-   std::vector<std::string> args;
+   std::vector<std::string> args {"--no-rate-limit"};
 
 #ifdef __linux__
    bool success = s_crashpadClient->StartHandlerAtCrash(handlerPath,
