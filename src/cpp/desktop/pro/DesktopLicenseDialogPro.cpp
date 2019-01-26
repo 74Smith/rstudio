@@ -1,7 +1,7 @@
 /*
  * DesktopLicenseDialogPro.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,8 @@
 #include "pro/DesktopProxyDialogPro.hpp"
 #include "pro/DesktopOfflineDeactivationDialogPro.hpp"
 
+#include <QStandardPaths>
+
 namespace rstudio {
 namespace desktop {
 
@@ -45,6 +47,12 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
 
    updateDisplay();
 
+   connect(ui->selectLicenseFileButton, &QPushButton::clicked,
+           this, &LicenseDialog::selectLicenseFile);
+   connect(ui->selectNewLicenseFileButton, &QPushButton::clicked,
+           this, &LicenseDialog::selectLicenseFile);
+   connect(ui->deleteLicenseFileButton, &QPushButton::clicked,
+           this, &LicenseDialog::deleteLicenseFile);
    connect(ui->extendTrialButton, &QPushButton::clicked,
            this, &LicenseDialog::extendTrial);
    connect(ui->activateButton, &QPushButton::clicked,
@@ -283,6 +291,63 @@ void LicenseDialog::activate()
          });
 
    dialog.exec();
+}
+
+void LicenseDialog::selectLicenseFile()
+{
+   QString fileName = QFileDialog::getOpenFileName(
+            this, tr("Select RStudio Pro License File"),
+            (QStandardPaths::standardLocations(QStandardPaths::DownloadLocation).last()),
+            tr("License (*.lic)"));
+
+   if (fileName.length() == 0)
+      return;
+
+   core::FilePath path(fileName.toStdString());
+   core::Error error = desktop::activation().getLicenseEngine().installLicenseFile(
+      this,
+      path,
+      [this]() { // onInstalled
+         showInfo(this, tr("Request Completed"), tr("License was activated."), QString());
+         accept();
+         desktop::activation().emitDetectLicense();
+      },
+      []() { /* onError */ },
+      []() { /* onCancel */ }
+   );
+}
+
+void LicenseDialog::deleteLicenseFile()
+{
+   if (showYesNoDialog(
+         QMessageBox::Question,
+         this,
+         tr("Remove RStudio License"),
+         tr("Are you sure you want to remove your license?\n\n"
+            "You may lose access to RStudio Pro."),
+         tr("Only do this if instructed by product support or your system administrator."),
+         false))
+   {
+      if (showYesNoDialog(
+            QMessageBox::Question,
+            this,
+            tr("Remove Studio License"),
+            tr("Are you sure? This cannot be undone."),
+            tr("Select No to cancel."),
+            false))
+      {
+         core::Error error = desktop::activation().getLicenseEngine().removeLicenseFile(
+            this,
+            [this]() { // onRemoved
+               showInfo(this, tr("Request Completed"), tr("License was removed."), QString());
+               accept();
+               desktop::activation().emitDetectLicense();
+            },
+            []() { /* onError */ },
+            []() { /* onCancel */ }
+         );
+      }
+   }
 }
 
 void LicenseDialog::deactivate()

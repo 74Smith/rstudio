@@ -1,7 +1,7 @@
 /*
  * DesktopLicenseEnginePro.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -1160,6 +1160,74 @@ bool LicenseEngine::getUnverifiedTrial() const
 void LicenseEngine::releaseLicense()
 {
    pLicense_.reset();
+}
+
+Error LicenseEngine::installLicenseFile(
+      QWidget* pParentWidget,
+      const core::FilePath& licenseFilePath,
+      std::function<void()> onInstalled,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Activating license file");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(licenseFilePath.absolutePath()));
+
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("activate-file"), args, title, msg, 0/*showDialogDelayMs*/,
+         [pParentWidget, onInstalled, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onInstalled();
+               break;
+            case core::activation::LicError::NOT_LICENSE:
+               showError(pParentWidget, title,
+                         tr("File selected is not a valid RStudio license file."), QString());
+               break;
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+Error LicenseEngine::removeLicenseFile(
+         QWidget* pParentWidget,
+         std::function<void()> onRemoved,
+         std::function<void()> onError,
+         std::function<void()> /*onCancel*/)
+{
+   QString title = tr("Remove License");
+   core::FilePath file(licenseFile_.toStdString());
+   if (!file.exists())
+   {
+      showError(pParentWidget, title,
+                tr("License file not found."), licenseFile_);
+      onError();
+      return Success();
+   }
+
+   Error error = file.remove();
+   if (error)
+   {
+      showError(pParentWidget, title,
+                tr("Unable to delete license file."),
+                licenseFile_);
+      onError();
+      return error;
+   }
+   onRemoved();
+   return Success();
 }
 
 } // namespace desktop

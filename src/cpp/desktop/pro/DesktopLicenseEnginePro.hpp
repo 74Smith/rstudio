@@ -193,6 +193,21 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Install a license file
+   core::Error installLicenseFile(
+         QWidget* pParentWidget,
+         const core::FilePath& licenseFilePath,
+         std::function<void()> onInstalled,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Remove license file
+   core::Error removeLicenseFile(
+         QWidget* pParentWidget,
+         std::function<void()> onRemoved,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);
