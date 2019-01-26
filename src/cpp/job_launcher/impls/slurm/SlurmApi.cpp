@@ -40,6 +40,16 @@ namespace {
 
 static const boost::regex kRStudioJobNameExpr("^" kSlurmJobPrefix);
 
+bool containsField(const JobDesc& job, const std::string& field, const std::string& desc)
+{
+   bool hasField = (job.find(field) != job.end());
+   if (!hasField)
+      util::debugLog([desc]() { return "Job returned from Slurm does not contain " + desc + "."; });
+
+   return hasField;
+}
+
+// This function does not handle an empty string input.
 Error parseJob(const std::string& strJob, JobDesc* job)
 {
    std::vector<std::string> pairs;
@@ -60,53 +70,61 @@ Error parseJob(const std::string& strJob, JobDesc* job)
       (*job)[std::string(pair.substr(0, pos))] = std::string(pair.substr(pos+1));
    }
 
-   // These are really just here in case of API changes.
-   const JobDesc::const_iterator end = job->end();
-   static const std::string missingFieldMsg = "Job returned from Slurm does not contain";
-   if (job->find(JobField::Id) == end)
+   // These are really just here in case of API changes. This doesn't error if the value isn't set
+   // (i.e. "(null)" or "Unknown"), only if it doesn't appear in the object at all, which would mean
+   // an API change.
+   // This also allows other parts of the code to safely assume all fields exist on the JobDesc
+   // object.
+   if (!containsField(*job, JobField::Command, "a command") ||
+       !containsField(*job, JobField::EligibleTime, "an eligible time") ||
+       !containsField(*job, JobField::EndTime, "an end time") ||
+       !containsField(*job, JobField::ErrorFile, "an error file") ||
+       !containsField(*job, JobField::ExitCode, "an exit code") ||
+       !containsField(*job, JobField::Id, "an ID") ||
+       !containsField(*job, JobField::Input, "an input") ||
+       !containsField(*job, JobField::LastCheckTime, "a last-evaluated-for-scheduling time") || // open to rewording on this one
+       !containsField(*job, JobField::Name, "a name") ||
+       !containsField(*job, JobField::NodeList, "a node list") ||
+       !containsField(*job, JobField::OutputFile, "an output file") ||
+       !containsField(*job, JobField::Partition, "a partition") ||
+       !containsField(*job, JobField::Reason, "a job state reason") ||
+       !containsField(*job, JobField::StartTime, "a start time") ||
+       !containsField(*job, JobField::State, "a job state") ||
+       !containsField(*job, JobField::SubmitTime, "a job submission time") ||
+       !containsField(*job, JobField::User, "a user") ||
+       !containsField(*job, JobField::WorkingDir, "a working directory"))
    {
-      util::debugLog([]() { return missingFieldMsg + " an ID."; });
-      return Error(errc::InvalidResponse, ERROR_LOCATION);
-   }
-   if (job->find(JobField::Name) == end)
-   {
-      util::debugLog([]() { return missingFieldMsg + " a name."; });
-      return Error(errc::InvalidResponse, ERROR_LOCATION);
-   }
-   if (job->find(JobField::State) == end)
-   {
-      util::debugLog([]() { return missingFieldMsg + " a job state."; });
-      return Error(errc::InvalidResponse, ERROR_LOCATION);
-   }
-   if (job->find(JobField::Reason) == end)
-   {
-      util::debugLog([]() { return missingFieldMsg + " a job state reason."; });
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
 
    return Success();
 }
 
+// This function does handle an empty string input (you'll get an empty list of jobs).
 Error parseJobs(const std::string& jobsStr, JobList* jobs)
 {
-   Error res = Success();
+   Error error = Success();
    std::vector<std::string> lines;
    boost::split(lines, jobsStr, boost::is_any_of("\n\r"));
    for (const std::string& line: lines)
    {
+      // Skip blank lines.
+      if (line.empty())
+         continue;
+
       JobDesc jobDesc;
-      res = parseJob(line, &jobDesc);
-      if (!res)
-         return res;
+      error = parseJob(line, &jobDesc);
+      if (error)
+         return error;
 
       // Skip jobs which are not from the launcher.
-      if (!boost::regex_match(jobDesc[JobField::Name], kRStudioJobNameExpr))
+      if (!boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
          continue;
 
       (*jobs)[jobDesc[JobField::Id]] = jobDesc;
    }
 
-   return res;
+   return error;
 }
 
 } // anonymous namespace

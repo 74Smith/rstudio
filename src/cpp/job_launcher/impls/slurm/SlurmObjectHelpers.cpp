@@ -15,8 +15,12 @@
 
 #include "SlurmObjectHelpers.hpp"
 
+#include <cstdlib>
+
 #include <boost/algorithm/string.hpp>
 #include <boost/date_time.hpp>
+#include <boost/format.hpp>
+#include <boost/regex.hpp>
 
 #include <core/SafeConvert.hpp>
 
@@ -41,6 +45,13 @@ inline boost::posix_time::ptime parseTime(const std::string& str)
    return boost::date_time::parse_delimited_time<boost::posix_time::ptime>(str, 'T');
 }
 
+std::string makeUniqueString()
+{
+   boost::format formatter("%8X%8X%8X%8X");
+   formatter % std::rand() % std::rand() % std::rand() % std::rand();
+   return formatter.str();
+}
+
 } // anonymous namespace
 
 
@@ -55,13 +66,12 @@ const std::string kDefaultErrorFilePostfix = "-%j.err";
 Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
 {
    JobPtr pJob = boost::make_shared<Job>();
-
    pJob->id = slurmJob.find(JobField::Id)->second;
 
    // Parse name & tags from the generated name.
-   static const boost::regex nameRegex("^" kSlurmJobPrefix "(.*?)(?:-tags=(.*))?");
+   static const boost::regex nameRegex("^" kSlurmJobPrefix "(.*?)-us=[\\dA-Z]+(?:-tags=(.*))?$");
    boost::smatch match;
-   if (!boost::regex_search(slurmJob.find(JobField::Name)->second, match, nameRegex) &&
+   if (boost::regex_match(slurmJob.find(JobField::Name)->second, match, nameRegex) &&
        (match.size() >= 2) && (match.size() <= 3))
    {
       pJob->name = match.str(1);
@@ -185,7 +195,13 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
    // There should always be a name. One will be set before calling this function if the user didn't
    // specify it.
    slurmCommand->args.push_back(
-      BatchOptions::JobName.toString(kSlurmJobPrefix + pJob->name + "-" + tagsStr));
+      BatchOptions::JobName.toString(
+         kSlurmJobPrefix +
+         pJob->name +
+         "-us=" +
+         makeUniqueString() +
+         "-" +
+         tagsStr));
 
    // If job name wasn't specified by the user, one should be generated before this is called.
 
