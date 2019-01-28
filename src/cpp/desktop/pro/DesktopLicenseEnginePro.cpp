@@ -410,9 +410,9 @@ bool LicenseEngine::allowProductUsage(core::activation::LicError* pLicError)
    return core::activation::allowProductUsage(kGracePeriodDays, pLicError);
 }
 
-std::string LicenseEngine::currentLicenseStateMessage()
+std::string LicenseEngine::currentLicenseStateMessage(bool includeNonAlert)
 {
-   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays, includeNonAlert);
 }
 
 std::string LicenseEngine::licenseStatus()

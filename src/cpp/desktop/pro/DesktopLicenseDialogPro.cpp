@@ -114,8 +114,8 @@ void LicenseDialog::updateDisplay()
 
    case core::activation::LICENSE_LOCAL_FILE:
       subtabName = QStringLiteral("filePage");
-      ui->licenseFileKeyStatusLabel->setText(
-               QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
+      ui->licenseFileKeyStatusLabel->setText(QString::fromStdString(
+               desktop::activation().getLicenseEngine().currentLicenseStateMessage(true /*includeNonAlert*/)));
       ui->licenseFileLicenseeLineEdit->setText(desktop::activation().getLicenseEngine().getLicensee());
       ui->licenseFileKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
       break;

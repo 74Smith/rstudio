@@ -1,7 +1,7 @@
 /*
  * DesktopLicenseEnginePro.hpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -61,7 +61,7 @@ public:
          bool devMode);
 
    bool allowProductUsage(core::activation::LicError* pLicError);
-   std::string currentLicenseStateMessage();
+   std::string currentLicenseStateMessage(bool includeNonAlert = false);
    std::string licenseStatus();
    core::FilePath licenseManagerPath() const;
 
