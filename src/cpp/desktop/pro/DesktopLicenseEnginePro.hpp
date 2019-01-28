@@ -27,6 +27,8 @@
 namespace rstudio {
 namespace desktop {
 
+enum class TrialType { NONE, VERIFIED, UNVERIFIED, FILE };
+
 /**
  * LicenseEngine: responsible for detecting and monitoring license status by launching
  * license-manager and parsing the results.
@@ -83,6 +85,7 @@ public:
    int getDaysLeft() const;
    bool getHasNoTrial() const;
    bool getUnverifiedTrial() const;
+   TrialType getTrialType() const;
 
    void releaseLicense();
 
@@ -252,7 +255,7 @@ private:
    // if true, there is no trial (expired or otherwise)
    bool hasNoTrial_ = false;
 
-   bool unverifiedTrial_ = false;
+   TrialType trialType_ = TrialType::NONE;
 };
 
 } // namespace desktop

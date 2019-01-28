@@ -117,7 +117,19 @@ void LicenseDialog::updateDisplay()
       ui->licenseFileKeyStatusLabel->setText(QString::fromStdString(
                desktop::activation().getLicenseEngine().currentLicenseStateMessage(true /*includeNonAlert*/)));
       ui->licenseFileLicenseeLineEdit->setText(desktop::activation().getLicenseEngine().getLicensee());
-      ui->licenseFileKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
+
+      // a file-based trial will have no license key so hide that field
+      if (desktop::activation().getLicenseEngine().getLicenseKey().isEmpty())
+      {
+         ui->licenseFileKeysLabel->setVisible(false);
+         ui->licenseFileKeyLineEdit->setVisible(false);
+      }
+      else
+      {
+         ui->licenseFileKeysLabel->setVisible(true);
+         ui->licenseFileKeyLineEdit->setVisible(true);
+         ui->licenseFileKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
+      }
       break;
 
    case core::activation::LICENSE_REMOTE:

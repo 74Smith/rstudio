@@ -19,6 +19,7 @@
 
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
+#include <core/StringUtils.hpp>
 
 #include <boost/algorithm/string/trim.hpp>
 
@@ -37,6 +38,18 @@ namespace {
 
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
+
+bool parseLicenseFileFields(const json::Object& json, std::string* pFile, std::string* pLicensee)
+{
+   (void)json::readObject(json, "license-file", pFile);
+   boost::algorithm::trim(*pFile);
+   if (pFile->empty())
+      return false;
+
+   (void)json::readObject(json, "licensee", pLicensee);
+   boost::algorithm::trim(*pLicensee);
+   return true;
+}
 
 } // anonymous namespace
 
@@ -83,6 +96,12 @@ void LicenseEngine::detectLicense()
    pLicense_.reset(nullptr);
    desktop::configureProxy(&licenseManager_, &proxySetByAdmin_);
    licenseKey_.clear();
+   licenseFile_.clear();
+   licensee_.clear();
+   hasNoTrial_ = false;
+   proxySetByAdmin_ = false;
+   daysLeft_ = 0;
+   trialType_ = TrialType::NONE;
 
    QString title = desktop::activation().editionName();
    QStringList args;
@@ -227,11 +246,33 @@ void LicenseEngine::checkForLicenseKey()
 
                   if (!hasNoTrial_)
                   {
-                     // try to determine if we have an unverified trial, as this determines
-                     // techniques available to extend the trial
+                     // determine trial type, as this determines techniques available to
+                     // extend the trial; "trial-type" may be absent
                      std::string trialType;
                      (void)json::readObject(json, "trial-type", &trialType);
-                     unverifiedTrial_ = (trialType == "Unverified" || trialType == "unverified");
+                     trialType = string_utils::toLower(trialType);
+                     if (trialType == "unverified")
+                        trialType_ = TrialType::UNVERIFIED;
+                     else if (trialType == "verified")
+                        trialType_ = TrialType::VERIFIED;
+                     else if (trialType == "file")
+                        trialType_ = TrialType::FILE;
+                  }
+
+                  // license-file mode checks
+                  std::string licenseFile;
+                  std::string licensee;
+                  if (parseLicenseFileFields(json, &licenseFile, &licensee))
+                  {
+                     if (licensee.empty())
+                     {
+                        // hmm, having a license-file without a licensee is suspicious;
+                        // let's skip on to look for a different license type
+                        checkServerAdminConfig();
+                        return;
+                     }
+                     licenseFile_ = QString::fromStdString(licenseFile);
+                     licensee_ = QString::fromStdString(licensee);
                   }
 
                   // product-key won't be there if there isn't a key, so ignore error return
@@ -240,30 +281,10 @@ void LicenseEngine::checkForLicenseKey()
                   boost::algorithm::trim(key);
                   if (!key.empty())
                   {
-                     // license-file mode checks
-                     std::string licenseFile;
-                     (void)json::readObject(json, "license-file", &licenseFile);
-                     boost::algorithm::trim(licenseFile);
-                     if (!licenseFile.empty())
-                     {
-                        std::string licensee;
-                        (void)json::readObject(json, "licensee", &licensee);
-                        boost::algorithm::trim(licensee);
-                        if (licensee.empty())
-                        {
-                           // hmm, having a license-file without a licensee is suspicious;
-                           // let's skip on to look for a different license type
-                           checkServerAdminConfig();
-                           return;
-                        }
-                        licenseManager_.mode = core::activation::LICENSE_LOCAL_FILE;
-                        licenseFile_ = QString::fromStdString(licenseFile);
-                        licensee_ = QString::fromStdString(licensee);
-                     }
-                     else
-                     {
+                     if (licenseFile_.isEmpty())
                         licenseManager_.mode = core::activation::LICENSE_LOCAL;
-                     }
+                     else
+                        licenseManager_.mode = core::activation::LICENSE_LOCAL_FILE;
                      licenseKey_ = QString::fromStdString(key);
                      checkLicenseStatus();
                      return;
@@ -359,7 +380,9 @@ void LicenseEngine::autodetectServer()
          // TODO (gary) -- do autodetect if previously auto-detected server has expired
       }
 
-      licenseManager_.mode = core::activation::LICENSE_TRIAL;
+      // Different UI handling if trial is based on a license file versus LimeLM
+      licenseManager_.mode = (getTrialType() == TrialType::FILE) ?
+               core::activation::LICENSE_LOCAL_FILE : core::activation::LICENSE_TRIAL;
    }
    else
    {
@@ -1154,7 +1177,12 @@ bool LicenseEngine::getHasNoTrial() const
 
 bool LicenseEngine::getUnverifiedTrial() const
 {
-   return unverifiedTrial_;
+   return trialType_ == TrialType::UNVERIFIED;
+}
+
+TrialType LicenseEngine::getTrialType() const
+{
+   return trialType_;
 }
 
 void LicenseEngine::releaseLicense()
