@@ -189,7 +189,7 @@ public class GeneralPreferencesPane extends PreferencesPane
       }
 
       // crash reporting - only show in desktop mode
-      enableCrashReporting_ = new CheckBox("Enable Automated Crash Reporting");
+      enableCrashReporting_ = new CheckBox("Send automated crash reports to RStudio");
       if (Desktop.isDesktop())
       {
          lessSpaced(enableCrashReporting_);

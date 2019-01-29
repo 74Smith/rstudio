@@ -242,6 +242,10 @@ case "$1" in
         fi
         ;;
 
+    upload-minidump)
+        ${CMAKE_INSTALL_PREFIX}/bin/crashpad_http_upload -f upload_file_minidump=$2 -u https://sentry.io/api/1379214/minidump/?sentry_key=4e76b8d2cffb49419fec1b431e09247c
+        ;;
+
     offline)
         mkdir -p /var/lib/rstudio-server
         touch /var/lib/rstudio-server/offline
@@ -270,7 +274,7 @@ case "$1" in
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|offline|online|active-sessions|version}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version}"
         exit 2
 esac
 
