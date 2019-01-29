@@ -902,12 +902,24 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
             const json::Object& condition = val.get_obj();
 
-            std::string type, lastTransitionTime;
+            std::string type;
             error = json::readObject(condition,
-                                     "type", &type,
-                                     "lastTransitionTime", &lastTransitionTime);
+                                     "type", &type);
             if (error)
                return error;
+
+            std::string lastTransitionTime;
+            error = json::getOptionalParam(condition,
+                                           "lastTransitionTime",
+                                           std::string(),
+                                           &lastTransitionTime);
+            if (error)
+               return error;
+
+            // skip this condition if there was no lastTransitionTime since
+            // we do not know when it became applicable
+            if (lastTransitionTime.empty())
+               continue;
 
             if (type == "Failed" || type == "Complete")
                pJob->status = Job::Status::Finished;

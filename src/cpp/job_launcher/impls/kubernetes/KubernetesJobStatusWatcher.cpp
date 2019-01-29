@@ -447,12 +447,17 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       const json::Object& condition = val.get_obj();
 
       std::string lastTransitionTime;
-      error = json::readObject(condition, "lastTransitionTime", &lastTransitionTime);
+      error = json::getOptionalParam(condition, "lastTransitionTime", std::string(), &lastTransitionTime);
       if (error)
       {
          LOG_ERROR(error);
          return;
       }
+
+      // if for some reason there is no lastTransitionTime field for this condition
+      // then we need to skip it, as we can't determine when it became applicable
+      if (lastTransitionTime.empty())
+         continue;
 
       std::string message;
       error = json::getOptionalParam(condition, "message", std::string(), &message);
