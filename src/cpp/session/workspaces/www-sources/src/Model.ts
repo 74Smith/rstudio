@@ -298,7 +298,7 @@ export default class Model {
     */
    public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
       const stream = new HttpStream<IJobOutput>(
-         '/job_launcher_rpc/output_stream', this.postXHR, callback);
+         '/job_launcher_rpc/output_stream', this.csrfToken, callback);
 
       stream.begin({
          method: "output_stream",
@@ -313,7 +313,7 @@ export default class Model {
     */
    public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
       const stream = new HttpStream<IJobStatusUpdate>(
-         '/job_launcher_rpc/status_stream', this.postXHR, callback);
+         '/job_launcher_rpc/status_stream', this.csrfToken, callback);
 
       stream.begin({
          method: "status_stream",
@@ -329,7 +329,7 @@ export default class Model {
    public startJobResourceStream(jobId: string, 
       callback: (update: IJobResourceUtilization) => void) {
       const stream = new HttpStream<IJobResourceUtilization>(
-         '/job_launcher_rpc/resource_utilization_stream', this.postXHR, callback);
+         '/job_launcher_rpc/resource_utilization_stream', this.csrfToken, callback);
 
       stream.begin({
          method: "status_stream",
@@ -574,7 +574,7 @@ export default class Model {
    private startStatusStream() {
       this.statusStream = new HttpStream<IJobStatusUpdate>(
          '/job_launcher_rpc/status_stream',
-         this.postXHR,
+         this.csrfToken,
          (update: IJobStatusUpdate) => {
             if (update !== null && this.model !== null) {
                const sessionId = this.model.updateJobStatus(update);

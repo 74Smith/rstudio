@@ -22,13 +22,14 @@ export default class HttpStream<T> {
    private request: XMLHttpRequest;
 
    constructor(endpoint: string, 
-               private sender: (xhr: XMLHttpRequest, payload: any) => void, 
+               csrfToken: string,
                callback: (content: T) => void) {
       let bytesSeen = 0;
 
       this.request = new XMLHttpRequest();
       this.request.open('POST', endpoint);
       this.request.setRequestHeader("Content-Type", "application/json");
+      this.request.setRequestHeader("X-CSRF-Token", csrfToken);
       this.request.onprogress = progress => {
          // Ensure request is ongoing
          if (this.request === null) {
@@ -87,7 +88,7 @@ export default class HttpStream<T> {
    }
 
    public begin(payload: any): void {
-      this.sender(this.request, JSON.stringify(payload));
+      this.request.send(JSON.stringify(payload));
    }
 
    public readyState(): number {
