@@ -261,9 +261,9 @@ Error Api::bootstrap()
    // Seed std::rand for later.
    std::srand(std::time(NULL));
 
-   // Pull down the list of jobs.
+   // Pull down the list of jobs for all users.
    JobList jobs;
-   Error error = api_.getJobsSync(options().slurmServiceUser(), &jobs);
+   Error error = api_.getJobsSync("*", &jobs);
    if (error)
    {
       LOG_ERROR_MESSAGE("Unable to reach the slurm cluster. Please check that slurmctld is running "
