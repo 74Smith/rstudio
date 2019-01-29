@@ -208,8 +208,6 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
    if (uri == kWorkspacesHome)
       uri += kIndexFile;
 
-   pResponse->addHeader("X-Visible-Uri", uri + " (" + kWorkspacesHome +")");
-
    // the main page (and its debug variant in debug builds) have template fields to expand
    std::string mainPage = std::string(kWorkspacesHome) + kIndexFile;
    if (uri == mainPage || uri == (kWorkspacesHome "debug.htm"))
