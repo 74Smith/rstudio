@@ -37,6 +37,7 @@ Error
 doBuildSshCommand(const std::string& command,
                   const std::string& username,
                   const std::string& runAsUser,
+                  const std::vector<std::string>& arguments,
                   std::string* sshCommand)
 {
    const Options& opts = options();
@@ -60,6 +61,7 @@ doBuildSshCommand(const std::string& command,
    *sshCommand = process_spawning::buildSshCommand(
       opts.sshCommand(),
       command,
+      arguments,
       opts.sshHost(),
       keyPath,
       opts.sshPort(),
@@ -85,23 +87,23 @@ runCommand(const std::string& command,
            core::system::ProcessResult* pResult)
 {
    const Options& opts = options();
+   const std::string realUser = (username == "*") ? opts.slurmServiceUser() : username;
    if (opts.useSSH())
    {
-      const std::string& runAsUser = opts.runSshAsRoot() ? opts.rootUser() : username;
+      const std::string& runAsUser = opts.runSshAsRoot() ? opts.rootUser() : realUser;
       std::string sshCommand;
-      Error error = doBuildSshCommand(command, username, runAsUser, &sshCommand);
+      Error error = doBuildSshCommand(command, realUser, runAsUser, arguments, &sshCommand);
       if (error)
          return error;
 
       return process_spawning::runCommand(
          sshCommand,
-         arguments,
          runAsUser,
          pResult);
    }
    else
    {
-      return process_spawning::runCommand(command, username, pResult);
+      return process_spawning::runCommand(command, arguments, realUser, pResult);
    }
 }
 
@@ -115,11 +117,18 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
    const Options& opts = options();
    const std::string empty;
    std::string processedCommand = slurmCommand.cmd;
-   const std::string& runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : username;
+
+   const std::string realUser = (username == "*") ? opts.slurmServiceUser() : username;
+   const std::string& runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : realUser;
 
    if (opts.useSSH())
    {
-      Error error = doBuildSshCommand(slurmCommand.cmd, username, runAsUser, &processedCommand);
+      Error error = doBuildSshCommand(
+         slurmCommand.cmd,
+         realUser,
+         runAsUser,
+         slurmCommand.args,
+         &processedCommand);
       if (error)
          return error;
    }
@@ -128,7 +137,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       supervisor,
       true,
       processedCommand,
-      slurmCommand.args,
+      opts.useSSH() ? std::vector<std::string>() : slurmCommand.args,
       slurmCommand.stdin,
       std::vector<std::pair<std::string, std::string> >(),
       runAsUser,

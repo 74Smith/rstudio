@@ -113,8 +113,9 @@ core::ProgramStatus Options::readImpl(
 
       ProcessResult result;
       Error error = command_utils::runCommand(
-         "echo \"Test Connection\"",
+         "echo",
          slurmServiceUser(),
+         { "\"Test Connection\"" },
          &result);
       if (error || (result.exitStatus != 0))
       {
