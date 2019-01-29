@@ -21,7 +21,9 @@
 export default class HttpStream<T> {
    private request: XMLHttpRequest;
 
-   constructor(endpoint: string, callback: (content: T) => void) {
+   constructor(endpoint: string, 
+               private sender: (xhr: XMLHttpRequest, payload: any) => void, 
+               callback: (content: T) => void) {
       let bytesSeen = 0;
 
       this.request = new XMLHttpRequest();
@@ -85,7 +87,7 @@ export default class HttpStream<T> {
    }
 
    public begin(payload: any): void {
-      this.request.send(JSON.stringify(payload));
+      this.sender(this.request, JSON.stringify(payload));
    }
 
    public readyState(): number {

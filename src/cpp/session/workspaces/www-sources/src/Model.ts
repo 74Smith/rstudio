@@ -92,7 +92,7 @@ export default class Model {
       // tslint:disable:prefer-for-of
       for (let i = 0; i < metas.length; i++) {
          if (metas[i].getAttribute("name") === "csrf-token") {
-            const val = metas[i].getAttribute("value");
+            const val = metas[i].getAttribute("content");
             if (val != null) {
                this.csrfToken = val;
             }
@@ -298,7 +298,7 @@ export default class Model {
     */
    public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
       const stream = new HttpStream<IJobOutput>(
-         '/job_launcher_rpc/output_stream', callback);
+         '/job_launcher_rpc/output_stream', this.postXHR, callback);
 
       stream.begin({
          method: "output_stream",
@@ -313,7 +313,7 @@ export default class Model {
     */
    public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
       const stream = new HttpStream<IJobStatusUpdate>(
-         '/job_launcher_rpc/status_stream', callback);
+         '/job_launcher_rpc/status_stream', this.postXHR, callback);
 
       stream.begin({
          method: "status_stream",
@@ -329,7 +329,7 @@ export default class Model {
    public startJobResourceStream(jobId: string, 
       callback: (update: IJobResourceUtilization) => void) {
       const stream = new HttpStream<IJobResourceUtilization>(
-         '/job_launcher_rpc/resource_utilization_stream', callback);
+         '/job_launcher_rpc/resource_utilization_stream', this.postXHR, callback);
 
       stream.begin({
          method: "status_stream",
@@ -344,10 +344,12 @@ export default class Model {
     */
    public launchSession(newSession: INewSession, params: LaunchSpec, username: string, deleteSessionOnFailure: boolean): void {
       const that = this;
-      // TODO: csrf
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
       $.ajax("/job_launcher_rpc/launch_session", {
+         beforeSend: (req: XMLHttpRequest) => {
+            req.setRequestHeader("X-CSRF-Token", this.csrfToken);
+         },
          contentType: "application/json; charset=utf-8",
          data: JSON.stringify({
             kwparams: {
@@ -535,9 +537,11 @@ export default class Model {
     * Deletes the directory associated with the given session ID.
     */
    private deleteSessionDir(sessionId: string) {
-      // TODO: csrf
       // clean up session directory
       $.ajax("delete_session_dir", {
+         beforeSend: (req: XMLHttpRequest) => {
+            req.setRequestHeader("X-CSRF-Token", this.csrfToken);
+         },
         data: JSON.stringify({
            session_id: sessionId
         }),
@@ -570,6 +574,7 @@ export default class Model {
    private startStatusStream() {
       this.statusStream = new HttpStream<IJobStatusUpdate>(
          '/job_launcher_rpc/status_stream',
+         this.postXHR,
          (update: IJobStatusUpdate) => {
             if (update !== null && this.model !== null) {
                const sessionId = this.model.updateJobStatus(update);

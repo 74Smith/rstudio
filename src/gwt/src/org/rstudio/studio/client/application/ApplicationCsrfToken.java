@@ -30,7 +30,7 @@ public class ApplicationCsrfToken
           Element meta = metas.getItem(i);
           if (StringUtil.equals(meta.getAttribute("name"), "csrf-token"))
           {
-             return meta.getAttribute("value");
+             return meta.getAttribute("content");
           }
       }
       return "";

@@ -451,9 +451,20 @@ class LauncherUI {
                 textbox_error_class: "form-control input-error"
             };
         }
+        const metas = document.getElementsByTagName("meta");
+        let csrfToken = "";
+        for (let i = 0; i < metas.length; i++) {
+            if (metas[i].getAttribute("name") === "csrf-token") {
+                const val = metas[i].getAttribute("content");
+                if (val != null) {
+                    csrfToken = val;
+                }
+            }
+        }
         const xhr = new XMLHttpRequest();
         xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
         xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.setRequestHeader('X-CSRF-Token', csrfToken);
         xhr.onload = evt => {
             let result = null;
             try {
