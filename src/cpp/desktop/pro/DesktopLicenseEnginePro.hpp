@@ -1,7 +1,7 @@
 /*
  * DesktopLicenseEnginePro.hpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,8 @@
 
 namespace rstudio {
 namespace desktop {
+
+enum class TrialType { NONE, VERIFIED, UNVERIFIED, FILE };
 
 /**
  * LicenseEngine: responsible for detecting and monitoring license status by launching
@@ -61,7 +63,7 @@ public:
          bool devMode);
 
    bool allowProductUsage(core::activation::LicError* pLicError);
-   std::string currentLicenseStateMessage();
+   std::string currentLicenseStateMessage(bool includeNonAlert = false);
    std::string licenseStatus();
    core::FilePath licenseManagerPath() const;
 
@@ -83,6 +85,7 @@ public:
    int getDaysLeft() const;
    bool getHasNoTrial() const;
    bool getUnverifiedTrial() const;
+   TrialType getTrialType() const;
 
    void releaseLicense();
 
@@ -193,6 +196,21 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Install a license file
+   core::Error installLicenseFile(
+         QWidget* pParentWidget,
+         const core::FilePath& licenseFilePath,
+         std::function<void()> onInstalled,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Remove license file
+   core::Error removeLicenseFile(
+         QWidget* pParentWidget,
+         std::function<void()> onRemoved,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);
@@ -237,7 +255,7 @@ private:
    // if true, there is no trial (expired or otherwise)
    bool hasNoTrial_ = false;
 
-   bool unverifiedTrial_ = false;
+   TrialType trialType_ = TrialType::NONE;
 };
 
 } // namespace desktop
