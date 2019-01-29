@@ -17,6 +17,7 @@
 
 #include <boost/algorithm/string.hpp>
 #include <boost/enable_shared_from_this.hpp>
+#include <boost/thread/mutex.hpp>
 
 #include <core/SafeConvert.hpp>
 
@@ -24,6 +25,7 @@
 
 #include "Constants.hpp"
 #include "CommandUtils.hpp"
+#include "Options.hpp"
 #include "SlurmCommand.hpp"
 #include "SlurmError.hpp"
 #include "SlurmObjectHelpers.hpp"
@@ -49,19 +51,18 @@ bool containsField(const JobDesc& job, const std::string& field, const std::stri
    return hasField;
 }
 
-// This function does not handle an empty string input.
-Error parseJob(const std::string& strJob, JobDesc* job)
+Error doParseJob(const std::string& jobStr, JobDesc* job)
 {
    std::vector<std::string> pairs;
-   boost::split(pairs, strJob, boost::is_any_of("\t "));
+   boost::split(pairs, jobStr, boost::is_any_of("\t "));
    for (const std::string& pair: pairs)
    {
       size_t pos = pair.find("=");
       if (pos == std::string::npos)
       {
-         util::debugLog([strJob, pair]() { return
+         util::debugLog([jobStr, pair]() { return
             "Failed to parse job: " +
-            strJob +
+            jobStr +
             ". Could not find \"=\" in value: " +
             pair; });
          return Error(errc::ParseError, ERROR_LOCATION);
@@ -69,6 +70,32 @@ Error parseJob(const std::string& strJob, JobDesc* job)
 
       (*job)[std::string(pair.substr(0, pos))] = std::string(pair.substr(pos+1));
    }
+
+   return Success();
+}
+
+Error parseJobSummary(const std::string& jobStr, JobDesc* job)
+{
+   Error error = doParseJob(jobStr, job);
+   if (error)
+      return error;
+
+   if (!containsField(*job, JobField::Id, "an ID") ||
+       !containsField(*job, JobField::Name, "a name") ||
+       !containsField(*job, JobField::User, "a user"))
+   {
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+// This function does not handle an empty string input.
+Error parseJob(const std::string& jobStr, JobDesc* job)
+{
+   Error error = doParseJob(jobStr, job);
+   if (error)
+      return error;
 
    // These are really just here in case of API changes. This doesn't error if the value isn't set
    // (i.e. "(null)" or "Unknown"), only if it doesn't appear in the object at all, which would mean
@@ -98,6 +125,33 @@ Error parseJob(const std::string& strJob, JobDesc* job)
    }
 
    return Success();
+}
+
+// This function does handle an empty string input (you'll get an empty list of jobs).
+Error parseJobSummaries(const std::string& jobsStr, JobList* jobs)
+{
+   Error error = Success();
+   std::vector<std::string> lines;
+   boost::split(lines, jobsStr, boost::is_any_of("\n\r"));
+   for (const std::string& line: lines)
+   {
+      // Skip blank lines.
+      if (line.empty())
+         continue;
+
+      JobDesc jobDesc;
+      error = parseJobSummary(line, &jobDesc);
+      if (error)
+         return error;
+
+      // Skip jobs which are not from the launcher.
+      if (!boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
+         continue;
+
+      (*jobs)[jobDesc[JobField::Id]] = jobDesc;
+   }
+
+   return error;
 }
 
 // This function does handle an empty string input (you'll get an empty list of jobs).
@@ -285,7 +339,7 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc, JobPtr pJob)
    if ((stateField == slurmJobDesc.end()) || (reasonField == slurmJobDesc.end()))
       return Error(errc::InvalidResponse, ERROR_LOCATION);
 
-   std::map<std::string, std::string>::const_iterator it = stateMap_.find(stateField->second);
+   auto it = stateMap_.find(stateField->second);
    if (it == stateMap_.end())
       return Error(errc::ParseError, ERROR_LOCATION);
 
@@ -323,14 +377,14 @@ Error SlurmApi::getJob(
             return onResult(desc, error);
 
          std::string trimmedJob = boost::trim_right_copy_if(jobsStr, boost::is_any_of(" \n\t"));
-         if (jobsStr.find("\n") != std::string::npos)
+         if (trimmedJob.find("\n") != std::string::npos)
          {
             util::debugLog(
                [id]() { return "Error when retrieving job " + id + ": found multiple jobs."; });
             return onResult(desc, Error(errc::InvalidResponse, ERROR_LOCATION));
          }
 
-         error = parseJob(jobsStr, &desc);
+         error = parseJob(trimmedJob, &desc);
          if (error)
             return onResult(desc, error);
 
@@ -346,6 +400,9 @@ Error SlurmApi::getJob(
             });
             return onResult(desc, Error(errc::InvalidResponse, ERROR_LOCATION));
          }
+
+         if ((username != "*") && (username != desc[JobField::User]))
+            return onResult(desc, Error(errc::JobNotFound, ERROR_LOCATION));
 
          // This is more notable when retrieving a specific job than when retrieving all jobs, in
          // which case you're almost bound to get non-rstudio jobs.
@@ -366,19 +423,60 @@ Error SlurmApi::getJobs(
    const std::string& username,
    boost::function<void(const JobList&, Error)> onResult)
 {
-   SlurmCommand jobsCmd = SlurmCommand::Control;
-   jobsCmd.args.push_back(ControlOptions::Jobs.toString());
-   return doExecCmd(
-      jobsCmd,
+   return getJobSummary(
       username,
-      [=](const std::string& jobsStr, Error error)
+      [=](const JobList& jobSummaries, Error error)
       {
-         JobList jobList;
+         JobList emptyList;
          if (error)
-            return onResult(jobList, error);
+            return onResult(emptyList, error);
 
-         error = parseJobs(jobsStr, &jobList);
-         onResult(jobList, error);
+         if (jobSummaries.empty())
+            return onResult(emptyList, Success());
+
+         std::string jobIds;
+         auto jobs = boost::make_shared<JobList>();
+         auto mutex = boost::make_shared<boost::mutex>();
+         auto hadError = boost::make_shared<bool>(false);
+         const size_t jobSummariesCount = jobSummaries.size();
+         for (auto jobSummary: jobSummaries)
+         {
+            SlurmCommand jobsCmd = SlurmCommand::Control;
+            jobsCmd.args.push_back(ControlOptions::Jobs.toString(jobSummary.first));
+
+            error = doExecCmd(
+               jobsCmd,
+               username,
+               [jobs, mutex, hadError, jobSummariesCount, onResult](const std::string& jobsStr, Error error)
+               {
+                  boost::lock_guard<boost::mutex> lock(*mutex);
+                  if (*hadError)
+                     return;
+
+                  if (error)
+                  {
+                     *hadError = true;
+                     return onResult(*jobs, error);
+                  }
+
+                  JobDesc jobDesc;
+                  error = parseJob(jobsStr, &jobDesc);
+
+                  if (error)
+                  {
+                     *hadError = true;
+                     return onResult(*jobs, error);
+                  }
+
+                  (*jobs)[jobDesc[JobField::Id]] = jobDesc;
+                  if (jobs->size() == jobSummariesCount)
+                     onResult(*jobs, Success());
+
+               });
+
+            if (error)
+               return onResult(emptyList, error);
+         }
       });
 }
 
@@ -441,7 +539,7 @@ Error SlurmApi::submitJob(
       static const boost::regex expr("^(\\d+)\n?$");
       boost::smatch match;
       if (boost::regex_search(cmdResult, match, expr) && (match.size() == 2))
-         pJob->id = std::string(match[1].first, match[1].second);
+         pJob->id = match.str(1);
       else
       {
          std::string message =
@@ -465,6 +563,92 @@ Error SlurmApi::submitJob(
          onResult(jobError);
       });
    });
+}
+
+Error SlurmApi::getJobSummary(const std::string& username,
+                              boost::function<void(const JobList&, Error)> onResult)
+{
+   return getJobSummary("", username, onResult);
+}
+
+Error SlurmApi::getJobSummary(const std::string& id,
+                              const std::string& username,
+                              boost::function<void(const JobList&, Error)> onResult)
+{
+   return getJobSummary(id, username, true, onResult);
+}
+
+
+Error SlurmApi::getJobSummary(const std::string& id,
+                              const std::string& username,
+                              bool shortFormat,
+                              boost::function<void(const JobList&, Error)> onResult)
+{
+   SlurmCommand queueCmd = SlurmCommand::Queue;
+   queueCmd.args.push_back(shortFormat ?
+       QueueOptions::ShortFormat.toString() :
+       QueueOptions::LongFormat.toString());
+
+   if (!id.empty())
+      queueCmd.args.push_back(QueueOptions::JobId.toString(id));
+   if (username != "*")
+      queueCmd.args.push_back(QueueOptions::User.toString(username));
+
+   return doExecCmd(
+      queueCmd,
+      username,
+      [onResult] (const std::string& jobSummStr, Error error)
+      {
+         JobList jobSummaries;
+         if (error)
+            return onResult(jobSummaries, error);
+
+         error = parseJobSummaries(jobSummStr, &jobSummaries);
+         onResult(jobSummaries, error);
+      });
+}
+
+Error SlurmApi::getJobSummarySync(const std::string& username, JobList* pJobSummaries)
+{
+   return getJobSummarySync("", username, true, pJobSummaries);
+}
+
+Error SlurmApi::getJobSummarySync(const std::string& id,
+                                  const std::string& username,
+                                  JobList* pJobSummaries)
+{
+   return getJobSummarySync(id, username, true, pJobSummaries);
+}
+
+Error SlurmApi::getJobSummarySync(const std::string& id,
+                                  const std::string& username,
+                                  bool shortFormat,
+                                  JobList* pJobSummaries)
+{
+   SlurmCommand queueCmd = SlurmCommand::Queue;
+   queueCmd.args.push_back(shortFormat ?
+                           QueueOptions::ShortFormat.toString() :
+                           QueueOptions::LongFormat.toString());
+
+   if (!id.empty())
+      queueCmd.args.push_back(QueueOptions::JobId.toString(id));
+   if (username != "*")
+      queueCmd.args.push_back(QueueOptions::User.toString(username));
+
+   ProcessResult result;
+   Error error = command_utils::runCommand(queueCmd.cmd, username, queueCmd.args, &result);
+
+   if (error)
+      return error;
+
+   if (result.exitStatus || !result.stdErr.empty())
+   {
+      if (!result.stdErr.empty())
+         util::debugLog([result]() { return "Failed to retrieve job summaries: " + result.stdErr; });
+      return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
+   }
+
+   return parseJobSummaries(result.stdOut, pJobSummaries);
 }
 
 Error SlurmApi::doExecCmd(const SlurmCommand& command,

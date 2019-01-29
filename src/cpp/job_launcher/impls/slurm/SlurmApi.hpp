@@ -63,6 +63,36 @@ public:
 private:
    core::system::AsioProcessSupervisor& supervisor_;
 
+   core::Error getJobSummary(
+      const std::string& username,
+      boost::function<void(const JobList& jobSummaries, core::Error error)> onResult);
+
+   core::Error getJobSummary(
+      const std::string& id,
+      const std::string& username,
+      boost::function<void(const JobList& jobSummaries, core::Error error)> onResult);
+
+   core::Error getJobSummary(
+      const std::string& id,
+      const std::string& username,
+      bool shortFormat,
+      boost::function<void(const JobList& jobSummaries, core::Error error)> onResult);
+
+   core::Error getJobSummarySync(
+      const std::string& username,
+      JobList* pJobSummaries);
+
+   core::Error getJobSummarySync(
+      const std::string& id,
+      const std::string& username,
+      JobList* pJobSummaries);
+
+   core::Error getJobSummarySync(
+      const std::string& id,
+      const std::string& username,
+      bool shortFormat,
+      JobList* pJobSummaries);
+
    core::Error doExecCmd(const SlurmCommand& command,
                          const std::string& username,
                          boost::function<void(const std::string& result, core::Error error)> onResult);

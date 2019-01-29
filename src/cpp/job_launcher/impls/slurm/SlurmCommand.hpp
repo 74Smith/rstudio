@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+#include "SlurmApi.hpp"
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -43,6 +45,7 @@ struct SlurmCommand
    static const SlurmCommand Partitions;
    static const SlurmCommand Batch;
    static const SlurmCommand Control;
+   static const SlurmCommand Queue;
 
    std::string formatAsString() const;
 };
@@ -51,6 +54,7 @@ struct SlurmOption
 {
    friend class BatchOptions;
    friend class ControlOptions;
+   friend class QueueOptions;
 
    const std::string& toString() const
    {
@@ -98,6 +102,15 @@ struct BatchOptions
 struct ControlOptions
 {
    static const SlurmOption Jobs;
+};
+
+struct QueueOptions
+{
+   static const SlurmOption ShortFormat;
+   static const SlurmOption LongFormat;
+   static const SlurmOption Stream;
+   static const SlurmOption User;
+   static const SlurmOption JobId;
 };
 
 
