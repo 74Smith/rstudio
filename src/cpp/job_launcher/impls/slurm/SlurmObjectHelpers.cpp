@@ -119,7 +119,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
       pJob->stdin = input;
 
    pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
-   pJob->stdoutFile = slurmJob.find(JobField::ErrorFile)->second;
+   pJob->stderrFile = slurmJob.find(JobField::ErrorFile)->second;
 
    // TODO: try to get the timezone of the slurm cluster from the `date` command (or something
    // similar).
