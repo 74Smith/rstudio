@@ -66,6 +66,8 @@ Error setUserHandlerEnabled(bool)
 #define kUploadUrlDefault             "https://sentry.io/api/1379214/minidump/?sentry_key=4e76b8d2cffb49419fec1b431e09247c"
 #define kUploadDumps                  "uploads-enabled"
 #define kUploadDumpsDefault           true
+#define kUploadProxy                  "upload-proxy"
+#define kUploadProxyDefault           ""
 
 #define kCrashHandlerEnvVar           "RS_CRASH_HANDLER_PATH"
 
@@ -250,6 +252,13 @@ Error initialize()
    std::vector<std::string> args {"--no-rate-limit"};
 
 #ifdef __linux__
+   // export proxy environment variable if set
+   // if not set, the default (system-wide setting) or any existing proxy env var is used instead
+   // see https://curl.haxx.se/libcurl/c/CURLOPT_PROXY.html for more info
+   std::string proxy = s_settings->get(kUploadProxy, kUploadProxyDefault);
+   if (!proxy.empty())
+      core::system::setenv("ALL_PROXY", proxy);
+
    bool success = s_crashpadClient->StartHandlerAtCrash(handlerPath,
                                                         databasePath,
                                                         base::FilePath(),
