@@ -49,8 +49,13 @@ std::string addQueryParam(const std::string& uri,
 KubernetesApi::KubernetesApi(boost::asio::io_service& ioService,
                              const std::string& baseUrl,
                              const std::string& authToken,
+                             bool verifySslCerts,
                              unsigned int collectionFetchLimit) :
-   ioService_(ioService), baseUrl_(baseUrl), authToken_(authToken)
+   ioService_(ioService),
+   baseUrl_(baseUrl),
+   authToken_(authToken),
+   verifySslCerts_(verifySslCerts)
+
 {
    fetchLimitStr_ = "limit=" + safe_convert::numberToString(collectionFetchLimit);
 }
@@ -81,7 +86,7 @@ createKubernetesClient(boost::asio::io_service& ioService)
 
    if (protocol_ == "https")
    {
-      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService, host_, port_, true);
+      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService, host_, port_, verifySslCerts_);
    }
    else
    {
