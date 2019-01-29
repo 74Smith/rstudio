@@ -427,15 +427,30 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    public componentDidMount() {
       // After attaching to the DOM, ensure we attach the CSRF token cookie.
       if (this.csrf.current !== null) {
-         const cookie = document.cookie.match(RegExp('(?:^|;\\s*)csrf-token=([^;]*)'));
-         if (cookie !== null) {
-            this.csrf.current.value = cookie[1];
-         }
+         this.csrf.current.value = this.props.remote.getCsrfToken();
       }
    }
 
    private quitSession(session: ISession): void {
-      window.location.href = session.url + "?action=quit_to_home";
+      if (this.props.display.model.launcher_sessions) {
+         this.props.remote.isSessionJobActive(session, (result: boolean) => {
+            if (result) {
+               // There's a job running for this session, so we can ask the user for a grateful
+               // session quit.
+               window.location.href = session.url + "?action=quit_to_home";
+            } else {
+               // No job running, so don't bother to set one up; just quit directly
+               this.performSessionOperation("shutdown", "quit", "Quit " + session.display_name,
+                  OpenFilesWarning, [ session.id ]);
+            }
+         },
+         (error: string) => {
+            alert(error);
+         });
+      } else {
+         // not using launcher jobs, quit directly
+         window.location.href = session.url + "?action=quit_to_home";
+      }
    }
 
    private navigateSession(session: ISession): void {

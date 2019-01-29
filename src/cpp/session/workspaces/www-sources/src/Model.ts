@@ -39,6 +39,7 @@ export default class Model {
    private callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
    private hidden: string;
    private pendingSession: INewSession | null; 
+   private csrfToken: string;
 
    constructor() {
       this.timestamp = 0;
@@ -82,6 +83,21 @@ export default class Model {
             false
          );
       }
+
+      // Read the CSRF token from the document head
+      const metas = document.getElementsByTagName("meta");
+
+      // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
+      // therefore can't use the simpler for..of form it prefers.
+      // tslint:disable:prefer-for-of
+      for (let i = 0; i < metas.length; i++) {
+         if (metas[i].getAttribute("name") === "csrf-token") {
+            const val = metas[i].getAttribute("value");
+            if (val != null) {
+               this.csrfToken = val;
+            }
+         }
+      }
    }
 
    /**
@@ -118,7 +134,7 @@ export default class Model {
             alert("Error creating new session: " + xhr.statusText);
          }
       }
-      xhr.send(JSON.stringify(req));
+      this.postXHR(xhr, JSON.stringify(req));
    }
 
    /**
@@ -150,7 +166,7 @@ export default class Model {
             onError(err);
          }
       }
-      xhr.send();
+      this.getXHR(xhr);
    }
 
    /**
@@ -185,7 +201,7 @@ export default class Model {
       // Look for jobs tagged with this session's ID. Note that even though this is a short
       // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
       // unique per user, and RPC only returns results for the current user.
-      xhr.send(JSON.stringify({
+      this.postXHR(xhr, JSON.stringify({
          kwparams: {
             tags: [session.id]
          },
@@ -216,7 +232,7 @@ export default class Model {
             onError("Could not get job details: " + xhr.status + " - " + xhr.statusText);
          }
       }
-      xhr.send(JSON.stringify({
+      this.postXHR(xhr, JSON.stringify({
          method: "get_job",
          params: [ id ],
       }));
@@ -253,7 +269,7 @@ export default class Model {
 
       // Look for pending or running jobs tagged with this session's ID. We only return the ID field
       // since we only need a count of jobs
-      xhr.send(JSON.stringify({
+      this.postXHR(xhr, JSON.stringify({
          kwparams: {
             fields: ["id"],
             statuses: ["Pending", "Running"],
@@ -328,6 +344,7 @@ export default class Model {
     */
    public launchSession(newSession: INewSession, params: LaunchSpec, username: string, deleteSessionOnFailure: boolean): void {
       const that = this;
+      // TODO: csrf
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
       $.ajax("/job_launcher_rpc/launch_session", {
@@ -363,6 +380,13 @@ export default class Model {
             alert("Could not launch session.\n" + errorMessage);
          }, 
       });
+   }
+
+   /**
+    * Returns the CSRF token currently accepted by the server.
+    */
+   public getCsrfToken(): string {
+      return this.csrfToken;
    }
 
    /**
@@ -475,7 +499,7 @@ export default class Model {
 
       // Save the XHR and submit it
       this.modelXHR = xhr;
-      xhr.send();
+      this.getXHR(xhr);
    }
 
    /**
@@ -511,6 +535,7 @@ export default class Model {
     * Deletes the directory associated with the given session ID.
     */
    private deleteSessionDir(sessionId: string) {
+      // TODO: csrf
       // clean up session directory
       $.ajax("delete_session_dir", {
         data: JSON.stringify({
@@ -560,5 +585,15 @@ export default class Model {
             "",  // no specific session
             "*", // all jobs
          ]});
+   }
+
+   private getXHR(xhr: XMLHttpRequest): void {
+      xhr.setRequestHeader("X-CSRF-Token", this.csrfToken);
+      xhr.send();
+   }
+
+   private postXHR(xhr: XMLHttpRequest, payload: any): void {
+      xhr.setRequestHeader("X-CSRF-Token", this.csrfToken);
+      xhr.send(payload);
    }
 }
