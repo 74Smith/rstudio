@@ -36,7 +36,7 @@ downloadAndUnzip <- function(outputFile, extractDir, outputDir, url) {
    if (!file.exists(outputDir)) {
       # extract zip file
       progress("Extracting zip file '%s'", outputFile)
-      exec("7z.exe", "x", outputFile, sprintf("-o%s", extractDir))
+	  unzip(outputFile, exdir = extractDir)
    }
 }
 
