@@ -29,7 +29,8 @@ namespace slurm {
 
 struct SlurmCommand;
 
-core::Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* pJob);
+core::Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob);
+core::Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob);
 
 void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmJob);
 

@@ -40,6 +40,8 @@ namespace slurm {
 
 namespace {
 
+const std::string kUnknownTime = "Unknown";
+
 inline boost::posix_time::ptime parseTime(const std::string& str)
 {
    return boost::date_time::parse_delimited_time<boost::posix_time::ptime>(str, 'T');
@@ -62,6 +64,21 @@ const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 const std::string kTagsStart = "tags=";
 const std::string kDefaultOutputFilePostfix = "-%j.out";
 const std::string kDefaultErrorFilePostfix = "-%j.err";
+
+Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob)
+{
+   JobState::toJobStatus(slurmJob, pJob);
+
+   // It's possible an ad-hoc job could be complete before the job is updated. In that case end time
+   // is also likely to be the same (or microseconds off of) the submission time. If necessary,
+   // we could check all time fields here for the lastUpdateTime value.
+   auto it = slurmJob.find(JobField::SubmitTime);
+   if (it->second != kUnknownTime);
+      pJob->submissionTime = parseTime(it->second);
+   pJob->lastUpdateTime = pJob->submissionTime;
+
+   return Success();
+}
 
 Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
 {
@@ -133,7 +150,6 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    static const boost::posix_time::ptime notATime;
    boost::posix_time::ptime lastUpdatedTime;
 
-   static const std::string kUnknownTime = "Unknown";
    if (endTime != kUnknownTime)
       lastUpdatedTime = parseTime(endTime);
    if (startTime != kUnknownTime)

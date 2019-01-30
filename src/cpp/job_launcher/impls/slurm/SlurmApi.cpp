@@ -18,6 +18,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/thread/mutex.hpp>
+#include <boost/date_time.hpp>
 
 #include <core/SafeConvert.hpp>
 
@@ -527,6 +528,7 @@ Error SlurmApi::submitJob(
 {
    SlurmCommand submitJobCommand;
    jobToSlurmCommand(pJob, username != pJob->user, &submitJobCommand);
+   pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
    return doExecCmd(
       submitJobCommand,
@@ -573,7 +575,8 @@ Error SlurmApi::submitJob(
             return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
          }
 
-         JobState::toJobStatus(jobs.begin()->second, pJob);
+         jobError = updateJobInfo(jobs.begin()->second, pJob);
+
          onResult(jobError);
       });
    });
