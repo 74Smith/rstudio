@@ -25,6 +25,7 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
@@ -54,7 +55,8 @@ import com.google.gwt.user.client.DOM;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.MenuItem;
-import org.rstudio.studio.client.workbench.model.LauncherSession;
+import org.rstudio.studio.client.workbench.model.SessionOpener;
+import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
 
 public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 {
@@ -68,6 +70,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       eventBus_ = eventBus;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
+      sessionOpener_ = RStudioGinjector.INSTANCE.getSessionOpener();
    }
    
    @Override
@@ -114,9 +117,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                  }
               }
               
-              // if there is more than one session then
-              // add the open all sessions item
-              if (sessions.length() > 1)
+              // if there is more than one session then add the open all sessions item
+              if (sessions.length() > 1 && !SessionOpenerPro.isLauncherSession())
               {
                  addSeparator();
                  addOpenAllSessionsMenu(sessions);
@@ -217,40 +219,35 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       MenuItem menuItem = new MenuItem(
             createSessionHtml(session),
             true,
-            new Command()
-      {
-         @Override
-         public void execute()
-         {
-            if (newWindow_)
-            {
-               LauncherSession.navigateToSession(session, () -> {
-                  globalDisplay_.openWindow(session.getUrl());
-               });
-            }
-            else if (quitSession_)
-            {
-               if (isCurrentSession(session))
+            (Command) () -> {
+               if (newWindow_)
                {
-                  commands_.quitSession().execute();
+                  sessionOpener_.navigateToSession(session, true, () -> {
+                     globalDisplay_.openWindow(session.getUrl());
+                  });
+               }
+               else if (quitSession_)
+               {
+                  if (isCurrentSession(session))
+                  {
+                     commands_.quitSession().execute();
+                  }
+                  else
+                  {
+                     sessionOpener_.navigateToSession(session, true, () -> {
+                        String url = ApplicationAction.addAction(
+                              session.getUrl(), ApplicationAction.QUIT);
+                        globalDisplay_.openWindow(url);
+                     });
+                  }
                }
                else
                {
-                  LauncherSession.navigateToSession(session, () -> {
-                     String url = ApplicationAction.addAction(
-                           session.getUrl(), ApplicationAction.QUIT);
-                     globalDisplay_.openWindow(url);
+                  sessionOpener_.navigateToSession(session, true, () -> {
+                     Window.Location.replace(session.getUrl());
                   });
                }
-            }
-            else
-            {
-               LauncherSession.navigateToSession(session, () -> {
-                  Window.Location.replace(session.getUrl());
-               });
-            }
-         }
-      });
+            });
       
       addItem(menuItem);
    }
@@ -451,7 +448,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       sb.appendHtmlConstant("</img>");   
    }
    
-   
    String createProgressHtml()
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
@@ -574,6 +570,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    private EventBus eventBus_;
    private Commands commands_;
    private GlobalDisplay globalDisplay_;
+   private SessionOpener sessionOpener_;
    
    static 
    {
