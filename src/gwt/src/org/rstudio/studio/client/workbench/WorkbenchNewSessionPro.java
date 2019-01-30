@@ -93,7 +93,7 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
                @Override
                public void onResponseReceived(String url)
                {
-                  SessionOpenerPro.launchSessionJob(
+                  SessionOpenerPro.launchSession(
                         url, workbenchContext.getUserIdentity(), input.getLaunchSpec(), true,
                         () -> globalDisplay.openWindow(url));
                }

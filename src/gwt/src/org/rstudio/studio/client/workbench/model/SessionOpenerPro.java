@@ -39,12 +39,12 @@ public class SessionOpenerPro extends SessionOpener
     * Prepare to relaunch a launcher session, with potentially modified launcher
     * parameters.
     */
-   public static void resumeSessionJob(String sessionId,
-                                       String url,
-                                       String user,
-                                       LaunchSpec launchSpec,
-                                       boolean deleteSessionOnFailure,
-                                       Runnable sessionReady)
+   public static void resumeSession(String sessionId,
+                                    String url,
+                                    String user,
+                                    LaunchSpec launchSpec,
+                                    boolean deleteSessionOnFailure,
+                                    Runnable sessionReady)
    {
       if (!isLauncherSession())
       {
@@ -57,7 +57,7 @@ public class SessionOpenerPro extends SessionOpener
          @Override
          public void onResponseReceived(Void response)
          {
-            launchSessionJob(url, user, launchSpec, deleteSessionOnFailure, sessionReady);
+            launchSession(url, user, launchSpec, deleteSessionOnFailure, sessionReady);
          }
 
          @Override
@@ -77,11 +77,11 @@ public class SessionOpenerPro extends SessionOpener
     * Launches a launcher session.
     * Note that the session ID must already be allocated.
     */
-   public static void launchSessionJob(String url,
-                                       String user,
-                                       LaunchSpec launchSpec,
-                                       boolean deleteSessionOnFailure,
-                                       Runnable sessionReady)
+   public static void launchSession(String url,
+                                    String user,
+                                    LaunchSpec launchSpec,
+                                    boolean deleteSessionOnFailure,
+                                    Runnable sessionReady)
    {
       if (!isLauncherSession())
       {
@@ -157,7 +157,7 @@ public class SessionOpenerPro extends SessionOpener
                   if (!editExistingLauncherParams && session.getLaunchParameters() != null)
                   {
                      // resume session with existing launcher parameters
-                     launchSessionJob(
+                     launchSession(
                            session.getUrl(),
                            userIdentity(),
                            AdaptObject.asLaunchSpec(session.getLaunchParameters()),
@@ -181,7 +181,7 @@ public class SessionOpenerPro extends SessionOpener
                         caption,
                         okButton,
                         AdaptObject.asLaunchSpec(session.getLaunchParameters()),
-                        input -> resumeSessionJob(
+                        input -> resumeSession(
                               session.getSessionId(),
                               session.getUrl(),
                               userIdentity(),
