@@ -162,6 +162,18 @@ public class RemoteServerPro extends RemoteServer
          }
       });
    }
+   
+   @Override
+   public void updateSessionLaunchParams(String sessionId,
+                                         LaunchSpec launchSpec,
+                                         ServerRequestCallback<Void> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(sessionId));
+      params.set(1, launchSpec != null ? new JSONObject(AdaptObject.fromJsInterop(launchSpec)) :
+                                 JSONNull.getInstance());
+      sendRequest(RPC_SCOPE, "update_session_launch_params", params, callback);
+   }
 
    // url scopes
    protected static final String JOB_LAUNCHER_RPC_SCOPE = "job_launcher_rpc";

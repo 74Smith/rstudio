@@ -566,6 +566,21 @@ Error createNewSession(const std::string& hostPageUrl,
    return Success();
 }
 
+Error updateSessionLaunchParams(const std::string& sessionId,
+                                const core::json::Value& launchParams)
+{
+   using namespace r_util;
+   ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<ActiveSession> pSession = sessions.get(sessionId);
+
+   if (launchParams.type() == json::ObjectType)
+   {
+      pSession->setLaunchParameters(launchParams);
+   }
+
+   return Success();
+}
+
 Error getRecentProjects(core::json::Array* pRecentProjects)
 {
    return session::workspaces::getRecentProjects(
