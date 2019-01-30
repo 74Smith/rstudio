@@ -49,7 +49,7 @@ inline boost::posix_time::ptime parseTime(const std::string& str)
 
 std::string makeUniqueString()
 {
-   boost::format formatter("%8X%8X%8X%8X");
+   boost::format formatter("%08X%08X%08X%08X");
    formatter % std::rand() % std::rand() % std::rand() % std::rand();
    return formatter.str();
 }
