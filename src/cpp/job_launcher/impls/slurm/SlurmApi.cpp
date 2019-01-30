@@ -554,12 +554,26 @@ Error SlurmApi::submitJob(
          return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
       }
 
-      getJob(pJob->id, username, [pJob, onResult](JobDesc job, Error jobError)
+      getJobSummary(
+         pJob->id,
+         username,
+         false, // use long format
+         [pJob, onResult](const JobList& jobs, Error jobError)
       {
          if (jobError)
             return onResult(jobError);
 
-         JobState::toJobStatus(job, pJob);
+         if (jobs.size() > 1)
+         {
+            std::string message =
+               "Received " +
+               safe_convert::numberToString(jobs.size()) +
+               " jobs from Slurm when expecting 1.";
+            util::debugLog([message] { return message; });
+            return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
+         }
+
+         JobState::toJobStatus(jobs.begin()->second, pJob);
          onResult(jobError);
       });
    });
