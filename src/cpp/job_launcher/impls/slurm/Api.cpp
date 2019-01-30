@@ -253,6 +253,7 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
          return;
       }
 
+      instance->jobRepository_->insertJob(pJob);
       instance->comms_->sendResponse(
          JobStateResponse(requestId, instance->nextResponseId(), pJob->toJson()));
    });
