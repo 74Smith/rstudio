@@ -1,5 +1,5 @@
 /*
- * LauncherSession.java
+ * SessionOpenerPro.java
  *
  * Copyright (C) 2009-19 by RStudio, Inc.
  *
@@ -33,15 +33,10 @@ import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Job-Launcher-aware methods for starting/resuming sessions. Will prompt for
- * launcher settings, start jobs, etc., as needed if job-launcher sessions are
- * being used.
- */
-public class LauncherSession
+public class SessionOpenerPro extends SessionOpener
 {
    /**
-    * Re-launches a launcher session, with potentially modified launcher
+    * Prepare to relaunch a launcher session, with potentially modified launcher
     * parameters.
     */
    public static void resumeSessionJob(String sessionId,
@@ -62,7 +57,7 @@ public class LauncherSession
          @Override
          public void onResponseReceived(Void response)
          {
-            launchSessionJob(url, userIdentity(), launchSpec, deleteSessionOnFailure, sessionReady);
+            launchSessionJob(url, user, launchSpec, deleteSessionOnFailure, sessionReady);
          }
 
          @Override
@@ -130,14 +125,10 @@ public class LauncherSession
          });
    }
    
-   /**
-    * Prepare to navigate to a session URL; if using launcher sessions, this takes
-    * care of checking to see if the session has a running job, prompting for
-    * launcher parameters, and starting a job if necessary.
-    * @param session
-    * @param navigate
-    */
-   public static void navigateToSession(ActiveSession session, Runnable navigate)
+   @Override
+   public void navigateToSession(ActiveSession session,
+                                 boolean editExistingLauncherParams,
+                                 Runnable navigate)
    {
       if (!isLauncherSession())
       {
@@ -163,9 +154,18 @@ public class LauncherSession
                      return;
                   }
 
-                  // No job running; we will need to start a new job to resume the
-                  // session. Prompt for the launch parameters for the new job.
-                  
+                  if (!editExistingLauncherParams && session.getLaunchParameters() != null)
+                  {
+                     // resume session with existing launcher parameters
+                     launchSessionJob(
+                           session.getUrl(),
+                           userIdentity(),
+                           AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                           false, /*deleteSessionOnFailure*/
+                           navigate);
+                     return;
+                  }
+
                   // By default, we resume the session...
                   String verb = "Resume";
                   if (session.getRunning())
@@ -203,7 +203,7 @@ public class LauncherSession
             });
    }
    
-   private static boolean isLauncherSession()
+   public static boolean isLauncherSession()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
    }

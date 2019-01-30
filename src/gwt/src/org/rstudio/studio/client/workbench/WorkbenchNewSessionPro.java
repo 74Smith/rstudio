@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.workbench;
 
-import com.google.gwt.core.client.JavaScriptObject;
 import org.rstudio.core.client.Debug;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.application.Desktop;
@@ -24,7 +23,7 @@ import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.workbench.model.LauncherSession;
+import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
 import org.rstudio.studio.client.workbench.model.WorkbenchServerOperations;
 import org.rstudio.studio.client.workbench.prefs.model.GeneralPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.RPrefs;
@@ -94,7 +93,7 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
                @Override
                public void onResponseReceived(String url)
                {
-                  LauncherSession.launchSessionJob(
+                  SessionOpenerPro.launchSessionJob(
                         url, workbenchContext.getUserIdentity(), input.getLaunchSpec(), true,
                         () -> globalDisplay.openWindow(url));
                }
