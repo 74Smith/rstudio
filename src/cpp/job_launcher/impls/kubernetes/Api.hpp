@@ -48,6 +48,7 @@ class Api : public ApiBase
 public:
    Api(const std::string& apiUrl,
        const std::string& authToken,
+       bool verifySslCerts,
        unsigned int fetchLimit,
        unsigned int watchTimeoutSeconds,
        const boost::posix_time::time_duration& jobExpirationTime,

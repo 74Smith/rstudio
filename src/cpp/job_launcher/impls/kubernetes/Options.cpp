@@ -49,9 +49,12 @@ core::ProgramStatus Options::readImpl(
       ("api-url",
        value<std::string>(&apiUrl_),
        "URL of the Kubernetes API")
+      ("verify-ssl-certs",
+       value<bool>(&verifySslCerts_)->default_value(true),
+       "whether or not to enforce validation of ssl certificates when connecting to the api-url")
       ("fetch-limit",
        value<unsigned int>(&fetchLimit_)->default_value(500),
-       "Maximum amount of objects to fetch for getting various collections from the Kubernetes API")
+       "maximum amount of objects to fetch for getting various collections from the Kubernetes API")
       ("auth-token",
        value<std::string>(&authToken_),
        "auth token to use for authenticating with Kubernetes")
