@@ -427,7 +427,7 @@ int main(int argc, char* argv[])
          LOG_ERROR(error);
 
       // catch unhandled exceptions
-      error = core::crash_handler::initialize();
+      error = core::crash_handler::initialize(core::crash_handler::ProgramMode::Desktop);
       if (error)
          LOG_ERROR(error);
 

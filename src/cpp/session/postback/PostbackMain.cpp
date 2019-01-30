@@ -61,7 +61,12 @@ int main(int argc, char * const argv[])
          LOG_ERROR(error);
 
       // catch unhandled exceptions
-      error = core::crash_handler::initialize();
+      core::crash_handler::ProgramMode programMode =
+            (core::system::getenv(kRStudioProgramMode) == kSessionProgramModeDesktop ?
+                core::crash_handler::ProgramMode::Desktop :
+                core::crash_handler::ProgramMode::Server);
+
+      error = core::crash_handler::initialize(programMode);
       if (error)
          LOG_ERROR(error);
 

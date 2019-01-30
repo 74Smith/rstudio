@@ -494,7 +494,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
    // crash handler settings
    bool canModifyCrashSettings =
          options.programMode() == kSessionProgramModeDesktop &&
-         crash_handler::configSource() == crash_handler::User;
+         crash_handler::configSource() == crash_handler::ConfigSource::User;
    sessionInfo["crash_handler_settings_modifiable"] = canModifyCrashSettings;
 
    module_context::events().onSessionInfo(&sessionInfo);

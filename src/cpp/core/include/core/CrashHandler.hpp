@@ -23,16 +23,22 @@ class Error;
 
 namespace crash_handler {
 
-enum ConfigSource
+enum class ConfigSource
 {
    Default,
    Admin,
    User
 };
 
+enum class ProgramMode
+{
+   Server,
+   Desktop
+};
+
 // initialize crash handler, starting the crash handler process
 // to catch this process's uncaught exceptions if configured to do so
-Error initialize();
+Error initialize(ProgramMode programMode = ProgramMode::Server);
 
 // gets the source of the crash handler configuration
 // this can come from the admin or user file, or can be Default to indicate

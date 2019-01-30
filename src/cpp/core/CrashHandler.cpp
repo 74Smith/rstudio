@@ -79,6 +79,7 @@ namespace {
 
 boost::shared_ptr<crashpad::CrashpadClient> s_crashpadClient;
 boost::shared_ptr<Settings> s_settings;
+ProgramMode s_programMode;
 
 FilePath adminConfFile()
 {
@@ -101,8 +102,8 @@ void readOptions()
    s_settings.reset(new Settings());
 
    FilePath optionsFile = adminConfFile();
-#ifndef RSTUDIO_SERVER
-   if (!optionsFile.exists())
+
+   if (s_programMode == ProgramMode::Desktop && !optionsFile.exists())
    {
       // admin-level file does not exist - check for existence of user file
       // this is only done for desktop mode, as only the admin file should be
@@ -121,7 +122,6 @@ void readOptions()
             LOG_ERROR(error);
       }
    }
-#endif
 
    if (optionsFile.exists())
    {
@@ -170,11 +170,12 @@ void logClientCreation(const base::FilePath& handlerPath,
 
 } // anonymous namespace
 
-Error initialize()
+Error initialize(ProgramMode programMode)
 {
 #ifndef RSTUDIO_CRASHPAD_ENABLED
    return Success();
 #endif
+   s_programMode = programMode;
 
    readOptions();
 
@@ -188,12 +189,22 @@ Error initialize()
    if (databasePathStr.empty())
    {
 #ifdef RSTUDIO_SERVER
-      // server mode - default database path to default tmp location
-      FilePath tmpPath;
-      Error error = FilePath::tempFilePath(&tmpPath);
-      if (error)
-         return error;
-      databasePathStr = tmpPath.parent().childPath("crashpad_database").absolutePath();
+      if (s_programMode == ProgramMode::Server)
+      {
+         // server mode - default database path to default tmp location
+         FilePath tmpPath;
+         Error error = FilePath::tempFilePath(&tmpPath);
+         if (error)
+            return error;
+         databasePathStr = tmpPath.parent().childPath("crashpad_database").absolutePath();
+      }
+      else
+      {
+         // desktop mode - default database path to user settings path
+         databasePathStr = core::system::userSettingsPath(core::system::userHomePath(),
+                                                          "R",
+                                                          true).childPath("crashpad_database").absolutePath();
+      }
 #else
       // desktop mode - default database path to user settings path
       databasePathStr = core::system::userSettingsPath(core::system::userHomePath(),
@@ -227,7 +238,10 @@ Error initialize()
          // for server, we use the crash handler proxy to ensure that the crashpad handler
          // is run with the correct permissions (otherwise ptrace will not work if setuid is used)
          #ifdef RSTUDIO_SERVER
-            handlerPath = googleFilePath(exePath.parent().childPath("crash-handler-proxy").absolutePath());
+            if (s_programMode == ProgramMode::Server)
+               handlerPath = googleFilePath(exePath.parent().childPath("crash-handler-proxy").absolutePath());
+            else
+               handlerPath = googleFilePath(exePath.parent().childPath("crashpad_handler").absolutePath());
          #else
             handlerPath = googleFilePath(exePath.parent().childPath("crashpad_handler").absolutePath());
          #endif
@@ -284,14 +298,14 @@ ConfigSource configSource()
 {
    FilePath settingsPath = s_settings->filePath();
    if (settingsPath.empty())
-      return Default;
+      return ConfigSource::Default;
 
    if (settingsPath == adminConfFile())
-      return Admin;
+      return ConfigSource::Admin;
    else if (settingsPath == userConfFile())
-      return User;
+      return ConfigSource::User;
    else
-      return Default;
+      return ConfigSource::Default;
 }
 
 bool isHandlerEnabled()
@@ -303,13 +317,13 @@ Error setUserHandlerEnabled(bool handlerEnabled)
 {
    ConfigSource source = configSource();
 
-   if (source == Admin)
+   if (source == ConfigSource::Admin)
    {
       // the admin setting is in effect so there's nothing to change
       return Success();
    }
 
-   if (source == Default)
+   if (source == ConfigSource::Default)
    {
       FilePath userFile = userConfFile();
       Error error = userFile.ensureFile();

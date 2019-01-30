@@ -335,7 +335,7 @@ Error setPrefs(const json::JsonRpcRequest& request, json::JsonRpcResponse*)
    // desktop mode (as it should not be overrideable in server mode)
    // and only if we are currently configured to use the user setting
    // (meaning no admin settings exist)
-   if (crash_handler::configSource() == crash_handler::User &&
+   if (crash_handler::configSource() == crash_handler::ConfigSource::User &&
        session::options().programMode() == kSessionProgramModeDesktop)
    {
       error = crash_handler::setUserHandlerEnabled(enableCrashReporting);
