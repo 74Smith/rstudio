@@ -188,6 +188,26 @@ Error deleteSessionDir(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error updateSessionLaunchParams(const json::JsonRpcRequest& request,
+                                json::JsonRpcResponse* pResponse)
+{
+   std::string sessionId;
+   json::Object launchParams;
+   Error error = json::readParams(request.params,
+                                  &sessionId,
+                                  &launchParams);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   r_util::ActiveSessions sessions(options().userScratchPath());
+   sessions.get(sessionId)->setLaunchParameters(launchParams);
+
+   return Success();
+}
+
 void onSessionActivity(boost::shared_ptr<bool> pHadInput)
 {
    *pHadInput = true;
@@ -260,6 +280,7 @@ Error initialize()
       (bind(registerRpcMethod, "get_active_sessions", getActiveSessions))
       (bind(registerRpcMethod, "set_session_label", setSessionLabel))
       (bind(registerRpcMethod, "delete_session_dir", deleteSessionDir))
+      (bind(registerRpcMethod, "update_session_launch_params", updateSessionLaunchParams))
    ;
    return initBlock.execute();
 }

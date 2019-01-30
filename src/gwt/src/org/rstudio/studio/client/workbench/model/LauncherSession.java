@@ -17,7 +17,6 @@ package org.rstudio.studio.client.workbench.model;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.RStudioGinjectorPro;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.SessionScope;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -27,10 +26,9 @@ import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.Server;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
 import java.util.Arrays;
 import java.util.List;
@@ -43,7 +41,45 @@ import java.util.List;
 public class LauncherSession
 {
    /**
-    * Launches a launcher job for a session.
+    * Re-launches a launcher session, with potentially modified launcher
+    * parameters.
+    */
+   public static void resumeSessionJob(String sessionId,
+                                       String url,
+                                       String user,
+                                       LaunchSpec launchSpec,
+                                       boolean deleteSessionOnFailure,
+                                       Runnable sessionReady)
+   {
+      if (!isLauncherSession())
+      {
+         sessionReady.run();
+         return;
+      }
+      
+      serverPro().updateSessionLaunchParams(sessionId, launchSpec, new ServerRequestCallback<Void>()
+      {
+         @Override
+         public void onResponseReceived(Void response)
+         {
+            launchSessionJob(url, userIdentity(), launchSpec, deleteSessionOnFailure, sessionReady);
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                  "Resume Session",
+                  "Could not update session launch settings." +
+                        (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                              "" : "\n\n" + error.getMessage()));
+
+         }
+      });
+   }
+   
+   /**
+    * Launches a launcher session.
     * Note that the session ID must already be allocated.
     */
    public static void launchSessionJob(String url,
@@ -145,7 +181,8 @@ public class LauncherSession
                         caption,
                         okButton,
                         AdaptObject.asLaunchSpec(session.getLaunchParameters()),
-                        input -> launchSessionJob(
+                        input -> resumeSessionJob(
+                              session.getSessionId(),
                               session.getUrl(),
                               userIdentity(),
                               input.getLaunchSpec(),
@@ -171,9 +208,9 @@ public class LauncherSession
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
    }
    
-   private static JobLauncherServerOperationsPro serverPro()
+   private static RemoteServerPro serverPro()
    {
-      return RStudioGinjectorPro.INSTANCE.getJobLauncherServerOperationsPro();
+      return (RemoteServerPro) server();
    }
    
    private static GlobalDisplay globalDisplay()

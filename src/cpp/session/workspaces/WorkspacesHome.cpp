@@ -1,7 +1,7 @@
 /*
  * WorkspacesHome.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -921,6 +921,41 @@ void suspendSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pCon
    }
 
    pConnection->writeResponse();
+}
+
+void updateSessionLaunchParamsHandler(
+      const http::Request& request, core::http::Response* pResponse)
+{
+   json::Value params;
+   if (json::parse(request.body(), &params) && params.type() != json::ObjectType)
+   {
+      Error error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+
+   std::string sessionId;
+   json::Object launchParams;
+   Error error = json::readObject(params.get_obj(),
+            "session_id", &sessionId,
+            "launch_parameters", &launchParams);
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+
+   error = api::updateSessionLaunchParams(sessionId, launchParams);
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+
+   pResponse->setStatusCode(http::status::Ok);
 }
 
 void initialize()
