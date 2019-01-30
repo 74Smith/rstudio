@@ -220,6 +220,16 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
                   ResponseError::InvalidRequest,
                   error.summary()));
          }
+         else if (error.code().value() == errc::JobNotFound)
+         {
+            // We were unable to update the status of the job.
+            instance->comms_->sendResponse(
+               ErrorResponse(
+                  requestId,
+                  instance->nextResponseId(),
+                  ResponseError::JobNotFound,
+                  "Failed to retrieve job to update status."));
+         }
          else
          {
             instance->comms_->sendResponse(
