@@ -238,12 +238,13 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
    // specify it.
    slurmCommand->args.push_back(
       BatchOptions::JobName.toString(
-         kSlurmJobPrefix +
+         "\"" kSlurmJobPrefix +
          pJob->name +
          "-us=" +
          makeUniqueString() +
          "-" +
-         tagsStr));
+         tagsStr +
+         "\""));
 
    // If job name wasn't specified by the user, one should be generated before this is called.
 
@@ -287,16 +288,16 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
    }
 
    if (!pJob->stdoutFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Output.toString(pJob->stdoutFile));
+      slurmCommand->args.push_back("\"" + BatchOptions::Output.toString(pJob->stdoutFile) + "\"");
    else
       slurmCommand->args.push_back(
-         BatchOptions::Output.toString(pJob->name + kDefaultOutputFilePostfix));
+         "\"" + BatchOptions::Output.toString(pJob->name + kDefaultOutputFilePostfix) + "\"");
 
    if (!pJob->stderrFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Error.toString(pJob->stderrFile));
+      slurmCommand->args.push_back("\"" + BatchOptions::Error.toString(pJob->stderrFile) + "\"");
    else
       slurmCommand->args.push_back(
-         BatchOptions::Error.toString(pJob->name + kDefaultErrorFilePostfix));
+         "\"" + BatchOptions::Error.toString(pJob->name + kDefaultErrorFilePostfix) + "\"");
 }
 
 } // namespace slurm
