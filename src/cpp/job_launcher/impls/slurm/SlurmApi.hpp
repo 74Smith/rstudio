@@ -114,6 +114,7 @@ struct JobField
    static const std::string OutputFile;
    static const std::string Partition;
    static const std::string Reason;
+   static const std::string Resources;
    static const std::string StartTime;
    static const std::string State;
    static const std::string SubmitTime;

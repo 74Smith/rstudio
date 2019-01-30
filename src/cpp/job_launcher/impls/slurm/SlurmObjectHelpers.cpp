@@ -119,6 +119,32 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    pJob->workingDirectory = slurmJob.find(JobField::WorkingDir)->second;
    pJob->host = slurmJob.find(JobField::NodeList)->second;
 
+   // Parse the resource limits.
+   std::vector<std::string> resources;
+   boost::split(resources, slurmJob.find(JobField::Resources)->second, boost::is_any_of(","));
+   for (std::string resource: resources)
+   {
+      std::vector<std::string> split;
+      boost::split(split, resource, boost::is_any_of("="));
+      if (split.size() == 2)
+      {
+         if (split[0] == "cpu")
+         {
+            pJob->resourceLimits.push_back(
+               ResourceLimit(
+                  ResourceLimit::Type::CpuCount,
+                  split[1]));
+         }
+         else if (split[1] == "mem")
+         {
+            pJob->resourceLimits.push_back(
+               ResourceLimit (
+                  ResourceLimit::Type::Memory,
+                  split[2]));
+         }
+      }
+   }
+
    // Update the status
    JobState::toJobStatus(slurmJob, pJob);
 

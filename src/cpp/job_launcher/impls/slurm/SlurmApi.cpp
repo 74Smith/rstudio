@@ -116,6 +116,7 @@ Error parseJob(const std::string& jobStr, JobDesc* job)
        !containsField(*job, JobField::OutputFile, "an output file") ||
        !containsField(*job, JobField::Partition, "a partition") ||
        !containsField(*job, JobField::Reason, "a job state reason") ||
+       !containsField(*job, JobField::Resources, "job resources") ||
        !containsField(*job, JobField::StartTime, "a start time") ||
        !containsField(*job, JobField::State, "a job state") ||
        !containsField(*job, JobField::SubmitTime, "a job submission time") ||
@@ -197,6 +198,7 @@ const std::string JobField::NodeList      = "NodeList";
 const std::string JobField::OutputFile    = "StdOut";
 const std::string JobField::Partition     = "Partition";
 const std::string JobField::Reason        = "Reason";
+const std::string JobField::Resources     = "TRES";
 const std::string JobField::StartTime     = "StartTime";
 const std::string JobField::State         = "JobState";
 const std::string JobField::SubmitTime    = "SubmitTime";
