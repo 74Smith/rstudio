@@ -77,6 +77,17 @@ Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob)
       pJob->submissionTime = parseTime(it->second);
    pJob->lastUpdateTime = pJob->submissionTime;
 
+   if (pJob->stdoutFile.empty())
+      pJob->stdoutFile = boost::replace_all_copy(
+         pJob->name + kDefaultOutputFilePostfix,
+         "%j",
+         slurmJob.find(JobField::Id)->second);
+   if (pJob->stderrFile.empty())
+      pJob->stderrFile = boost::replace_all_copy(
+         pJob->name + kDefaultErrorFilePostfix,
+         "%j",
+         slurmJob.find(JobField::Id)->second);
+
    return Success();
 }
 
@@ -288,16 +299,14 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
    }
 
    if (!pJob->stdoutFile.empty())
-      slurmCommand->args.push_back("\"" + BatchOptions::Output.toString(pJob->stdoutFile) + "\"");
+      slurmCommand->args.push_back(BatchOptions::Output.toString("\"" + pJob->stdoutFile + "\""));
    else
-      slurmCommand->args.push_back(
-         "\"" + BatchOptions::Output.toString(pJob->name + kDefaultOutputFilePostfix) + "\"");
+      slurmCommand->args.push_back(BatchOptions::Output.toString("\"" + pJob->name + kDefaultOutputFilePostfix + "\""));
 
    if (!pJob->stderrFile.empty())
-      slurmCommand->args.push_back("\"" + BatchOptions::Error.toString(pJob->stderrFile) + "\"");
+      slurmCommand->args.push_back(BatchOptions::Error.toString("\"" + pJob->stderrFile + "\""));
    else
-      slurmCommand->args.push_back(
-         "\"" + BatchOptions::Error.toString(pJob->name + kDefaultErrorFilePostfix) + "\"");
+      slurmCommand->args.push_back(BatchOptions::Error.toString("\"" + pJob->name + kDefaultErrorFilePostfix + "\""));
 }
 
 } // namespace slurm
