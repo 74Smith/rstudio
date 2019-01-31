@@ -32,7 +32,7 @@ struct SlurmCommand;
 core::Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob);
 core::Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob);
 
-void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmJob);
+void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCommand* slurmJob);
 
 } // namespace slurm
 } // namespace impls

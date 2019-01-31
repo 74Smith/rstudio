@@ -529,7 +529,8 @@ Error SlurmApi::submitJob(
    boost::function<void(Error)> onResult)
 {
    SlurmCommand submitJobCommand;
-   jobToSlurmCommand(pJob, username != pJob->user, &submitJobCommand);
+   auto fullJobName = boost::make_shared<std::string>();
+   jobToSlurmCommand(pJob, username != pJob->user, fullJobName.get(), &submitJobCommand);
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
    return doExecCmd(
@@ -537,9 +538,40 @@ Error SlurmApi::submitJob(
       username,
       [=](const std::string& cmdResult, Error error)
    {
+      // If there was an error check if the job was still submitted.
       if (error)
-         return onResult(error);
+      {
+         // Get all jobs for current user with long format.
+         Error runErr = getJobSummary(
+            "",
+            username,
+            false,
+            [pJob, onResult, error, fullJobName](const JobList& jobList, Error jobSummaryError)
+         {
+            if (jobSummaryError)
+               return onResult(jobSummaryError);
 
+            for (const auto job: jobList)
+            {
+               if (job.second.find(JobField::Name)->second == *fullJobName)
+               {
+                  pJob->id = job.first;
+                  jobSummaryError = updateJobInfo(job.second, pJob);
+                  return onResult(jobSummaryError);
+               }
+            }
+
+            // The job really didn't get submitted. Return the original error.
+            return onResult(error);
+         });
+
+         if (runErr)
+            onResult(runErr);
+
+         return;
+      }
+
+      // Job submitted successfully.
       static const boost::regex expr("^(\\d+)\n?$");
       boost::smatch match;
       if (boost::regex_search(cmdResult, match, expr) && (match.size() == 2))

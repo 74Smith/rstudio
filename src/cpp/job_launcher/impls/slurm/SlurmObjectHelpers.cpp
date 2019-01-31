@@ -54,6 +54,11 @@ std::string makeUniqueString()
    return formatter.str();
 }
 
+inline std::string doubleQuote(const std::string str)
+{
+   return "\"\\\"" + str + "\\\"\"";
+}
+
 } // anonymous namespace
 
 
@@ -216,7 +221,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    return Success();
 }
 
-void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
+void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCommand* slurmCommand)
 {
    assert(slurmCommand);
    *slurmCommand = SlurmCommand::Batch;
@@ -247,15 +252,13 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
 
    // There should always be a name. One will be set before calling this function if the user didn't
    // specify it.
-   slurmCommand->args.push_back(
-      BatchOptions::JobName.toString(
-         "\"" kSlurmJobPrefix +
-         pJob->name +
-         "-us=" +
-         makeUniqueString() +
-         "-" +
-         tagsStr +
-         "\""));
+   *fullName = kSlurmJobPrefix +
+               pJob->name +
+               "-us=" +
+               makeUniqueString() +
+               "-" +
+               tagsStr;
+   slurmCommand->args.push_back(BatchOptions::JobName.toString(doubleQuote(*fullName)));
 
    // If job name wasn't specified by the user, one should be generated before this is called.
 
@@ -299,14 +302,14 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, SlurmCommand* slurmCommand)
    }
 
    if (!pJob->stdoutFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Output.toString("\"" + pJob->stdoutFile + "\""));
+      slurmCommand->args.push_back(BatchOptions::Output.toString(doubleQuote(pJob->stdoutFile)));
    else
-      slurmCommand->args.push_back(BatchOptions::Output.toString("\"" + pJob->name + kDefaultOutputFilePostfix + "\""));
+      slurmCommand->args.push_back(BatchOptions::Output.toString(doubleQuote(pJob->name + kDefaultOutputFilePostfix)));
 
    if (!pJob->stderrFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Error.toString("\"" + pJob->stderrFile + "\""));
+      slurmCommand->args.push_back(BatchOptions::Error.toString(doubleQuote(pJob->stderrFile)));
    else
-      slurmCommand->args.push_back(BatchOptions::Error.toString("\"" + pJob->name + kDefaultErrorFilePostfix + "\""));
+      slurmCommand->args.push_back(BatchOptions::Error.toString(doubleQuote(pJob->name + kDefaultErrorFilePostfix)));
 }
 
 } // namespace slurm
