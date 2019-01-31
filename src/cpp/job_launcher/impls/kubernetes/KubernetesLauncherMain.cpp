@@ -56,6 +56,7 @@ int main(int argc, char** argv)
    boost::shared_ptr<impls::kubernetes::Api> api(new impls::kubernetes::Api(
                                                     options.apiUrl(),
                                                     options.authToken(),
+                                                    options.kubernetesNamespace(),
                                                     options.verifySslCerts(),
                                                     options.fetchLimit(),
                                                     options.watchTimeoutSeconds(),

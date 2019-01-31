@@ -63,7 +63,10 @@ core::ProgramStatus Options::readImpl(
        "timeout for watch endpoints - recommended to have a proactive timeout to prevent hanging streams")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
-       "path to profile configuration");
+       "path to profile configuration")
+      ("kubernetes-namespace",
+       value<std::string>(&kubernetesNamespace_)->default_value("rstudio"),
+       "kubernetes namespace to create jobs in");
 
    program_options::OptionsDescription optionsDesc("rstudio-kubernetes-launcher", configFile);
 

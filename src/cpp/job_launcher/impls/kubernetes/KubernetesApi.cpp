@@ -49,11 +49,13 @@ std::string addQueryParam(const std::string& uri,
 KubernetesApi::KubernetesApi(boost::asio::io_service& ioService,
                              const std::string& baseUrl,
                              const std::string& authToken,
+                             const std::string& kubernetesNamespace,
                              bool verifySslCerts,
                              unsigned int collectionFetchLimit) :
    ioService_(ioService),
    baseUrl_(baseUrl),
    authToken_(authToken),
+   kubernetesNamespace_(kubernetesNamespace),
    verifySslCerts_(verifySslCerts)
 
 {
@@ -429,7 +431,7 @@ void KubernetesApi::getJob(const std::string& jobName,
                            const GetResourceHandler& onGetJob,
                            const http::ErrorHandler& onError)
 {
-   getResource(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName),
+   getResource(createApiUri("apis/batch/v1/namespaces/" + kubernetesNamespace_ + "/jobs/" + jobName),
                onGetJob,
                onError);
 }
@@ -437,7 +439,7 @@ void KubernetesApi::getJob(const std::string& jobName,
 void KubernetesApi::getJobs(const GetCollectionHandler& onGetJobs,
                             const http::ErrorHandler& onError)
 {
-   getCollection(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"),
+   getCollection(createApiUri("apis/batch/v1/namespaces/" + kubernetesNamespace_ + "/jobs"),
                  onGetJobs,
                  onError);
 }
@@ -445,7 +447,7 @@ void KubernetesApi::getJobs(const GetCollectionHandler& onGetJobs,
 void KubernetesApi::getJobsSync(const GetCollectionHandler& onGetJobs,
                                 const http::ErrorHandler& onError)
 {
-   getCollectionSync(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"),
+   getCollectionSync(createApiUri("apis/batch/v1/namespaces/" + kubernetesNamespace_ + "/jobs"),
                      onGetJobs,
                      onError);
 }
@@ -454,7 +456,7 @@ void KubernetesApi::createJob(const json::Object& kubernetesJob,
                               const CreateResourceHandler& onJobCreated,
                               const http::ErrorHandler& onError)
 {
-   createResource(createApiUri("apis/batch/v1/namespaces/rstudio/jobs"),
+   createResource(createApiUri("apis/batch/v1/namespaces/" + kubernetesNamespace_ + "/jobs"),
                   kubernetesJob,
                   onJobCreated,
                   onError);
@@ -463,7 +465,7 @@ void KubernetesApi::createJob(const json::Object& kubernetesJob,
 void KubernetesApi::getServices(const GetCollectionHandler& onGetServices,
                                 const http::ErrorHandler& onError)
 {
-   getCollection(createApiUri("api/v1/namespaces/rstudio/services"),
+   getCollection(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ + "/services"),
                  onGetServices,
                  onError);
 }
@@ -471,7 +473,7 @@ void KubernetesApi::getServices(const GetCollectionHandler& onGetServices,
 void KubernetesApi::getServicesSync(const GetCollectionHandler& onGetServices,
                                     const http::ErrorHandler& onError)
 {
-   getCollectionSync(createApiUri("api/v1/namespaces/rstudio/services"),
+   getCollectionSync(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ + "/services"),
                      onGetServices,
                      onError);
 }
@@ -492,7 +494,8 @@ void KubernetesApi::getJobServiceImpl(boost::asio::io_service& ioService,
    };
 
    getCollectionImpl(ioService,
-                     createApiUri("api/v1/namespaces/rstudio/services?labelSelector=job-name=" + jobName),
+                     createApiUri("api/v1/namespaces/" + kubernetesNamespace_ +
+                                  "/services?labelSelector=job-name=" + jobName),
                      [=](const json::Array& collection){onGetService(getServiceFromCollection(collection));},
                      onError);
 
@@ -516,7 +519,7 @@ void KubernetesApi::createService(const json::Object& kubernetesService,
                                   const CreateResourceHandler& onServiceCreated,
                                   const http::ErrorHandler& onError)
 {
-   createResource(createApiUri("api/v1/namespaces/rstudio/services"),
+   createResource(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ + "/services"),
                   kubernetesService,
                   onServiceCreated,
                   onError);
@@ -543,7 +546,7 @@ void KubernetesApi::deleteJob(const std::string& jobName,
                               const DeleteHandler& onJobDeleted,
                               const http::ErrorHandler& onError)
 {
-   deleteResource(createApiUri("apis/batch/v1/namespaces/rstudio/jobs/" + jobName),
+   deleteResource(createApiUri("apis/batch/v1/namespaces/" + kubernetesNamespace_ + "/jobs/" + jobName),
                   onJobDeleted,
                   onError);
 }
@@ -552,7 +555,8 @@ void KubernetesApi::deletePod(const std::string& podName,
                               const DeleteHandler& onPodDeleted,
                               const http::ErrorHandler& onError)
 {
-   deleteResource(createApiUri("api/v1/namespaces/rstudio/pods/" + podName + "?gracePeriodSeconds=0"),
+   deleteResource(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ +
+                               "/pods/" + podName + "?gracePeriodSeconds=0"),
                   onPodDeleted,
                   onError);
 }
@@ -561,7 +565,8 @@ void KubernetesApi::deleteService(const std::string& serviceName,
                                   const DeleteHandler& onServiceDeleted,
                                   const http::ErrorHandler& onError)
 {
-   deleteResource(createApiUri("api/v1/namespaces/rstudio/services/" + serviceName + "?gracePeriodSeconds=0"),
+   deleteResource(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ +
+                               "/services/" + serviceName + "?gracePeriodSeconds=0"),
                   onServiceDeleted,
                   onError);
 }
@@ -569,7 +574,7 @@ void KubernetesApi::deleteService(const std::string& serviceName,
 void KubernetesApi::getPods(const GetCollectionHandler& onGetPods,
                             const http::ErrorHandler& onError)
 {
-   getCollection(createApiUri("api/v1/namespaces/rstudio/pods"),
+   getCollection(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ + "/pods"),
                  onGetPods,
                  onError);
 }
@@ -577,7 +582,7 @@ void KubernetesApi::getPods(const GetCollectionHandler& onGetPods,
 void KubernetesApi::getPodsSync(const GetCollectionHandler& onGetPods,
                                 const http::ErrorHandler& onError)
 {
-   getCollectionSync(createApiUri("api/v1/namespaces/rstudio/pods"),
+   getCollectionSync(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ + "/pods"),
                      onGetPods,
                      onError);
 }
@@ -586,7 +591,8 @@ void KubernetesApi::getJobPods(const std::string& jobName,
                                const GetCollectionHandler& onGetPods,
                                const http::ErrorHandler& onError)
 {
-   getCollection(createApiUri("api/v1/namespaces/rstudio/pods?labelSelector=job-name=" + jobName),
+   getCollection(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ +
+                              "/pods?labelSelector=job-name=" + jobName),
                  onGetPods,
                  onError);
 }
@@ -595,7 +601,8 @@ void KubernetesApi::getJobPodsSync(const std::string& jobName,
                                    const GetCollectionHandler& onGetPods,
                                    const http::ErrorHandler& onError)
 {
-   getCollectionSync(createApiUri("api/v1/namespaces/rstudio/pods?labelSelector=job-name=" + jobName),
+   getCollectionSync(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ +
+                                  "/pods?labelSelector=job-name=" + jobName),
                      onGetPods,
                      onError);
 }
@@ -705,7 +712,8 @@ void KubernetesApi::writeStdinToPod(const std::string& podName,
                                     const ActionCompleteHandler& onComplete,
                                     const http::ErrorHandler& onError)
 {
-   std::string url = createApiUrl("api/v1/namespaces/rstudio/pods/" + podName + "/attach?stdin=true");
+   std::string url = createApiUrl("api/v1/namespaces/" + kubernetesNamespace_ +
+                                  "/pods/" + podName + "/attach?stdin=true");
 
    boost::shared_ptr<IWebsocketClient> pWsClient = createWsClient(url);
 
@@ -745,7 +753,7 @@ void KubernetesApi::execPod(const std::string& podName,
                             const http::ErrorHandler& onError)
 {
    std::string commandParam = "command=%2Fbin%2Fbash";
-   std::string url = createApiUrl("api/v1/namespaces/rstudio/pods/" + podName +
+   std::string url = createApiUrl("api/v1/namespaces/" + kubernetesNamespace_ + "/pods/" + podName +
                                   "/exec?" + commandParam + "&stdin=true&stdout=true&stderr=true");
 
    boost::shared_ptr<IWebsocketClient> pWsClient = createWsClient(url);
@@ -843,7 +851,8 @@ void KubernetesApi::getPodMetrics(const std::string& podName,
                                   const GetResourceHandler& onComplete,
                                   const http::ErrorHandler& onError)
 {
-   getResource(createApiUri("apis/metrics.k8s.io/v1beta1/namespaces/rstudio/pods/" + podName),
+   getResource(createApiUri("apis/metrics.k8s.io/v1beta1/namespaces/" + kubernetesNamespace_ +
+                            "/pods/" + podName),
                onComplete,
                onError);
 }
@@ -953,7 +962,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsig
                                                      const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                      const http::ErrorHandler& onError)
 {
-   std::string uri = "api/v1/namespaces/rstudio/pods?watch=true";
+   std::string uri = "api/v1/namespaces/" + kubernetesNamespace_ + "/pods?watch=true";
    return watch(uri, watchPodsTimeout, onWatchUpdateHandler, onError);
 }
 
@@ -961,7 +970,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchEvents(const boost::optional<uns
                                                        const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                        const http::ErrorHandler& onError)
 {
-   std::string uri = "api/v1/namespaces/rstudio/events?watch=true";
+   std::string uri = "api/v1/namespaces/" + kubernetesNamespace_ + "/events?watch=true";
    return watch(uri, eventWatchTimeoutSeconds, onWatchUpdateHandler, onError);
 }
 
@@ -969,7 +978,7 @@ KubernetesApi::StreamHandle KubernetesApi::watchServices(const boost::optional<u
                                                          const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                          const http::ErrorHandler& onError)
 {
-   std::string uri = "api/v1/namespaces/rstudio/services?watch=true";
+   std::string uri = "api/v1/namespaces/" + kubernetesNamespace_ + "/services?watch=true";
    return watch(uri, serviceWatchTimeoutSeconds, onWatchUpdateHandler, onError);
 }
 
@@ -979,7 +988,8 @@ KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podNa
 {
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
    pClient->request().setMethod("GET");
-   pClient->request().setUri(createApiUri("api/v1/namespaces/rstudio/pods/" + podName + "/log?follow=true"));
+   pClient->request().setUri(createApiUri("api/v1/namespaces/" + kubernetesNamespace_ +
+                                          "/pods/" + podName + "/log?follow=true"));
    boost::weak_ptr<http::IAsyncClient> weak(pClient);
 
    pClient->execute(
