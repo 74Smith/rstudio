@@ -54,23 +54,22 @@ bool containsField(const JobDesc& job, const std::string& field, const std::stri
 
 Error doParseJob(const std::string& jobStr, JobDesc* job)
 {
-   std::vector<std::string> pairs;
-   boost::split(pairs, jobStr, boost::is_any_of("\t "));
-   for (const std::string& pair: pairs)
-   {
-      size_t pos = pair.find("=");
-      if (pos == std::string::npos)
-      {
-         util::debugLog([jobStr, pair]() { return
-            "Failed to parse job: " +
-            jobStr +
-            ". Could not find \"=\" in value: " +
-            pair; });
-         return Error(errc::ParseError, ERROR_LOCATION);
-      }
+   // The first key is everything from the start of the string to the first "=" and the first value
+   // starts immediately after the first "=" (hence the ++).
+   long startPos = jobStr.find("=");
+   std::string currentKey = jobStr.substr(0, startPos++);
 
-      (*job)[std::string(pair.substr(0, pos))] = std::string(pair.substr(pos+1));
+   boost::sregex_iterator it(jobStr.begin(), jobStr.end(), boost::regex(" ([A-Z][a-zA-Z:]+)="));
+   boost::sregex_iterator itEnd;
+   for (; it != itEnd; ++it)
+   {
+      (*job)[currentKey] = jobStr.substr(startPos, it->position() - startPos);
+      startPos = it->position() + it->length();
+      currentKey = it->str(1);
    }
+
+   // Handle the last value - startPos to the end of the string.
+   (*job)[currentKey] = jobStr.substr(startPos);
 
    return Success();
 }
@@ -143,11 +142,9 @@ Error parseJobSummaries(const std::string& jobsStr, JobList* jobs)
 
       JobDesc jobDesc;
       error = parseJobSummary(line, &jobDesc);
-      if (error)
-         return error;
 
-      // Skip jobs which are not from the launcher.
-      if (!boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
+      // Skip jobs which are not from the launcher and jobs which we couldn't parse.
+      if (error || !boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
          continue;
 
       (*jobs)[jobDesc[JobField::Id]] = jobDesc;
@@ -170,11 +167,9 @@ Error parseJobs(const std::string& jobsStr, JobList* jobs)
 
       JobDesc jobDesc;
       error = parseJob(line, &jobDesc);
-      if (error)
-         return error;
 
-      // Skip jobs which are not from the launcher.
-      if (!boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
+      // Skip jobs which are not from the launcher and jobs which we couldn't parse.
+      if (error || !boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
          continue;
 
       (*jobs)[jobDesc[JobField::Id]] = jobDesc;
