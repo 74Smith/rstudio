@@ -91,7 +91,6 @@ public class RpcRequest
       builder.setHeader("Accept", "application/json");
       String requestId = Integer.toString(Random.nextInt());
       builder.setHeader("X-RS-RID", requestId);
-      builder.setHeader("X-CSRF-Token", ApplicationCsrfToken.getCsrfToken());
       
       // in server mode, append a CSRF token for request validation
       if (!Desktop.isDesktop())
