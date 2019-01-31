@@ -739,6 +739,9 @@ Error Server::init()
       httpServer_.addHandler(kDistributedEventsEndpoint,
                              distributed_events::fireDistributedEventAsync);
 
+      httpServer_.addBlockingHandler(kWorkspacesHomeUpdateLaunchParams,
+                                     home::updateSessionLaunchParamsHandler);
+
       error = distributed_events::initializeAsync(home::handleEvent);
       if (error)
          LOG_ERROR(error);

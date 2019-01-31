@@ -1,5 +1,5 @@
 /*
- * LauncherSession.java
+ * SessionOpenerPro.java
  *
  * Copyright (C) 2009-19 by RStudio, Inc.
  *
@@ -17,7 +17,6 @@ package org.rstudio.studio.client.workbench.model;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.RStudioGinjectorPro;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.SessionScope;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -27,30 +26,62 @@ import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.Server;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Job-Launcher-aware methods for starting/resuming sessions. Will prompt for
- * launcher settings, start jobs, etc., as needed if job-launcher sessions are
- * being used.
- */
-public class LauncherSession
+public class SessionOpenerPro extends SessionOpener
 {
    /**
-    * Launches a launcher job for a session.
+    * Prepare to relaunch a launcher session, with potentially modified launcher
+    * parameters.
+    */
+   public static void resumeSession(String sessionId,
+                                    String url,
+                                    String user,
+                                    LaunchSpec launchSpec,
+                                    boolean deleteSessionOnFailure,
+                                    Runnable sessionReady)
+   {
+      if (!isLauncherSession())
+      {
+         sessionReady.run();
+         return;
+      }
+      
+      serverPro().updateSessionLaunchParams(sessionId, launchSpec, new ServerRequestCallback<Void>()
+      {
+         @Override
+         public void onResponseReceived(Void response)
+         {
+            launchSession(url, user, launchSpec, deleteSessionOnFailure, sessionReady);
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                  "Resume Session",
+                  "Could not update session launch settings." +
+                        (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                              "" : "\n\n" + error.getMessage()));
+
+         }
+      });
+   }
+   
+   /**
+    * Launches a launcher session.
     * Note that the session ID must already be allocated.
     */
-   public static void launchSessionJob(String url,
-                                       String user,
-                                       LaunchSpec launchSpec,
-                                       boolean deleteSessionOnFailure,
-                                       Runnable sessionReady)
+   public static void launchSession(String url,
+                                    String user,
+                                    LaunchSpec launchSpec,
+                                    boolean deleteSessionOnFailure,
+                                    Runnable sessionReady)
    {
       if (!isLauncherSession())
       {
@@ -94,14 +125,10 @@ public class LauncherSession
          });
    }
    
-   /**
-    * Prepare to navigate to a session URL; if using launcher sessions, this takes
-    * care of checking to see if the session has a running job, prompting for
-    * launcher parameters, and starting a job if necessary.
-    * @param session
-    * @param navigate
-    */
-   public static void navigateToSession(ActiveSession session, Runnable navigate)
+   @Override
+   public void navigateToSession(ActiveSession session,
+                                 boolean editExistingLauncherParams,
+                                 Runnable navigate)
    {
       if (!isLauncherSession())
       {
@@ -127,9 +154,18 @@ public class LauncherSession
                      return;
                   }
 
-                  // No job running; we will need to start a new job to resume the
-                  // session. Prompt for the launch parameters for the new job.
-                  
+                  if (!editExistingLauncherParams && session.getLaunchParameters() != null)
+                  {
+                     // resume session with existing launcher parameters
+                     launchSession(
+                           session.getUrl(),
+                           userIdentity(),
+                           AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                           false, /*deleteSessionOnFailure*/
+                           navigate);
+                     return;
+                  }
+
                   // By default, we resume the session...
                   String verb = "Resume";
                   if (session.getRunning())
@@ -145,7 +181,8 @@ public class LauncherSession
                         caption,
                         okButton,
                         AdaptObject.asLaunchSpec(session.getLaunchParameters()),
-                        input -> launchSessionJob(
+                        input -> resumeSession(
+                              session.getSessionId(),
                               session.getUrl(),
                               userIdentity(),
                               input.getLaunchSpec(),
@@ -166,14 +203,14 @@ public class LauncherSession
             });
    }
    
-   private static boolean isLauncherSession()
+   public static boolean isLauncherSession()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
    }
    
-   private static JobLauncherServerOperationsPro serverPro()
+   private static RemoteServerPro serverPro()
    {
-      return RStudioGinjectorPro.INSTANCE.getJobLauncherServerOperationsPro();
+      return (RemoteServerPro) server();
    }
    
    private static GlobalDisplay globalDisplay()
