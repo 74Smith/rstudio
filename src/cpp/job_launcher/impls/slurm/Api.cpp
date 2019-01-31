@@ -198,16 +198,11 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
    // but we stamp this here so we have an initial value
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
-   boost::shared_ptr<SlurmCommand> slurmJob = boost::make_shared<SlurmCommand>();
-   jobToSlurmCommand(pJob, username != pJob->user, slurmJob.get());
-
-   // Set up callbacks for submitting the job.
-
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    Error error = api_.submitJob(
       pJob,
       username,
-      [instance, pJob, slurmJob, requestId](Error error)
+      [instance, pJob, requestId](Error error)
    {
       if (error)
       {
