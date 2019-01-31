@@ -1,0 +1,230 @@
+/*
+ * SessionOpenerPro.java
+ *
+ * Copyright (C) 2009-19 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+package org.rstudio.studio.client.workbench.model;
+
+import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.model.ActiveSession;
+import org.rstudio.studio.client.application.model.SessionScope;
+import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
+import org.rstudio.studio.client.server.Server;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.server.remote.RemoteServerPro;
+import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
+
+import java.util.Arrays;
+import java.util.List;
+
+public class SessionOpenerPro extends SessionOpener
+{
+   /**
+    * Prepare to relaunch a launcher session, with potentially modified launcher
+    * parameters.
+    */
+   public static void resumeSession(String sessionId,
+                                    String url,
+                                    String user,
+                                    LaunchSpec launchSpec,
+                                    boolean deleteSessionOnFailure,
+                                    Runnable sessionReady)
+   {
+      if (!isLauncherSession())
+      {
+         sessionReady.run();
+         return;
+      }
+      
+      serverPro().updateSessionLaunchParams(sessionId, launchSpec, new ServerRequestCallback<Void>()
+      {
+         @Override
+         public void onResponseReceived(Void response)
+         {
+            launchSession(url, user, launchSpec, deleteSessionOnFailure, sessionReady);
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                  "Resume Session",
+                  "Could not update session launch settings." +
+                        (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                              "" : "\n\n" + error.getMessage()));
+
+         }
+      });
+   }
+   
+   /**
+    * Launches a launcher session.
+    * Note that the session ID must already be allocated.
+    */
+   public static void launchSession(String url,
+                                    String user,
+                                    LaunchSpec launchSpec,
+                                    boolean deleteSessionOnFailure,
+                                    Runnable sessionReady)
+   {
+      if (!isLauncherSession())
+      {
+         sessionReady.run();
+         return;
+      }
+      
+      serverPro().launchSession(
+         url,
+         user,
+         launchSpec,
+         new ServerRequestCallback<Boolean>() {
+            
+            @Override
+            public void onResponseReceived(Boolean response)
+            {
+               sessionReady.run();
+            }
+            
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+               globalDisplay().showErrorMessage(
+                     "Launch Session",
+                     "Unable to start session." +
+                           (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                           "" : "\n\n" + error.getMessage()));
+
+               if (deleteSessionOnFailure)
+               {
+                  SessionScope sessionScope = SessionScope.scopeFromUrl(url);
+                  if (StringUtil.isNullOrEmpty(sessionScope.getSessionId()))
+                     return;
+
+                  // delete the session if it failed to launch
+                  server().deleteSessionDir(sessionScope.getSessionId(),
+                                            new VoidServerRequestCallback());
+               }
+            }
+         });
+   }
+   
+   @Override
+   public void navigateToSession(ActiveSession session,
+                                 boolean editExistingLauncherParams,
+                                 Runnable navigate)
+   {
+      if (!isLauncherSession())
+      {
+         navigate.run();
+         return;
+      }
+      
+      // Look for pending or running jobs tagged with this session's ID.
+      // We only return the ID field since we only need a count of jobs
+      serverPro().getJobs(
+            Arrays.asList("id"),
+            Arrays.asList("Pending", "Running"),
+            Arrays.asList(session.getSessionId()),
+            new ServerRequestCallback<List<LauncherJob>>()
+            {
+               @Override
+               public void onResponseReceived(List<LauncherJob> response)
+               {
+                  // If any jobs were returned, the session has an active job
+                  if (response != null && response.size() > 0)
+                  {
+                     navigate.run();
+                     return;
+                  }
+
+                  if (!editExistingLauncherParams && session.getLaunchParameters() != null)
+                  {
+                     // resume session with existing launcher parameters
+                     launchSession(
+                           session.getUrl(),
+                           userIdentity(),
+                           AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                           false, /*deleteSessionOnFailure*/
+                           navigate);
+                     return;
+                  }
+
+                  // By default, we resume the session...
+                  String verb = "Resume";
+                  if (session.getRunning())
+                  {
+                     // ... but if the session thinks it's running, we're actually
+                     // doing a restore.
+                     verb = "Restore";
+                  }
+                  String caption = verb + " Session";
+                  String okButton = verb + " Session";
+                  
+                  new ResumeLauncherSessionDialog(
+                        caption,
+                        okButton,
+                        AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                        input -> resumeSession(
+                              session.getSessionId(),
+                              session.getUrl(),
+                              userIdentity(),
+                              input.getLaunchSpec(),
+                              false, /*deleteSessionOnFailure*/
+                              navigate)
+                     ).showModal();
+               }
+               
+               @Override
+               public void onError(ServerError error)
+               {
+                  globalDisplay().showErrorMessage(
+                        "Resume Session",
+                        "Could not determine session job state." +
+                              (StringUtil.isNullOrEmpty(error.getMessage()) ?
+                                    "" : "\n\n" + error.getMessage()));
+               }
+            });
+   }
+   
+   public static boolean isLauncherSession()
+   {
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
+   }
+   
+   private static RemoteServerPro serverPro()
+   {
+      return (RemoteServerPro) server();
+   }
+   
+   private static GlobalDisplay globalDisplay()
+   {
+      return RStudioGinjector.INSTANCE.getGlobalDisplay();
+   }
+   
+   private static String userIdentity()
+   {
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
+   }
+   
+   private static Server server()
+   {
+      return RStudioGinjector.INSTANCE.getServer();
+   }
+}

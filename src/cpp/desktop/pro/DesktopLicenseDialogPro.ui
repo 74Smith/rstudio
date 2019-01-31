@@ -100,6 +100,22 @@
              <item>
               <layout class="QVBoxLayout" name="verticalLayout_4">
                <item alignment="Qt::AlignHCenter">
+                <widget class="QPushButton" name="selectLicenseFileButton">
+                 <property name="maximumSize">
+                  <size>
+                   <width>210</width>
+                   <height>16777215</height>
+                  </size>
+                 </property>
+                 <property name="text">
+                  <string>Select license file...</string>
+                 </property>
+                 <property name="autoDefault">
+                  <bool>false</bool>
+                 </property>
+                </widget>
+               </item>
+               <item alignment="Qt::AlignHCenter">
                 <widget class="QPushButton" name="activateButton">
                  <property name="maximumSize">
                   <size>
@@ -182,7 +198,7 @@
            <item>
             <widget class="QLabel" name="label">
              <property name="text">
-              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.rstudio.org/links/get_pro_desktop&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;How to get a license key...&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.rstudio.org/links/get_pro_desktop&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;How to get a license...&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
              </property>
              <property name="textFormat">
               <enum>Qt::AutoText</enum>
@@ -244,7 +260,7 @@
                </property>
                <property name="minimumSize">
                 <size>
-                 <width>400</width>
+                 <width>325</width>
                  <height>40</height>
                 </size>
                </property>
@@ -342,6 +358,32 @@
                </property>
               </widget>
              </item>
+             <item row="4" column="1">
+              <widget class="QPushButton" name="deleteLicenseFileButton">
+               <property name="toolTip">
+                <string>Use to switch to a different type of license (e.g. license key)</string>
+               </property>
+               <property name="text">
+                <string>Remove license...</string>
+               </property>
+               <property name="autoDefault">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1">
+              <widget class="QPushButton" name="selectNewLicenseFileButton">
+               <property name="toolTip">
+                <string>Replace current license with a new one</string>
+               </property>
+               <property name="text">
+                <string>Select new license file...</string>
+               </property>
+               <property name="autoDefault">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
              <item row="0" column="1">
               <widget class="QLabel" name="licenseFileKeyStatusLabel">
                <property name="sizePolicy">
@@ -352,12 +394,12 @@
                </property>
                <property name="minimumSize">
                 <size>
-                 <width>400</width>
+                 <width>325</width>
                  <height>40</height>
                 </size>
                </property>
                <property name="text">
-                <string>License Key Status</string>
+                <string>License File Status</string>
                </property>
                <property name="textFormat">
                 <enum>Qt::RichText</enum>

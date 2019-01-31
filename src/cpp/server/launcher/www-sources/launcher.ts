@@ -58,10 +58,27 @@ class LauncherUI {
          };
       }
 
+      // Read the CSRF token from the document head
+      const metas = document.getElementsByTagName("meta");
+      let csrfToken = "";
+
+      // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
+      // therefore can't use the simpler for..of form it prefers.
+      // tslint:disable:prefer-for-of
+      for (let i = 0; i < metas.length; i++) {
+         if (metas[i].getAttribute("name") === "csrf-token") {
+            const val = metas[i].getAttribute("content");
+            if (val != null) {
+               csrfToken = val;
+            }
+         }
+      }
+
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
       xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
       xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('X-CSRF-Token', csrfToken);
       xhr.onload = evt => {
          let result: Object = null;
 

@@ -1,7 +1,7 @@
 /*
  * MultiSession.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -54,11 +54,13 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    bool isProject;
    std::string hostPageUrl, directory;
    json::Value rVersionJson;
+   json::Value launchSpec;
    Error error = json::readParams(request.params,
                                   &hostPageUrl,
                                   &isProject,
                                   &directory,
-                                  &rVersionJson);
+                                  &rVersionJson,
+                                  &launchSpec);
    if (error)
       return error;
 
@@ -69,7 +71,7 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    error = module_context::activeSessions().create(
                                  isProject ? directory : kProjectNone,
                                  directory,
-                                 json::Value(),
+                                 launchSpec,
                                  false,
                                  &id);
    if (error)
@@ -166,6 +168,46 @@ Error setSessionLabel(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error deleteSessionDir(const json::JsonRpcRequest& request,
+                       json::JsonRpcResponse* pResponse)
+{
+   std::string sessionId;
+   Error error = json::readParams(request.params, &sessionId);
+   if (error)
+      return error;
+
+   // delete session directory
+   r_util::ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
+
+   error = pSession->destroy();
+   if (error)
+   {
+      return error;
+   }
+   return Success();
+}
+
+Error updateSessionLaunchParams(const json::JsonRpcRequest& request,
+                                json::JsonRpcResponse* pResponse)
+{
+   std::string sessionId;
+   json::Object launchParams;
+   Error error = json::readParams(request.params,
+                                  &sessionId,
+                                  &launchParams);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   r_util::ActiveSessions sessions(options().userScratchPath());
+   sessions.get(sessionId)->setLaunchParameters(launchParams);
+
+   return Success();
+}
+
 void onSessionActivity(boost::shared_ptr<bool> pHadInput)
 {
    *pHadInput = true;
@@ -237,6 +279,8 @@ Error initialize()
       (bind(registerRpcMethod, "get_new_session_url", getNewSessionUrl))
       (bind(registerRpcMethod, "get_active_sessions", getActiveSessions))
       (bind(registerRpcMethod, "set_session_label", setSessionLabel))
+      (bind(registerRpcMethod, "delete_session_dir", deleteSessionDir))
+      (bind(registerRpcMethod, "update_session_launch_params", updateSessionLaunchParams))
    ;
    return initBlock.execute();
 }

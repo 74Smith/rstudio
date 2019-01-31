@@ -55,14 +55,33 @@ export default class SessionLauncher {
    }
 
    /**
-    * Re-launches an existing session (i.e. resumes suspended)
+    * Re-launches an existing session (i.e. resumes suspended) and
+    * updates session's launch parameters
+    *
     */
    public relaunch(session: ISession) {
-      this.launchSession({
-         id: session.id, 
-         url: session.url,
-         when: Date.now()
-      }, false);
+      const that = this;
+      $.ajax("update_session_launch_params", {
+         contentType: "application/json",
+         data: JSON.stringify({
+            launch_parameters: that.params,
+            session_id: session.id
+         }),
+         error: (jqXHR, exception) => {
+            if (jqXHR.statusText !== "abort") {
+               alert("Could not update launcher parameters.\n" +
+                  jqXHR.statusText + ": " + exception);
+            }
+         },
+         method: "POST",
+         success: () => {
+            this.launchSession({
+               id: session.id,
+               url: session.url,
+               when: Date.now()
+            }, false);
+         }
+      });
    }
 
    public launchSession(newSession: INewSession, deleteSessionOnFailure: boolean): void {

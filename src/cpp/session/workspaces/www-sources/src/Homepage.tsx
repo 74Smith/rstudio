@@ -200,14 +200,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                <div className="row">
                   <div className="col-md-9 col-xs-9">
                      <h3 className="task-header">Completed Jobs ({completedJobs.length})</h3>
-                     <button className="task-tools" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
+                     <button className="task-tools expander" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
                   </div>
                </div>),
                (<div className="row task-list collapse" id="completed-row">
                   {completedJobs}
                 </div>)
             ] }
-            <div className="row">
+            <div className="row content-list">
             <div className="col-md-8 col-xs-8">
               <div className="content-box">
                <img className="header-image" src="images/rstudio-project-large.png" />
@@ -427,15 +427,30 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    public componentDidMount() {
       // After attaching to the DOM, ensure we attach the CSRF token cookie.
       if (this.csrf.current !== null) {
-         const cookie = document.cookie.match(RegExp('(?:^|;\\s*)csrf-token=([^;]*)'));
-         if (cookie !== null) {
-            this.csrf.current.value = cookie[1];
-         }
+         this.csrf.current.value = this.props.remote.getCsrfToken();
       }
    }
 
    private quitSession(session: ISession): void {
-      window.location.href = session.url + "?action=quit_to_home";
+      if (this.props.display.model.launcher_sessions) {
+         this.props.remote.isSessionJobActive(session, (result: boolean) => {
+            if (result) {
+               // There's a job running for this session, so we can ask the user for a grateful
+               // session quit.
+               window.location.href = session.url + "?action=quit_to_home";
+            } else {
+               // No job running, so don't bother to set one up; just quit directly
+               this.performSessionOperation("shutdown", "quit", "Quit " + session.display_name,
+                  OpenFilesWarning, [ session.id ]);
+            }
+         },
+         (error: string) => {
+            alert(error);
+         });
+      } else {
+         // not using launcher jobs, quit directly
+         window.location.href = session.url + "?action=quit_to_home";
+      }
    }
 
    private navigateSession(session: ISession): void {

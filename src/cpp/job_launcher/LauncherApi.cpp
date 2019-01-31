@@ -294,7 +294,7 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
       }
    };
 
-   SubmitJobRequest jobRequest(pContext->id(), pContext->user(), job);
+   SubmitJobRequest jobRequest(pContext->id(), pContext->user().effectiveUser(), job);
    error = pluginManager()->sendRequest(cluster, jobRequest, onResponse,
                                         boost::bind(errorCallback, _1, pContext));
    if (error)
@@ -395,7 +395,7 @@ void getJobs(boost::shared_ptr<RoutingConnectionContext> pContext)
    };
 
    // send request to all clusters (*) and get all jobs (*)
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", fields,
+   JobStateRequest jobRequest(pContext->id(), pContext->user().effectiveUser(), "*", fields,
                               tags,  startTimeOption, endTimeOption, statuses);
    Error error = pluginManager()->sendRequest("*", jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
@@ -432,7 +432,7 @@ void getJobStatuses(boost::shared_ptr<RoutingConnectionContext> pContext)
 
    // construct request for all jobs (*) with a cancellation handle
    StreamCancellationHandle cancelHandle;
-   JobStatusRequest request(pContext->id(), pContext->user(), "*");
+   JobStatusRequest request(pContext->id(), pContext->user().effectiveUser(), "*");
 
    // send request to all clusters (*)
    Error error = pluginManager()->sendRequest("*", request, &cancelHandle, onResponse,
@@ -488,7 +488,7 @@ void getJob(boost::shared_ptr<RoutingConnectionContext> pContext, const PathPara
       }
    };
 
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), realJobId, fields);
+   JobStateRequest jobRequest(pContext->id(), pContext->user().effectiveUser(), realJobId, fields);
    Error error = pluginManager()->sendRequest(cluster, jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext));
    if (error)
@@ -530,7 +530,7 @@ void getJobStatus(boost::shared_ptr<RoutingConnectionContext> pContext, const Pa
 
    // construct request with a cancellation handle
    StreamCancellationHandle cancelHandle;
-   JobStatusRequest request(pContext->id(), pContext->user(), realJobId);
+   JobStatusRequest request(pContext->id(), pContext->user().effectiveUser(), realJobId);
 
    // send request
    Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,
@@ -598,7 +598,7 @@ void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const Path
       writeJsonResponse(scrubResponseObject(update->data), pContext);
    };
 
-   JobControlRequest jobRequest(pContext->id(), pContext->user(), realJobId, jobOperation);
+   JobControlRequest jobRequest(pContext->id(), pContext->user().effectiveUser(), realJobId, jobOperation);
    error = pluginManager()->sendRequest(cluster, jobRequest, onResponse,
                                         boost::bind(errorCallback, _1, pContext));
    if (error)
@@ -650,7 +650,7 @@ void getJobOutput(boost::shared_ptr<RoutingConnectionContext> pContext, const Pa
 
    // construct request with a cancellation handle
    StreamCancellationHandle cancelHandle;
-   JobOutputRequest request(pContext->id(), pContext->user(), realJobId, outputType);
+   JobOutputRequest request(pContext->id(), pContext->user().effectiveUser(), realJobId, outputType);
 
    // send request
    Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,
@@ -692,7 +692,7 @@ void getJobResourceUtilization(boost::shared_ptr<RoutingConnectionContext> pCont
 
    // construct request with a cancellation handle
    StreamCancellationHandle cancelHandle;
-   JobResourceUtilizationRequest request(pContext->id(), pContext->user(), realJobId);
+   JobResourceUtilizationRequest request(pContext->id(), pContext->user().effectiveUser(), realJobId);
 
    // send request
    Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,
@@ -727,7 +727,7 @@ void getJobNetwork(boost::shared_ptr<RoutingConnectionContext> pContext, const P
    };
 
    // construct request
-   JobNetworkRequest request(pContext->id(), pContext->user(), realJobId);
+   JobNetworkRequest request(pContext->id(), pContext->user().effectiveUser(), realJobId);
 
    // send request
    Error error = pluginManager()->sendRequest(cluster, request, onResponse,
@@ -788,7 +788,7 @@ void getClustersImpl(boost::shared_ptr<RoutingConnectionContext> pContext,
    };
 
    // send request to all clusters (*)
-   ClusterInfoRequest infoRequest(pContext->id(), pContext->user());
+   ClusterInfoRequest infoRequest(pContext->id(), pContext->user().effectiveUser());
    Error error = pluginManager()->sendRequest("*", infoRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
@@ -834,6 +834,15 @@ void getInfo(boost::shared_ptr<RoutingConnectionContext> pContext)
 
    // get cluster infos
    getClustersImpl(pContext, responseObj);
+}
+
+void getUser(boost::shared_ptr<RoutingConnectionContext> pContext)
+{
+   json::Object responseObj;
+   responseObj["isAdmin"] = pContext->user().effectiveUser() == "*";
+   responseObj["username"] = pContext->user().realUser();
+
+   writeJsonResponse(responseObj, pContext);
 }
 
 } // namespace v1

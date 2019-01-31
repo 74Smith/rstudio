@@ -1,7 +1,7 @@
 /*
  * JobLauncherServerOperationsPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,8 +14,11 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
-import com.google.gwt.core.client.JavaScriptObject;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+
+import java.util.List;
 
 public interface JobLauncherServerOperationsPro
 {
@@ -23,6 +26,12 @@ public interface JobLauncherServerOperationsPro
    void stopLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
    void refreshLauncherJobs(ServerRequestCallback<Void> callback);
    void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback);
-   void submitLauncherJob(JavaScriptObject jobSpec, ServerRequestCallback<Boolean> callback);
+   void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback);
+   void launchSession(String sessionUrl, String username, LaunchSpec launchSpec,
+                      ServerRequestCallback<Boolean> callback);
+   void getJobs(List<String> fields, List<String> statuses, List<String> tags,
+                ServerRequestCallback<List<LauncherJob>> callback);
+   void updateSessionLaunchParams(String sessionId, LaunchSpec launchSpec,
+                                  ServerRequestCallback<Void> callback);
 }
 

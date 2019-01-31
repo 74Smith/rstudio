@@ -27,19 +27,22 @@ export default class Job extends React.Component <IJobProps, {}> {
 
    public render() {
       const job = this.props.job;
+      const href = window.location.pathname + "?job=" + job.id;
       return (
         <div className="col-md-4 col-xs-6">
           <div className="job task {job.status}">
             <img src="images/job-icon.png" className="task-icon" />
-            <span className="task-header task-path-display" title={job.name}>
+            <a className="task-header task-path-display" 
+               title={job.name}
+               href={href}>
              {job.name}
-            </span>
-            <span className="task-info">
+            </a>
+            <a className="task-info no-label" href={href}>
               <div className="status">{job.status}</div>
               <div>
                 {job.lastUpdateTime}
               </div>
-            </span>
+            </a>
           </div>
         </div>);
    }

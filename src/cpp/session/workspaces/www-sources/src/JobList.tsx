@@ -29,7 +29,7 @@ export default class Session extends React.Component <IJobListProps, {}> {
 
    public render() {
       const jobs = this.props.jobs.map((j: IJob): JSX.Element => {
-         return <JobDetails key={j.id} job={j} />
+         return <JobDetails key={j.id} job={j} embedded={true} />
       });
       return (
          <div className="job-list">

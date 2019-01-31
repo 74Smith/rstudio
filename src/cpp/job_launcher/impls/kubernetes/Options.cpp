@@ -49,9 +49,12 @@ core::ProgramStatus Options::readImpl(
       ("api-url",
        value<std::string>(&apiUrl_),
        "URL of the Kubernetes API")
+      ("verify-ssl-certs",
+       value<bool>(&verifySslCerts_)->default_value(true),
+       "whether or not to enforce validation of ssl certificates when connecting to the api-url")
       ("fetch-limit",
        value<unsigned int>(&fetchLimit_)->default_value(500),
-       "Maximum amount of objects to fetch for getting various collections from the Kubernetes API")
+       "maximum amount of objects to fetch for getting various collections from the Kubernetes API")
       ("auth-token",
        value<std::string>(&authToken_),
        "auth token to use for authenticating with Kubernetes")
@@ -60,7 +63,10 @@ core::ProgramStatus Options::readImpl(
        "timeout for watch endpoints - recommended to have a proactive timeout to prevent hanging streams")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
-       "path to profile configuration");
+       "path to profile configuration")
+      ("kubernetes-namespace",
+       value<std::string>(&kubernetesNamespace_)->default_value("rstudio"),
+       "kubernetes namespace to create jobs in");
 
    program_options::OptionsDescription optionsDesc("rstudio-kubernetes-launcher", configFile);
 

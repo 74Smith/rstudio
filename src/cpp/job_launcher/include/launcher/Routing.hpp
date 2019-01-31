@@ -27,24 +27,42 @@ namespace job_launcher {
 
 namespace json = core::rapid_json;
 
+class LauncherUser
+{
+public:
+   LauncherUser(const std::string& realUser,
+                const std::string& effectiveUser) :
+      realUser_(realUser),
+      effectiveUser_(effectiveUser)
+   {
+   }
+
+   const std::string& realUser() const { return realUser_; }
+   const std::string& effectiveUser() const { return effectiveUser_; }
+
+private:
+   std::string realUser_;
+   std::string effectiveUser_;
+};
+
 // connection context which stores information about the connection in addition
 // to the connetion pointer itself. used for invocation of all rest uris
 class RoutingConnectionContext : public server_core::http::ConnectionContext
 {
 public:
    RoutingConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
-                            const std::string& user,
+                            const LauncherUser& user,
                             uint64_t id,
                             std::atomic<unsigned int>& connectionCount);
 
    ~RoutingConnectionContext();
 
-   const std::string& user() const { return user_; }
+   const LauncherUser& user() const { return user_; }
    uint64_t id() const { return id_; }
 
 private:
    std::atomic<unsigned int>& connectionCount_;
-   std::string user_;
+   LauncherUser user_;
    uint64_t id_;
 };
 

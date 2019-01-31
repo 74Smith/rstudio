@@ -26,6 +26,26 @@ namespace json = rapid_json;
 
 TEST_CASE("RapidJson")
 {
+   SECTION("Null test")
+   {
+      std::string json = "{\"a\": 1, \"b\": null}";
+
+      json::Value value;
+      REQUIRE(json::parse(json, &value));
+
+      REQUIRE(value.type() == json::ObjectType);
+      json::Object obj = value.get_obj();
+
+      REQUIRE(obj["a"].type() == json::NumberType);
+      REQUIRE(obj["b"].type() == json::NullType);
+
+      std::string bVal;
+      REQUIRE_FALSE(json::getOptionalParam(obj, "b", std::string("DEFAULT"), &bVal));
+      REQUIRE(bVal == "DEFAULT");
+
+      REQUIRE(json::typeAsString(obj["b"]) == "<null>");
+   }
+
    SECTION("Can construct simple json object")
    {
       json::Object obj;
