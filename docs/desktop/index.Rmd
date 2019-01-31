@@ -1,0 +1,44 @@
+--- 
+title: "RStudio Desktop Professional Edition `r params$version`"
+subtitle: "Administration Guide"
+date: "`r Sys.Date()`"
+site: bookdown::bookdown_site
+output:
+  bookdown::gitbook:
+    css: styles/guide.css
+  bookdown::epub_book: default
+documentclass: book
+classoption: oneside
+geometry: margin=1in
+fontsize: 11pt
+params:
+  version: 99.9.9-9
+---
+
+# Getting Started
+
+## Introduction
+
+This manual describes *RStudio Desktop Professional Edition*, which adds integrated licensing support to the open-source version of RStudio Desktop. This will assist you in managing usage of your organization's commercial RStudio Desktop license.
+
+## Prerequisites
+RStudio Desktop requires a previous installation of R version 3.0.1 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/).
+
+## Installation
+Download and install the RStudio Desktop Pro package suitable for your platform.
+
+Linux users may need to import [https://www.rstudio.com/code-signing/](RStudio's public code-signing key) prior to installation, depending on the operating system's security policy.
+
+### Activation {.pro-header}
+
+After completing the installation a user may need to activate the product before using it. Alternatively, if they haven’t previously used RStudio Desktop Pro on a system then it will run in evaluation mode for a period of time before requiring activation.
+
+When RStudio is started, if there is a valid license or it is still within the evaluation period, RStudio will display and is ready for use.
+
+If there is no valid license, the *Manage RStudio License* dialog will be shown.
+
+![Manage RStudio License](images/expired-license.png)
+
+To continue using RStudio, provide the user with the license file from RStudio. The user will then click "Select license file..." and choose that file to activate RStudio.
+
+Additional details on license management (including discussions of other licensing schemes, offline activation and activating through a proxy server) can be found in the [License Management] section.
