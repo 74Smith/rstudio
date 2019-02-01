@@ -50,11 +50,46 @@ export default class JobResources extends React.Component <IJobResourcesProps, {
       else
       {
          // We have resources to draw
+         const hasCpuPercent = resources.hasOwnProperty("cpuPercent");
+         const hasCpuTime = resources.hasOwnProperty("cpuTime");
+         const hasResidentMemory = resources.hasOwnProperty("residentMemory");
+         const hasVirtualMemory = resources.hasOwnProperty("virtualMemory");
+         
+         let cpuResourceStr = "";
+         if (hasCpuPercent)
+         {
+            cpuResourceStr += `${resources.cpuPercent.toFixed(2)}%`;
+            if (hasCpuTime)
+            {
+               cpuResourceStr += ", ";
+            }
+         }
+
+         if (hasCpuTime)
+         {
+            cpuResourceStr += `${resources.cpuTime.toFixed(2)}s`;
+         }
+
+         let memoryResourceStr = "";
+         if (hasResidentMemory)
+         {
+            memoryResourceStr += `${resources.residentMemory.toFixed(2)}M res`;
+            if (hasVirtualMemory)
+            {
+               memoryResourceStr += ", ";
+            }
+         }
+
+         if (hasVirtualMemory)
+         {
+            memoryResourceStr += `${resources.virtualMemory.toFixed(2)}M virtual`;
+         }
+
          return (
             <div>
-               <strong>CPU</strong> {resources.cpuPercent.toFixed(2)}%, {resources.cpuTime.toFixed(2)}s
+               <strong>CPU</strong> {cpuResourceStr}
                &nbsp; &nbsp; 
-               <strong>Mem</strong> {resources.residentMemory.toFixed(2)}M res, {resources.virtualMemory.toFixed(2)}M virtual
+               <strong>Mem</strong> {memoryResourceStr}
             </div>);
       }
    }
