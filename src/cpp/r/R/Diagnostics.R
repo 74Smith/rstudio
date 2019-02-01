@@ -66,7 +66,7 @@ capture.output({
   if (identical(sysName, "Darwin"))
      licenseMgr <- "../../MacOS/license-manager"
   else
-     licenseMgr <- paste0("../bin/diagnostics", ext)
+     licenseMgr <- paste0("../bin/license-manager", ext)
 
   if (file.exists(licenseMgr)) {
     status <- system(paste(licenseMgr, "status"), intern=TRUE)
