@@ -108,6 +108,9 @@ Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection,
    if (error)
       return error;
 
+   // save the base URL to persistent state (for forming absolute URLs)
+   persistentState().setActiveClientUrl(baseURL);
+
    // generate a new port token
    persistentState().setPortToken(server_core::generateNewPortToken());
 
@@ -496,6 +499,15 @@ void handleClientInit(const boost::function<void()>& initFunction,
          options.programMode() == kSessionProgramModeDesktop &&
          crash_handler::configSource() == crash_handler::ConfigSource::User;
    sessionInfo["crash_handler_settings_modifiable"] = canModifyCrashSettings;
+
+   sessionInfo["project_id"] = session::options().sessionScope().project();
+
+   if (session::options().getBoolOverlayOption(kSessionUserLicenseSoftLimitReached))
+   {
+      sessionInfo["license_message"] =
+            "There are more concurrent users of RStudio Server Pro than your license supports. "
+            "Please obtain an updated license to continue using the product.";
+   }
 
    module_context::events().onSessionInfo(&sessionInfo);
 

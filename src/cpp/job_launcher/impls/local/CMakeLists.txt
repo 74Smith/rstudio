@@ -25,7 +25,6 @@ set (LOCAL_LAUNCHER_SOURCE_FILES
    LocalOutputStream.cpp
    LocalResourceUtilizationStream.cpp
    Options.cpp
-   ProcessSpawning.cpp
    ResourceUtilization.cpp
 )
 

@@ -13,156 +13,79 @@
  *
  */
 
-#include <boost/asio.hpp>
-#include <boost/thread/mutex.hpp>
-#include <boost/thread/condition_variable.hpp>
-
-#include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
-#include <core/Log.hpp>
-#include <core/LogWriter.hpp>
-#include <core/FileLogWriter.hpp>
-#include <core/ProgramOptions.hpp>
-#include <core/ProgramStatus.hpp>
-#include <core/SafeConvert.hpp>
-#include <core/SyslogLogWriter.hpp>
-#include <core/system/System.hpp>
+#include <core/system/PosixProcess.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
-#include <launcher/Util.hpp>
+#include <impls/EntryPoint.hpp>
 
 #include "Api.hpp"
 #include "Options.hpp"
+#include "UserProfiles.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 using namespace rstudio::job_launcher;
 
-namespace
-{
-
-bool s_exit;
-boost::mutex s_mutex;
-boost::condition_variable s_cond;
-
-void signalShutdown()
-{
-   // signal that we are ready to exit
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-   s_exit = true;
-   s_cond.notify_all();
-}
-
-void onSignal(int signal)
-{
-   LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
-   signalShutdown();
-}
-
-void onFrameworkError(const Error& error)
-{
-   LOG_ERROR(error);
-   LOG_ERROR_MESSAGE("Received fatal error while attempting to communicate with Job Launcher Framework.");
-
-   signalShutdown();
-}
-} // anonymous namespace
-
 int main(int argc, char** argv)
 {
-    // initialize system log so we capture all errors including ones which occur reading the config file
-    initializeSystemLog("rstudio-slurm-launcher", kLogLevelInfo);
+   if (!realUserIsRoot())
+   {
+      // we require root privilege since we have a dependency on rsandbox which requires root to run
+      return exitFailure("Slurm launcher requires root privilege to run", ERROR_LOCATION);
+   }
 
-    // turn on stderr logging while we handle options parsing
-    // this ensures that any configuration-related error information
-    // is delivered to the job launcher service so the user can see it
-    // afterwards, we will disable it to continue logging to syslog
-    setLogToStderr(true);
+   impls::slurm::Options& options = impls::slurm::options();
+   boost::shared_ptr<impls::FrameworkCommunicator> comms;
+   ProgramStatus status = impls::entry_point::initialize(
+    argc,
+    argv,
+    "rstudio-slurm-launcher",
+    &options,
+    comms);
 
-    // read program options
-    impls::slurm::Options& options = impls::slurm::options();
-    std::ostringstream osWarnings;
-    ProgramStatus status = options.read(argc, argv, osWarnings) ;
-    std::string optionsWarnings = osWarnings.str();
+   if (status.exit())
+   {
+      return status.exitCode();
+   }
 
-    if (!optionsWarnings.empty())
-       program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
+   // Restore effective root privilege
+   // this primes us to be able to effectively change users later
+   // this is necessary because the dropPriv and restorePriv functions maintain state
+   // and expect the effective user to start as root - in this case, our effective user
+   // is whatever the launcher framework launched as us, so we need to set it to root first
+   // before using the other privilege
+   Error error = restoreRoot();
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
 
-    if (status.exit())
-       return status.exitCode();
+   error = temporarilyDropPriv(options.serverUser());
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
 
-    // disable stderr logging and just log to syslog now
-    setLogToStderr(false);
+   // create a process supervisor to use for launching jobs.
+   AsioProcessSupervisor supervisor(comms->ioService());
 
-    // initialize debug logging if requested
-    if (options.enableDebugLogging())
-    {
-       addLogWriter(boost::shared_ptr<LogWriter>(
-                       new FileLogWriter("rstudio-slurm-launcher",
-                                         kLogLevelDebug,
-                                         options.scratchPath())));
-    }
-
-    // load user profiles
-//    boost::shared_ptr<impls::slurm::UserProfiles> pProfiles =
-//          boost::make_shared<impls::slurm::UserProfiles>();
-//    Error error = pProfiles->load(options.profileConfig());
-//    if (error)
-//    {
-//       LOG_ERROR(error);
-//       return EXIT_FAILURE;
-//    }
-
-    boost::shared_ptr<impls::FrameworkCommunicator> comms(
-             new impls::FrameworkCommunicator(options.heartbeatIntervalSeconds(),
-                                              options.threadPoolSize(),
-                                              onFrameworkError));
-
-    // register signal handlers
-    boost::asio::signal_set signalSet(comms->ioService());
-    signalSet.add(SIGINT);
-    signalSet.add(SIGTERM);
-    signalSet.async_wait(boost::bind(&onSignal, _2));
-
-    // ignore SIGPIPE
-    Error error = ignoreSignal(SigPipe);
-    if (error)
-       LOG_ERROR(error);
-
-    // ensure that we can dump if something goes wrong
-    error = enableCoreDumps();
+   // load user profiles
+    boost::shared_ptr<impls::slurm::UserProfiles> pProfiles =
+          boost::make_shared<impls::slurm::UserProfiles>(supervisor);
+    error = pProfiles->load(options.profileConfig());
     if (error)
     {
        LOG_ERROR(error);
        return EXIT_FAILURE;
     }
 
-    // catch unhandled exceptions
-    error = crash_handler::initialize();
-    if (error)
-       LOG_ERROR(error);
+   // initialize api to process requests from launcher framework
+   boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(supervisor, pProfiles, comms));
 
-    // initialize api to process requests from launcher framework
-    boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(comms));
-    error = api->init();
-    if (error)
-       return exitFailure(error, ERROR_LOCATION);
+   int exitCode = impls::entry_point::run(api, comms);
 
-    // start communication with Job Launcher framework
-    error = comms->start();
-    if (error)
-       return exitFailure(error, ERROR_LOCATION);
+   // Elevate to root in order to be able to terminate processes belonging to other users.
+   error = restorePriv();
+   if (error)
+      LOG_ERROR(error);
+   supervisor.terminateAll(true);
 
-    // wait for exit signal
-    boost::unique_lock<boost::mutex> lock(s_mutex);
-    if (!s_exit)
-       s_cond.wait(lock, [&]{return s_exit;});
-
-    // stop communicator before exiting process
-    LOG_INFO_MESSAGE("Stopping plugin...");
-    comms->stop();
-    comms->waitForExit();
-
-    return EXIT_SUCCESS;
+   return exitCode;
 }

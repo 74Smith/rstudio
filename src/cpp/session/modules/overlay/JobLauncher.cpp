@@ -369,7 +369,7 @@ void handleJobOutput(const std::string& jobId, const std::string& outputType, co
          LOG_WARNING_MESSAGE("Received streaming output for an unknown job");
          return;
       }
-      pJob->addOutput(output, output == "stderr");
+      pJob->addOutput(output, outputType == "stderr");
    }
    END_LOCK_MUTEX
 }
@@ -426,146 +426,6 @@ void onDistributedEvent(const DistributedEvent& event)
    }
 }
 
-SEXP rs_launcherSubmitJob(
-      SEXP argsSEXP,
-      SEXP clusterSEXP,
-      SEXP commandSEXP,
-      SEXP containerSEXP,
-      SEXP environmentSEXP,
-      SEXP exeSEXP,
-      SEXP hostSEXP,
-      SEXP nameSEXP,
-      SEXP stderrFileSEXP,
-      SEXP stdinSEXP,
-      SEXP stdoutFileSEXP,
-      SEXP tagsSEXP,
-      SEXP userSEXP,
-      SEXP workingDirectorySEXP)
-{
-   std::string method("/job_launcher_rpc/submit_job");
-
-   json::Object jobObj;
-
-   json::Value args;
-   Error error = r::json::jsonValueFromVector(argsSEXP, &args);
-   if (error)
-   {
-      r::exec::error(log::errorAsLogEntry(error));
-      return R_NilValue;
-   }
-   jobObj["args"] = args;
-
-   jobObj["cluster"] = r::sexp::safeAsString(clusterSEXP);
-   jobObj["command"] = r::sexp::safeAsString(commandSEXP);
-
-   if (!r::sexp::isNull(containerSEXP))
-   {
-      // TODO (gary): look at using .rs.scalar(foo) to get foo instead of [foo]
-      //
-      // I couldn't find a direct way to get the named R list in containerSEXP
-      // into a JSON object; the ways I tried caused the JSON's objects members
-      // to be arrays, e.g.
-      //     { "image" : [ "some image" ] }
-      //          instead of just
-      //     { "image" : "some image" }
-      // There almost certainly is a way...
-      json::Object containerObj;
-      SEXP imageSEXP;
-      error = r::sexp::getNamedListSEXP(containerSEXP, "image", &imageSEXP);
-      if (error)
-      {
-         r::exec::error(log::errorAsLogEntry(error));
-         return R_NilValue;
-      }
-      containerObj["image"] = r::sexp::safeAsString(imageSEXP);
-
-      SEXP runAsUserIdSEXP;
-      error = r::sexp::getNamedListSEXP(containerSEXP, "runAsUserId", &runAsUserIdSEXP);
-      if (error)
-      {
-         r::exec::error(log::errorAsLogEntry(error));
-         return R_NilValue;
-      }
-      if (!r::sexp::isNull(runAsUserIdSEXP))
-         containerObj["runAsUserId"] = r::sexp::asInteger(runAsUserIdSEXP);
-
-      SEXP runAsGroupIdSEXP;
-      error = r::sexp::getNamedListSEXP(containerSEXP, "runAsGroupId", &runAsGroupIdSEXP);
-      if (error)
-      {
-         r::exec::error(log::errorAsLogEntry(error));
-         return R_NilValue;
-      }
-      if (!r::sexp::isNull(runAsGroupIdSEXP))
-         containerObj["runAsGroupId"] = r::sexp::asInteger(runAsGroupIdSEXP);
-
-      jobObj["container"] = containerObj;
-   }
-
-   if (!r::sexp::isNull(environmentSEXP))
-   {
-      // expect a vector of named strings, convert it to a JSON array
-      // of objects with name and value fields:
-      //    [{"name":"foo", "value":"bar"} , ...]
-
-      // get the names/values into parallel string vectors
-      std::vector<std::string> envNames;
-      std::vector<std::string> envValues;
-      error = r::sexp::getNames(environmentSEXP, &envNames);
-      if (error)
-      {
-         r::exec::error(log::errorAsLogEntry(error));
-         return R_NilValue;
-      }
-      if (!r::sexp::fillVectorString(environmentSEXP, &envValues))
-      {
-         r::exec::error("unable to determine 'environment' values");
-         return R_NilValue;
-      }
-      if (envNames.size() != envValues.size())
-      {
-         r::exec::error("'environment' values must all be named");
-         return R_NilValue;
-      }
-
-      // build the JSON array of environment objects and add to array
-      json::Array envArray;
-      for (size_t i = 0; i < envNames.size(); i++)
-      {
-         json::Object environmentObj;
-         environmentObj["name"] = envNames[i];
-         environmentObj["value"] = envValues[i];
-         envArray.push_back(environmentObj);
-      }
-      jobObj["environment"] = envArray;
-   }
-
-   jobObj["exe"] = r::sexp::safeAsString(exeSEXP);
-   jobObj["host"] = r::sexp::safeAsString(hostSEXP);
-   jobObj["name"] = r::sexp::safeAsString(nameSEXP);
-   jobObj["stderrFile"] = r::sexp::safeAsString(stderrFileSEXP);
-   jobObj["stdin"] = r::sexp::safeAsString(stdinSEXP);
-   jobObj["stdoutFile"] = r::sexp::safeAsString(stdoutFileSEXP);
-
-   json::Value tags;
-   error = r::json::jsonValueFromVector(tagsSEXP, &tags);
-   if (error)
-   {
-      r::exec::error(log::errorAsLogEntry(error));
-      return R_NilValue;
-   }
-   jobObj["tags"] = tags;
-
-   jobObj["user"] = r::sexp::safeAsString(userSEXP);
-   jobObj["workingDirectory"] = r::sexp::safeAsString(workingDirectorySEXP);
-
-   core::json::JsonRpcRequest request;
-   request.method = method;
-   request.params.push_back(jobObj);
-
-   return invokeServerRpc(method, request.toJsonObject());
-}
-
 void launcherGetJobs(const std::vector<std::string>& statuses,
                      const std::vector<std::string>& fields,
                      const server_core::socket_rpc::RpcResultHandler& onResult)
@@ -581,63 +441,6 @@ void launcherGetJobs(const std::vector<std::string>& statuses,
    request.kwparams["statuses"] = jsonStatuses;
 
    server_rpc::invokeServerRpcAsync(method, request.toJsonObject(), onResult, onRpcError);
-}
-
-SEXP rs_launcherGetJobs(SEXP statusesSEXP, SEXP fieldsSEXP)
-{
-   std::string method("/job_launcher_rpc/get_jobs");
-
-   json::Value statuses;
-   Error error = r::json::jsonValueFromVector(statusesSEXP, &statuses);
-   if (error)
-   {
-      r::exec::error(log::errorAsLogEntry(error));
-      return R_NilValue;
-   }
-
-   json::Value fields;
-   error = r::json::jsonValueFromVector(fieldsSEXP, &fields);
-   if (error)
-   {
-      r::exec::error(log::errorAsLogEntry(error));
-      return R_NilValue;
-   }
-
-   core::json::JsonRpcRequest request;
-   request.method = method;
-   request.kwparams["fields"] = fields;
-   request.kwparams["statuses"] = statuses;
-
-   return invokeServerRpc(method, request.toJsonObject());
-}
-
-SEXP rs_launcherGetSessions(SEXP statusesSEXP, SEXP fieldsSEXP, SEXP userSEXP)
-{
-   std::string method("/job_launcher_rpc/get_sessions");
-
-   json::Value statuses;
-   Error error = r::json::jsonValueFromVector(statusesSEXP, &statuses);
-   if (error)
-   {
-      r::exec::error(log::errorAsLogEntry(error));
-      return R_NilValue;
-   }
-
-   json::Value fields;
-   error = r::json::jsonValueFromVector(fieldsSEXP, &fields);
-   if (error)
-   {
-      r::exec::error(log::errorAsLogEntry(error));
-      return R_NilValue;
-   }
-
-   core::json::JsonRpcRequest request;
-   request.method = method;
-   request.params.push_back(statuses);
-   request.params.push_back(fields);
-   request.params.push_back(r::sexp::safeAsString(userSEXP));
-
-   return invokeServerRpc(method, request.toJsonObject());
 }
 
 SEXP rs_launcherJobsFeatureAvailable()
@@ -677,7 +480,7 @@ SEXP rs_launcherJobsFeatureAvailable()
 
 std::string getSessionId()
 {
-   std::string project = http::util::urlEncode(options().sessionScope().projectId().asString());
+   std::string project = http::util::urlEncode(options().sessionScope().project());
    return project + options().sessionScope().id();
 }
 
@@ -751,25 +554,6 @@ SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
    return invokeServerRpc(method, request.toJsonObject());
 }
 
-Error startStatusStream(const json::JsonRpcRequest& request,
-                        json::JsonRpcResponse* /*pResponse*/)
-{
-   std::string method("/job_launcher_rpc/start_status_stream");
-
-   std::string jobId;
-   Error error = json::readParam(request.params, 0, &jobId);
-   if (error)
-      return error;
-
-   core::json::JsonRpcRequest req;
-   req.method = method;
-   req.params.push_back(getSessionId());
-   req.params.push_back(jobId);
-
-   invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
-   return Success();
-}
-
 SEXP rs_launcherStopStatusStream(SEXP jobIdSEXP)
 {
    std::string method("/job_launcher_rpc/stop_status_stream");
@@ -780,25 +564,6 @@ SEXP rs_launcherStopStatusStream(SEXP jobIdSEXP)
    request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
 
    return invokeServerRpc(method, request.toJsonObject());
-}
-
-Error stopStatusStream(const json::JsonRpcRequest& request,
-                       json::JsonRpcResponse* /*pResponse*/)
-{
-   std::string method("/job_launcher_rpc/stop_status_stream");
-
-   std::string jobId;
-   Error error = json::readParam(request.params, 0, &jobId);
-   if (error)
-      return error;
-
-   core::json::JsonRpcRequest req;
-   req.method = method;
-   req.params.push_back(getSessionId());
-   req.params.push_back(jobId);
-
-   invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
-   return Success();
 }
 
 SEXP rs_launcherStreamOutput(SEXP jobIdSEXP, SEXP listeningSEXP)
@@ -813,29 +578,6 @@ SEXP rs_launcherStreamOutput(SEXP jobIdSEXP, SEXP listeningSEXP)
    request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
 
    return invokeServerRpc(method, request.toJsonObject());
-}
-
-Error stopJob(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse)
-{
-   std::string method("/job_launcher_rpc/control_job");
-
-   std::string jobId;
-   bool kill;
-   Error error = json::readParams(request.params,
-                                 &jobId,
-                                 &kill);
-   if (error)
-      return error;
-
-   std::string command = kill ? "kill" : "stop";
-
-   core::json::JsonRpcRequest req;
-   req.method = method;
-   req.params.push_back(jobId);
-   req.params.push_back(command);
-
-   invokeServerRpcAsync(method, req.toJsonObject(), [](const json::Value&){}, onRpcError);
-   return Success();
 }
 
 SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
@@ -904,9 +646,6 @@ Error initialize()
 {
    module_context::events().onDistributedEvent.connect(onDistributedEvent);
 
-   RS_REGISTER_CALL_METHOD(rs_launcherSubmitJob);
-   RS_REGISTER_CALL_METHOD(rs_launcherGetJobs);
-   RS_REGISTER_CALL_METHOD(rs_launcherGetSessions);
    RS_REGISTER_CALL_METHOD(rs_launcherJobsFeatureAvailable);
    RS_REGISTER_CALL_METHOD(rs_launcherStartStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
@@ -919,10 +658,7 @@ Error initialize()
    using boost::bind;
    ExecBlock initBlock;
    initBlock.addFunctions()
-         (bind(module_context::registerRpcMethod, "launcher_jobs_start_status_stream", startStatusStream))
-         (bind(module_context::registerRpcMethod, "launcher_jobs_stop_status_stream", stopStatusStream))
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
-         (bind(module_context::registerRpcMethod, "launcher_jobs_stop_job", stopJob))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

@@ -7,7 +7,7 @@ properties([
                               daysToKeepStr: '',
                               numToKeepStr: '100')),
     parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
-                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '2', description: 'RStudio Minor Version'),
+                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '3', description: 'RStudio Minor Version'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.'),
                 string(name: 'OS_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching OS'),
                 string(name: 'ARCH_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching ARCH'),
@@ -141,10 +141,13 @@ try {
           [os: 'opensuse',   arch: 'x86_64', flavor: 'server',  variant: ''],
           [os: 'opensuse',   arch: 'x86_64', flavor: 'desktop', variant: ''],
           [os: 'opensuse15', arch: 'x86_64', flavor: 'desktop', variant: ''],
+          [os: 'opensuse15', arch: 'x86_64', flavor: 'server',  variant: ''],
           [os: 'centos7',    arch: 'x86_64', flavor: 'desktop', variant: ''],
           [os: 'trusty',     arch: 'amd64',  flavor: 'server',  variant: ''],
           [os: 'trusty',     arch: 'amd64',  flavor: 'desktop', variant: ''],
           [os: 'xenial',     arch: 'amd64',  flavor: 'desktop', variant: ''],
+          [os: 'bionic',     arch: 'amd64',  flavor: 'server',  variant: ''],
+          [os: 'bionic',     arch: 'amd64',  flavor: 'desktop', variant: ''],
           [os: 'debian9',    arch: 'x86_64', flavor: 'server',  variant: ''],
           [os: 'debian9',    arch: 'x86_64', flavor: 'desktop', variant: '']
         ]
@@ -219,6 +222,10 @@ try {
           trigger_external_build('IDE/macos')
           trigger_external_build('IDE/windows')
         }
+        else if (env.JOB_NAME == 'IDE/open-source-pipeline/v1.3') {
+          trigger_external_build('IDE/macos-v1.3')
+          trigger_external_build('IDE/windows-v1.3')
+        }
         parallel parallel_containers
 
         // trigger downstream pro artifact builds if we're finished building
@@ -228,6 +235,7 @@ try {
           trigger_external_build('IDE/pro-docs')
           trigger_external_build('IDE/launcher-docs')
           trigger_external_build('IDE/qa-autotest')
+          trigger_external_build('IDE/qa-automation')
           trigger_external_build('IDE/monitor')
           trigger_external_build('IDE/macos-pro')
           trigger_external_build('IDE/windows-pro')

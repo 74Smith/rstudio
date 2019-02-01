@@ -292,7 +292,11 @@ void handleLauncherSessionRpcResponse(
    boost::shared_ptr<SessionInfo> sessionInfo,
    SessionOperationType opType)
 {
-   if (response.statusCode() != http::status::Ok)
+   // allow Ok and Not Found responses
+   // Not Found indicates the Job does not exist
+   // in this case, we'd still want to clean up the session on disk
+   if (response.statusCode() != http::status::Ok &&
+       response.statusCode() != http::status::NotFound)
       return;
 
    if (opType != Shutdown && opType != Kill)
@@ -557,6 +561,21 @@ Error createNewSession(const std::string& hostPageUrl,
    if (pNewSessionId != nullptr)
    {
       *pNewSessionId = id;
+   }
+
+   return Success();
+}
+
+Error updateSessionLaunchParams(const std::string& sessionId,
+                                const core::json::Value& launchParams)
+{
+   using namespace r_util;
+   ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<ActiveSession> pSession = sessions.get(sessionId);
+
+   if (launchParams.type() == json::ObjectType)
+   {
+      pSession->setLaunchParameters(launchParams);
    }
 
    return Success();

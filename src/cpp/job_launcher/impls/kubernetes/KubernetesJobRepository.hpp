@@ -17,6 +17,7 @@
 #define RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_JOB_REPOSITORY_HPP
 
 #include <map>
+#include <set>
 
 #include <impls/JobRepository.hpp>
 
@@ -28,12 +29,45 @@ namespace kubernetes {
 class KubernetesJobRepository : public JobRepository
 {
 public:
-   void addJobPod(const JobPtr& pJob,
+   void addJobPod(const boost::unique_lock<boost::mutex>& jobLock,
+                  const JobPtr& pJob,
                   const std::string& podName);
 
    JobPtr getJobByPod(const std::string& podName);
 
+   uint_least64_t getLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                                 const JobPtr& pJob);
+
+   void setLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                       const JobPtr& pJob,
+                       uint_least64_t id);
+
+   uint_least64_t getLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                     const JobPtr& pJob);
+
+   void setLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                           const JobPtr& pJob,
+                           uint_least64_t id);
+
+   uint_least64_t getLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                         const JobPtr& pJob);
+
+   void setLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                               const JobPtr& pJob,
+                               uint_least64_t id);
+
+   virtual void removeJob(JobPtr pJob);
+
 private:
+   typedef uint_least64_t IdType;
+
+   IdType getWatchId(const JobPtr& pJob,
+                     const std::string& idKey);
+
+   void setWatchId(const JobPtr& pJob,
+                   const std::string& idKey,
+                   IdType id);
+
    std::map<std::string, JobPtr> podJobs_;
 };
 

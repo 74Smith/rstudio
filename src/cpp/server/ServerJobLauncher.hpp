@@ -71,6 +71,20 @@ bool launcherSessionsEnabled(bool checkLicense = true);
 bool launcherJobsEnabled(bool checkLicense = true);
 core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
 
+// which type of job to apply launcher collections to
+enum class JobTypeScope
+{
+   ANY,
+   ADHOC,
+   SESSION
+};
+
+// apply launcher collections
+void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
+void applyEnvironment(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob,
+                      core::system::Options* pOptions);
+void applyExposedPorts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
+
 core::Error initialize();
 
 } // namespace job_launcher

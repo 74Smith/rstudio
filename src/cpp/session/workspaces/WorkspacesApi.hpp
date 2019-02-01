@@ -1,7 +1,7 @@
 /*
  * WorkspacesApi.hpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -41,6 +41,9 @@ core::Error createNewSession(const std::string& hostPageUrl,
                              const core::json::Value& launchParams,
                              std::string* pNewSessionUrl,
                              std::string* pNewSessionId);
+
+core::Error updateSessionLaunchParams(const std::string& sessionId,
+                          const core::json::Value& launchParams);
 
 enum SessionOperationType
 {

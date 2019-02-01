@@ -20,12 +20,30 @@ namespace job_launcher {
 namespace impls {
 namespace kubernetes {
 
-void KubernetesJobRepository::addJobPod(const JobPtr& pJob,
+#define kJobPods   "pods"
+#define kEventId   "eventid"
+#define kPodId     "podid"
+#define kServiceId "serviceid"
+
+void KubernetesJobRepository::addJobPod(const boost::unique_lock<boost::mutex>& jobLock,
+                                        const JobPtr& pJob,
                                         const std::string& podName)
 {
+   BOOST_ASSERT(jobLock.owns_lock());
+
    boost::unique_lock<boost::shared_mutex> writeLock(jobsMutex_);
 
    podJobs_[podName] = pJob;
+
+   auto iter = pJob->miscData.find(kJobPods);
+   if (iter == pJob->miscData.end())
+   {
+      pJob->miscData[kJobPods] = std::set<std::string>{podName};
+   }
+   else
+   {
+      boost::any_cast<std::set<std::string>&>(iter->second).insert(podName);
+   }
 }
 
 JobPtr KubernetesJobRepository::getJobByPod(const std::string& podName)
@@ -37,6 +55,92 @@ JobPtr KubernetesJobRepository::getJobByPod(const std::string& podName)
       return JobPtr();
 
    return iter->second;
+}
+
+KubernetesJobRepository::IdType KubernetesJobRepository::getWatchId(const JobPtr& pJob,
+                                                                    const std::string& idKey)
+{
+   auto iter = pJob->miscData.find(idKey);
+   if (iter != pJob->miscData.end())
+      return boost::any_cast<IdType>(iter->second);
+
+   pJob->miscData[idKey] = 0;
+   return 0;
+}
+
+void KubernetesJobRepository::setWatchId(const JobPtr& pJob,
+                                         const std::string& idKey,
+                                         IdType id)
+{
+   pJob->miscData[idKey] = id;
+}
+
+uint_least64_t KubernetesJobRepository::getLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                       const JobPtr& pJob)
+{
+   BOOST_ASSERT(jobLock.owns_lock());
+   return getWatchId(pJob, kEventId);
+}
+
+void KubernetesJobRepository::setLastEventId(const boost::unique_lock<boost::mutex>& jobLock,
+                                             const JobPtr& pJob,
+                                             uint_least64_t id)
+{
+   BOOST_ASSERT(jobLock.owns_lock());
+   setWatchId(pJob, kEventId, id);
+}
+
+uint_least64_t KubernetesJobRepository::getLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                           const JobPtr& pJob)
+{
+   BOOST_ASSERT(jobLock.owns_lock());
+   return getWatchId(pJob, kPodId);
+}
+
+void KubernetesJobRepository::setLastPodUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                 const JobPtr& pJob,
+                                                 uint_least64_t id)
+{
+   BOOST_ASSERT(jobLock.owns_lock());
+   setWatchId(pJob, kPodId, id);
+}
+
+uint_least64_t KubernetesJobRepository::getLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                               const JobPtr& pJob)
+{
+   BOOST_ASSERT(jobLock.owns_lock());
+   return getWatchId(pJob, kServiceId);
+}
+
+void KubernetesJobRepository::setLastServiceUpdateId(const boost::unique_lock<boost::mutex>& jobLock,
+                                                     const JobPtr& pJob,
+                                                     uint_least64_t id)
+{
+   BOOST_ASSERT(jobLock.owns_lock());
+   setWatchId(pJob, kServiceId, id);
+}
+
+void KubernetesJobRepository::removeJob(JobPtr pJob)
+{
+   // call base class to remove actual job object
+   JobRepository::removeJob(pJob);
+
+   boost::unique_lock<boost::shared_mutex> writeLock(jobsMutex_);
+
+   // remove all the extra information we are tracking for this particular job
+
+   // erase all pods that are no longer pointing to existing jobs
+   auto iter = pJob->miscData.find(kJobPods);
+   if (iter != pJob->miscData.end())
+   {
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+      const std::set<std::string>& pods = boost::any_cast<const std::set<std::string>&>(iter->second);
+      for (const std::string& pod : pods)
+      {
+         podJobs_.erase(pod);
+      }
+   }
 }
 
 } // namespace kubernetes

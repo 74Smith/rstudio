@@ -1,7 +1,7 @@
 /*
  * Model.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2009-2019 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,7 @@
  */
 
 import DisplayModel from "./DisplayModel"
+import HttpStream from "./HttpStream"
 
 interface IErrorProperties {
    [propertyName: string]: string;
@@ -33,16 +34,17 @@ interface ILaunchError {
 export default class Model {
    private timestamp: number;
    private modelXHR: XMLHttpRequest | null;
-   private statusXHR: XMLHttpRequest | null;
+   private statusStream: HttpStream<IJobStatusUpdate> | null;
    private model: DisplayModel | null;
    private callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
    private hidden: string;
    private pendingSession: INewSession | null; 
+   private csrfToken: string;
 
    constructor() {
       this.timestamp = 0;
       this.modelXHR = null;
-      this.statusXHR = null;
+      this.statusStream = null;
       this.callback = null;
       this.hidden = "";
       this.pendingSession = null;
@@ -81,6 +83,21 @@ export default class Model {
             false
          );
       }
+
+      // Read the CSRF token from the document head
+      const metas = document.getElementsByTagName("meta");
+
+      // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
+      // therefore can't use the simpler for..of form it prefers.
+      // tslint:disable:prefer-for-of
+      for (let i = 0; i < metas.length; i++) {
+         if (metas[i].getAttribute("name") === "csrf-token") {
+            const val = metas[i].getAttribute("content");
+            if (val != null) {
+               this.csrfToken = val;
+            }
+         }
+      }
    }
 
    /**
@@ -117,7 +134,7 @@ export default class Model {
             alert("Error creating new session: " + xhr.statusText);
          }
       }
-      xhr.send(JSON.stringify(req));
+      this.postXHR(xhr, JSON.stringify(req));
    }
 
    /**
@@ -149,7 +166,7 @@ export default class Model {
             onError(err);
          }
       }
-      xhr.send();
+      this.getXHR(xhr);
    }
 
    /**
@@ -160,7 +177,8 @@ export default class Model {
                          onError: (error: string) => void)
    {
       const xhr = new XMLHttpRequest();
-      xhr.open('post', 'job_launcher_rpc/get_jobs');
+      xhr.open('post', '/job_launcher_rpc/get_jobs');
+      xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: ISessionJobResult | null = null;
 
@@ -183,8 +201,40 @@ export default class Model {
       // Look for jobs tagged with this session's ID. Note that even though this is a short
       // (8-character) ID, we don't need to worry about collisions since session IDs are guaranteed
       // unique per user, and RPC only returns results for the current user.
-      xhr.send(JSON.stringify({
-         tags: [session.id]
+      this.postXHR(xhr, JSON.stringify({
+         kwparams: {
+            tags: [session.id]
+         },
+         method: "get_jobs"
+      }));
+   }
+
+   public getJob(id: string,
+                 onSuccess: (result: IJobResult) => void,
+                 onError: (error: string) => void)
+   {
+      const xhr = new XMLHttpRequest();
+      xhr.open('post', '/job_launcher_rpc/get_job');
+      xhr.onload = evt => {
+         let result: IJobResult | null = null;
+         try {
+            result = JSON.parse(xhr.responseText);
+         } catch (e)  {
+            onError("Could not parse job details: " + xhr.responseText);
+         }
+
+         if (result !== null) {
+            onSuccess(result);
+         }
+      }
+      xhr.onerror = evt => {
+         if (xhr.statusText !== "abort") {
+            onError("Could not get job details: " + xhr.status + " - " + xhr.statusText);
+         }
+      }
+      this.postXHR(xhr, JSON.stringify({
+         method: "get_job",
+         params: [ id ],
       }));
    }
 
@@ -195,7 +245,8 @@ export default class Model {
                              onResult: (result: boolean) => void,
                              onError: (error: string) => void) {
       const xhr = new XMLHttpRequest();
-      xhr.open('post', 'job_launcher_rpc/get_jobs');
+      xhr.open('post', '/job_launcher_rpc/get_jobs');
+      xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: ISessionJobResult | null = null;
 
@@ -205,7 +256,7 @@ export default class Model {
             onError("Could not find running job: " + xhr.responseText);
          }
 
-         if (result !== null) {
+         if (result !== null && result.jobs) {
             // If any jobs were returned, the session has an active job
             onResult(result.jobs.length > 0);
          }
@@ -218,10 +269,13 @@ export default class Model {
 
       // Look for pending or running jobs tagged with this session's ID. We only return the ID field
       // since we only need a count of jobs
-      xhr.send(JSON.stringify({
-         fields: ["id"],
-         statuses: ["Pending", "Running"],
-         tags: [session.id],
+      this.postXHR(xhr, JSON.stringify({
+         kwparams: {
+            fields: ["id"],
+            statuses: ["Pending", "Running"],
+            tags: [session.id],
+         },
+         method: "get_jobs"
       }));
    }
 
@@ -239,18 +293,71 @@ export default class Model {
    }
 
    /**
+    * Starts a long-running HTTP request for job output. This HTTP request remains open indefinitely
+    * as the server emits new job output JSON entries into the response.
+    */
+   public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
+      const stream = new HttpStream<IJobOutput>(
+         '/job_launcher_rpc/output_stream', this.csrfToken, callback);
+
+      stream.begin({
+         method: "output_stream",
+         params: [
+            "",    // no specific session
+            jobId, // the job requested
+         ]});
+   }
+
+   /**
+    * Starts a long-running HTTP request for job status information. 
+    */
+   public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
+      const stream = new HttpStream<IJobStatusUpdate>(
+         '/job_launcher_rpc/status_stream', this.csrfToken, callback);
+
+      stream.begin({
+         method: "status_stream",
+         params: [
+            "",    // no specific session
+            jobId, // the job requested
+         ]});
+   }
+
+   /**
+    * Starts a long-running HTTP request for job resource utilization.
+    */
+   public startJobResourceStream(jobId: string, 
+      callback: (update: IJobResourceUtilization) => void) {
+      const stream = new HttpStream<IJobResourceUtilization>(
+         '/job_launcher_rpc/resource_utilization_stream', this.csrfToken, callback);
+
+      stream.begin({
+         method: "status_stream",
+         params: [
+            "",    // no specific session
+            jobId, // the job requested
+         ]});
+   }
+
+   /**
     * Launches a new session. Note that the session ID must already be allocated.
     */
    public launchSession(newSession: INewSession, params: LaunchSpec, username: string, deleteSessionOnFailure: boolean): void {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
-      $.ajax("job_launcher_rpc/launch_session", {
+      $.ajax("/job_launcher_rpc/launch_session", {
+         beforeSend: (req: XMLHttpRequest) => {
+            req.setRequestHeader("X-CSRF-Token", this.csrfToken);
+         },
          contentType: "application/json; charset=utf-8",
          data: JSON.stringify({
-           "launch_parameters": params,
-           "session_url":       newSession.url,
-           "username":          username,
+            kwparams: {
+               "launch_parameters": params,
+               "session_url":       newSession.url,
+               "username":          username
+            },
+            method: "launch_session"
          }),
          dataType: "json",
          error: (jqXHR, exception) => {
@@ -275,6 +382,13 @@ export default class Model {
             alert("Could not launch session.\n" + errorMessage);
          }, 
       });
+   }
+
+   /**
+    * Returns the CSRF token currently accepted by the server.
+    */
+   public getCsrfToken(): string {
+      return this.csrfToken;
    }
 
    /**
@@ -320,6 +434,11 @@ export default class Model {
     */
    private startXHR(timestamp: number): void {
       const that = this;
+
+      // Cancel any existing model update to ensure that we don't stack requests
+      this.cancelActiveUpdate();
+
+      // Create a new XHR to manage the model update
       const xhr = new XMLHttpRequest();
       xhr.open('get', 'model?timestamp=' + timestamp);
       xhr.onload = evt => {
@@ -365,9 +484,9 @@ export default class Model {
 
          // If the model contains any jobs, make sure we're polling for job status
          if (hasJobs) {
-            if (that.statusXHR === null || 
-                that.statusXHR.readyState !== XMLHttpRequest.LOADING) {
-               that.startStatusXHR();
+            if (that.statusStream === null || 
+                that.statusStream.readyState() !== XMLHttpRequest.LOADING) {
+               that.startStatusStream();
             }
          }
 
@@ -379,7 +498,10 @@ export default class Model {
             alert("Error HTTP/" + xhr.status + " fetching session information: '" + xhr.statusText + "'");
          }
       }
-      xhr.send();
+
+      // Save the XHR and submit it
+      this.modelXHR = xhr;
+      this.getXHR(xhr);
    }
 
    /**
@@ -408,7 +530,6 @@ export default class Model {
     * Reloads the model immediately by requesting updated data as of time 0 (all data)
     */
    private reloadModelNow(): void {
-      this.cancelActiveUpdate();
       this.startXHR(0);
    }
 
@@ -418,6 +539,9 @@ export default class Model {
    private deleteSessionDir(sessionId: string) {
       // clean up session directory
       $.ajax("delete_session_dir", {
+         beforeSend: (req: XMLHttpRequest) => {
+            req.setRequestHeader("X-CSRF-Token", this.csrfToken);
+         },
         data: JSON.stringify({
            session_id: sessionId
         }),
@@ -447,74 +571,34 @@ export default class Model {
     * Does not self-restart if the HTTP request closes, but will be auto-restarted as part of the
     * model refresh (which occurs about every 30 seconds) when not running.
     */
-   private startStatusXHR() {
-      // Record number of bytes observed so far
-      let statusBytes = 0;
-
-      // Define the request to invoke status streaming
-      this.statusXHR = new XMLHttpRequest();
-      this.statusXHR.open('POST', 'job_launcher_rpc/status_stream');
-      this.statusXHR.setRequestHeader("Content-Type", "application/json");
-      this.statusXHR.onprogress = progress => {
-         if (this.statusXHR === null) {
-            return;
-         }
-
-         const contentType = this.statusXHR.getResponseHeader("Content-Type");
-         // Don't attempt to parse non-JSON, or errors
-         if (contentType !== null && contentType !== "application/json") {
-            alert("Unexpected job status type " + this.statusXHR.responseType + 
-                     " (" + this.statusXHR.status + ": " + this.statusXHR.statusText + ")");
-            return;
-         }
-
-         // Slice off the piece of the status response we haven't seen yet
-         let result = this.statusXHR.responseText.substr(statusBytes);
-
-         // Consume as many bytes of the status output as we can parse, one line at a time.
-         while (result.length > 0) {
-            const pos = result.indexOf("\n");
-            if (pos < 0)
-            {
-               // No more JSON to parse
-               break;
-            }
-
-            // Consume the line
-            const line = result.substring(0, pos);
-            statusBytes += (pos + 1); 
-            result = result.substr(pos + 1);
-
-            // Ignore empty lines
-            if (line.length < 1) {
-               continue;
-            }
-
-            // Ignore "End of file"; happens when server goes down while status stream is in place
-            // -- no further parsing to be done
-            if (line === "End of file") {
-               break;
-            }
-
-            // Parse the line
-            let update: IJobStatusUpdate | null = null;
-            try {
-               update = JSON.parse(line) as IJobStatusUpdate;
-            } catch(e) {
-               alert("Can't parse job status JSON '" + line + "'");
-            }
+   private startStatusStream() {
+      this.statusStream = new HttpStream<IJobStatusUpdate>(
+         '/job_launcher_rpc/status_stream',
+         this.csrfToken,
+         (update: IJobStatusUpdate) => {
             if (update !== null && this.model !== null) {
                const sessionId = this.model.updateJobStatus(update);
                if (this.callback !== null && sessionId !== null) {
                   this.callback(this.model, [sessionId]);
                }
             }
-         }
-      };
-      this.statusXHR.send(JSON.stringify([
+         });
+
+      this.statusStream.begin({
+         method: "status_stream",
+         params: [
             "",  // no specific session
             "*", // all jobs
-         ]
-      ));
+         ]});
+   }
+
+   private getXHR(xhr: XMLHttpRequest): void {
+      xhr.setRequestHeader("X-CSRF-Token", this.csrfToken);
+      xhr.send();
+   }
+
+   private postXHR(xhr: XMLHttpRequest, payload: any): void {
+      xhr.setRequestHeader("X-CSRF-Token", this.csrfToken);
+      xhr.send(payload);
    }
 }

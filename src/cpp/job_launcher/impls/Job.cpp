@@ -1,7 +1,7 @@
 /*
  * Job.cpp
  *
- * Copyright (C) 2017-18 by RStudio, Inc.
+ * Copyright (C) 2017-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,11 +13,11 @@
  *
  */
 
+#include <impls/Job.hpp>
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
-
-#include <impls/Job.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -202,6 +202,8 @@ json::Object JobConfig::toJson() const
    json::Object object;
    object["name"] = name;
    object["valueType"] = valueType;
+   if (!value.empty())
+      object["value"] = value;
    return object;
 }
 
@@ -328,11 +330,9 @@ Error Job::fromJson(const json::Object &jobJson,
 
    if (validate)
    {
-      // when validating a job object, the name and user are required
-      // this is used when parsing a job on submit
+      // when validating a job object, the job name is required
       Error error = json::readObject(jobJson,
-                                     "name", &job->name,
-                                     "user", &job->user);
+                                     "name", &job->name);
       if (error)
          return error;
    }
@@ -341,14 +341,14 @@ Error Job::fromJson(const json::Object &jobJson,
       Error error = json::getOptionalParam(jobJson, "name", std::string(), &job->name);
       if (error)
          return error;
-
-      error = json::getOptionalParam(jobJson, "user", std::string(), &job->user);
-      if (error)
-         return error;
    }
 
    // read optional params
-   Error error = json::getOptionalParam(jobJson, "id", std::string(), &job->id);
+   Error error = json::getOptionalParam(jobJson, "user", std::string(), &job->user);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "id", std::string(), &job->id);
    if (error)
       return error;
 

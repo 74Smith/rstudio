@@ -1,4 +1,4 @@
-FROM ubuntu:trusty
+FROM ubuntu:xenial
 
 # set up for installation of R 
 RUN set -x \
@@ -16,6 +16,8 @@ RUN apt-get install -y \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
+    libxml2-dev \
+    locales \
     texlive-fonts-recommended \
     texlive-latex-base \
     texlive-latex-extra \
@@ -24,11 +26,11 @@ RUN apt-get install -y \
 
 # install pandoc manually to a known good version
 RUN cd /tmp \
-    && wget https://github.com/jgm/pandoc/releases/download/1.19.2.1/pandoc-1.19.2.1-1-amd64.deb \
-    && dpkg -i pandoc-1.19.2.1-1-amd64.deb
+    && wget https://github.com/jgm/pandoc/releases/download/2.5/pandoc-2.5-1-amd64.deb \
+    && dpkg -i pandoc-2.5-1-amd64.deb
 
 # install devtools and bookdown
-RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); devtools::install_github("rstudio/bookdown", ref = "b318ddd096e468b8ff0962fbb87c4037b0019309")'
+RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); devtools::install_github("rstudio/bookdown", ref = "ff13860382ab87d70977f634884c5d6830bb59c2")'
 
 # set up LANG for building books; otherwise pandoc writes "C" as the language,
 # which confuses kindlegen

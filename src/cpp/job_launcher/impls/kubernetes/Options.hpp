@@ -16,15 +16,10 @@
 #ifndef LAUNCHER_IMPLS_KUBERNETES_OPTIONS_HPP
 #define LAUNCHER_IMPLS_KUBERNETES_OPTIONS_HPP
 
-#include <string>
-
-#include <boost/utility.hpp>
-
-#include <core/FilePath.hpp>
-#include <core/ProgramOptions.hpp>
-#include <core/ProgramStatus.hpp>
-
+#include <impls/OptionsBase.hpp>
 #include <impls/Job.hpp>
+
+#include "Constants.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -35,42 +30,41 @@ namespace kubernetes {
 class Options ;
 Options& options();   
    
-class Options : boost::noncopyable
+class Options : public OptionsBase
 {
 private:
-   Options() {}
+   Options() : OptionsBase(kConfDefaultFile) { }
    friend Options& options();
    // COPYING: boost::noncopyable
    
 public:
    virtual ~Options() {}
-   core::ProgramStatus read(int argc,
-                            char * const argv[],
-                            std::ostream& osWarnings);
 
    // process config
-   core::FilePath scratchPath() const { return core::FilePath(scratchPath_); }
-   unsigned int jobExpiryHours() const { return jobExpiryHours_; }
-   const std::string& serverUser() const { return serverUser_; }
-   bool enableDebugLogging() const { return enableDebugLogging_; }
-   unsigned int threadPoolSize() const { return threadPoolSize_; }
-   unsigned int heartbeatIntervalSeconds() const { return heartbeatIntervalSeconds_; }
    unsigned int watchTimeoutSeconds() const { return watchTimeoutSeconds_; }
    const std::string& apiUrl() const { return apiUrl_; }
+   bool verifySslCerts() const { return verifySslCerts_; }
+   unsigned int fetchLimit() { return fetchLimit_; }
    const std::string& authToken() const { return authToken_; }
    const std::string& profileConfig() const { return profileConfig_; }
+   const std::string& kubernetesNamespace() const { return kubernetesNamespace_; }
+
+protected:
+   core::ProgramStatus readImpl(
+      int argc,
+      char * const argv[],
+      const std::string& configFile,
+      std::ostream& osWarnings,
+      boost::program_options::options_description& program) override;
 
 private:
-   std::string scratchPath_;
-   unsigned int jobExpiryHours_;
-   std::string serverUser_;
-   bool enableDebugLogging_;
-   unsigned int threadPoolSize_;
-   unsigned int heartbeatIntervalSeconds_;
    unsigned int watchTimeoutSeconds_;
    std::string apiUrl_;
+   bool verifySslCerts_;
+   unsigned int fetchLimit_;
    std::string authToken_;
    std::string profileConfig_;
+   std::string kubernetesNamespace_;
 };
 
 } // namespace kubernetes

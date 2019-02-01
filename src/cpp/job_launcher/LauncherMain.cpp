@@ -35,6 +35,8 @@
 #include <launcher/LauncherVersion.hpp>
 #include <launcher/Util.hpp>
 
+#include <sys/prctl.h>
+
 using namespace rstudio;
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -177,12 +179,27 @@ int main (int argc, char * const argv[])
       std::string runAsUser = config.serverUser();
       if (!runAsUser.empty())
       {
+         // before dropping privilege, get the current value of PDEATHSIG
+         // if this is set, we need to restore it after changing users
+         int sig = 0;
+         int res = ::prctl(PR_GET_PDEATHSIG, &sig);
+         if (res != 0)
+            LOG_ERROR(systemError(errno, ERROR_LOCATION));
+
          // drop root priv
          Error error = temporarilyDropPriv(runAsUser);
          if (error)
          {
             LOG_ERROR(error);
             return EXIT_FAILURE;
+         }
+
+         // restore PDEATHSIG (if it was set)
+         if (sig > 0)
+         {
+            res = ::prctl(PR_SET_PDEATHSIG, sig);
+            if (res != 0)
+               LOG_ERROR(systemError(errno, ERROR_LOCATION));
          }
       }
    }

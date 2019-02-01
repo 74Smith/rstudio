@@ -1,7 +1,7 @@
 /*
  * AdminMain.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -95,6 +95,9 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    vars["username"] = request.headerValue(kAdminUsernameHeader);
    vars["host"] = request.host();
    vars["page_contents"] = ostr.str();
+   vars["csrf_token"] = string_utils::htmlEscape(
+         request.cookieValue("csrf-token"), 
+         true /* isAttribute */);
    std::ostringstream pageStream;
    FilePath indexTemplate = rstudio::admin::options().wwwPath().childPath("templates/index.html");
    rstudio::core::text::renderTemplate(indexTemplate, vars, pageStream);
@@ -102,7 +105,9 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    // prevent framing this page
    pResponse->setFrameOptionHeaders(rstudio::admin::options().wwwFrameOrigin());
 
-   pResponse->setCacheWithRevalidationHeaders();
+   // disable caching since CSRF token changes every session
+   pResponse->setNoCacheHeaders();
+
    pResponse->setContentType("text/html");
    pResponse->setCacheableBody(pageStream.str(), request);
 

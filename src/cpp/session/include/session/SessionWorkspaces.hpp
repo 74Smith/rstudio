@@ -1,7 +1,7 @@
 /*
  * SessionWorkspaces.hpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -46,10 +46,10 @@
 #define kWorkspacesHomeDeleteSessionDir     kWorkspacesPath "/delete_session_dir"
 #define kWorkspacesHomeShutdownSessions     kWorkspacesPath "/shutdown_sessions"
 #define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"
-#define kWorkspacesHomeSuspendSessions          kWorkspacesPath "/suspend_sessions"
+#define kWorkspacesHomeSuspendSessions      kWorkspacesPath "/suspend_sessions"
+#define kWorkspacesHomeUpdateLaunchParams   kWorkspacesPath "/update_session_launch_params"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
-#define kWorkspacesLauncherRpc              kWorkspacesPath "/job_launcher_rpc"
 
 namespace rstudio {
 namespace session {

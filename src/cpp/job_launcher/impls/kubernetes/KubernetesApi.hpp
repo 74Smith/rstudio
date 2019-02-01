@@ -45,7 +45,10 @@ class KubernetesApi : public boost::enable_shared_from_this<KubernetesApi>
 public:
    KubernetesApi(boost::asio::io_service& ioService,
                  const std::string& baseUrl,
-                 const std::string& authToken);
+                 const std::string& authToken,
+                 const std::string& kubernetesNamespace,
+                 bool verifySslCerts,
+                 unsigned int collectionFetchLimit);
 
    core::Error initialize();
 
@@ -64,6 +67,12 @@ public:
    void createJob(const core::json::Object& kubernetesJob,
                   const CreateResourceHandler& onJobCreated,
                   const core::http::ErrorHandler& onError);
+
+   void getServices(const GetCollectionHandler& onGetServices,
+                    const core::http::ErrorHandler& onError);
+
+   void getServicesSync(const GetCollectionHandler& onGetServices,
+                        const core::http::ErrorHandler& onError);
 
    void getJobService(const std::string& jobName,
                       const GetResourceHandler& onGetService,
@@ -92,6 +101,12 @@ public:
    void deleteService(const std::string& serviceName,
                       const DeleteHandler& onServiceDeleted,
                       const core::http::ErrorHandler& onError);
+
+   void getPods(const GetCollectionHandler& onGetPods,
+                const core::http::ErrorHandler& onError);
+
+   void getPodsSync(const GetCollectionHandler& onGetPods,
+                    const core::http::ErrorHandler& onError);
 
    void getJobPods(const std::string& jobName,
                    const GetCollectionHandler& onGetPods,
@@ -146,6 +161,10 @@ public:
                             const OnWatchUpdateHandler& onWatchUpdateHandler,
                             const core::http::ErrorHandler& onError);
 
+   StreamHandle watchServices(const boost::optional<unsigned int>& watchServicesTimeout,
+                              const OnWatchUpdateHandler& onWatchUpdateHandler,
+                              const core::http::ErrorHandler& onError);
+
    StreamHandle watchPodLogs(const std::string& podName,
                              const OnLogOutputHandler& onLogOutput,
                              const core::http::ErrorHandler& onError);
@@ -156,10 +175,13 @@ private:
    boost::asio::io_service& ioService_;
    std::string baseUrl_;
    std::string authToken_;
+   std::string kubernetesNamespace_;
+   bool verifySslCerts_;
    std::string protocol_;
    std::string host_;
    std::string port_;
    std::string apiBaseUri_;
+   std::string fetchLimitStr_;
 
    boost::mutex mutex_;
 
@@ -201,6 +223,14 @@ private:
                           const std::string& url,
                           const GetCollectionHandler& onGetCollection,
                           const core::http::ErrorHandler& onError);
+
+   void getCollectionImpl(boost::asio::io_service& ioService,
+                          const std::string& url,
+                          const GetCollectionHandler& onGetCollection,
+                          const core::http::ErrorHandler& onError,
+                          const boost::shared_ptr<core::json::Array>& pItems,
+                          const boost::shared_ptr<boost::asio::io_service::work>& pWork,
+                          const std::string& continueStr);
 
    void getCollection(const std::string& url,
                       const GetCollectionHandler& onGetCollection,
