@@ -82,7 +82,7 @@
 
 # ensure that all entries in list 'theList' inherit from 'expectedClass'
 .rs.addFunction("checkListMemberClass", function(theList, expectedClass) {
-  all(vapply(theList, inherits, expectedClass, FUN.VALUE = character(1)))
+  all(vapply(theList, inherits, expectedClass, FUN.VALUE = logical(1)))
 })
 
 # -------------------------------------------------------------
