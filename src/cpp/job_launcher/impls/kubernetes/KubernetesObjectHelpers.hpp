@@ -37,8 +37,10 @@ void jobToKubernetesServiceObject(JobPtr pJob,
 void jobToKubernetesJobObject(JobPtr pJob,
                               core::json::Object* pKubernetesJobObj);
 
-core::Error jobNameFromKubernetesJobResponse(const core::json::Object& kubernetesResponse,
-                                             std::string* pName);
+core::Error infoFromKubernetesJobResponse(const core::json::Object& kubernetesResponse,
+                                          std::string* pJobName,
+                                          std::string* pUid,
+                                          boost::posix_time::ptime* pCreationTime);
 
 core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob,
                                      JobPtr* ppOutJob);
@@ -46,7 +48,11 @@ core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob,
 core::Error fillJobWithKubernetesServiceData(JobPtr pJob,
                                              const core::json::Object& kubernetesService);
 
-core::Error getPodNameFromPodObject(const core::json::Object& pod, std::string* pOut);
+core::Error getPodNameFromPodObject(const core::json::Object& pod,
+                                    std::string* pOut);
+
+core::Error getJobNameFromKubernetesObject(const core::json::Object& object,
+                                           std::string* pOut);
 
 double getKubernetesMultiplier(const std::string& multiplierStr);
 

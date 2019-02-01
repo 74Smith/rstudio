@@ -1,7 +1,7 @@
 /*
  * model.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -35,6 +35,7 @@ interface Cluster {
    defaultImage: string;
    allowUnknownImages: boolean;
    supports_interactive_sessions: boolean;
+   supports_adhoc_jobs: boolean;
 }
 
 interface Version {
@@ -67,10 +68,16 @@ interface ErrorResult {
    error: ServerError; 
 }
 
+enum ShowClusterType {
+   All = "all",
+   Interactive = "interactive",
+   NonInteractive= "non-interactive"
+}
+
 interface LaunchInput {
    default_name: string;
    launch_spec: LaunchSpec | null;
-   show_non_interactive_clusters: boolean;
+   show_clusters: ShowClusterType;
 }
 
 interface LaunchSpec {
@@ -80,5 +87,22 @@ interface LaunchSpec {
    queues: Array<string>;
    name: string;
    resource_limits: Array<ResourceLimit>;
+}
+
+interface LauncherUIOptions {
+   fieldset_class: string;
+   form_group_class: string;
+   input_addon_class: string;
+   input_hint_class: string;
+   input_hint_error_class: string;
+   job_name_label: string;
+   job_name_placeholder: string;
+   label_class: string;
+   link_label_class: string;
+   select_class: string;
+   show_legend: boolean;
+   table_layout: boolean;
+   textbox_class: string;
+   textbox_error_class: string;
 }
 

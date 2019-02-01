@@ -1,0 +1,7 @@
+*.deb
+*.log
+*.cbp
+*.lic
+*.pem
+rstudio-slurm-launcher
+aws-conf.yml

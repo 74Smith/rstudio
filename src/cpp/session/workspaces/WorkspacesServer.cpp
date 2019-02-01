@@ -1,7 +1,7 @@
 /*
  * WorkspacesServer.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -35,7 +35,6 @@
 
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
-#include "WorkspacesLauncherProxy.hpp"
 
 #include "workspaces-config.h"
 
@@ -198,11 +197,43 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
 
 void handleFileRequest(const http::Request& request, http::Response* pResponse)
 {
-   // fulfill the request
-   http::util::fileRequestHandler(
-                  options().wwwPath().absolutePath(),
-                  kWorkspacesHome,
-                  request, pResponse);
+   // get the uri and strip the query string
+   std::string uri = request.uri();
+   std::size_t pos = uri.find("?");
+   if (pos != std::string::npos)
+      uri.erase(pos);
+
+   // auto-append index.htm to request for root location
+   const char * const kIndexFile = "index.htm";
+   if (uri == kWorkspacesHome)
+      uri += kIndexFile;
+
+   // the main page (and its debug variant in debug builds) have template fields to expand
+   std::string mainPage = std::string(kWorkspacesHome) + kIndexFile;
+   if (uri == mainPage || uri == (kWorkspacesHome "debug.htm"))
+   {
+      // this is the main page, so run it through a filter
+      std::map<std::string, std::string> vars;
+
+      vars["csrf_token"] = string_utils::htmlEscape(
+            request.cookieValue("csrf-token"), 
+            true /* isAttribute */);
+
+      // disable caching so the CSRF token isn't cached
+      pResponse->setNoCacheHeaders();
+
+      // return the index page with the token
+      pResponse->setFile(options().wwwPath().complete(
+            uri.substr(uri.rfind('/') + 1)), 
+            request, text::TemplateFilter(vars));
+   }
+   else
+   {
+      http::util::fileRequestHandler(
+                     options().wwwPath().absolutePath(),
+                     kWorkspacesHome,
+                     request, pResponse);
+   }
 
    if (pResponse->contentType() == "text/html")
    {
@@ -707,7 +738,8 @@ Error Server::init()
       httpServer_.addHandler(kDistributedEventsEndpoint,
                              distributed_events::fireDistributedEventAsync);
 
-      httpServer_.addHandler(kWorkspacesLauncherRpc, proxyLauncherRequest);
+      httpServer_.addBlockingHandler(kWorkspacesHomeUpdateLaunchParams,
+                                     home::updateSessionLaunchParamsHandler);
 
       error = distributed_events::initializeAsync(home::handleEvent);
       if (error)

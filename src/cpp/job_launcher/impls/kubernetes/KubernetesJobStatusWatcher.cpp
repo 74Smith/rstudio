@@ -34,10 +34,23 @@ using namespace rstudio::core;
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
+                                                       const KubernetesJobPrunerPtr& jobPruner,
                                                        unsigned int watchTimeoutSeconds) :
-   jobRepository_(jobRepository), api_(api), notifier_(notifier),
-   watchTimeoutSeconds_(watchTimeoutSeconds), podWatchFailures_(0), eventWatchFailures_(0)
+   jobRepository_(jobRepository),
+   api_(api),
+   notifier_(notifier),
+   jobPruner_(jobPruner),
+   watchTimeoutSeconds_(watchTimeoutSeconds),
+   podWatchFailures_(0),
+   eventWatchFailures_(0),
+   serviceWatchFailures_(0),
+   watchId_(0)
 {
+}
+
+uint_least64_t KubernetesJobStatusWatcher::nextWatchId()
+{
+   return watchId_.fetch_add(1);
 }
 
 std::string KubernetesJobStatusWatcher::watchTypeToStr(WatchType type)
@@ -46,6 +59,8 @@ std::string KubernetesJobStatusWatcher::watchTypeToStr(WatchType type)
       return "Pod";
    else if (type == WatchType::EventWatch)
       return "Event";
+   else if (type == WatchType::ServiceWatch)
+      return "Service";
    else
       return "Unknown";
 }
@@ -56,6 +71,7 @@ Error KubernetesJobStatusWatcher::initialize()
 
    initPodWatch();
    initEventWatch();
+   initServiceWatch();
 
    return Success();
 }
@@ -94,12 +110,29 @@ void KubernetesJobStatusWatcher::initEventWatch()
                                                       _1, WatchType::EventWatch));
 }
 
+void KubernetesJobStatusWatcher::initServiceWatch()
+{
+   util::debugLog([&]() { return "Starting service watch..."; });
+
+   boost::optional<unsigned int> timeout = boost::none;
+   if (watchTimeoutSeconds_ != 0)
+      timeout = watchTimeoutSeconds_;
+
+   serviceStreamHandle_ = api_->watchServices(timeout,
+                                              boost::bind(&KubernetesJobStatusWatcher::onServiceUpdateCallback,
+                                                          boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                          _1),
+                                              boost::bind(&KubernetesJobStatusWatcher::onErrorCallback,
+                                                          boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
+                                                          _1, WatchType::ServiceWatch));
+}
+
 void KubernetesJobStatusWatcher::onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                                      const json::Object& podUpdate)
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onPodUpdate(podUpdate);
+      impl->onPodUpdate(podUpdate, impl->nextWatchId());
    }
 }
 
@@ -108,14 +141,28 @@ void KubernetesJobStatusWatcher::onEventCallback(const boost::weak_ptr<Kubernete
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onEvent(event);
+      impl->onEvent(event, impl->nextWatchId());
    }
 }
 
-void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
+void KubernetesJobStatusWatcher::onServiceUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
+                                                         const json::Object& serviceUpdate)
+{
+   if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
+   {
+      impl->onServiceUpdate(serviceUpdate, impl->nextWatchId());
+   }
+}
+
+void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
+                                         uint_least64_t watchId)
 {
    eventWatchFailures_ = 0;
-   util::debugLog([]() { return "Received event"; });
+
+   util::debugLog([&]()
+   {
+      return "Received event with ID " + safe_convert::numberToString(watchId);
+   });
 
    // parse the event watch object
    std::string type;
@@ -207,7 +254,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
              instance->jobRepository_->insertJob(pJob);
 
              // reprocess this pod info
-             instance->onEvent(event);
+             instance->onEvent(event, watchId);
           },
           [=](const Error& error)
           {
@@ -227,7 +274,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
          LOG_WARNING_MESSAGE("Job repo did not contain pod mentioned by event watch: " + name);
          return;
       }
-   }
+   }   
 
    boost::posix_time::ptime lastUpdateTime;
    error = kubernetesTimeToPTime(lastTimestamp, &lastUpdateTime);
@@ -237,16 +284,39 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event)
       return;
    }
 
-   // update job status message based on this event's details
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // do not process this event if it is stale
+   uint_least64_t lastEventId = jobRepository_->getLastEventId(jobLock, pJob);
+   if (lastEventId > watchId)
+   {
+      util::debugLog([&]()
+      {
+         return "Discarding event with ID " +
+                safe_convert::numberToString(watchId) +
+                " - already processed higher event with ID " +
+                safe_convert::numberToString(lastEventId);
+      });
+
+      return;
+   }
+
+   // update job status message based on this event's details
    notifier_->updateJobStatus(jobLock, pJob, pJob->status,
                               message, lastUpdateTime);
+
+   jobRepository_->setLastEventId(jobLock, pJob, watchId);
 }
 
-void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
+void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
+                                             uint_least64_t watchId)
 {
    podWatchFailures_ = 0;
-   util::debugLog([]() { return "Received pod update"; });
+
+   util::debugLog([&]()
+   {
+      return "Received pod update with ID " + safe_convert::numberToString(watchId);
+   });
 
    // parse the pod watch object
    std::string type;
@@ -336,7 +406,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
           instance->jobRepository_->insertJob(pJob);
 
           // reprocess this pod info
-          instance->onPodUpdate(podUpdate);
+          instance->onPodUpdate(podUpdate, watchId);
        },
        [=](const Error& error)
        {
@@ -345,9 +415,6 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
 
       return;
    }
-
-   // associate this job pod with the actual job object
-   jobRepository_->addJobPod(pJob, podName);
 
    // read pod status
    std::string phase;
@@ -379,12 +446,17 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
       const json::Object& condition = val.get_obj();
 
       std::string lastTransitionTime;
-      error = json::readObject(condition, "lastTransitionTime", &lastTransitionTime);
+      error = json::getOptionalParam(condition, "lastTransitionTime", std::string(), &lastTransitionTime);
       if (error)
       {
          LOG_ERROR(error);
          return;
       }
+
+      // if for some reason there is no lastTransitionTime field for this condition
+      // then we need to skip it, as we can't determine when it became applicable
+      if (lastTransitionTime.empty())
+         continue;
 
       std::string message;
       error = json::getOptionalParam(condition, "message", std::string(), &message);
@@ -515,9 +587,29 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
       }
    }
 
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // associate this job pod with the actual job object
+   jobRepository_->addJobPod(jobLock, pJob, podName);
+
+   // do not process this pod update if it is stale
+   uint_least64_t lastEventId = jobRepository_->getLastPodUpdateId(jobLock, pJob);
+   if (lastEventId > watchId)
+   {
+      util::debugLog([&]()
+      {
+         return "Discarding pod update with ID " +
+                safe_convert::numberToString(watchId) +
+                " - already processed higher pod update with ID " +
+                safe_convert::numberToString(lastEventId);
+      });
+
+      return;
+   }
+
+
    // update job details since we are gauranteed to get the latest snapshot
    // of the job's pod
-   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
    pJob->exitCode = exitCode;
 
    error = json::getOptionalParam(status, "hostIP", std::string(), &pJob->host);
@@ -530,19 +622,169 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate)
    // notify listeners that the job has been updated
    if (type != "DELETED")
    {
-      // pass in the last update time gathered from the json payload from Kubernetes
-      // as that is the true update time
+      // pass in the last update time gathered from the json payload from Kubernetes as that
+      // is the true update time - if one was not specified, we will just use the previously captured value
+      // we cannot use our own concept of true time, because clock skew could hurt us, but passing the same
+      // update time as the last update we received is not harmful (if just barely a little disingenuous)
+      if (lastUpdateTime.is_not_a_date_time())
+         lastUpdateTime = pJob->lastUpdateTime;
       notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase),
                                  statusMessage, lastUpdateTime);
    }
    else
    {
-      // job was deleted - this was either caused by killing the job or canceling it
+      // job was deleted - this was either caused by killing the job, canceling it,
+      // or from it being pruned by another Kubernetes plugin
       // determine which it was based on the current status of the job
-      const char* jobStatus = (pJob->status == Job::Status::Pending ?
-                                  Job::Status::Canceled : Job::Status::Killed);
-      notifier_->updateJobStatus(jobLock, pJob, jobStatus);
+      std::string jobStatus;
+      if (pJob->status == Job::Status::Pending)
+         jobStatus = Job::Status::Canceled;
+      else if (!Job::Status::isTerminal(pJob->status))
+         jobStatus = Job::Status::Killed;
+
+      // else - job was deleted while it was already in a terminal state
+      // this means that it was likely pruned by another kubernetes plugin
+      // in this case, we do not need to update the job status
+      if (!jobStatus.empty())
+         notifier_->updateJobStatus(jobLock, pJob, jobStatus);
    }
+
+   // if the job is now in a terminal state, tell the pruner to
+   // prune it specifically - we do this instead of relying on the
+   // prune interval because in a load-balanced scenario, we ideally
+   // want to prune jobs ASAP when another plugin has pruned them for consistency
+   // (the scheduled pruner task is effectively a back-up catch-all)
+   if (Job::Status::isTerminal(pJob->status))
+      jobPruner_->scheduleJobPruning(jobLock, pJob);
+
+   jobRepository_->setLastPodUpdateId(jobLock, pJob, watchId);
+}
+
+void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpdate,
+                                                 uint_least64_t watchId)
+{
+   serviceWatchFailures_ = 0;
+
+   util::debugLog([&]()
+   {
+      return "Received service update with ID " + safe_convert::numberToString(watchId);
+   });
+
+   // parse the service watch object
+   std::string type;
+   json::Object serviceObject;
+   Error error = json::readObject(serviceUpdate,
+                                  "type", &type,
+                                  "object", &serviceObject);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string kind;
+   error = json::readObject(serviceObject, "kind", &kind);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (kind != "Service")
+   {
+      LOG_WARNING_MESSAGE("Received non service object while watching services: " + kind +
+                          ", json: " + json::write(serviceUpdate));
+      return;
+   }
+
+   // if the service was deleted, we don't care about it as it likely indicates
+   // that the job was deleted - simply ignore the update
+   if (type == "DELETED")
+      return;
+
+   // get the job id from the service object
+   json::Object metadata;
+   error = json::readObject(serviceObject,
+                            "metadata", &metadata);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object labels;
+   error = json::readObject(metadata,
+                            "labels", &labels);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string jobName;
+   error = json::readObject(labels,
+                            "job-name", &jobName);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // check to see if we have the job being referred to
+   // if not, we need to fetch it
+   JobPtr pJob = jobRepository_->getJobById(jobName, "*");
+   if (!pJob)
+   {
+      LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by service watch: " + jobName);
+
+      SharedThis instance = shared_from_this();
+
+      api_->getJob(jobName,
+       [=](const json::Object& job)
+       {
+          JobPtr pJob;
+          Error error = kubernetesJobObjectToJob(job, &pJob);
+          if (error)
+          {
+             LOG_ERROR(error);
+             return;
+          }
+
+          // store the fetched job in the repo
+          instance->jobRepository_->insertJob(pJob);
+
+          // reprocess this service info
+          instance->onServiceUpdate(serviceUpdate, watchId);
+       },
+       [=](const Error& error)
+       {
+          LOG_ERROR(error);
+       });
+
+      return;
+   }
+
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // do not process this service update if it is stale
+   uint_least64_t lastEventId = jobRepository_->getLastServiceUpdateId(jobLock, pJob);
+   if (lastEventId > watchId)
+   {
+      util::debugLog([&]()
+      {
+         return "Discarding service update with ID " +
+                safe_convert::numberToString(watchId) +
+                " - already processed higher service update with ID " +
+                safe_convert::numberToString(lastEventId);
+      });
+
+      return;
+   }
+
+   // update the job with the service details
+   fillJobWithKubernetesServiceData(pJob, serviceObject);
+
+   jobRepository_->setLastServiceUpdateId(jobLock, pJob, watchId);
 }
 
 void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
@@ -579,7 +821,19 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
    }
 
    // cap the retry time at 30 seconds
-   unsigned int numFailures = type == WatchType::PodWatch ? podWatchFailures_ : eventWatchFailures_;
+   unsigned int numFailures = 0;
+   switch (type)
+   {
+      case WatchType::PodWatch:
+         numFailures = podWatchFailures_;
+         break;
+      case WatchType::EventWatch:
+         numFailures = eventWatchFailures_;
+         break;
+      case WatchType::ServiceWatch:
+         numFailures = serviceWatchFailures_;
+         break;
+   }
    boost::posix_time::milliseconds retryTime((numFailures > 8) ? 30000 : ::pow(2, numFailures) * 100);
 
    util::debugLog([&]()
@@ -621,7 +875,7 @@ onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
 void KubernetesJobStatusWatcher::onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
                                               WatchType type)
 {
-   // it is possible (but extremely unlikely) that inrementing the failure count can wrap around
+   // it is possible (but extremely unlikely) that incrementing the failure count can wrap around
    // in that case, the timer will simply expire sooner and restart the exponential back-off
    // as such, do not worry about overflow
    if (type == WatchType::PodWatch)
@@ -633,6 +887,11 @@ void KubernetesJobStatusWatcher::onRetryTimer(const boost::shared_ptr<boost::asi
    {
       ++eventWatchFailures_;
       initEventWatch();
+   }
+   else if (type == WatchType::ServiceWatch)
+   {
+      ++serviceWatchFailures_;
+      initServiceWatch();
    }
 }
 

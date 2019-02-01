@@ -1,7 +1,7 @@
 /*
  * image.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -64,7 +64,7 @@ class ImageControl extends LauncherControl {
 
       // If we have a list of images, build a selectbox
       this.select = document.createElement('select');
-      this.select.className = "form-control";
+      this.select.className = this.uiOptions.select_class;
 
       // If the default is unspecified, create a default option so users can start jobs without
       // specifying the image
@@ -110,13 +110,14 @@ class ImageControl extends LauncherControl {
 
       this.input = document.createElement('input');
       this.input.type = "text";
-      this.input.className = "form-control";
+      this.input.className = this.uiOptions.textbox_class;
       this.group.appendChild(this.input);
 
       if (this.images && this.images.length > 0) {
          // If we have a list of images, create a link to show them (this is effectively just a way
          // to let users undo "Other..."
          let more = document.createElement('a');
+         more.className = this.uiOptions.link_label_class;
          more.innerText = "Show list";
          more.addEventListener('click', evt => {
             this.buildSelect();

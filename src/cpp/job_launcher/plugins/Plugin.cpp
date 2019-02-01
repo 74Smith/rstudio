@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/plugins/Plugin.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/foreach.hpp>
 #include <boost/system/error_code.hpp>
@@ -25,7 +27,6 @@
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/LauncherConfig.hpp>
-#include <launcher/plugins/Plugin.hpp>
 #include <launcher/plugins/PluginRequest.hpp>
 #include <launcher/Util.hpp>
 

@@ -16,6 +16,8 @@
 #ifndef LAUNCHER_IMPLS_KUBERNETES_CONSTANTS_HPP
 #define LAUNCHER_IMPLS_KUBERNETES_CONSTANTS_HPP
 
+#define kConfDefaultFile     "/etc/rstudio/launcher.kubernetes.conf"
 #define kProfilesDefaultFile "/etc/rstudio/launcher.kubernetes.profiles.conf"
+#define kKubernetesUid       "kubernetes-uid"
 
 #endif // LAUNCHER_IMPLS_KUBERNETES_CONSTANTS_HPP

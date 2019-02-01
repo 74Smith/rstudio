@@ -70,7 +70,7 @@ std::string getSockPath()
 
 boost::shared_ptr<Server> createAndRunServer()
 {
-   boost::shared_ptr<Server> server(new Server(getSockPath()));
+   boost::shared_ptr<Server> server(new Server(getSockPath(), true, "rstudio-server"));
    Error error = server->init();
 
    REQUIRE_FALSE(error);
@@ -86,7 +86,8 @@ boost::shared_ptr<http::LocalStreamAsyncClient>
 createClient(boost::asio::io_service& ioService,
              const std::string& method,
              const std::string& uri,
-             bool includeAuth = true)
+             bool includeAuth = true,
+             const std::string& username = "test-user")
 {
    boost::shared_ptr<http::LocalStreamAsyncClient> client(
             new http::LocalStreamAsyncClient(ioService, FilePath(getSockPath())));
@@ -99,7 +100,7 @@ createClient(boost::asio::io_service& ioService,
    if (includeAuth)
    {
       http::Cookie authCookie =
-            http::secure_cookie::createSecureCookie("user-id", "kfeinauer", request,
+            http::secure_cookie::createSecureCookie("user-id", username, request,
                                                      boost::posix_time::time_duration(1, 0, 0, 0),
                                                      "/", false);
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
@@ -111,6 +112,14 @@ createClient(boost::asio::io_service& ioService,
    }
 
    return client;
+}
+
+boost::shared_ptr<http::LocalStreamAsyncClient>
+createAdminClient(boost::asio::io_service& ioService,
+             const std::string& method,
+             const std::string& uri)
+{
+   return createClient(ioService, method, uri, true, "rstudio-server");
 }
 
 void handleError(const Error& error, bool* success)
@@ -190,7 +199,7 @@ context("ApiTests")
       plugins::pluginManagerRef()->stop();
    }
 
-   test_that("Cannot get info endpoint without authoriation")
+   test_that("Cannot get info endpoint without authorization")
    {
       PluginFixture pluginFixture;
 
@@ -219,6 +228,68 @@ context("ApiTests")
 
       // verify that we received the correct status
       CHECK(success);
+
+      server->stop();
+      server->waitUntilStopped();
+      plugins::pluginManagerRef()->stop();
+   }
+
+   test_that("Admin user shows as admin, non admin user does not")
+   {
+      PluginFixture pluginFixture;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      // initialize plugin manager (so api layer can use PluginManager singleton)
+      pluginManagerRef().reset(
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+      pluginManagerRef()->start();
+
+      boost::shared_ptr<Server> server = createAndRunServer();
+
+      boost::shared_ptr<http::LocalStreamAsyncClient> client =
+            createAdminClient(server->ioService(), "GET", "/user");
+
+      // check that admin shows as admin
+      bool success = false;
+      std::string body;
+      client->execute(boost::bind(ensureResponseCode, _1, http::status::Ok, &success, &body),
+                      boost::bind(handleError, _1, &success));
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
+
+      // verify that we received the correct status
+      CHECK(success);
+
+      core::json::Value response;
+      REQUIRE(core::json::parse(body, &response));
+      REQUIRE(response.type() == core::json::ObjectType);
+      core::json::Value isAdmin = response.get_obj()["isAdmin"];
+      CHECK((isAdmin.type() == core::json::BooleanType && isAdmin.get_bool()));
+
+      // check that regular user shows as non admin
+      success = false;
+      body.clear();
+      client = createClient(server->ioService(), "GET", "/user");
+      client->execute(boost::bind(ensureResponseCode, _1, http::status::Ok, &success, &body),
+                      boost::bind(handleError, _1, &success));
+
+      // wait for response
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5),
+                                                               [&](){return success;}));
+
+      // verify that we received the correct status
+      CHECK(success);
+
+      REQUIRE(core::json::parse(body, &response));
+      REQUIRE(response.type() == core::json::ObjectType);
+      isAdmin = response.get_obj()["isAdmin"];
+      CHECK((isAdmin.type() == core::json::BooleanType && !isAdmin.get_bool()));
 
       server->stop();
       server->waitUntilStopped();

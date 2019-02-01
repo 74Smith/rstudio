@@ -32,6 +32,7 @@ typedef std::list<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const core::json::Object&)> GetInfoCompletionHandler;
 typedef boost::function<void(const core::json::Object&)> GetClusterCompletionHandler;
+typedef boost::function<void(const core::json::Object&)> GetUserCompletionHandler;
 typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const impls::JobPtr&)> GetJobCompletionHandler;
@@ -164,6 +165,10 @@ public:
                        const GetInfoCompletionHandler& onComplete,
                        const ErrorHandler& onError);
 
+   core::Error getUser(const std::string& username,
+                       const GetUserCompletionHandler& onComplete,
+                       const ErrorHandler& onError);
+
    core::Error getCluster(const std::string& cluster,
                           const std::string& username,
                           const GetClusterCompletionHandler& onComplete,
@@ -246,6 +251,10 @@ private:
 
    void handleGetInfoResponse(const core::http::Response& response,
                               const GetInfoCompletionHandler& onComplete,
+                              const ErrorHandler& onError);
+
+   void handleGetUserResponse(const core::http::Response& response,
+                              const GetUserCompletionHandler& onComplete,
                               const ErrorHandler& onError);
 
    void handleGetClustersResponse(const std::string& clusterName,

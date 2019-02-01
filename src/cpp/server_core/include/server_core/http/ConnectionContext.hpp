@@ -39,6 +39,7 @@ class ConnectionContext : public boost::enable_shared_from_this<ConnectionContex
 {
 public:
    ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection);
+   virtual ~ConnectionContext() {}
 
    boost::shared_ptr<core::http::AsyncConnection> connection() const { return connection_; }
 

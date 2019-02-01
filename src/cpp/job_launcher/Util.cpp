@@ -13,12 +13,13 @@
  *
  */
 
+#include <launcher/Util.hpp>
+
 #include <boost/format.hpp>
 
 #include <core/system/Crypto.hpp>
 
 #include <launcher/Routing.hpp>
-#include <launcher/Util.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -34,7 +35,7 @@ void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, const 
    LOG_DEBUG_ACTION([=]()
    {
       // construct context information to log
-      std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user()).str();
+      std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user().effectiveUser()).str();
       std::string logStr = contextStr + " " + func();
       return logStr;
    });

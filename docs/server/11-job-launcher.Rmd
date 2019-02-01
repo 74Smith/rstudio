@@ -11,7 +11,7 @@ The RStudio Job Launcher provides the ability for various RStudio applications, 
 
 ### Job Launcher Configuration
 
-Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](http://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options.
+Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html) for supported configuration options.
 
 The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Server Pro server user, specified in the `server-user` configuration paremter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
 
@@ -35,8 +35,8 @@ launcher-sessions-callback-address | Address (http or https) of RStudio Server P
 launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
 launcher-sessions-clusters | Whitelist of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** | 
 launcher-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N** |
-launcher-sessions-container-run-as-root | Whether or not to run as root within the session container. | **N** | 1
-launcher-sessions-create-container-user | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID and GID as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. | **N** | 0
+launcher-sessions-container-run-as-root | Whether or not to run as root within the session container. We recommend you do not use this in most cases. | **N** | 0
+launcher-sessions-create-container-user | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID and GID as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. | **N** | 1
 launcher-sessions-connection-timeout-seconds | Number of seconds to allow for making the initial connection to a launcher session. Connection failures are retried automatically - this is simply to prevent unreachable hosts from hanging the retry process as the default connection timeout on most systems is very high. Only change this if you are having trouble connecting to sessions. A value of 0 indicates that there should be no timeout (system default). | **N** | 3
 
 For example, your `rserver.conf` file might look like the following:
@@ -212,4 +212,4 @@ Once it is configured, you can run the Job Launcher by invoking the command `sud
 
 Plugins allow communication with specific batch cluster / container orchestration systems like Platform LSF and Kubernetes. However, you may be using a system that RStudio does not natively support. Fortunately, the Job Launcher provides a fairly simple means of creating custom plugins that can allow you to spawn jobs on any cluster software you desire. 
 
-Documentation for creating plugins can be found [here](http://docs.rstudio.com/job-launcher/`r params$version`/creating-plugins.html).
+Documentation for creating plugins can be found [here](https://docs.rstudio.com/job-launcher/`r params$version`/creating-plugins.html).

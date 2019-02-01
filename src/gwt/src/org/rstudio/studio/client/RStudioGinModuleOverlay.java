@@ -1,7 +1,7 @@
 /*
  * RStudioGinModuleOverlay.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -24,8 +24,13 @@ import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.SharedProjectPro;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectSharingPreferencesPane;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectSharingPreferencesPanePro;
+import org.rstudio.studio.client.server.remote.RemoteServer;
+import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.WorkbenchNewSession;
 import org.rstudio.studio.client.workbench.WorkbenchNewSessionPro;
+import org.rstudio.studio.client.workbench.model.SessionOpener;
+import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManagerPro;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditor;
@@ -47,5 +52,8 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(WorkbenchNewSession.class).to(WorkbenchNewSessionPro.class);
       bind(ProductEditionInfo.class).to(ProductEditionInfoPro.class);
       bind(LauncherJobManager.class).to(LauncherJobManagerPro.class);
+      bind(RemoteServer.class).to(RemoteServerPro.class);
+      bind(JobLauncherServerOperationsPro.class).to(RemoteServerPro.class);
+      bind(SessionOpener.class).to(SessionOpenerPro.class);
    }
 }

@@ -1,7 +1,9 @@
 declare abstract class LauncherControl {
-    make(): HTMLElement;
+    make(options: LauncherUIOptions): HTMLElement;
     abstract create(column: HTMLElement, group: HTMLElement): void;
     abstract label(): string;
+    private formControl;
+    protected uiOptions: LauncherUIOptions;
 }
 declare class ImageControl extends LauncherControl {
     readonly images: Array<string>;
@@ -41,6 +43,7 @@ interface Cluster {
     defaultImage: string;
     allowUnknownImages: boolean;
     supports_interactive_sessions: boolean;
+    supports_adhoc_jobs: boolean;
 }
 interface Version {
     major: number;
@@ -67,10 +70,15 @@ interface ServerError {
 interface ErrorResult {
     error: ServerError;
 }
+declare enum ShowClusterType {
+    All = "all",
+    Interactive = "interactive",
+    NonInteractive = "non-interactive"
+}
 interface LaunchInput {
     default_name: string;
     launch_spec: LaunchSpec | null;
-    show_non_interactive_clusters: boolean;
+    show_clusters: ShowClusterType;
 }
 interface LaunchSpec {
     cluster: string;
@@ -80,12 +88,29 @@ interface LaunchSpec {
     name: string;
     resource_limits: Array<ResourceLimit>;
 }
+interface LauncherUIOptions {
+    fieldset_class: string;
+    form_group_class: string;
+    input_addon_class: string;
+    input_hint_class: string;
+    input_hint_error_class: string;
+    job_name_label: string;
+    job_name_placeholder: string;
+    label_class: string;
+    link_label_class: string;
+    select_class: string;
+    show_legend: boolean;
+    table_layout: boolean;
+    textbox_class: string;
+    textbox_error_class: string;
+}
 declare class LimitInput {
     readonly input: HTMLInputElement;
     readonly hint: HTMLElement;
+    readonly uiOptions: LauncherUIOptions;
     readonly limit: ResourceLimit;
     readonly units: string;
-    constructor(input: HTMLInputElement, hint: HTMLElement, limit: ResourceLimit, units: string);
+    constructor(input: HTMLInputElement, hint: HTMLElement, uiOptions: LauncherUIOptions, limit: ResourceLimit, units: string);
     formatNumber(num: string): string;
     clearHint(): void;
     showError(error: string): void;
@@ -124,16 +149,29 @@ declare class ResourceControl extends LauncherControl {
     set(value: string): void;
     input: LimitInput;
 }
+declare class LabeledFormControl {
+    readonly uiOptions: LauncherUIOptions;
+    constructor(uiOptions: LauncherUIOptions, labelText: string);
+    addControl(controlElement: HTMLElement): void;
+    host: HTMLDivElement;
+    private groupTable;
+    private row;
+    private controlParent;
+}
 declare class LauncherUI {
     readonly host: HTMLElement;
+    readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
-    constructor(host: HTMLElement, input: LaunchInput);
+    uiOptions?: LauncherUIOptions;
+    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
     initialize(): void;
     renderError(error: ServerError): void;
-    renderUI(info: InfoResult): void;
+    renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void;
     hasCollection(collection: Array<any>): boolean;
     showClusterOptions(index: number): void;
     getLaunchSpec(): LaunchSpec;
+    setJobName(name: string): void;
+    getJobName(): string;
     resuming(): boolean;
     options: HTMLElement;
     cluster: HTMLSelectElement;
@@ -144,4 +182,4 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
 }
-declare function launcherUi(host: HTMLElement, input: LaunchInput): LauncherUI;
+declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

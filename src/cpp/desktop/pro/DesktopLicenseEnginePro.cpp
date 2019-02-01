@@ -1,7 +1,7 @@
 /*
  * DesktopLicenseEnginePro.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -19,6 +19,7 @@
 
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
+#include <core/StringUtils.hpp>
 
 #include <boost/algorithm/string/trim.hpp>
 
@@ -37,6 +38,18 @@ namespace {
 
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
+
+bool parseLicenseFileFields(const json::Object& json, std::string* pFile, std::string* pLicensee)
+{
+   (void)json::readObject(json, "license-file", pFile);
+   boost::algorithm::trim(*pFile);
+   if (pFile->empty())
+      return false;
+
+   (void)json::readObject(json, "licensee", pLicensee);
+   boost::algorithm::trim(*pLicensee);
+   return true;
+}
 
 } // anonymous namespace
 
@@ -83,6 +96,12 @@ void LicenseEngine::detectLicense()
    pLicense_.reset(nullptr);
    desktop::configureProxy(&licenseManager_, &proxySetByAdmin_);
    licenseKey_.clear();
+   licenseFile_.clear();
+   licensee_.clear();
+   hasNoTrial_ = false;
+   proxySetByAdmin_ = false;
+   daysLeft_ = 0;
+   trialType_ = TrialType::NONE;
 
    QString title = desktop::activation().editionName();
    QStringList args;
@@ -227,11 +246,33 @@ void LicenseEngine::checkForLicenseKey()
 
                   if (!hasNoTrial_)
                   {
-                     // try to determine if we have an unverified trial, as this determines
-                     // techniques available to extend the trial
+                     // determine trial type, as this determines techniques available to
+                     // extend the trial; "trial-type" may be absent
                      std::string trialType;
                      (void)json::readObject(json, "trial-type", &trialType);
-                     unverifiedTrial_ = (trialType == "Unverified" || trialType == "unverified");
+                     trialType = string_utils::toLower(trialType);
+                     if (trialType == "unverified")
+                        trialType_ = TrialType::UNVERIFIED;
+                     else if (trialType == "verified")
+                        trialType_ = TrialType::VERIFIED;
+                     else if (trialType == "file")
+                        trialType_ = TrialType::FILE;
+                  }
+
+                  // license-file mode checks
+                  std::string licenseFile;
+                  std::string licensee;
+                  if (parseLicenseFileFields(json, &licenseFile, &licensee))
+                  {
+                     if (licensee.empty())
+                     {
+                        // hmm, having a license-file without a licensee is suspicious;
+                        // let's skip on to look for a different license type
+                        checkServerAdminConfig();
+                        return;
+                     }
+                     licenseFile_ = QString::fromStdString(licenseFile);
+                     licensee_ = QString::fromStdString(licensee);
                   }
 
                   // product-key won't be there if there isn't a key, so ignore error return
@@ -240,30 +281,10 @@ void LicenseEngine::checkForLicenseKey()
                   boost::algorithm::trim(key);
                   if (!key.empty())
                   {
-                     // license-file mode checks
-                     std::string licenseFile;
-                     (void)json::readObject(json, "license-file", &licenseFile);
-                     boost::algorithm::trim(licenseFile);
-                     if (!licenseFile.empty())
-                     {
-                        std::string licensee;
-                        (void)json::readObject(json, "licensee", &licensee);
-                        boost::algorithm::trim(licensee);
-                        if (licensee.empty())
-                        {
-                           // hmm, having a license-file without a licensee is suspicious;
-                           // let's skip on to look for a different license type
-                           checkServerAdminConfig();
-                           return;
-                        }
-                        licenseManager_.mode = core::activation::LICENSE_LOCAL_FILE;
-                        licenseFile_ = QString::fromStdString(licenseFile);
-                        licensee_ = QString::fromStdString(licensee);
-                     }
-                     else
-                     {
+                     if (licenseFile_.isEmpty())
                         licenseManager_.mode = core::activation::LICENSE_LOCAL;
-                     }
+                     else
+                        licenseManager_.mode = core::activation::LICENSE_LOCAL_FILE;
                      licenseKey_ = QString::fromStdString(key);
                      checkLicenseStatus();
                      return;
@@ -359,7 +380,9 @@ void LicenseEngine::autodetectServer()
          // TODO (gary) -- do autodetect if previously auto-detected server has expired
       }
 
-      licenseManager_.mode = core::activation::LICENSE_TRIAL;
+      // Different UI handling if trial is based on a license file versus LimeLM
+      licenseManager_.mode = (getTrialType() == TrialType::FILE) ?
+               core::activation::LICENSE_LOCAL_FILE : core::activation::LICENSE_TRIAL;
    }
    else
    {
@@ -410,9 +433,9 @@ bool LicenseEngine::allowProductUsage(core::activation::LicError* pLicError)
    return core::activation::allowProductUsage(kGracePeriodDays, pLicError);
 }
 
-std::string LicenseEngine::currentLicenseStateMessage()
+std::string LicenseEngine::currentLicenseStateMessage(bool includeNonAlert)
 {
-   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays, includeNonAlert);
 }
 
 std::string LicenseEngine::licenseStatus()
@@ -1154,12 +1177,85 @@ bool LicenseEngine::getHasNoTrial() const
 
 bool LicenseEngine::getUnverifiedTrial() const
 {
-   return unverifiedTrial_;
+   return trialType_ == TrialType::UNVERIFIED;
+}
+
+TrialType LicenseEngine::getTrialType() const
+{
+   return trialType_;
 }
 
 void LicenseEngine::releaseLicense()
 {
    pLicense_.reset();
+}
+
+Error LicenseEngine::installLicenseFile(
+      QWidget* pParentWidget,
+      const core::FilePath& licenseFilePath,
+      std::function<void()> onInstalled,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = desktop::activation().editionName();
+   QString msg = tr("Activating license file");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(licenseFilePath.absolutePath()));
+
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("activate-file"), args, title, msg, 0/*showDialogDelayMs*/,
+         [pParentWidget, onInstalled, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onInstalled();
+               break;
+            case core::activation::LicError::NOT_LICENSE:
+               showError(pParentWidget, title,
+                         tr("File selected is not a valid RStudio license file."), QString());
+               break;
+            default:
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
+Error LicenseEngine::removeLicenseFile(
+         QWidget* pParentWidget,
+         std::function<void()> onRemoved,
+         std::function<void()> onError,
+         std::function<void()> /*onCancel*/)
+{
+   QString title = tr("Remove License");
+   core::FilePath file(licenseFile_.toStdString());
+   if (!file.exists())
+   {
+      showError(pParentWidget, title,
+                tr("License file not found."), licenseFile_);
+      onError();
+      return Success();
+   }
+
+   Error error = file.remove();
+   if (error)
+   {
+      showError(pParentWidget, title,
+                tr("Unable to delete license file."),
+                licenseFile_);
+      onError();
+      return error;
+   }
+   onRemoved();
+   return Success();
 }
 
 } // namespace desktop

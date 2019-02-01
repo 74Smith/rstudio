@@ -260,11 +260,11 @@ void Options::addOverlayOptions(
        "container image to use for default-created launcher sessions")
       (kLauncherSessionsContainerRunAsRoot,
        value<std::string>(&overlayOptions_[kLauncherSessionsContainerRunAsRoot])
-                                   ->default_value("1"),
+                                   ->default_value("0"),
        "whether to run the session containers as root. uses the requesting user's UID if not")
       (kLauncherSessionsCreateContainerUser,
        value<std::string>(&overlayOptions_[kLauncherSessionsCreateContainerUser])
-                                   ->default_value("0"),
+                                   ->default_value("1"),
        "whether to create a user for the container's owner when running launcher session containers")
       (kLauncherSessionsConnectionTimeoutSeconds,
        value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])
@@ -273,8 +273,11 @@ void Options::addOverlayOptions(
       (kLauncherSessionsClusters,
        value<std::string>(&overlayOptions_[kLauncherSessionsClusters])
                                    ->default_value(""),
-       "available clusters for launching interactive sessions (or all launcher clusters if empty)");
-
+       "available clusters for launching interactive sessions (or all launcher clusters if empty)")
+      (kLauncherAdhocJobsClusters,
+       value<std::string>(&overlayOptions_[kLauncherAdhocJobsClusters])
+                                   ->default_value(""),
+       "available clusters for launching adhoc jobs (or all launcher clusters if empty)");
    pRSession->add_options()
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])
@@ -495,7 +498,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    }
 
    // ensure that options not supported with load balancing aren't specified
-   // ensure that kAuthPamSessionsUsePassword isn't used w/ load balancing
    if (load_balancer::isLoadBalanced())
    {
       // not supported because the RSA public/private key is not shared state
@@ -731,21 +733,13 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
    }
 
-   // validation if launcher sessions are enabled
+   // validation of launcher settings
+   std::string launcherAddress = getServerStringOption(kLauncherAddress);
    if (getServerBoolOption(kLauncherSessionsEnabled))
    {
-      bool isIpAddress = http::util::isIpAddress(getServerStringOption(kLauncherAddress));
-      std::string port = getServerStringOption(kLauncherPort);
-
-      if (isIpAddress && port.empty())
+      if (launcherAddress.empty())
       {
-         *pErrMsg = "IP Address specified for launcher address but no port was specified.";
-         return false;
-      }
-
-      if (port.empty() && getServerBoolOption(kLauncherUseSsl))
-      {
-         *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
+         *pErrMsg = kLauncherAddress " must be specified when using launcher sessions";
          return false;
       }
 
@@ -765,6 +759,60 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       {
          *pErrMsg = "Cannot combine options " kLauncherSessionsContainerRunAsRoot
                     " and " kLauncherSessionsCreateContainerUser;
+         return false;
+      }
+
+      // spit out warning if running containers as root
+      if (getServerBoolOption(kLauncherSessionsContainerRunAsRoot))
+      {
+         osWarnings <<
+            "It is recommended not to run containers as root. Only do this if you know "
+            "what you are doing, or only in experimental cases. In most cases, it is desirable "
+            "to run containers as the launching user." << std::endl;
+      }
+
+      // disable PAM logins if password forwarding was not specified
+      // this is required since launcher jobs do not run as root, and thus do not have permission
+      // to use the pam_rootok model to login as other users
+      if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          !getServerBoolOption(kAuthPamSessionsUsePassword))
+      {
+         osWarnings <<
+           "The " << std::string(kAuthPamSessionsEnabled) << " option"
+           " cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
+           " option if using Launcher Sessions, as they run as unprivileged (non-root) users"
+           " and can not use pam_rootok. Disabling PAM sessions." << std::endl;
+         setOverlayOption(kAuthPamSessionsEnabled, false);
+      }
+
+      // disable PAM logins if SSL is not used with the launcher
+      // without SSL it is not safe to forward the password into the launcher session
+      // as it could be sniffed over the network
+      if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          !getServerBoolOption(kLauncherUseSsl))
+      {
+         osWarnings <<
+           "The " << std::string(kAuthPamSessionsEnabled) << " option"
+           " cannot be used without the " << std::string(kLauncherUseSsl) <<
+           " option if using Launcher Sessions to protect user passwords. Disabling PAM sessions." << std::endl;
+         setOverlayOption(kAuthPamSessionsEnabled, false);
+      }
+   }
+
+   if (!launcherAddress.empty())
+   {
+      bool isIpAddress = http::util::isIpAddress(launcherAddress);
+      std::string port = getServerStringOption(kLauncherPort);
+
+      if (isIpAddress && port.empty())
+      {
+         *pErrMsg = "IP Address specified for launcher address but no port was specified.";
+         return false;
+      }
+
+      if (port.empty() && getServerBoolOption(kLauncherUseSsl))
+      {
+         *pErrMsg = "Launcher SSL connections can only be used over TCP/IP";
          return false;
       }
    }

@@ -27,7 +27,8 @@ namespace impls {
 class JobRepository
 {
 public:
-   // default constructor
+   JobRepository() {}
+   virtual ~JobRepository() {}
 
    // returns empty ptr if no such job exists
    JobPtr getJobById(const std::string& jobId,
@@ -40,7 +41,7 @@ public:
 
    size_t numJobs() const;
 
-   void removeJob(JobPtr job);
+   virtual void removeJob(JobPtr job);
 
 protected:
    // mutex is mutable because we have some const operations that acquire the lock in shared mode

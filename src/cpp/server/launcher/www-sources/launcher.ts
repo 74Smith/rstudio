@@ -1,7 +1,7 @@
 /*
  * launcher.ts
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -19,13 +19,16 @@
 /// <reference path="image.ts" />
 /// <reference path="placement.ts" />
 /// <reference path="resource.ts" />
+/// <reference path="labeled-control.ts" />
 
 class LauncherUI {
    constructor(readonly host: HTMLElement,
-               readonly input: LaunchInput) {
+               readonly rpcUrlPrefix: string,
+               readonly input: LaunchInput,
+               public uiOptions?: LauncherUIOptions) {
    }
 
-   /** 
+   /**
     * Initialize the launcher UI by loading the cluster information from the
     * server. 
     */
@@ -35,9 +38,47 @@ class LauncherUI {
       // element)
       this.host.innerText = "Loading...";
 
+      // set default UI options (bootstrap layout/session launching)
+      if (this.uiOptions == undefined) {
+         this.uiOptions = {
+            fieldset_class: "",
+            form_group_class: "form-group",
+            input_addon_class: "input-group-addon",
+            input_hint_class: "form-text text-muted",
+            input_hint_error_class: "form-text text-muted input-error",
+            job_name_label: "Session Name",
+            job_name_placeholder: "New Session",
+            label_class: "col-sm-3 control-label",
+            link_label_class: "",
+            select_class: "form-control",
+            show_legend: true,
+            table_layout: false,
+            textbox_class: "form-control",
+            textbox_error_class: "form-control input-error"
+         };
+      }
+
+      // Read the CSRF token from the document head
+      const metas = document.getElementsByTagName("meta");
+      let csrfToken = "";
+
+      // tslint is too dumb to realize that 'metas' is a NodeListOf<>, which is not iterable and
+      // therefore can't use the simpler for..of form it prefers.
+      // tslint:disable:prefer-for-of
+      for (let i = 0; i < metas.length; i++) {
+         if (metas[i].getAttribute("name") === "csrf-token") {
+            const val = metas[i].getAttribute("content");
+            if (val != null) {
+               csrfToken = val;
+            }
+         }
+      }
+
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
-      xhr.open('get', 'job_launcher_rpc/get_info');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('X-CSRF-Token', csrfToken);
       xhr.onload = evt => {
          let result: Object = null;
 
@@ -49,7 +90,7 @@ class LauncherUI {
             return;
          }
 
-         // If it looks like an error, show the error in a resonable way
+         // If it looks like an error, show the error in a reasonable way
          if (result.hasOwnProperty("error")) {
 
             // Log the result to the debug console
@@ -63,7 +104,7 @@ class LauncherUI {
 
          // Otherwise, render the result
          try {
-            this.renderUI(<InfoResult> result);
+            this.renderUI(<InfoResult> result, this.uiOptions);
          } catch (e) {
             this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
          }
@@ -71,7 +112,7 @@ class LauncherUI {
       xhr.onerror = evt => {
          this.host.innerText = xhr.statusText;
       }
-      xhr.send();
+      xhr.send(JSON.stringify({method: "get_info"}));
    }
 
    /**
@@ -95,12 +136,21 @@ class LauncherUI {
    }
 
    /** 
-    * Given information about the available clusters, creates the HTML
+    * Given information about the available clusters, creates the HTML. By default
+    * layout is done via bootstrap classes, but can be overridden to support
+    * table-based layout and Gwt styles when hosted in the IDE.
     */
-   renderUI(info: InfoResult): void {
-      if (!this.input.show_non_interactive_clusters) {
-         // filter out any clusters that do not support interactive sessions
-         info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+   renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void {
+      switch (this.input.show_clusters) {
+         case ShowClusterType.Interactive:
+            info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+            break;
+         case ShowClusterType.NonInteractive:
+            info.clusters = info.clusters.filter(function(item, index) { return item.supports_adhoc_jobs });
+            break;
+         case ShowClusterType.All:
+         default:
+            break;
       }
 
       this.info = info;
@@ -112,39 +162,30 @@ class LauncherUI {
       form.className = "form-horizontal";
 
       // Create the session name input
-      let nameGroup = document.createElement('div');
-      nameGroup.className = "form-group";
-      let nameLabel = document.createElement('label');
-      nameLabel.innerText = "Session Name";
-      nameLabel.className = "col-sm-3 control-label";
-      nameGroup.appendChild(nameLabel);
+      let nameControl = new LabeledFormControl(this.uiOptions, uiOptions.job_name_label);
+
       let nameHost = document.createElement('div');
       nameHost.className = "col-sm-6 input-group";
       let nameInput = <HTMLInputElement>document.createElement('input');
       nameInput.type = "text";
       nameInput.value = this.input.default_name;
-      nameInput.placeholder = "New Session";
+      nameInput.placeholder = uiOptions.job_name_placeholder;
       nameInput.maxLength = 30;
-      nameInput.className = "form-control";
+      nameInput.className = this.uiOptions.textbox_class;
       nameHost.appendChild(nameInput);
-      nameGroup.appendChild(nameHost);
 
       this.name = nameInput;
-      form.appendChild(nameGroup);
+      nameControl.addControl(nameHost);
+      form.appendChild(nameControl.host);
 
-      // Create the label for the cluster select box
-      let clusterGroup = document.createElement('div');
-      clusterGroup.className = "form-group";
-      let clusterLabel = document.createElement('label');
-      clusterLabel.innerText = "Cluster";
-      clusterLabel.className = "col-sm-3 control-label";
-      clusterGroup.appendChild(clusterLabel);
+      // Create the cluster selection control
+      let clusterControl = new LabeledFormControl(this.uiOptions, "Cluster");
 
       // Create a select box listing each cluster
       let clusterHost = document.createElement('div');
       clusterHost.className = "col-sm-6 input-group";
       this.cluster = document.createElement('select');
-      this.cluster.className = "form-control";
+      this.cluster.className = this.uiOptions.select_class;
       for (let cluster of info.clusters) {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = cluster.name;
@@ -169,12 +210,14 @@ class LauncherUI {
       });
 
       clusterHost.appendChild(this.cluster);
-      clusterGroup.appendChild(clusterHost);
 
-      form.appendChild(clusterGroup);
+      clusterControl.addControl(clusterHost);
+      form.appendChild(clusterControl.host);
 
       // Append the fieldset hosting cluster-specific options; empty for now.
       this.options = document.createElement('fieldset');
+      if (uiOptions.fieldset_class.length > 0)
+         this.options.className = this.uiOptions.fieldset_class;
       form.appendChild(this.options);
 
       this.host.appendChild(form);
@@ -213,18 +256,20 @@ class LauncherUI {
          return;
       }
       
-      // Add legend 
-      let legend = document.createElement('legend');
-      legend.innerText = 'Options';
-      legend.className = 'options';
-      this.options.appendChild(legend);
+      // Add legend
+      if (this.uiOptions.show_legend) {
+         let legend = document.createElement('legend');
+         legend.innerText = 'Options';
+         legend.className = 'options';
+         this.options.appendChild(legend);
+      }
 
       // Show the resource limits
       if (this.hasCollection(cluster.resourceLimits)) {
          for (let limit of cluster.resourceLimits) {
             let control = new ResourceControl(limit);
             this.limits.push(control);
-            this.options.appendChild(control.make());
+            this.options.appendChild(control.make(this.uiOptions));
 
             // Copy resource settings from previous launch spec if applicable
             if (this.resuming()) {
@@ -256,7 +301,7 @@ class LauncherUI {
          for (let constraint in constraints) {
             let control = new PlacementControl(constraint, constraints[constraint]);
             this.constraints.push(control);
-            this.options.appendChild(control.make());
+            this.options.appendChild(control.make(this.uiOptions));
 
             // Copy constraint settings from previous launch spec if applicable
             if (this.resuming()) {
@@ -274,7 +319,7 @@ class LauncherUI {
          // If this cluster has queues, add them
          let control = new QueueControl(cluster.queues);
          this.queue = control;
-         this.options.appendChild(control.make());
+         this.options.appendChild(control.make(this.uiOptions));
 
          // Copy first queue settings from previous launch spec if applicable
          if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {
@@ -302,7 +347,7 @@ class LauncherUI {
          let control = new ImageControl(cluster.images, 
             defaultImage, cluster.allowUnknownImages);
          this.image = control;
-         this.options.appendChild(control.make());
+         this.options.appendChild(control.make(this.uiOptions));
 
          if (this.resuming()) {
             control.set(this.input.launch_spec.container_image);
@@ -373,6 +418,20 @@ class LauncherUI {
       return spec;
    }
 
+   /**
+    * Update the job name
+    */
+   setJobName(name: string ): void {
+      this.name.value = name;
+   }
+
+   /**
+    * Get the job name
+    */
+   getJobName(): string {
+      return this.name.value;
+   }
+
    resuming(): boolean {
       return typeof(this.input.launch_spec) !== "undefined" &&
              this.input.launch_spec !== null;
@@ -388,8 +447,8 @@ class LauncherUI {
    info: InfoResult;
 }
 
-function launcherUi(host: HTMLElement, input: LaunchInput) {
-   let ui = new LauncherUI(host, input);
+function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions) {
+   let ui = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
    ui.initialize();
    return ui;
 }

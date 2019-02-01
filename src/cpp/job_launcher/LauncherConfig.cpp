@@ -13,11 +13,12 @@
  *
  */
 
+#include <launcher/LauncherConfig.hpp>
+
 #include <iostream>
 #include <set>
 
 #include <boost/algorithm/string/predicate.hpp>
-#include <boost/foreach.hpp>
 #include <boost/program_options.hpp>
 #include <boost/regex.hpp>
 #include <boost/thread.hpp>
@@ -37,11 +38,12 @@
 #include <launcher/ConfigParams.hpp>
 #include <launcher/plugins/Plugin.hpp>
 #include <launcher/plugins/PluginMessageHandler.hpp>
-#include <launcher/LauncherConfig.hpp>
 #include <launcher/Util.hpp>
 
 #define kLocalPluginDefaultPath       "/usr/lib/rstudio-server/bin/rstudio-local-launcher"
 #define kKubernetesPluginDefaultPath  "/usr/lib/rstudio-server/bin/rstudio-kubernetes-launcher"
+#define kSlurmPluginDefaultPath       "/usr/lib/rstudio-server/bin/rstudio-slurm-launcher"
+
 
 using namespace rstudio::core;
 
@@ -209,7 +211,7 @@ private:
       if (missingParams.size() > 0)
          return missingRequiredFieldsError("Server", missingParams);
 
-      BOOST_FOREACH(const ConfigParams& params, clusterSettings_)
+      for (const ConfigParams& params : clusterSettings_)
       {
          missingParams = params.unsetRequiredParams();
          if (missingParams.size() > 0)
@@ -237,6 +239,9 @@ private:
 
       else if (lowerType == "kubernetes")
          cluster->pluginFile_ = kKubernetesPluginDefaultPath;
+
+      else if (lowerType == "slurm")
+         cluster->pluginFile_ = kSlurmPluginDefaultPath;
    }
 
    // perform additional hard-validation
@@ -267,7 +272,7 @@ private:
       }
 
       // validate each of the plugin paths
-      BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
+      for (const boost::shared_ptr<Cluster>& cluster : clusters_)
       {
          if (cluster->pluginFile().empty())
             setDefaultPluginFilePath(cluster);
@@ -285,6 +290,46 @@ private:
                                + cluster->name() +
                                " does not exist. Please ensure the cluster has a valid plugin file.",
                                ERROR_LOCATION);
+         }
+      }
+
+      // check to see if multiple of the same plugin is specified and pointing to the same config path
+      // if that is the case, then we need to spit out a warning as it is likely not intended
+      // also prevent two of the same exact plugin from being specified
+      std::set<int> duplicateClusters;
+      for (size_t i = 0; i < clusters_.size(); ++i)
+      {
+         for (size_t j = 0; j < clusters_.size(); ++j)
+         {
+            if (j == i)
+               continue;
+
+            if (duplicateClusters.count(i) > 0 ||
+                duplicateClusters.count(j) > 0)
+               continue;
+
+            const boost::shared_ptr<Cluster>& cluster1 = clusters_.at(i);
+            const boost::shared_ptr<Cluster>& cluster2 = clusters_.at(j);
+
+            if (cluster1->name() == cluster2->name())
+            {
+               return systemError(boost::system::errc::protocol_error,
+                                  "Plugin " + cluster1->name() + " defined multiple times",
+                                  ERROR_LOCATION);
+            }
+
+            if (cluster1->pluginFile() == cluster2->pluginFile() &&
+                cluster1->configFile() == cluster2->configFile())
+            {
+               LOG_WARNING_MESSAGE("Plugins " + cluster1->name() + " and " +
+                                   cluster2->name() + " are of the same type and "
+                                   "are pointing to the same configuration file. This may cause "
+                                   "unintended results. Consider changing the " kConfigClusterConfigFile " setting "
+                                   "for at least one of them");
+
+               duplicateClusters.insert(i);
+               duplicateClusters.insert(j);
+            }
          }
       }
 
@@ -337,7 +382,7 @@ public:
       // parse config settings
       std::string section;
       bool inSection = false;
-      BOOST_FOREACH(const std::string& line, lines)
+      for (const std::string& line : lines)
       {
          // skip comments and whitespace
          std::string trimmedLine = string_utils::trimWhitespace(line);

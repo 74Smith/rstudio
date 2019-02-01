@@ -1,7 +1,7 @@
 /*
  * WorkbenchNewSessionDialog.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,8 +15,12 @@
 
 package org.rstudio.studio.client.workbench;
 
+import com.google.gwt.user.client.ui.HTMLPanel;
+import com.google.gwt.user.client.ui.VerticalPanel;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.js.JsObject;
+import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
@@ -28,6 +32,11 @@ import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.LaunchInput;
+import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
+import org.rstudio.studio.client.launcher.ui.LauncherUi;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.projects.model.OpenProjectParams;
 import org.rstudio.studio.client.workbench.prefs.model.GeneralPrefs;
@@ -51,20 +60,23 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
 {
    public class Result
    {
-      public Result(boolean isProject, String directory, RVersionSpec rVersion)
+      public Result(boolean isProject, String directory, RVersionSpec rVersion, LaunchSpec launchSpec)
       {
          isProject_ = isProject;
          directory_ = directory;
          rVersion_ = rVersion;
+         launchSpec_ = launchSpec;
       }
       
       public boolean isProject() { return isProject_; }
       public String getDirectory() { return directory_; }
       public RVersionSpec getRVersion() { return rVersion_; }
+      public LaunchSpec getLaunchSpec() { return launchSpec_; }
       
       private final boolean isProject_;
       private final String directory_;
       private final RVersionSpec rVersion_;
+      private final LaunchSpec launchSpec_;
    }
 
    
@@ -79,12 +91,17 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       projectOpener_ = projectOpener;
       generalPrefs_ = prefs;
       setOkButtonCaption("Start");
+      
+      // if this session is launcher-based, then all sessions are launcher-based
+      // and we need to prompt for launcher arguments when starting a new session
+      launcherSessions_ = RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
    }
 
    @Override
    protected Widget createMainWidget() 
    {
       HorizontalPanel container = new HorizontalPanel();
+      VerticalPanel innerContainer = new VerticalPanel();
       Image image = new Image(RESOURCES.workbenchNewSessionLogo());
       image.addStyleName(RESOURCES.styles().image());
       container.add(image);
@@ -92,14 +109,14 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       Styles styles = RESOURCES.styles();
       grid_ = new Grid(3, 2);
       grid_.setCellSpacing(6);
-      grid_.setStylePrimaryName(styles.mainWidget());
+      innerContainer.setStylePrimaryName(styles.mainWidget());
   
       // start within
       Label startWithinLabel = new Label("Start within:");
       startWithinLabel.addStyleName(styles.paddedCaption());
       grid_.setWidget(0, 0, startWithinLabel);
       HorizontalPanel startWithinPanel = new HorizontalPanel();
-      final String kStartWithinGroup = new String("StartWithin");
+      final String kStartWithinGroup = "StartWithin";
       projectRadioButton_ = new RadioButton(kStartWithinGroup, "Project"); 
       workingDirRadioButton_ = new RadioButton(kStartWithinGroup, 
                                                "Directory");
@@ -198,14 +215,60 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          updateDefaultRVersion(true);
       }
       
-      container.add(grid_);
+      innerContainer.add(grid_);
+      container.add(innerContainer);
+      
+      // launcher parameters
+      if (launcherSessions_)
+      {
+         Label launcherLabel = new Label("Launcher Options");
+         launcherLabel.addStyleName(styles.header());
+         innerContainer.add(launcherLabel);
+         HTMLPanel launcherPanel = new HTMLPanel("<div>Loading...</div>");
+         innerContainer.add(launcherPanel);
+         
+         // load the Javascript for launcher-specific job options UI
+         LauncherUi.load(() -> {
+            LaunchInput input = new LaunchInput();
+            input.default_name = "New Session";
+            input.launch_spec = getCurrentLaunchParams();
+            input.show_clusters = "interactive";
+   
+            // override UI styles to match Gwt (versus default bootstrap)
+            LauncherUiOptions options = new LauncherUiOptions();
+            options.fieldset_class = styles.fieldset();
+            options.form_group_class = styles.spaced();
+            options.input_addon_class = styles.inputaddon();
+            options.input_hint_class = styles.inputhint();
+            options.input_hint_error_class = styles.inputhint() + " " + styles.inputerror();
+            options.job_name_label = "Session Name";
+            options.job_name_placeholder = "New Session";
+            options.label_class = "gwt-Label" + " " + styles.labelwidth();
+            options.link_label_class = "rstudio-HyperlinkLabel" + " " +
+               ThemeStyles.INSTANCE.handCursor() + " " + styles.linktweaks();
+            options.select_class = "gwt-ListBox";
+            options.show_legend = false;
+            options.table_layout = true;
+            options.textbox_class = "gwt-TextBox";
+            options.textbox_error_class = "gwt-TextBox " + styles.inputerror();
+   
+            launcherUi_ = LauncherUi.launcherUi(launcherPanel.getElement(), "", input, options);
+         });
+      }
       return container;
+   }
+   
+   private static LaunchSpec getCurrentLaunchParams()
+   {
+      JsObject launchParams =
+            RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters();
+      return AdaptObject.asLaunchSpec(launchParams);
    }
 
    @Override
    protected Result collectInput() 
    {
-      return new Result(isProject(), getDirectory(), getRVersion());
+      return new Result(isProject(), getDirectory(), getRVersion(), getLaunchSpec());
    }
    
    @Override
@@ -216,6 +279,13 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
                "No Project Selected", 
                "You must specify a project to start the new session within.");
+         return false;
+      }
+      else if (launcherSessions_ && input.getLaunchSpec() == null)
+      {
+         RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+               "Launcher Options Incomplete",
+               "You must specify job launcher options for the new session.");
          return false;
       }
       else
@@ -247,6 +317,17 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          return null;
 
       return rVersionSelector_.getRVersion();
+   }
+   
+   private LaunchSpec getLaunchSpec()
+   {
+      if (launcherUi_ == null)
+      {
+         // not using launcher or launcher UI hasn't completed loading
+         return null;
+      }
+      
+      return launcherUi_.getLaunchSpec();
    }
    
    private ValueChangeHandler<Boolean> contextChangedHandler_ = 
@@ -357,7 +438,6 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    private GeneralPrefs generalPrefs_;
    private final ProjectOpener projectOpener_;
    
-   
    private Grid grid_;
    private RVersionSelectWidget rVersionSelector_;
    private RadioButton projectRadioButton_;
@@ -369,7 +449,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    private DirectoryChooserTextBox workingDirChooser_;
    
    private String defaultWorkingDir_ = "~";
-
+   private final boolean launcherSessions_;
+   private LauncherUi launcherUi_;
    
    private class ProjectChooserTextBox extends TextBoxWithButton 
    {
@@ -427,9 +508,16 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       String paddedCaption();
       String firstRadioButton();
       String leftPaddedWidget();
-      String selectWidget();
       String versionSelectWidget();
       String image();
+      String fieldset();
+      String spaced();
+      String inputaddon();
+      String inputhint();
+      String linktweaks();
+      String labelwidth();
+      String inputerror();
+      String header();
    }
   
    interface Resources extends ClientBundle
@@ -440,7 +528,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       ImageResource workbenchNewSessionLogo();
    }
    
-   static Resources RESOURCES = (Resources)GWT.create(Resources.class) ;
+   static Resources RESOURCES = GWT.create(Resources.class);
    public static void ensureStylesInjected()
    {
       RESOURCES.styles().ensureInjected();

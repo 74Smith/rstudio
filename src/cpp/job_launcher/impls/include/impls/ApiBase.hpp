@@ -20,6 +20,7 @@
 
 #include <core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/system/PosixGroup.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
@@ -175,6 +176,11 @@ protected:
 
    template <typename T>
    void logStreamFree(const std::string& jobId);
+
+
+   bool getUserGroups(uint64_t requestId,
+                      const std::string& username,
+                      std::vector<core::system::group::Group>* pGroups);
 
    // error helpers
    void sendJobNotRunningError(uint64_t requestId);

@@ -13,10 +13,10 @@
  *
  */
 
+#include <launcher/plugins/PluginMessage.hpp>
+
 #include <core/Log.hpp>
 #include <core/SafeConvert.hpp>
-
-#include <launcher/plugins/PluginMessage.hpp>
 
 namespace rstudio {
 namespace job_launcher {

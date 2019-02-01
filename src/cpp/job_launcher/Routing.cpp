@@ -13,6 +13,8 @@
  *
  */
 
+#include <launcher/Routing.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/bind.hpp>
@@ -20,8 +22,6 @@
 
 #include <core/http/Util.hpp>
 #include <core/Thread.hpp>
-
-#include <launcher/Routing.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -31,8 +31,12 @@ using namespace rstudio::core::http;
 
 RoutingConnectionContext::RoutingConnectionContext(
          const boost::shared_ptr<core::http::AsyncConnection>& connection,
-         const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount):
-   ConnectionContext(connection), connectionCount_(connectionCount), user_(user), id_(id)
+         const LauncherUser& user,
+      uint64_t id, std::atomic<unsigned int>& connectionCount):
+   ConnectionContext(connection),
+   connectionCount_(connectionCount),
+   user_(user),
+   id_(id)
 {
   // increment connection counter
   connectionCount_.fetch_add(1);

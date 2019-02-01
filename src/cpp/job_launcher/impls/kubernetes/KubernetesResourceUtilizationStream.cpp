@@ -13,6 +13,8 @@
  *
  */
 
+#include "KubernetesResourceUtilizationStream.hpp"
+
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
@@ -20,7 +22,6 @@
 #include <core/SafeConvert.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
-#include "KubernetesResourceUtilizationStream.hpp"
 
 namespace rstudio {
 namespace job_launcher {

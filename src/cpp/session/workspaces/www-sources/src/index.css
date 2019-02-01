@@ -1,34 +1,3 @@
-
-/* 
- * Styles shared among the homepage elements
- */
-
-body
-{
-    background-color: #e5e6ea;
-    font-family: "Lucida Sans", "DejaVu Sans", "Lucida Grande", "Segoe UI", Verdana, Helvetica, sans-serif;
-    font-size: 12px;
-}
-
-h2
-{
-    font-size: 1.7em;
-}
-
-h3
-{
-    font-size: 1.1em;
-    text-transform: uppercase;
-}
-
-h4
-{
-    border-bottom: 1px solid #989898;
-    margin-top: 0px;
-    padding-bottom: 5px;
-    font-size: 1.1em;
-}
-
 /* do nothing section for modal title
    the previous h4 section was causing an
    errant line due to border-bottom */
@@ -87,6 +56,12 @@ input[type="checkbox"]:checked:before {
   background-repeat: no-repeat;
   background-position-x: 2px;
   background-position-y: 2px;
+}
+
+
+.content-list
+{
+    margin-top: 40px;
 }
 
 .content-box
@@ -159,59 +134,6 @@ input[type="checkbox"]:checked:before {
 }
 
 /* 
- * RStudio Server Pro header
- */
-
-.header-image
-{
-    float: left; 
-    margin-top: -25px;
-    margin-left: 5px;
-    margin-right: 5px;
-}
-
-.logo-image
-{
-    float: left; 
-    margin-top: -15px;
-    margin-left: 5px;
-    margin-right: 5px;
-}
-
-/* 
- * RStudio Server Pro banner
- */
-
-.header-box
-{
-    border: 1px solid #c6c7ca;
-    border-radius: 10px;
-    margin-top: 40px;
-    background-color: #eff0f3;
-}
-
-.header-box h2
-{
-    margin-top: 10px;
-    margin-bottom: 10px;
-    color: #6e7fa1;
-}
-
-.username
-{
-    float: right;
-    font-size: 1.1em;
-    margin: 10px;
-    margin-top: 13px;
-}
-
-.username input
-{
-    vertical-align: top;
-    margin-top: -1px;
-}
-
-/* 
  * Toolbar buttons/separator in Projects 
  */
 
@@ -281,6 +203,11 @@ h3.task-header
     border: 0;
 }
 
+.task-tools.expander
+{
+    margin-left: 15px;
+}
+
 .select-all
 {
     margin-top: 20px;
@@ -301,7 +228,6 @@ h3.task-header
 .task-list
 {
     padding-left: 0px;
-    padding-bottom: 30px;
 }
 
 .task-list .task
@@ -331,6 +257,7 @@ h3.task-header
 }
 
 .task-list .session:hover,
+.task-list .job:hover,
 .task-list .session.hijack
 {
     box-shadow: inset 0px 0px 2px 3px rgba(0,0,0,0.10); 
@@ -511,15 +438,25 @@ input[type="checkbox"].task-checkbox
     padding-right: 5px;
 }
 
+.job-status-badge {
+    float: right;
+    margin-right: 5px;
+}
+
+.job-status-badge a {
+    display: block;
+    font-size: 10px;
+    margin-top: 5px;
+    text-align: right;
+}
+
 .job-status {
     border-radius: 3px; 
     background-color: #909090;
     padding: 5px;
-    float: right;
     color: #ffffff;
     text-transform: uppercase;
     font-weight: bold;
-    margin-right: 5px;
 }
 
 .job-status.Running {
@@ -537,7 +474,8 @@ input[type="checkbox"].task-checkbox
     padding-bottom: 20px;
 }
 
-.job-details:last-child {
+.job-details:last-child
+{
     border-bottom: 0;
 }
 
@@ -556,6 +494,44 @@ input[type="checkbox"].task-checkbox
 .session-info-tabs .tab-pane {
     height: 300px; 
     overflow-y: auto;
+}
+
+/*
+ * Job details page
+ */
+
+.job-output {
+    background-color: #101010;
+    color: #f0f0f0;
+    padding: 15px;
+    border: 2px solid #404040;
+    border-radius: 4px;
+    font-family: monospace;
+    margin-bottom: 20px;
+}
+
+.job-output .job-output-stdout,
+.job-output .job-output-stderr {
+    white-space: pre-wrap;
+}
+
+.job-output .job-output-stdout {
+    color: #f0f0f0;
+}
+
+.job-output .job-output-stderr {
+    color: #ff1010;
+}
+
+.job-output .spinner {
+    margin-top: 10px;
+    height: 25px;
+    width: 25px;
+}
+
+.jobs-page .resources {
+    overflow: hidden;
+    text-align: right;
 }
 
 /* 
@@ -676,14 +652,19 @@ table.recently-published tr th
     text-align: center;
 }
 
-.loading .spinner
+.loading .spinner 
 {
     width: 50px;
     height: 50px;
-    border: 0px;
-    animation: spinner 3s linear infinite;
     margin-left: auto;
     margin-right: auto;
+}
+
+.loading .spinner,
+.job-output .spinner
+{
+    border: 0px;
+    animation: spinner 3s linear infinite;
 }
 
 .loading p

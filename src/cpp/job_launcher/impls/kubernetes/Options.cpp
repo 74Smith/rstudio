@@ -13,17 +13,16 @@
  *
  */
 
+#include "Options.hpp"
+
 #include <boost/thread.hpp>
 
-#include <core/system/FileMode.hpp>
+#include <core/ProgramOptions.hpp>
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/plugins/Plugin.hpp>
 
 #include <impls/Util.hpp>
-
-#include "Constants.hpp"
-#include "Options.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -38,36 +37,24 @@ Options& options()
    return instance ;
 }
 
-core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& osWarnings)
+core::ProgramStatus Options::readImpl(
+   int argc,
+   char * const argv[],
+   const std::string& configFile,
+   std::ostream& osWarnings,
+   boost::program_options::options_description& program)
 {
    using namespace boost::program_options;
-
-   std::string configFile = getConfigFileOption(argc, argv);
-
-   options_description program("program");
    program.add_options()
-      (kConfigScratchPath,
-       value<std::string>(&scratchPath_)->default_value("/var/lib/rstudio-launcher"),
-       "scratch path where miscellaneous data is stored")
-      ("job-expiry-hours",
-       value<unsigned int>(&jobExpiryHours_)->default_value(24),
-       "amount of hours before completed jobs are removed from the system")
-      (kConfigServerUser,
-       value<std::string>(&serverUser_)->default_value("rstudio-server"),
-       "server user to run as")
-      (kConfigEnableDebugLogging,
-       value<bool>(&enableDebugLogging_)->default_value(false),
-       "whether or not to enable verbose debug logging")
-      (kConfigThreadPoolSize,
-       value<unsigned int>(&threadPoolSize_)->default_value(
-          std::max<unsigned int>(4, boost::thread::hardware_concurrency())),
-       "total number of threads to use for thread pool")
-      (kConfigHeartbeatIntervalSeconds,
-       value<unsigned int>(&heartbeatIntervalSeconds_)->default_value(DEFAULT_HEARTBEAT_INTERVAL_SECONDS),
-       "heartbeat interval in seconds - 0 to disable")
       ("api-url",
        value<std::string>(&apiUrl_),
        "URL of the Kubernetes API")
+      ("verify-ssl-certs",
+       value<bool>(&verifySslCerts_)->default_value(true),
+       "whether or not to enforce validation of ssl certificates when connecting to the api-url")
+      ("fetch-limit",
+       value<unsigned int>(&fetchLimit_)->default_value(500),
+       "maximum amount of objects to fetch for getting various collections from the Kubernetes API")
       ("auth-token",
        value<std::string>(&authToken_),
        "auth token to use for authenticating with Kubernetes")
@@ -76,14 +63,11 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "timeout for watch endpoints - recommended to have a proactive timeout to prevent hanging streams")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
-       "path to profile configuration");
+       "path to profile configuration")
+      ("kubernetes-namespace",
+       value<std::string>(&kubernetesNamespace_)->default_value("rstudio"),
+       "kubernetes namespace to create jobs in");
 
-   // define program options
-   if (configFile.empty())
-   {
-      FilePath defaultConfigPath("/etc/rstudio/launcher.kubernetes.conf");
-      configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
-   }
    program_options::OptionsDescription optionsDesc("rstudio-kubernetes-launcher", configFile);
 
    // register command line and file sources for config parsing
@@ -94,29 +78,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    ProgramStatus status = program_options::read(optionsDesc, argc, argv, false, true);
    if (status.exit())
       return status;
-
-   if (!scratchPath().exists())
-   {
-      // ensure scratch path exists
-      Error error = scratchPath().ensureDirectory();
-      if (error)
-      {
-         // if the scratch path does not exist, fail out
-         osWarnings << "Invalid scratch path - please ensure that it exists" << std::endl;
-         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
-      }
-
-      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
-      // but give full access to the server user
-      error = core::system::changeFileMode(scratchPath(),
-                                           core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
-      if (error)
-      {
-         osWarnings << "Could not set permissions on scratch path - "
-                       "it is recommended to set them to rwxr-xr-x" << std::endl;
-         return ProgramStatus(true, error.code().value());
-      }
-   }
 
    if (profileConfig_ != kProfilesDefaultFile)
    {
