@@ -48,6 +48,7 @@ public:
    KubernetesApi(boost::asio::io_service& ioService,
                  const std::string& baseUrl,
                  const std::string& authToken,
+                 const std::string& kubernetesNamespace,
                  bool verifySslCerts,
                  unsigned int collectionFetchLimit);
 
@@ -176,6 +177,7 @@ private:
    boost::asio::io_service& ioService_;
    std::string baseUrl_;
    std::string authToken_;
+   std::string kubernetesNamespace_;
    bool verifySslCerts_;
    std::string protocol_;
    std::string host_;

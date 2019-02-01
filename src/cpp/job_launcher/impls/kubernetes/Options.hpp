@@ -47,6 +47,7 @@ public:
    unsigned int fetchLimit() { return fetchLimit_; }
    const std::string& authToken() const { return authToken_; }
    const std::string& profileConfig() const { return profileConfig_; }
+   const std::string& kubernetesNamespace() const { return kubernetesNamespace_; }
 
 protected:
    core::ProgramStatus readImpl(
@@ -63,6 +64,7 @@ private:
    unsigned int fetchLimit_;
    std::string authToken_;
    std::string profileConfig_;
+   std::string kubernetesNamespace_;
 };
 
 } // namespace kubernetes

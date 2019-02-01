@@ -119,6 +119,7 @@ It is recommended not to change the default values which come from the Job Launc
 | profile-config    | Path to the user and group profiles configuration file (explained in more detail below).                                     | **N**          | /etc/rstudio/launcher.kubernetes.profiles.conf |
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token        | The auth token for the `job-launcher` service account. This is used to authenticate with the Kubernetes API. This should be base-64 encoded. See below for more information. | **Y** |          |           
+| kubernetes-namespace | The Kubernetes namespace to create jobs in. Note that the account specified by the `auth-token` setting must have full API privileges within this namespace. See [Kubernetes Cluster Requirements] below for more information. | **N** | rstudio |
 | verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to `api-url`. Only applicable if connecting over HTTPS. For production use, you should always have this set to true, but can be disabled for testing purposes. | **N** | 1 |
 | watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stops. This is to help prevent job status updates from hanging in some environments. It is recommended to keep the default, but it can be raised if job status hangs are not apparent, or turned off by setting this to 0. | **N** | 300 |
 | fetch-limit       | The maximum amount of objects to request per API call from the Kubernetes Service for GET collection requests. It is recommended you only change the default if you run into size issues with the returned payloads. | **N** | 500 |
@@ -191,14 +192,13 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 In order for the Kubernetes plugin to run correctly, the following assumptions about the Kubernetes cluster must be true:
 
 * The Kubernetes API must be enabled and reachable from the machine running the Job Launcher
-* There must be a namespace named rstudio
-* There must be a service account named `job-launcher` in the rstudio namespace
-* The service account must have full cluster-admin privileges, provided by a rolebinding
+* There must be a namespace to create jobs in, which can be specified via the `kubernetes-namespace` configuration mentioned above (this defaults to `rstudio`)
+* There must be a service account that has full API access for all endpoints and API groups underneath the aforementioned namespace, and the account's auth token must be supplied to the plugin via the `auth-token` setting
 * The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
 
-The following sample script can be run to create the `job-launcher` service account and `rstudio` namespace, granting the launcher full API access to manage RStudio jobs:
+The following sample script can be run to create a `job-launcher` service account and `rstudio` namespace, granting the service account (and thus, the launcher) full API access to manage RStudio jobs:
 
 ```
 kubectl create namespace rstudio
