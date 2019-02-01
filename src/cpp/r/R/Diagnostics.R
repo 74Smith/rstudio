@@ -61,7 +61,17 @@ capture.output({
     diag <- system(cppDiag, intern=TRUE)
     cat(diag, sep="\n")
   }
-  
+
+  # amend with licensing status information if we have a license manager
+  if (identical(sysName, "Darwin"))
+     licenseMgr <- "../../MacOS/license-manager"
+  else
+     licenseMgr <- paste0("../bin/diagnostics", ext)
+
+  if (file.exists(licenseMgr)) {
+    status <- system(paste(licenseMgr, "status"), intern=TRUE)
+    cat(status, sep="\n")
+  }
   
 }, file=diagnosticsFile)
 
