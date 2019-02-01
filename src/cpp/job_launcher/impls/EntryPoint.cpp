@@ -17,6 +17,7 @@
 
 #include <boost/asio.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
@@ -40,19 +41,22 @@ bool s_exit = false;
 boost::mutex s_mutex;
 boost::condition_variable s_cond;
 
-void signalShutdown() {
+void signalShutdown()
+{
    // signal that we are ready to exit
    boost::unique_lock<boost::mutex> lock(s_mutex);
    s_exit = true;
    s_cond.notify_all();
 }
 
-void onSignal(int signal) {
+void onSignal(int signal)
+{
    LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
    signalShutdown();
 }
 
-void onFrameworkError(const Error &error) {
+void onFrameworkError(const Error &error)
+{
    LOG_ERROR(error);
    LOG_ERROR_MESSAGE("Received fatal error while attempting to communicate with Job Launcher Framework.");
 
@@ -68,6 +72,11 @@ ProgramStatus initialize(
    OptionsBase* options,
    boost::shared_ptr<impls::FrameworkCommunicator>& comms)
 {
+   // catch unhandled exceptions
+   Error error = crash_handler::initialize();
+   if (error)
+      LOG_ERROR(error);
+
    // initialize system log so we capture all errors including ones which occur reading the config file
    initializeSystemLog(pluginName, kLogLevelInfo);
 

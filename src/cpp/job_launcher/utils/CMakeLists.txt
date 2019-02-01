@@ -43,6 +43,7 @@ target_link_libraries(launcher-proxy
    rstudio-core
    rstudio-server-core
    rstudio-launcher-lib
+   ${CRASHPAD_LIBRARIES}
 )
 
 add_subdirectory(load_test)

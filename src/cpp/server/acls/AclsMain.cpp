@@ -26,6 +26,7 @@
 #include <sys/types.h>
 #include <sys/capability.h>
 
+#include <core/CrashHandler.hpp>
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/SafeConvert.hpp>
@@ -684,11 +685,16 @@ int main(int argc, char* const argv[])
    using namespace rstudio::server::acls;
    try
    { 
+      // catch unhandled exceptions
+      Error error = core::crash_handler::initialize();
+      if (error)
+         LOG_ERROR(error);
+
       json::Object result;
       std::vector<std::string> failedPaths;
 
       // create the ACL provider
-      Error error = executeJob(argc, argv, &failedPaths);
+      error = executeJob(argc, argv, &failedPaths);
 
       if (error)
       {

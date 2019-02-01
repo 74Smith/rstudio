@@ -19,6 +19,7 @@
 
 #include <boost/asio.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <server_core/http/SecureCookie.hpp>
@@ -219,6 +220,11 @@ int main (int argc, char * const argv[])
       LOG_ERROR(error);
       return EXIT_FAILURE;
    }
+
+   // catch unhandled exceptions
+   error = core::crash_handler::initialize();
+   if (error)
+      LOG_ERROR(error);
 
    // create plugin manager
    using namespace job_launcher::plugins;
