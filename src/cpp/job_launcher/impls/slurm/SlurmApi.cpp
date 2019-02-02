@@ -432,7 +432,6 @@ Error SlurmApi::getJobs(
          if (jobSummaries.empty())
             return onResult(emptyList, Success());
 
-         std::string jobIds;
          auto jobs = boost::make_shared<JobList>();
          auto mutex = boost::make_shared<boost::mutex>();
          auto hadError = boost::make_shared<bool>(false);
@@ -489,12 +488,11 @@ Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
    if (error)
       return error;
 
-   if (result.exitStatus || !result.stdErr.empty())
-   {
-      if (!result.stdErr.empty())
-         util::debugLog([result]() { return "Failed to retrieve jobs: " + result.stdErr; });
+   if (!result.stdErr.empty())
+      util::debugLog(
+         [result]() { return "Received message while retrieving jobs: " + result.stdErr; });
+   if (result.exitStatus)
       return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
-   }
 
    return parseJobs(result.stdOut, pJobs);
 }
@@ -687,12 +685,10 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
    if (error)
       return error;
 
-   if (result.exitStatus || !result.stdErr.empty())
-   {
-      if (!result.stdErr.empty())
-         util::debugLog([result]() { return "Failed to retrieve job summaries: " + result.stdErr; });
+   if (!result.stdErr.empty())
+      util::debugLog([result]() { return "Received message while retrieving job summaries: " + result.stdErr; });
+   if (result.exitStatus)
       return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
-   }
 
    return parseJobSummaries(result.stdOut, pJobSummaries);
 }
@@ -719,21 +715,18 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
    {
       Error err = Success();
 
-      const bool wasError = exitCode || !errorStr->empty();
-      if (wasError)
+      if (!errorStr->empty())
       {
          std::string message =
             command.formatAsString() +
             " exited with code " +
-            safe_convert::numberToString(exitCode);
-         if (!errorStr->empty())
-         {
-            message += " and error message \"" + *errorStr + "\"";
+            safe_convert::numberToString(exitCode) +
+            " and error message \"" +
+            *errorStr + "\"";
             util::debugLog([message]() { return message; });
-         }
       }
 
-      if (cmdResult->empty() && wasError)
+      if (cmdResult->empty() && exitCode)
       {
          err = Error(errc::toSlurmErrorCode(*errorStr), ERROR_LOCATION);
       }
