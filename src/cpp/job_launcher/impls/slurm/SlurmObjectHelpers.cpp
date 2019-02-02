@@ -54,11 +54,6 @@ std::string makeUniqueString()
    return formatter.str();
 }
 
-inline std::string quote(const std::string str)
-{
-   return "\"" + str + "\"";
-}
-
 } // anonymous namespace
 
 
@@ -258,7 +253,7 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCo
                makeUniqueString() +
                "-" +
                tagsStr;
-   slurmCommand->args.push_back(BatchOptions::JobName.toString(quote(*fullName)));
+   slurmCommand->args.push_back(BatchOptions::JobName.toString(*fullName));
 
    // If job name wasn't specified by the user, one should be generated before this is called.
 
@@ -302,14 +297,16 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCo
    }
 
    if (!pJob->stdoutFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Output.toString(quote(pJob->stdoutFile)));
+      slurmCommand->args.push_back(BatchOptions::Output.toString(pJob->stdoutFile));
    else
-      slurmCommand->args.push_back(BatchOptions::Output.toString(quote(pJob->name + kDefaultOutputFilePostfix)));
+      slurmCommand->args.push_back(
+         BatchOptions::Output.toString(pJob->name + kDefaultOutputFilePostfix));
 
    if (!pJob->stderrFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Error.toString(quote(pJob->stderrFile)));
+      slurmCommand->args.push_back(BatchOptions::Error.toString(pJob->stderrFile));
    else
-      slurmCommand->args.push_back(BatchOptions::Error.toString(quote(pJob->name + kDefaultErrorFilePostfix)));
+      slurmCommand->args.push_back(
+         BatchOptions::Error.toString(pJob->name + kDefaultErrorFilePostfix));
 }
 
 } // namespace slurm

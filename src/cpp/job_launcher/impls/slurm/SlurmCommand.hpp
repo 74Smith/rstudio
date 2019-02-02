@@ -63,7 +63,7 @@ struct SlurmOption
 
    std::string toString(const std::string& value) const
    {
-      return option_ + "=" + value;
+      return option_ + "=\"" + value + "\"";
    };
 
    std::string toString(const std::vector<std::string>& values) const
@@ -72,12 +72,12 @@ struct SlurmOption
       for (std::string value: values)
       {
          if (output.empty())
-            output = option_ + "=" + value;
+            output = option_ + "=\"" + value;
          else
             output += "," + value;
       }
 
-      return output;
+      return output + "\"";
    }
 
 private:
