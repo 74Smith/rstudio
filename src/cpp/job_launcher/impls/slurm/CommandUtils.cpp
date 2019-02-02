@@ -70,6 +70,13 @@ doBuildSshCommand(const std::string& command,
    return Success();
 }
 
+void getUsers(const std::string& username, std::string* realUser, std::string* runAsUser)
+{
+   const Options& opts = options();
+   *realUser = (username == "*") ? opts.slurmServiceUser() : username;
+   *runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : *realUser;
+}
+
 } // anonymous namespace
 
 Error
@@ -87,10 +94,11 @@ runCommand(const std::string& command,
            core::system::ProcessResult* pResult)
 {
    const Options& opts = options();
-   const std::string realUser = (username == "*") ? opts.slurmServiceUser() : username;
+   std::string realUser, runAsUser;
+   getUsers(username, &realUser, &runAsUser);
+
    if (opts.useSSH())
    {
-      const std::string& runAsUser = opts.runSshAsRoot() ? opts.rootUser() : realUser;
       std::string sshCommand;
       Error error = doBuildSshCommand(command, realUser, runAsUser, arguments, &sshCommand);
       if (error)
@@ -118,8 +126,8 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
    const std::string empty;
    std::string processedCommand = slurmCommand.cmd;
 
-   const std::string realUser = (username == "*") ? opts.slurmServiceUser() : username;
-   const std::string& runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : realUser;
+   std::string realUser, runAsUser;
+   getUsers(username, &realUser, &runAsUser);
 
    if (opts.useSSH())
    {
