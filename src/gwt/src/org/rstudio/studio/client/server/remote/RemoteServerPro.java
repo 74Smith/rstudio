@@ -174,6 +174,12 @@ public class RemoteServerPro extends RemoteServer
                                  JSONNull.getInstance());
       sendRequest(RPC_SCOPE, "update_session_launch_params", params, callback);
    }
+   
+   @Override
+   public void validateJobsConfig(ServerRequestCallback<Boolean> callback)
+   {
+      sendRequest(RPC_SCOPE, "validate_jobs_config", callback);
+   }
 
    // url scopes
    protected static final String JOB_LAUNCHER_RPC_SCOPE = "job_launcher_rpc";
