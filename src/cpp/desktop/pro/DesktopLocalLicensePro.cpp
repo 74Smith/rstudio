@@ -1,7 +1,7 @@
 /*
  * DesktopLocalLicensePro.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -66,6 +66,14 @@ void LocalLicense::acquireLicense()
 void LocalLicense::onUpdateLicenseState()
 {
    updateLicenseState();
+   if (!activation().allowProductUsage())
+   {
+      // Retry once: this deals with case where computer was suspended in the middle of
+      // previous updateLicenseState(), allowing the license result metadata to expire before
+      // checking it. See https://github.com/rstudio/rstudio-pro/issues/677.
+      updateLicenseState();
+   }
+
    if (!activation().allowProductUsage())
    {
       updateLicenseTimer_.stop();
