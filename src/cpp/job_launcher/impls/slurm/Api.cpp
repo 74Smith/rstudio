@@ -264,9 +264,6 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
 
 Error Api::bootstrap()
 {
-   // Seed std::rand for later.
-   std::srand(std::time(NULL));
-
    // Pull down the list of jobs for all users.
    JobList jobs;
    Error error = api_.getJobsSync("*", &jobs);
