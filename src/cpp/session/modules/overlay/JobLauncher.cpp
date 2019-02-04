@@ -1,7 +1,7 @@
 /*
  * JobLauncher.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -443,12 +443,16 @@ void launcherGetJobs(const std::vector<std::string>& statuses,
    server_rpc::invokeServerRpcAsync(method, request.toJsonObject(), onResult, onRpcError);
 }
 
+/**
+ * Returns true if launcher-jobs are enabled and the rsession is able to
+ * communicate with the rserver.
+ */
 SEXP rs_launcherJobsFeatureAvailable()
 {
    std::string method("/job_launcher_rpc/jobs_feature_available");
    r::sexp::Protect protect;
 
-   if (session::options().getBoolOverlayOption(kSessionLauncherJobsDisabled))
+   if (!launcherJobsFeatureDisplayed())
       return r::sexp::create(false, &protect);
 
    core::json::JsonRpcRequest request;
@@ -542,6 +546,18 @@ Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
    return Success();
 }
 
+bool launcherJobsFeatureAvailable()
+{
+   return r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
+}
+
+Error validateJobsConfig(const json::JsonRpcRequest& request,
+                         json::JsonRpcResponse* pResponse)
+{
+   pResponse->setResult(launcherJobsFeatureAvailable());
+   return Success();
+}
+
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
    std::string method("/job_launcher_rpc/start_status_stream");
@@ -607,7 +623,7 @@ void stopAllStreaming()
 
 void onSuspend(const r::session::RSuspendOptions& options, core::Settings*)
 {
-   if (options.status != EX_CONTINUE && launcherJobsEnabled())
+   if (options.status != EX_CONTINUE && launcherJobsFeatureAvailable())
       stopAllStreaming();
 }
 
@@ -617,15 +633,23 @@ void onResume(const Settings& settings)
 
 void onShutdown(bool /*terminatedNormally*/)
 {
-   if (launcherJobsEnabled())
+   if (launcherJobsFeatureAvailable())
       stopAllStreaming();
 }
 
 } // anonymous namespace
 
-bool launcherJobsEnabled()
+bool launcherJobsFeatureDisplayed()
 {
-   return r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
+   // check feature limit
+   if (!session::options().allowLauncherJobs())
+      return false;
+
+   // check session command-line for confirmation of launcher availability
+   if (!session::options().getBoolOverlayOption(kLauncherAvailable))
+      return false;
+
+   return true;
 }
 
 void streamOutput(const std::string& jobId,
@@ -659,6 +683,7 @@ Error initialize()
    ExecBlock initBlock;
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
+         (bind(module_context::registerRpcMethod, "validate_jobs_config", validateJobsConfig))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

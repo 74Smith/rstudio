@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -486,13 +486,15 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
     }, onError);
 }
 
-void getJobsFeatureAvailable(const std::string& username,
+void getJobsFeatureAvailableRpcHandler(const std::string& username,
                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    rapid_json::JsonRpcRequest jsonRequest;
    if (!rpc::validateRpcRequest(pConnection, &jsonRequest))
       return;
-   rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
+   rapid_json::setJsonRpcResult(
+         job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_ALL),
+         &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -821,11 +823,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
        }
 
-       // flag case where launcher sessions are being used but there is no callback address,
-       // this allows using launcher sessions but disabling ad-hoc launcher jobs
-       profile.config.args.push_back({"--" kSessionLauncherJobsDisabled,
-                                     callbackAddressDisabled ? "1" : "0"});
-
        // set file locking to distributed mode - this is necessary for the session fie locks
        // to play nicely in a distributed manner
        // (it is important for the session to not treat pids as reliable indicators
@@ -967,14 +964,19 @@ bool launcherSessionsEnabled(bool checkLicense)
          (!checkLicense || activation::launcherEnabled());
 }
 
-bool launcherJobsEnabled(bool checkLicense)
+bool launcherJobsEnabled(unsigned checkFlags)
 {
+   bool checkLicense = checkFlags & JobsEnabledCheck::CHECK_LICENSE;
+   bool checkCallbackSpecified = checkFlags & JobsEnabledCheck::CHECK_CALLBACK_SPECIFIED;
+
    if (checkLicense && !activation::launcherEnabled())
       return false;
 
    if (launcherSessionsEnabled(checkLicense))
    {
-      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+      return (checkCallbackSpecified) ?
+         !getServerStringOption(kLauncherSessionsCallbackAddress).empty() :
+         true;
    }
    else
    {
@@ -1047,7 +1049,7 @@ Error initialize()
    // RPC used to detect if ad-hoc launcher jobs are available; this needs to be
    // available even if job-launcher and/or launcher jobs are not
    session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
-                           boost::bind(&getJobsFeatureAvailable, _1, _2));
+                           boost::bind(&getJobsFeatureAvailableRpcHandler, _1, _2));
 
    // do not initialize if the job launcher has not been set up in config
    if (getServerStringOption(kLauncherAddress).empty())

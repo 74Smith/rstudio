@@ -33,5 +33,6 @@ public interface JobLauncherServerOperationsPro
                 ServerRequestCallback<List<LauncherJob>> callback);
    void updateSessionLaunchParams(String sessionId, LaunchSpec launchSpec,
                                   ServerRequestCallback<Void> callback);
+   void validateJobsConfig(ServerRequestCallback<Boolean> callback);
 }
 
