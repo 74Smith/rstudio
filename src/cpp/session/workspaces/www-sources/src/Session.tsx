@@ -75,7 +75,12 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
          }
       } else {
          if (session.job_status === "Pending") {
+            // Session is not running yet
             status = "Pending";
+         } else if (session.job_status === "Running") {
+            // Job is running but session isn't; we are probably either starting up or shutting down
+            // (but no way to tell which one from here)
+            status = "Preparing";
          } else {
             status = "Suspended";
          }
