@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.hpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -68,7 +68,17 @@ void cacheSessionEndpoint(const std::string& sessionId,
                           const rstudio::job_launcher::client::SessionEndpoint& endpoint);
 
 bool launcherSessionsEnabled(bool checkLicense = true);
-bool launcherJobsEnabled(bool checkLicense = true);
+
+namespace JobsEnabledCheck
+{
+   constexpr unsigned CHECK_MINIMAL            = 0b00000000;
+   constexpr unsigned CHECK_LICENSE            = 0b00000001;
+   constexpr unsigned CHECK_CALLBACK_SPECIFIED = 0b00000010;
+   constexpr unsigned CHECK_ALL                = 0b11111111;
+}
+
+bool launcherJobsEnabled(unsigned checkFlags);
+
 core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
 
 // which type of job to apply launcher collections to

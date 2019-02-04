@@ -950,6 +950,10 @@ Besides the limits on package installation and CRAN repository editing described
 
 :    Allow content to be published. If specified, this option removes all user interface elements related to publishing content from the IDE, and overrides `allow-external-publish`. 
 
+`allow-launcher-jobs`
+
+:    Allow running standalone adhoc Job Launcher jobs from the Jobs pane.
+
 All of these features are enabled by default. Specify `0` to disable access to the feature.
 
 Note that these options should be specified in the `/etc/rstudio/rsession.conf` configuration file (rather than the main rserver.conf configuration file).

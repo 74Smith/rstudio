@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -38,7 +38,9 @@
 #include "monitor/MonitorConstants.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 
-using namespace rstudio::core ;
+#include "ServerJobLauncher.hpp"
+
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
@@ -871,6 +873,8 @@ std::string Options::gwtPrefix() const
 void sessionProcessConfigOverlay(core::system::Options* pArgs,
                                  core::system::Options* pEnvironment)
 {
+   using namespace job_launcher;
+
    server::Options& options = server::options();
 
    // pass along non-wildcard www-frame-origin as tutorial-api-client-origin
@@ -882,6 +886,9 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
       pArgs->push_back(std::make_pair("--" kTutorialApiClientOrigin,
                                     options.wwwFrameOrigin()));
    }
+
+   pArgs->push_back(std::make_pair("--" kLauncherAvailable,
+         launcherJobsEnabled(JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0"));
 }
 
 } // namespace server
