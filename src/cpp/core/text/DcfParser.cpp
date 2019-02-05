@@ -205,6 +205,65 @@ Error parseDcfFile(const std::string& dcfFileContents,
                        pUserErrMsg);
 }
 
+Error parseMultiDcfFile(const FilePath& dcfFilePath,
+                        bool preserveKeyCase,
+                        const boost::function<Error(const std::map<std::string, std::string>&)>& handleEntry)
+{
+   std::string contents;
+   Error error = readStringFromFile(dcfFilePath,
+                                    &contents,
+                                    string_utils::LineEndingPosix);
+   if (error)
+      return error;
+
+   // split the file contents by two newlines
+   // each entry will be treated as its own dcf file
+   size_t pos = 0;
+   while (pos < contents.size() - 1)
+   {
+      size_t lastFoundPos = contents.find("\n\n", pos);
+      if (lastFoundPos == std::string::npos)
+         lastFoundPos = contents.size() - 1;
+
+      std::string entry = contents.substr(pos, lastFoundPos - pos);
+
+      // check if the lines are all comments or whitespace
+      // if so, then we will skip this entry
+      bool skipEntry = true;
+      std::vector<std::string> entryLines;
+      boost::algorithm::split(entryLines, entry, boost::is_any_of("\n"));
+      for(const std::string& line : entryLines)
+      {
+         std::string trimmedLine = string_utils::trimWhitespace(line);
+
+         // check if line is a comment or purely whitespace
+         if (trimmedLine.empty() || (trimmedLine.size() > 0 && trimmedLine.at(0) == '#'))
+            continue;
+
+         skipEntry = false;
+         break;
+      }
+
+      if (!skipEntry)
+      {
+         std::map<std::string, std::string> fields;
+         std::string err;
+
+         Error error = text::parseDcfFile(entry, preserveKeyCase, &fields, &err);
+         if (error)
+            return error;
+
+         error = handleEntry(fields);
+         if (error)
+            return error;
+      }
+
+      pos = lastFoundPos + 2;
+   }
+
+   return Success();
+}
+
 std::string dcfMultilineAsFolded(const std::string& line)
 {
    return boost::algorithm::trim_copy(

@@ -236,7 +236,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
       pJob = jobRepository_->getJobById(name, "*");
       if (!pJob)
       {
-         LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by event watch: " + name);
+         util::debugLog([&](){ return "Job repo did not contain job mentioned by event watch: " + name; });
 
          SharedThis instance = shared_from_this();
 
@@ -259,7 +259,13 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
           },
           [=](const Error& error)
           {
-             LOG_ERROR(error);
+             // simply debug log this error - it is a common case that we receive an old event
+             // that is for a job that has long since been pruned, and the error can safely be ignored
+             const boost::system::error_code& ec = error.code();
+             std::stringstream errorStream;
+             errorStream << "ERROR " << ec.category().name() << " error "
+                         << ec.value() << " (" << ec.message() << ")";
+             util::debugLog([&](){ return errorStream.str(); });
           });
 
          return;
@@ -272,7 +278,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
       {
          // we do not have a job associated with this particular pod being mentioned
          // just ignore the event as it is not critically necessary information
-         LOG_WARNING_MESSAGE("Job repo did not contain pod mentioned by event watch: " + name);
+         util::debugLog([&](){ return "Job repo did not contain pod mentioned by event watch: " + name; });
          return;
       }
    }   
@@ -388,7 +394,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       if (type == "DELETED")
          return;
 
-      LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by pod watch: " + jobName);
+      util::debugLog([&](){ return "Job repo did not contain pod mentioned by pod watch: " + jobName; });
 
       SharedThis instance = shared_from_this();
 
@@ -736,7 +742,7 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    JobPtr pJob = jobRepository_->getJobById(jobName, "*");
    if (!pJob)
    {
-      LOG_WARNING_MESSAGE("Job repo did not contain job mentioned by service watch: " + jobName);
+      util::debugLog([&](){ return "Job repo did not contain job mentioned by service watch: " + jobName; });
 
       SharedThis instance = shared_from_this();
 

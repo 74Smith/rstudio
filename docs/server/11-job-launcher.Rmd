@@ -128,7 +128,8 @@ Path | The source directory of the mount, i.e. where the mount data comes from. 
 Host | The NFS host name for the NFS mount. Only used if the mount is NFS. | **N** | 
 MountPath | The path within the container that the directory will be mounted to. | **Y** |
 ReadOnly | Whether or not the mount is read only. Can be true or false. | **N** | false
-JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, or `all`. | **N** | session
+JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, or `all`. | **N** | all
+Cluster | The specific cluster that this mount applies to. Applies to all clusters if not specified. | **N** |
 
 Additionally, paths may contain the special variable `{USER}` to indicate that the user's name be substituted, enabling you to mount user-specific paths.
 
@@ -144,6 +145,7 @@ MountPath: /home/{USER}
 ReadOnly: false
 
 # Shared code mount
+Cluster: Kubernetes
 Host: nfs01
 Path: /dev64
 MountPath: /code
@@ -176,26 +178,75 @@ ReadOnly: false
 
 ##### Launcher Environment
 
-You may optionally specify environment variables to set when creating containerized sessions. 
+You may optionally specify environment variables to set when creating launcher sessions. 
 
-To specify environment variables, modify the `/etc/rstudio/launcher-env` file to consist of `KEY=VALUE` pairs, one per line. Additionally, you can use the special `{USER}` variable to specify the value of the launching user's username, similar to the mounts file above.
+To specify environment overrides, modify the `/etc/rstudio/launcher-env` file to consist of multiple environment entries separated by a blank line. The following table lists the fields that are available for each environment entry in the file.
+
+Field | Description | Required (Y/N) | Default Value
+---------------- | -------------------------------------------------- | --- | --------
+JobType | What type of jobs the environment value(s) is applied to. Can be `session`, `adhoc`, or `all`. | **N** | all
+Cluster | The specific cluster that the environment applies to. Applies to all clusters if not specified. | **N** |
+Environment | The environment variables to set, one per line (each subsequent line must be indented), in the form of `KEY=VALUE` pairs. | **N** |
+
+Additionally, you can use the special `{USER}` variable to specify the value of the launching user's username, similar to the mounts file above.
 
 An example `/etc/rstudio/launcher-env` file is shown below.
 
 */etc/rstudio/launcher-env*
 
 ```ini
-VAR1=VAL1
+JobType: session
+Environment: IS_LAUNCHER_SESSION=1
+ IS_ADHOC_JOB=0
+ USER_HOME=/home/{USER}
+
+JobType: adhoc
+Environment: IS_LAUNCHER_SESSION=0
+ IS_ADHOC_JOB=1
+ USER_HOME=/home/{USER}
+
+JobType: all
+Cluster: Kubernetes
+ENVIRONMENT: IS_KUBERNETES=1
+```
+
+If you do not need to set different environment variables for different job types or different clusters, you may simply specify `KEY=VALUE` pairs, one per line, which will be applied to all launcher ad-hoc jobs and sessions. For example:
+
+```ini
+IS_LAUNCHER_JOB=1
 USER_HOME=/home/{USER}
 ```
 
 ##### Launcher Ports
 
-You may optionally specify ports that should be exposed when creating containerized sessions. This will allow the ports to be exposed within the host running the container, allowing the ports to be reachable from external services. For example, for Shiny applications to be usable, you must expose the desired Shiny port, otherwise the browser window will not be able to connect to the Shiny application running within the container.
+You may optionally specify ports that should be exposed when creating containerized jobs. This will allow the ports to be exposed within the host running the container, allowing the ports to be reachable from external services. For example, for Shiny applications to be usable, you must expose the desired Shiny port, otherwise the browser window will not be able to connect to the Shiny application running within the container.
 
-To specify ports, modify the `/etc/rstudio/launcher-ports` file to consist of port numbers, one per line.
+To specify exposed ports, modify the `/etc/rstudio/launcher-ports` file to consist of multiple port entries separated by a blank line. The following table lists the fields that are available for each port entry in the file.
+
+Field | Description | Required (Y/N) | Default Value
+---------------- | -------------------------------------------------- | --- | --------
+JobType | What type of jobs the port(s) is applied to. Can be `session`, `adhoc`, or `all`. | **N** | all
+Cluster | The specific cluster that this set of ports applies to. Applies to all clusters if not specified. | **N** |
+Ports | The ports to expose, one per line (each subsequent line must be indented). | **N** |
 
 An example `/etc/rstudio/launcher-ports` file is shown below.
+
+*/etc/rstudio/launcher-ports*
+
+```ini
+JobType: adhoc
+Ports: 6210
+ 6143
+ 6244
+ 6676
+
+# additional Kubernetes ports to expose
+JobType: adhoc
+Cluster: Kubernetes
+Ports: 4434
+```
+
+If you do not need to set different exposed ports for different job types or different clusters, you may simply specify port values, one per line, which will be applied to all launcher ad-hoc jobs and sessions. For example:
 
 */etc/rstudio/launcher-ports*
 
@@ -227,18 +278,6 @@ MountPath: /root
 ReadOnly: false
 JobType: adhoc
 ```
-
-##### Launcher Environment for Adhoc Jobs
-
-You may optionally specify environment variables to set when creating containerized adhoc jobs. The technique is the same as described in [Launcher Environment] except the file is named `/etc/rstudio/launcher-adhoc-env`.
-
-Entries in `/etc/rstudio/launcher-env` will **only** apply to launcher sessions, and those in `/etc/rstudio/launcher-adhoc-env` **only** to adhoc jobs.
-
-##### Launcher Ports for Adhoc Jobs
-
-You may optionally specify ports that should be exposed when creating containerized adhoc jobs. The technique is the same as described in [Launcher Ports] except the file is named `/etc/rstudio/launcher-adhoc-ports`.
-
-Entries in `/etc/rstudio/launcher-ports` will **only** apply to launcher sessions, and those in `/etc/rstudio/launcher-adhoc-ports` **only** to adhoc jobs.
 
 ## Running the Launcher
 
