@@ -17,9 +17,9 @@ params:
 
 # Getting Started
 
-## Introduction
+## Introduction {.pro-header} 
 
-This manual describes *RStudio Desktop Professional Edition*, which adds integrated licensing support to the open-source version of RStudio Desktop. This will assist you in managing usage of your organization's commercial RStudio Desktop license.
+This manual describes *RStudio Desktop Professional Edition*, which adds integrated licensing support to the open-source version of RStudio Desktop. This will assist you in managing your organization's commercial RStudio Desktop licenses.
 
 ## Prerequisites
 RStudio Desktop requires a previous installation of R version 3.0.1 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/).
@@ -27,9 +27,7 @@ RStudio Desktop requires a previous installation of R version 3.0.1 or higher. I
 ## Installation
 Download and install the RStudio Desktop Pro package suitable for your platform.
 
-Linux users may need to import [https://www.rstudio.com/code-signing/](RStudio's public code-signing key) prior to installation, depending on the operating system's security policy.
-
-### Activation {.pro-header}
+### Activation 
 
 After completing the installation a user may need to activate the product before using it. Alternatively, if they haven’t previously used RStudio Desktop Pro on a system then it will run in evaluation mode for a period of time before requiring activation.
 
