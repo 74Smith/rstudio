@@ -112,11 +112,8 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    }
    else
    {
-      util::debugLog([slurmJob]
-                     {
-                        return "Slurm job did not have a properly formatted name: " +
-                               slurmJob.find(JobField::Name)->second;
-                     });
+      LOG_ERROR_MESSAGE("Slurm job did not have a properly formatted name: " +
+                        slurmJob.find(JobField::Name)->second);
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
 
@@ -253,7 +250,7 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCo
                "-" +
                tagsStr;
    slurmCommand->args.push_back(BatchOptions::JobName.toString(*fullName));
-   
+
    if (setUser)
       slurmCommand->args.push_back(BatchOptions::User.toString(pJob->user));
 

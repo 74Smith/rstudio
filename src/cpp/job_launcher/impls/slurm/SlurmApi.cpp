@@ -571,15 +571,13 @@ Error SlurmApi::submitJob(
          pJob->id = match.str(1);
       else
       {
-         std::string message =
-            "Unexpected response for job " +
-            pJob->name +
-            " submitted " +
-            (pJob->user.empty() ? "by " + username: "on behalf of " + pJob->user) +
-            " from Slurm: \"" +
-            cmdResult +
-            "\".";
-         util::debugLog([message]() { return message; });
+         LOG_ERROR_MESSAGE("Unexpected response for job " +
+                   pJob->name +
+                   " submitted " +
+                   (pJob->user.empty() ? "by " + username: "on behalf of " + pJob->user) +
+                   " from Slurm: \"" +
+                   cmdResult +
+                   "\".");
          return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
       }
 
@@ -594,11 +592,9 @@ Error SlurmApi::submitJob(
 
          if (jobs.size() > 1)
          {
-            std::string message =
-               "Received " +
-               safe_convert::numberToString(jobs.size()) +
-               " jobs from Slurm when expecting 1.";
-            util::debugLog([message] { return message; });
+            LOG_ERROR_MESSAGE("Received " +
+                              safe_convert::numberToString(jobs.size()) +
+                              " jobs from Slurm when expecting 1.");
             return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
          }
 
