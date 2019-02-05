@@ -679,7 +679,8 @@ void getLauncherInfo(const std::string& username,
 }
 
 void submitJob(const std::string& username,
-               boost::shared_ptr<core::http::AsyncConnection> pConnection)
+               boost::shared_ptr<core::http::AsyncConnection> pConnection,
+               bool applyConfigFileSettings)
 {
    rapid_json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
@@ -703,10 +704,22 @@ void submitJob(const std::string& username,
       return;
    }
 
-   applyMounts(JobTypeScope::ADHOC, pJob.get());
-   core::system::Options options;
-   applyEnvironment(JobTypeScope::ADHOC, pJob.get(), &options);
-   applyExposedPorts(JobTypeScope::ADHOC, pJob.get());
+   if (applyConfigFileSettings)
+   {
+      // transform and apply launcher collections from config files
+      applyMounts(JobTypeScope::ADHOC, pJob.get());
+      core::system::Options options;
+      applyEnvironment(JobTypeScope::ADHOC, pJob.get(), &options);
+      applyExposedPorts(JobTypeScope::ADHOC, pJob.get());
+   }
+   else
+   {
+      // transform launcher collections supplied in the Job
+      applyMounts(pJob.get());
+      applyEnvironment(pJob.get());
+      applyExposedPorts(pJob.get());
+   }
+
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
       if (!pJob)
@@ -1573,7 +1586,9 @@ Error initialize()
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_info",
                                     boost::bind(&getLauncherInfo, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/submit_job",
-                                    boost::bind(&submitJob, _1, _2));
+                                    boost::bind(&submitJob, _1, _2, true));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/api_submit_job",
+                                    boost::bind(&submitJob, _1, _2, false));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_jobs",
                                     boost::bind(&getJobs, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_job",

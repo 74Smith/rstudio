@@ -561,6 +561,23 @@ void ensureServerUserIsLauncherAdmin()
    exponentialBackoff->next();
 }
 
+void transformMount(
+      const std::string& user,
+      rstudio::job_launcher::impls::Mount* pMount)
+{
+   boost::replace_all(pMount->mountPath, "{USER}", user);
+
+   MountTransformVisitor visitor(user);
+   boost::apply_visitor(visitor, pMount->mount);
+}
+
+void transformEnvVar(
+      const std::string& user,
+      core::system::Option* pEnv)
+{
+   boost::replace_all(pEnv->second, "{USER}", user);
+}
+
 } // anonymous namespace
 
 void getLauncherSessions(const std::string& username,
@@ -998,13 +1015,15 @@ void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
          continue;
 
       rstudio::job_launcher::impls::Mount copy = mount;
-      boost::replace_all(copy.mountPath, "{USER}", pJob->user);
-
-      MountTransformVisitor visitor(pJob->user);
-      boost::apply_visitor(visitor, copy.mount);
-
+      transformMount(pJob->user, &copy);
       pJob->mounts.push_back(copy);
    }
+}
+
+void applyMounts(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& mount: pJob->mounts)
+      transformMount(pJob->user, &mount);
 }
 
 void applyEnvironment(JobTypeScope scope,
@@ -1015,12 +1034,20 @@ void applyEnvironment(JobTypeScope scope,
    for (const core::system::Option& env : environment)
    {
       core::system::Option copy = env;
-      boost::replace_all(copy.second, "{USER}", pJob->user);
+      transformEnvVar(pJob->user, &copy);
 
       // stamp the environment on both the job and the rsession profile
       // this will make the env var available to both the container and the session process
       pJob->environment.push_back(copy);
       pOptions->push_back(copy);
+   }
+}
+
+void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& env: pJob->environment)
+   {
+      transformEnvVar(pJob->user, &env);
    }
 }
 
@@ -1040,6 +1067,11 @@ void applyExposedPorts(JobTypeScope scope,
    {
       pJob->exposedPorts.push_back(port);
    }
+}
+
+void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
+{
+   // currently no transforms applied to ports
 }
 
 Error initialize()

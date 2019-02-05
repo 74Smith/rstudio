@@ -289,7 +289,7 @@
                     tags = tags,
                     user = .rs.scalar(user),
                     workingDirectory = .rs.scalar(workingDirectory)))
-  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/submit_job", args)
+  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/api_submit_job", args)
   if (result$result == FALSE) {
     return(NULL)
   }
