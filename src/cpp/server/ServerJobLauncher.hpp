@@ -90,10 +90,10 @@ enum class JobTypeScope
 };
 
 // transform and apply launcher collections from config files
-void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
-void applyEnvironment(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob,
-                      core::system::Options* pOptions);
-void applyExposedPorts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
+void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
+void applyConfiguredEnvironment(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob,
+                                core::system::Options* pOptions);
+void applyConfiguredExposedPorts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
 
 // transform existing launcher collections
 void applyMounts(rstudio::job_launcher::impls::Job* pJob);

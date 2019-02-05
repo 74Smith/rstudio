@@ -802,9 +802,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
           job.container = container;
 
-          applyMounts(JobTypeScope::SESSION, &job);
-          applyEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
-          applyExposedPorts(JobTypeScope::SESSION, &job);
+          applyConfiguredMounts(JobTypeScope::SESSION, &job);
+          applyConfiguredEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
+          applyConfiguredExposedPorts(JobTypeScope::SESSION, &job);
 
           // the rsession process needs to bind to a port explicitly instead of choosing a port
           // when running in an isolated container
@@ -1003,7 +1003,7 @@ bool launcherJobsEnabled(unsigned checkFlags)
    }
 }
 
-void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
+void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
 {
    for (const auto& mountEntry : s_mounts)
    {
@@ -1026,9 +1026,9 @@ void applyMounts(rstudio::job_launcher::impls::Job* pJob)
       transformMount(pJob->user, &mount);
 }
 
-void applyEnvironment(JobTypeScope scope,
-                      rstudio::job_launcher::impls::Job* pJob,
-                      core::system::Options* pOptions)
+void applyConfiguredEnvironment(JobTypeScope scope,
+                                rstudio::job_launcher::impls::Job* pJob,
+                                core::system::Options* pOptions)
 {
    const auto environment = (scope == JobTypeScope::ADHOC) ? s_adhocEnvironment : s_sessionEnvironment;
    for (const core::system::Option& env : environment)
@@ -1051,8 +1051,8 @@ void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
    }
 }
 
-void applyExposedPorts(JobTypeScope scope,
-                       rstudio::job_launcher::impls::Job* pJob)
+void applyConfiguredExposedPorts(JobTypeScope scope,
+                                 rstudio::job_launcher::impls::Job* pJob)
 {
    if (scope == JobTypeScope::SESSION)
    {
