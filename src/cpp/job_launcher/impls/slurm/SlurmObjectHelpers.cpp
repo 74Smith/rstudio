@@ -15,14 +15,14 @@
 
 #include "SlurmObjectHelpers.hpp"
 
-#include <cstdlib>
-
 #include <boost/algorithm/string.hpp>
 #include <boost/date_time.hpp>
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
 #include <core/SafeConvert.hpp>
+#include <core/system/Crypto.hpp>
+#include <core/system/PosixSystem.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -40,30 +40,162 @@ namespace slurm {
 
 namespace {
 
+// Miscellaneous constants
+const boost::regex kRStudioJobNameExpr("^" kSlurmJobPrefix "([^-]+)-us=[a-f\\d]{32}(?:-tags=(.*))?$");
 const std::string kUnknownTime = "Unknown";
-
-inline boost::posix_time::ptime parseTime(const std::string& str)
-{
-   return boost::date_time::parse_delimited_time<boost::posix_time::ptime>(str, 'T');
-}
-
-std::string makeUniqueString()
-{
-   boost::format formatter("%08X%08X%08X%08X");
-   formatter % std::rand() % std::rand() % std::rand() % std::rand();
-   return formatter.str();
-}
-
-} // anonymous namespace
-
-
-// Miscallaneous constants
 const std::string kStdinEscape = "SrunStdInEscape";
 const std::string kStdinEscapeStart = " <<" + kStdinEscape + "\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 const std::string kTagsStart = "tags=";
 const std::string kDefaultOutputFilePostfix = "-%j.out";
 const std::string kDefaultErrorFilePostfix = "-%j.err";
+
+inline boost::posix_time::ptime parseTime(const std::string& str)
+{
+   return boost::date_time::parse_delimited_time<boost::posix_time::ptime>(str, 'T');
+}
+
+bool containsField(const JobDesc& job, const std::string& field, const std::string& desc)
+{
+   bool hasField = (job.find(field) != job.end());
+   if (!hasField)
+      util::debugLog([desc]() { return "Job returned from Slurm does not contain " + desc + "."; });
+
+   return hasField;
+}
+
+Error doParseJob(const std::string& jobStr, JobDesc* job)
+{
+   // The first key is everything from the start of the string to the first "=" and the first value
+   // starts immediately after the first "=" (hence the ++).
+   long startPos = jobStr.find("=");
+   std::string currentKey = jobStr.substr(0, startPos++);
+
+   boost::sregex_iterator it(jobStr.begin(), jobStr.end(), boost::regex(" ([A-Z][a-zA-Z:\\_]+)="));
+   boost::sregex_iterator itEnd;
+   for (; it != itEnd; ++it)
+   {
+      (*job)[currentKey] = jobStr.substr(startPos, it->position() - startPos);
+      startPos = it->position() + it->length();
+      currentKey = it->str(1);
+   }
+
+   // Handle the last value - startPos to the end of the string.
+   (*job)[currentKey] = jobStr.substr(startPos);
+
+   // These three fields are in every job regardless.
+   if (!containsField(*job, JobField::Id, "an ID") ||
+       !containsField(*job, JobField::Name, "a name") ||
+       !containsField(*job, JobField::User, "a user"))
+   {
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
+   // The job name must be correctly formatted.
+   boost::smatch match;
+   std::vector<unsigned char> decodedName;
+   if (!boost::regex_match((*job)[JobField::Name], match, kRStudioJobNameExpr) ||
+       match.size() < 2 ||
+       system::crypto::base64Decode(match.str(1), &decodedName)) // true if it fails to decode
+   {
+      // Not an RStudio Job.
+      util::debugLog(
+         [job]()
+      {
+         return "Job does not have a valid RStudio job name: " + job->find(JobField::Name)->second;
+      });
+
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+} // anonymous namespace
+
+// This function does not handle an empty string input.
+Error parseSlurmJob(const std::string& jobStr, JobDesc* job)
+{
+   Error error = doParseJob(jobStr, job);
+   if (error)
+      return error;
+
+   // These are really just here in case of API changes. This doesn't error if the value isn't set
+   // (i.e. "(null)" or "Unknown"), only if it doesn't appear in the object at all, which would mean
+   // an API change.
+   // This also allows other parts of the code to safely assume all fields exist on the JobDesc
+   // object.
+   if (!containsField(*job, JobField::Command, "a command") ||
+       !containsField(*job, JobField::EligibleTime, "an eligible time") ||
+       !containsField(*job, JobField::EndTime, "an end time") ||
+       !containsField(*job, JobField::ErrorFile, "an error file") ||
+       !containsField(*job, JobField::ExitCode, "an exit code") ||
+       !containsField(*job, JobField::Input, "an input") ||
+       !containsField(*job, JobField::LastCheckTime, "a last-evaluated-for-scheduling time") || // open to rewording on this one
+       !containsField(*job, JobField::NodeList, "a node list") ||
+       !containsField(*job, JobField::OutputFile, "an output file") ||
+       !containsField(*job, JobField::Partition, "a partition") ||
+       !containsField(*job, JobField::Reason, "a job state reason") ||
+       !containsField(*job, JobField::Resources, "job resources") ||
+       !containsField(*job, JobField::StartTime, "a start time") ||
+       !containsField(*job, JobField::State, "a job state") ||
+       !containsField(*job, JobField::SubmitTime, "a job submission time") ||
+       !containsField(*job, JobField::WorkingDir, "a working directory"))
+   {
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* summary)
+{
+   return doParseJob(summaryStr, summary);
+}
+
+// This function does handle an empty string input (you'll get an empty list of jobs).
+Error parseSlurmJobs(const std::string& jobsStr, JobList* jobs)
+{
+   std::vector<std::string> lines;
+   boost::split(lines, jobsStr, boost::is_any_of("\n\r"));
+   for (const std::string& line: lines)
+   {
+      // Skip blank lines.
+      if (line.empty())
+         continue;
+
+      // Skip jobs which are not from the launcher and jobs which we couldn't parse.
+      JobDesc jobDesc;
+      if (parseSlurmJob(line, &jobDesc))
+         continue;
+
+      (*jobs)[jobDesc[JobField::Id]] = jobDesc;
+   }
+
+   return Success();
+}
+
+// This function does handle an empty string input (you'll get an empty list of jobs).
+Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* summaries)
+{
+   std::vector<std::string> lines;
+   boost::split(lines, summariesStr, boost::is_any_of("\n\r"));
+   for (const std::string& line: lines)
+   {
+      // Skip blank lines.
+      if (line.empty())
+         continue;
+
+      // Skip jobs which are not from the launcher and jobs which we couldn't parse.
+      JobDesc summary;
+      if (parseSlurmJobSummary(line, &summary))
+         continue;
+
+      (*summaries)[summary[JobField::Id]] = summary;
+   }
+
+   return Success();
+}
 
 Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob)
 {
@@ -97,12 +229,20 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    pJob->id = slurmJob.find(JobField::Id)->second;
 
    // Parse name & tags from the generated name.
-   static const boost::regex nameRegex("^" kSlurmJobPrefix "(.*?)-us=[\\dA-Z]+(?:-tags=(.*))?$");
    boost::smatch match;
-   if (boost::regex_match(slurmJob.find(JobField::Name)->second, match, nameRegex) &&
+   if (boost::regex_match(slurmJob.find(JobField::Name)->second, match, kRStudioJobNameExpr) &&
        (match.size() >= 2) && (match.size() <= 3))
    {
-      pJob->name = match.str(1);
+      std::vector<unsigned char> decodedName;
+      Error error = system::crypto::base64Decode(match.str(1), &decodedName);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Unable to decode job name: " + match.str(1));
+         LOG_ERROR(error);
+         return error;
+      }
+
+      pJob->name = std::string(decodedName.begin(), decodedName.end());
 
       if (match.size() == 3)
       {
@@ -242,13 +382,20 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCo
          tagsStr += "," + tag;
    }
 
-   // There should always be a name.
+   // There should always be a name. We need to make it unique so we can look it up later
+   // without the job ID if necessary.
+   std::string encodedName;
+   system::crypto::base64Encode(
+      reinterpret_cast<const unsigned char*>(pJob->name.c_str()),
+      pJob->name.size(),
+      &encodedName);
+
    *fullName = kSlurmJobPrefix +
-               pJob->name +
-               "-us=" +
-               makeUniqueString() +
-               "-" +
-               tagsStr;
+            encodedName +
+            "-us=" +
+            system::generateUuid(false) +
+            "-" +
+            tagsStr;
    slurmCommand->args.push_back(BatchOptions::JobName.toString(*fullName));
 
    if (setUser)

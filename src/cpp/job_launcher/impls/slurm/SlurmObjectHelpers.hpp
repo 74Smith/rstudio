@@ -29,6 +29,11 @@ namespace slurm {
 
 struct SlurmCommand;
 
+core::Error parseSlurmJob(const std::string& jobStr, JobDesc* job);
+core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* summary);
+core::Error parseSlurmJobs(const std::string& jobsStr, JobList* jobs);
+core::Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* summaries);
+
 core::Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob);
 core::Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob);
 

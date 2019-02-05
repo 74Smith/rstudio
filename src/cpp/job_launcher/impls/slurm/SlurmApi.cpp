@@ -39,147 +39,6 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-namespace {
-
-static const boost::regex kRStudioJobNameExpr("^" kSlurmJobPrefix);
-
-bool containsField(const JobDesc& job, const std::string& field, const std::string& desc)
-{
-   bool hasField = (job.find(field) != job.end());
-   if (!hasField)
-      util::debugLog([desc]() { return "Job returned from Slurm does not contain " + desc + "."; });
-
-   return hasField;
-}
-
-Error doParseJob(const std::string& jobStr, JobDesc* job)
-{
-   // The first key is everything from the start of the string to the first "=" and the first value
-   // starts immediately after the first "=" (hence the ++).
-   long startPos = jobStr.find("=");
-   std::string currentKey = jobStr.substr(0, startPos++);
-
-   boost::sregex_iterator it(jobStr.begin(), jobStr.end(), boost::regex(" ([A-Z][a-zA-Z:\\_]+)="));
-   boost::sregex_iterator itEnd;
-   for (; it != itEnd; ++it)
-   {
-      (*job)[currentKey] = jobStr.substr(startPos, it->position() - startPos);
-      startPos = it->position() + it->length();
-      currentKey = it->str(1);
-   }
-
-   // Handle the last value - startPos to the end of the string.
-   (*job)[currentKey] = jobStr.substr(startPos);
-
-   return Success();
-}
-
-Error parseJobSummary(const std::string& jobStr, JobDesc* job)
-{
-   Error error = doParseJob(jobStr, job);
-   if (error)
-      return error;
-
-   if (!containsField(*job, JobField::Id, "an ID") ||
-       !containsField(*job, JobField::Name, "a name") ||
-       !containsField(*job, JobField::User, "a user"))
-   {
-      return Error(errc::InvalidResponse, ERROR_LOCATION);
-   }
-
-   return Success();
-}
-
-// This function does not handle an empty string input.
-Error parseJob(const std::string& jobStr, JobDesc* job)
-{
-   Error error = doParseJob(jobStr, job);
-   if (error)
-      return error;
-
-   // These are really just here in case of API changes. This doesn't error if the value isn't set
-   // (i.e. "(null)" or "Unknown"), only if it doesn't appear in the object at all, which would mean
-   // an API change.
-   // This also allows other parts of the code to safely assume all fields exist on the JobDesc
-   // object.
-   if (!containsField(*job, JobField::Command, "a command") ||
-       !containsField(*job, JobField::EligibleTime, "an eligible time") ||
-       !containsField(*job, JobField::EndTime, "an end time") ||
-       !containsField(*job, JobField::ErrorFile, "an error file") ||
-       !containsField(*job, JobField::ExitCode, "an exit code") ||
-       !containsField(*job, JobField::Id, "an ID") ||
-       !containsField(*job, JobField::Input, "an input") ||
-       !containsField(*job, JobField::LastCheckTime, "a last-evaluated-for-scheduling time") || // open to rewording on this one
-       !containsField(*job, JobField::Name, "a name") ||
-       !containsField(*job, JobField::NodeList, "a node list") ||
-       !containsField(*job, JobField::OutputFile, "an output file") ||
-       !containsField(*job, JobField::Partition, "a partition") ||
-       !containsField(*job, JobField::Reason, "a job state reason") ||
-       !containsField(*job, JobField::Resources, "job resources") ||
-       !containsField(*job, JobField::StartTime, "a start time") ||
-       !containsField(*job, JobField::State, "a job state") ||
-       !containsField(*job, JobField::SubmitTime, "a job submission time") ||
-       !containsField(*job, JobField::User, "a user") ||
-       !containsField(*job, JobField::WorkingDir, "a working directory"))
-   {
-      return Error(errc::InvalidResponse, ERROR_LOCATION);
-   }
-
-   return Success();
-}
-
-// This function does handle an empty string input (you'll get an empty list of jobs).
-Error parseJobSummaries(const std::string& jobsStr, JobList* jobs)
-{
-   Error error = Success();
-   std::vector<std::string> lines;
-   boost::split(lines, jobsStr, boost::is_any_of("\n\r"));
-   for (const std::string& line: lines)
-   {
-      // Skip blank lines.
-      if (line.empty())
-         continue;
-
-      JobDesc jobDesc;
-      error = parseJobSummary(line, &jobDesc);
-
-      // Skip jobs which are not from the launcher and jobs which we couldn't parse.
-      if (error || !boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
-         continue;
-
-      (*jobs)[jobDesc[JobField::Id]] = jobDesc;
-   }
-
-   return error;
-}
-
-// This function does handle an empty string input (you'll get an empty list of jobs).
-Error parseJobs(const std::string& jobsStr, JobList* jobs)
-{
-   Error error = Success();
-   std::vector<std::string> lines;
-   boost::split(lines, jobsStr, boost::is_any_of("\n\r"));
-   for (const std::string& line: lines)
-   {
-      // Skip blank lines.
-      if (line.empty())
-         continue;
-
-      JobDesc jobDesc;
-      error = parseJob(line, &jobDesc);
-
-      // Skip jobs which are not from the launcher and jobs which we couldn't parse.
-      if (error || !boost::regex_search(jobDesc[JobField::Name], kRStudioJobNameExpr))
-         continue;
-
-      (*jobs)[jobDesc[JobField::Id]] = jobDesc;
-   }
-
-   return error;
-}
-
-} // anonymous namespace
-
 const std::string JobField::Command       = "Command";
 const std::string JobField::EligibleTime  = "EligibleTime";
 const std::string JobField::ErrorFile     = "StdErr";
@@ -382,7 +241,7 @@ Error SlurmApi::getJob(
             return onResult(desc, Error(errc::InvalidResponse, ERROR_LOCATION));
          }
 
-         error = parseJob(trimmedJob, &desc);
+         error = parseSlurmJob(trimmedJob, &desc);
          if (error)
             return onResult(desc, error);
 
@@ -401,17 +260,6 @@ Error SlurmApi::getJob(
 
          if ((username != "*") && (username != desc[JobField::User]))
             return onResult(desc, Error(errc::JobNotFound, ERROR_LOCATION));
-
-         // This is more notable when retrieving a specific job than when retrieving all jobs, in
-         // which case you're almost bound to get non-rstudio jobs.
-         if (!boost::regex_match(desc[JobField::Name], kRStudioJobNameExpr))
-         {
-            util::debugLog([id]()
-            {
-               return "Job with id " + id + " is not an RStudio Launcher job.";
-            });
-            onResult(desc, Error(errc::JobNotFound, ERROR_LOCATION));
-         }
 
          onResult(desc, Success());
       });
@@ -457,7 +305,7 @@ Error SlurmApi::getJobs(
                   }
 
                   JobDesc jobDesc;
-                  error = parseJob(jobsStr, &jobDesc);
+                  error = parseSlurmJob(jobsStr, &jobDesc);
 
                   if (error)
                   {
@@ -494,7 +342,7 @@ Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
    if (result.exitStatus)
       return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
 
-   return parseJobs(result.stdOut, pJobs);
+   return parseSlurmJobs(result.stdOut, pJobs);
 }
 
 Error SlurmApi::getPartitions(
@@ -643,7 +491,7 @@ Error SlurmApi::getJobSummary(const std::string& id,
          if (error)
             return onResult(jobSummaries, error);
 
-         error = parseJobSummaries(jobSummStr, &jobSummaries);
+         error = parseSlurmJobSummaries(jobSummStr, &jobSummaries);
          onResult(jobSummaries, error);
       });
 }
@@ -686,7 +534,7 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
    if (result.exitStatus)
       return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
 
-   return parseJobSummaries(result.stdOut, pJobSummaries);
+   return parseSlurmJobSummaries(result.stdOut, pJobSummaries);
 }
 
 Error SlurmApi::doExecCmd(const SlurmCommand& command,
