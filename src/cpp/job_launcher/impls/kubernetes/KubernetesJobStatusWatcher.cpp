@@ -394,7 +394,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       if (type == "DELETED")
          return;
 
-      util::debugLog([&](){ return "Job repo did not contain pod mentioned by pod watch: " + jobName; });
+      util::debugLog([&](){ return "Job repo did not contain job mentioned by pod watch: " + jobName; });
 
       SharedThis instance = shared_from_this();
 
