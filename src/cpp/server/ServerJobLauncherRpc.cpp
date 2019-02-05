@@ -680,31 +680,20 @@ void getLauncherInfo(const std::string& username,
 
 void submitJob(const std::string& username,
                boost::shared_ptr<core::http::AsyncConnection> pConnection,
-               bool applyConfigFileSettings)
+               const rapid_json::Object& job,
+               bool applyConfigSettings)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
-   if (!validateRpcRequest(pConnection, &jsonRequest))
-      return;
-
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
-   rapid_json::Object job;
-   Error error = rapid_json::readParams(jsonRequest.params, &job);
-   if (error)
-   {
-      onError(error);
-      return;
-   }
-
    rstudio::job_launcher::impls::JobPtr pJob;
-   error = rstudio::job_launcher::impls::Job::fromJson(job, &pJob);
+   Error error = rstudio::job_launcher::impls::Job::fromJson(job, &pJob);
    if (error)
    {
       onError(error);
       return;
    }
 
-   if (applyConfigFileSettings)
+   if (applyConfigSettings)
    {
       // transform and apply launcher collections from config files
       applyMounts(JobTypeScope::ADHOC, pJob.get());
@@ -742,6 +731,49 @@ void submitJob(const std::string& username,
       onError(error);
       return;
    }
+}
+
+void submitJobRpc(const std::string& username,
+                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   rapid_json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   rapid_json::Object job;
+   Error error = rapid_json::readParams(jsonRequest.params, &job);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+
+   submitJob(username, pConnection, job, true /*applyConfigSettings*/);
+}
+
+void apiSubmitJobRpc(const std::string& username,
+                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   rapid_json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   rapid_json::Object request = jsonRequest.toJsonObject();
+
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+   rapid_json::Object job;
+   bool applyConfigSettings = false;
+   Error error = rapid_json::readObject(jsonRequest.kwparams,
+                                        "job", &job,
+                                        "applyConfigSettings", &applyConfigSettings);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+   submitJob(username, pConnection, job, applyConfigSettings);
 }
 
 void getJobs(const std::string& username,
@@ -1586,9 +1618,9 @@ Error initialize()
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_info",
                                     boost::bind(&getLauncherInfo, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/submit_job",
-                                    boost::bind(&submitJob, _1, _2, true));
+                                    boost::bind(&submitJobRpc, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/api_submit_job",
-                                    boost::bind(&submitJob, _1, _2, false));
+                                    boost::bind(&apiSubmitJobRpc, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_jobs",
                                     boost::bind(&getJobs, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_job",
