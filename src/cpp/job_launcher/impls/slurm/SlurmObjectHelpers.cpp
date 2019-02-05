@@ -245,8 +245,7 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCo
          tagsStr += "," + tag;
    }
 
-   // There should always be a name. One will be set before calling this function if the user didn't
-   // specify it.
+   // There should always be a name.
    *fullName = kSlurmJobPrefix +
                pJob->name +
                "-us=" +
@@ -254,9 +253,7 @@ void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCo
                "-" +
                tagsStr;
    slurmCommand->args.push_back(BatchOptions::JobName.toString(*fullName));
-
-   // If job name wasn't specified by the user, one should be generated before this is called.
-
+   
    if (setUser)
       slurmCommand->args.push_back(BatchOptions::User.toString(pJob->user));
 
