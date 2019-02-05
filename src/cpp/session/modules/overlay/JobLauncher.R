@@ -208,7 +208,8 @@
                          stdoutFile = NULL,
                          tags = NULL,
                          user = Sys.getenv("USER"),
-                         workingDirectory = NULL) {
+                         workingDirectory = NULL,
+                         applyConfigSettings = TRUE) {
 
   if (!is.null(environment) &&
       (!is.vector(environment, mode = "character") || is.null(names(environment))))
@@ -269,27 +270,30 @@
 
   ports <- lapply(exposedPorts, function(x) .rs.scalarListFromList(list(targetPort = x)))
 
-  args <- list(list(args = args,
-                    cluster = .rs.scalar(cluster),
-                    command = .rs.scalar(command),
-                    config = config,
-                    container = container,
-                    environment = env,
-                    exe = .rs.scalar(exe),
-                    exposedPorts = ports,
-                    host = .rs.scalar(host),
-                    mounts = mounts,
-                    name = .rs.scalar(name),
-                    placementConstraints = placementConstraints,
-                    queues = queues,
-                    resourceLimits = resourceLimits,
-                    stderrFile = .rs.scalar(stderrFile),
-                    stdin = .rs.scalar(stdin),
-                    stdoutFile = .rs.scalar(stdoutFile),
-                    tags = tags,
-                    user = .rs.scalar(user),
-                    workingDirectory = .rs.scalar(workingDirectory)))
-  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/submit_job", args)
+  job <- list(args = args,
+              cluster = .rs.scalar(cluster),
+              command = .rs.scalar(command),
+              config = config,
+              container = container,
+              environment = env,
+              exe = .rs.scalar(exe),
+              exposedPorts = ports,
+              host = .rs.scalar(host),
+              mounts = mounts,
+              name = .rs.scalar(name),
+              placementConstraints = placementConstraints,
+              queues = queues,
+              resourceLimits = resourceLimits,
+              stderrFile = .rs.scalar(stderrFile),
+              stdin = .rs.scalar(stdin),
+              stdoutFile = .rs.scalar(stdoutFile),
+              tags = tags,
+              user = .rs.scalar(user),
+              workingDirectory = .rs.scalar(workingDirectory))
+
+  args <- list(job = .rs.scalar(job), applyConfigSettings = .rs.scalar(applyConfigSettings))
+
+  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/api_submit_job", args)
   if (result$result == FALSE) {
     return(NULL)
   }

@@ -561,6 +561,23 @@ void ensureServerUserIsLauncherAdmin()
    exponentialBackoff->next();
 }
 
+void transformMount(
+      const std::string& user,
+      rstudio::job_launcher::impls::Mount* pMount)
+{
+   boost::replace_all(pMount->mountPath, "{USER}", user);
+
+   MountTransformVisitor visitor(user);
+   boost::apply_visitor(visitor, pMount->mount);
+}
+
+void transformEnvVar(
+      const std::string& user,
+      core::system::Option* pEnv)
+{
+   boost::replace_all(pEnv->second, "{USER}", user);
+}
+
 } // anonymous namespace
 
 void getLauncherSessions(const std::string& username,
@@ -785,9 +802,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
           job.container = container;
 
-          applyMounts(JobTypeScope::SESSION, &job);
-          applyEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
-          applyExposedPorts(JobTypeScope::SESSION, &job);
+          applyConfiguredMounts(JobTypeScope::SESSION, &job);
+          applyConfiguredEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
+          applyConfiguredExposedPorts(JobTypeScope::SESSION, &job);
 
           // the rsession process needs to bind to a port explicitly instead of choosing a port
           // when running in an isolated container
@@ -986,7 +1003,7 @@ bool launcherJobsEnabled(unsigned checkFlags)
    }
 }
 
-void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
+void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
 {
    for (const auto& mountEntry : s_mounts)
    {
@@ -998,24 +1015,26 @@ void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
          continue;
 
       rstudio::job_launcher::impls::Mount copy = mount;
-      boost::replace_all(copy.mountPath, "{USER}", pJob->user);
-
-      MountTransformVisitor visitor(pJob->user);
-      boost::apply_visitor(visitor, copy.mount);
-
+      transformMount(pJob->user, &copy);
       pJob->mounts.push_back(copy);
    }
 }
 
-void applyEnvironment(JobTypeScope scope,
-                      rstudio::job_launcher::impls::Job* pJob,
-                      core::system::Options* pOptions)
+void applyMounts(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& mount: pJob->mounts)
+      transformMount(pJob->user, &mount);
+}
+
+void applyConfiguredEnvironment(JobTypeScope scope,
+                                rstudio::job_launcher::impls::Job* pJob,
+                                core::system::Options* pOptions)
 {
    const auto environment = (scope == JobTypeScope::ADHOC) ? s_adhocEnvironment : s_sessionEnvironment;
    for (const core::system::Option& env : environment)
    {
       core::system::Option copy = env;
-      boost::replace_all(copy.second, "{USER}", pJob->user);
+      transformEnvVar(pJob->user, &copy);
 
       // stamp the environment on both the job and the rsession profile
       // this will make the env var available to both the container and the session process
@@ -1024,8 +1043,16 @@ void applyEnvironment(JobTypeScope scope,
    }
 }
 
-void applyExposedPorts(JobTypeScope scope,
-                       rstudio::job_launcher::impls::Job* pJob)
+void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& env: pJob->environment)
+   {
+      transformEnvVar(pJob->user, &env);
+   }
+}
+
+void applyConfiguredExposedPorts(JobTypeScope scope,
+                                 rstudio::job_launcher::impls::Job* pJob)
 {
    if (scope == JobTypeScope::SESSION)
    {
@@ -1040,6 +1067,11 @@ void applyExposedPorts(JobTypeScope scope,
    {
       pJob->exposedPorts.push_back(port);
    }
+}
+
+void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
+{
+   // currently no transforms applied to ports
 }
 
 Error initialize()
