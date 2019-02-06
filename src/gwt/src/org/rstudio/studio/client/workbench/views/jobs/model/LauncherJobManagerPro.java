@@ -228,12 +228,13 @@ public class LauncherJobManagerPro extends LauncherJobManager
             launcherJob.container.runAsGroupId = response.runAsGroupId();
    
             // container won't have a $HOME, we assume it is mounted in same location in
-            // container as on the session's machine/container (probably not a safe assumption)
+            // container as on the session's machine/container; we believe this will cover the 99%
+            // case; in future we might need UI affordance for customizing mounts when submitting
+            // a job and/or query the launcher-mounts to determine the correct mapping
             EnvironmentValue home = new EnvironmentValue();
             home.name = "HOME";
             home.value = response.homeDir();
-            launcherJob.environment = new EnvironmentValue[1];
-            launcherJob.environment[0] = home;
+            launcherJob.setEnvironmentValue(home);
             submitLauncherJob(launcherJob);
          }
   
