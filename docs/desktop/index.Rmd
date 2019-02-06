@@ -17,26 +17,42 @@ params:
 
 # Getting Started
 
-## Introduction {.pro-header} 
+## Introduction 
 
-This manual describes *RStudio Desktop Professional Edition*, which adds integrated licensing support to the open-source version of RStudio Desktop. This will assist you in managing your organization's commercial RStudio Desktop licenses.
+RStudio Desktop enables you to provide the RStudio IDE as a native desktop application running on standalone computers. Among the many features:
+
+- Install and access RStudio and R locally on a Windows, Mac, or Linux computer
+- Syntax highlighting, code completion, and smart indentation
+- Execute R code directly from the source editor
+- Quickly jump to function definitions
+- Easily manage multiple working directories using projects
+- Integrated R help and documentation
+- Interactive debugger to diagnose and fix errors quickly
+- Extensive package development tools
+
+This manual describes *RStudio Desktop Professional Edition* which adds the following enhancements to the open-source version of RStudio Desktop:
+
+- A commercial license for organizations not able to use AGPL software
+- Features for activation and monitoring of commercial RStudio licenses
+- Access to priority RStudio support
 
 ## Prerequisites
 RStudio Desktop requires a previous installation of R version 3.0.1 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/).
 
+Linux desktop users may need to import [RStudio's public code-signing key](https://www.rstudio.com/code-signing/) prior to installation, depending on the operating system's security policy.
+
 ## Installation
-Download and install the RStudio Desktop Pro package suitable for your platform.
+Download and install the RStudio Desktop Pro package for your platform.
 
-### Activation 
+### Activation {.pro-header} 
+When launched, if there is a valid license or it is still within the initial evaluation period, the RStudio IDE will display and is ready for use.
 
-After completing the installation a user may need to activate the product before using it. Alternatively, if they haven’t previously used RStudio Desktop Pro on a system then it will run in evaluation mode for a period of time before requiring activation.
+The current license status can be seen in the *About* dialog.
 
-When RStudio is started, if there is a valid license or it is still within the evaluation period, RStudio will display and is ready for use.
+![](images/about-first-run.eval.png)
 
-If there is no valid license, the *Manage RStudio License* dialog will be shown.
+The *Manage License* button at the lower left of the About dialog (or the *Help/Manage License* menu) will display the *Manage RStudio License* dialog. Note that this dialog will also display on startup of RStudio if the evaluation period has ended and no current license is installed.
 
-![Manage RStudio License](images/expired-license.png)
+![](images/manage-first-run-eval.png)
 
-To continue using RStudio, provide the user with the license file from RStudio. The user will then click "Select license file..." and choose that file to activate RStudio.
-
-Additional details on license management (including discussions of other licensing schemes, offline activation and activating through a proxy server) can be found in the [License Management] section.
+There are several options for activation, including license files, license keys, and a floating-license server Additional details can be found in the [License Management] section.
