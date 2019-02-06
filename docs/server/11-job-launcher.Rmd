@@ -210,23 +210,13 @@ An example `/etc/rstudio/launcher-ports` file is shown below.
 
 To run adhoc jobs in containers from the Jobs pane, you need a Docker image containing the bash shell and the desired version of R on the path.
 
+The adhoc job container will run using the same userId and groupId value as the RStudio user. In order for scripts under the home directory to be found in the container, the home directory must be mounted with the same absolute path inside the container.
+
 Jobs started from the RStudio console via `rstudioapi::submitJob()` have no specific container requirements.
 
 ##### Launcher Mounts for Adhoc Jobs
 
 In order to run an R script from the Jobs pane using the Job Launcher, the script location must be mounted into the container as described in [Launcher Mounts]. The mount entry must include `JobType: adhoc` or `JobType: both`.
-
-Adhoc job containers run as root, so if the user home drive is to be mounted it **must** be mapped to `/root`. For example:
-
-*/etc/rstudio/launcher-mounts*
-
-```ini
-Host: nfs01
-Path: /home/{USER}
-MountPath: /root
-ReadOnly: false
-JobType: adhoc
-```
 
 ##### Launcher Environment for Adhoc Jobs
 
