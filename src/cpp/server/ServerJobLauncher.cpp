@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -486,13 +486,15 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
     }, onError);
 }
 
-void getJobsFeatureAvailable(const std::string& username,
+void getJobsFeatureAvailableRpcHandler(const std::string& username,
                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    rapid_json::JsonRpcRequest jsonRequest;
    if (!rpc::validateRpcRequest(pConnection, &jsonRequest))
       return;
-   rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
+   rapid_json::setJsonRpcResult(
+         job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_ALL),
+         &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -557,6 +559,23 @@ void ensureServerUserIsLauncherAdmin()
                                                 25, // approximately 2 minutes
                                                 getUserInfo);
    exponentialBackoff->next();
+}
+
+void transformMount(
+      const std::string& user,
+      rstudio::job_launcher::impls::Mount* pMount)
+{
+   boost::replace_all(pMount->mountPath, "{USER}", user);
+
+   MountTransformVisitor visitor(user);
+   boost::apply_visitor(visitor, pMount->mount);
+}
+
+void transformEnvVar(
+      const std::string& user,
+      core::system::Option* pEnv)
+{
+   boost::replace_all(pEnv->second, "{USER}", user);
 }
 
 } // anonymous namespace
@@ -783,9 +802,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
           job.container = container;
 
-          applyMounts(JobTypeScope::SESSION, &job);
-          applyEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
-          applyExposedPorts(JobTypeScope::SESSION, &job);
+          applyConfiguredMounts(JobTypeScope::SESSION, &job);
+          applyConfiguredEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
+          applyConfiguredExposedPorts(JobTypeScope::SESSION, &job);
 
           // the rsession process needs to bind to a port explicitly instead of choosing a port
           // when running in an isolated container
@@ -820,11 +839,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                                         options().getOverlayOption(kLauncherSessionsCallbackAddress)});
           profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
        }
-
-       // flag case where launcher sessions are being used but there is no callback address,
-       // this allows using launcher sessions but disabling ad-hoc launcher jobs
-       profile.config.args.push_back({"--" kSessionLauncherJobsDisabled,
-                                     callbackAddressDisabled ? "1" : "0"});
 
        // set file locking to distributed mode - this is necessary for the session fie locks
        // to play nicely in a distributed manner
@@ -967,14 +981,19 @@ bool launcherSessionsEnabled(bool checkLicense)
          (!checkLicense || activation::launcherEnabled());
 }
 
-bool launcherJobsEnabled(bool checkLicense)
+bool launcherJobsEnabled(unsigned checkFlags)
 {
+   bool checkLicense = checkFlags & JobsEnabledCheck::CHECK_LICENSE;
+   bool checkCallbackSpecified = checkFlags & JobsEnabledCheck::CHECK_CALLBACK_SPECIFIED;
+
    if (checkLicense && !activation::launcherEnabled())
       return false;
 
    if (launcherSessionsEnabled(checkLicense))
    {
-      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+      return (checkCallbackSpecified) ?
+         !getServerStringOption(kLauncherSessionsCallbackAddress).empty() :
+         true;
    }
    else
    {
@@ -984,7 +1003,7 @@ bool launcherJobsEnabled(bool checkLicense)
    }
 }
 
-void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
+void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
 {
    for (const auto& mountEntry : s_mounts)
    {
@@ -996,24 +1015,26 @@ void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
          continue;
 
       rstudio::job_launcher::impls::Mount copy = mount;
-      boost::replace_all(copy.mountPath, "{USER}", pJob->user);
-
-      MountTransformVisitor visitor(pJob->user);
-      boost::apply_visitor(visitor, copy.mount);
-
+      transformMount(pJob->user, &copy);
       pJob->mounts.push_back(copy);
    }
 }
 
-void applyEnvironment(JobTypeScope scope,
-                      rstudio::job_launcher::impls::Job* pJob,
-                      core::system::Options* pOptions)
+void applyMounts(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& mount: pJob->mounts)
+      transformMount(pJob->user, &mount);
+}
+
+void applyConfiguredEnvironment(JobTypeScope scope,
+                                rstudio::job_launcher::impls::Job* pJob,
+                                core::system::Options* pOptions)
 {
    const auto environment = (scope == JobTypeScope::ADHOC) ? s_adhocEnvironment : s_sessionEnvironment;
    for (const core::system::Option& env : environment)
    {
       core::system::Option copy = env;
-      boost::replace_all(copy.second, "{USER}", pJob->user);
+      transformEnvVar(pJob->user, &copy);
 
       // stamp the environment on both the job and the rsession profile
       // this will make the env var available to both the container and the session process
@@ -1022,8 +1043,16 @@ void applyEnvironment(JobTypeScope scope,
    }
 }
 
-void applyExposedPorts(JobTypeScope scope,
-                       rstudio::job_launcher::impls::Job* pJob)
+void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& env: pJob->environment)
+   {
+      transformEnvVar(pJob->user, &env);
+   }
+}
+
+void applyConfiguredExposedPorts(JobTypeScope scope,
+                                 rstudio::job_launcher::impls::Job* pJob)
 {
    if (scope == JobTypeScope::SESSION)
    {
@@ -1040,6 +1069,11 @@ void applyExposedPorts(JobTypeScope scope,
    }
 }
 
+void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
+{
+   // currently no transforms applied to ports
+}
+
 Error initialize()
 {
    using namespace core::system;
@@ -1047,7 +1081,7 @@ Error initialize()
    // RPC used to detect if ad-hoc launcher jobs are available; this needs to be
    // available even if job-launcher and/or launcher jobs are not
    session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
-                           boost::bind(&getJobsFeatureAvailable, _1, _2));
+                           boost::bind(&getJobsFeatureAvailableRpcHandler, _1, _2));
 
    // do not initialize if the job launcher has not been set up in config
    if (getServerStringOption(kLauncherAddress).empty())

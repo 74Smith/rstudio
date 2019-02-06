@@ -1,7 +1,7 @@
 /*
  * Workspaces.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -76,7 +76,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // launcher jobs enabled
       pProfile->config.args.push_back(
          std::make_pair("--launcher-jobs-enabled",
-                 job_launcher::launcherJobsEnabled() ? "1" : "0")
+                 job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0")
       );
    }
 
