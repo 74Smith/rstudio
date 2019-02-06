@@ -261,6 +261,22 @@
     lapply(resourceLimits, function(x) { .rs.launcherhelper.validateresourcelimit(x$type) })
   }
 
+  if (!is.null(container) && !is.null(container$image) && is.null(container$runAsUserId)) {
+    userInfo <- .Call("rs_launcherJobContainerUser")
+    if (!is.null(userInfo)) {
+      container$runAsUserId <- .rs.scalar(userInfo$uid)
+      container$runAsGroupId <- .rs.scalar(userInfo$gid)
+
+      if (!is.null(environment)) {
+        if (is.na(environment["HOME"])) {
+          environment <- c(HOME = userInfo$home, environment)
+        }
+      } else {
+        environment <- c(HOME = userInfo$home)
+      }
+    }
+  }
+
   env <- NULL
   if (!is.null(environment)) {
     for (i in 1:length(environment)) {

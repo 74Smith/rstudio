@@ -14,8 +14,12 @@
  */
 package org.rstudio.studio.client.launcher.model;
 
+import jsinterop.annotations.JsOverlay;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
+import org.rstudio.core.client.StringUtil;
+
+import java.util.stream.IntStream;
 
 /**
  * Job description consumed and emitted by the Job Launcher REST APIs
@@ -50,4 +54,40 @@ public class LauncherJob
    public String[] tags;
    public String user;
    public String workingDirectory;
+   
+   @JsOverlay
+   public final void setEnvironmentValue(EnvironmentValue envVar)
+   {
+      // FUTURE: Unlike JSNI, jsinterop doesn't expose JavaScript arrays as dynamic
+      //         Java objects, only as fixed-size Java arrays. Probably should
+      //         push this logic into the launcher.js code itself. Currently, though
+      //         only the first case (null) is hit.
+      if (environment == null)
+      {
+         environment = new EnvironmentValue[1];
+         environment[0] = envVar;
+         return;
+      }
+      
+      // Deal with modifying an existing set of environment variables (e.g. if we allow
+      // customization via the launcher UI)
+      int iFound = IntStream.range(0, environment.length)
+            .filter(i -> StringUtil.equals(envVar.name, environment[i].name))
+            .findFirst()
+            .orElse(-1);
+      if (iFound == -1)
+      {
+         EnvironmentValue[] newEnv = new EnvironmentValue[environment.length + 1];
+         for (int i = 0; i < environment.length; i++)
+         {
+            newEnv[i] = environment[i];
+         }
+         newEnv[environment.length] = envVar;
+         environment = newEnv;
+      }
+      else
+      {
+         environment[iFound] = envVar;
+      }
+   }
 }
