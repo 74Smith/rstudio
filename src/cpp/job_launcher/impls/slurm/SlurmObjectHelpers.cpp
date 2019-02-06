@@ -71,7 +71,7 @@ Error doParseJob(const std::string& jobStr, JobDesc* job)
    long startPos = jobStr.find("=");
    std::string currentKey = jobStr.substr(0, startPos++);
 
-   boost::sregex_iterator it(jobStr.begin(), jobStr.end(), boost::regex(" ([A-Z][a-zA-Z:\\_]+)="));
+   boost::sregex_iterator it(jobStr.begin(), jobStr.end(), boost::regex(" ([A-Z][a-zA-Z:/_]+)="));
    boost::sregex_iterator itEnd;
    for (; it != itEnd; ++it)
    {
