@@ -1032,6 +1032,66 @@ int getKubernetesWindow(const std::string& windowStr)
    return DEFAULT_WINDOW_SECONDS;
 }
 
+std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
+                                               const std::string& nodeAddress)
+{
+   for (const json::Value& nodeValue : nodes)
+   {
+      if (nodeValue.type() != json::ObjectType)
+         continue;
+
+      const json::Object& nodeObj = nodeValue.get_obj();
+
+      json::Object status;
+      Error error = json::readObject(nodeObj,
+                                     "status", &status);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      json::Array addresses;
+      error = json::readObject(status,
+                               "addresses", &addresses);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      // check to see if any of the addresses match the node address we have
+      bool match = false;
+      std::vector<std::string> ipAddresses;
+      for (const json::Value& addressValue : addresses)
+      {
+         if (addressValue.type() != json::ObjectType)
+            continue;
+
+         const json::Object& addressObject = addressValue.get_obj();
+
+         std::string type, address;
+         error = json::readObject(addressObject,
+                                  "type", &type,
+                                  "address", &address);
+
+         // skip hostnames - we are only interested in IP addresses
+         if (type == "Hostname")
+            continue;
+
+         ipAddresses.push_back(address);
+         if (address == nodeAddress)
+            match = true;
+      }
+
+      if (match)
+         return ipAddresses;
+   }
+
+   // no match found - simply return the address we already have
+   return std::vector<std::string> { nodeAddress };
+}
+
 } // namespace kubernetes
 } // namespace impls
 } // namespace job_launcher

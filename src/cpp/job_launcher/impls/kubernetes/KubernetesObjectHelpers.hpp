@@ -60,6 +60,9 @@ double getKubernetesMultiplier(const std::string& multiplierStr);
 
 int getKubernetesWindow(const std::string& windowStr);
 
+std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
+                                               const std::string& nodeAddress);
+
 } // namespace kubernetes
 } // namespace impls
 } // namespace job_launcher
