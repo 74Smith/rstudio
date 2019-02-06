@@ -205,33 +205,28 @@ Error parseDcfFile(const std::string& dcfFileContents,
                        pUserErrMsg);
 }
 
-Error parseMultiDcfFile(const FilePath& dcfFilePath,
+Error parseMultiDcfFile(const std::string& dcfFileContents,
                         bool preserveKeyCase,
-                        const boost::function<Error(const std::map<std::string, std::string>&)>& handleEntry)
+                        const boost::function<Error (const std::map<std::string, std::string> &)>& handleEntry)
 {
-   std::string contents;
-   Error error = readStringFromFile(dcfFilePath,
-                                    &contents,
-                                    string_utils::LineEndingPosix);
-   if (error)
-      return error;
+   // split out multiple DCF entries one at a time
+   // entries are separated by a blank line
+   // (consisting of a newline character, any amount of spaces or tabs, and another newline character)
+   boost::sregex_token_iterator iter(dcfFileContents.begin(),
+                                     dcfFileContents.end(),
+                                     boost::regex("\n[\\t ]*\n"),
+                                     -1);
+   boost::sregex_token_iterator end;
 
-   // split the file contents by two newlines
-   // each entry will be treated as its own dcf file
-   size_t pos = 0;
-   while (pos < contents.size() - 1)
+   for (; iter != end; ++iter)
    {
-      size_t lastFoundPos = contents.find("\n\n", pos);
-      if (lastFoundPos == std::string::npos)
-         lastFoundPos = contents.size() - 1;
-
-      std::string entry = contents.substr(pos, lastFoundPos - pos);
+      // split dcf chunk into separate lines (delineated by newline character)
+      std::vector<std::string> entryLines;
+      boost::algorithm::split(entryLines, *iter, boost::is_any_of("\n"));
 
       // check if the lines are all comments or whitespace
       // if so, then we will skip this entry
       bool skipEntry = true;
-      std::vector<std::string> entryLines;
-      boost::algorithm::split(entryLines, entry, boost::is_any_of("\n"));
       for(const std::string& line : entryLines)
       {
          std::string trimmedLine = string_utils::trimWhitespace(line);
@@ -249,7 +244,7 @@ Error parseMultiDcfFile(const FilePath& dcfFilePath,
          std::map<std::string, std::string> fields;
          std::string err;
 
-         Error error = text::parseDcfFile(entry, preserveKeyCase, &fields, &err);
+         Error error = text::parseDcfFile(*iter, preserveKeyCase, &fields, &err);
          if (error)
             return error;
 
@@ -257,11 +252,23 @@ Error parseMultiDcfFile(const FilePath& dcfFilePath,
          if (error)
             return error;
       }
-
-      pos = lastFoundPos + 2;
    }
 
    return Success();
+}
+
+Error parseMultiDcfFile(const FilePath& dcfFilePath,
+                        bool preserveKeyCase,
+                        const boost::function<Error(const std::map<std::string, std::string>&)>& handleEntry)
+{
+   std::string contents;
+   Error error = readStringFromFile(dcfFilePath,
+                                    &contents,
+                                    string_utils::LineEndingPosix);
+   if (error)
+      return error;
+
+   return parseMultiDcfFile(contents, preserveKeyCase, handleEntry);
 }
 
 std::string dcfMultilineAsFolded(const std::string& line)
