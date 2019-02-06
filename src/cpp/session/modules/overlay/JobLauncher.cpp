@@ -15,6 +15,8 @@
 
 #include "JobLauncher.hpp"
 
+#include <core/system/PosixUser.hpp>
+
 #include <server_core/DistributedEvents.hpp>
 
 #include <session/SessionModuleContext.hpp>
@@ -558,6 +560,26 @@ Error validateJobsConfig(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error getJobContainerUser(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse)
+{
+   core::system::user::User user;
+   Error error = core::system::user::currentUser(&user);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   json::Object containerUser;
+   containerUser["run_as_user_id"] =  static_cast<int>(user.userId);
+   containerUser["run_as_group_id"] = static_cast<int>(user.groupId);
+   containerUser["home_dir"] = user.homeDirectory;
+
+   pResponse->setResult(containerUser);
+   return Success();
+}
+
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
    std::string method("/job_launcher_rpc/start_status_stream");
@@ -684,6 +706,7 @@ Error initialize()
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
          (bind(module_context::registerRpcMethod, "validate_jobs_config", validateJobsConfig))
+         (bind(module_context::registerRpcMethod, "get_job_container_user", getJobContainerUser))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }
