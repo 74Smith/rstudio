@@ -236,9 +236,21 @@ void launchSession(const std::string& username,
 
    auto onLaunch = [=](const http::Response& response)
    {
-      // let the client know the launch is underway
-      rapid_json::setJsonRpcResult(true, &pConnection->response());
-      pConnection->writeResponse();
+      if (response.statusCode() == http::status::Ok)
+      {
+         // let the client know the launch is underway
+         rapid_json::setJsonRpcResult(true, &pConnection->response());
+         pConnection->writeResponse();
+      }
+      else
+      {
+         // failed to submit job
+         Error error = systemError(boost::system::errc::protocol_error,
+                                   "Invalid launcher response: " + response.body(),
+                                   ERROR_LOCATION);
+         rapid_json::setJsonRpcError(error, &pConnection->response(), true);
+         pConnection->writeResponse();
+      }
    };
 
    auto onError = [=](const Error& error)
