@@ -41,6 +41,20 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace session {
 
+namespace {
+
+std::string getField(const std::map<std::string, std::string>& fields,
+                     const std::string& fieldName)
+{
+   auto iter = fields.find(fieldName);
+   if (iter == fields.end())
+      return std::string();
+
+   return string_utils::trimWhitespace(iter->second);
+}
+
+} // anonymous namepsace
+
 AdminNotificationHandler& adminNotificationHandler()
 {
    static AdminNotificationHandler instance;
@@ -69,58 +83,6 @@ AdminNotificationHandler::AdminNotificationHandler() :
 
 AdminNotificationHandler::~AdminNotificationHandler()
 {
-}
-
-void AdminNotificationHandler::parseNotificationEntries(const std::string& contents,
-                                                        std::vector<NotificationEntry> *pOutEntries)
-{
-   // split the file contents by two newlines
-   // each entry will be treated as its own dcf file
-   // this will allow every notification to use dcf format
-   // which is easy to understand and use
-   size_t pos = 0;
-   while (pos < contents.size() - 1)
-   {
-      size_t lastFoundPos = contents.find("\n\n", pos);
-      if (lastFoundPos == std::string::npos)
-         lastFoundPos = contents.size() - 1;
-
-      std::string notificationStr = contents.substr(pos, lastFoundPos - pos);
-
-      // check if the notification lines are all comments or whitespace
-      // if so, then we will skip this entry
-      bool skipEntry = true;
-      std::vector<std::string> notificationLines;
-      boost::algorithm::split(notificationLines, notificationStr, boost::is_any_of("\n"));
-      BOOST_FOREACH(const std::string& line, notificationLines)
-      {
-         std::string trimmedLine = string_utils::trimWhitespace(line);
-
-         // check if line is a comment or purely whitespace
-         if (trimmedLine.empty() || (trimmedLine.size() > 0 && trimmedLine.at(0) == '#'))
-            continue;
-
-         skipEntry = false;
-         break;
-      }
-
-      if (!skipEntry)
-      {
-         NotificationEntry notification;
-         Error error = parseNotificationEntry(notificationStr, &notification);
-
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-         else
-         {
-            pOutEntries->push_back(notification);
-         }
-      }
-
-      pos = lastFoundPos + 2;
-   }
 }
 
 void AdminNotificationHandler::appendTimeZoneStr(std::string *pDate)
@@ -161,22 +123,12 @@ void AdminNotificationHandler::formatDate(std::string *pDate,
    }
 }
 
-Error AdminNotificationHandler::parseNotificationEntry(const std::string& notificationStr,
+Error AdminNotificationHandler::parseNotificationEntry(const std::map<std::string, std::string>& notificationEntry,
                                                        NotificationEntry *outEntry)
 {
-   std::map<std::string, std::string> fields;
-   std::string err;
-
-   Error error = text::parseDcfFile(notificationStr, true, &fields, &err);
-   if (error)
-   {
-      LOG_WARNING_MESSAGE(std::string("Could not parse notifications.conf: ") + err);
-      return error;
-   }
-
-   std::string& startTimeStr = fields["StartTime"];
-   std::string& endTimeStr = fields["EndTime"];
-   const std::string& message = fields["Message"];
+   std::string startTimeStr = getField(notificationEntry, "StartTime");
+   std::string endTimeStr = getField(notificationEntry, "EndTime");
+   std::string message = getField(notificationEntry, "Message");
 
    if (message.empty() || endTimeStr.empty())
    {
@@ -256,19 +208,25 @@ void AdminNotificationHandler::handleNewAdminNotifications()
    if (!notificationsFile_.exists())
       return;
 
-   std::string contents;
-   Error error = readStringFromFile(notificationsFile_,
-                                    &contents,
-                                    string_utils::LineEndingPosix);
+   std::vector<NotificationEntry> notifications;
+   Error error = text::parseMultiDcfFile(notificationsFile_, true,
+    [&](const std::map<std::string, std::string>& entry) -> Error
+    {
+       NotificationEntry notification;
+       Error error = parseNotificationEntry(entry, &notification);
+
+       if (error)
+          return error;
+
+       notifications.push_back(notification);
+       return Success();
+    });
 
    if (error)
    {
       LOG_ERROR(error);
       return;
    }
-
-   std::vector<NotificationEntry> notifications;
-   parseNotificationEntries(contents, &notifications);
 
    // read the delivered notifications
    std::vector<std::string> notificationHashes;
