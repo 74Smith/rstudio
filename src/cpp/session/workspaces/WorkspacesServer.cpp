@@ -633,6 +633,9 @@ void pageNotFoundHandler(const http::Request& request,
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
+   vars["csrf_token"] = string_utils::htmlEscape(
+         request.cookieValue("csrf-token"), 
+         true /* isAttribute */);
 
    FilePath notFoundTemplate = options().wwwPath().childPath("404.htm");
    core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);
@@ -830,6 +833,10 @@ void showErrorPage(const core::Error& error,
    vars["error_description"] = error.getProperty("description");
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
+   vars["csrf_token"] = string_utils::htmlEscape(
+         request.cookieValue("csrf-token"), 
+         true /* isAttribute */);
+
    FilePath errorTemplate = options().wwwPath().childPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
    if (err)
