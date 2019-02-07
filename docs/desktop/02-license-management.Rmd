@@ -8,9 +8,13 @@ knit: bookdown::preview_chapter
 
 ### Activation Basics
 
-When RStudio Server is first installed on a system it operates in evaluation mode for a period of time and then subsequently requires activation for continued use.
+When RStudio Desktop Pro is first launched by a user it operates in evaluation mode for a period of time and then subsequently requires activation for continued use.
 
-To determine the current license status of your system you can use the following command:
+The **Tools/Manage License** menu will display the *Manage RStudio License* dialog. This dialog will also display on start up of RStudio if the evaluation period has ended and no currently valid license is installed.
+
+![](images/manage-first-run-eval.png)
+
+You can also determine the current license status of system you can use the following command:
 
 ```bash
 $ sudo rstudio-server license-manager status
@@ -295,4 +299,8 @@ $ tail -f /var/log/rstudio-licensing.log
 
 At the `notification` level, the licensing log will tell you the total number of licenses associated with your key, and how many are currently in use. It will also notify you when RStudio Server instances acquire leases, and when those leases are released, renewed, or expired. No rotation is done for this log, so it's recommended to use the `warning` level in production.
 
+## Command Line Operations
 
+All licensing operations available in the RStudio user interface may also be performed from the command-line.
+
+TODO document them!

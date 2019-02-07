@@ -19,22 +19,13 @@ params:
 
 ## Introduction 
 
-RStudio Desktop provides the RStudio IDE as a native desktop application. Among the many features:
-
-- Install and access RStudio and R on a standalone Windows, Mac, or Linux computer
-- Syntax highlighting, code completion, and smart indentation
-- Execute R code directly from the source editor
-- Quickly jump to function definitions
-- Easily manage multiple working directories using projects
-- Integrated R help and documentation
-- Interactive debugger to diagnose and fix errors quickly
-- Extensive package development tools
+RStudio Desktop provides the RStudio IDE as a native desktop application for Windows, Mac, and Linux.
 
 This manual describes *RStudio Desktop Professional Edition* which adds the following enhancements to the open-source version of RStudio Desktop:
 
 - A commercial license for organizations not able to use AGPL software
 - Access to priority RStudio support
-- Tools for activation and enforcement of commercial licenses
+- Tools for license activation and management
 - RStudio Professional Database Drivers for connecting to many of the most popular databases
 
 ## Prerequisites
@@ -45,8 +36,8 @@ RStudio Desktop requires a previous installation of R version 3.0.1 or higher. I
 ### Microsoft Windows
 RStudio Pro for Windows requires a 64-bit edition of Microsoft Windows-7 or newer.
 
-#### Installer (Recommended)
-Download the self-extracting installer (.exe) and execute it. Follow the prompts in the setup wizard. Administrator access is required to complete the installation. The installer will create a shortcut for RStudio and an add/remove entry for uninstall.
+#### Installer
+Download the self-extracting installer (.exe) and execute it. Follow the prompts in the setup wizard. Administrator access is required to complete the installation. The installer will create a shortcut for RStudio and an Add/Remove Programs entry for uninstall.
 
 ![](images/setup-wizard.png)
 
@@ -56,12 +47,12 @@ A zip file may be downloaded instead of the self-extracting installer. Download 
 Different RStudio versions can be installed on a single system in this fashion so long as each is placed in a different folder. Administrator access is not required to install using this technique (depending on where you copy the extracted files).
 
 ### Mac
-RStudio for Mac requires macOS 10.12 (Sierra) or newer. Download the disk image (.dmg) and open it. Drag the RStudio icon to Applications then eject the disk image once complete. To uninstall RStudio, move RStudio from wherever you dragged it to the trash.
+RStudio for Mac requires macOS 10.12 (Sierra) or newer. Download the disk image (.dmg) and open it. Drag the RStudio icon to Applications then eject the disk image once complete. To uninstall, move RStudio from wherever it was installed to the trash.
 
 ![](images/mac-image.png)
 
 ### Linux
-RStudio for Linux supports a variety of 64-bit desktop distros. RStudio produces builds specifically targeting the following. Download the one corresponding to your Linux variant and install using system tools.
+RStudio produces binary packages targeting the following 64-bit Linux desktop distros. Download appropriate package and install using system tools.
 
 +----------------------+---------------------------+
 | Linux Distro         | RStudio package format    |
@@ -82,18 +73,13 @@ RStudio for Linux supports a variety of 64-bit desktop distros. RStudio produces
 | Debian 9+            | deb                       |
 +----------------------+---------------------------+
 
-
 Linux desktop users may need to import [RStudio's public code-signing key](https://www.rstudio.com/code-signing/) prior to installation, depending on the operating system's security policy.
 
-## Activation {.pro-header} 
+## First Run Activation {.pro-header} 
 When a user first starts RStudio it will activate an initial evaluation period during which the product is fully usable.
 
-In some configurations (such as using RStudio in a Virtual Machine without internet access) it may be necessary to perform additional steps to begin the evaluation. This and other topics related to evaluation and license activation are discussed in [License Management].
+Some configurations (such as running RStudio in a Virtual Machine without internet access) may require additional steps to begin the evaluation. This and other topics related to evaluation and license activation are discussed in [License Management].
 
-The current license status can be seen from within the IDE via the *About* dialog.
+Current activation status of RStudio Desktop Pro can be viewed from the IDE's *About* dialog.
 
 ![](images/about-first-run.eval.png)
-
-The *Manage License* button at the lower left of the About dialog (or the *Help/Manage License* menu) will display the *Manage RStudio License* dialog. Note that this dialog will also display on start up of RStudio if the evaluation period has ended and no currently valid license is installed.
-
-![](images/manage-first-run-eval.png)
