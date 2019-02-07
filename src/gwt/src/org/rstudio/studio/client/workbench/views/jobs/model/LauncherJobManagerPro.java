@@ -26,6 +26,8 @@ import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.model.EnvironmentValue;
+import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -182,7 +184,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    // Private methods ---------------------------------------------------------
 
-   private void submitJob(LauncherJob launcherJob)
+   private void submitLauncherJob(LauncherJob launcherJob)
    {
       server_.submitLauncherJob(launcherJob, new ServerRequestCallback<LauncherJob>()
       {
@@ -191,7 +193,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             // show pane
             commands_.activateJobs().execute();
-            
+
             // broadcast type of job the user chose to run
             events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
          }
@@ -203,6 +205,46 @@ public class LauncherJobManagerPro extends LauncherJobManager
                GlobalDisplay.MSG_ERROR,
                "Error",
                "Unable to start the job.");
+            Debug.logError(error);
+         }
+      });
+   }
+  
+   private void submitJob(LauncherJob launcherJob)
+   {
+      if (launcherJob.container == null || StringUtil.isNullOrEmpty(launcherJob.container.image))
+      {
+         submitLauncherJob(launcherJob);
+         return;
+      }
+      
+      // populate container owner details
+      server_.getJobContainerUser(new ServerRequestCallback<JobContainerUser>() {
+   
+         @Override
+         public void onResponseReceived(JobContainerUser response)
+         {
+            launcherJob.container.runAsUserId = response.runAsUserId();
+            launcherJob.container.runAsGroupId = response.runAsGroupId();
+   
+            // container won't have a $HOME, we assume it is mounted in same location in
+            // container as on the session's machine/container; we believe this will cover the 99%
+            // case; in future we might need UI affordance for customizing mounts when submitting
+            // a job and/or query the launcher-mounts to determine the correct mapping
+            EnvironmentValue home = new EnvironmentValue();
+            home.name = "HOME";
+            home.value = response.homeDir();
+            launcherJob.setEnvironmentValue(home);
+            submitLauncherJob(launcherJob);
+         }
+  
+         @Override
+         public void onError(ServerError error)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+               GlobalDisplay.MSG_ERROR,
+               "Error",
+               "Unable to determine container owner.");
             Debug.logError(error);
          }
       });

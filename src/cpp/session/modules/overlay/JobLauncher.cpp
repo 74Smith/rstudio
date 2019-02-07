@@ -15,6 +15,8 @@
 
 #include "JobLauncher.hpp"
 
+#include <core/system/PosixUser.hpp>
+
 #include <server_core/DistributedEvents.hpp>
 
 #include <session/SessionModuleContext.hpp>
@@ -558,6 +560,26 @@ Error validateJobsConfig(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error getJobContainerUser(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse) // see also rs_launcherJobContainerUser
+{
+   core::system::user::User user;
+   Error error = core::system::user::currentUser(&user);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   json::Object containerUser;
+   containerUser["run_as_user_id"] =  static_cast<int>(user.userId);
+   containerUser["run_as_group_id"] = static_cast<int>(user.groupId);
+   containerUser["home_dir"] = user.homeDirectory;
+
+   pResponse->setResult(containerUser);
+   return Success();
+}
+
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
    std::string method("/job_launcher_rpc/start_status_stream");
@@ -609,6 +631,26 @@ SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
    request.params.push_back(command);
 
    return invokeServerRpc(method, request.toJsonObject());
+}
+
+SEXP rs_launcherJobContainerUser() // see also getJobContainerUser
+{
+   r::sexp::Protect protect;
+
+   core::system::user::User user;
+   Error error = core::system::user::currentUser(&user);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return R_NilValue;
+   }
+
+   r::sexp::ListBuilder builder(&protect);
+   builder.add("uid", static_cast<int>(user.userId));
+   builder.add("gid", static_cast<int>(user.groupId));
+   builder.add("home", user.homeDirectory);
+
+   return r::sexp::create(builder, &protect);
 }
 
 void stopAllStreaming()
@@ -675,6 +717,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStreamOutput);
    RS_REGISTER_CALL_METHOD(rs_launcherStopJob);
+   RS_REGISTER_CALL_METHOD(rs_launcherJobContainerUser);
 
    module_context::addSuspendHandler(module_context::SuspendHandler(onSuspend, onResume));
    module_context::events().onShutdown.connect(onShutdown);
@@ -684,6 +727,7 @@ Error initialize()
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
          (bind(module_context::registerRpcMethod, "validate_jobs_config", validateJobsConfig))
+         (bind(module_context::registerRpcMethod, "get_job_container_user", getJobContainerUser))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }
