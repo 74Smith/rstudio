@@ -1,6 +1,6 @@
 {
     "compilerOptions": {
-        "target": "ES6",
+        "target": "ES5",
         "removeComments": true,
         "declaration": true
     },
