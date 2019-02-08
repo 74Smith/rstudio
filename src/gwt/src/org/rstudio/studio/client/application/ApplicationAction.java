@@ -22,6 +22,7 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.URIUtils;
 
 import com.google.gwt.user.client.Window;
+import org.rstudio.core.client.regex.Pattern;
 
 public class ApplicationAction
 {
@@ -40,23 +41,13 @@ public class ApplicationAction
    /**
     * Add url of RStudio server home page so a link can be shown on the loading
     * screen (i.e. before sessioninfo has returned the same link).
-    * @param url url to modify
-    * @param homeUrl - url of the server home page
+    * @param url url to build on
+    * @param homeUrl - server home page url
     * @return url with parameter added
     */
    public static String addHomeUrl(String url, String homeUrl)
    {
       return URIUtils.addQueryParam(url, HOME_PARAMETER, homeUrl);
-   }
-   
-   /**
-    * Add url parameter indicating this is a launcher-based session
-    * @param url
-    * @return url with parameter added
-    */
-   public static String setLauncherSessionFlag(String url)
-   {
-      return URIUtils.addQueryParam(url, LAUNCHER_SESSION_PARAMETER, "1");
    }
    
    public static boolean hasAction()
@@ -102,15 +93,17 @@ public class ApplicationAction
 
    public static String getHomeUrl()
    {
-      return StringUtil.notNull(
-          Window.Location.getParameter(HOME_PARAMETER));
-   }
-   
-   public static boolean isLauncherSession()
-   {
-      String flag = StringUtil.notNull(
-            Window.Location.getParameter(LAUNCHER_SESSION_PARAMETER));
-      return flag.equals("1");
+      String url = Window.Location.getParameter(HOME_PARAMETER);
+      if (StringUtil.isNullOrEmpty(url))
+         return null;
+
+      // we may inject this URL into html, so verify this is a
+      // relative URL of a recognized form
+      Pattern pattern = Pattern.create("^/s/[a-fA-F0-9]+/workspaces/$");
+      if (!pattern.test(url))
+         return null;
+
+      return url;
    }
    
    public static String getQueryStringWithoutAction()
@@ -140,12 +133,10 @@ public class ApplicationAction
       params.add(ACTION_PARAMETER);
       params.add(ID_PARAMETER);
       params.add(HOME_PARAMETER);
-      params.add(LAUNCHER_SESSION_PARAMETER);
       return params;
    }
    
    private static final String ACTION_PARAMETER = "action";
    private static final String ID_PARAMETER = "id";
    private static final String HOME_PARAMETER = "home";
-   private static final String LAUNCHER_SESSION_PARAMETER = "launcher";
 }

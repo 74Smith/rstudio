@@ -21,6 +21,8 @@ import com.google.gwt.core.client.RunAsyncCallback;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.StyleInjector;
+import com.google.gwt.safehtml.client.SafeHtmlTemplates;
+import com.google.gwt.safehtml.shared.SafeHtml;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
@@ -152,7 +154,7 @@ public class RStudio implements EntryPoint
       
       statusPanel.add(progressPanel);
       
-      if (ApplicationAction.isLauncherSession() || ApplicationAction.hasHomeUrl())
+      if (ApplicationAction.hasHomeUrl())
       {
          VerticalPanel messagePanel = new VerticalPanel();
          Element messageDiv = messagePanel.getElement();
@@ -160,32 +162,35 @@ public class RStudio implements EntryPoint
          messageDiv.getStyle().setMarginTop(12, Style.Unit.PX);
          messageDiv.getStyle().setProperty("textAlign", "center");
          
-         if (ApplicationAction.isLauncherSession())
-         {
-            Label launcherLabel = new Label("Waiting for session to launch...");
-            launcherLabel.getElement().getStyle().setWidth(100, Style.Unit.PCT);
-            launcherLabel.getElement().getStyle().setProperty("textAlign", "center");
-            messagePanel.add(launcherLabel);
-         }
-         if (ApplicationAction.hasHomeUrl())
-         {
-            // TODO (gary) sanitize and safety-checks on this URL
-            String label =
-                  "<a href='" +
-                  ApplicationAction.getHomeUrl() +
-                  "'>RStudio Server Home</a>";
+         String fontFamily = "\"Lucida Sans\", \"DejaVu Sans\", \"Lucida Grande\", \"Segoe UI\", Verdana, Helvetica, sans-serif";
+         String fontSize = "font-size: 12px;";
+         
+         Label launcherLabel = new Label("Waiting for session to launch...");
+         launcherLabel.getElement().getStyle().setWidth(100, Style.Unit.PCT);
+         launcherLabel.getElement().getStyle().setProperty("textAlign", "center");
+         launcherLabel.getElement().getStyle().setProperty("fontFamily", fontFamily);
+         launcherLabel.getElement().getStyle().setProperty("fontSize", fontSize);
+         launcherLabel.getElement().getStyle().setMarginBottom(8, Style.Unit.PX);
+         messagePanel.add(launcherLabel);
+   
+         HTML homeLabel = new HTML(
+               TEMPLATES.messageWithLink(
+                     "You may continue waiting here or monitor from ",
+                     ApplicationAction.getHomeUrl(),
+                     "Rstudio Server Home", "."));
             
-            HTML homeLabel = new HTML(label);
-            homeLabel.getElement().getStyle().setWidth(100, Style.Unit.PCT);
-            homeLabel.getElement().getStyle().setProperty("textAlign", "center");
-            messagePanel.add(homeLabel);
-         }
+         homeLabel.getElement().getStyle().setWidth(100, Style.Unit.PCT);
+         homeLabel.getElement().getStyle().setProperty("textAlign", "center");
+         homeLabel.getElement().getStyle().setProperty("fontFamily", fontFamily);
+         homeLabel.getElement().getStyle().setProperty("fontSize", fontSize);
+         messagePanel.add(homeLabel);
+         
          statusPanel.add(messagePanel);
          messagePanel.setVisible(false);
          
-         // Wait for 4 seconds to keep things uncluttered for typical load,
-         // then show some status so they know things are happening, including
-         // a link back to the home page if available
+         // Wait a bit to keep things uncluttered for typical load,
+         // then show message so they know things are happening, including
+         // a link back to the home page
          showStatusTimer_ = new Timer()
          {
             public void run()
@@ -193,7 +198,7 @@ public class RStudio implements EntryPoint
                messagePanel.setVisible(true);
             }
          };
-         showStatusTimer_.schedule(4000);
+         showStatusTimer_.schedule(3000);
       }
 
       rootPanel.add(statusPanel);
@@ -450,6 +455,13 @@ public class RStudio implements EntryPoint
       StyleInjector.inject(
             "button::-moz-focus-inner {border:0}");
    }
+   
+   public interface LinkTemplates extends SafeHtmlTemplates
+   {
+      @Template("{0} <a href=\"{1}\">{2}</a>{3}")
+      SafeHtml messageWithLink(String message, String url, String linkText, String messageEnd);
+   }
+   public static final LinkTemplates TEMPLATES = GWT.create(LinkTemplates.class);
    
    private Command dismissProgressAnimation_;
    private Timer showStatusTimer_;
