@@ -17,6 +17,13 @@
 
 set -e
 
+# check for presence of flag to skip installation
+# older platforms are unable to build crashpad and may request to skip it
+if [ "$RSTUDIO_DISABLE_CRASHPAD" == "1" ]; then
+   echo "Skipping crashpad install"
+   exit 0
+fi
+
 # install dir 
 INSTALL_DIR=`pwd`
 
@@ -43,11 +50,24 @@ else
    echo "depot_tools already installed in $DEPOT_TOOLS_DIR"
 fi
 
-# build clang
+# build clang if the system does not already have it or the system version is too low
 # we do not do this on OSX because the system Clang should be sufficient
+use_system_clang=true
 if [[ "$OSTYPE" != "darwin"* ]]; then
-   if ! test -e $LLVM_BIN_DIR
+   if ! command -v clang &> /dev/null; then
+      use_system_clang=false
+   else
+      clang_version=$(clang --version | grep -oP "clang version \K[\w.]+")
+      version_array=(${clang_version//./ })
+      if ((${version_array[0]} < 4)); then
+         use_system_clang=false
+         echo "System clang version ${clang_version} is too low. Need > 4.0.0"
+      fi
+   fi
+
+   if ! $use_system_clang && ! test -e $LLVM_BIN_DIR
    then
+      echo "Insufficient system clang - building clang from source..."
       cd $RSTUDIO_TOOLS_DIR
 
       if ! test -e $LLVM_DIR
@@ -64,16 +84,21 @@ if [[ "$OSTYPE" != "darwin"* ]]; then
       cd $LLVM_DIR
       mkdir -p build && cd build
       cmake ../ -DLLVM_BUILD_TYPE=Release
-      make ${MAKEFLAGS:=-j3} 
+      make
+      echo "clang built successfully"
    else
-      echo "clang already installed in $LLVM_BIN_DIR"
+      if ! $use_system_clang; then
+         echo "clang already installed in $LLVM_BIN_DIR"
+      else
+         echo "Using system clang"
+      fi
    fi
 else
    echo "Using system clang"
 fi
 
 # install crashpad if we aren't already installed
-if ! test -e $CRASHPAD_BIN_DIR
+if ! test -e $CRASHPAD_BIN_DIR/crashpad_handler
 then
    mkdir -p $CRASHPAD_DIR
    cd $CRASHPAD_DIR
@@ -90,9 +115,12 @@ then
    git remote add rstudio https://github.com/rstudio/crashpad.git || true
    git fetch rstudio
    git checkout rstudio || true
+   git pull
    
-   # add custom built clang to path so it can be picked up by crashpad build
-   export PATH=$LLVM_BIN_DIR:$PATH
+   if ! $use_system_clang; then
+      # add custom built clang to path so it can be picked up by crashpad build
+      export PATH=$LLVM_BIN_DIR:$PATH
+   fi
 
    # build crashpad
    $DEPOT_TOOLS_DIR/gn gen out/Default

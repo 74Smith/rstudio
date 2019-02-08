@@ -29,14 +29,14 @@ namespace rstudio {
 namespace core {
 namespace crash_handler {
 
-Error initialize()
+Error initialize(ProgramMode programMode)
 {
    return Success();
 }
 
 ConfigSource configSource()
 {
-   return Default;
+   return ConfigSource::Default;
 }
 
 bool isHandlerEnabled()
@@ -59,7 +59,7 @@ Error setUserHandlerEnabled(bool)
 #include <crashpad/client/settings.h>
 
 #define kCrashHandlingEnabled         "crash-handling-enabled"
-#define kCrashHandlingEnabledDefault  false
+#define kCrashHandlingEnabledDefault  true
 #define kCrashDatabasePath            "crash-db-path"
 #define kCrashDatabasePathDefault     ""
 #define kUploadUrl                    "upload-url"
