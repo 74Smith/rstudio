@@ -1,7 +1,7 @@
 /*
  * ApplicationAction.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -35,6 +35,28 @@ public class ApplicationAction
    public static String addAction(String url, String action)
    {
       return URIUtils.addQueryParam(url, ACTION_PARAMETER, action);  
+   }
+   
+   /**
+    * Add url of RStudio server home page so a link can be shown on the loading
+    * screen (i.e. before sessioninfo has returned the same link).
+    * @param url url to modify
+    * @param homeUrl - url of the server home page
+    * @return url with parameter added
+    */
+   public static String addHomeUrl(String url, String homeUrl)
+   {
+      return URIUtils.addQueryParam(url, HOME_PARAMETER, homeUrl);
+   }
+   
+   /**
+    * Add url parameter indicating this is a launcher-based session
+    * @param url
+    * @return url with parameter added
+    */
+   public static String setLauncherSessionFlag(String url)
+   {
+      return URIUtils.addQueryParam(url, LAUNCHER_SESSION_PARAMETER, "1");
    }
    
    public static boolean hasAction()
@@ -72,6 +94,24 @@ public class ApplicationAction
       return StringUtil.notNull(
           Window.Location.getParameter(ID_PARAMETER));
    }
+
+   public static boolean hasHomeUrl()
+   {
+      return !StringUtil.isNullOrEmpty(getHomeUrl());
+   }
+
+   public static String getHomeUrl()
+   {
+      return StringUtil.notNull(
+          Window.Location.getParameter(HOME_PARAMETER));
+   }
+   
+   public static boolean isLauncherSession()
+   {
+      String flag = StringUtil.notNull(
+            Window.Location.getParameter(LAUNCHER_SESSION_PARAMETER));
+      return flag.equals("1");
+   }
    
    public static String getQueryStringWithoutAction()
    {
@@ -96,13 +136,16 @@ public class ApplicationAction
    
    private static List<String> getActionParameters()
    {
-      ArrayList<String> params = new ArrayList<String>();
+      ArrayList<String> params = new ArrayList<>();
       params.add(ACTION_PARAMETER);
       params.add(ID_PARAMETER);
+      params.add(HOME_PARAMETER);
+      params.add(LAUNCHER_SESSION_PARAMETER);
       return params;
    }
    
    private static final String ACTION_PARAMETER = "action";
    private static final String ID_PARAMETER = "id";
-   
+   private static final String HOME_PARAMETER = "home";
+   private static final String LAUNCHER_SESSION_PARAMETER = "launcher";
 }

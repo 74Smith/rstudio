@@ -165,8 +165,10 @@ public class Application implements ApplicationEventHandlers
       rootPanel.setWidgetTopBottom(w, 0, Style.Unit.PX, 0, Style.Unit.PX);
       rootPanel.setWidgetLeftRight(w, 0, Style.Unit.PX, 0, Style.Unit.PX);
 
+      boolean showLongInitDialog = !ApplicationAction.hasHomeUrl();
+      
       // attempt init
-      pClientInit_.get().execute(
+      pClientInit_.get().execute(showLongInitDialog,
                               new ServerRequestCallback<SessionInfo>() {
 
          public void onResponseReceived(final SessionInfo sessionInfo)

@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
+import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.studio.client.application.model.ActiveSession;
 
 public class SessionOpener
@@ -24,12 +25,12 @@ public class SessionOpener
     * @param editExistingLauncherParams if true, shows launcher settings dialog even if we already
     *                                   have launcher settings for this session; otherwise only
     *                                   prompts if we don't have any launcher settings
-    * @param navigate action to take when session is ready to load
+    * @param navigate url to load
     */
    public void navigateToSession(ActiveSession session,
                                  boolean editExistingLauncherParams,
-                                 Runnable navigate)
+                                 CommandWithArg<String> navigate)
    {
-      navigate.run();
+      navigate.execute(session.getUrl());
    }
 }

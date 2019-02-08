@@ -14,9 +14,11 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
+import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.SessionScope;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -44,11 +46,11 @@ public class SessionOpenerPro extends SessionOpener
                                     String user,
                                     LaunchSpec launchSpec,
                                     boolean deleteSessionOnFailure,
-                                    Runnable sessionReady)
+                                    CommandWithArg<String> sessionReady)
    {
       if (!isLauncherSession())
       {
-         sessionReady.run();
+         sessionReady.execute(url);
          return;
       }
       
@@ -81,11 +83,11 @@ public class SessionOpenerPro extends SessionOpener
                                     String user,
                                     LaunchSpec launchSpec,
                                     boolean deleteSessionOnFailure,
-                                    Runnable sessionReady)
+                                    CommandWithArg<String> sessionReady)
    {
       if (!isLauncherSession())
       {
-         sessionReady.run();
+         sessionReady.execute(url);
          return;
       }
       
@@ -98,7 +100,7 @@ public class SessionOpenerPro extends SessionOpener
             @Override
             public void onResponseReceived(Boolean response)
             {
-               sessionReady.run();
+               sessionReady.execute(appendLauncherParams(url));
             }
             
             @Override
@@ -128,11 +130,11 @@ public class SessionOpenerPro extends SessionOpener
    @Override
    public void navigateToSession(ActiveSession session,
                                  boolean editExistingLauncherParams,
-                                 Runnable navigate)
+                                 CommandWithArg<String> navigate)
    {
       if (!isLauncherSession())
       {
-         navigate.run();
+         navigate.execute(session.getUrl());
          return;
       }
       
@@ -150,7 +152,7 @@ public class SessionOpenerPro extends SessionOpener
                   // If any jobs were returned, the session has an active job
                   if (response != null && response.size() > 0)
                   {
-                     navigate.run();
+                     navigate.execute(appendLauncherParams(session.getUrl()));
                      return;
                   }
 
@@ -201,6 +203,19 @@ public class SessionOpenerPro extends SessionOpener
                                     "" : "\n\n" + error.getMessage()));
                }
             });
+   }
+   
+   private static String appendLauncherParams(String url)
+   {
+      String sessionUrl = ApplicationAction.setLauncherSessionFlag(url);
+      
+      String homePageUrl =
+            RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserHomePageUrl();
+      if (!StringUtil.isNullOrEmpty(homePageUrl))
+      {
+         sessionUrl = ApplicationAction.addHomeUrl(sessionUrl, homePageUrl);
+      }
+      return sessionUrl;
    }
    
    public static boolean isLauncherSession()

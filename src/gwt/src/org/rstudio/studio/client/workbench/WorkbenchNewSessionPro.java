@@ -95,7 +95,7 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
                {
                   SessionOpenerPro.launchSession(
                         url, workbenchContext.getUserIdentity(), input.getLaunchSpec(), true,
-                        () -> globalDisplay.openWindow(url));
+                        (sessionUrl) -> globalDisplay.openWindow(sessionUrl));
                }
 
                @Override
