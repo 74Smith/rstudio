@@ -208,7 +208,8 @@
                          stdoutFile = NULL,
                          tags = NULL,
                          user = Sys.getenv("USER"),
-                         workingDirectory = NULL) {
+                         workingDirectory = NULL,
+                         applyConfigSettings = TRUE) {
 
   if (!is.null(environment) &&
       (!is.vector(environment, mode = "character") || is.null(names(environment))))
@@ -260,6 +261,22 @@
     lapply(resourceLimits, function(x) { .rs.launcherhelper.validateresourcelimit(x$type) })
   }
 
+  if (!is.null(container) && !is.null(container$image) && is.null(container$runAsUserId)) {
+    userInfo <- .Call("rs_launcherJobContainerUser")
+    if (!is.null(userInfo)) {
+      container$runAsUserId <- .rs.scalar(userInfo$uid)
+      container$runAsGroupId <- .rs.scalar(userInfo$gid)
+
+      if (!is.null(environment)) {
+        if (is.na(environment["HOME"])) {
+          environment <- c(HOME = userInfo$home, environment)
+        }
+      } else {
+        environment <- c(HOME = userInfo$home)
+      }
+    }
+  }
+
   env <- NULL
   if (!is.null(environment)) {
     for (i in 1:length(environment)) {
@@ -269,27 +286,30 @@
 
   ports <- lapply(exposedPorts, function(x) .rs.scalarListFromList(list(targetPort = x)))
 
-  args <- list(list(args = args,
-                    cluster = .rs.scalar(cluster),
-                    command = .rs.scalar(command),
-                    config = config,
-                    container = container,
-                    environment = env,
-                    exe = .rs.scalar(exe),
-                    exposedPorts = ports,
-                    host = .rs.scalar(host),
-                    mounts = mounts,
-                    name = .rs.scalar(name),
-                    placementConstraints = placementConstraints,
-                    queues = queues,
-                    resourceLimits = resourceLimits,
-                    stderrFile = .rs.scalar(stderrFile),
-                    stdin = .rs.scalar(stdin),
-                    stdoutFile = .rs.scalar(stdoutFile),
-                    tags = tags,
-                    user = .rs.scalar(user),
-                    workingDirectory = .rs.scalar(workingDirectory)))
-  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/submit_job", args)
+  job <- list(args = args,
+              cluster = .rs.scalar(cluster),
+              command = .rs.scalar(command),
+              config = config,
+              container = container,
+              environment = env,
+              exe = .rs.scalar(exe),
+              exposedPorts = ports,
+              host = .rs.scalar(host),
+              mounts = mounts,
+              name = .rs.scalar(name),
+              placementConstraints = placementConstraints,
+              queues = queues,
+              resourceLimits = resourceLimits,
+              stderrFile = .rs.scalar(stderrFile),
+              stdin = .rs.scalar(stdin),
+              stdoutFile = .rs.scalar(stdoutFile),
+              tags = tags,
+              user = .rs.scalar(user),
+              workingDirectory = .rs.scalar(workingDirectory))
+
+  args <- list(job = .rs.scalar(job), applyConfigSettings = .rs.scalar(applyConfigSettings))
+
+  result <- .Call("rs_invokeServerRpc", "/job_launcher_rpc/api_submit_job", args)
   if (result$result == FALSE) {
     return(NULL)
   }

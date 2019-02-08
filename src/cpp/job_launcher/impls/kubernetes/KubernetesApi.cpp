@@ -426,6 +426,14 @@ void KubernetesApi::deleteResourceSync(const std::string& url,
    syncCall(&KubernetesApi::deleteResourceImpl, url, onResourceDeleted, onError);
 }
 
+void KubernetesApi::getNodes(const GetCollectionHandler& onGetNodes,
+                             const http::ErrorHandler& onError)
+{
+   getCollection(createApiUri("api/v1/nodes"),
+                 onGetNodes,
+                 onError);
+}
+
 void KubernetesApi::getJob(const std::string& jobName,
                            const GetResourceHandler& onGetJob,
                            const http::ErrorHandler& onError)

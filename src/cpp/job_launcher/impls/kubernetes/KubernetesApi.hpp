@@ -54,6 +54,9 @@ public:
 
    boost::asio::io_service& ioService() { return ioService_; }
 
+   void getNodes(const GetCollectionHandler& onGetNodes,
+                 const core::http::ErrorHandler& onError);
+
    void getJob(const std::string& jobName,
                const GetResourceHandler& onGetJob,
                const core::http::ErrorHandler& onError);

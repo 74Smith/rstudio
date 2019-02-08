@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -33,5 +34,7 @@ public interface JobLauncherServerOperationsPro
                 ServerRequestCallback<List<LauncherJob>> callback);
    void updateSessionLaunchParams(String sessionId, LaunchSpec launchSpec,
                                   ServerRequestCallback<Void> callback);
+   void validateJobsConfig(ServerRequestCallback<Boolean> callback);
+   void getJobContainerUser(ServerRequestCallback<JobContainerUser> callback);
 }
 

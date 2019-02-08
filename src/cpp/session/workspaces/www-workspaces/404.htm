@@ -46,7 +46,7 @@
    <div id="view" class="container">
 
    <form method="post" id="signOutForm" action="../../../auth-sign-out">
-     <input type="hidden" name="csrf-token" id="csrf-token"/>
+     <input type="hidden" name="csrf-token" id="csrf-token" value="#csrf_token#" />
      <div class="header-box">
        <img class="logo-image" id="logo" src="#!workspaces_url#images/rstudio-logo.png" />
        <span class="username">
@@ -68,8 +68,6 @@
       document.getElementById("signOut").src = getBaseUri() + "/workspaces/images/signOut.png";
       document.getElementById("signOutForm").action = getBaseUri() + "../../../auth-sign-out";
 
-      document.getElementById('csrf-token').value =
-         document.cookie.match(RegExp('(?:^|;\\s*)csrf-token=([^;]*)'))[1];
    </script>
 
    </div>

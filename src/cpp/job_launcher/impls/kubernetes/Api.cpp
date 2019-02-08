@@ -748,13 +748,27 @@ Api::createJobOutputStream(uint64_t requestId,
 void Api::getJobNetwork(uint64_t requestId,
                         const JobPtr& pJob)
 {
-   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
 
-   // return network information for the job
-   // both host and IP are IP addresses for this kubernetes implementation
-   // as we do not rely on kube dns
-   JobNetworkResponse response(requestId, nextResponseId(), pJob->host, {pJob->host});
-   comms_->sendResponse(response);
+   // fetch the network information for the cluster
+   kubernetesApi_->getNodes(
+    [=](const json::Array& nodes)
+    {
+       boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+       std::vector<std::string> ipAddresses = getIpAddressesForNode(nodes, pJob->host);
+       JobNetworkResponse response(requestId, nextResponseId(), pJob->host, ipAddresses);
+       instance->comms_->sendResponse(response);
+    },
+    [=](const Error& error)
+    {
+       LOG_ERROR(error);
+
+       // if an error occurs, we can still return the IP address that we already have for the job
+       // this is indicated by the internal IP from Kubernetes which is stamped on hostIP
+       boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+       JobNetworkResponse response(requestId, instance->nextResponseId(), pJob->host, {pJob->host});
+       instance->comms_->sendResponse(response);
+    });
 }
 
 void Api::controlJob(uint64_t requestId,

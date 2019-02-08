@@ -1,7 +1,7 @@
 /*
  * JobLauncher.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,8 @@
  */
 
 #include "JobLauncher.hpp"
+
+#include <core/system/PosixUser.hpp>
 
 #include <server_core/DistributedEvents.hpp>
 
@@ -443,12 +445,16 @@ void launcherGetJobs(const std::vector<std::string>& statuses,
    server_rpc::invokeServerRpcAsync(method, request.toJsonObject(), onResult, onRpcError);
 }
 
+/**
+ * Returns true if launcher-jobs are enabled and the rsession is able to
+ * communicate with the rserver.
+ */
 SEXP rs_launcherJobsFeatureAvailable()
 {
    std::string method("/job_launcher_rpc/jobs_feature_available");
    r::sexp::Protect protect;
 
-   if (session::options().getBoolOverlayOption(kSessionLauncherJobsDisabled))
+   if (!launcherJobsFeatureDisplayed())
       return r::sexp::create(false, &protect);
 
    core::json::JsonRpcRequest request;
@@ -542,6 +548,38 @@ Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
    return Success();
 }
 
+bool launcherJobsFeatureAvailable()
+{
+   return r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
+}
+
+Error validateJobsConfig(const json::JsonRpcRequest& request,
+                         json::JsonRpcResponse* pResponse)
+{
+   pResponse->setResult(launcherJobsFeatureAvailable());
+   return Success();
+}
+
+Error getJobContainerUser(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse) // see also rs_launcherJobContainerUser
+{
+   core::system::user::User user;
+   Error error = core::system::user::currentUser(&user);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   json::Object containerUser;
+   containerUser["run_as_user_id"] =  static_cast<int>(user.userId);
+   containerUser["run_as_group_id"] = static_cast<int>(user.groupId);
+   containerUser["home_dir"] = user.homeDirectory;
+
+   pResponse->setResult(containerUser);
+   return Success();
+}
+
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
    std::string method("/job_launcher_rpc/start_status_stream");
@@ -595,6 +633,26 @@ SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
    return invokeServerRpc(method, request.toJsonObject());
 }
 
+SEXP rs_launcherJobContainerUser() // see also getJobContainerUser
+{
+   r::sexp::Protect protect;
+
+   core::system::user::User user;
+   Error error = core::system::user::currentUser(&user);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return R_NilValue;
+   }
+
+   r::sexp::ListBuilder builder(&protect);
+   builder.add("uid", static_cast<int>(user.userId));
+   builder.add("gid", static_cast<int>(user.groupId));
+   builder.add("home", user.homeDirectory);
+
+   return r::sexp::create(builder, &protect);
+}
+
 void stopAllStreaming()
 {
    // stop all streaming for this session
@@ -607,7 +665,7 @@ void stopAllStreaming()
 
 void onSuspend(const r::session::RSuspendOptions& options, core::Settings*)
 {
-   if (options.status != EX_CONTINUE && launcherJobsEnabled())
+   if (options.status != EX_CONTINUE && launcherJobsFeatureAvailable())
       stopAllStreaming();
 }
 
@@ -617,15 +675,23 @@ void onResume(const Settings& settings)
 
 void onShutdown(bool /*terminatedNormally*/)
 {
-   if (launcherJobsEnabled())
+   if (launcherJobsFeatureAvailable())
       stopAllStreaming();
 }
 
 } // anonymous namespace
 
-bool launcherJobsEnabled()
+bool launcherJobsFeatureDisplayed()
 {
-   return r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
+   // check feature limit
+   if (!session::options().allowLauncherJobs())
+      return false;
+
+   // check session command-line for confirmation of launcher availability
+   if (!session::options().getBoolOverlayOption(kLauncherAvailable))
+      return false;
+
+   return true;
 }
 
 void streamOutput(const std::string& jobId,
@@ -651,6 +717,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStreamOutput);
    RS_REGISTER_CALL_METHOD(rs_launcherStopJob);
+   RS_REGISTER_CALL_METHOD(rs_launcherJobContainerUser);
 
    module_context::addSuspendHandler(module_context::SuspendHandler(onSuspend, onResume));
    module_context::events().onShutdown.connect(onShutdown);
@@ -659,6 +726,8 @@ Error initialize()
    ExecBlock initBlock;
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
+         (bind(module_context::registerRpcMethod, "validate_jobs_config", validateJobsConfig))
+         (bind(module_context::registerRpcMethod, "get_job_container_user", getJobContainerUser))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }

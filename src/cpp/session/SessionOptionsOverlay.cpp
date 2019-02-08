@@ -83,10 +83,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kSessionProxyPort])
                          ->default_value("0"),
        "port for session proxy")
-      (kSessionLauncherJobsDisabled,
-       value<std::string>(&overlayOptions_[kSessionLauncherJobsDisabled])
+      (kLauncherAvailable,
+       value<std::string>(&overlayOptions_[kLauncherAvailable])
                           ->default_value("0"),
-       "launcher ad-hoc jobs disabled");
+       "launcher available");
 
    // get R versions json (override of R versions file for containers)
    std::string versionsJson = core::system::getenv(kRStudioRVersionsJson);

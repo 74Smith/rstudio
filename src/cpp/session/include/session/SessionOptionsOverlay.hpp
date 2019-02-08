@@ -1,7 +1,7 @@
 /*
  * SessionOptionsOverlay.hpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -32,6 +32,6 @@
 #define kRVersionsJson                       "r-versions-json"
 #define kSessionProxyEnabled                 "session-proxy-enabled"
 #define kSessionProxyPort                    "session-proxy-port"
-#define kSessionLauncherJobsDisabled         "session-launcher-jobs-disabled"
+#define kLauncherAvailable                   "launcher-available"
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

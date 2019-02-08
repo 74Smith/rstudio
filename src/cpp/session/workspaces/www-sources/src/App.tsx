@@ -19,6 +19,8 @@ import Homepage from './Homepage';
 import LoadSpinner from './LoadSpinner';
 import Model from './Model';
 
+import "core-js"
+
 interface IAppState {
    display: DisplayModel | null,
    transitioning: string[]

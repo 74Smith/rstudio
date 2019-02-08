@@ -39,7 +39,8 @@ namespace job_launcher {
 // in this JobLauncher module. Those updates are streamed from the launcher to
 // the rserver, which dispatches the distributed events to the session.
 
-bool launcherJobsEnabled();
+// is the ad-hoc launcher job feature configured to be shown in UI
+bool launcherJobsFeatureDisplayed();
 
 void streamOutput(const std::string& jobId,
                   bool listening);
