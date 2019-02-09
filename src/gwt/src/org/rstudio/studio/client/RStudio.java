@@ -154,7 +154,7 @@ public class RStudio implements EntryPoint
       
       statusPanel.add(progressPanel);
       
-      if (ApplicationAction.hasHomeUrl())
+      if (ApplicationAction.isLauncherSession())
       {
          VerticalPanel messagePanel = new VerticalPanel();
          Element messageDiv = messagePanel.getElement();
@@ -172,12 +172,11 @@ public class RStudio implements EntryPoint
          launcherLabel.getElement().getStyle().setProperty("fontSize", fontSize);
          launcherLabel.getElement().getStyle().setMarginBottom(8, Style.Unit.PX);
          messagePanel.add(launcherLabel);
-   
+         
          HTML homeLabel = new HTML(
-               TEMPLATES.messageWithLink(
-                     "You may continue waiting here or monitor from ",
-                     ApplicationAction.getHomeUrl(),
-                     "Rstudio Server Home", "."));
+               "You may continue waiting here or monitor from " +
+               "<a title=\"Return to RStudio Server Home Page\" " +
+               "href=\"/home\">RStudio Server Home</a>.");
             
          homeLabel.getElement().getStyle().setWidth(100, Style.Unit.PCT);
          homeLabel.getElement().getStyle().setProperty("textAlign", "center");
@@ -455,13 +454,6 @@ public class RStudio implements EntryPoint
       StyleInjector.inject(
             "button::-moz-focus-inner {border:0}");
    }
-   
-   public interface LinkTemplates extends SafeHtmlTemplates
-   {
-      @Template("{0} <a href=\"{1}\">{2}</a>{3}")
-      SafeHtml messageWithLink(String message, String url, String linkText, String messageEnd);
-   }
-   public static final LinkTemplates TEMPLATES = GWT.create(LinkTemplates.class);
    
    private Command dismissProgressAnimation_;
    private Timer showStatusTimer_;

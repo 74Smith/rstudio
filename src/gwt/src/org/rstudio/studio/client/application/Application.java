@@ -165,7 +165,7 @@ public class Application implements ApplicationEventHandlers
       rootPanel.setWidgetTopBottom(w, 0, Style.Unit.PX, 0, Style.Unit.PX);
       rootPanel.setWidgetLeftRight(w, 0, Style.Unit.PX, 0, Style.Unit.PX);
 
-      boolean showLongInitDialog = !ApplicationAction.hasHomeUrl();
+      boolean showLongInitDialog = !ApplicationAction.isLauncherSession();
       
       // attempt init
       pClientInit_.get().execute(showLongInitDialog,

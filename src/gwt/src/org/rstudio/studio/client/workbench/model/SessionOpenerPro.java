@@ -207,14 +207,7 @@ public class SessionOpenerPro extends SessionOpener
    
    private static String appendLauncherParams(String url)
    {
-      String homePageUrl =
-            RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserHomePageUrlNative();
-      if (!StringUtil.isNullOrEmpty(homePageUrl))
-      {
-         return ApplicationAction.addHomeUrl(url, homePageUrl);
-      }
-      else
-         return url;
+      return ApplicationAction.addLauncherFlag(url);
    }
    
    public static boolean isLauncherSession()
