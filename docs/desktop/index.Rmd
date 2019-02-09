@@ -28,6 +28,8 @@ This manual describes *RStudio Desktop Professional Edition* which adds the foll
 - Tools for license activation and management
 - RStudio Professional Database Drivers for connecting to many of the most popular databases
 
+Screenshots in this user manual are from the Microsoft Windows version of RStudio Desktop; Mac and Linux will appear slightly different in some cases.
+
 ## Prerequisites
 RStudio Desktop requires a previous installation of R version 3.0.1 or higher. If you don't already have R, download it from [https://cran.rstudio.com/](https://cran.rstudio.com/). A 64-bit version of R is required.
 
@@ -43,8 +45,6 @@ Download the self-extracting installer (.exe) and execute it. Follow the prompts
 
 #### Zipfile Option
 A zip file may be downloaded instead of the self-extracting installer. Download and extract the .zip to any location. RStudio may then be run directly from that location via `rstudio.exe` (in the `bin` folder).
-
-Different RStudio versions can be installed on a single system in this fashion so long as each is placed in a different folder. Administrator access is not required to install using this technique (depending on where you copy the extracted files).
 
 ### Mac
 RStudio for Mac requires macOS 10.12 (Sierra) or newer. Download the disk image (.dmg) and open it. Drag the RStudio icon to Applications then eject the disk image once complete. To uninstall, move RStudio from wherever it was installed to the trash.
@@ -80,6 +80,6 @@ When a user first starts RStudio it will activate an initial evaluation period d
 
 Some configurations (such as running RStudio in a Virtual Machine without internet access) may require additional steps to begin the evaluation. This and other topics related to evaluation and license activation are discussed in [License Management].
 
-Current activation status of RStudio Desktop Pro can be viewed from the IDE's *About* dialog.
+The current license status of RStudio Desktop Pro can be viewed from the IDE's *About* dialog.
 
 ![](images/about-first-run.eval.png)
