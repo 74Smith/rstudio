@@ -117,5 +117,5 @@ public class ApplicationAction
    
    private static final String ACTION_PARAMETER = "action";
    private static final String ID_PARAMETER = "id";
-   private static final String LAUNCHER_PARAMETER = "l";
+   private static final String LAUNCHER_PARAMETER = "launcher";
 }

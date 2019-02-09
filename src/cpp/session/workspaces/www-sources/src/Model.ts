@@ -367,6 +367,7 @@ export default class Model {
          success: (result) => {
             if (typeof result.error === "undefined") {
                that.pendingSession = newSession;
+               that.pendingSession.url = that.pendingSession.url + "?launcher=1";
                that.reloadModelNow();
                return;
             }
