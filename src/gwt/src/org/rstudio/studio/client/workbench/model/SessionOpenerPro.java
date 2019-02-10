@@ -22,6 +22,7 @@ import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.SessionScope;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.NotifyNoSessionJob;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
@@ -205,6 +206,35 @@ public class SessionOpenerPro extends SessionOpener
             });
    }
    
+   @Override
+   public void switchSession(String nextSessionUrl)
+   {
+      if (!isLauncherSession())
+      {
+         super.switchSession(nextSessionUrl);
+         return;
+      }
+      
+      // Switching projects from a launcher session; must wait for the current
+      // launcher job to end before we load the new one.
+      new NotifyNoSessionJob(currentSessionId(),
+         () -> {
+            launchSession(
+                  nextSessionUrl, userIdentity(),
+                  getLaunchSpec(),
+                  true, /*deleteSessionOnFailure*/
+                  new CommandWithArg<String>() {
+                     public void execute(String url)
+                     {
+                       SessionOpenerPro.super.switchSession(url);
+                     }
+                  });
+         },
+         () -> { // timeout or error
+            getApplication().loadUserHomePage();
+         });
+   }
+   
    private static String appendLauncherParams(String url)
    {
       return ApplicationAction.addLauncherFlag(url);
@@ -213,6 +243,12 @@ public class SessionOpenerPro extends SessionOpener
    public static boolean isLauncherSession()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
+   }
+   
+   public static LaunchSpec getLaunchSpec()
+   {
+      return AdaptObject.asLaunchSpec(
+            RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters());
    }
    
    private static RemoteServerPro serverPro()
@@ -228,6 +264,11 @@ public class SessionOpenerPro extends SessionOpener
    private static String userIdentity()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
+   }
+   
+   private static String currentSessionId()
+   {
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getSessionId();
    }
    
    private static Server server()

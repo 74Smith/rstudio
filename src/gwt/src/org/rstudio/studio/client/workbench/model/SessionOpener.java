@@ -15,6 +15,10 @@
 package org.rstudio.studio.client.workbench.model;
 
 import org.rstudio.core.client.CommandWithArg;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.Application;
+import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.model.ActiveSession;
 
 public class SessionOpener
@@ -32,5 +36,34 @@ public class SessionOpener
                                  CommandWithArg<String> navigate)
    {
       navigate.execute(session.getUrl());
+   }
+   
+   /**
+    * Switch to a session URL
+    * @param nextSessionUrl session to switch to
+    */
+   public void switchSession(String nextSessionUrl)
+   {
+      // if we are switching projects then reload after a delay (to allow
+      // the R session to fully exit on the server)
+      if (!StringUtil.isNullOrEmpty(nextSessionUrl))
+      {
+         // forward any query string parameters (e.g. the edit_published
+         // parameter might follow an action=switch_project)
+         String query = ApplicationAction.getQueryStringWithoutAction();
+         if (query.length() > 0)
+            nextSessionUrl = nextSessionUrl + "?" + query;
+         
+         getApplication().navigateWindowWithDelay(nextSessionUrl);
+      }
+      else
+      {
+         getApplication().reloadWindowWithDelay(true);
+      }
+   }
+   
+   public Application getApplication()
+   {
+      return RStudioGinjector.INSTANCE.getApplication();
    }
 }
