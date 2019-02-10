@@ -14,9 +14,9 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
-import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.model.ActiveSession;
@@ -35,6 +35,7 @@ import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class SessionOpenerPro extends SessionOpener
 {
@@ -47,11 +48,11 @@ public class SessionOpenerPro extends SessionOpener
                                     String user,
                                     LaunchSpec launchSpec,
                                     boolean deleteSessionOnFailure,
-                                    CommandWithArg<String> sessionReady)
+                                    Consumer<String> sessionReady)
    {
       if (!isLauncherSession())
       {
-         sessionReady.execute(url);
+         sessionReady.accept(url);
          return;
       }
       
@@ -84,11 +85,11 @@ public class SessionOpenerPro extends SessionOpener
                                     String user,
                                     LaunchSpec launchSpec,
                                     boolean deleteSessionOnFailure,
-                                    CommandWithArg<String> sessionReady)
+                                    Consumer<String> sessionReady)
    {
       if (!isLauncherSession())
       {
-         sessionReady.execute(url);
+         sessionReady.accept(url);
          return;
       }
       
@@ -101,7 +102,7 @@ public class SessionOpenerPro extends SessionOpener
             @Override
             public void onResponseReceived(Boolean response)
             {
-               sessionReady.execute(appendLauncherParams(url));
+               sessionReady.accept(appendLauncherParams(url));
             }
             
             @Override
@@ -129,13 +130,40 @@ public class SessionOpenerPro extends SessionOpener
    }
    
    @Override
-   public void navigateToSession(ActiveSession session,
+   public void navigateToActiveSession(ActiveSession session,
                                  boolean editExistingLauncherParams,
-                                 CommandWithArg<String> navigate)
+                                 Consumer<String> navigate)
+   {
+      // By default, we resume the session...
+      String verb = "Resume";
+      if (session.getRunning())
+      {
+         // ... but if the session thinks it's running, we're actually
+         // doing a restore.
+         verb = "Restore";
+      }
+
+      navigateToSession(
+            session.getUrl(),
+            session.getSessionId(),
+            session.getLaunchParameters(),
+            verb,
+            editExistingLauncherParams,
+            navigate);
+   }
+
+   @Override
+   public void navigateToSession(String sessionUrl,
+                                 String sessionId,
+                                 JsObject launchParams,
+                                 String verb,
+                                 boolean editExistingLauncherParams,
+                                 Consumer<String> navigate)
    {
       if (!isLauncherSession())
       {
-         navigate.execute(session.getUrl());
+         super.navigateToSession(sessionUrl, sessionId, launchParams,
+                                 verb, editExistingLauncherParams, navigate);
          return;
       }
       
@@ -144,7 +172,7 @@ public class SessionOpenerPro extends SessionOpener
       serverPro().getJobs(
             Arrays.asList("id"),
             Arrays.asList("Pending", "Running"),
-            Arrays.asList(session.getSessionId()),
+            Arrays.asList(sessionId),
             new ServerRequestCallback<List<LauncherJob>>()
             {
                @Override
@@ -153,40 +181,32 @@ public class SessionOpenerPro extends SessionOpener
                   // If any jobs were returned, the session has an active job
                   if (response != null && response.size() > 0)
                   {
-                     navigate.execute(appendLauncherParams(session.getUrl()));
+                     navigate.accept(appendLauncherParams(sessionUrl));
                      return;
                   }
 
-                  if (!editExistingLauncherParams && session.getLaunchParameters() != null)
+                  if (!editExistingLauncherParams && launchParams != null)
                   {
                      // resume session with existing launcher parameters
                      launchSession(
-                           session.getUrl(),
+                           sessionUrl,
                            userIdentity(),
-                           AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                           AdaptObject.asLaunchSpec(launchParams),
                            false, /*deleteSessionOnFailure*/
                            navigate);
                      return;
                   }
 
-                  // By default, we resume the session...
-                  String verb = "Resume";
-                  if (session.getRunning())
-                  {
-                     // ... but if the session thinks it's running, we're actually
-                     // doing a restore.
-                     verb = "Restore";
-                  }
                   String caption = verb + " Session";
                   String okButton = verb + " Session";
                   
                   new ResumeLauncherSessionDialog(
                         caption,
                         okButton,
-                        AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                        AdaptObject.asLaunchSpec(launchParams),
                         input -> resumeSession(
-                              session.getSessionId(),
-                              session.getUrl(),
+                              sessionId,
+                              sessionUrl,
                               userIdentity(),
                               input.getLaunchSpec(),
                               false, /*deleteSessionOnFailure*/
@@ -223,12 +243,9 @@ public class SessionOpenerPro extends SessionOpener
                   nextSessionUrl, userIdentity(),
                   getLaunchSpec(),
                   true, /*deleteSessionOnFailure*/
-                  new CommandWithArg<String>() {
-                     public void execute(String url)
-                     {
-                       SessionOpenerPro.super.switchSession(url);
-                     }
-                  });
+                  url -> SessionOpenerPro.super.switchSession(url));
+                  // WARNING: Don't replace previous line with a Java8 method reference;
+                  // it doesn't resolve as expected and will call this method, instead!
          },
          () -> { // timeout or error
             getApplication().loadUserHomePage();

@@ -222,9 +222,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             (Command) () -> {
                if (newWindow_)
                {
-                  sessionOpener_.navigateToSession(session, true, (sessionUrl) -> {
-                     globalDisplay_.openWindow(sessionUrl);
-                  });
+                  sessionOpener_.navigateToActiveSession(session, true,
+                                                         globalDisplay_::openWindow);
                }
                else if (quitSession_)
                {
@@ -234,7 +233,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                   }
                   else
                   {
-                     sessionOpener_.navigateToSession(session, true, (sessionUrl) -> {
+                     sessionOpener_.navigateToActiveSession(session, true, (sessionUrl) -> {
                         String url = ApplicationAction.addAction(
                               sessionUrl, ApplicationAction.QUIT);
                         globalDisplay_.openWindow(url);
@@ -243,9 +242,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                }
                else
                {
-                  sessionOpener_.navigateToSession(session, true, (sessionUrl) -> {
-                     Window.Location.replace(sessionUrl);
-                  });
+                  sessionOpener_.navigateToActiveSession(session, true, Window.Location::replace);
                }
             });
       

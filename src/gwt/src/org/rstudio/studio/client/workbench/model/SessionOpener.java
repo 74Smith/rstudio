@@ -14,28 +14,57 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
-import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.Application;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.model.ActiveSession;
 
+import java.util.function.Consumer;
+
 public class SessionOpener
 {
    /**
-    * Prepare to navigate to a session URL.
-    * @param session session to load
+    * Prepare to navigate to a session
+    * @param session
     * @param editExistingLauncherParams if true, shows launcher settings dialog even if we already
     *                                   have launcher settings for this session; otherwise only
     *                                   prompts if we don't have any launcher settings
     * @param navigate url to load
     */
-   public void navigateToSession(ActiveSession session,
-                                 boolean editExistingLauncherParams,
-                                 CommandWithArg<String> navigate)
+   public void navigateToActiveSession(ActiveSession session,
+                                       boolean editExistingLauncherParams,
+                                       Consumer<String> navigate)
    {
-      navigate.execute(session.getUrl());
+        navigateToSession(
+            session.getUrl(),
+            session.getSessionId(),
+            session.getLaunchParameters(),
+            "", // verb
+            editExistingLauncherParams,
+            navigate);
+   }
+   
+   /**
+    * Prepare to navigate to a session
+    * @param sessionUrl
+    * @param sessionId
+    * @param launchParams
+    * @param verb action shown in dialog titles
+    * @param editExistingLauncherParams if true, shows launcher settings dialog even if we already
+    *                                   have launcher settings for this session; otherwise only
+    *                                   prompts if we don't have any launcher settings
+    * @param navigate url to load
+    */
+   public void navigateToSession(String sessionUrl,
+                                 String sessionId,
+                                 JsObject launchParams,
+                                 String verb,
+                                 boolean editExistingLauncherParams,
+                                 Consumer<String> navigate)
+   {
+      navigate.accept(sessionUrl);
    }
    
    /**
