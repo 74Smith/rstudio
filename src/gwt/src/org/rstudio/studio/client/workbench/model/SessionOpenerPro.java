@@ -14,19 +14,18 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
+import com.google.gwt.core.client.JavaScriptObject;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
-import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.model.ActiveSession;
+import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.SessionScope;
-import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.launcher.NotifyNoSessionJob;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
-import org.rstudio.studio.client.server.Server;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
@@ -109,7 +108,7 @@ public class SessionOpenerPro extends SessionOpener
             public void onError(ServerError error)
             {
                Debug.logError(error);
-               globalDisplay().showErrorMessage(
+               display().showErrorMessage(
                      "Launch Session",
                      "Unable to start session." +
                            (StringUtil.isNullOrEmpty(error.getMessage()) ?
@@ -155,7 +154,7 @@ public class SessionOpenerPro extends SessionOpener
    @Override
    public void navigateToSession(String sessionUrl,
                                  String sessionId,
-                                 JsObject launchParams,
+                                 JavaScriptObject launchParams,
                                  String verb,
                                  boolean editExistingLauncherParams,
                                  Consumer<String> navigate)
@@ -217,7 +216,7 @@ public class SessionOpenerPro extends SessionOpener
                @Override
                public void onError(ServerError error)
                {
-                  globalDisplay().showErrorMessage(
+                  display().showErrorMessage(
                         "Resume Session",
                         "Could not determine session job state." +
                               (StringUtil.isNullOrEmpty(error.getMessage()) ?
@@ -252,6 +251,52 @@ public class SessionOpenerPro extends SessionOpener
          });
    }
    
+   @Override
+   public void navigateToNewSession(boolean isProject,
+                                    String directory,
+                                    RVersionSpec rVersion,
+                                    JavaScriptObject launchParams,
+                                    Consumer<String> navigate)
+   {
+      super.navigateToNewSession(
+            isProject,
+            directory,
+            rVersion,
+            launchParams,
+            new Consumer<String>()
+            {
+               @Override
+               public void accept(String url)
+               {
+                  SessionOpenerPro.launchSession(
+                        url,
+                        userIdentity(),
+                        AdaptObject.asLaunchSpec(launchParams),
+                        true, /* deleteSessionOnFailure */
+                        navigate);
+               }
+            });
+   }
+   
+   @Override
+   public void navigateToNewSession(boolean isProject,
+                                    String directory,
+                                    RVersionSpec rVersion,
+                                    Consumer<String> navigate)
+   {
+      String caption = "Open Session";
+      String okButton = "Open Session";
+      new ResumeLauncherSessionDialog(
+            caption,
+            okButton,
+            null, /*launchSpec*/
+            input -> navigateToNewSession(
+                  isProject, directory, rVersion,
+                  AdaptObject.fromJsInterop(input.getLaunchSpec()),
+                  navigate)
+         ).showModal();
+   }
+   
    private static String appendLauncherParams(String url)
    {
       return ApplicationAction.addLauncherFlag(url);
@@ -273,11 +318,6 @@ public class SessionOpenerPro extends SessionOpener
       return (RemoteServerPro) server();
    }
    
-   private static GlobalDisplay globalDisplay()
-   {
-      return RStudioGinjector.INSTANCE.getGlobalDisplay();
-   }
-   
    private static String userIdentity()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
@@ -286,10 +326,5 @@ public class SessionOpenerPro extends SessionOpener
    private static String currentSessionId()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getSessionId();
-   }
-   
-   private static Server server()
-   {
-      return RStudioGinjector.INSTANCE.getServer();
    }
 }

@@ -63,7 +63,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
       // load the Javascript for launcher-specific job options UI
       LauncherUi.load(() -> {
          LaunchInput input = new LaunchInput();
-         input.default_name = launchSpec.name;
+         input.default_name = launchSpec != null ? launchSpec.name : "New Session";
          input.launch_spec = launchSpec;
          input.show_clusters = "interactive";
 

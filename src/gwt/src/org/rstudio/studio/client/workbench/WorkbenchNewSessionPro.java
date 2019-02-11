@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.workbench;
 
 import org.rstudio.core.client.Debug;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
@@ -22,13 +23,10 @@ import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.server.ServerError;
-import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
+import org.rstudio.studio.client.workbench.model.SessionOpener;
 import org.rstudio.studio.client.workbench.model.WorkbenchServerOperations;
 import org.rstudio.studio.client.workbench.prefs.model.GeneralPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.RPrefs;
-
-import com.google.gwt.core.client.GWT;
 
 public class WorkbenchNewSessionPro extends WorkbenchNewSession
 {
@@ -83,30 +81,18 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
    {
       new WorkbenchNewSessionDialog(workbenchContext, projectOpener, input ->
       {
-         server.getNewSessionUrl(
-            GWT.getHostPageBaseURL(),
+         sessionOpener().navigateToNewSession(
             input.isProject(),
             input.getDirectory(),
             input.getRVersion(),
             AdaptObject.fromJsInterop(input.getLaunchSpec()),
-            new ServerRequestCallback<String>() {
-               @Override
-               public void onResponseReceived(String url)
-               {
-                  SessionOpenerPro.launchSession(
-                        url, workbenchContext.getUserIdentity(), input.getLaunchSpec(), true,
-                        globalDisplay::openWindow);
-               }
-
-               @Override
-               public void onError(ServerError error)
-               {
-                  Debug.logError(error);
-                  globalDisplay.showErrorMessage(
-                        "Create Session",
-                        "Could not allocate a new session.\n\n" + error.getMessage());
-               }
-            });
+            globalDisplay::openWindow);
        }, prefs).showModal();
+   }
+   
+
+   protected SessionOpener sessionOpener()
+   {
+      return RStudioGinjector.INSTANCE.getSessionOpener();
    }
 }
