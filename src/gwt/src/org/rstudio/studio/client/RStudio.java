@@ -42,6 +42,7 @@ import org.rstudio.core.client.cellview.LinkColumn;
 import org.rstudio.core.client.files.filedialog.FileDialogResources;
 import org.rstudio.core.client.prefs.PreferencesDialogBaseResources;
 import org.rstudio.core.client.resources.CoreResources;
+import org.rstudio.core.client.theme.ThemeFonts;
 import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.CaptionWithHelp;
 import org.rstudio.core.client.widget.FontSizer;
@@ -162,7 +163,7 @@ public class RStudio implements EntryPoint
          messageDiv.getStyle().setMarginTop(12, Style.Unit.PX);
          messageDiv.getStyle().setProperty("textAlign", "center");
          
-         String fontFamily = "\"Lucida Sans\", \"DejaVu Sans\", \"Lucida Grande\", \"Segoe UI\", Verdana, Helvetica, sans-serif";
+         String fontFamily = ThemeFonts.getProportionalFont();
          String fontSize = "font-size: 12px;";
          
          Label launcherLabel = new Label("Waiting for session to launch...");
@@ -176,7 +177,7 @@ public class RStudio implements EntryPoint
          HTML homeLabel = new HTML(
                "You may continue waiting here or monitor from " +
                "<a title=\"Return to RStudio Server Home Page\" " +
-               "href=\"/home\">RStudio Server Home</a>.");
+               "href=\"../../home\">RStudio Server Home</a>.");
             
          homeLabel.getElement().getStyle().setWidth(100, Style.Unit.PCT);
          homeLabel.getElement().getStyle().setProperty("textAlign", "center");
