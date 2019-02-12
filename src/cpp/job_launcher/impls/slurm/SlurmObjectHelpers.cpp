@@ -378,9 +378,9 @@ Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob)
 {
    JobState::toJobStatus(slurmJob, pJob);
 
-   // It's possible an ad-hoc job could be complete before the job is updated. In that case end time
-   // is also likely to be the same (or microseconds off of) the submission time. If necessary,
-   // we could check all time fields here for the lastUpdateTime value.
+   // It's possible a job could be complete before the job is updated. In that case end time is also likely to be the
+   // same (or microseconds off of) the submission time. If necessary, we could check all time fields here for the
+   // lastUpdateTime value.
    auto it = slurmJob.find(JobField::SubmitTime);
    if (it->second != kUnknownTime);
       pJob->submissionTime = parseTime(it->second);
@@ -460,9 +460,10 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
       // ExitCode is in the from "script:slurm". We want whichever is non-zero.
       splitVec.clear();
       boost::split(splitVec, slurmJob.find(JobField::ExitCode)->second, boost::is_any_of(":"));
-      pJob->exitCode = (splitVec[0] == "0") ?
-                       safe_convert::stringTo<int>(splitVec[1]) :
-                       safe_convert::stringTo<int>(splitVec[0]);
+
+      // The script error code is nonsense if the slurm error code is non-zero.
+      if (splitVec[1] == "0")
+         pJob->exitCode = safe_convert::stringTo<int>(splitVec[0]);
    }
 
    pJob->command = slurmJob.find(JobField::Command)->second;
