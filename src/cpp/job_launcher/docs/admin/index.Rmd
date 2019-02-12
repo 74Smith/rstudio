@@ -365,10 +365,10 @@ ssh-port=2222
 ssh-key-path=.ssh/rstudio_launcher/id_slurm
 ```
 
-##### Special Considerations
+##### Additional Considerations
 This section lists notable considerations related to the use of the Slurm Plugin.
 
-* Slurm does not provide a timezone for any time values which it returns. All times related to slurm jobs returned from the launcher will have the same timezone as the configured Slurm cluster.
+* Slurm does not provide a time zone for any time values which it returns. All times related to slurm jobs returned from the launcher will have the same time zone as the configured Slurm cluster.
 
 ## Running the Service
 
