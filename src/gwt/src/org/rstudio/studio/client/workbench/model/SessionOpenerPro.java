@@ -14,16 +14,18 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
+import com.google.gwt.core.client.JavaScriptObject;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.model.ActiveSession;
+import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.SessionScope;
-import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.NotifyNoSessionJob;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
-import org.rstudio.studio.client.server.Server;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
@@ -32,6 +34,7 @@ import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class SessionOpenerPro extends SessionOpener
 {
@@ -44,11 +47,11 @@ public class SessionOpenerPro extends SessionOpener
                                     String user,
                                     LaunchSpec launchSpec,
                                     boolean deleteSessionOnFailure,
-                                    Runnable sessionReady)
+                                    Consumer<String> sessionReady)
    {
       if (!isLauncherSession())
       {
-         sessionReady.run();
+         sessionReady.accept(url);
          return;
       }
       
@@ -81,11 +84,11 @@ public class SessionOpenerPro extends SessionOpener
                                     String user,
                                     LaunchSpec launchSpec,
                                     boolean deleteSessionOnFailure,
-                                    Runnable sessionReady)
+                                    Consumer<String> sessionReady)
    {
       if (!isLauncherSession())
       {
-         sessionReady.run();
+         sessionReady.accept(url);
          return;
       }
       
@@ -98,14 +101,14 @@ public class SessionOpenerPro extends SessionOpener
             @Override
             public void onResponseReceived(Boolean response)
             {
-               sessionReady.run();
+               sessionReady.accept(appendLauncherParams(url));
             }
             
             @Override
             public void onError(ServerError error)
             {
                Debug.logError(error);
-               globalDisplay().showErrorMessage(
+               display().showErrorMessage(
                      "Launch Session",
                      "Unable to start session." +
                            (StringUtil.isNullOrEmpty(error.getMessage()) ?
@@ -126,13 +129,40 @@ public class SessionOpenerPro extends SessionOpener
    }
    
    @Override
-   public void navigateToSession(ActiveSession session,
+   public void navigateToActiveSession(ActiveSession session,
                                  boolean editExistingLauncherParams,
-                                 Runnable navigate)
+                                 Consumer<String> navigate)
+   {
+      // By default, we resume the session...
+      String verb = "Resume";
+      if (session.getRunning())
+      {
+         // ... but if the session thinks it's running, we're actually
+         // doing a restore.
+         verb = "Restore";
+      }
+
+      navigateToSession(
+            session.getUrl(),
+            session.getSessionId(),
+            session.getLaunchParameters(),
+            verb,
+            editExistingLauncherParams,
+            navigate);
+   }
+
+   @Override
+   public void navigateToSession(String sessionUrl,
+                                 String sessionId,
+                                 JavaScriptObject launchParams,
+                                 String verb,
+                                 boolean editExistingLauncherParams,
+                                 Consumer<String> navigate)
    {
       if (!isLauncherSession())
       {
-         navigate.run();
+         super.navigateToSession(sessionUrl, sessionId, launchParams,
+                                 verb, editExistingLauncherParams, navigate);
          return;
       }
       
@@ -141,7 +171,7 @@ public class SessionOpenerPro extends SessionOpener
       serverPro().getJobs(
             Arrays.asList("id"),
             Arrays.asList("Pending", "Running"),
-            Arrays.asList(session.getSessionId()),
+            Arrays.asList(sessionId),
             new ServerRequestCallback<List<LauncherJob>>()
             {
                @Override
@@ -150,40 +180,32 @@ public class SessionOpenerPro extends SessionOpener
                   // If any jobs were returned, the session has an active job
                   if (response != null && response.size() > 0)
                   {
-                     navigate.run();
+                     navigate.accept(appendLauncherParams(sessionUrl));
                      return;
                   }
 
-                  if (!editExistingLauncherParams && session.getLaunchParameters() != null)
+                  if (!editExistingLauncherParams && launchParams != null)
                   {
                      // resume session with existing launcher parameters
                      launchSession(
-                           session.getUrl(),
+                           sessionUrl,
                            userIdentity(),
-                           AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                           AdaptObject.asLaunchSpec(launchParams),
                            false, /*deleteSessionOnFailure*/
                            navigate);
                      return;
                   }
 
-                  // By default, we resume the session...
-                  String verb = "Resume";
-                  if (session.getRunning())
-                  {
-                     // ... but if the session thinks it's running, we're actually
-                     // doing a restore.
-                     verb = "Restore";
-                  }
                   String caption = verb + " Session";
                   String okButton = verb + " Session";
                   
                   new ResumeLauncherSessionDialog(
                         caption,
                         okButton,
-                        AdaptObject.asLaunchSpec(session.getLaunchParameters()),
+                        AdaptObject.asLaunchSpec(launchParams),
                         input -> resumeSession(
-                              session.getSessionId(),
-                              session.getUrl(),
+                              sessionId,
+                              sessionUrl,
                               userIdentity(),
                               input.getLaunchSpec(),
                               false, /*deleteSessionOnFailure*/
@@ -194,7 +216,7 @@ public class SessionOpenerPro extends SessionOpener
                @Override
                public void onError(ServerError error)
                {
-                  globalDisplay().showErrorMessage(
+                  display().showErrorMessage(
                         "Resume Session",
                         "Could not determine session job state." +
                               (StringUtil.isNullOrEmpty(error.getMessage()) ?
@@ -203,9 +225,92 @@ public class SessionOpenerPro extends SessionOpener
             });
    }
    
+   @Override
+   public void switchSession(String nextSessionUrl)
+   {
+      if (!isLauncherSession())
+      {
+         super.switchSession(nextSessionUrl);
+         return;
+      }
+      
+      // Switching projects from a launcher session; must wait for the current
+      // launcher job to end before we load the new one.
+      new NotifyNoSessionJob(currentSessionId(),
+         () -> {
+            launchSession(
+                  nextSessionUrl, userIdentity(),
+                  getLaunchSpec(),
+                  true, /*deleteSessionOnFailure*/
+                  url -> SessionOpenerPro.super.switchSession(url));
+                  // WARNING: Don't replace previous line with a Java8 method reference;
+                  // it doesn't resolve as expected and will call this method, instead!
+         },
+         () -> { // timeout or error
+            getApplication().loadUserHomePage();
+         });
+   }
+   
+   @Override
+   public void navigateToNewSession(boolean isProject,
+                                    String directory,
+                                    RVersionSpec rVersion,
+                                    JavaScriptObject launchParams,
+                                    Consumer<String> navigate)
+   {
+      super.navigateToNewSession(
+            isProject,
+            directory,
+            rVersion,
+            launchParams,
+            new Consumer<String>()
+            {
+               @Override
+               public void accept(String url)
+               {
+                  SessionOpenerPro.launchSession(
+                        url,
+                        userIdentity(),
+                        AdaptObject.asLaunchSpec(launchParams),
+                        true, /* deleteSessionOnFailure */
+                        navigate);
+               }
+            });
+   }
+   
+   @Override
+   public void navigateToNewSession(boolean isProject,
+                                    String directory,
+                                    RVersionSpec rVersion,
+                                    Consumer<String> navigate)
+   {
+      String caption = "Open Session";
+      String okButton = "Open Session";
+      new ResumeLauncherSessionDialog(
+            caption,
+            okButton,
+            null, /*launchSpec*/
+            input -> navigateToNewSession(
+                  isProject, directory, rVersion,
+                  AdaptObject.fromJsInterop(input.getLaunchSpec()),
+                  navigate)
+         ).showModal();
+   }
+   
+   private static String appendLauncherParams(String url)
+   {
+      return ApplicationAction.addLauncherFlag(url);
+   }
+   
    public static boolean isLauncherSession()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
+   }
+   
+   public static LaunchSpec getLaunchSpec()
+   {
+      return AdaptObject.asLaunchSpec(
+            RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters());
    }
    
    private static RemoteServerPro serverPro()
@@ -213,18 +318,13 @@ public class SessionOpenerPro extends SessionOpener
       return (RemoteServerPro) server();
    }
    
-   private static GlobalDisplay globalDisplay()
-   {
-      return RStudioGinjector.INSTANCE.getGlobalDisplay();
-   }
-   
    private static String userIdentity()
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getUserIdentity();
    }
    
-   private static Server server()
+   private static String currentSessionId()
    {
-      return RStudioGinjector.INSTANCE.getServer();
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getSessionId();
    }
 }

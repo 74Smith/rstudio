@@ -187,7 +187,4 @@ public class RemoteServerPro extends RemoteServer
    {
       sendRequest(RPC_SCOPE, "get_job_container_user", callback);
    }
-
-   // url scopes
-   protected static final String JOB_LAUNCHER_RPC_SCOPE = "job_launcher_rpc";
 }

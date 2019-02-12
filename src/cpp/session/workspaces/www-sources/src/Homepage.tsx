@@ -437,7 +437,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             if (result) {
                // There's a job running for this session, so we can ask the user for a grateful
                // session quit.
-               window.location.href = session.url + "?action=quit_to_home";
+               window.location.href = session.url + "?action=quit_to_home&launcher=1";
             } else {
                // No job running, so don't bother to set one up; just quit directly
                this.performSessionOperation("shutdown", "quit", "Quit " + session.display_name,
@@ -459,7 +459,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          this.props.remote.isSessionJobActive(session, (result: boolean) => {
             if (result) {
                // There's a job running for this session, so we can navigate there directly.
-               window.location.href = session.url;
+               window.location.href = session.url + "?launcher=1";
             } else {
                // No job running; we will need to start a new job to resume the session. Prompt for
                // the launch parameters for the new job.
