@@ -37,7 +37,7 @@ core::Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* sum
 core::Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob);
 core::Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob);
 
-void jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCommand* slurmJob);
+core::Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCommand* slurmJob);
 
 } // namespace slurm
 } // namespace impls

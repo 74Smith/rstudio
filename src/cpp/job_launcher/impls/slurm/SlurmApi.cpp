@@ -39,11 +39,13 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
+const std::string JobField::Arguments     = "Arguments";
 const std::string JobField::Command       = "Command";
 const std::string JobField::EligibleTime  = "EligibleTime";
 const std::string JobField::ErrorFile     = "StdErr";
 const std::string JobField::EndTime       = "EndTime";
 const std::string JobField::ExitCode      = "ExitCode";
+const std::string JobField::Exe           = "Exe";
 const std::string JobField::Id            = "JobId";
 const std::string JobField::Input         = "StdIn";
 const std::string JobField::LastCheckTime = "LastSchedEval";
@@ -56,6 +58,7 @@ const std::string JobField::Resources     = "TRES";
 const std::string JobField::StartTime     = "StartTime";
 const std::string JobField::State         = "JobState";
 const std::string JobField::SubmitTime    = "SubmitTime";
+const std::string JobField::Tags          = "Tags";
 const std::string JobField::User          = "UserId";
 const std::string JobField::WorkingDir    = "WorkDir";
 

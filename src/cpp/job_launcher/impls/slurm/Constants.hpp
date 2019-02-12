@@ -23,7 +23,6 @@
 #define kDefaultSshIdFilePostfix ".ssh/id_slurm"
 #define kNoDefault ""
 #define kDefaultRootUser "root"
-#define kSlurmJobPrefix "rsl-"
 
 
 #endif
