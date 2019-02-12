@@ -7,6 +7,8 @@ knit: bookdown::preview_chapter
 
 The RStudio Job Launcher provides the ability for various RStudio applications, such as RStudio Server Pro and RStudio Connect, to start processes within various batch processing systems (e.g. Slurm) and container orchestration platforms (e.g. Kubernetes). RStudio Server Pro integrates with the Job Launcher to allow you to run your R Sessions within your compute cluster software of choice, and allows you to containerize your sessions for maximum process isolation and operations efficiency. Furthermore, users can submit standalone adhoc jobs to your compute cluster(s) to run computationally expensive R or Python scripts.
 
+> Integration with the Job Launcher is not enabled in all editions of RStudio Server Pro. You can run `rstudio-server license-manager status` to see if the Launcher is enabled. If it isn't, contact <sales@rstudio.com> to purchase a license with the Job Launcher enabled.
+
 ## Configuration
 
 ### Job Launcher Configuration
@@ -26,12 +28,12 @@ The RStudio Server process `rserver` must be configured to communicate with the 
 **/etc/rstudio/rserver.conf**
 
 Config Option | Description | Required (Y/N) | Default Value
------------------------- | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
+------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
 launcher-sessions-enabled | Enables launching of rsession processes via the Job Launcher. This must be enabled to use the Job Launcher. | **N** | 0
 launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf configuration value) | **Y** |
 launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. | **Y** |
 launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **Y** | 
-launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. This is only required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions, or if you will be submitting Launcher ad-hoc jobs from the launcher sessions. | **N** |
+launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. This is required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions, or if you will be submitting Launcher ad-hoc jobs from launcher sessions. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. See example config below for more details. | **N** |
 launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
 launcher-sessions-clusters | Whitelist of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** | 
 launcher-adhoc-clusters | Whitelist of clusters to allow for submitting adhoc jobs from the Jobs pane. The default allows all job launcher clusters to run adhoc jobs. | **N** | 
@@ -49,7 +51,13 @@ launcher-address=localhost
 launcher-port=5559
 launcher-sessions-enabled=1
 launcher-default-cluster=Kubernetes
-launcher-sessions-callback-address=http://localhost:8787
+
+# the callback address that launcher sessions will reconnect to rserver on
+# since our Kubernetes jobs run on a different network segment, this needs
+# to be the routable IP address of the web server servicing RSP traffic
+# (routable from the point of view of any Kubernetes nodes)
+launcher-sessions-callback-address=http://10.15.44.30:8787
+
 launcher-use-ssl=1
 launcher-sessions-container-image=rstudio:R-3.5
 launcher-sessions-container-run-as-root=0
