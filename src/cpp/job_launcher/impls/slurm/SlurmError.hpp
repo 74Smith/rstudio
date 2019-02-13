@@ -13,8 +13,8 @@
 *
 */
 
-#ifndef RSTUDIO_CPP_SLURMERRORS_HPP
-#define RSTUDIO_CPP_SLURMERRORS_HPP
+#ifndef LAUNCHER_IMPLS_SLURM_SLURM_ERROR_HPP
+#define LAUNCHER_IMPLS_SLRUM_SLURM_ERROR_HPP
 
 #include <boost/system/error_code.hpp>
 
