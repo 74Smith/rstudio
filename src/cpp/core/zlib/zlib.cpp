@@ -119,7 +119,7 @@ inline void updateOut(ByteBuffer* pDestBuff, size_t* pRemainOut, z_streamp pzStr
       }
       else if (*pRemainOut > 0)
       {
-         // Safe since we checked remain out <= UINT32_MAX
+         // Safe since we checked remain_out <= UINT32_MAX
          pzStream->avail_out = static_cast<uInt>(*pRemainOut);
          pzStream->next_out = pDestBuff->get() + pDestBuff->dataSize();
          *pRemainOut = 0;
@@ -175,7 +175,6 @@ inline void makeZStream(ByteBuffer& srcBuff,
 
 Error compressString(const std::string& toCompress, std::vector<unsigned char>* compressedData)
 {
-   // Hopefully it doesn't go up in length.
    size_t dataLen = toCompress.size();
    ByteBuffer srcBuff(dataLen);
    ByteBuffer destBuff(dataLen);
