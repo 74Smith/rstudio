@@ -142,8 +142,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
              <Published kind="report" record={p} key={p.appPath}/>
           );
       });
+      const enabled = model.jobs_error === null;
       return (
-         <div id="view" className="container">
+         <div id="view" className={"container " + enabled ? "enabled" : "disabled"}>
             <form method="post" action="../../../auth-sign-out">
               <input type="hidden" name="csrf-token" ref={this.csrf}/>
               <div className="header-box">
@@ -155,10 +156,19 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                 <h2>RStudio Server Pro</h2>
               </div>
             </form>
+            { model.jobs_error !== null && 
+               <div className="job-error alert alert-warning">
+                  <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+                  <button data-toggle="collapse" data-target="#job-error-details">
+                     Error Details
+                  </button>
+                  <div className="collapse" id="job-error-details">{model.jobs_error}</div>
+               </div>
+            }
             <div className="row">
                <div className="col-md-9 col-xs-9">
                   <h3 className="task-header">Active Sessions</h3>
-                  { model.has_sessions && [
+                  { model.has_sessions && enabled && [
                      ( <button className="new-session" onClick={this.launchEmptySession}><img src="images/newSession.png" className="task-tools-img" /> New</button> ), 
                      ( <button className="task-tools" name="task-tools" onClick={this.suspendSessions}><span className="glyphicon glyphicon-download-alt" /> Suspend </button> ), 
                      ( <button className="task-tools" name="task-tools" onClick={this.shutdownSessions}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</button> ), 
@@ -166,13 +176,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                   ] }
                </div>
                <div className="col-md-3 col-xs-3 text-right">
-                  { model.has_sessions && 
+                  { model.has_sessions && enabled &&
                     <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.setSelectAll} /></button>
                   }
                </div>
             </div>
             <div className="row task-list">
-              {sessions.length === 0 &&
+              {sessions.length === 0 && enabled &&
                  <div className="col-md-4 col-xs-6">
                    <div className="task">
                      <img src="images/rstudio.png" className="task-icon" />

@@ -134,6 +134,15 @@ input[type="checkbox"]:checked:before {
 }
 
 /* 
+ * Launcher connectivity errors
+ */
+
+.job-error 
+{
+    margin-top: 30px;
+}
+
+/* 
  * Toolbar buttons/separator in Projects 
  */
 
