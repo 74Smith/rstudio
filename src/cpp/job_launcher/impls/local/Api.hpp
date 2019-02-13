@@ -26,7 +26,6 @@
 #include <impls/ApiBase.hpp>
 
 #include "FileUtils.hpp"
-#include "LocalOutputStream.hpp"
 #include "LocalResourceUtilizationStream.hpp"
 
 namespace rstudio {

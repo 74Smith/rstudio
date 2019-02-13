@@ -21,6 +21,7 @@ file(GLOB_RECURSE JOB_LAUNCHER_IMPLS_HEADER_FILES "include" "*.h*")
 # source files
 set (JOB_LAUNCHER_IMPLS_SOURCE_FILES
    ApiBase.cpp
+   FileOutputStream.cpp
    FrameworkCommunicator.cpp
    Job.cpp
    JobRepository.cpp

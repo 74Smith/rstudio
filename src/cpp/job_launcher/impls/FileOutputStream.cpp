@@ -1,5 +1,5 @@
 /*
- * LocalOutputStream.cpp
+ * FileOutputStream.cpp
  *
  * Copyright (C) 2017-18 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "LocalOutputStream.hpp"
+#include <impls/FileOutputStream.hpp>
 
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
@@ -25,12 +25,11 @@
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace local {
 
 using namespace core;
 using namespace core::system;
 
-LocalOutputStream::LocalOutputStream(AsioProcessSupervisor& supervisor, bool stream,
+FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor, bool stream,
                                      const std::string& user, const FilePath& stdoutFile,
                                      const FilePath& stderrFile,
                                      OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
@@ -40,7 +39,7 @@ LocalOutputStream::LocalOutputStream(AsioProcessSupervisor& supervisor, bool str
 {
 }
 
-Error LocalOutputStream::init()
+Error FileOutputStream::init()
 {
    ProcessOptions options;
    options.threadSafe = true;
@@ -51,14 +50,14 @@ Error LocalOutputStream::init()
    {
       ProcessCallbacks callbacks;
 
-      callbacks.onExit = boost::bind(&LocalOutputStream::onExitCallback,
-                                     boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+      callbacks.onExit = boost::bind(&FileOutputStream::onExitCallback,
+                                     boost::weak_ptr<FileOutputStream>(shared_from_this()),
                                      ProcessOutputType::Mixed, _1);
 
       // specify mixed output since we cannot determine if the data read from tail
       // is standard out or standard err
-      callbacks.onStdout = boost::bind(&LocalOutputStream::reportOutputCallback,
-                                       boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+      callbacks.onStdout = boost::bind(&FileOutputStream::reportOutputCallback,
+                                       boost::weak_ptr<FileOutputStream>(shared_from_this()),
                                        ProcessOutputType::Mixed, _2);
 
       // launch tail to get the stdout/stderr
@@ -74,12 +73,12 @@ Error LocalOutputStream::init()
       {
          // launch tail process to receive standard output data
          ProcessCallbacks stdoutCallbacks;
-         stdoutCallbacks.onExit = boost::bind(&LocalOutputStream::onExitCallback,
-                                              boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+         stdoutCallbacks.onExit = boost::bind(&FileOutputStream::onExitCallback,
+                                              boost::weak_ptr<FileOutputStream>(shared_from_this()),
                                               ProcessOutputType::Stdout, _1);
 
-         stdoutCallbacks.onStdout = boost::bind(&LocalOutputStream::reportOutputCallback,
-                                                boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+         stdoutCallbacks.onStdout = boost::bind(&FileOutputStream::reportOutputCallback,
+                                                boost::weak_ptr<FileOutputStream>(shared_from_this()),
                                                 ProcessOutputType::Stdout, _2);
 
          // launch tail process to get stdout data
@@ -94,12 +93,12 @@ Error LocalOutputStream::init()
       {
 
          ProcessCallbacks stderrCallbacks;
-         stderrCallbacks.onExit = boost::bind(&LocalOutputStream::onExitCallback,
-                                              boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+         stderrCallbacks.onExit = boost::bind(&FileOutputStream::onExitCallback,
+                                              boost::weak_ptr<FileOutputStream>(shared_from_this()),
                                               ProcessOutputType::Stderr, _1);
 
-         stderrCallbacks.onStdout = boost::bind(&LocalOutputStream::reportOutputCallback,
-                                                boost::weak_ptr<LocalOutputStream>(shared_from_this()),
+         stderrCallbacks.onStdout = boost::bind(&FileOutputStream::reportOutputCallback,
+                                                boost::weak_ptr<FileOutputStream>(shared_from_this()),
                                                 ProcessOutputType::Stderr, _2);
 
          // launch tail process to receive standard error data
@@ -114,33 +113,33 @@ Error LocalOutputStream::init()
    return Success();
 }
 
-void LocalOutputStream::reportOutputCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+void FileOutputStream::reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                              ProcessOutputType outputType, const std::string& output)
 {
    // invoke method if instance is still alive
-   if (boost::shared_ptr<LocalOutputStream> instance = weak.lock())
+   if (boost::shared_ptr<FileOutputStream> instance = weak.lock())
    {
       instance->emitOutput(outputType, output);
    }
 }
 
-void LocalOutputStream::emitOutput(ProcessOutputType outputType, const std::string& output)
+void FileOutputStream::emitOutput(ProcessOutputType outputType, const std::string& output)
 {
    outputWritten_ = true;
    reportOutput(outputType, output);
 }
 
-void LocalOutputStream::onExitCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+void FileOutputStream::onExitCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                        ProcessOutputType whichExited, int exitCode)
 {
    // invoke method if instance is still alive
-   if (boost::shared_ptr<LocalOutputStream> instance = weak.lock())
+   if (boost::shared_ptr<FileOutputStream> instance = weak.lock())
    {
       instance->onExit(whichExited, exitCode);
    }
 }
 
-void LocalOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
+void FileOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
 
@@ -200,18 +199,18 @@ void LocalOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
    }
 }
 
-void LocalOutputStream::cleanup()
+void FileOutputStream::cleanup()
 {
    stopChildProcesses();
 }
 
-void LocalOutputStream::endStream()
+void FileOutputStream::endStream()
 {
    stopChildProcesses();
    completeStream();
 }
 
-void LocalOutputStream::stopChildProcesses()
+void FileOutputStream::stopChildProcesses()
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
    stopping_ = true;
@@ -237,7 +236,6 @@ void LocalOutputStream::stopChildProcesses()
    }
 }
 
-} // namespace local
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

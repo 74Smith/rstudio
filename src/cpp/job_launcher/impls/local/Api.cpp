@@ -27,6 +27,7 @@
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
 
+#include <impls/FileOutputStream.hpp>
 #include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
@@ -741,7 +742,7 @@ Api::createJobOutputStream(uint64_t requestId,
 
    // create a new stream
    boost::shared_ptr<OutputStream> stream(
-            new LocalOutputStream(
+            new FileOutputStream(
                supervisor_, streamingMode, pJob->user, stdout, stderr,
                boost::bind(&ApiBase::onOutputDataCallback,
                            boost::weak_ptr<ApiBase>(shared_from_this()),
