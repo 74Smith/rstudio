@@ -70,7 +70,7 @@ If you have further RStudio specific initialization logic (exporting environment
 
 If it exists this script will be executed prior to the bash shell that launches the R session. 
 
-In some situations, you will not want to run user shell profile scripts. This is also a good way to troubleshoot the inability for sessions to launch, as it could indicate a conflict is occuring due to environment variables being set in the shell profiles. To disable execution of the shell profiles, set the `rsession-no-profile` option to `1` in `/etc/rstudio/rserver.conf`. For example:
+In some situations, you will not want to run user shell profile scripts. This is also a good way to troubleshoot the inability for sessions to launch, as it could indicate a conflict is occurring due to environment variables being set in the shell profiles. To disable execution of the shell profiles, set the `rsession-no-profile` option to `1` in `/etc/rstudio/rserver.conf`. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -128,7 +128,7 @@ User and Group Profiles enable you to tailor the behavior of R sessions on a per
 3) Scheduling priority (i.e. nice value)
 4) Resource limits (maximum memory, processes, open files, etc.)
 5) R session timeouts (amount of idle time which triggers session suspend)
-6) R session kill timeouts (amount of idle time which triggers a session to be destoryed and cleaned up)
+6) R session kill timeouts (amount of idle time which triggers a session to be destroyed and cleaned up)
 
 Note that if launching sessions via the Job Launcher, scheduling priority and resource limits are ignored, as these are configured via the Job Launcher itself.
 
@@ -799,7 +799,7 @@ To use Project Sharing, a directory must be specified to which all users on the 
 
     /var/lib/rstudio-server/shared-storage
 
-In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writeable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to RStudio Server via the `server-shared-storage-path` option, for example:
+In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to RStudio Server via the `server-shared-storage-path` option, for example:
 
 */etc/rstudio/rserver.conf*
 
@@ -1015,7 +1015,7 @@ The `notifications.conf` file is a file consisting of multiple notification entr
 
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
-| StartTime            | The start time at which the notification can start to be delievered. This must be a time-formatted field. This field is not required. |
+| StartTime            | The start time at which the notification can start to be delivered. This must be a time-formatted field. This field is not required. |
 | EndTime              | The end time at which the notification will no longer be delivered. This must be a time-formatted field. This field is required. |
 | Message              | The message content to show to the users. The message cannot have empty lines in it. This field is required. |
 
@@ -1147,3 +1147,57 @@ Users on RStudio Server Pro can publish content to [RStudio Connect](https://www
 default-rsconnect-server=http://connectserver/
 ```
 
+## Terminal WebSockets
+
+The RStudio terminal pane uses WebSockets to communicate between the web browser and the session. If the attempt to connect with WebSockets fails, the terminal switches to a less responsive but generally more forgiving HTTP-based protocol.
+
+Several settings are available for tuning the terminal's use of WebSockets.
+
+### IDE Settings
+
+In the IDE under Tools / Global Options / Terminal, there is a checkbox "Connect with WebSockets". Unchecking this will cause terminals to always connect with the HTTP-based protocol.
+
+### Feature Limit {.pro-header}
+
+As mentioned earlier, the feature limit `allow-terminal-websockets` completely disables the use of WebSockets.
+
+### Additional Settings
+
+The following settings may be modified by adding them to the `/etc/rstudio/rsession.conf` file.
+
++---------------------------+--------------+--------------------------------------------+
+| Setting                   | Default      | Purpose                                    |
++:==========================+:=============+:===========================================+
+| websocket-ping-seconds    | 10           | How often a keep-alive is sent over        |
+|                           |              | the WebSocket, in seconds. Set to 0        |
+|                           |              | to disable keep-alives. Many proxies       |
+|                           |              | will close inactive WebSockets so keeping  |
+|                           |              | enabled is recommended.                    |
++---------------------------+--------------+--------------------------------------------+
+| websocket-connect-timeout | 3            | How long terminal waits (in seconds)       |
+|                           |              | for WebSocket to connect before            |
+|                           |              | switching to the HTTP protocol. If set to  |
+|                           |              | 0 then the timeout of the web browser's    |
+|                           |              | WebSocket implementation will be used;     |
+|                           |              | this is often quite lengthy (minutes).     |
++---------------------------+--------------+--------------------------------------------+
+| websocket-log-level       | 0            | Controls logging of WebSocket diagnostics. |
+|                           |              | These are for troubleshooting only, and    |
+|                           |              | will appear in the RStudio R Console pane  |
+|                           |              | while enabled.                             |
+|                           |              |                                            |
+|                           |              | - 0 = no WebSocket logging                 |
+|                           |              | - 1 = log WebSocket errors                 |
+|                           |              | - 2 = log WebSocket activity               |
+|                           |              | - 3 = log WebSocket errors and activity    |
++---------------------------+--------------+--------------------------------------------+
+
+For example, this would double the number of keep-alive packets sent, wait longer before switching to HTTP, and log information on WebSocket errors.
+
+```
+websocket-ping-seconds=5
+websocket-connect-timeout=10
+websocket-log-level=1
+```
+
+For more background on the terminal feature, see this [support article](https://support.rstudio.com/hc/en-us/articles/115010737148-Using-the-RStudio-Terminal).
