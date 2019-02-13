@@ -23,7 +23,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/zlib/zlib.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/system/PosixSystem.hpp>
+#include <core/system/System.hpp>
 
 #include <launcher/Util.hpp>
 

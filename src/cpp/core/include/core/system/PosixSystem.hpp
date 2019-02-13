@@ -42,8 +42,6 @@ namespace user {
    struct User;
 }
 
-std::string generateUuid(bool includeDashes);
-
 // daemonize the process
 core::Error daemonize(const std::string& pidFile = std::string());
 
