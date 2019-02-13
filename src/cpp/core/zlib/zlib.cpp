@@ -175,6 +175,12 @@ inline void makeZStream(ByteBuffer& srcBuff,
 
 Error compressString(const std::string& toCompress, std::vector<unsigned char>* compressedData)
 {
+   if (toCompress.empty())
+   {
+      *compressedData = std::vector<unsigned char>();
+      return Success();
+   }
+
    size_t dataLen = toCompress.size();
    ByteBuffer srcBuff(dataLen);
    ByteBuffer destBuff(dataLen);
@@ -213,6 +219,12 @@ Error compressString(const std::string& toCompress, std::vector<unsigned char>* 
 Error decompressString(const std::vector<unsigned char>& compressedData,
                        std::string* str)
 {
+   if (compressedData.empty())
+   {
+      *str = "";
+      return Success();
+   }
+
    size_t dataLen = compressedData.size();
    ByteBuffer srcBuff(dataLen);
    srcBuff.append(compressedData.data(), dataLen);

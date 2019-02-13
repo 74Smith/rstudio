@@ -52,6 +52,36 @@ context("zlib")
 
       CHECK(easyToCompress == uncompressed);
    }
+
+   test_that("can compress & decompress normal strings")
+   {
+      const std::string launcherJobName = "rsl-RStudio s12345678904321 (slurmUser1) - postman test-command=cat-args=-E-stdin=test\nsubmit\njob-us=e53ccc2ab4d74c8595596a90f3d2831a-tags=s12345678904321,rstudio-ide,s12345,rstudio-r-session,rstudio-r-session-name:postman test,rstudio-r-session-id:s12345678904321";
+
+      std::vector<unsigned char> compressed;
+      std::string uncompressed;
+      Error error = compressString(launcherJobName, &compressed);
+      REQUIRE(!error);
+
+      error = decompressString(compressed, &uncompressed);
+      REQUIRE(!error);
+
+      CHECK(launcherJobName == uncompressed);
+   }
+
+   test_that("can compress & decompress empty string")
+   {
+      const std::string empty = "";
+
+      std::vector<unsigned char> compressed;
+      std::string uncompressed;
+      Error error = compressString(empty, &compressed);
+      REQUIRE(!error);
+
+      error = decompressString(compressed, &uncompressed);
+      REQUIRE(!error);
+
+      CHECK(empty == uncompressed);
+   }
 }
 
 } // namespace zlib
