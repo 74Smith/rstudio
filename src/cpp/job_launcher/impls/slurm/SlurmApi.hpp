@@ -13,8 +13,8 @@
 *
 */
 
-#ifndef RSTUDIO_CPP_SLURMAPI_HPP
-#define RSTUDIO_CPP_SLURMAPI_HPP
+#ifndef LAUNCHER_IMPLS_SLURM_SLURM_API_HPP
+#define LAUNCHER_IMPLS_SLURM_SLURM_API_HPP
 
 #include <map>
 #include <string>
