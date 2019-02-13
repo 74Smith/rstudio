@@ -1161,36 +1161,41 @@ In the IDE under Tools / Global Options / Terminal, there is a checkbox "Connect
 
 As mentioned earlier, the feature limit `allow-terminal-websockets` completely disables the use of WebSockets.
 
-### Additional Settings
+### Advanced Settings
 
 The following settings may be modified by adding them to the `/etc/rstudio/rsession.conf` file.
 
-+---------------------------+--------------+--------------------------------------------+
-| Setting                   | Default      | Purpose                                    |
-+:==========================+:=============+:===========================================+
-| websocket-ping-seconds    | 10           | How often a keep-alive is sent over        |
-|                           |              | the WebSocket, in seconds. Set to 0        |
-|                           |              | to disable keep-alives. Many proxies       |
-|                           |              | will close inactive WebSockets so keeping  |
-|                           |              | enabled is recommended.                    |
-+---------------------------+--------------+--------------------------------------------+
-| websocket-connect-timeout | 3            | How long terminal waits (in seconds)       |
-|                           |              | for WebSocket to connect before            |
-|                           |              | switching to the HTTP protocol. If set to  |
-|                           |              | 0 then the timeout of the web browser's    |
-|                           |              | WebSocket implementation will be used;     |
-|                           |              | this is often quite lengthy (minutes).     |
-+---------------------------+--------------+--------------------------------------------+
-| websocket-log-level       | 0            | Controls logging of WebSocket diagnostics. |
-|                           |              | These are for troubleshooting only, and    |
-|                           |              | will appear in the RStudio R Console pane  |
-|                           |              | while enabled.                             |
-|                           |              |                                            |
-|                           |              | - 0 = no WebSocket logging                 |
-|                           |              | - 1 = log WebSocket errors                 |
-|                           |              | - 2 = log WebSocket activity               |
-|                           |              | - 3 = log WebSocket errors and activity    |
-+---------------------------+--------------+--------------------------------------------+
++-----------------------------+--------------+---------------------------------------------+
+| Setting                     | Default      | Purpose                                     |
++:============================+:=============+:============================================+
+| websocket-ping-seconds      | 10           | How often a keep-alive is sent over         |
+|                             |              | the WebSocket, in seconds. Set to 0         |
+|                             |              | to disable keep-alives. Many proxies        |
+|                             |              | will close inactive WebSockets so keeping   |
+|                             |              | enabled is recommended.                     |
++-----------------------------+--------------+---------------------------------------------+
+| websocket-connect-timeout   | 3            | How long terminal waits (in seconds)        |
+|                             |              | for WebSocket to connect before             |
+|                             |              | switching to the HTTP protocol. If set to   |
+|                             |              | 0 then the timeout of the web browser's     |
+|                             |              | WebSocket implementation will be used;      |
+|                             |              | this is often quite lengthy (minutes).      |
++-----------------------------+--------------+---------------------------------------------+
+| websocket-log-level         | 0            | Controls logging of WebSocket diagnostics.  |
+|                             |              | These are for troubleshooting only, and     |
+|                             |              | will appear in the RStudio R Console pane   |
+|                             |              | while enabled.                              |
+|                             |              |                                             |
+|                             |              | - 0 = no WebSocket logging                  |
+|                             |              | - 1 = log WebSocket errors                  |
+|                             |              | - 2 = log WebSocket activity                |
+|                             |              | - 3 = log WebSocket errors and activity     |
++-----------------------------+--------------+---------------------------------------------+
+| websocket-handshake-timeout | 5000         | How long the server waits (in milliseconds) |
+|                             |              | for WebSocket handshake to complete when    |
+|                             |              | connecting and disconnecting. Set to 0 to   |
+|                             |              | disable.                                    |
++-----------------------------+--------------+---------------------------------------------+
 
 For example, this would double the number of keep-alive packets sent, wait longer before switching to HTTP, and log information on WebSocket errors.
 
@@ -1198,6 +1203,7 @@ For example, this would double the number of keep-alive packets sent, wait longe
 websocket-ping-seconds=5
 websocket-connect-timeout=10
 websocket-log-level=1
+websocket-handshake-timeout=15000
 ```
 
 For more background on the terminal feature, see this [support article](https://support.rstudio.com/hc/en-us/articles/115010737148-Using-the-RStudio-Terminal).
