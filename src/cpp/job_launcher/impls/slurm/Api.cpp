@@ -1,7 +1,7 @@
 /*
  * Api.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -21,6 +21,7 @@
 
 #include <core/SafeConvert.hpp>
 
+#include <impls/FileOutputStream.hpp>
 #include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
@@ -260,6 +261,43 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
             nextResponseId(),
             error.code().value(),
             error.summary()));
+}
+
+boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
+                                                           int outputType,
+                                                           const JobPtr& pJob)
+{
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // get the file paths of the job's output, specifying an empty path if it should be filtered out
+   // based on outputType parameter
+   FilePath stdout = (pJob->stdoutFile[0] == '/') ?
+                        FilePath(pJob->stdoutFile) :
+                        FilePath(pJob->workingDirectory).childPath(pJob->stdoutFile);
+   FilePath stderr = (pJob->stderrFile[0] == '/') ?
+                     FilePath(pJob->stderrFile) :
+                     FilePath(pJob->workingDirectory).childPath(pJob->stderrFile);
+
+   // only stream output updates if the job is not in a terminal state
+   // if stream is false, the output stream will only flush the existing job output and then stop
+   bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
+
+   // create a new stream
+   boost::shared_ptr<OutputStream> stream(
+      new FileOutputStream(
+         supervisor_,
+         streamingMode,
+         pJob->user,
+         stdout,
+         stderr,
+         boost::bind(&ApiBase::onOutputDataCallback,
+                     boost::weak_ptr<ApiBase>(shared_from_this()),
+                     requestId, pJob->id, _1, _2),
+         boost::bind(&ApiBase::onOutputErrorCallback,
+                     boost::weak_ptr<ApiBase>(shared_from_this()),
+                     requestId, pJob->id)));
+
+   return stream;
 }
 
 Error Api::bootstrap()

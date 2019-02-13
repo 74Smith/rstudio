@@ -1,7 +1,7 @@
 /*
  * Api.hpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -62,6 +62,9 @@ protected:
    // Request handler impls
    void getClusterInfo(uint64_t requestId, const std::string& username) override;
    void submitJob(uint64_t requestId, const std::string& username, JobPtr pJob) override;
+   boost::shared_ptr<OutputStream> createJobOutputStream(uint64_t requestId,
+                                                         int outputType,
+                                                         const JobPtr& pJob) override;
 
 private:
    core::system::AsioProcessSupervisor& supervisor_;
