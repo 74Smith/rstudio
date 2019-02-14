@@ -18,7 +18,9 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/PosixUser.hpp>
 
+#include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerProcessMonitor.hpp>
 #include <server/ServerSessionManager.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -33,6 +35,7 @@ namespace session_proxy {
 namespace overlay {
 
 using namespace core;
+namespace json = rapid_json;
 
 namespace {
 
@@ -40,6 +43,28 @@ typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> Launche
 
 LauncherClient s_launcherClient;
 boost::asio::io_service s_ioService;
+boost::shared_ptr<boost::thread> s_serverThread;
+
+void serverThreadFunc()
+{
+   processMonitor().runProcesses();
+
+   Error error = server()->run();
+   if (error)
+      LOG_ERROR(error);
+}
+
+void startServerThread()
+{
+   s_serverThread.reset(new boost::thread(serverThreadFunc));
+}
+
+void stopServerThread()
+{
+   server()->stop();
+   processMonitor().terminateProcesses(boost::posix_time::seconds(5));
+   s_serverThread->join();
+}
 
 boost::shared_ptr<boost::asio::io_service::work> createJobLauncherWork()
 {
@@ -50,7 +75,7 @@ boost::shared_ptr<boost::asio::io_service::work> createJobLauncherWork()
 void doJobLauncherOperations(boost::shared_ptr<boost::asio::io_service::work>& pWork)
 {
    // free this work item
-   // it should stil lbe captured by any asynchronous callbacks, but freeing it here
+   // it should still be captured by any asynchronous callbacks, but freeing it here
    // prevents the main thread from keeping a strong reference to it and thus blocking forever
    pWork.reset();
 
@@ -102,15 +127,15 @@ Error ensureServerUserIsLauncherAdmin()
 
    Error error = Success();
    s_launcherClient->getUser(options().serverUser(),
-    [workItem, &error](const rapid_json::Object& user) mutable
+    [workItem, &error](const json::Object& user) mutable
     {
        bool isAdmin;
-       Error err = rapid_json::readObject(user, "isAdmin", &isAdmin);
+       Error err = json::readObject(user, "isAdmin", &isAdmin);
        if (err)
        {
           LOG_ERROR_MESSAGE("Unable to determine if server user is a Job Launcher admin - "
                             "could not read payload returned by Job Launcher: " +
-                            rapid_json::write(user));
+                            json::write(user));
           error = err;
           return;
        }
@@ -143,10 +168,10 @@ Error fetchClusters(std::set<std::string>* pClusters,
    auto workItem = createJobLauncherWork();
 
    s_launcherClient->getInfo(getServerStringOption(kVerifyInstallationUserOption),
-    [workItem, &error, &pClusters, &pContainerClusters](const rapid_json::Object& info) mutable
+    [workItem, &error, &pClusters, &pContainerClusters](const json::Object& info) mutable
     {
-       rapid_json::Array clustersArray;
-       rapid_json::readObject(info, "clusters", &clustersArray);
+       json::Array clustersArray;
+       json::readObject(info, "clusters", &clustersArray);
        if (clustersArray.size() == 0)
        {
           error = systemError(boost::system::errc::protocol_error,
@@ -157,15 +182,15 @@ Error fetchClusters(std::set<std::string>* pClusters,
           return;
        }
 
-       for (const rapid_json::Value& val : clustersArray)
+       for (const json::Value& val : clustersArray)
        {
-          const rapid_json::Object& cluster = val.get_obj();
+          const json::Object& cluster = val.get_obj();
 
           std::string name;
           bool supportsContainers;
-          Error err = rapid_json::readObject(cluster,
-                                             "name", &name,
-                                             "supportsContainers", &supportsContainers);
+          Error err = json::readObject(cluster,
+                                       "name", &name,
+                                       "supportsContainers", &supportsContainers);
           if (err)
           {
              error = err;
@@ -337,8 +362,8 @@ Error launchSession(const std::string& cluster,
           return;
        }
 
-       rapid_json::Value responseVal;
-       rapid_json::parse(response.body(), &responseVal);
+       json::Value responseVal;
+       json::parse(response.body(), &responseVal);
        error = rstudio::job_launcher::impls::Job::fromJson(responseVal.get_obj(), ppJob, false);
      },
      [workItem, &error](const Error& err) mutable
@@ -431,6 +456,8 @@ std::string exitCodeDiagnosticString(int ec)
       case SESSION_EXIT_SCOPE_INVALID_PROJECT:
       case SESSION_EXIT_SCOPE_MISSING_PROJECT:
          return "Ensure that the user's home directory is properly mounted";
+      case SESSION_EXIT_INVALID_RPC_CONFIG:
+         return "Ensure that the " kLauncherSessionsCallbackAddress " setting is properly configured";
       default:
          return std::string();
    }
@@ -483,6 +510,56 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob)
    return Success();
 }
 
+std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   auto workItem = createJobLauncherWork();
+
+   std::cout << "Fetching job output..." << std::endl;
+
+   std::string jobOutput, jobErr;
+   s_launcherClient->getJobOutput(pJob->id, pJob->user,
+    [workItem, &jobOutput, &jobErr](const json::Object& outputObj)
+    {
+       if (outputObj.empty())
+          return false;
+
+       std::string outputType, output;
+       Error error = json::readObject(outputObj, "outputType", &outputType, "output", &output);
+       if (error)
+       {
+          LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
+                            json::write(outputObj));
+          LOG_ERROR(error);
+          return false;
+       }
+
+       if (outputType == "stdout" ||
+           outputType == "mixed")
+       {
+          jobOutput += output;
+       }
+       else
+       {
+          jobErr += output;
+       }
+
+       // keep streaming
+       return true;
+    },
+    [workItem](const Error& error)
+    {
+       LOG_ERROR(error);
+    });
+
+   doJobLauncherOperations(workItem);
+
+   std::string allOutput = jobOutput;
+   if (!jobErr.empty())
+      allOutput += "\n" + jobErr;
+
+   return allOutput;
+}
+
 Error verifySession(const std::string& cluster,
                     const std::string& image)
 {
@@ -511,6 +588,10 @@ Error verifySession(const std::string& cluster,
    if (error)
    {
       destroySession(context);
+
+      std::string jobOutput = getJobOutput(pJob);
+      std::cout << "Job output: " << std::endl << jobOutput << std::endl;
+
       return error;
    }
 
@@ -526,6 +607,11 @@ Error verifySession(const std::string& cluster,
 Error verifySessionJobs(const std::set<std::string>& sessionClusters,
                         const std::set<std::string>& containerClusters)
 {
+   // start the RSP server in a separate thread
+   // we have to run the RSP server so that sessions can test connectivity
+   // back to the server (for RPCs, inclduing Job Launcher streaming)
+   startServerThread();
+
    for (const std::string& cluster : sessionClusters)
    {
       // determine if we should start a container for this job
@@ -557,7 +643,10 @@ Error verifySessionJobs(const std::set<std::string>& sessionClusters,
          {
             Error error = verifySession(cluster, image);
             if (error)
+            {
+               stopServerThread();
                return error;
+            }
          }
       }
       else
@@ -565,9 +654,14 @@ Error verifySessionJobs(const std::set<std::string>& sessionClusters,
          // verify non-container session
          Error error = verifySession(cluster, std::string());
          if (error)
+         {
+            stopServerThread();
             return error;
+         }
       }
    }
+
+   stopServerThread();
 
    return Success();
 }

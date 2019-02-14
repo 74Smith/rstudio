@@ -1713,6 +1713,10 @@ Error initialize()
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_resource_utilization",
                                     boost::bind(&getSessionResourceUtilization, _1, _2));
 
+   // special test RPC endpoint for connectivity testing
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/test",
+                                    boost::bind(&sendStreamOperationSuccess, _2));
+
    return Success();
 }
 
