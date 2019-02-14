@@ -605,7 +605,7 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmC
    slurmCommand->args.push_back(
       BatchOptions::Output.toString("'" + replaceSpecialChars(outputFile) + "'"));
    slurmCommand->args.push_back(
-      BatchOptions::Error.toString("'" + replaceSpecialChars(outputFile) + "'"));
+      BatchOptions::Error.toString("'" + replaceSpecialChars(errorFile) + "'"));
 
    return Success();
 }
