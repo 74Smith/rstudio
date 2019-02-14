@@ -37,17 +37,26 @@ class FileOutputStream : public OutputStream,
                          public boost::enable_shared_from_this<FileOutputStream>
 {
 public:
-   FileOutputStream(core::system::AsioProcessSupervisor& supervisor, bool stream,
-                     const std::string& user, const core::FilePath& stdoutFile,
-                     const core::FilePath& stderrFile,
-                     OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
+   FileOutputStream(core::system::AsioProcessSupervisor& supervisor,
+                    bool stream,
+                    const std::string& user,
+                    const core::FilePath& stdoutFile,
+                    const core::FilePath& stderrFile,
+                    OnOutputStreamDataFunc onData,
+                    OnOutputStreamErrorFunc onError,
+                    const std::string& sshCommand = "",
+                    const std::string& sshUser = "",
+                    const std::string& sshKey = "",
+                    const std::string& sshHost = "",
+                    unsigned int sshPort = 0);
+
    virtual ~FileOutputStream() {}
 
-   virtual core::Error init();
-   virtual void endStream();
+   core::Error init() override;
+   void endStream() override;
 
 protected:
-   virtual void cleanup();
+   void cleanup() override;
 
 private:
    core::system::AsioProcessSupervisor& supervisor_;
@@ -65,6 +74,12 @@ private:
    bool stderrExited_;
    int exitMask_;
 
+   std::string sshCommand_;
+   std::string sshUser_;
+   std::string sshKey_;
+   std::string sshHost_;
+   unsigned int sshPort_;
+
    std::atomic<bool> outputWritten_;
 
    void emitOutput(ProcessOutputType type, const std::string& output);
@@ -74,6 +89,8 @@ private:
                               ProcessOutputType whichExited, int exitCode);
    void onExit(ProcessOutputType whichExited, int exitCode);
    void stopChildProcesses();
+
+   std::string buildTailCommand(const std::string& file);
 };
 
 } // namespace impls

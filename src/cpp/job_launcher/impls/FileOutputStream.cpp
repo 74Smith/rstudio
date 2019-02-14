@@ -29,13 +29,34 @@ namespace impls {
 using namespace core;
 using namespace core::system;
 
-FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor, bool stream,
-                                     const std::string& user, const FilePath& stdoutFile,
-                                     const FilePath& stderrFile,
-                                     OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
+FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
+                                   bool stream,
+                                   const std::string& user,
+                                   const FilePath& stdoutFile,
+                                   const FilePath& stderrFile,
+                                   OnOutputStreamDataFunc onData,
+                                   OnOutputStreamErrorFunc onError,
+                                   const std::string& sshCommand /* = "" */,
+                                   const std::string& sshUser /* = "" */,
+                                   const std::string& sshKey /* = "" */,
+                                   const std::string& sshHost /* = "" */,
+                                   unsigned int sshPort /* = 0 */) :
    OutputStream(onData, onError),
-   supervisor_(supervisor), stream_(stream), user_(user), stdoutFile_(stdoutFile), stderrFile_(stderrFile),
-   stopping_(false), stdoutExited_(false), stderrExited_(false), exitMask_(0), outputWritten_(false)
+   supervisor_(supervisor),
+   stream_(stream),
+   user_(user),
+   stdoutFile_(stdoutFile),
+   stderrFile_(stderrFile),
+   stopping_(false),
+   stdoutExited_(false),
+   stderrExited_(false),
+   exitMask_(0),
+   sshCommand_(sshCommand),
+   sshUser_(sshUser),
+   sshKey_(sshKey),
+   sshHost_(sshHost),
+   sshPort_(sshPort),
+   outputWritten_(false)
 {
 }
 
@@ -44,7 +65,7 @@ Error FileOutputStream::init()
    ProcessOptions options;
    options.threadSafe = true;
 
-   std::string followStr = stream_ ? " -f " : " ";
+   std::string user = sshCommand_.empty() ? user_ : sshUser_;
 
    if (stdoutFile_ == stderrFile_)
    {
@@ -62,8 +83,8 @@ Error FileOutputStream::init()
 
       // launch tail to get the stdout/stderr
       Error error = process_spawning::runCommandAsync(supervisor_,
-                                                      "tail -n +1" + followStr + stdoutFile_.absolutePath(),
-                                                      user_, callbacks, &stdoutChild_);
+                                                      buildTailCommand(stdoutFile_.absolutePath()),
+                                                      user, callbacks, &stdoutChild_);
       if (error)
          return error;
    }
@@ -83,8 +104,8 @@ Error FileOutputStream::init()
 
          // launch tail process to get stdout data
          Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         "tail -n +1" + followStr + stdoutFile_.absolutePath(),
-                                                         user_, stdoutCallbacks, &stdoutChild_);
+                                                         buildTailCommand(stdoutFile_.absolutePath()),
+                                                         user, stdoutCallbacks, &stdoutChild_);
          if (error)
             return error;
       }
@@ -103,8 +124,8 @@ Error FileOutputStream::init()
 
          // launch tail process to receive standard error data
          Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         "tail -n +1" + followStr + stderrFile_.absolutePath(),
-                                                         user_, stderrCallbacks, &stderrChild_);
+                                                         buildTailCommand(stderrFile_.absolutePath()),
+                                                         user, stderrCallbacks, &stderrChild_);
          if (error)
             return error;
       }
@@ -234,6 +255,30 @@ void FileOutputStream::stopChildProcesses()
       // empty pointer so we do not attempt to stop process more than once
       stderrChild_.reset();
    }
+}
+
+std::string FileOutputStream::buildTailCommand(const std::string& file)
+{
+   // Base tail command
+   std::string tailCommand = "tail";
+
+   // Wrap with ssh if necessary.
+   if (!sshCommand_.empty())
+   {
+      return process_spawning::buildSshCommand(sshCommand_,
+                                               tailCommand,
+                                               { "-n +1", "-f", file },
+                                               sshHost_,
+                                               sshKey_,
+                                               sshPort_,
+                                               (sshUser_ == user_) ? "" : user_);
+   }
+
+   tailCommand += " -n +1";
+   tailCommand += (stream_ ? " -f " : " ");
+   tailCommand += file;
+
+   return tailCommand;
 }
 
 } // namespace impls
