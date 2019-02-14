@@ -22,7 +22,7 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-const SlurmCommand SlurmCommand::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=\"%R\"" });
+const SlurmCommand SlurmCommand::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
 const SlurmCommand SlurmCommand::Batch       = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
 const SlurmCommand SlurmCommand::Control     = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
 const SlurmCommand SlurmCommand::Queue       = SlurmCommand("squeue", { "--noheader", "--state=all" });
@@ -36,10 +36,11 @@ const SlurmOption BatchOptions::Memory       = SlurmOption("--mem");
 const SlurmOption BatchOptions::Output       = SlurmOption("--output");
 const SlurmOption BatchOptions::Error        = SlurmOption("--error");
 
-const SlurmOption ControlOptions::Jobs       = SlurmOption("show job");
+const SlurmOption ControlOptions::Jobs       = SlurmOption("job");
+const SlurmOption ControlOptions::Show       = SlurmOption("show");
 
-const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=\"" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u\"");
-const SlurmOption QueueOptions::LongFormat   = SlurmOption(QueueOptions::ShortFormat.option_ + "\" " + JobField::State + "=%T " + JobField::Reason + "=%r " + JobField::SubmitTime + "=%V\"");
+const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
+const SlurmOption QueueOptions::LongFormat   = SlurmOption(QueueOptions::ShortFormat.option_ + " " + JobField::State + "=%T " + JobField::Reason + "=%r " + JobField::SubmitTime + "=%V");
 const SlurmOption QueueOptions::Stream       = SlurmOption("--iterate");
 const SlurmOption QueueOptions::User         = SlurmOption("--user");
 const SlurmOption QueueOptions::JobId        = SlurmOption("--jobs");

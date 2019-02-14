@@ -432,7 +432,7 @@ std::string buildSshCommand(const std::string& sshCommand,
    command += rawCommand;
 
    for (std::string arg: arguments)
-      command += " " + arg;
+      command += " " + shell_utils::escape(arg);
    if (haveArgs)
       command += "'";
 
