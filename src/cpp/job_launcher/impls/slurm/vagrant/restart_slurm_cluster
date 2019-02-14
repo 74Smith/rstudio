@@ -31,7 +31,7 @@ if [[ $CPY_SYM -ne 0 ]]; then
 fi
 
 echo "Restarting machines..."
-vagrant reload --provision-with make_folders,start_munged,start_slurmctld,start_slurmd,replace_slurm,start_job_launcher,stop_rserver
+vagrant reload --provision-with copy_slurm_conf,make_folders,start_munged,start_slurmctld,start_slurmd,replace_slurm,start_job_launcher,stop_rserver
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then 
     echo "Error: cannot restart machines."

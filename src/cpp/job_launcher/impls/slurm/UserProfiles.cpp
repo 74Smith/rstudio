@@ -41,8 +41,7 @@ namespace slurm {
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
 
-UserProfiles::UserProfiles(core::system::AsioProcessSupervisor& supervisor) :
-   supervisor_(supervisor)
+UserProfiles::UserProfiles()
 {
    // base level - * (applies to all)
    // first override - @ (group name)
@@ -86,9 +85,8 @@ double UserProfiles::defaultCpu(const std::vector<group::Group> groups,
    return defaultCpu;
 }
 
-void UserProfiles::defaultMemory(const std::vector<group::Group> groups,
-                                 const std::string& userName,
-                                 boost::function<void(double)> onResult)
+double UserProfiles::defaultMemory(const std::vector<group::Group> groups,
+                                   const std::string& userName)
 {
    double defaultMemory = 0.0;
    if (userName != "*")
@@ -101,10 +99,7 @@ void UserProfiles::defaultMemory(const std::vector<group::Group> groups,
          LOG_ERROR(error);
    }
 
-   if (0.0 == defaultMemory)
-      getSlurmConfigValue("DefMem", userName, onResult);
-   else
-      onResult(defaultMemory);
+   return defaultMemory;
 }
 
 double UserProfiles::cpuLimit(const std::vector<group::Group> groups,
@@ -124,9 +119,8 @@ double UserProfiles::cpuLimit(const std::vector<group::Group> groups,
    return defaultCpu;
 }
 
-void UserProfiles::memoryLimit(const std::vector<group::Group> groups,
-                               const std::string& userName,
-                               boost::function<void(double)> onResult) {
+double UserProfiles::memoryLimit(const std::vector<group::Group> groups,
+                                 const std::string& userName) {
    double maxMemory = 0.0;
    if (userName != "*")
    {
@@ -138,88 +132,7 @@ void UserProfiles::memoryLimit(const std::vector<group::Group> groups,
          LOG_ERROR(error);
    }
 
-   if (0.0 == maxMemory)
-      getSlurmConfigValue("MaxMem", userName, onResult);
-   else
-      onResult(maxMemory);
-}
-
-void UserProfiles::getSlurmConfigValue(const std::string& pattern,
-                                       const std::string& userName,
-                                       boost::function<void(double)> onResult)
-{
-   boost::shared_ptr<std::string> resultStr = boost::make_shared<std::string>();
-   boost::shared_ptr<bool> wasError = boost::make_shared<bool>(false);
-
-   ProcessCallbacks callbacks;
-   callbacks.onStderr = [](ProcessOperations&, std::string output)
-   {
-      util::debugLog([=]() { return output; });
-   };
-
-   callbacks.onStdout = [resultStr, wasError, pattern](ProcessOperations&, const std::string& output)
-   {
-      static const auto whitespaceChars = boost::is_any_of("\n \t\f\r\v");
-
-      std::vector<std::string> lines;
-      std::string trimmedOutput = output;
-      boost::trim_if(trimmedOutput, whitespaceChars);
-      boost::split(lines, trimmedOutput, boost::is_any_of("\n"));
-
-      for (std::string line: lines)
-      {
-         std::vector<std::string> keyValuePair;
-         boost::split(keyValuePair, line, boost::is_any_of("="));
-
-         if (keyValuePair.size() != 2)
-         {
-            // This can probably be ignored in terms of output from the function.
-            LOG_ERROR_MESSAGE(
-               "Unexpected format returned from command \""
-               kSlurmConfigCmd
-               "\". Malformed row: "
-               + line);
-         }
-         else if (boost::regex_search(keyValuePair[0],  boost::regex(pattern)))
-         {
-            if (!resultStr->empty()) {
-               LOG_ERROR_MESSAGE(
-                  "Multiple values returned from command \""
-                  kSlurmConfigCmd
-                  "\" when one value was expected. Values: "
-                  + output);
-               *wasError = true;
-            }
-            else
-            {
-               *resultStr = boost::trim_copy_if(keyValuePair[1], whitespaceChars);
-            }
-         }
-      }
-   };
-
-   callbacks.onExit = [resultStr, wasError, onResult](int exitStatus)
-   {
-      double result = 0.0;
-      if (exitStatus != 0)
-      {
-         LOG_ERROR_MESSAGE(
-            "Slurm command \""
-            kSlurmConfigCmd
-            "\" return non-zero exit code: "
-            + safe_convert::numberToString(exitStatus));
-      }
-
-
-      if ((!boost::iequals("UNLIMITED", *resultStr)) && (!resultStr->empty()) && (!(*wasError)))
-         result = safe_convert::stringTo(*resultStr, 0.0);
-
-      onResult(result);
-   };
-
-   Error error = command_utils::runCommandAsync(supervisor_, kSlurmConfigCmd, userName, callbacks);
-   if (error)
-      LOG_ERROR(error);
+   return maxMemory;
 }
 
 } // namespace slurm

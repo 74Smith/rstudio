@@ -671,34 +671,6 @@ void Api::submitJob(uint64_t requestId,
     });
 }
 
-bool Api::validateLimit(uint64_t requestId,
-                        double limit,
-                        const std::string& requestedLimit,
-                        const std::string& limitName)
-{
-   double requestedValue = safe_convert::stringTo(requestedLimit, 0.0);
-   if (requestedValue == 0.0)
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest,
-                                         "Specified " + limitName + " resource limit invalid. "
-                                            "Must be a positive non-zero number."));
-      return false;
-   }
-
-   if (limit != 0.0 && requestedValue > limit)
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest,
-                                         "Specified " + limitName + " resource limit invalid. "
-                                            "Must be a positive non-zero number which is less than or equal to " +
-                                            safe_convert::numberToString(limit)));
-      return false;
-   }
-
-   return true;
-}
-
 boost::shared_ptr<ResourceUtilizationStream>
 Api::createJobResourceUtilizationStream(uint64_t requestId,
                                         const JobPtr& pJob)

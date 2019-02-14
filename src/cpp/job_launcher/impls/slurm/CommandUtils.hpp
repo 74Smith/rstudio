@@ -24,6 +24,9 @@ namespace rstudio {
 namespace job_launcher {
 namespace impls {
 namespace slurm {
+
+struct SlurmCommand;
+
 namespace command_utils {
 
 core::Error
@@ -32,12 +35,16 @@ runCommand(const std::string& command,
            core::system::ProcessResult* pResult);
 
 core::Error
+runCommand(const std::string& command,
+           const std::string& username,
+           const std::vector<std::string>& arguments,
+           core::system::ProcessResult* pResult);
+
+core::Error
 runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
-                const std::string& command,
+                const SlurmCommand& slurmCommand,
                 const std::string& username,
                 const core::system::ProcessCallbacks& callbacks,
-                const std::string& stdoutFile = "",
-                const std::string& stderrFile = "",
                 boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
 
 } // namespace command_utils

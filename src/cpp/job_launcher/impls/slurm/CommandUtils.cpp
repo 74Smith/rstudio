@@ -19,6 +19,7 @@
 
 #include "Constants.hpp"
 #include "Options.hpp"
+#include "SlurmCommand.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -36,6 +37,7 @@ Error
 doBuildSshCommand(const std::string& command,
                   const std::string& username,
                   const std::string& runAsUser,
+                  const std::vector<std::string>& arguments,
                   std::string* sshCommand)
 {
    const Options& opts = options();
@@ -59,12 +61,20 @@ doBuildSshCommand(const std::string& command,
    *sshCommand = process_spawning::buildSshCommand(
       opts.sshCommand(),
       command,
+      arguments,
       opts.sshHost(),
       keyPath,
       opts.sshPort(),
       destUser);
 
    return Success();
+}
+
+void getUsers(const std::string& username, std::string* realUser, std::string* runAsUser)
+{
+   const Options& opts = options();
+   *realUser = (username == "*") ? opts.slurmServiceUser() : username;
+   *runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : *realUser;
 }
 
 } // anonymous namespace
@@ -74,12 +84,23 @@ runCommand(const std::string& command,
            const std::string& username,
            ProcessResult* pResult)
 {
+   return runCommand(command, username, std::vector<std::string>(), pResult);
+}
+
+Error
+runCommand(const std::string& command,
+           const std::string& username,
+           const std::vector<std::string>& arguments,
+           core::system::ProcessResult* pResult)
+{
    const Options& opts = options();
+   std::string realUser, runAsUser;
+   getUsers(username, &realUser, &runAsUser);
+
    if (opts.useSSH())
    {
-      const std::string& runAsUser = opts.runSshAsRoot() ? opts.rootUser() : username;
       std::string sshCommand;
-      Error error = doBuildSshCommand(command, username, runAsUser, &sshCommand);
+      Error error = doBuildSshCommand(command, realUser, runAsUser, arguments, &sshCommand);
       if (error)
          return error;
 
@@ -90,27 +111,32 @@ runCommand(const std::string& command,
    }
    else
    {
-      return process_spawning::runCommand(command, username, pResult);
+      return process_spawning::runCommand(command, arguments, realUser, pResult);
    }
 }
 
 Error
 runCommandAsync(AsioProcessSupervisor& supervisor,
-                const std::string& command,
+                const SlurmCommand& slurmCommand,
                 const std::string& username,
                 const ProcessCallbacks& callbacks,
-                const std::string& stdoutFile,
-                const std::string& stderrFile,
                 boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    const Options& opts = options();
    const std::string empty;
-   std::string processedCommand = command;
-   const std::string& runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : username;
+   std::string processedCommand = slurmCommand.cmd;
+
+   std::string realUser, runAsUser;
+   getUsers(username, &realUser, &runAsUser);
 
    if (opts.useSSH())
    {
-      Error error = doBuildSshCommand(command, username, runAsUser, &processedCommand);
+      Error error = doBuildSshCommand(
+         slurmCommand.cmd,
+         realUser,
+         runAsUser,
+         slurmCommand.args,
+         &processedCommand);
       if (error)
          return error;
    }
@@ -119,12 +145,12 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       supervisor,
       true,
       processedCommand,
-      std::vector<std::string>(),
-      empty,
+      opts.useSSH() ? std::vector<std::string>() : slurmCommand.args,
+      slurmCommand.stdin,
       std::vector<std::pair<std::string, std::string> >(),
       runAsUser,
-      stdoutFile,
-      stderrFile,
+      empty,
+      empty,
       empty,
       empty,
       empty,

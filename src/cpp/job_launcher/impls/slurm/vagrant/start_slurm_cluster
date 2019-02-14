@@ -76,6 +76,15 @@ else
     KEYFILE=""
 fi
 
+echo "Setting up NFS..."
+sudo ./provisioners/provision_nfs_client.sh
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then 
+    echo "Unable to configure NFS for the host machine. Try running ./provisioners/provision_nfs_client.sh"
+    exit $STATUS
+fi
+echo "Done."
+
 EXTRA_USERS=($(cat slurmusers.txt | tr "\n" " "))
 for USER in {"root","slurm",${EXTRA_USERS[*]}}; do
     ./create_ssh_keys $USER $HOST $KEYFILE
@@ -84,13 +93,4 @@ for USER in {"root","slurm",${EXTRA_USERS[*]}}; do
         echo "Error: Unable to configure SSH for user $USER. Try again by running ./create_ssh_keys $USER $HOST [keyfile]"
     fi
 done
-echo "Done."
-
-echo "Setting NFS..."
-sudo ./provisioners/provision_nfs_client.sh
-STATUS=$?
-if [[ $STATUS -ne 0 ]]; then 
-    echo "Unable to configure NFS for the host machine. Try running ./provisioners/provision_nfs_client.sh"
-    exit $STATUS
-fi
 echo "Done."
