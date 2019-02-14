@@ -81,6 +81,7 @@ void setRsandboxPath(const std::string& path);
 // result in the use of `ssh` command's default values (i.e. the current user, and port 22).
 std::string buildSshCommand(const std::string& sshCommand,
                             const std::string& rawCommand,
+                            const std::vector<std::string>& arguments,
                             const std::string& sshHost,
                             const std::string& sshKeyFile = "",
                             unsigned int sshPort = 0,

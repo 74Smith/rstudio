@@ -102,11 +102,6 @@ private:
    boost::mutex subscriptionMutex_;
    std::map<std::string, JobStatusNotifier::SubscriptionHandle> subscriptionHandles_;
 
-   bool validateLimit(uint64_t requestId,
-                      double limit,
-                      const std::string& requestedLimit,
-                      const std::string& limitName);
-
    void saveJobSubscriptionHandle(const std::string& key,
                                   const JobStatusNotifier::SubscriptionHandle& subscription);
    void removeJobSubscriptionHandle(const std::string& key);
