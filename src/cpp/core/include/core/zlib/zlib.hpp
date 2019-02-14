@@ -13,8 +13,8 @@
 *
 */
 
-#ifndef RSTUDIO_CPP_ZLIB_HPP
-#define RSTUDIO_CPP_ZLIB_HPP
+#ifndef CORE_ZLIB_ZLIB_HPP
+#define CORE_ZLIB_ZLIB_HPP
 
 #include <string>
 
