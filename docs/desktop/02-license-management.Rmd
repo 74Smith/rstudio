@@ -8,11 +8,9 @@ knit: bookdown::preview_chapter
 
 ### Activation Basics
 
-When RStudio Desktop Pro is first launched by a user it operates in evaluation mode for a period of time and then subsequently requires activation for continued use.
+When RStudio Desktop Pro is first launched by a user it operates in evaluation mode for a period of time and then requires activation for continued use.
 
-A user can determine their system's current license status via the Help/About dialog. When the evaluation period is nearly over, a warning bar will appear in the RStudio window.
-
-
+A user can determine their system's current license status via the Help/About dialog.
 
 The **Tools/Manage License** menu will display the *Manage RStudio License* dialog. This dialog will also display on start up of RStudio if the evaluation period has ended and no currently valid license is installed.
 
@@ -305,6 +303,14 @@ At the `notification` level, the licensing log will tell you the total number of
 
 ## Command Line Operations
 
-All licensing operations available in the RStudio user interface may also be performed from the command-line.
+All licensing operations available in the RStudio user interface may also be performed from the command-line using the *license-manager* executable.
 
-TODO document them!
++---------+----------------------------------------------------------+
+| OS      | Default Location                                         | 
++:========+:=========================================================+
+| Windows | C:\\Program Files\\RStudio\\bin\\license-manager.exe     |
++---------+----------------------------------------------------------+
+| macOS   | /Applications/RStudio.app/Contents/MacOS/license-manager |
++---------+----------------------------------------------------------+
+| Linux   | /usr/lib/rstudio/bin/license-manager                     |
++---------+----------------------------------------------------------+
