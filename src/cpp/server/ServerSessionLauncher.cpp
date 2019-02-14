@@ -109,7 +109,6 @@ void addPendingUserLaunch(const std::string& username)
 
 void removePendingLaunch(const std::string& username)
 {
-   // session launched successfully
    int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
 
@@ -346,12 +345,20 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
             uniqueUsers.insert(session.username);
          }
 
+         // check to see if the user is already running a session
+         bool userIsRunningASession = uniqueUsers.count(username) == 1;
+
+         // combine the pending user launches with the already running sessions
+         for (const auto& pair : s_pendingUserLaunchCount)
+         {
+            uniqueUsers.insert(pair.first);
+         }
+
          // check to see if the amount of total concurrent users has been hit
-         // if this user is not already in the pending user list, we need to subtract him
-         // from the max user total (since pending launches should count against the total)
-         int thisUserCountModifier = s_pendingUserLaunchCount.count(username) == 1 ? 0 : 1;
+         // we need to subtract out this user from the total if he is not already
+         // running or launching a session, since his session successfully launching should count against the total
+         int thisUserCountModifier = uniqueUsers.count(username) == 1 ? 0 : 1;
          int uniqueUserCount = static_cast<int>(uniqueUsers.size());
-         int pendingUserLaunchCount = static_cast<int>(s_pendingUserLaunchCount.size());
 
          // we consider the "soft" limit to be reached when the number of provisioned users
          // in the license has been reached
@@ -360,17 +367,20 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          // x2 has been reached
          //
          // if the soft limit is hit, the user will see a license warning in their IDE
-         bool hardLimitReached = (uniqueUserCount > (maxUsers * 2) - pendingUserLaunchCount - thisUserCountModifier);
-         bool softLimitReached = (uniqueUserCount > maxUsers - pendingUserLaunchCount - thisUserCountModifier);
+         bool hardLimitReached = (uniqueUserCount > (maxUsers * 2) - thisUserCountModifier);
+         bool softLimitReached = (uniqueUserCount > maxUsers - thisUserCountModifier);
          *pSoftUserLimitReached = softLimitReached;
 
-         if (uniqueUsers.count(username) == 1)
+         // user already has a running session, so he can start another one
+         // regardless of whether or not the concurrent limit has been reached
+         // we do this check here after checking to see if the soft limit has been reached
+         // because we still want the warning to show up in sessions if over capacity of the license
+         if (userIsRunningASession)
          {
             if (addPendingLaunch)
                ++s_pendingLaunchCount;
 
-            // user already has a running session, so he can start another one
-            // regardless of whether or not the concurrent limit has been reached
+            addPendingUserLaunch(username);
             return Success();
          }
 
