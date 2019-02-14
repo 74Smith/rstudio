@@ -139,7 +139,30 @@ input[type="checkbox"]:checked:before {
 
 .job-error 
 {
-    margin-top: 30px;
+    margin-top: 30px; 
+    margin-right: 5px; 
+    margin-left: 5px; 
+    position: relative;
+}
+
+.job-error .error-actions
+{
+    position: absolute;
+    right: 20px;
+    top: 13px;
+    overflow: hidden;
+}
+
+.job-error button
+{
+    font-size: x-small;
+    background: transparent;
+}
+
+.job-error .error-details
+{
+    color: #500000;
+    margin-top: 15px;
 }
 
 /* 
@@ -260,14 +283,14 @@ h3.task-header
       #eff0f3 4px);
 }
 
-.task-list a:hover
+.enabled .task-list a:hover
 {
     text-decoration: none;
 }
 
-.task-list .session:hover,
-.task-list .job:hover,
-.task-list .session.hijack
+.enabled .task-list .session:hover,
+.enabled .task-list .job:hover,
+.enabled .task-list .session.hijack
 {
     box-shadow: inset 0px 0px 2px 3px rgba(0,0,0,0.10); 
 }
@@ -281,7 +304,7 @@ a.task-header, span.task-header
     overflow: hidden;
 }
 
-a.task-header:hover
+.enabled a.task-header:hover
 {
     color: #055ece;
 }
@@ -343,7 +366,7 @@ input[type="checkbox"].task-checkbox
 }
 
 
-.task-info:hover 
+.enabled .task-info:hover 
 {
     color: #7a7a7a;
 }

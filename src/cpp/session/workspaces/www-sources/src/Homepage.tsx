@@ -81,6 +81,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    public render() {
       const that = this;
       const model = this.props.display.model;
+      const enabled = model.jobs_error === null;
       this.sessions = [];
       const sessions = model.sessions.map((s: ISessionFormatted):JSX.Element => {
          const ref = React.createRef<Session>();
@@ -142,9 +143,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
              <Published kind="report" record={p} key={p.appPath}/>
           );
       });
-      const enabled = model.jobs_error === null;
+      const reload = () => {
+         window.location.reload();
+      }
       return (
-         <div id="view" className={"container " + enabled ? "enabled" : "disabled"}>
+         <div id="view" className={"container " + (enabled ? "enabled" : "disabled")}>
             <form method="post" action="../../../auth-sign-out">
               <input type="hidden" name="csrf-token" ref={this.csrf}/>
               <div className="header-box">
@@ -158,11 +161,26 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             </form>
             { model.jobs_error !== null && 
                <div className="job-error alert alert-warning">
+                  <span className="glyphicon glyphicon-warning-sign" />
+                  &nbsp;&nbsp;
                   <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
-                  <button data-toggle="collapse" data-target="#job-error-details">
-                     Error Details
-                  </button>
-                  <div className="collapse" id="job-error-details">{model.jobs_error}</div>
+                  <div className="error-actions">
+                     <button onClick={ reload }>Retry</button>
+                     &nbsp;
+                     <button data-toggle="collapse" data-target="#job-error-details">
+                        Error Details
+                     </button>
+                  </div>
+                  <div className="collapse error-details" id="job-error-details">
+                  <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
+                  {model.jobs_error.error.error && 
+                     <div>
+                        <p>{model.jobs_error.error.error.message}</p>
+                        { model.jobs_error.error.error.location &&  
+                           <code>{model.jobs_error.error.error.location}</code> }
+                     </div>
+                  }
+                  </div>
                </div>
             }
             <div className="row">
