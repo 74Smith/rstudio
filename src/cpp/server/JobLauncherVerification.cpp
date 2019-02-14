@@ -1,0 +1,534 @@
+/*
+ * JobLauncherVerification.cpp
+ *
+ * Copyright (C) 2019 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <boost/algorithm/string.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerSessionManager.hpp>
+
+#include <session/SessionConstants.hpp>
+
+#include "ServerJobLauncher.hpp"
+#include "ServerJobLauncherParams.hpp"
+#include "ServerSessionLauncher.hpp"
+
+namespace rstudio {
+namespace server {
+namespace session_proxy {
+namespace overlay {
+
+using namespace core;
+
+namespace {
+
+typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> LauncherClient;
+
+LauncherClient s_launcherClient;
+boost::asio::io_service s_ioService;
+
+boost::shared_ptr<boost::asio::io_service::work> createJobLauncherWork()
+{
+   return boost::shared_ptr<boost::asio::io_service::work>(
+            new boost::asio::io_service::work(s_ioService));
+}
+
+void doJobLauncherOperations(boost::shared_ptr<boost::asio::io_service::work>& pWork)
+{
+   // free this work item
+   // it should stil lbe captured by any asynchronous callbacks, but freeing it here
+   // prevents the main thread from keeping a strong reference to it and thus blocking forever
+   pWork.reset();
+
+   // run io_service until the work item is destroyed (callbacks are completed)
+   s_ioService.run();
+
+   // io_service must be reset before being run again
+   s_ioService.reset();
+}
+
+void checkClusterType(const std::string& clustersConfig,
+                      const std::set<std::string>& allClusters,
+                      const std::string& clusterType,
+                      const std::string& clusterSetting,
+                      std::set<std::string>* pOutClusters)
+{
+   if (clustersConfig.empty())
+   {
+      std::cout << clusterSetting <<
+                   " is empty - all clusters may be used to launch " << clusterType << " jobs" << std::endl;
+      *pOutClusters = allClusters;
+   }
+   else
+   {
+      std::vector<std::string> definedClusters;
+      boost::algorithm::split(definedClusters, clustersConfig, boost::is_any_of(","));
+      for (const std::string& definedCluster : definedClusters)
+      {
+         if (allClusters.count(definedCluster) == 0)
+         {
+            LOG_WARNING_MESSAGE("Cluster defined in setting " + clusterSetting +
+                                " is not a configured Job Launcher cluster. Please ensure "
+                                "it is listed as a valid plugin within /etc/rstudio/job-launcher.conf");
+         }
+         else
+         {
+            std::cout << "Cluster " << definedCluster <<
+                         " is configured to support " << clusterType << " jobs" << std::endl;
+            pOutClusters->insert(definedCluster);
+         }
+      }
+   }
+}
+
+Error ensureServerUserIsLauncherAdmin()
+{
+   std::cout << "Ensuring server-user is a Job Launcher admin..." << std::endl;
+   auto workItem = createJobLauncherWork();
+
+   Error error = Success();
+   s_launcherClient->getUser(options().serverUser(),
+    [workItem, &error](const rapid_json::Object& user) mutable
+    {
+       bool isAdmin;
+       Error err = rapid_json::readObject(user, "isAdmin", &isAdmin);
+       if (err)
+       {
+          LOG_ERROR_MESSAGE("Unable to determine if server user is a Job Launcher admin - "
+                            "could not read payload returned by Job Launcher: " +
+                            rapid_json::write(user));
+          error = err;
+          return;
+       }
+
+       if (!isAdmin)
+       {
+          error = systemError(boost::system::errc::protocol_error,
+                              "server-user is not a Job Launcher admin - "
+                              "you must ensure that the rserver.conf server-user's group matches the "
+                              "Job Launcher admin-group parameter in order to correctly use the launcher",
+                              ERROR_LOCATION);
+       }
+    },
+    [workItem, &error](const Error& err) mutable
+    {
+       error = err;
+       LOG_ERROR_MESSAGE("Cannot connect to the Job Launcher service");
+    });
+
+   doJobLauncherOperations(workItem);
+   return error;
+}
+
+Error fetchClusters(std::set<std::string>* pClusters,
+                    std::set<std::string>* pContainerClusters)
+{
+   Error error = Success();
+
+   std::cout << "Getting list of Job Launcher clusters..." << std::endl;
+   auto workItem = createJobLauncherWork();
+
+   s_launcherClient->getInfo(getServerStringOption(kVerifyInstallationUserOption),
+    [workItem, &error, &pClusters, &pContainerClusters](const rapid_json::Object& info) mutable
+    {
+       rapid_json::Array clustersArray;
+       rapid_json::readObject(info, "clusters", &clustersArray);
+       if (clustersArray.size() == 0)
+       {
+          error = systemError(boost::system::errc::protocol_error,
+                              "The Job Launcher service returned no clusters - "
+                              "please ensure that you have clusters defined in the launcher config "
+                              "and that the Job Launcher plugins are running correctly",
+                              ERROR_LOCATION);
+          return;
+       }
+
+       for (const rapid_json::Value& val : clustersArray)
+       {
+          const rapid_json::Object& cluster = val.get_obj();
+
+          std::string name;
+          bool supportsContainers;
+          Error err = rapid_json::readObject(cluster,
+                                             "name", &name,
+                                             "supportsContainers", &supportsContainers);
+          if (err)
+          {
+             error = err;
+             return;
+          }
+
+          pClusters->insert(name);
+          if (supportsContainers)
+             pContainerClusters->insert(name);
+       }
+    },
+    [workItem, &error](const Error& err) mutable
+    {
+       error = err;
+       LOG_ERROR_MESSAGE("Cannot connect to the Job Launcher service");
+    });
+
+   doJobLauncherOperations(workItem);
+   return error;
+}
+
+Error verifyClusterMounts(const std::set<std::string>& containerClusters,
+                          const std::vector<job_launcher::MountConfigEntry>& mounts)
+{
+   bool containersRunAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
+   std::string homeMountPath = containersRunAsRoot ? "/home" : "/root";
+
+   for (const std::string& cluster : containerClusters)
+   {
+      bool hasHomeMount = false;
+      for (const auto& mount : mounts)
+      {
+         if ((mount.scope == job_launcher::JobTypeScope::ANY ||
+              mount.scope == job_launcher::JobTypeScope::SESSION) &&
+             (mount.cluster.empty() || mount.cluster == cluster) &&
+             (mount.mount.mountPath.find(homeMountPath) != std::string::npos))
+         {
+            hasHomeMount = true;
+            break;
+         }
+      }
+
+      if (!hasHomeMount)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "No home directory mount configured for cluster " + cluster +
+                               " - you must configure a home directory mount in /etc/rstudio/launcher-mounts"
+                               " for sessions to properly load user home directories",
+                            ERROR_LOCATION);
+      }
+   }
+
+   return Success();
+}
+
+Error launchSession(const std::string& cluster,
+                    const std::string& image,
+                    rstudio::job_launcher::impls::JobPtr* ppJob)
+{
+   Error error = Success();
+   auto workItem = createJobLauncherWork();
+
+   // for test jobs, we will not use any constraints or resource limits
+   std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints;
+   std::vector<rstudio::job_launcher::impls::ResourceLimit> limits;
+
+   job_launcher::LaunchParameters launchParams(cluster,
+                                               image,
+                                               "Session Test Job",
+                                               constraints,
+                                               limits);
+   r_util::SessionContext context(getServerStringOption(kVerifyInstallationUserOption));
+
+   core::system::Options extraArgs;
+   extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
+
+   r_util::SessionLaunchProfile profile = createSessionLaunchProfile(context, extraArgs);
+   std::vector<std::string> args = session_launcher::getJobLauncherArgs();
+
+   error = job_launcher::launchSession(profile, args, launchParams, s_launcherClient,
+    [workItem, cluster, &error, &ppJob](const http::Response& response) mutable
+    {
+       if (response.statusCode() != http::status::Ok)
+       {
+          error = systemError(boost::system::errc::protocol_error,
+                              "Invalid response when submitting job to launcher cluster " + cluster +
+                                 " - " + response.statusMessage() + " " + response.body(),
+                              ERROR_LOCATION);
+          return;
+       }
+
+       rapid_json::Value responseVal;
+       rapid_json::parse(response.body(), &responseVal);
+       error = rstudio::job_launcher::impls::Job::fromJson(responseVal.get_obj(), ppJob, false);
+     },
+     [workItem, &error](const Error& err) mutable
+     {
+        error = err;
+     });
+
+   if (error)
+      return error;
+
+   doJobLauncherOperations(workItem);
+
+   if (!error)
+   {
+      // session launched successfully - wait for it to exit
+      std::cout << "Launched session job for cluster " << cluster;
+      if (!image.empty())
+         std::cout << " and image " << image;
+      std::cout << std::endl;
+   }
+   else
+   {
+      std::cout << "Failed to launch session job for cluster " << cluster;
+      if (!image.empty())
+         std::cout << " and image " << image;
+      std::cout << std::endl;
+   }
+
+   return error;
+}
+
+Error waitForSessionJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   Error error = Success();
+   auto workItem = createJobLauncherWork();
+
+   std::cout << "Waiting for job to run..." << std::endl;
+
+   error = s_launcherClient->getJobStatus(pJob->id, pJob->user,
+    [workItem, &error](const std::string& status, const std::string& statusMessage)
+    {
+       if (status == rstudio::job_launcher::impls::Job::Status::Running)
+       {
+          std::cout << "Job is running" << std::endl
+                    << "Waiting for job to finish..." << std::endl;
+       }
+       else if (status == rstudio::job_launcher::impls::Job::Status::Finished)
+       {
+          std::cout << "Job has finished running " << std::endl;
+          return false;
+       }
+       else if (rstudio::job_launcher::impls::Job::Status::isTerminal(status))
+       {
+          error = systemError(boost::system::errc::protocol_error,
+                              "Job transitioned to unexpected terminal state: " + status,
+                              ERROR_LOCATION);
+          return false;
+       }
+
+       // keep streaming
+       return true;
+    },
+    [workItem, &error](const Error& err)
+    {
+       error = err;
+    });
+
+   if (error)
+      return error;
+
+   doJobLauncherOperations(workItem);
+   return error;
+}
+
+Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   Error error = Success();
+   auto workItem = createJobLauncherWork();
+
+   boost::optional<int> exitCode;
+   error = s_launcherClient->getJobState(pJob->id, {"exitCode"}, pJob->user,
+    [workItem, &error, &exitCode](const rstudio::job_launcher::impls::JobPtr& pJob)
+    {
+       exitCode = pJob->exitCode;
+    },
+    [workItem, &error](const Error& err)
+    {
+       error = err;
+    });
+
+   if (error)
+      return error;
+
+   doJobLauncherOperations(workItem);
+
+   if (error)
+      return error;
+
+   if (exitCode == boost::none)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "No exit code returned for job",
+                         ERROR_LOCATION);
+   }
+
+   int ec = exitCode.get();
+   if (ec != 0)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Job exited with code " + safe_convert::numberToString(ec),
+                         ERROR_LOCATION);
+   }
+   else
+   {
+      std::cout << "Job exited successfully" << std::endl;
+   }
+
+   return Success();
+}
+
+Error verifySession(const std::string& cluster,
+                    const std::string& image)
+{
+   rstudio::job_launcher::impls::JobPtr pJob;
+   Error error = launchSession(cluster, image, &pJob);
+   if (error)
+      return error;
+
+   error = waitForSessionJob(pJob);
+   if (error)
+      return error;
+
+   error = verifyJobExitCode(pJob);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error verifySessionJobs(const std::set<std::string>& sessionClusters,
+                        const std::set<std::string>& containerClusters)
+{
+   for (const std::string& cluster : sessionClusters)
+   {
+      // determine if we should start a container for this job
+      bool useContainer = (containerClusters.count(cluster) > 0);
+
+      if (useContainer)
+      {
+         // determine which images we should launch test jobs for
+         std::set<std::string> imagesToLaunch;
+         std::string defaultImage = getServerStringOption(kLauncherSessionsContainerImage);
+         if (!defaultImage.empty())
+            imagesToLaunch.insert(defaultImage);
+
+         std::set<std::string> sessionImages = job_launcher::getConfiguredSessionContainerImages();
+         for (const std::string& sessionImage : sessionImages)
+            imagesToLaunch.insert(sessionImage);
+
+         if (imagesToLaunch.size() == 0)
+         {
+            std::cout << "Cluster " << cluster << " does not have any images explicitly configured"
+                         " in /etc/rstudio/rserver.conf " kLauncherSessionsContainerImages " or "
+                         kLauncherSessionsContainerImage " config settings. Skipping launch of test"
+                         " job since we do not know which images we can use" << std::endl;
+            continue;
+         }
+
+         // verify sessions for each configured session image
+         for (const std::string& image : imagesToLaunch)
+         {
+            Error error = verifySession(cluster, image);
+            if (error)
+               return error;
+         }
+      }
+      else
+      {
+         // verify non-container session
+         Error error = verifySession(cluster, std::string());
+         if (error)
+            return error;
+      }
+   }
+
+   return Success();
+}
+
+} // anonymous namespace
+
+Error initialize()
+{
+   // create a new launcher client to service async requests
+   s_launcherClient = job_launcher::createLauncherClient(s_ioService);
+
+   return Success();
+}
+
+Error verifyJobLauncher()
+{
+   Error error = initialize();
+   if (error)
+      return error;
+
+   error = ensureServerUserIsLauncherAdmin();
+   if (error)
+      return error;
+
+   std::set<std::string> clusters;
+   std::set<std::string> containerClusters;
+   error = fetchClusters(&clusters, &containerClusters);
+   if (error)
+      return error;
+
+   std::string clustersStr = boost::join(clusters, ", ");
+   std::cout << "Job launcher configured with the following clusters: " << clustersStr << std::endl;
+
+   // match clusters to defined adhoc and session clusters (if set)
+   std::set<std::string> adhocClusters, sessionClusters;
+   std::string adhocClustersConf = getServerStringOption(kLauncherAdhocJobsClusters);
+   std::string sessionClustersConf = getServerStringOption(kLauncherSessionsClusters);
+   checkClusterType(adhocClustersConf, clusters, "adhoc", kLauncherAdhocJobsClusters, &adhocClusters);
+   checkClusterType(sessionClustersConf, clusters, "session", kLauncherSessionsClusters, &sessionClusters);
+
+   bool launcherSessionsEnabled = getServerBoolOption(kLauncherSessionsEnabled);
+   if (launcherSessionsEnabled && sessionClusters.size() == 0)
+   {
+      // launcher sessions enabled but no available clusters to start on
+      return systemError(boost::system::errc::invalid_argument,
+                         kLauncherSessionsEnabled " is enabled but there are no clusters "
+                            "available to launch sessions on",
+                         ERROR_LOCATION);
+   }
+
+   // if launcher sessions are enabled and we have container
+   // clusters then make sure we have a home mount specified
+   if (launcherSessionsEnabled && !containerClusters.empty())
+   {
+      std::vector<job_launcher::MountConfigEntry> mounts = job_launcher::getConfiguredMounts();
+      if (mounts.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "At least one cluster is configured to launch session jobs"
+                               " but no mounts are configured in /etc/rstudio/launcher-mounts."
+                               " A home directory mount must be configured at minimum",
+                            ERROR_LOCATION);
+      }
+
+      // ensure we have a home directory mount for each session cluster
+      error = verifyClusterMounts(containerClusters, mounts);
+      if (error)
+         return error;
+   }
+
+   if (launcherSessionsEnabled)
+   {
+      // verify that we can start session jobs on each applicable cluster
+      error = verifySessionJobs(sessionClusters, containerClusters);
+      if (error)
+         return error;
+   }
+
+   // if launcher sessions are disabled but we have support for adhoc jobs,
+   // attempt to launch an adhoc job to each defined cluster
+   if (!launcherSessionsEnabled && !adhocClusters.empty())
+   {
+
+   }
+
+   return Success();
+}
+
+} // namespace overlay
+} // namespace session_proxy
+} // namespace server
+} // namespace rstudio

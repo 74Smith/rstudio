@@ -252,19 +252,6 @@ std::vector<std::string> getLauncherArgs()
    return args;
 }
 
-std::vector<std::string> getJobLauncherArgs()
-{
-   std::vector<std::string> args = getLauncherArgs();
-
-   // job launcher mode uses rserver-launcher in "stdin" mode
-   // this causes the executable to receive its command from stdin instead of reading from a socket
-   // this is done so that rserver-launcher can set up the session executable
-   // on the host picked by the job launcher
-   args.push_back("--" kLauncherStdinMode);
-
-   return args;
-}
-
 Error jobLauncherSessionLaunch(boost::asio::io_service& ioService,
                                const r_util::SessionLaunchProfile& profile,
                                const http::Request& request,
@@ -644,6 +631,19 @@ Error enqueueSessionLaunch(
 }
 
 } // anonymous namespace
+
+std::vector<std::string> getJobLauncherArgs()
+{
+   std::vector<std::string> args = getLauncherArgs();
+
+   // job launcher mode uses rserver-launcher in "stdin" mode
+   // this causes the executable to receive its command from stdin instead of reading from a socket
+   // this is done so that rserver-launcher can set up the session executable
+   // on the host picked by the job launcher
+   args.push_back("--" kLauncherStdinMode);
+
+   return args;
+}
 
 Error initialize()
 {

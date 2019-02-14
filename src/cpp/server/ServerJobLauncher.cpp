@@ -82,7 +82,7 @@ boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> s_launcherClient;
 
 // mounts to apply to container jobs
-std::vector<std::tuple<JobTypeScope, std::string, rstudio::job_launcher::impls::Mount>> s_mounts;
+std::vector<MountConfigEntry> s_mounts;
 
 // environment variables to apply to container jobs
 std::vector<std::tuple<JobTypeScope, std::string, core::system::Options>> s_environment;
@@ -90,6 +90,10 @@ std::vector<std::tuple<JobTypeScope, std::string, core::system::Options>> s_envi
 // ports to open for container jobs
 typedef std::vector<rstudio::job_launcher::impls::ExposedPort> ExposedPorts;
 std::vector<std::tuple<JobTypeScope, std::string, ExposedPorts>> s_ports;
+
+// allowed container images
+std::set<std::string> s_sessionContainerImages;
+std::set<std::string> s_adhocJobContainerImages;
 
 Error parseJobTypeString(const std::string& jobType, JobTypeScope defaultType, JobTypeScope* pScope)
 {
@@ -286,7 +290,7 @@ Error parseLauncherMountsFile()
        if (error)
           return error;
 
-       s_mounts.push_back(std::tie(scope, cluster, mount));
+       s_mounts.push_back({scope, cluster, mount});
        return Success();
     });
 
@@ -637,7 +641,39 @@ void transformEnvVar(
    boost::replace_all(pEnv->second, "{USER}", user);
 }
 
+
+Error parseLauncherSessionsContainerImages()
+{
+   std::string imagesStr = getServerStringOption(kLauncherSessionsContainerImages);
+   if (!imagesStr.empty())
+      boost::algorithm::split(s_sessionContainerImages, imagesStr, boost::is_any_of(","));
+   return Success();
+}
+
+Error parseAdhocJobsContainerImages()
+{
+   std::string imagesStr = getServerStringOption(kLauncherAdhocJobsContainerImages);
+   if (!imagesStr.empty())
+      boost::algorithm::split(s_adhocJobContainerImages, imagesStr, boost::is_any_of(","));
+   return Success();
+}
+
 } // anonymous namespace
+
+std::set<std::string> getConfiguredSessionContainerImages()
+{
+   return s_sessionContainerImages;
+}
+
+std::set<std::string> getConfiguredAdhocJobContainerImages()
+{
+   return s_adhocJobContainerImages;
+}
+
+std::vector<MountConfigEntry> getConfiguredMounts()
+{
+   return s_mounts;
+}
 
 void getLauncherSessions(const std::string& username,
                          const std::vector<std::string>& fields,
@@ -700,39 +736,14 @@ Error getIsContainerSession(const std::string& sessionId,
 
 Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,
-                    const http::Request& request,
+                    const LaunchParameters& launchParams,
+                    const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
 {
    std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
    std::string shortSessionId = profile.context.scope.id();
    std::string sessionIdentifier = project + profile.context.scope.id();
-
-   // create defaults for launch parameters
-   LaunchParameters launchParams;
-
-   // extract any launch parameters from the request
-   rapid_json::JsonRpcRequest req;
-   Error error = rapid_json::parseJsonRpcRequest(request.body(), &req);
-   if (!error)
-   {
-      // no error checking here since we'll just use defaults for missing values
-      rapid_json::Value jsonParams;
-      auto paramIter = req.kwparams.find("launch_parameters");
-      if (paramIter != req.kwparams.end() &&
-          (*paramIter).value().type() == rapid_json::ObjectType)
-      {
-         error = LaunchParameters::fromJson((*paramIter).value().get_obj(), &launchParams);
-         if (error)
-            LOG_ERROR(error);
-      }
-      else
-      {
-         // launch params were not specified - return an error as we cannot assume
-         // what launch configuration the user intended
-         return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
-      }
-   }
 
    // add the public key to the launcher executable environment
    // this will be forwarded to rsession when it is launched, which will allow it
@@ -756,7 +767,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
    // get user details
    core::system::user::User user;
-   error = core::system::user::userFromUsername(profile.context.username, &user);
+   Error error = core::system::user::userFromUsername(profile.context.username, &user);
    if (error)
       return error;
 
@@ -767,7 +778,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        // create default job name; we embed a lot of metadata here to make it easy to find the job on
        // the back-end (the user-facing job name is stored in a tag)
        std::string name("Session " + sessionIdentifier + " (" + profile.context.username + ")");
-       if (!launchParams.name().empty()) 
+       if (!launchParams.name().empty())
           name += " - " + launchParams.name();
 
        // set up job
@@ -921,8 +932,43 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        job.environment.push_back(std::make_pair(kRStudioMinimumUserId,
                                     safe_convert::numberToString(options().authMinimumUserId())));
 
-       error = launcherClient()->submitJob(profile.context.username, job, responseHandler, errorHandler);
+       error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
     }, errorHandler);
+}
+
+Error launchSession(r_util::SessionLaunchProfile profile,
+                    const std::vector<std::string>& args,
+                    const http::Request& request,
+                    const http::ResponseHandler& responseHandler,
+                    const http::ErrorHandler& errorHandler)
+{
+   // create defaults for launch parameters
+   LaunchParameters launchParams;
+
+   // extract any launch parameters from the request
+   rapid_json::JsonRpcRequest req;
+   Error error = rapid_json::parseJsonRpcRequest(request.body(), &req);
+   if (!error)
+   {
+      // no error checking here since we'll just use defaults for missing values
+      rapid_json::Value jsonParams;
+      auto paramIter = req.kwparams.find("launch_parameters");
+      if (paramIter != req.kwparams.end() &&
+          (*paramIter).value().type() == rapid_json::ObjectType)
+      {
+         error = LaunchParameters::fromJson((*paramIter).value().get_obj(), &launchParams);
+         if (error)
+            LOG_ERROR(error);
+      }
+      else
+      {
+         // launch params were not specified - return an error as we cannot assume
+         // what launch configuration the user intended
+         return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
+      }
+   }
+
+   return launchSession(profile, args, launchParams, launcherClient(), responseHandler, errorHandler);
 }
 
 Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId)
@@ -1067,9 +1113,9 @@ void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job
 {
    for (const auto& mountEntry : s_mounts)
    {
-      JobTypeScope mountScope = std::get<0>(mountEntry);
-      const std::string& cluster = std::get<1>(mountEntry);
-      const auto& mount = std::get<2>(mountEntry);
+      JobTypeScope mountScope = mountEntry.scope;
+      const std::string& cluster = mountEntry.cluster;
+      const auto& mount = mountEntry.mount;
 
       // filter mount application based on JobType
       if (scope != JobTypeScope::ANY && mountScope != JobTypeScope::ANY && scope != mountScope)
@@ -1165,6 +1211,26 @@ void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
    // currently no transforms applied to ports
 }
 
+boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
+createLauncherClient(boost::asio::io_service& ioService)
+{
+   const std::string& port = getServerStringOption(kLauncherPort);
+   if (port.empty())
+   {
+      return boost::make_shared<rstudio::job_launcher::client::LauncherClient>(
+               ioService,
+               getServerStringOption(kLauncherAddress));
+   }
+   else
+   {
+      return boost::make_shared<rstudio::job_launcher::client::LauncherClient>(
+               ioService,
+               getServerStringOption(kLauncherAddress),
+               port,
+               getServerBoolOption(kLauncherUseSsl));
+   }
+}
+
 Error initialize()
 {
    using namespace core::system;
@@ -1189,6 +1255,16 @@ Error initialize()
       Error error = loadLauncherKeys();
       if (error)
          return error;
+
+      // check to make sure callback address is not empty
+      // launcher sessions must have this to be able to connect back to rserver
+      // for RPC calls - it is almost certainly an error to not specify this
+      if (getServerStringOption(kLauncherSessionsCallbackAddress).empty())
+      {
+         LOG_WARNING_MESSAGE(kLauncherSessionsCallbackAddress " was not specified, but Launcher sessions"
+                             " are enabled. In order for Launcher sessions to communicate back to rserver"
+                             " to stream job statuses, this MUST be set. See the documentation for more details");
+      }
    }
 
    // container configuration files
@@ -1204,6 +1280,15 @@ Error initialize()
    if (error)
       return error;
 
+   // parse allowed container images
+   error = parseLauncherSessionsContainerImages();
+   if (error)
+      return error;
+
+   error = parseAdhocJobsContainerImages();
+   if (error)
+      return error;
+
    // initialize launcher rpc
    // we always do this if the job launcher information is available,
    // regardless of whether or not launcher sessions are enabled
@@ -1213,22 +1298,7 @@ Error initialize()
       return error;
 
    // initialize global client used by other server modules
-   const std::string& port = getServerStringOption(kLauncherPort);
-   if (port.empty())
-   {
-      s_launcherClient.reset(
-               new rstudio::job_launcher::client::LauncherClient(server::server()->ioService(),
-                                                                 getServerStringOption(kLauncherAddress)));
-   }
-   else
-   {
-      s_launcherClient.reset(
-               new rstudio::job_launcher::client::LauncherClient(server::server()->ioService(),
-                                                                 getServerStringOption(kLauncherAddress),
-                                                                 port,
-                                                                 getServerBoolOption(kLauncherUseSsl)));
-   }
-
+   s_launcherClient = createLauncherClient(server::server()->ioService());
    error = s_launcherClient->initialize();
    if (error)
       return error;

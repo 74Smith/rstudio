@@ -144,9 +144,11 @@ class LauncherUI {
       switch (this.input.show_clusters) {
          case ShowClusterType.Interactive:
             info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
+            info.clusters.forEach(cluster => { cluster.images = cluster.images.filter(image => { return image.supports_interactive_sessions }) });
             break;
          case ShowClusterType.NonInteractive:
             info.clusters = info.clusters.filter(function(item, index) { return item.supports_adhoc_jobs });
+            info.clusters.forEach(cluster => { cluster.images = cluster.images.filter(image => { return image.supports_adhoc_jobs }) });
             break;
          case ShowClusterType.All:
          default:
