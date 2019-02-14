@@ -87,7 +87,7 @@ bool handleInvalidStatusResponse(const http::Response& response,
    {
       onError(statusError(response.statusCode(),
                           "Invalid status code: " + response.statusMessage(),
-                          ERROR_LOCATION));
+                          errorLocation));
       return true;
    }
 

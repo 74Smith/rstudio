@@ -1,7 +1,7 @@
 /*
  * ServerJobLauncher.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -60,8 +60,6 @@
 #define kLauncherMountsFile        "/etc/rstudio/launcher-mounts"
 #define kLauncherEnvFile           "/etc/rstudio/launcher-env"
 #define kLauncherPortsFile         "/etc/rstudio/launcher-ports"
-#define kLauncherAdhocEnvFile      "/etc/rstudio/launcher-adhoc-env"
-#define kLauncherAdhocPortsFile    "/etc/rstudio/launcher-adhoc-ports"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -84,16 +82,14 @@ boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> s_launcherClient;
 
 // mounts to apply to container jobs
-std::vector<std::pair<JobTypeScope, rstudio::job_launcher::impls::Mount>> s_mounts;
+std::vector<std::tuple<JobTypeScope, std::string, rstudio::job_launcher::impls::Mount>> s_mounts;
 
-// environment variables to apply to container jobs (one set for session jobs, another for ad-hoc jobs)
-core::system::Options s_sessionEnvironment;
-core::system::Options s_adhocEnvironment;
+// environment variables to apply to container jobs
+std::vector<std::tuple<JobTypeScope, std::string, core::system::Options>> s_environment;
 
-// ports to open for container jobs (one set for session jobs, another for ad-hoc jobs)
+// ports to open for container jobs
 typedef std::vector<rstudio::job_launcher::impls::ExposedPort> ExposedPorts;
-ExposedPorts s_sessionPorts;
-ExposedPorts s_adhocPorts;
+std::vector<std::tuple<JobTypeScope, std::string, ExposedPorts>> s_ports;
 
 Error parseJobTypeString(const std::string& jobType, JobTypeScope defaultType, JobTypeScope* pScope)
 {
@@ -208,25 +204,32 @@ Error loadLauncherKeys()
    return Success();
 }
 
-Error parseLauncherMount(const std::string& launcherMount,
+std::string getField(const std::map<std::string, std::string>& fields,
+                     const std::string& fieldName)
+{
+   auto iter = fields.find(fieldName);
+   if (iter == fields.end())
+      return std::string();
+
+   return string_utils::trimWhitespace(iter->second);
+}
+
+Error parseLauncherMount(const std::map<std::string, std::string>& fields,
                          JobTypeScope* pScope,
+                         std::string* pCluster,
                          rstudio::job_launcher::impls::Mount* pMount)
 {
    using namespace rstudio::job_launcher::impls;
 
-   std::map<std::string, std::string> fields;
-   std::string err;
+   std::string path = getField(fields, "Path");
+   std::string mountPath = getField(fields, "MountPath");
+   std::string host = getField(fields, "Host");
+   *pCluster = getField(fields, "Cluster");
 
-   Error error = text::parseDcfFile(launcherMount, true, &fields, &err);
-   if (error)
-      return error;
+   bool readOnly = (boost::iequals(getField(fields, "ReadOnly"), "true"));
 
-   std::string path = string_utils::trimWhitespace(fields["Path"]);
-   std::string mountPath = string_utils::trimWhitespace(fields["MountPath"]);
-   std::string host = string_utils::trimWhitespace(fields["Host"]);
-   bool readOnly = (boost::iequals(string_utils::trimWhitespace(fields["ReadOnly"]), "true"));
-   std::string jobType = string_utils::trimWhitespace(fields["JobType"]);
-   error = parseJobTypeString(jobType, JobTypeScope::SESSION, pScope);
+   std::string jobType = getField(fields, "JobType");
+   Error error = parseJobTypeString(jobType, JobTypeScope::ANY, pScope);
    if (error)
       return error;
 
@@ -272,52 +275,20 @@ Error parseLauncherMountsFile()
    if (!mountsFile.exists())
       return Success();
 
-   Error error = readStringFromFile(mountsFile, &contents);
-   if (error)
-      return error;
+   Error error = text::parseMultiDcfFile(mountsFile, true,
+    [](const std::map<std::string, std::string>& mountEntry) -> Error
+    {
+       JobTypeScope scope;
+       std::string cluster;
+       Mount mount;
 
-   // split the file contents by two newlines
-   // each entry will be treated as its own dcf file
-   size_t pos = 0;
-   while (pos < contents.size() - 1)
-   {
-      size_t lastFoundPos = contents.find("\n\n", pos);
-      if (lastFoundPos == std::string::npos)
-         lastFoundPos = contents.size() - 1;
+       Error error = parseLauncherMount(mountEntry, &scope, &cluster, &mount);
+       if (error)
+          return error;
 
-      std::string mountEntry = contents.substr(pos, lastFoundPos - pos);
-
-      // check if the lines are all comments or whitespace
-      // if so, then we will skip this entry
-      bool skipEntry = true;
-      std::vector<std::string> mountEntryLines;
-      boost::algorithm::split(mountEntryLines, mountEntry, boost::is_any_of("\n"));
-      BOOST_FOREACH(const std::string& line, mountEntryLines)
-      {
-         std::string trimmedLine = string_utils::trimWhitespace(line);
-
-         // check if line is a comment or purely whitespace
-         if (trimmedLine.empty() || (trimmedLine.size() > 0 && trimmedLine.at(0) == '#'))
-            continue;
-
-         skipEntry = false;
-         break;
-      }
-
-      if (!skipEntry)
-      {
-         JobTypeScope scope;
-         Mount mount;
-         Error error = parseLauncherMount(mountEntry, &scope, &mount);
-
-         if (error)
-            return error;
-
-         s_mounts.push_back(std::make_pair(scope, mount));
-      }
-
-      pos = lastFoundPos + 2;
-   }
+       s_mounts.push_back(std::tie(scope, cluster, mount));
+       return Success();
+    });
 
    return Success();
 }
@@ -347,13 +318,67 @@ private:
    std::string user_;
 };
 
-Error parseLauncherEnvironmentFile(const FilePath& envFile, core::system::Options* pOptions)
+Error parseEnvironmentString(const std::string& environmentStr,
+                             core::system::Options* pEnv)
 {
+   // split the environment variables by line (one variable on each line)
+   std::vector<std::string> envVars;
+   boost::algorithm::split(envVars, environmentStr, boost::algorithm::is_any_of("\n"));
+
+   for (const std::string& line : envVars)
+   {
+      std::string envVarStr = string_utils::trimWhitespace(line);
+      size_t pos = envVarStr.find('=');
+      if (pos == std::string::npos)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Invalid environment variable: " + envVarStr,
+                            ERROR_LOCATION);
+      }
+
+      pEnv->emplace_back(envVarStr.substr(0, pos), envVarStr.substr(pos+1));
+   }
+
+   return Success();
+}
+
+Error parseLauncherEnvironmentFile()
+{
+   FilePath envFile(kLauncherEnvFile);
+
    // environment variable overrides are not required
    if (!envFile.exists())
       return Success();
 
-   Error error = readCollectionFromFile<core::system::Options>(envFile, pOptions,
+   // attempt to read extended DCF format first
+   Error error = text::parseMultiDcfFile(envFile, true,
+    [](const std::map<std::string, std::string>& fields) -> Error
+    {
+       std::string cluster = getField(fields, "Cluster");
+
+       std::string jobType = getField(fields, "JobType");
+       JobTypeScope scope;
+       Error error = parseJobTypeString(jobType, JobTypeScope::ANY, &scope);
+       if (error)
+          return error;
+
+       std::string envStr = getField(fields, "Environment");
+       core::system::Options env;
+       error = parseEnvironmentString(envStr, &env);
+       if (error)
+          return error;
+
+       s_environment.push_back(std::tie(scope, cluster, env));
+       return Success();
+    });
+
+   // if we successfully parsed the file as DCF format, then return success
+   if (!error)
+      return Success();
+
+   // otherwise, we will attempt to read the file in its legacy format
+   core::system::Options env;
+   error = readCollectionFromFile<core::system::Options>(envFile, &env,
     [=](const std::string& line, core::system::Option* pPair)
     {
        // filter out comments
@@ -370,27 +395,71 @@ Error parseLauncherEnvironmentFile(const FilePath& envFile, core::system::Option
        return ReadCollectionAddLine;
     });
 
+   s_environment.push_back(std::make_tuple(JobTypeScope::ANY, std::string(), env));
    return error;
 }
 
-Error parseLauncherEnvironmentFiles()
+Error parsePortsString(const std::string& portsStr,
+                       ExposedPorts* pPorts)
 {
-   FilePath envFile(kLauncherEnvFile);
-   Error error = parseLauncherEnvironmentFile(envFile, &s_sessionEnvironment);
-   if (error)
-      return error;
+   // split the ports by line (one port on each line)
+   std::vector<std::string> ports;
+   boost::algorithm::split(ports, portsStr, boost::algorithm::is_any_of("\n"));
 
-   FilePath adhocEnvFile(kLauncherAdhocEnvFile);
-   return parseLauncherEnvironmentFile(adhocEnvFile, &s_adhocEnvironment);
+   for (const std::string& line : ports)
+   {
+      std::string portStr = string_utils::trimWhitespace(line);
+      int portNumber = safe_convert::stringTo(portStr, 0);
+      if (portNumber == 0)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Invalid port specified: " + portStr,
+                            ERROR_LOCATION);
+      }
+
+      pPorts->emplace_back(portNumber);
+   }
+
+   return Success();
 }
 
-Error parseLauncherPortsFile(const FilePath& portsFile, ExposedPorts* pPorts)
+Error parseLauncherPortsFile()
 {
-   // additional port forwards are not required
+   FilePath portsFile(kLauncherPortsFile);
+
+   // exposed ports are not required
    if (!portsFile.exists())
       return Success();
 
-   Error error = readCollectionFromFile<ExposedPorts>(portsFile, pPorts,
+   // attempt to read extended DCF format first
+   Error error = text::parseMultiDcfFile(portsFile, true,
+    [](const std::map<std::string, std::string>& fields) -> Error
+    {
+       std::string cluster = getField(fields, "Cluster");
+
+       std::string jobType = getField(fields, "JobType");
+       JobTypeScope scope;
+       Error error = parseJobTypeString(jobType, JobTypeScope::ANY, &scope);
+       if (error)
+          return error;
+
+       std::string portsStr = getField(fields, "Ports");
+       ExposedPorts ports;
+       error = parsePortsString(portsStr, &ports);
+       if (error)
+          return error;
+
+       s_ports.push_back(std::tie(scope, cluster, ports));
+       return Success();
+    });
+
+   // if we successfully parsed the file as DCF format, then return success
+   if (!error)
+      return Success();
+
+   // otherwise, we will attempt to read the file in its legacy format
+   ExposedPorts ports;
+   error = readCollectionFromFile<ExposedPorts>(portsFile, &ports,
     [=](const std::string& line, rstudio::job_launcher::impls::ExposedPort* pPort)
     {
        // filter out comments
@@ -403,20 +472,10 @@ Error parseLauncherPortsFile(const FilePath& portsFile, ExposedPorts* pPorts)
 
        pPort->targetPort = portNumber;
        return ReadCollectionAddLine ;
-    });
+   });
 
+   s_ports.push_back(std::make_tuple(JobTypeScope::ANY, std::string(), ports));
    return error;
-}
-
-Error parseLauncherPortsFiles()
-{
-   FilePath portsFile(kLauncherPortsFile);
-   Error error = parseLauncherPortsFile(portsFile, &s_sessionPorts);
-   if (error)
-      return error;
-
-   FilePath adhocPortsFile(kLauncherAdhocPortsFile);
-   return parseLauncherPortsFile(adhocPortsFile, &s_adhocPorts);
 }
 
 void launcherHandler(const http::Request& request, http::Response* pResponse)
@@ -486,13 +545,15 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
     }, onError);
 }
 
-void getJobsFeatureAvailable(const std::string& username,
+void getJobsFeatureAvailableRpcHandler(const std::string& username,
                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    rapid_json::JsonRpcRequest jsonRequest;
    if (!rpc::validateRpcRequest(pConnection, &jsonRequest))
       return;
-   rapid_json::setJsonRpcResult(job_launcher::launcherJobsEnabled(), &pConnection->response());
+   rapid_json::setJsonRpcResult(
+         job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_ALL),
+         &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -557,6 +618,23 @@ void ensureServerUserIsLauncherAdmin()
                                                 25, // approximately 2 minutes
                                                 getUserInfo);
    exponentialBackoff->next();
+}
+
+void transformMount(
+      const std::string& user,
+      rstudio::job_launcher::impls::Mount* pMount)
+{
+   boost::replace_all(pMount->mountPath, "{USER}", user);
+
+   MountTransformVisitor visitor(user);
+   boost::apply_visitor(visitor, pMount->mount);
+}
+
+void transformEnvVar(
+      const std::string& user,
+      core::system::Option* pEnv)
+{
+   boost::replace_all(pEnv->second, "{USER}", user);
 }
 
 } // anonymous namespace
@@ -783,9 +861,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
           job.container = container;
 
-          applyMounts(JobTypeScope::SESSION, &job);
-          applyEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
-          applyExposedPorts(JobTypeScope::SESSION, &job);
+          applyConfiguredExposedPorts(JobTypeScope::SESSION, &job);
 
           // the rsession process needs to bind to a port explicitly instead of choosing a port
           // when running in an isolated container
@@ -813,6 +889,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
           profile.config.args.push_back({"--" kSessionProxyPort, "0"});
        }
 
+       applyConfiguredMounts(JobTypeScope::SESSION, &job);
+       applyConfiguredEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
+
        // callback address for sessions to communicate back to rserver over tcp;
        if (!callbackAddressDisabled)
        {
@@ -820,11 +899,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                                         options().getOverlayOption(kLauncherSessionsCallbackAddress)});
           profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
        }
-
-       // flag case where launcher sessions are being used but there is no callback address,
-       // this allows using launcher sessions but disabling ad-hoc launcher jobs
-       profile.config.args.push_back({"--" kSessionLauncherJobsDisabled,
-                                     callbackAddressDisabled ? "1" : "0"});
 
        // set file locking to distributed mode - this is necessary for the session fie locks
        // to play nicely in a distributed manner
@@ -967,14 +1041,19 @@ bool launcherSessionsEnabled(bool checkLicense)
          (!checkLicense || activation::launcherEnabled());
 }
 
-bool launcherJobsEnabled(bool checkLicense)
+bool launcherJobsEnabled(unsigned checkFlags)
 {
+   bool checkLicense = checkFlags & JobsEnabledCheck::CHECK_LICENSE;
+   bool checkCallbackSpecified = checkFlags & JobsEnabledCheck::CHECK_CALLBACK_SPECIFIED;
+
    if (checkLicense && !activation::launcherEnabled())
       return false;
 
    if (launcherSessionsEnabled(checkLicense))
    {
-      return !getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+      return (checkCallbackSpecified) ?
+         !getServerStringOption(kLauncherSessionsCallbackAddress).empty() :
+         true;
    }
    else
    {
@@ -984,46 +1063,74 @@ bool launcherJobsEnabled(bool checkLicense)
    }
 }
 
-void applyMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
+void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
 {
    for (const auto& mountEntry : s_mounts)
    {
-      JobTypeScope mountScope = mountEntry.first;
-      const auto& mount = mountEntry.second;
+      JobTypeScope mountScope = std::get<0>(mountEntry);
+      const std::string& cluster = std::get<1>(mountEntry);
+      const auto& mount = std::get<2>(mountEntry);
 
       // filter mount application based on JobType
       if (scope != JobTypeScope::ANY && mountScope != JobTypeScope::ANY && scope != mountScope)
          continue;
 
+      // filter mount application based on cluster (if applicable)
+      if (!cluster.empty() && pJob->cluster != cluster)
+         continue;
+
       rstudio::job_launcher::impls::Mount copy = mount;
-      boost::replace_all(copy.mountPath, "{USER}", pJob->user);
-
-      MountTransformVisitor visitor(pJob->user);
-      boost::apply_visitor(visitor, copy.mount);
-
+      transformMount(pJob->user, &copy);
       pJob->mounts.push_back(copy);
    }
 }
 
-void applyEnvironment(JobTypeScope scope,
-                      rstudio::job_launcher::impls::Job* pJob,
-                      core::system::Options* pOptions)
+void applyMounts(rstudio::job_launcher::impls::Job* pJob)
 {
-   const auto environment = (scope == JobTypeScope::ADHOC) ? s_adhocEnvironment : s_sessionEnvironment;
-   for (const core::system::Option& env : environment)
-   {
-      core::system::Option copy = env;
-      boost::replace_all(copy.second, "{USER}", pJob->user);
+   for (auto& mount: pJob->mounts)
+      transformMount(pJob->user, &mount);
+}
 
-      // stamp the environment on both the job and the rsession profile
-      // this will make the env var available to both the container and the session process
-      pJob->environment.push_back(copy);
-      pOptions->push_back(copy);
+void applyConfiguredEnvironment(JobTypeScope scope,
+                                rstudio::job_launcher::impls::Job* pJob,
+                                core::system::Options* pOptions)
+{
+   for (const auto& tuple : s_environment)
+   {
+      JobTypeScope envScope = std::get<0>(tuple);
+      const std::string& cluster = std::get<1>(tuple);
+      const core::system::Options& environment = std::get<2>(tuple);
+
+      // do not apply these environment variables if the job does not match the desired job type or cluster
+      if (scope != JobTypeScope::ANY && envScope != JobTypeScope::ANY && scope != envScope)
+         continue;
+
+      if (!cluster.empty() && pJob->cluster != cluster)
+         continue;
+
+      for (const auto& env : environment)
+      {
+         core::system::Option copy = env;
+         transformEnvVar(pJob->user, &copy);
+
+         // stamp the environment on both the job and the rsession profile
+         // this will make the env var available to both the container and the session process
+         pJob->environment.push_back(copy);
+         pOptions->push_back(copy);
+      }
    }
 }
 
-void applyExposedPorts(JobTypeScope scope,
-                       rstudio::job_launcher::impls::Job* pJob)
+void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& env: pJob->environment)
+   {
+      transformEnvVar(pJob->user, &env);
+   }
+}
+
+void applyConfiguredExposedPorts(JobTypeScope scope,
+                                 rstudio::job_launcher::impls::Job* pJob)
 {
    if (scope == JobTypeScope::SESSION)
    {
@@ -1033,11 +1140,29 @@ void applyExposedPorts(JobTypeScope scope,
    }
 
    // apply user-defined exposed ports
-   const auto ports = (scope == JobTypeScope::ADHOC) ? s_adhocPorts : s_sessionPorts;
-   for (const rstudio::job_launcher::impls::ExposedPort& port : ports)
+   for (const auto& tuple : s_ports)
    {
-      pJob->exposedPorts.push_back(port);
+      JobTypeScope portScope = std::get<0>(tuple);
+      const std::string& cluster = std::get<1>(tuple);
+      const ExposedPorts& ports = std::get<2>(tuple);
+
+      // do not apply these ports if the job does not match the desired job type or cluster
+      if (scope != JobTypeScope::ANY && portScope != JobTypeScope::ANY && scope != portScope)
+         continue;
+
+      if (!cluster.empty() && pJob->cluster != cluster)
+         continue;
+
+      for (const rstudio::job_launcher::impls::ExposedPort& port : ports)
+      {
+         pJob->exposedPorts.push_back(port);
+      }
    }
+}
+
+void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
+{
+   // currently no transforms applied to ports
 }
 
 Error initialize()
@@ -1047,7 +1172,7 @@ Error initialize()
    // RPC used to detect if ad-hoc launcher jobs are available; this needs to be
    // available even if job-launcher and/or launcher jobs are not
    session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
-                           boost::bind(&getJobsFeatureAvailable, _1, _2));
+                           boost::bind(&getJobsFeatureAvailableRpcHandler, _1, _2));
 
    // do not initialize if the job launcher has not been set up in config
    if (getServerStringOption(kLauncherAddress).empty())
@@ -1071,11 +1196,11 @@ Error initialize()
    if (error)
       return error;
 
-   error = parseLauncherEnvironmentFiles();
+   error = parseLauncherEnvironmentFile();
    if (error)
       return error;
 
-   error = parseLauncherPortsFiles();
+   error = parseLauncherPortsFile();
    if (error)
       return error;
 

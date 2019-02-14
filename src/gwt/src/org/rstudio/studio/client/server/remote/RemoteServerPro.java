@@ -28,6 +28,7 @@ import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
+import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
@@ -174,7 +175,16 @@ public class RemoteServerPro extends RemoteServer
                                  JSONNull.getInstance());
       sendRequest(RPC_SCOPE, "update_session_launch_params", params, callback);
    }
-
-   // url scopes
-   protected static final String JOB_LAUNCHER_RPC_SCOPE = "job_launcher_rpc";
+   
+   @Override
+   public void validateJobsConfig(ServerRequestCallback<Boolean> callback)
+   {
+      sendRequest(RPC_SCOPE, "validate_jobs_config", callback);
+   }
+   
+   @Override
+   public void getJobContainerUser(ServerRequestCallback<JobContainerUser> callback)
+   {
+      sendRequest(RPC_SCOPE, "get_job_container_user", callback);
+   }
 }

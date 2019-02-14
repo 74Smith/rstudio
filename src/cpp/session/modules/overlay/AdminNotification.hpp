@@ -55,7 +55,7 @@ private:
    void parseNotificationEntries(const std::string& contents,
                                  std::vector<NotificationEntry> *pOutEntries);
 
-   core::Error parseNotificationEntry(const std::string& notificationStr,
+   core::Error parseNotificationEntry(const std::map<std::string, std::string>& notificationEntry,
                                       NotificationEntry *outEntry);
 
    core::Error readDeliveredNotificationHashes(std::vector<std::string> *pHashes);

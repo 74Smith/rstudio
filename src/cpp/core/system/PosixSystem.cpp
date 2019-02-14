@@ -871,6 +871,22 @@ bool stdoutIsTerminal()
    return ::isatty(STDOUT_FILENO) == 1;
 }
 
+std::string generateUuid(bool includeDashes)
+{
+   // generaate the uuid and convert it to a strting
+   uuid_t uuid ;
+   ::uuid_generate_random(uuid);
+   char uuidBuffer[40];
+   ::uuid_unparse_lower(uuid, uuidBuffer);
+   std::string uuidStr(uuidBuffer);
+
+   // remove dashes if requested
+   if (!includeDashes)
+      boost::algorithm::replace_all(uuidStr, "-", "");
+
+   return uuidStr;
+}
+
 PidType currentProcessId()
 {
    return ::getpid();
@@ -1280,22 +1296,6 @@ Error writePidFile(const FilePath& pidFile, PidType pid)
 }
 
 } // anonymous namespace
-
-std::string generateUuid(bool includeDashes)
-{
-   // generaate the uuid and convert it to a strting
-   uuid_t uuid ;
-   ::uuid_generate_random(uuid);
-   char uuidBuffer[40];
-   ::uuid_unparse_lower(uuid, uuidBuffer);
-   std::string uuidStr(uuidBuffer);
-
-   // remove dashes if requested
-   if (!includeDashes)
-      boost::algorithm::replace_all(uuidStr, "-", "");
-
-   return uuidStr;
-}
 
 Error daemonize(const std::string& pidFile)
 {

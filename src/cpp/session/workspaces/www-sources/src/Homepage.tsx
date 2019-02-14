@@ -81,6 +81,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    public render() {
       const that = this;
       const model = this.props.display.model;
+      const enabled = model.jobs_error === null;
       this.sessions = [];
       const sessions = model.sessions.map((s: ISessionFormatted):JSX.Element => {
          const ref = React.createRef<Session>();
@@ -142,8 +143,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
              <Published kind="report" record={p} key={p.appPath}/>
           );
       });
+      const reload = () => {
+         window.location.reload();
+      }
       return (
-         <div id="view" className="container">
+         <div id="view" className={"container " + (enabled ? "enabled" : "disabled")}>
             <form method="post" action="../../../auth-sign-out">
               <input type="hidden" name="csrf-token" ref={this.csrf}/>
               <div className="header-box">
@@ -155,10 +159,34 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                 <h2>RStudio Server Pro</h2>
               </div>
             </form>
+            { model.jobs_error !== null && 
+               <div className="job-error alert alert-warning">
+                  <span className="glyphicon glyphicon-warning-sign" />
+                  &nbsp;&nbsp;
+                  <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+                  <div className="error-actions">
+                     <button onClick={ reload }>Retry</button>
+                     &nbsp;
+                     <button data-toggle="collapse" data-target="#job-error-details">
+                        Error Details
+                     </button>
+                  </div>
+                  <div className="collapse error-details" id="job-error-details">
+                  <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
+                  {model.jobs_error.error.error && 
+                     <div>
+                        <p>{model.jobs_error.error.error.message}</p>
+                        { model.jobs_error.error.error.location &&  
+                           <code>{model.jobs_error.error.error.location}</code> }
+                     </div>
+                  }
+                  </div>
+               </div>
+            }
             <div className="row">
                <div className="col-md-9 col-xs-9">
                   <h3 className="task-header">Active Sessions</h3>
-                  { model.has_sessions && [
+                  { model.has_sessions && enabled && [
                      ( <button className="new-session" onClick={this.launchEmptySession}><img src="images/newSession.png" className="task-tools-img" /> New</button> ), 
                      ( <button className="task-tools" name="task-tools" onClick={this.suspendSessions}><span className="glyphicon glyphicon-download-alt" /> Suspend </button> ), 
                      ( <button className="task-tools" name="task-tools" onClick={this.shutdownSessions}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</button> ), 
@@ -166,13 +194,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                   ] }
                </div>
                <div className="col-md-3 col-xs-3 text-right">
-                  { model.has_sessions && 
+                  { model.has_sessions && enabled &&
                     <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.setSelectAll} /></button>
                   }
                </div>
             </div>
             <div className="row task-list">
-              {sessions.length === 0 &&
+              {sessions.length === 0 && enabled &&
                  <div className="col-md-4 col-xs-6">
                    <div className="task">
                      <img src="images/rstudio.png" className="task-icon" />
@@ -437,7 +465,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             if (result) {
                // There's a job running for this session, so we can ask the user for a grateful
                // session quit.
-               window.location.href = session.url + "?action=quit_to_home";
+               window.location.href = session.url + "?action=quit_to_home&launcher=1";
             } else {
                // No job running, so don't bother to set one up; just quit directly
                this.performSessionOperation("shutdown", "quit", "Quit " + session.display_name,
@@ -459,7 +487,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          this.props.remote.isSessionJobActive(session, (result: boolean) => {
             if (result) {
                // There's a job running for this session, so we can navigate there directly.
-               window.location.href = session.url;
+               window.location.href = session.url + "?launcher=1";
             } else {
                // No job running; we will need to start a new job to resume the session. Prompt for
                // the launch parameters for the new job.

@@ -26,6 +26,8 @@ import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.launcher.model.EnvironmentValue;
+import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -40,6 +42,8 @@ import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobStopEven
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialog;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
+
+import java.util.Optional;
 
 public class LauncherJobManagerPro extends LauncherJobManager
                                    implements LauncherJobRunScriptEvent.Handler,
@@ -73,8 +77,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    @Override
    void startTrackingAllJobStatuses()
    {
-      if (session_.getSessionInfo().getLauncherJobsEnabled())
-      {
+      validateJobsConfig(false /*showMessageOnFailure*/, () -> {
          server_.refreshLauncherJobs(new ServerRequestCallback<Void>()
          {
             @Override
@@ -96,14 +99,13 @@ public class LauncherJobManagerPro extends LauncherJobManager
                Debug.logError(error);
             }
          });
-      }
+      });
    }
    
    @Override
    void stopTrackingAllJobStatuses()
    {
-      if (session_.getSessionInfo().getLauncherJobsEnabled())
-      {
+      validateJobsConfig(false /*showMessageOnFailure*/, () -> {
          server_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
             @Override
@@ -117,7 +119,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
                Debug.logError(error);
             }
          });
-      }
+      });
    }
    
    @Override
@@ -182,7 +184,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    // Private methods ---------------------------------------------------------
 
-   private void submitJob(LauncherJob launcherJob)
+   private void submitLauncherJob(LauncherJob launcherJob)
    {
       server_.submitLauncherJob(launcherJob, new ServerRequestCallback<LauncherJob>()
       {
@@ -191,7 +193,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             // show pane
             commands_.activateJobs().execute();
-            
+
             // broadcast type of job the user chose to run
             events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
          }
@@ -207,27 +209,69 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
       });
    }
+  
+   private void submitJob(LauncherJob launcherJob)
+   {
+      if (launcherJob.container == null || StringUtil.isNullOrEmpty(launcherJob.container.image))
+      {
+         submitLauncherJob(launcherJob);
+         return;
+      }
+      
+      // populate container owner details
+      server_.getJobContainerUser(new ServerRequestCallback<JobContainerUser>() {
+   
+         @Override
+         public void onResponseReceived(JobContainerUser response)
+         {
+            launcherJob.container.runAsUserId = response.runAsUserId();
+            launcherJob.container.runAsGroupId = response.runAsGroupId();
+   
+            // container won't have a $HOME, we assume it is mounted in same location in
+            // container as on the session's machine/container; we believe this will cover the 99%
+            // case; in future we might need UI affordance for customizing mounts when submitting
+            // a job and/or query the launcher-mounts to determine the correct mapping
+            EnvironmentValue home = new EnvironmentValue();
+            home.name = "HOME";
+            home.value = response.homeDir();
+            launcherJob.setEnvironmentValue(home);
+            submitLauncherJob(launcherJob);
+         }
+  
+         @Override
+         public void onError(ServerError error)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+               GlobalDisplay.MSG_ERROR,
+               "Error",
+               "Unable to determine container owner.");
+            Debug.logError(error);
+         }
+      });
+   }
    
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
-      JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Selection as Launcher Job",
-            JobLauncherDialog.JobSource.Selection,
-            session_.getSessionInfo().getUserIdentity(),
-            path,
-            workingDir,
-            code,
-            this::submitJob);
-      dialog.showModal();
+      validateJobsConfig(true /*showMessageOnFailure*/, () -> {
+         new JobLauncherDialogPro("Run Selection as Launcher Job",
+               JobLauncherDialog.JobSource.Selection,
+               session_.getSessionInfo().getUserIdentity(),
+               path,
+               workingDir,
+               code,
+               this::submitJob).showModal();
+      });
    }
    
    private void showJobLauncherDialogPro(FileSystemItem path)
    {
-      JobLauncherDialogPro dialog = new JobLauncherDialogPro("Run Script as Launcher Job",
-            JobLauncherDialog.JobSource.Script,
-            session_.getSessionInfo().getUserIdentity(),
-            path,
-            this::submitJob);
-      dialog.showModal();
+      validateJobsConfig(true /*showMessageOnFailure*/, () -> {
+         new JobLauncherDialogPro("Run Script as Launcher Job",
+               JobLauncherDialog.JobSource.Script,
+               session_.getSessionInfo().getUserIdentity(),
+               path,
+               this::submitJob).showModal();
+      });
    }
    
    /**
@@ -296,6 +340,71 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
       });
    }
+
+   /**
+    * If the system isn't configured correctly for running launcher jobs, but the feature
+    * is enabled, we don't want keep trying launcher calls during this session as it will
+    * log lots of redundant errors. Also want to give user an indication that something
+    * isn't set up correctly if they try to use the feature.
+    *
+    * The problem we are watching for is when the rsession cannot talk to the rserver.
+    * Failure here typically means the launcher-sessions-callback-address wasn't set, or was
+    * set incorrect, in rserver.conf.
+    *
+    * Other problems, such as improperly configured mounts, aren't caught by this check.
+    */
+   private void validateJobsConfig(boolean showMessageOnFailure, Runnable operation)
+   {
+      if (!session_.getSessionInfo().getLauncherJobsEnabled())
+      {
+         // we don't consider this a failure, so don't need to show message
+         return;
+      }
+      
+      if (ableToInvokeLauncher_.isPresent())
+      {
+         if (ableToInvokeLauncher_.get())
+            operation.run();
+         else
+            onLauncherConfigError(showMessageOnFailure);
+         return;
+      }
+
+      // haven't verified communication between session and server yet
+      server_.validateJobsConfig(new ServerRequestCallback<Boolean>() {
+
+         @Override
+         public void onResponseReceived(Boolean response)
+         {
+            ableToInvokeLauncher_ = Optional.of(response);
+            if (response)
+               operation.run();
+            else
+               onLauncherConfigError(showMessageOnFailure);
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+            ableToInvokeLauncher_ = Optional.of(false);
+            onLauncherConfigError(showMessageOnFailure);
+         }
+      });
+   }
+   
+   private void onLauncherConfigError(boolean showMessageOnFailure)
+   {
+      if (!showMessageOnFailure)
+         return;
+      
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+            GlobalDisplay.MSG_ERROR,
+            "Configuration Error",
+            "The Launcher Jobs feature is not configured correctly.");
+   }
+   
+   private Optional<Boolean> ableToInvokeLauncher_ = Optional.empty();
 
    // injected
    private final EventBus events_;

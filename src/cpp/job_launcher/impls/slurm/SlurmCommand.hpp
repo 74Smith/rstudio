@@ -63,21 +63,21 @@ struct SlurmOption
 
    std::string toString(const std::string& value) const
    {
-      return option_ + "=\"" + value + "\"";
+      return option_ + "=" + value;
    };
 
    std::string toString(const std::vector<std::string>& values) const
    {
       std::string output;
-      for (std::string value: values)
+      for (const std::string& value: values)
       {
          if (output.empty())
-            output = option_ + "=\"" + value;
+            output = option_ + "=" + value;
          else
             output += "," + value;
       }
 
-      return output + "\"";
+      return output;
    }
 
 private:
@@ -102,6 +102,7 @@ struct BatchOptions
 struct ControlOptions
 {
    static const SlurmOption Jobs;
+   static const SlurmOption Show;
 };
 
 struct QueueOptions

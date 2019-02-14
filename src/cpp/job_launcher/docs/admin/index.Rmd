@@ -194,6 +194,7 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 * The Kubernetes API must be enabled and reachable from the machine running the Job Launcher
 * There must be a namespace to create jobs in, which can be specified via the `kubernetes-namespace` configuration mentioned above (this defaults to `rstudio`)
 * There must be a service account that has full API access for all endpoints and API groups underneath the aforementioned namespace, and the account's auth token must be supplied to the plugin via the `auth-token` setting
+* The service account must have access to view the nodes list via the API (optional, but will restrict IP addresses returned for a job to the internal IP if not properly configured, as `/nodes` is needed to fetch a node's external IP address) 
 * The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
@@ -207,6 +208,12 @@ kubectl create rolebinding job-launcher-admin \
    --clusterrole=cluster-admin \
    --group=system:serviceaccounts:rstudio \
    --namespace=rstudio
+kubectl create clusterrole job-launcher-clusters \
+   --verb=get,watch,list \
+   --resource=nodes
+kubectl create clusterrolebinding job-launcher-list-clusters \
+  --clusterrole=job-launcher-clusters \
+  --group=system:serviceaccounts:rstudio
 ```
 
 #### Slurm Plugin
@@ -375,6 +382,20 @@ This section lists notable considerations related to the use of the Slurm Plugin
 Once configured, you can run the Job Launcher via service by executing the command `sudo rstudio-launcher start`. The Launcher service needs root privilege for performing authentication and authorization, as well as providing any child plugin processes with root privilege (as needed). After initial setup, the Job Launcher lowers its privilege to the server user (see [Configuration Options] for more information).
 
 If the Job Launcher service fails to start and continue running, one of its plugins exited in failure and is likely not configured properly. It is often easier to run the Job Launcher in the terminal directly when getting it set up for the first time so you can more easily see any reported errors and more quickly test configuration changes. In order to run from the console, execute the command `sudo /usr/lib/rstudio-server/rstudio-launcher`. If you are still having troubles starting the service, see [Logging and Troubleshooting].
+
+The service is not automatically configured to start on system startup, and you must enable this manually if desired by using the following commands:
+
+*systemd*
+
+```
+systemctl enable rstudio-launcher.service
+```
+
+*System V*
+
+```
+chkconfig --add rstudio-launcher
+```
 
 ## Logging and Troubleshooting
 

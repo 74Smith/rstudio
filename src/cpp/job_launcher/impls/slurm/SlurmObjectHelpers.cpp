@@ -18,12 +18,13 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/date_time.hpp>
 #include <boost/format.hpp>
+#include <boost/range/algorithm/replace_if.hpp>
 #include <boost/regex.hpp>
 
 #include <core/SafeConvert.hpp>
 #include <core/zlib/zlib.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/system/PosixSystem.hpp>
+#include <core/system/System.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -70,6 +71,11 @@ bool containsField(const JobDesc& job, const std::string& field, const std::stri
       util::debugLog([desc]() { return "Job returned from Slurm does not contain " + desc + "."; });
 
    return hasField;
+}
+
+inline std::string& replaceSpecialChars(std::string& value)
+{
+   return boost::replace_if(value, boost::is_any_of("$`\n"), ' ');
 }
 
 std::string& escapeValue(std::string& value)
@@ -397,6 +403,9 @@ Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob)
          "%j",
          slurmJob.find(JobField::Id)->second);
 
+   replaceSpecialChars(pJob->stdoutFile);
+   replaceSpecialChars(pJob->stderrFile);
+
    return Success();
 }
 
@@ -582,17 +591,21 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmC
       }
    }
 
+   std::string outputFile, errorFile;
    if (!pJob->stdoutFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Output.toString(pJob->stdoutFile));
+      outputFile = pJob->stdoutFile;
    else
-      slurmCommand->args.push_back(
-         BatchOptions::Output.toString(pJob->name + kDefaultOutputFilePostfix));
+      outputFile = pJob->name + kDefaultOutputFilePostfix;
 
    if (!pJob->stderrFile.empty())
-      slurmCommand->args.push_back(BatchOptions::Error.toString(pJob->stderrFile));
+      errorFile = pJob->stderrFile;
    else
-      slurmCommand->args.push_back(
-         BatchOptions::Error.toString(pJob->name + kDefaultErrorFilePostfix));
+      errorFile = pJob->name + kDefaultErrorFilePostfix;
+
+   slurmCommand->args.push_back(
+      BatchOptions::Output.toString("'" + replaceSpecialChars(outputFile) + "'"));
+   slurmCommand->args.push_back(
+      BatchOptions::Error.toString("'" + replaceSpecialChars(outputFile) + "'"));
 
    return Success();
 }

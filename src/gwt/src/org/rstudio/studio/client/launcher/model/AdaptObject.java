@@ -15,7 +15,6 @@
 package org.rstudio.studio.client.launcher.model;
 
 import com.google.gwt.core.client.JavaScriptObject;
-import org.rstudio.core.client.js.JsObject;
 
 /**
  * Interop between JsInterop and JSNI
@@ -36,20 +35,20 @@ public class AdaptObject extends JavaScriptObject
    /**
     * Get LaunchSpecs from JSNI object
     *
-    * @param params launch parameters as a JsObject
+    * @param params launch parameters as a JavaScriptObject
     * @return LaunchSpec
     */
-   public final static native LaunchSpec asLaunchSpec(JsObject params) /*-{
+   public final static native LaunchSpec asLaunchSpec(JavaScriptObject params) /*-{
       return params;
    }-*/;
 
    /**
     * Get LauncherJob from JSNI object
     *
-    * @param params launcher jobs as a JsObject
+    * @param params launcher jobs as a JavaScriptObject
     * @return LauncherJob
     */
-   public final static native LauncherJob asLauncherJob(JsObject params) /*-{
+   public final static native LauncherJob asLauncherJob(JavaScriptObject params) /*-{
       return params;
    }-*/;
 }

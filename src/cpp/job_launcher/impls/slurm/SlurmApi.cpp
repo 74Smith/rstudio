@@ -225,6 +225,7 @@ Error SlurmApi::getJob(
    boost::function<void(const JobDesc& job, Error error)> onResult)
 {
    SlurmCommand getJobCmd = SlurmCommand::Control;
+   getJobCmd.args.push_back(ControlOptions::Show.toString());
    getJobCmd.args.push_back(ControlOptions::Jobs.toString(id));
 
    return doExecCmd(
@@ -290,6 +291,7 @@ Error SlurmApi::getJobs(
          for (auto jobSummary: jobSummaries)
          {
             SlurmCommand jobsCmd = SlurmCommand::Control;
+            jobsCmd.args.push_back(ControlOptions::Show.toString());
             jobsCmd.args.push_back(ControlOptions::Jobs.toString(jobSummary.first));
 
             error = doExecCmd(
@@ -331,6 +333,7 @@ Error SlurmApi::getJobs(
 Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
 {
    SlurmCommand jobsCmd = SlurmCommand::Control;
+   jobsCmd.args.push_back(ControlOptions::Show.toString());
    jobsCmd.args.push_back(ControlOptions::Jobs.toString());
 
    ProcessResult result;
