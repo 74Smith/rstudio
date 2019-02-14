@@ -15,6 +15,9 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <core/r_util/RActiveSessions.hpp>
+#include <core/system/PosixUser.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
@@ -188,7 +191,7 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
                           const std::vector<job_launcher::MountConfigEntry>& mounts)
 {
    bool containersRunAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
-   std::string homeMountPath = containersRunAsRoot ? "/home" : "/root";
+   std::string homeMountPath = containersRunAsRoot ? "/root" : "/home";
 
    for (const std::string& cluster : containerClusters)
    {
@@ -218,8 +221,89 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
    return Success();
 }
 
+Error switchUser(const std::string& username)
+{
+   Error error = core::system::restorePriv();
+   if (error)
+      return error;
+
+   return core::system::temporarilyDropPriv(username);
+}
+
+Error activeSessions(const std::string& username,
+                     boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
+{
+   core::system::user::User user;
+   Error error = core::system::user::userFromUsername(username, &user);
+   if (error)
+      return error;
+
+   FilePath scratchPath = core::system::userSettingsPath(FilePath(user.homeDirectory), "rstudio");
+   *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
+
+   return Success();
+}
+
+Error createSession(r_util::SessionContext* pContext)
+{
+   std::string username = getServerStringOption(kVerifyInstallationUserOption);
+
+   // sesion must be created as the user so filesystem permissions are correct
+   Error error = switchUser(username);
+   if (error)
+      return error;
+
+   boost::shared_ptr<r_util::ActiveSessions> sessions;
+   error = activeSessions(username, &sessions);
+   if (error)
+   {
+      switchUser(options().serverUser());
+      return error;
+   }
+
+   std::string id;
+   error = sessions->create(kProjectNone, "~", &id);
+   if (error)
+   {
+      switchUser(options().serverUser());
+      return error;
+   }
+
+   r_util::SessionScope scope = r_util::SessionScope::projectNone(id);
+   *pContext = r_util::SessionContext(username, scope);
+
+   switchUser(options().serverUser());
+   return Success();
+}
+
+Error destroySession(const r_util::SessionContext& context)
+{
+   std::string username = getServerStringOption(kVerifyInstallationUserOption);
+
+   // must switch users to properly destroy user's session
+   Error error = switchUser(username);
+   if (error)
+      return error;
+
+   boost::shared_ptr<r_util::ActiveSessions> sessions;
+   error = activeSessions(username, &sessions);
+   if (error)
+   {
+      switchUser(options().serverUser());
+      return error;
+   }
+
+   auto session = sessions->get(context.scope.id());
+   if (session)
+      error = session->destroy();
+
+   switchUser(options().serverUser());
+   return error;
+}
+
 Error launchSession(const std::string& cluster,
                     const std::string& image,
+                    const r_util::SessionContext& context,
                     rstudio::job_launcher::impls::JobPtr* ppJob)
 {
    Error error = Success();
@@ -234,7 +318,6 @@ Error launchSession(const std::string& cluster,
                                                "Session Test Job",
                                                constraints,
                                                limits);
-   r_util::SessionContext context(getServerStringOption(kVerifyInstallationUserOption));
 
    core::system::Options extraArgs;
    extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
@@ -270,7 +353,6 @@ Error launchSession(const std::string& cluster,
 
    if (!error)
    {
-      // session launched successfully - wait for it to exit
       std::cout << "Launched session job for cluster " << cluster;
       if (!image.empty())
          std::cout << " and image " << image;
@@ -314,6 +396,13 @@ Error waitForSessionJob(const rstudio::job_launcher::impls::JobPtr& pJob)
                               ERROR_LOCATION);
           return false;
        }
+       else
+       {
+          std::cout << "Job transitioned to status " << status;
+          if (!statusMessage.empty())
+             std::cout << " with status message: " << statusMessage;
+          std::cout << std::endl;
+       }
 
        // keep streaming
        return true;
@@ -328,6 +417,23 @@ Error waitForSessionJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 
    doJobLauncherOperations(workItem);
    return error;
+}
+
+std::string exitCodeDiagnosticString(int ec)
+{
+   switch (ec)
+   {
+      case 1:
+         return "Ensure that the version of RSP and the session binary match";
+      case 127:
+         return "Ensure that the session binary and a version of R are both installed";
+      case SESSION_EXIT_SCOPE_INVALID_SESSION:
+      case SESSION_EXIT_SCOPE_INVALID_PROJECT:
+      case SESSION_EXIT_SCOPE_MISSING_PROJECT:
+         return "Ensure that the user's home directory is properly mounted";
+      default:
+         return std::string();
+   }
 }
 
 Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob)
@@ -365,7 +471,8 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob)
    if (ec != 0)
    {
       return systemError(boost::system::errc::protocol_error,
-                         "Job exited with code " + safe_convert::numberToString(ec),
+                         "Job exited with code " + safe_convert::numberToString(ec) + " - " +
+                         exitCodeDiagnosticString(ec),
                          ERROR_LOCATION);
    }
    else
@@ -380,17 +487,38 @@ Error verifySession(const std::string& cluster,
                     const std::string& image)
 {
    rstudio::job_launcher::impls::JobPtr pJob;
-   Error error = launchSession(cluster, image, &pJob);
+   r_util::SessionContext context;
+
+   Error error = createSession(&context);
    if (error)
       return error;
+
+   error = launchSession(cluster, image, context, &pJob);
+   if (error)
+   {
+      destroySession(context);
+      return error;
+   }
 
    error = waitForSessionJob(pJob);
    if (error)
+   {
+      destroySession(context);
       return error;
+   }
 
    error = verifyJobExitCode(pJob);
    if (error)
+   {
+      destroySession(context);
       return error;
+   }
+
+   // destroying the session should work
+   // but we will not consider it a true failure if it doesn't
+   error = destroySession(context);
+   if (error)
+      LOG_ERROR(error);
 
    return Success();
 }
