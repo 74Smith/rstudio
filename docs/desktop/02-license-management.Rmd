@@ -26,13 +26,13 @@ It is not necessary to wait until the evaluation period has expired to install a
 
 If you received a license file (.lic) from RStudio, click *Select license file...* in the **Manage RStudio License** dialog, and browse to the file.
 
-One the file is imported and validated, RStudio Desktop Pro will be ready for use. The **Manage RStudio License** dialog will now show details on the installed license, and buttons for updating or removing the license.
+Once the file is imported and validated, RStudio Desktop Pro will be ready for use. The **Manage RStudio License** dialog will now show details on the installed license, and buttons for updating or removing the license.
 
 ![](images/valid-license-file.png)
 
 ### License Key Activation
 
-If you received a license key, click *Activate with license key...* in the **Manage RStudio License** dialog. Paste the key into the field and press *Activate*. 
+If you received a license key, click *Activate with license key...* in the **Manage RStudio License** dialog. Paste the key into the field and press *Activate*.
 
 ![](images/activate-key.png)
 
@@ -50,7 +50,7 @@ Use *Deactivate License...* before activating the key on a different computer (t
 
 ## Connectivity Requirements
 
-Internet connectivity is required to activate or deactivate RStudio Desktop Professional with a license key, or to start the evaluation period inside a virtual machine. Internet connectivity is not required to use RStudio after the licensing operation has been completed, 
+Internet connectivity is required to activate or deactivate RStudio Desktop Professional with a license key, or to start the evaluation period inside a virtual machine. Internet connectivity is not required to use RStudio after the licensing operation has been completed,
 
 If your computer is behind an internet proxy or not connected to the internet at all this section describes what's required to successfully activate.
 
