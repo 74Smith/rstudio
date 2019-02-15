@@ -5,7 +5,7 @@ knit: bookdown::preview_chapter
 # License Management {.pro-header}
 
 ## Product Activation
-RStudio Desktop Pro supports several licensing techniques, each with different connectivity, installation and configuration choices. Work with RStudio sales and support to determine the best approach for your organization.
+RStudio Desktop Pro supports several licensing techniques, each with different connectivity, installation and configuration features.
 
 - license file
 - license key
@@ -42,25 +42,25 @@ If the computer cannot be connected to the internet, then you will need to use *
 
 Once RStudio is activated via license key, the **Manage RStudio License** dialog provides three options.
 
-Use *Deactivate License...* before activating the key on a different computer (there may be restrictions on how often you can move the key, depending on your license). *Offline Deactivation...* is needed if the computer cannot be connected to the internet.
+1) Use *Deactivate License...* before activating the key on a different computer (there may be restrictions on how often you can move the key, depending on your license).
 
-*Refresh License...* is used when the expiration date on your existing license has been changed. It will update the expiration date used by RStudio Desktop Pro. This only works if computer is connected to the internet, otherwise use *Offline Deactivation...* followed by *Offline Activation...*.
+2) *Refresh License...* is used when the expiration date on your existing license has been changed. It will update the expiration date used by RStudio Desktop Pro. This only works if computer is connected to the internet, otherwise use *Offline Deactivation...* followed by *Offline Activation...*.
+
+3) *Offline Deactivation...* is used to remove a license if the computer cannot be connected to the internet.
 
 ![](images/license-key-operations.png)
 
 ## Connectivity Requirements
 
-Internet connectivity is required to activate or deactivate RStudio Desktop Professional with a license key, or to start the evaluation period inside a virtual machine. Internet connectivity is not required to use RStudio after the licensing operation has been completed,
+Internet connectivity is required to activate or deactivate RStudio Desktop Professional with a license key, or to start the evaluation period inside a virtual machine. Internet connectivity is not required to use RStudio after the licensing has been activated,
 
-If your computer is behind an internet proxy or not connected to the internet at all this section describes what's required to successfully activate.
-
-Additionally, your computer should have a synchronized system clock via a clock syncing service. If the computer's clock is sufficiently incorrect, licensing verification will fail.
+Your computer should have a synchronized system clock via a clock syncing service. If the computer's clock is sufficiently incorrect, licensing verification will fail.
 
 ### Proxy Servers
 
 If your computer is behind an internet proxy, you may need to provide the address and credentials required to communicate through the proxy. This may not be necessary if either the `http_proxy` or `all_proxy` environment variable is defined (these are read and used by the license manager when available).
 
-If you do need to specify a proxy server explicitly you can do so by entering them on the Proxy tab:
+If you do need to specify a proxy server explicitly you can do so by entering them on the Proxy tab. They will be saved and used for all subsequent attempts to contact the activation server.
 
 ![](images/proxy.png)
 
@@ -84,80 +84,72 @@ These operations may be performed offline and are described in the respective se
 
 ## Evaluations
 
+### Beginning Evaluations
+
+In most scenarios an evaluation starts when RStudio is run for the first time for a given user account on a computer, without any user intervention.
+
++---------------------+------------+------------------------------------------+
+| Computer Type       | Internet?  | Evaluation                               |
++:====================+:===========+:=========================================+
+| Physical            | Yes        | Automatic                                |
++---------------------+------------+------------------------------------------+
+| Physical            | No         | Automatic                                |
++---------------------+------------+------------------------------------------+
+| Virtual             | Yes        | Automatic                                |
++---------------------+------------+------------------------------------------+
+| Virtual             | No         | Manual (Offline Evaluation Activation)   |
++---------------------+------------+------------------------------------------+
+
+For the final case, a virtual machine without internet access, "Offline Evaluation Activation" UI will be shown to the user, and they will need to step through a multi-step process and work with RStudio support to obtain an offline evalaluation key.
+
+Alternatively, for both online and offline scenarios, a license file may be supplied by RStudio to enable a trial period, in which case it is installed in the same fashion as a regular license file as described in [License File Activation].
+
 ### Extending Evaluations
 
-If you are unable to evaluate RStudio Server during the initial evaluation period, you can obtain a key for extending the evaluation period from RStudio customer support (<support@rstudio.com>). Once you have the key, supply it to RStudio Server using the `extend-evaluation` command.
+If you are unable to evaluate RStudio Desktop Pro during the initial evaluation period, you can request an extension from RStudio support. As with beginning the evaluation, there are some variations depending on the configuration.
 
-```bash
-$ sudo rstudio-server license-manager extend-evaluation <key>
-```
++---------------------+------------+-----------------------------------------+
+| Computer Type       | Internet?  | Request from support                    |
++:====================+:===========+:========================================+
+| Physical            | Yes        | Evaluation extension key                |
++---------------------+------------+-----------------------------------------+
+| Physical            | No         | Offline evaluation extension key        |
++---------------------+------------+-----------------------------------------+
+| Virtual             | Yes        | Evaluation extension key                |
++---------------------+------------+-----------------------------------------+
+| Virtual             | No         | UI walks user through steps to generate |
+|                     |            | a request for an offline evaluation     |
+|                     |            | extension file.                         |
++---------------------+------------+-----------------------------------------+
 
-If you are performing the evaluation on a physical machine (not on virtualized hardware or containers) without a network connection, you may also request an offline evaluation extension key, which does not require an internet connection. This key may be supplied to RStudio Server as follows:
+In the most common scenarios, the user must request an extension key (regular or offline) from RStudio customer support (<support@rstudio.com>) and paste it into the extension UI in the **Manage RStudio License** dialog.
 
-```bash
-$ sudo rstudio-server license-manager extend-evaluation-offline <key>
-```
-
-Note that offline evaluation extension keys are valid *only* on machines which do not have internet access and are not virtualized. For most offline evaluation extensions, you will need to generate an offline evaluation request (see below for details).
-
-### Connectivity Requirements
-
-#### Beginning Evaluations 
-
-Generally speaking, there are no network requirements during the evaluation period. Inside virtual machines or sandboxes (such as Docker), however, internet access is required to begin the evaluation period.
-
-If you have a proxy, you can supply it using the `--proxy` argument as described above. If however you have no means of connecting to the internet from inside the virtual environment, you can begin the evaluation as follows:
-
-```bash
-$ sudo rstudio-server license-manager begin-evaluation-request
-```
-
-Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to RStudio customer support (<support@rstudio.com>). You will receive a reply with a file attachment that can be used to begin the evaluation offline as follows:
-
-```bash
-$ sudo rstudio-server license-manager begin-evaluation-offline <evaluation-file>
-$ sudo rstudio-server restart
-```
-
-#### Extending Evaluations
-
-You may extend evaluations offline using the same pattern described above (just use `extend-evaluation-request` and `extend-evaluation-offline`):
-
-```bash
-$ sudo rstudio-server license-manager extend-evaluation-request
-```
-
-Then, when you've received the evaluation file:
-
-```bash
-$ sudo rstudio-server license-manager extend-evaluation-offline <evaluation-file>
-$ sudo rstudio-server restart
-```
+Alternatively, for both online and offline scenarios, a license file may be supplied by RStudio to extend a trial period, in which case it is installed in the same fashion as a regular license file as described in [License File Activation].
 
 ## Floating Licensing
 
-If you stop and start RStudio Server instances frequently, for instance because you're running them inside virtual machines or containers, you may wish to use floating licensing instead of traditional licensing.
+Floating licensing allows running RStudio on a set of desktops without the need to activate a license on each computer.
 
-To use floating licensing, you run a small, lightweight server, which holds a license that grants you the right to run a certain number of concurrent RStudio Server instances.
+To use floating licensing, you run a small, lightweight server, which holds a license that grants you the right to run a certain number of concurrent RStudio Desktop instances.
 
-When RStudio Server starts, it will connect to the license server and obtain a temporary lease, releasing it when RStudio Server is stopped. Using this method, you can have any number of RStudio Server instances, so long as you do not run more instances at once than specified in your license.
+This server is intended to operate within a company firewall, and RStudio Desktop requires access to it when starting and renewing its lease, so it is only suitable for on-premise computers.
 
 ### Floating License Keys
 
 A license key which distributes floating license leases is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with RStudio customer support (<support@rstudio.com>).
 
-### The RStudio Server Pro License Server
+### The RStudio License Server
 
-The RStudio Pro License server supplies licenses to RStudio Server Pro. It is available for Linux, Mac, and Windows. A license serve can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to RStudio Server Pro instances running Linux.
+The RStudio Desktop Professional License server supplies licenses to RStudio Desktop Pro. It is available for Linux, Mac, and Windows. A license serve can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to RStudio Desktop Pro instances running on macOS.
 
 #### Linux 
 
-The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains Linux license server downloads for all RStudio products. Download and install the license server for RStudio Server Pro. You then activate your license key with the command:
+The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains Linux license server downloads for all RStudio products. Download and install the license server for RStudio Desktop Pro. You then activate your license key with the command:
 
 ```bash
-$ sudo dpkg -i rsp-license-server-1.0.3-x86_64.deb
-$ sudo rsp-license-server activate <product-key>
-$ sudo rsp-license-server start
+$ sudo dpkg -i rstudio-license-server-1.0.9-x86_64.deb
+$ sudo rstudio-license-server activate <product-key>
+$ sudo rstudio-license-server start
 ```
 
 The file `/etc/rsp-license-server.conf` contains configuration settings for the RStudio Server Pro License server, including the network port to listen on and any proxy settings required for connecting to the internet.
@@ -184,17 +176,17 @@ Note that the system requirements for the license server are very low, so it can
 
 ### License Server Offline Activation
 
-The `rsp-license-server activate` command requires an internet connection. If your license server has no connection to the internet it's also possible to perform an offline activation. The process for doing this on the license server is identical to the process used to activate RStudio Server offline. Generate an offline activation request as follows:
+The `rstudio-license-server activate` command requires an internet connection. If your license server has no connection to the internet it's also possible to perform an offline activation. The process for doing this on the license server is identical to the process used to activate RStudio Server offline. Generate an offline activation request as follows:
 
 ```bash
-$ sudo rsp-license-server activate-offline-request <product-key>
+$ sudo rstudio-license-server activate-offline-request <product-key>
 ```
 
 Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to RStudio customer support (<support@rstudio.com>). You will receive a reply with a file attachment that can be used to activate offline as follows:
 
 ```bash
-$ sudo rsp-license-server activate-offline <activation-file>
-$ sudo rsp-license-server restart
+$ sudo rstudio-license-server activate-offline <activation-file>
+$ sudo rstudio-license-server restart
 ```
 
 ### Using Floating Licensing
@@ -218,7 +210,7 @@ $ sudo rstudio-server restart
 
 You only need to run the `license-server` command once; RStudio Server saves the server name and will use it on each subsequent startup.
 
-By default, the RStudio Server Pro License Server listens on port 8989. If you wish to use a different port, you will need to specify the port in `/etc/rsp-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
+By default, the RStudio Server Pro License Server listens on port 8989. If you wish to use a different port, you will need to specify the port in `/etc/rstudio-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
 
 Depending on your system configuration, it is possible that the RStudio Server service will be started before the service which allows hostname resolution (this is known to be the case for example on some Amazon EC2 systems). If this is the case, you'll want to specify the license server using a private IP address rather than a hostname, so that RStudio Server can acquire a license immediately when starting up.
 
@@ -226,7 +218,7 @@ Depending on your system configuration, it is possible that the RStudio Server s
 
 When using floating licenses, you can optionally determine how long the license leases last by setting the `lease length` value on the licensing server. This value is in seconds, so for instance to make license leases last 30 minutes you would use the following syntax:
 
-*/etc/rsp-license-server.conf*
+*/etc/rstudio-license-server.conf*
 
 ```xml
 <lease length="1800"/>
@@ -265,12 +257,12 @@ If you don't want RStudio Server to attempt to reestablish a license lease autom
 To validate that the license server has been successfully activated, run the `activation-status` command. This will report the version of the server as well as the license key and the number of available slots.
 
 ```bash
-$ sudo rsp-license-server activation-status
+$ sudo rstudio-license-server activation-status
 ```
 
 If your server is activated but you're still having trouble with floating licensing, you can tell the RStudio Server Pro License Server to emit more detailed logs. Change the log level to `notification`:
 
-*/etc/rsp-license-server.conf*
+*/etc/rstudio-license-server.conf*
 
 ```xml
 <log file="/var/log/rstudio-licensing.log" level="notification"/>
@@ -279,7 +271,7 @@ If your server is activated but you're still having trouble with floating licens
 Then, restart the license server, tail the licensing log, and start your RStudio Server instances.
 
 ```bash
-$ sudo rsp-license-server restart
+$ sudo rstudio-license-server restart
 $ tail -f /var/log/rstudio-licensing.log
 ```
 
