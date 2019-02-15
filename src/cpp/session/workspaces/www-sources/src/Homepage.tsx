@@ -277,7 +277,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                     </div> 
                   </div>}
               </div>
-              { model.has_published && <div className="content-box">
+              { model.has_published && 
+                 ((!model.launcher_sessions) || model.has_sessions) && 
+                 <div className="content-box">
                    <img className="header-image" src="images/recently-published.png" />
                    <h3>Recently Published</h3>
                    <table className="recently-published">
