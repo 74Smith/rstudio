@@ -31,7 +31,7 @@ namespace slurm {
 class UserProfiles
 {
 public:
-   UserProfiles(core::system::AsioProcessSupervisor& supervisor);
+   UserProfiles();
    virtual ~UserProfiles() {}
 
    core::Error load(const std::string& file);
@@ -39,25 +39,18 @@ public:
    double defaultCpu(const std::vector<core::system::group::Group> groups,
                      const std::string& userName) const;
 
-   void defaultMemory(const std::vector<core::system::group::Group> groups,
-                      const std::string& userName,
-                      boost::function<void(double)> onResult);
+   double defaultMemory(const std::vector<core::system::group::Group> groups,
+                        const std::string& userName);
 
    double cpuLimit(const std::vector<core::system::group::Group> groups,
                    const std::string& userName) const;
 
-   void memoryLimit(const std::vector<core::system::group::Group> groups,
-                    const std::string& userName,
-                    boost::function<void(double)> onResult);
+   double memoryLimit(const std::vector<core::system::group::Group> groups,
+                      const std::string& userName);
 
 
 private:
    core::ConfigProfile profile_;
-   core::system::AsioProcessSupervisor& supervisor_;
-
-   void getSlurmConfigValue(const std::string& pattern,
-                            const std::string& userName,
-                            boost::function<void(double)> onResult);
 };
 
 } // namespace slurm

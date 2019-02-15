@@ -161,6 +161,17 @@ interface IJobOutput {
    jobId: string;
 }
 
+interface IError {
+   code: number;
+   message: string;
+   location?: string;
+   error?: IError;
+}
+
+interface IRpcError {
+   error: IError; 
+}
+
 interface IModel {
    username: string;
    sessions: ISession[];
@@ -168,7 +179,7 @@ interface IModel {
    projects: IRecentProject[];
    recently_published: IPublishRecord[];
    jobs: IJob[];
-   jobs_error: string | null;
+   jobs_error: IRpcError | null;
    launcher_sessions: boolean;
    commit: string;
    version: string;

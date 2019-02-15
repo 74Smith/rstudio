@@ -17,6 +17,7 @@ import * as React from 'react';
 
 interface IPublishedProps {
    kind: string;
+   enable: boolean;
    record: IPublishRecord;
 }
 
@@ -32,7 +33,12 @@ export default class Published extends React.Component <IPublishedProps, {}> {
           <td><img src={"images/published-" + this.props.kind + ".png"} /></td>
           <td title={record.name}>
             <div className="project-path-display">
-              <a title={record.name} href={record.edit_url}>{record.name}</a>
+              {this.props.enable && 
+                 <a title={record.name} href={record.edit_url}>{record.name}</a>
+              }
+              {!this.props.enable && 
+                 <span title={record.name}>{record.name}</span>
+              }
             </div>
           </td>
           <td title="{record.appPath}">
@@ -41,7 +47,13 @@ export default class Published extends React.Component <IPublishedProps, {}> {
             </div>
           </td>
           <td>{record.when_formatted}</td>
-          <td><a href={record.url} target="_blank"><img src="images/openInNewWindow.png"/ ></a></td>
+          <td>
+            {this.props.enable && 
+               <a href={record.url} target="_blank">
+                <img src="images/openInNewWindow.png"/ >
+               </a>
+            }
+          </td>
         </tr>);
    }
 }

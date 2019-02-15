@@ -58,15 +58,15 @@ public:
    //
    // performs validation and data formatting then calls virtual base overloads
    // to perform the actual implementation
-   virtual void handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request);
-   virtual void handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
-   virtual void handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request);
-   virtual void handleGetJobState(boost::shared_ptr<JobStateRequest> request);
-   virtual void handleGetJobStatus(boost::shared_ptr<JobStatusRequest> request);
-   virtual void handleControlJob(boost::shared_ptr<JobControlRequest> request);
-   virtual void handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request);
-   virtual void handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
-   virtual void handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request);
+   void handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request);
+   void handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
+   void handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request);
+   void handleGetJobState(boost::shared_ptr<JobStateRequest> request);
+   void handleGetJobStatus(boost::shared_ptr<JobStatusRequest> request);
+   void handleControlJob(boost::shared_ptr<JobControlRequest> request);
+   void handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request);
+   void handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
+   void handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request);
 
 protected:
    JobStatusNotifierPtr notifier_;
@@ -186,6 +186,11 @@ protected:
    // error helpers
    void sendJobNotRunningError(uint64_t requestId);
    void sendJobOutputNotFoundError(uint64_t requestId);
+
+   bool validateLimit(uint64_t requestId,
+                      double limit,
+                      const std::string& requestedLimit,
+                      const std::string& limitName);
 
 private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;

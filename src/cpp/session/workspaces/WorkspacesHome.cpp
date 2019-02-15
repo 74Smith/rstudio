@@ -442,12 +442,16 @@ private:
          }
          else
          {
-            result["jobs_error"] = "No job list in output: " + response.body();
+            result["jobs_error"] = rpcResult;
          }
       }
       else
       {
-         result["jobs_error"] = "Could not parse job list: " + response.body();
+         json::Object error;
+         error["code"] = json::errc::ParseError; 
+         error["message"] = "Could not parse job list: " + response.body();
+         error["error"] = json::Value();
+         result["jobs_error"] = error;
       }
 
       // Pass the updated model to the client
