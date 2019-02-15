@@ -1,7 +1,7 @@
 /*
  * ActivationContextFile.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -172,7 +172,7 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
    }
 
    // fill in the buffer from the string data
-   ::memcpy(buffer, value.c_str(), value.size());   
+   ::memcpy(buffer, value.c_str(), value.size() * sizeof(PLATFORM_CHAR));
 
    return LF_OK;
 }
