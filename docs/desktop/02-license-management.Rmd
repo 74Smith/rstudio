@@ -7,20 +7,27 @@ knit: bookdown::preview_chapter
 ## Product Activation
 
 ### Activation Basics
+Once the evaluation period has expired, it is necessary to activate using a license purchased from RStudio to continue using the product. The most common ways of receiving this license are via a license file (\*.lic) or a license key.
 
-When RStudio Desktop Pro is first launched by a user it operates in evaluation mode for a period of time and then requires activation for continued use.
+It is not necessary to wait until the evaluation period has expired to install a license.
 
-A user can determine their system's current license status via the Help/About dialog.
+#### License File
 
-The **Tools/Manage License** menu will display the *Manage RStudio License* dialog. This dialog will also display on start up of RStudio if the evaluation period has ended and no currently valid license is installed.
+If you received a license file (\*.lic) from RStudio, use *Select license file...* in the **Manage RStudio License** dialog, and browse to the file.
+
+One the file is imported and validated, RStudio will proceed to operate normally.
 
 ![](images/manage-first-run-eval.png)
 
-You can also determine the current license status of system you can use the following command:
+The Diagnostics tab provides additional information about the licensing state; this can be useful when working with RStudio support to troubleshoot licensing.
 
-```bash
-$ sudo rstudio-server license-manager status
-```
+![](images/diagnostics-tab.png)
+### Extending Evaluations
+
+If you require a longer evaluation period, you can contact 
+
+
+----
 
 After purchasing a license to RStudio Server you'll receive a license key that can be used to activate the license on a given system.
 
@@ -301,6 +308,39 @@ $ tail -f /var/log/rstudio-licensing.log
 
 At the `notification` level, the licensing log will tell you the total number of licenses associated with your key, and how many are currently in use. It will also notify you when RStudio Server instances acquire leases, and when those leases are released, renewed, or expired. No rotation is done for this log, so it's recommended to use the `warning` level in production.
 
+## Per-Machine Licensing
+
+By default, all RStudio Desktop Pro licensing is "per-user account". So if a computer is being shared by multiple users, each user will need to activate RStudio.
+
+It is possible to use a per-machine licensing mode, instead. This requires you to use command-line licensing commands on the system before any users have started RStudio.
+
+The state of licensing (per-user or per-machine) is visible in the **Manage RStudio License" dialog's Diagnostics tab, or from the command-line via `license-manager status`. On Windows, for example:
+
+![](images/win-status.png)
+
+
+Per-user licensing is indicated by:
+```
+License-Scope: User
+```
+
+Per-machine, by:
+```
+License-Scope: foo
+```
+
+### Per-Machine License File
+
+To enable per-machine licensing using a license file, copy the .lic file to the same folder as the license-manager tool. See the table in [Command Line Operations] for details on where this is found on each platform.
+
+### Per-Machine License Key
+
+
+
+
+
+
+
 ## Command Line Operations
 
 All licensing operations available in the RStudio user interface may also be performed from the command-line using the *license-manager* executable.
@@ -314,3 +354,30 @@ All licensing operations available in the RStudio user interface may also be per
 +---------+----------------------------------------------------------+
 | Linux   | /usr/lib/rstudio/bin/license-manager                     |
 +---------+----------------------------------------------------------+
+
+### Licensing Status
+```
+license-manager status
+```
+
+
+### Initializing License
+When a user runs RStudio for the first time, it will initialize the licensing system to be "per-user". That is, any evaluation or license 
+
+
+### Evaluations
+
+To 
+
+
+
+### initialize
+```bash
+license-manaager initialize 
+### activate
+
+```bash
+license-manager activate LICENSE-KEY
+```
+
+Used to activate with a license key.
