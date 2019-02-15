@@ -15,6 +15,7 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <core/FileSerializer.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/PosixUser.hpp>
 
@@ -44,6 +45,7 @@ typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> Launche
 LauncherClient s_launcherClient;
 boost::asio::io_service s_ioService;
 boost::shared_ptr<boost::thread> s_serverThread;
+core::system::user::User s_userInfo;
 
 void serverThreadFunc()
 {
@@ -255,36 +257,21 @@ Error switchUser(const std::string& username)
    return core::system::temporarilyDropPriv(username);
 }
 
-Error activeSessions(const std::string& username,
-                     boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
+void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
-   core::system::user::User user;
-   Error error = core::system::user::userFromUsername(username, &user);
-   if (error)
-      return error;
-
-   FilePath scratchPath = core::system::userSettingsPath(FilePath(user.homeDirectory), "rstudio");
+   FilePath scratchPath = core::system::userSettingsPath(FilePath(s_userInfo.homeDirectory), "rstudio");
    *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
-
-   return Success();
 }
 
 Error createSession(r_util::SessionContext* pContext)
 {
-   std::string username = getServerStringOption(kVerifyInstallationUserOption);
-
    // sesion must be created as the user so filesystem permissions are correct
-   Error error = switchUser(username);
+   Error error = switchUser(s_userInfo.username);
    if (error)
       return error;
 
    boost::shared_ptr<r_util::ActiveSessions> sessions;
-   error = activeSessions(username, &sessions);
-   if (error)
-   {
-      switchUser(options().serverUser());
-      return error;
-   }
+   activeSessions(&sessions);
 
    std::string id;
    error = sessions->create(kProjectNone, "~", &id);
@@ -295,33 +282,58 @@ Error createSession(r_util::SessionContext* pContext)
    }
 
    r_util::SessionScope scope = r_util::SessionScope::projectNone(id);
-   *pContext = r_util::SessionContext(username, scope);
+   *pContext = r_util::SessionContext(s_userInfo.username, scope);
 
    switchUser(options().serverUser());
    return Success();
 }
 
-Error destroySession(const r_util::SessionContext& context)
+Error createAdhocJobScript(FilePath* pPath)
 {
-   std::string username = getServerStringOption(kVerifyInstallationUserOption);
-
-   // must switch users to properly destroy user's session
-   Error error = switchUser(username);
+   // script must be created as the user so filesystem permissions are correct
+   Error error = switchUser(s_userInfo.username);
    if (error)
       return error;
 
-   boost::shared_ptr<r_util::ActiveSessions> sessions;
-   error = activeSessions(username, &sessions);
+   error = FilePath::uniqueFilePath(s_userInfo.homeDirectory, pPath);
    if (error)
    {
       switchUser(options().serverUser());
       return error;
    }
 
+   error = core::writeStringToFile(*pPath, "print(\"Hello world\")");
+   switchUser(options().serverUser());
+
+   return error;
+}
+
+Error destroySession(const r_util::SessionContext& context)
+{
+   // must switch users to properly destroy user's session
+   Error error = switchUser(s_userInfo.username);
+   if (error)
+      return error;
+
+   boost::shared_ptr<r_util::ActiveSessions> sessions;
+   activeSessions(&sessions);
+
    auto session = sessions->get(context.scope.id());
    if (session)
       error = session->destroy();
 
+   switchUser(options().serverUser());
+   return error;
+}
+
+Error deleteScript(const FilePath& script)
+{
+   // must switch users to properly destroy user's session
+   Error error = switchUser(s_userInfo.username);
+   if (error)
+      return error;
+
+   error = script.remove();
    switchUser(options().serverUser());
    return error;
 }
@@ -394,7 +406,62 @@ Error launchSession(const std::string& cluster,
    return error;
 }
 
-Error waitForSessionJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+Error launchAdhocJob(const std::string& cluster,
+                     const std::string& image,
+                     const FilePath& script,
+                     rstudio::job_launcher::impls::JobPtr* ppJob)
+{
+   Error error = Success();
+   auto workItem = createJobLauncherWork();
+
+   // create a simple adhoc job to ensure R is installed
+   rstudio::job_launcher::impls::Container container;
+   container.image = image;
+   container.runAsGroupId = s_userInfo.groupId;
+   container.runAsUserId = s_userInfo.userId;
+
+   rstudio::job_launcher::impls::Job job;
+   job.exe = "/bin/bash";
+   job.user = s_userInfo.username;
+   job.name = "Adhoc Test Job";
+   job.cluster = cluster;
+   job.args = {"R", "--slave", "--no-save", "--no-restore", "-f", script.absolutePath()};
+   job.container = container;
+
+   error = job_launcher::submitJob(s_userInfo.username, job, true, s_launcherClient,
+    [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)
+    {
+       *ppJob = pJob;
+    },
+    [workItem, &error](const Error& err)
+    {
+       error = err;
+    });
+
+   if (error)
+      return error;
+
+   doJobLauncherOperations(workItem);
+
+   if (!error)
+   {
+      std::cout << "Launched adhoc job for cluster " << cluster;
+      if (!image.empty())
+         std::cout << " and image " << image;
+      std::cout << std::endl;
+   }
+   else
+   {
+      std::cout << "Failed to launch adhoc job for cluster " << cluster;
+      if (!image.empty())
+         std::cout << " and image " << image;
+      std::cout << std::endl;
+   }
+
+   return error;
+}
+
+Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    Error error = Success();
    auto workItem = createJobLauncherWork();
@@ -444,26 +511,43 @@ Error waitForSessionJob(const rstudio::job_launcher::impls::JobPtr& pJob)
    return error;
 }
 
-std::string exitCodeDiagnosticString(int ec)
+std::string exitCodeDiagnosticString(int ec,
+                                     bool isSession)
 {
-   switch (ec)
+   if (isSession)
    {
-      case 1:
-         return "Ensure that the version of RSP and the session binary match";
-      case 127:
-         return "Ensure that the session binary and a version of R are both installed";
-      case SESSION_EXIT_SCOPE_INVALID_SESSION:
-      case SESSION_EXIT_SCOPE_INVALID_PROJECT:
-      case SESSION_EXIT_SCOPE_MISSING_PROJECT:
-         return "Ensure that the user's home directory is properly mounted";
-      case SESSION_EXIT_INVALID_RPC_CONFIG:
-         return "Ensure that the " kLauncherSessionsCallbackAddress " setting is properly configured";
-      default:
-         return std::string();
+      switch (ec)
+      {
+         case 1:
+            return "Ensure that the version of RSP and the session binary match";
+         case 127:
+            return "Ensure that the session binary and a version of R are both installed";
+         case SESSION_EXIT_SCOPE_INVALID_SESSION:
+         case SESSION_EXIT_SCOPE_INVALID_PROJECT:
+         case SESSION_EXIT_SCOPE_MISSING_PROJECT:
+            return "Ensure that the user's home directory is properly mounted";
+         case SESSION_EXIT_INVALID_RPC_CONFIG:
+            return "Ensure that the " kLauncherSessionsCallbackAddress " setting is properly configured";
+         default:
+            return std::string();
+      }
+   }
+   else
+   {
+      switch (ec)
+      {
+         case 2:
+            return "Ensure that the user's home directory is properly mounted";
+         case 127:
+            return "Ensure that a version of R is installed";
+         default:
+            return std::string();
+      }
    }
 }
 
-Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob)
+Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob,
+                        bool isSession)
 {
    Error error = Success();
    auto workItem = createJobLauncherWork();
@@ -499,7 +583,7 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob)
    {
       return systemError(boost::system::errc::protocol_error,
                          "Job exited with code " + safe_convert::numberToString(ec) + " - " +
-                         exitCodeDiagnosticString(ec),
+                         exitCodeDiagnosticString(ec, isSession),
                          ERROR_LOCATION);
    }
    else
@@ -577,31 +661,71 @@ Error verifySession(const std::string& cluster,
       return error;
    }
 
-   error = waitForSessionJob(pJob);
+   error = waitForJob(pJob);
    if (error)
    {
       destroySession(context);
       return error;
    }
 
-   error = verifyJobExitCode(pJob);
+   error = verifyJobExitCode(pJob, true);
    if (error)
    {
-      destroySession(context);
-
       std::string jobOutput = getJobOutput(pJob);
-      std::cout << "Job output: " << std::endl << jobOutput << std::endl;
+      std::cout << "Job output: " << std::endl <<
+                   "---------------------------------------------------"
+                << std::endl << jobOutput << std::endl <<
+                   "---------------------------------------------------"
+                << std::endl;
+   }
 
+   Error err = destroySession(context);
+   if (err)
+      LOG_ERROR(err);
+
+   return error;
+}
+
+Error verifyAdhocJob(const std::string& cluster,
+                     const std::string& image)
+{
+   rstudio::job_launcher::impls::JobPtr pJob;
+
+   FilePath script;
+   Error error = createAdhocJobScript(&script);
+   if (error)
+      return error;
+
+   error = launchAdhocJob(cluster, image, script, &pJob);
+   if (error)
+   {
+      deleteScript(script);
       return error;
    }
 
-   // destroying the session should work
-   // but we will not consider it a true failure if it doesn't
-   error = destroySession(context);
+   error = waitForJob(pJob);
    if (error)
-      LOG_ERROR(error);
+   {
+      deleteScript(script);
+      return error;
+   }
 
-   return Success();
+   error = verifyJobExitCode(pJob, false);
+   if (error)
+   {
+      std::string jobOutput = getJobOutput(pJob);
+      std::cout << "Job output: " << std::endl <<
+                   "---------------------------------------------------"
+                << std::endl << jobOutput << std::endl <<
+                   "---------------------------------------------------"
+                << std::endl;
+   }
+
+   Error err = deleteScript(script);
+   if (err)
+      LOG_ERROR(err);
+
+   return error;
 }
 
 Error verifySessionJobs(const std::set<std::string>& sessionClusters,
@@ -631,7 +755,7 @@ Error verifySessionJobs(const std::set<std::string>& sessionClusters,
 
          if (imagesToLaunch.size() == 0)
          {
-            std::cout << "Cluster " << cluster << " does not have any images explicitly configured"
+            std::cout << "Cluster " << cluster << " does not have any session images explicitly configured"
                          " in /etc/rstudio/rserver.conf " kLauncherSessionsContainerImages " or "
                          kLauncherSessionsContainerImage " config settings. Skipping launch of test"
                          " job since we do not know which images we can use" << std::endl;
@@ -666,12 +790,60 @@ Error verifySessionJobs(const std::set<std::string>& sessionClusters,
    return Success();
 }
 
+Error verifyAdhocJobs(const std::set<std::string>& adhocClusters,
+                      const std::set<std::string>& containerClusters)
+{
+   for (const std::string& cluster : adhocClusters)
+   {
+      // determine if we should start a container for this job
+      bool useContainer = (containerClusters.count(cluster) > 0);
+
+      if (useContainer)
+      {
+         // determine which images we should launch test jobs for
+         std::set<std::string> images = job_launcher::getConfiguredAdhocJobContainerImages();
+         if (images.size() == 0)
+         {
+            std::cout << "Cluster " << cluster << " does not have any adhoc jobs images"
+                         " explicitly configured in /etc/rstudio/rserver.conf "
+                         kLauncherAdhocJobsContainerImages " config setting."
+                         " Skipping launch of test job since we do not know which"
+                         " images we can use" << std::endl;
+            continue;
+         }
+
+         // verify adhoc jobs for each configured image
+         for (const std::string& image : images)
+         {
+            Error error = verifyAdhocJob(cluster, image);
+            if (error)
+               return error;
+         }
+      }
+      else
+      {
+         // verify non-container adhoc job
+         Error error = verifyAdhocJob(cluster, std::string());
+         if (error)
+            return error;
+      }
+   }
+
+   return Success();
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
    // create a new launcher client to service async requests
    s_launcherClient = job_launcher::createLauncherClient(s_ioService);
+
+   // cache user information for the job launcher user
+   std::string username = getServerStringOption(kVerifyInstallationUserOption);
+   Error error = core::system::user::userFromUsername(username, &s_userInfo);
+   if (error)
+      return error;
 
    return Success();
 }
@@ -740,13 +912,15 @@ Error verifyJobLauncher()
          return error;
    }
 
-   // if launcher sessions are disabled but we have support for adhoc jobs,
    // attempt to launch an adhoc job to each defined cluster
-   if (!launcherSessionsEnabled && !adhocClusters.empty())
+   if (!adhocClusters.empty())
    {
-
+      error = verifyAdhocJobs(adhocClusters, containerClusters);
+      if (error)
+         return error;
    }
 
+   std::cout << "No errors" << std::endl;
    return Success();
 }
 

@@ -758,20 +758,6 @@ void submitJob(const std::string& username,
       return;
    }
 
-   // transform launcher collections supplied in the Job
-   applyMounts(pJob.get());
-   applyEnvironment(pJob.get());
-   applyExposedPorts(pJob.get());
-
-   if (applyConfigSettings)
-   {
-      // transform and apply launcher collections from config files
-      applyConfiguredMounts(JobTypeScope::ADHOC, pJob.get());
-      core::system::Options options;
-      applyConfiguredEnvironment(JobTypeScope::ADHOC, pJob.get(), &options);
-      applyConfiguredExposedPorts(JobTypeScope::ADHOC, pJob.get());
-   }
-
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
       if (!pJob)
@@ -788,7 +774,7 @@ void submitJob(const std::string& username,
       pConnection->writeResponse();
    };
 
-   error = launcherClient()->submitJob(username, *pJob, onComplete, onError);
+   error = job_launcher::submitJob(username, *pJob, applyConfigSettings, onComplete, onError);
    if (error)
    {
       onError(error);

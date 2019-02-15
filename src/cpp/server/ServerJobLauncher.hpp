@@ -67,6 +67,19 @@ core::Error getIsContainerSession(const std::string& sessionId,
                                   const boost::function<void (bool)>& onSuccess,
                                   const core::http::ErrorHandler& onError);
 
+core::Error submitJob(const std::string& username,
+                      rstudio::job_launcher::impls::Job& job,
+                      bool applyConfigSettings,
+                      const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
+                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+                      const core::http::ErrorHandler& onError);
+
+core::Error submitJob(const std::string& username,
+                      rstudio::job_launcher::impls::Job& job,
+                      bool applyConfigSettings,
+                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+                      const core::http::ErrorHandler& onError);
+
 core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const std::vector<std::string>& args,
                           const LaunchParameters& launchParams,
@@ -110,17 +123,6 @@ namespace JobsEnabledCheck
 bool launcherJobsEnabled(unsigned checkFlags);
 
 core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
-
-// transform and apply launcher collections from config files
-void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
-void applyConfiguredEnvironment(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob,
-                                core::system::Options* pOptions);
-void applyConfiguredExposedPorts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
-
-// transform existing launcher collections
-void applyMounts(rstudio::job_launcher::impls::Job* pJob);
-void applyEnvironment(rstudio::job_launcher::impls::Job* pJob);
-void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob);
 
 // creates a new launcher client
 // in most cases, you should simply use the existing static launcher client

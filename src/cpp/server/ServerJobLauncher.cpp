@@ -734,6 +734,141 @@ Error getIsContainerSession(const std::string& sessionId,
     }, onError);
 }
 
+void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
+{
+   for (const auto& mountEntry : s_mounts)
+   {
+      JobTypeScope mountScope = mountEntry.scope;
+      const std::string& cluster = mountEntry.cluster;
+      const auto& mount = mountEntry.mount;
+
+      // filter mount application based on JobType
+      if (scope != JobTypeScope::ANY && mountScope != JobTypeScope::ANY && scope != mountScope)
+         continue;
+
+      // filter mount application based on cluster (if applicable)
+      if (!cluster.empty() && pJob->cluster != cluster)
+         continue;
+
+      rstudio::job_launcher::impls::Mount copy = mount;
+      transformMount(pJob->user, &copy);
+      pJob->mounts.push_back(copy);
+   }
+}
+
+void applyMounts(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& mount: pJob->mounts)
+      transformMount(pJob->user, &mount);
+}
+
+void applyConfiguredEnvironment(JobTypeScope scope,
+                                rstudio::job_launcher::impls::Job* pJob,
+                                core::system::Options* pOptions)
+{
+   for (const auto& tuple : s_environment)
+   {
+      JobTypeScope envScope = std::get<0>(tuple);
+      const std::string& cluster = std::get<1>(tuple);
+      const core::system::Options& environment = std::get<2>(tuple);
+
+      // do not apply these environment variables if the job does not match the desired job type or cluster
+      if (scope != JobTypeScope::ANY && envScope != JobTypeScope::ANY && scope != envScope)
+         continue;
+
+      if (!cluster.empty() && pJob->cluster != cluster)
+         continue;
+
+      for (const auto& env : environment)
+      {
+         core::system::Option copy = env;
+         transformEnvVar(pJob->user, &copy);
+
+         // stamp the environment on both the job and the rsession profile
+         // this will make the env var available to both the container and the session process
+         pJob->environment.push_back(copy);
+         pOptions->push_back(copy);
+      }
+   }
+}
+
+void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
+{
+   for (auto& env: pJob->environment)
+   {
+      transformEnvVar(pJob->user, &env);
+   }
+}
+
+void applyConfiguredExposedPorts(JobTypeScope scope,
+                                 rstudio::job_launcher::impls::Job* pJob)
+{
+   if (scope == JobTypeScope::SESSION)
+   {
+      // apply hard-coded ports first - these MUST always be present in a containerized session
+      pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
+      pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyDefaultPort, 8789));
+   }
+
+   // apply user-defined exposed ports
+   for (const auto& tuple : s_ports)
+   {
+      JobTypeScope portScope = std::get<0>(tuple);
+      const std::string& cluster = std::get<1>(tuple);
+      const ExposedPorts& ports = std::get<2>(tuple);
+
+      // do not apply these ports if the job does not match the desired job type or cluster
+      if (scope != JobTypeScope::ANY && portScope != JobTypeScope::ANY && scope != portScope)
+         continue;
+
+      if (!cluster.empty() && pJob->cluster != cluster)
+         continue;
+
+      for (const rstudio::job_launcher::impls::ExposedPort& port : ports)
+      {
+         pJob->exposedPorts.push_back(port);
+      }
+   }
+}
+
+void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
+{
+   // currently no transforms applied to ports
+}
+
+Error submitJob(const std::string& username,
+                rstudio::job_launcher::impls::Job& job,
+                bool applyConfigSettings,
+                const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
+                const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+                const http::ErrorHandler& onError)
+{
+   // transform launcher collections supplied in the Job
+   applyMounts(&job);
+   applyEnvironment(&job);
+   applyExposedPorts(&job);
+
+   if (applyConfigSettings)
+   {
+      // transform and apply launcher collections from config files
+      applyConfiguredMounts(JobTypeScope::ADHOC, &job);
+      core::system::Options options;
+      applyConfiguredEnvironment(JobTypeScope::ADHOC, &job, &options);
+      applyConfiguredExposedPorts(JobTypeScope::ADHOC, &job);
+   }
+
+   return launcherClient->submitJob(username, job, onComplete, onError);
+}
+
+Error submitJob(const std::string& username,
+                rstudio::job_launcher::impls::Job& job,
+                bool applyConfigSettings,
+                const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+                const http::ErrorHandler& onError)
+{
+   return submitJob(username, job, applyConfigSettings, launcherClient(), onComplete, onError);
+}
+
 Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,
                     const LaunchParameters& launchParams,
@@ -1107,108 +1242,6 @@ bool launcherJobsEnabled(unsigned checkFlags)
       // in order to support ad-hoc jobs.
       return !getServerStringOption(kLauncherAddress).empty();
    }
-}
-
-void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
-{
-   for (const auto& mountEntry : s_mounts)
-   {
-      JobTypeScope mountScope = mountEntry.scope;
-      const std::string& cluster = mountEntry.cluster;
-      const auto& mount = mountEntry.mount;
-
-      // filter mount application based on JobType
-      if (scope != JobTypeScope::ANY && mountScope != JobTypeScope::ANY && scope != mountScope)
-         continue;
-
-      // filter mount application based on cluster (if applicable)
-      if (!cluster.empty() && pJob->cluster != cluster)
-         continue;
-
-      rstudio::job_launcher::impls::Mount copy = mount;
-      transformMount(pJob->user, &copy);
-      pJob->mounts.push_back(copy);
-   }
-}
-
-void applyMounts(rstudio::job_launcher::impls::Job* pJob)
-{
-   for (auto& mount: pJob->mounts)
-      transformMount(pJob->user, &mount);
-}
-
-void applyConfiguredEnvironment(JobTypeScope scope,
-                                rstudio::job_launcher::impls::Job* pJob,
-                                core::system::Options* pOptions)
-{
-   for (const auto& tuple : s_environment)
-   {
-      JobTypeScope envScope = std::get<0>(tuple);
-      const std::string& cluster = std::get<1>(tuple);
-      const core::system::Options& environment = std::get<2>(tuple);
-
-      // do not apply these environment variables if the job does not match the desired job type or cluster
-      if (scope != JobTypeScope::ANY && envScope != JobTypeScope::ANY && scope != envScope)
-         continue;
-
-      if (!cluster.empty() && pJob->cluster != cluster)
-         continue;
-
-      for (const auto& env : environment)
-      {
-         core::system::Option copy = env;
-         transformEnvVar(pJob->user, &copy);
-
-         // stamp the environment on both the job and the rsession profile
-         // this will make the env var available to both the container and the session process
-         pJob->environment.push_back(copy);
-         pOptions->push_back(copy);
-      }
-   }
-}
-
-void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
-{
-   for (auto& env: pJob->environment)
-   {
-      transformEnvVar(pJob->user, &env);
-   }
-}
-
-void applyConfiguredExposedPorts(JobTypeScope scope,
-                                 rstudio::job_launcher::impls::Job* pJob)
-{
-   if (scope == JobTypeScope::SESSION)
-   {
-      // apply hard-coded ports first - these MUST always be present in a containerized session
-      pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
-      pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kSessionProxyDefaultPort, 8789));
-   }
-
-   // apply user-defined exposed ports
-   for (const auto& tuple : s_ports)
-   {
-      JobTypeScope portScope = std::get<0>(tuple);
-      const std::string& cluster = std::get<1>(tuple);
-      const ExposedPorts& ports = std::get<2>(tuple);
-
-      // do not apply these ports if the job does not match the desired job type or cluster
-      if (scope != JobTypeScope::ANY && portScope != JobTypeScope::ANY && scope != portScope)
-         continue;
-
-      if (!cluster.empty() && pJob->cluster != cluster)
-         continue;
-
-      for (const rstudio::job_launcher::impls::ExposedPort& port : ports)
-      {
-         pJob->exposedPorts.push_back(port);
-      }
-   }
-}
-
-void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
-{
-   // currently no transforms applied to ports
 }
 
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
