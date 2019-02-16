@@ -16,7 +16,7 @@ As the evaluation period or a previously installed license nears expiration, a w
 
 ![](images/license-will-expire-bar.png)
 
-Purchase a license to continue using the product. The license will be delivered as license file (.lic) or a license key.
+Purchase a license to continue using the product. The license will be delivered as a license file (.lic) or a license key.
 
 It is not necessary to wait until the evaluation period has expired to install a license.
 
@@ -46,7 +46,7 @@ If the computer cannot be connected to the internet, then you will need to use *
 
 Once RStudio is activated via license key it is ready for use. 
 
-If displayed via **Help/Manage License**, the **Manage RStudio License** dialog now provides three options.
+When displayed via **Help/Manage License**, the **Manage RStudio License** dialog now provides three options.
 
 1) Use *Deactivate License...* before activating the the same license key on a different computer.
 
@@ -58,7 +58,7 @@ If displayed via **Help/Manage License**, the **Manage RStudio License** dialog 
 
 ## Connectivity Requirements
 
-Internet connectivity is required to activate or deactivate RStudio Desktop Professional with a license key, or to start the evaluation period inside a virtual machine. Internet connectivity is not required to use RStudio after the licensing has been activated, nor is it required for activation and deactivation with license files.
+Internet connectivity is required to activate or deactivate RStudio Desktop Professional with a license key, or to start the evaluation period inside a virtual machine. Internet connectivity is not required to use RStudio after the license has been activated, nor is it required for activation and deactivation with license files.
 
 Your computer should have a synchronized system clock via a clock syncing service. If the computer's clock is sufficiently incorrect, licensing verification will fail.
 
@@ -80,8 +80,10 @@ http://user:pass@127.0.0.1:8080/
  
 If the port is not specified, the license manager will default to using port `1080`.
 
+Instead of environment variables, the [Administrator Configuration Options] may also be used to preset the proxy server information on a system.
+
 ### Offline Licensing Operations
-These operations may be performed offline and are described in the respective sections of this manual.
+If necessary, these operations may be performed offline as described in the respective sections of this manual.
 
 - activate or deactivate with a license file
 - activate a license key
@@ -93,7 +95,7 @@ These operations may be performed offline and are described in the respective se
 
 ### Beginning Evaluations
 
-In most configurations an evaluation starts when RStudio is run for the first time by a given user account on a given computer, without any user intervention.
+In most configurations an evaluation starts automatically when RStudio is run for the first time by a given user account on a given computer.
 
 +---------------------+------------+-------------------------------------------+
 | Computer Type       | Internet?  | Evaluation                                |
@@ -114,7 +116,7 @@ Alternatively, for both online and offline scenarios, a license file may be supp
 
 ### Extending Evaluations
 
-If you are unable to evaluate RStudio Desktop Pro during the initial evaluation period, you can request an extension from RStudio support. As with beginning the evaluation, there are some variations depending on the configuration. The **Manage RStudio License** dialog will automatically show the available option(s) for a given configuration.
+If you are unable to evaluate RStudio Desktop Pro during the initial evaluation period, you can request an extension from RStudio support. As with beginning the evaluation, there are variations in the process depending on the configuration. The **Manage RStudio License** dialog will automatically show the available option(s) for a given configuration.
 
 +---------------------+------------+-----------------------------------------+
 | Computer Type       | Internet?  | Request from support                    |
@@ -148,7 +150,7 @@ A license key which distributes floating license leases is not the same as a tra
 
 ### The RStudio License Server
 
-The RStudio Desktop Professional License server supplies licenses to RStudio Desktop Professional instances. It is available for Linux, Mac, and Windows. A license serve can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to RStudio Desktop Pro instances running on macOS.
+The RStudio Desktop Professional License server supplies licenses to RStudio Desktop Professional instances. It is available for Linux, Mac, and Windows. A license server can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to RStudio Desktop Pro instances running on macOS.
 
 #### Linux 
 
@@ -209,31 +211,19 @@ $ sudo rstudio-license-server restart
 
 ### Using Floating Licensing
 
-Once your license server is up and running, users can configure RStudio Desktop to use floating licensing instead of traditional licensing. This is performed from the **Manage RStudio License** dialog via the *Floating license server...* button. Instruct them on the correct settings to enter.
+Once your license server is up and running, users can configure RStudio Desktop to use floating licensing instead of traditional licensing. This is performed from the **Manage RStudio License** dialog via the *Floating license server...* button.
 
 ![](images/configure-float.png)
 
-There is also a way to pre-configure the license server for a user or an entire machine described in [Administrator Options].
+There is also a way to pre-configure the license server so users don't have to do it, as described in [Administrator Configuration Options].
 
+Once configured, RStudio will begin attempting to obtain a license lease. If this is taking a long time, it could indicate connectivity problems reaching the license server as shown below, or that all available license slots are currently in use.
 
-```
-server-license-type=remote
-```
+![](images/obtain-float-license.png)
 
-The value `remote` indicates that RStudio Server should connect to a remote licensing server to obtain a license; the value `local` can be used to explicitly specify traditional (local) activation.
+The options in **Manage RStudio License** when using floating licensing are shown here:
 
-Then, tell RStudio Server which licensing server to connect to:
-
-```bash
-$ sudo rstudio-server license-manager license-server <server-hostname-or-ip>
-$ sudo rstudio-server restart
-```
-
-You only need to run the `license-server` command once; RStudio Server saves the server name and will use it on each subsequent startup.
-
-By default, the RStudio Server Pro License Server listens on port 8989. If you wish to use a different port, you will need to specify the port in `/etc/rstudio-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
-
-Depending on your system configuration, it is possible that the RStudio Server service will be started before the service which allows hostname resolution (this is known to be the case for example on some Amazon EC2 systems). If this is the case, you'll want to specify the license server using a private IP address rather than a hostname, so that RStudio Server can acquire a license immediately when starting up.
+![](images/edit-float-license.png)
 
 ### Configuring License Leases
 
@@ -245,33 +235,27 @@ When using floating licenses, you can optionally determine how long the license 
 <lease length="1800"/>
 ```
 
-The lease length controls how frequently the RStudio Server instances need to contact the licensing server to renew their license leases in order for the lease to remain valid.
+The lease length controls how frequently the RStudio Desktop instances need to contact the licensing server to renew their license leases in order for the lease to remain valid.
 
-A **shorter** lease length will increase tolerance to failures on RStudio Server instances by making leases available for reuse more quickly. RStudio Server will release its lease immediately if shut down normally, but if abnormally terminated, the lease will not be released until it expires.
+A **shorter** lease length will increase tolerance to failures on RStudio Desktop instances by making leases available for reuse more quickly. RStudio Desktop will release its lease immediately if shut down normally, but if abnormally terminated, the lease will not be released until it expires.
 
-A **longer** lease length will increase tolerance to transient failures on the network and the RStudio Server Pro License Server. Any such issues that can be resolved before the lease is due for renewal won't interrupt use of RStudio Server.
+A **longer** lease length will increase tolerance to transient failures on the network and the RStudio Desktop Pro License Server. Any such issues that can be resolved before the lease is due for renewal won't interrupt use of RStudio Desktop.
 
-We generally recommend using a longer lease length. Use a short lease length only if your environment routinely encounters abnormal terminations of the server or the container/instance on which it runs.
+We generally recommend using a longer lease length. 
+
+A longer lease can permit using RStudio Desktop for a period of time without access to the RStudio License Server after the lease is acquired, but if RStudio Desktop is quit and restarted, it will need to access the server to obtain a new lease. Hence, floating licensing is primarily intended for on-premise use (behind the firewall).
 
 ### License Server Downtime Tolerance
 
-RStudio Server does not wait until its lease has fully expired before it renews it. It renews its lease when it is *halfway to expiry*. For instance, if you use 30 minute leases, RStudio Server will actually renew its lease every 15 minutes.
+RStudio Desktop does not wait until its lease has fully expired before it renews it. It renews its lease when it is *halfway to expiry*. For instance, if you use 30 minute leases, RStudio Desktop will actually renew its lease every 15 minutes.
 
-This means that it is possible to take down the license server for a short period of time without affecting any running RStudio Server instances. Because of the aforementioned behavior, no existing lease will be more than halfway to expiry if the server goes down.You have a grace period of N/2 (where N is the length of the lease) during which the server can be offline without consequences. For instance, if you use 30 minute leases, your license server can be offline for 15 minutes.
+This means that it is possible to take down the license server for a short period of time without affecting any running RStudio Desktop instances. Because of the aforementioned behavior, no existing lease will be more than halfway to expiry if the server goes down.You have a grace period of N/2 (where N is the length of the lease) during which the server can be offline without consequences. For instance, if you use 30 minute leases, your license server can be offline for 15 minutes.
 
 ### Lease Expiration and Renewal
 
-Under normal conditions RStudio Server will automatically renew its license lease in a configurable interval as described above. However, there are situations in which it will be unable to do so, such as a network problem, or an issue on the host running the license server.
+Under normal conditions RStudio Desktop will automatically renew its license lease in a configurable interval as described above. However, there are situations in which it will be unable to do so, such as a network problem, or an issue on the host running the license server.
 
-When RStudio Server cannot obtain a license lease, either because there are no leases currently available or because it can't reach the licensing server, it will begin automatically attempting to acquire a lease every 10 seconds. This interval is configurable; for instance, to retry every 30 seconds instead you would set the following value:
-
-*/etc/rstudio/rserver.conf*
-
-```
-license-retry-seconds=30
-```
-
-If you don't want RStudio Server to attempt to reestablish a license lease automatically, set the value to `0` to disable retries. In this case you will need to manually restart RStudio Server in order to reestablish the lease. This can be useful if you often run more instances than you have keys for, and wish to have more control over which RStudio Server instances receive license leases from the limited pool on the license server.
+When RStudio Desktop cannot obtain a license lease, either because there are no leases currently available or because it can't reach the licensing server, it will begin automatically attempting to acquire a lease every 5 seconds.
 
 ### Troubleshooting Floating Licensing
 
@@ -281,7 +265,7 @@ To validate that the license server has been successfully activated, run the `ac
 $ sudo rstudio-license-server activation-status
 ```
 
-If your server is activated but you're still having trouble with floating licensing, you can tell the RStudio Server Pro License Server to emit more detailed logs. Change the log level to `notification`:
+If your server is activated but you're still having trouble with floating licensing, you can tell the RStudio Desktop Pro License Server to emit more detailed logs. Change the log level to `notification`:
 
 */etc/rstudio-license-server.conf*
 
@@ -289,61 +273,78 @@ If your server is activated but you're still having trouble with floating licens
 <log file="/var/log/rstudio-licensing.log" level="notification"/>
 ```
 
-Then, restart the license server, tail the licensing log, and start your RStudio Server instances.
+Then, restart the license server, tail the licensing log, and start your RStudio Desktop instances.
 
 ```bash
 $ sudo rstudio-license-server restart
 $ tail -f /var/log/rstudio-licensing.log
 ```
 
-At the `notification` level, the licensing log will tell you the total number of licenses associated with your key, and how many are currently in use. It will also notify you when RStudio Server instances acquire leases, and when those leases are released, renewed, or expired. No rotation is done for this log, so it's recommended to use the `warning` level in production.
+At the `notification` level, the licensing log will tell you the total number of licenses associated with your key, and how many are currently in use. It will also notify you when RStudio Desktop instances acquire leases, and when those leases are released, renewed, or expired. No rotation is done for this log, so it's recommended to use the `warning` level in production.
 
-## Administrator Options
+## Administrator Configuration Options
 
-### Proxy Settings
+### Administrative Configuration File
 
-How to configure stuff via files or the registry.
+In addition to end-users configuring licensing via the **Manage RStudio License** dialog, you may pre-configure certain settings via a config file named `rdesktop.conf` stored in a system location. Settings configured in this read-only file (for non-elevated users) will override settings made in the user-interface.
 
-### Floating License Server
+On Windows, the file is %programdata%\\RStudio\\rdesktop.conf. On macOS and Linux it is `/etc/rstudio/rdesktop.conf`.
 
-### License File
+This file is not created by RStudio, to use it you must create it, perhaps as part of a machine image. Here is a starting template for the file.
+
+```ini
+# RStudio Desktop Licensing Configuration
+
+# If a proxy is needed to connect to the license activation server,
+# enter it here. Can include host-name, port, and username/password,
+# as needed. Examples:
+#
+# license-proxy=http://127.0.0.1/
+# license-proxy=http://127.0.0.1:9019/
+# license-proxy=http://user:pass@127.0.0.1:9019/
+
+# Hostname of licensing server; may also include a port, otherwise 
+# port 9019 is assumed.
+# license-server=hostname_or_ip_address
+```
+
+### Windows Registry Keys
+On Windows, registry keys may be used instead of using `rdesktop.conf`.
+
+```ini
+HKEY_LOCAL_MACHINE/SOFTWARE/RStudio/licensing
+"license-proxy"="http://127.0.0.1/ (see above for more examples)"
+"license-server"="hostname_or_ip_address"
+```
 
 ## Per-Machine Licensing
-
-By default, all RStudio Desktop Pro licensing is "per-user account". So if a computer is being shared by multiple users, each user will need to activate RStudio.
-
-It is possible to use a per-machine licensing mode, instead. This requires you to use command-line licensing commands on the system before any users have started RStudio.
-
-The state of licensing (per-user or per-machine) is visible in the **Manage RStudio License" dialog's Diagnostics tab, or from the command-line via `license-manager status`. On Windows, for example:
-
-![](images/win-status.png)
-
-
-Per-user licensing is indicated by:
-```
-License-Scope: User
-```
-
-Per-machine, by:
-```
-License-Scope: foo
-```
 
 ### Per-Machine License File
 
 To enable per-machine licensing using a license file, copy the .lic file to the same folder as the license-manager tool. See the table in [Command Line Operations] for details on where this is found on each platform.
 
-### Per-Machine License Key
+Once copied, all users on this system will automatically being using this license with RStudio Desktop.
 
+### Per-Machine License Keys
 
+By default, all RStudio Desktop Pro licensing via license keys is "per-user account". So if a computer is being shared by multiple users, each user will need to activate RStudio with a license key.
 
+It is possible to use a per-machine licensing mode, instead. This requires you to use command-line licensing commands on the system before any users have started RStudio.
 
+To license all users on a single computer for RStudio using a license key, execute the following commands from an elevated command prompt (Windows) or terminal using sudo (Linux/macOS):
 
+```bash
+license-manager initialize
+license-manager activate <LICENSE-KEY>
+```
 
+Now any user running RStudio on this system will be operating with that license key. If they invoke the **Manage RStudio License** command, they will see this instead of the usual dialog.
+
+![](images/admin-license.png)
 
 ## Command Line Operations
 
-All licensing operations available in the RStudio user interface may also be performed from the command-line using the *license-manager* executable.
+All licensing operations available in the RStudio user interface may also be performed from the command-line using the *license-manager* executable. This is rarely necessary, except in some cases outlined earlier in this document, or if instructed by a customer support representative.
 
 +---------+----------------------------------------------------------+
 | OS      | Default Location                                         | 
@@ -354,30 +355,3 @@ All licensing operations available in the RStudio user interface may also be per
 +---------+----------------------------------------------------------+
 | Linux   | /usr/lib/rstudio/bin/license-manager                     |
 +---------+----------------------------------------------------------+
-
-### Licensing Status
-```
-license-manager status
-```
-
-
-### Initializing License
-When a user runs RStudio for the first time, it will initialize the licensing system to be "per-user". That is, any evaluation or license 
-
-
-### Evaluations
-
-To 
-
-
-
-### initialize
-```bash
-license-manaager initialize 
-### activate
-
-```bash
-license-manager activate LICENSE-KEY
-```
-
-Used to activate with a license key.
