@@ -73,11 +73,13 @@ RStudio produces binary packages targeting the following 64-bit Linux desktop di
 
 Linux desktop users may need to import [RStudio's public code-signing key](https://www.rstudio.com/code-signing/) prior to installation, depending on the operating system's security policy.
 
-## First Run Activation {.pro-header} 
+## Activation {.pro-header} 
 
-When a user first starts RStudio it will activate an initial evaluation period during which the product is fully usable. After the evaluation period expires, the product will need to be activated to continue using it.
+When a user first starts RStudio it will activate an initial evaluation period during which the product is fully usable. After the evaluation period expires, the product will need to be activated with a license to continue using it.
 
-Use **Tools/Manage License** menu to display the *Manage RStudio License* dialog and view the amount of time remaining in the evaluation.
+### Viewing License Status
+
+Use **Help/Manage License** menu to display the *Manage RStudio License* dialog and view the amount of time remaining in the evaluation.
 
 ![](images/manage-first-run-eval.png)
 
@@ -85,6 +87,8 @@ The license status can also be viewed from the *About* dialog.
 
 ![](images/about-first-run.eval.png)
 
-After purchasing a license you will either receive a license file (\*.lic) or a license-key. Use the *Manage License* dialog and use "Select license file..." or "Activate with license key..." and follow the instructions.
+### License Activation
+
+After purchasing a license you will either receive a license file (.lic) or a license key. Use the *Manage License* dialog and use "Select license file..." or "Activate with license key..." and follow the instructions.
 
 Additional details on license management (including discussions of offline activation, floating licenses, and activating through a proxy server) can be found in the [License Management] section.
