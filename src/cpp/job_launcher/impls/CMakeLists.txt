@@ -24,6 +24,7 @@ set (JOB_LAUNCHER_IMPLS_SOURCE_FILES
    FileOutputStream.cpp
    FrameworkCommunicator.cpp
    Job.cpp
+   JobPruner.cpp
    JobRepository.cpp
    JobStatusNotifier.cpp
    JobStatusStream.cpp

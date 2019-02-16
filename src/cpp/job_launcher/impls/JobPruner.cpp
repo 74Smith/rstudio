@@ -13,7 +13,7 @@
  *
  */
 
-#include "KubernetesJobPruner.hpp"
+#include <impls/JobPruner.hpp>
 
 #include <core/SafeConvert.hpp>
 #include <launcher/Util.hpp>
@@ -21,59 +21,58 @@
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace kubernetes {
 
-KubernetesJobPruner::KubernetesJobPruner(boost::asio::io_service& ioService,
+JobPruner::JobPruner(boost::asio::io_service& ioService,
                                          const JobRepositoryPtr& jobRepository,
-                                         const KubernetesApiPtr& kubernetesApi,
                                          const boost::posix_time::time_duration& jobExpirationTime,
-                                         const boost::posix_time::time_duration& jobPruneCheckTime) :
+                                         const boost::posix_time::time_duration& jobPruneCheckTime,
+                                         const PruneHandler& pruneHandler) :
    ioService_(ioService),
    jobRepository_(jobRepository),
-   kubernetesApi_(kubernetesApi),
+   pruneHandler_(pruneHandler),
    jobExpirationTime_(jobExpirationTime),
    jobPruneCheckTime_(jobPruneCheckTime)
 {
 
 }
 
-void KubernetesJobPruner::restartPruneTimer()
+void JobPruner::restartPruneTimer()
 {
    pruneTimer_.reset(new boost::asio::deadline_timer(ioService_, jobPruneCheckTime_));
-   pruneTimer_->async_wait(boost::bind(&KubernetesJobPruner::onPruneTimerCallback,
-                                       boost::weak_ptr<KubernetesJobPruner>(shared_from_this()),
+   pruneTimer_->async_wait(boost::bind(&JobPruner::onPruneTimerCallback,
+                                       boost::weak_ptr<JobPruner>(shared_from_this()),
                                        boost::asio::placeholders::error));
 }
 
-void KubernetesJobPruner::onPruneTimerCallback(const boost::weak_ptr<KubernetesJobPruner>& instance,
-                                               const boost::system::error_code& ec)
+void JobPruner::onPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,
+                                     const boost::system::error_code& ec)
 {
    if (ec == boost::asio::error::operation_aborted)
       return;
 
    // attempt to upgrade the weak pointer to a shared pointer
    // if that fails, the instance that requested the callback has been freed, so do nothing
-   if (boost::shared_ptr<KubernetesJobPruner> impl = instance.lock())
+   if (boost::shared_ptr<JobPruner> impl = instance.lock())
    {
       impl->onPruneTimer();
    }
 }
 
-void KubernetesJobPruner::onPruneTimer()
+void JobPruner::onPruneTimer()
 {
    pruneExpiredJobs();
    restartPruneTimer();
 }
 
-void KubernetesJobPruner::onSingleJobPruneTimerCallback(const boost::weak_ptr<KubernetesJobPruner>& instance,
-                                                        const boost::system::error_code& ec,
-                                                        const boost::weak_ptr<Job>& pWeakJob,
-                                                        const boost::shared_ptr<boost::asio::deadline_timer>& pruneTimer)
+void JobPruner::onSingleJobPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,
+                                              const boost::system::error_code& ec,
+                                              const boost::weak_ptr<Job>& pWeakJob,
+                                              const boost::shared_ptr<boost::asio::deadline_timer>& pruneTimer)
 {
    if (ec == boost::asio::error::operation_aborted)
       return;
 
-   if (boost::shared_ptr<KubernetesJobPruner> impl = instance.lock())
+   if (boost::shared_ptr<JobPruner> impl = instance.lock())
    {
       if (JobPtr pJob = pWeakJob.lock())
       {
@@ -82,8 +81,8 @@ void KubernetesJobPruner::onSingleJobPruneTimerCallback(const boost::weak_ptr<Ku
    }
 }
 
-bool KubernetesJobPruner::shouldPruneJob(const boost::unique_lock<rstudio_boost::mutex>& jobLock,
-                                         const JobPtr& pJob)
+bool JobPruner::shouldPruneJob(const boost::unique_lock<rstudio_boost::mutex>& jobLock,
+                               const JobPtr& pJob)
 {
    BOOST_ASSERT(jobLock.owns_lock());
 
@@ -93,7 +92,7 @@ bool KubernetesJobPruner::shouldPruneJob(const boost::unique_lock<rstudio_boost:
    return ((boost::posix_time::second_clock::universal_time() - pJob->lastUpdateTime) > jobExpirationTime_);
 }
 
-void KubernetesJobPruner::onSingleJobPruneTimer(const JobPtr& pJob)
+void JobPruner::onSingleJobPruneTimer(const JobPtr& pJob)
 {
    if (shouldPruneJob(pJob->lock(), pJob))
    {
@@ -106,7 +105,7 @@ void KubernetesJobPruner::onSingleJobPruneTimer(const JobPtr& pJob)
    }
 }
 
-void KubernetesJobPruner::pruneExpiredJobs()
+void JobPruner::pruneExpiredJobs()
 {
    std::vector<JobPtr> jobs = jobRepository_->jobs("*");
    std::vector<JobPtr> pruneJobs ;
@@ -131,16 +130,16 @@ void KubernetesJobPruner::pruneExpiredJobs()
    }
 }
 
-void KubernetesJobPruner::pruneJob(const JobPtr& pJob)
+void JobPruner::pruneJob(const JobPtr& pJob)
 {
-   KubernetesJobPrunerPtr instance = shared_from_this();
+   JobPrunerPtr instance = shared_from_this();
    auto pruneError = [pJob](const core::Error& error)
    {
       LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
       LOG_ERROR(error);
    };
 
-   kubernetesApi_->fullyDeleteJob(pJob->id,
+   pruneHandler_(pJob->id,
     [=]()
     {
        util::debugLog([&]() { return "Pruned job " + pJob->id; });
@@ -149,8 +148,8 @@ void KubernetesJobPruner::pruneJob(const JobPtr& pJob)
     pruneError);
 }
 
-void KubernetesJobPruner::scheduleJobPruning(const boost::unique_lock<boost::mutex>& jobLock,
-                                             const JobPtr& pJob)
+void JobPruner::scheduleJobPruning(const boost::unique_lock<boost::mutex>& jobLock,
+                                   const JobPtr& pJob)
 {
    BOOST_ASSERT(jobLock.owns_lock());
 
@@ -168,14 +167,13 @@ void KubernetesJobPruner::scheduleJobPruning(const boost::unique_lock<boost::mut
 
    // schedule a timer to prune the job when it's time
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer(new boost::asio::deadline_timer(ioService_, delta));
-   pruneTimer->async_wait(boost::bind(&KubernetesJobPruner::onSingleJobPruneTimerCallback,
-                                      boost::weak_ptr<KubernetesJobPruner>(shared_from_this()),
+   pruneTimer->async_wait(boost::bind(&JobPruner::onSingleJobPruneTimerCallback,
+                                      boost::weak_ptr<JobPruner>(shared_from_this()),
                                       boost::asio::placeholders::error,
                                       boost::weak_ptr<Job>(pJob),
                                       pruneTimer));
 }
 
-} // namespace kubernetes
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio

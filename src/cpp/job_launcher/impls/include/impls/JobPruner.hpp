@@ -13,27 +13,39 @@
  *
  */
 
-#ifndef RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_JOB_PRUNER_HPP
-#define RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_JOB_PRUNER_HPP
+#ifndef LAUNCHER_IMPLS_JOB_PRUNER_HPP
+#define LAUNCHER_IMPLS_JOB_PRUNER_HPP
 
 #include <boost/asio.hpp>
+#include <boost/enable_shared_from_this.hpp>
+#include <boost/function.hpp>
+#include <boost/thread/mutex.hpp>
 
-#include "KubernetesApi.hpp"
-#include "KubernetesJobRepository.hpp"
+#include <core/http/AsyncClient.hpp>
+
+#include <impls/Job.hpp>
+#include <impls/JobRepository.hpp>
 
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace kubernetes {
 
-class KubernetesJobPruner : public boost::enable_shared_from_this<KubernetesJobPruner>
+typedef boost::function<void()> DeleteHandler;
+typedef boost::function<void(const std::string& jobId,
+                             const DeleteHandler& onDelete,
+                             const core::http::ErrorHandler& onError)>
+        PruneHandler;
+
+// Prunes jobs from the job repository based on the configured prune time. On sucessful prune, will
+// call the PruneHandler "onPrune".
+class JobPruner : public boost::enable_shared_from_this<JobPruner>
 {
 public:
-   KubernetesJobPruner(boost::asio::io_service& ioService,
-                       const JobRepositoryPtr& jobRepository,
-                       const KubernetesApiPtr& kubernetesApi,
-                       const boost::posix_time::time_duration& jobExpirationTime,
-                       const boost::posix_time::time_duration& jobPruneCheckTime);
+   JobPruner(boost::asio::io_service& ioService,
+             const JobRepositoryPtr& jobRepository,
+             const boost::posix_time::time_duration& jobExpirationTime,
+             const boost::posix_time::time_duration& jobPruneCheckTime,
+             const PruneHandler& onPrune);
 
    void pruneExpiredJobs();
    void restartPruneTimer();
@@ -41,9 +53,9 @@ public:
                            const JobPtr& pJob);
 
 private:
-   static void onPruneTimerCallback(const boost::weak_ptr<KubernetesJobPruner>& instance,
+   static void onPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,
                                     const boost::system::error_code& ec);
-   static void onSingleJobPruneTimerCallback(const boost::weak_ptr<KubernetesJobPruner>& instance,
+   static void onSingleJobPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,
                                              const boost::system::error_code& ec,
                                              const boost::weak_ptr<Job>& pWeakJob,
                                              const boost::shared_ptr<boost::asio::deadline_timer>& pruneTimer);
@@ -56,17 +68,16 @@ private:
 
    boost::asio::io_service& ioService_;
    JobRepositoryPtr jobRepository_;
-   KubernetesApiPtr kubernetesApi_;
+   PruneHandler pruneHandler_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 };
 
-typedef boost::shared_ptr<KubernetesJobPruner> KubernetesJobPrunerPtr;
+typedef boost::shared_ptr<JobPruner> JobPrunerPtr;
 
-} // namespace kubernetes
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio
 
-#endif // RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_JOB_PRUNER_HPP
+#endif // LAUNCHER_IMPLS_JOB_PRUNER_HPP

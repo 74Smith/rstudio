@@ -35,7 +35,7 @@ namespace json = rapid_json;
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
-                                                       const KubernetesJobPrunerPtr& jobPruner,
+                                                       const JobPrunerPtr& jobPruner,
                                                        unsigned int watchTimeoutSeconds) :
    jobRepository_(jobRepository),
    api_(api),
