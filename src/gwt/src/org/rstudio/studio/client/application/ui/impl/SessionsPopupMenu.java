@@ -118,7 +118,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               }
               
               // if there is more than one session then add the open all sessions item
-              if (sessions.length() > 1 && !SessionOpenerPro.isLauncherSession())
+              if (sessions.length() > 1 && SessionOpenerPro.notLauncherSession())
               {
                  addSeparator();
                  addOpenAllSessionsMenu(sessions);

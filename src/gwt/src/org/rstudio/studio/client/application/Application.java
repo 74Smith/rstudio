@@ -151,6 +151,7 @@ public class Application implements ApplicationEventHandlers
       events.addHandler(ServerOfflineEvent.TYPE, this);
       events.addHandler(InvalidSessionEvent.TYPE, this);
       events.addHandler(SwitchToRVersionEvent.TYPE, this);
+      events.addHandler(RestartStatusEvent.TYPE, this);
       
       // register for uncaught exceptions
       uncaughtExHandler.register();
@@ -566,6 +567,20 @@ public class Application implements ApplicationEventHandlers
          token.release();
       }  
    }
+  
+   @Override
+   public void onRestartStatus(RestartStatusEvent event)
+   {
+      // don't try to persist client state while restarting
+      if (event.getStatus() == RestartStatusEvent.RESTART_INITIATED)
+      {
+         stopClientStateUpdater();
+      }
+      else if (event.getStatus() == RestartStatusEvent.RESTART_COMPLETED)
+      {
+         startClientStateUpdater();
+      }
+   }
    
    public void onQuit(QuitEvent event)
    {
@@ -978,7 +993,7 @@ public class Application implements ApplicationEventHandlers
          }
       });
       
-      clientStateUpdaterInstance_ = clientStateUpdater_.get();
+      startClientStateUpdater();
       
       // initiate action if requested. do this after a delay 
       // so that the source database has time to load
@@ -1061,7 +1076,18 @@ public class Application implements ApplicationEventHandlers
       server_.disconnect();
       
       satelliteManager_.closeAllSatellites();
-      
+     
+      stopClientStateUpdater();
+   }
+   
+   private void startClientStateUpdater()
+   {
+      if (clientStateUpdaterInstance_ == null)
+         clientStateUpdaterInstance_ = clientStateUpdater_.get();
+   }
+   
+   private void stopClientStateUpdater()
+   {
       if (clientStateUpdaterInstance_ != null)
       {
          clientStateUpdaterInstance_.suspend();
