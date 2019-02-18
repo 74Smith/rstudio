@@ -530,13 +530,10 @@ public class ApplicationQuit implements SaveActionChangedHandler,
             globalDisplay_.getProgressIndicator("Error"));
       progress.onTimedProgress("Restarting R...", 1000);
       
-      final Operation onRestartComplete = new Operation() {
-         @Override
-         public void execute()
-         {
-            suspendingAndRestarting_ = false;
-            progress.onCompleted();
-         }
+      final Operation onRestartComplete = () -> {
+         suspendingAndRestarting_ = false;
+         progress.onCompleted();
+         eventBus_.fireEvent(new RestartStatusEvent(RestartStatusEvent.RESTART_COMPLETED));
       };
 
       // perform the suspend and restart
@@ -557,15 +554,9 @@ public class ApplicationQuit implements SaveActionChangedHandler,
                eventBus_.fireEvent(new ConsoleRestartRCompletedEvent());
             }
             onRestartComplete.execute();
-
-            eventBus_.fireEvent(new RestartStatusEvent(
-                                RestartStatusEvent.RESTART_COMPLETED));
             },
          () -> { // failure
             onRestartComplete.execute();
-
-            eventBus_.fireEvent(new RestartStatusEvent(RestartStatusEvent.RESTART_COMPLETED));
-
             setPendinqQuit(DesktopFrame.PENDING_QUIT_NONE);
          });
    }
