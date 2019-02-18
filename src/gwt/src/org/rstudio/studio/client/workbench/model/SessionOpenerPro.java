@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.workbench.model;
 
-import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.user.client.Command;
 import com.google.inject.Provider;
@@ -315,18 +314,8 @@ public class SessionOpenerPro extends SessionOpener
       }
       
       new NotifyNoSessionJob(currentSessionId(),
-            () -> waitForSessionRestart(onClosed, onFailed), onFailed);
+            () -> waitForSessionRestart(onClosed), onFailed);
       
-   }
-   
-   protected void waitForSessionRestart(Command onCompleted, Command onFailed)
-   {
-      launchSession(
-            GWT.getHostPageBaseURL(),
-            userIdentity(),
-            getLaunchSpec(),
-            false, /*deleteSessionOnFailure*/
-            (url) -> sendPing(200, 25, onCompleted));
    }
    
    private static String appendLauncherParams(String url)

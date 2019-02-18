@@ -176,7 +176,7 @@ public class SessionOpener
          @Override
          protected void onSuccess()
          {
-            waitForSessionJobExit(() -> waitForSessionRestart(onCompleted, onFailed), onFailed);
+            waitForSessionJobExit(() -> waitForSessionRestart(onCompleted), onFailed);
          }
          @Override
          protected void onFailure()
@@ -186,23 +186,20 @@ public class SessionOpener
       });
    }
    
-   /**
-    * Wait for current session job to close
-    */
    protected void waitForSessionJobExit(Command onClosed, Command onFailure)
    {
       // for regular sessions, no job to wait for
       onClosed.execute();
    }
    
-   protected void waitForSessionRestart(Command onCompleted, Command onFailed)
+   protected void waitForSessionRestart(Command onCompleted)
    {
       sendPing(200, 25, onCompleted);
    }
    
-   protected void sendPing(int delayMs,
-                           final int maxRetries,
-                           final Command onCompleted)
+   private void sendPing(int delayMs,
+                         final int maxRetries,
+                         final Command onCompleted)
    {
       Scheduler.get().scheduleFixedDelay(new RepeatingCommand() {
 
