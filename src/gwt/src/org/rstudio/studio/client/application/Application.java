@@ -574,11 +574,11 @@ public class Application implements ApplicationEventHandlers
       // don't try to persist client state while restarting
       if (event.getStatus() == RestartStatusEvent.RESTART_INITIATED)
       {
-         stopClientStateUpdater();
+         pauseClientStateUpdater();
       }
       else if (event.getStatus() == RestartStatusEvent.RESTART_COMPLETED)
       {
-         startClientStateUpdater();
+         resumeClientStateUpdater();
       }
    }
    
@@ -992,8 +992,8 @@ public class Application implements ApplicationEventHandlers
             showToolbar(event.getValue());
          }
       });
-      
-      startClientStateUpdater();
+   
+      clientStateUpdaterInstance_ = clientStateUpdater_.get();
       
       // initiate action if requested. do this after a delay 
       // so that the source database has time to load
@@ -1077,21 +1077,9 @@ public class Application implements ApplicationEventHandlers
       
       satelliteManager_.closeAllSatellites();
      
-      stopClientStateUpdater();
-   }
-   
-   private void startClientStateUpdater()
-   {
-      if (clientStateUpdaterInstance_ == null)
-         clientStateUpdaterInstance_ = clientStateUpdater_.get();
-   }
-   
-   private void stopClientStateUpdater()
-   {
       if (clientStateUpdaterInstance_ != null)
       {
          clientStateUpdaterInstance_.suspend();
-         clientStateUpdaterInstance_ = null;
       }
    }
    
@@ -1147,6 +1135,18 @@ public class Application implements ApplicationEventHandlers
       commands_.runSelectionAsLauncherJob().remove();
    }
 
+   private void pauseClientStateUpdater()
+   {
+      if (clientStateUpdaterInstance_ != null)
+         clientStateUpdaterInstance_.pauseSendingUpdates();
+   }
+   
+   private void resumeClientStateUpdater()
+   {
+      if (clientStateUpdaterInstance_ != null)
+         clientStateUpdaterInstance_.resumeSendingUpdates();
+   }
+   
    private final ApplicationView view_ ;
    private final GlobalDisplay globalDisplay_ ;
    private final EventBus events_;
