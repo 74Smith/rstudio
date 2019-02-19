@@ -1080,6 +1080,7 @@ public class Application implements ApplicationEventHandlers
       if (clientStateUpdaterInstance_ != null)
       {
          clientStateUpdaterInstance_.suspend();
+         clientStateUpdaterInstance_ = null;
       }
    }
    
