@@ -120,7 +120,10 @@ public class ClientStateUpdater extends TimeBufferedCommand
       try
       {
          if (pauseSendingUpdates_)
+         {
             onComplete(shouldSchedulePassive);
+            return;
+         }
 
          server_.updateClientState(
                state.getTemporaryData(),
