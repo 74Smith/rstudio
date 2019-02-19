@@ -23,6 +23,7 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.Application;
 import org.rstudio.studio.client.application.ApplicationAction;
+import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.application.model.RVersionSpec;
@@ -49,9 +50,10 @@ public class SessionOpenerPro extends SessionOpener
    @Inject
    SessionOpenerPro(Provider<Application> pApplication,
                     Provider<GlobalDisplay> pDisplay,
-                    Provider<ApplicationServerOperations> pServer)
+                    Provider<ApplicationServerOperations> pServer,
+                    Provider<EventBus> pEventBus)
    {
-      super(pApplication, pDisplay, pServer);
+      super(pApplication, pDisplay, pServer, pEventBus);
    }
 
    /**
@@ -305,16 +307,16 @@ public class SessionOpenerPro extends SessionOpener
    }
    
    @Override
-   protected void waitForSessionJobExit(Command onClosed, Command onFailed)
+   protected void waitForSessionJobExit(final String afterRestartCommand, Command onClosed, Command onFailed)
    {
       if (!isLauncherSession())
       {
-         super.waitForSessionJobExit(onClosed, onFailed);
+         super.waitForSessionJobExit(afterRestartCommand, onClosed, onFailed);
          return;
       }
       
       new NotifyNoSessionJob(currentSessionId(),
-            () -> waitForSessionRestart(onClosed), onFailed);
+            () -> waitForSessionRestart(afterRestartCommand, onClosed), onFailed);
       
    }
    
