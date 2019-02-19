@@ -59,12 +59,12 @@ public class SessionOpenerPro extends SessionOpener
     * parameters.
     */
    private void resumeSession(String sessionId,
-                             String url,
-                             String user,
-                             LaunchSpec launchSpec,
-                             Consumer<String> sessionReady)
+                              String url,
+                              String user,
+                              LaunchSpec launchSpec,
+                              Consumer<String> sessionReady)
    {
-      if (notLauncherSession())
+      if (!isLauncherSession())
       {
          sessionReady.accept(url);
          return;
@@ -96,12 +96,12 @@ public class SessionOpenerPro extends SessionOpener
     * Note that the session ID must already be allocated.
     */
    private void launchSession(String url,
-                             String user,
-                             LaunchSpec launchSpec,
-                             boolean deleteSessionOnFailure,
-                             Consumer<String> sessionReady)
+                              String user,
+                              LaunchSpec launchSpec,
+                              boolean deleteSessionOnFailure,
+                              Consumer<String> sessionReady)
    {
-      if (notLauncherSession())
+      if (!isLauncherSession())
       {
          sessionReady.accept(url);
          return;
@@ -174,7 +174,7 @@ public class SessionOpenerPro extends SessionOpener
                                  boolean editExistingLauncherParams,
                                  Consumer<String> navigate)
    {
-      if (notLauncherSession())
+      if (!isLauncherSession())
       {
          super.navigateToSession(sessionUrl, sessionId, launchParams,
                                  verb, editExistingLauncherParams, navigate);
@@ -242,7 +242,7 @@ public class SessionOpenerPro extends SessionOpener
    @Override
    public void switchSession(String nextSessionUrl)
    {
-      if (notLauncherSession())
+      if (!isLauncherSession())
       {
          super.switchSession(nextSessionUrl);
          return;
@@ -307,7 +307,7 @@ public class SessionOpenerPro extends SessionOpener
    @Override
    protected void waitForSessionJobExit(Command onClosed, Command onFailed)
    {
-      if (notLauncherSession())
+      if (!isLauncherSession())
       {
          super.waitForSessionJobExit(onClosed, onFailed);
          return;
@@ -323,9 +323,9 @@ public class SessionOpenerPro extends SessionOpener
       return ApplicationAction.addLauncherFlag(url);
    }
    
-   public static boolean notLauncherSession()
+   public static boolean isLauncherSession()
    {
-      return !RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
+      return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
    }
    
    private static LaunchSpec getLaunchSpec()
