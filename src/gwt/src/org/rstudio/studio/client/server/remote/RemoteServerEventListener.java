@@ -32,7 +32,7 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import java.util.HashMap;
 
 
-class RemoteServerEventListener
+class RemoteServerEventListener 
 {
    /**
     * Stores the context needed to complete an async request.
@@ -92,9 +92,9 @@ class RemoteServerEventListener
          }
       });
    }
-   
+     
    public void start()
-   {
+   {      
       // start should never be called on a running event listener!
       // (need to protect against extra requests going to the server
       // and starving the browser of its 2 connections)
@@ -127,7 +127,7 @@ class RemoteServerEventListener
    }
      
    public void stop()
-   {
+   {        
       isListening_ = false;
       listenCount_ = 0;
       if (activeRequestCallback_ != null)
@@ -290,7 +290,7 @@ class RemoteServerEventListener
          
          @Override
          public void onError(ServerError error)
-         {
+         {           
             // stop listening for events
             stop();
             
@@ -453,7 +453,7 @@ class RemoteServerEventListener
          callback.onResponseReceived(request, response);
       }
    }
-   
+
    private final RemoteServer server_;
    
    // note: kSecondListenDelayMs must be less than kWatchdogIntervalMs
