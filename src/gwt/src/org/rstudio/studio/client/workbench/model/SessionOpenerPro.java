@@ -15,13 +15,20 @@
 package org.rstudio.studio.client.workbench.model;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.user.client.Command;
+import com.google.inject.Provider;
+import com.google.inject.Singleton;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.Application;
 import org.rstudio.studio.client.application.ApplicationAction;
+import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.model.ActiveSession;
+import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.SessionScope;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.launcher.NotifyNoSessionJob;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
@@ -32,22 +39,32 @@ import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.ui.ResumeLauncherSessionDialog;
 
+import javax.inject.Inject;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
+@Singleton
 public class SessionOpenerPro extends SessionOpener
 {
+   @Inject
+   SessionOpenerPro(Provider<Application> pApplication,
+                    Provider<GlobalDisplay> pDisplay,
+                    Provider<ApplicationServerOperations> pServer,
+                    Provider<EventBus> pEventBus)
+   {
+      super(pApplication, pDisplay, pServer, pEventBus);
+   }
+
    /**
     * Prepare to relaunch a launcher session, with potentially modified launcher
     * parameters.
     */
-   public static void resumeSession(String sessionId,
-                                    String url,
-                                    String user,
-                                    LaunchSpec launchSpec,
-                                    boolean deleteSessionOnFailure,
-                                    Consumer<String> sessionReady)
+   private void resumeSession(String sessionId,
+                              String url,
+                              String user,
+                              LaunchSpec launchSpec,
+                              Consumer<String> sessionReady)
    {
       if (!isLauncherSession())
       {
@@ -60,7 +77,7 @@ public class SessionOpenerPro extends SessionOpener
          @Override
          public void onResponseReceived(Void response)
          {
-            launchSession(url, user, launchSpec, deleteSessionOnFailure, sessionReady);
+            launchSession(url, user, launchSpec, false /*deleteSessionOnFailure*/, sessionReady);
          }
 
          @Override
@@ -80,11 +97,11 @@ public class SessionOpenerPro extends SessionOpener
     * Launches a launcher session.
     * Note that the session ID must already be allocated.
     */
-   public static void launchSession(String url,
-                                    String user,
-                                    LaunchSpec launchSpec,
-                                    boolean deleteSessionOnFailure,
-                                    Consumer<String> sessionReady)
+   private void launchSession(String url,
+                              String user,
+                              LaunchSpec launchSpec,
+                              boolean deleteSessionOnFailure,
+                              Consumer<String> sessionReady)
    {
       if (!isLauncherSession())
       {
@@ -108,7 +125,7 @@ public class SessionOpenerPro extends SessionOpener
             public void onError(ServerError error)
             {
                Debug.logError(error);
-               display().showErrorMessage(
+               pDisplay_.get().showErrorMessage(
                      "Launch Session",
                      "Unable to start session." +
                            (StringUtil.isNullOrEmpty(error.getMessage()) ?
@@ -121,7 +138,7 @@ public class SessionOpenerPro extends SessionOpener
                      return;
 
                   // delete the session if it failed to launch
-                  server().deleteSessionDir(sessionScope.getSessionId(),
+                  pServer_.get().deleteSessionDir(sessionScope.getSessionId(),
                                             new VoidServerRequestCallback());
                }
             }
@@ -208,7 +225,6 @@ public class SessionOpenerPro extends SessionOpener
                               sessionUrl,
                               userIdentity(),
                               input.getLaunchSpec(),
-                              false, /*deleteSessionOnFailure*/
                               navigate)
                      ).showModal();
                }
@@ -216,7 +232,7 @@ public class SessionOpenerPro extends SessionOpener
                @Override
                public void onError(ServerError error)
                {
-                  display().showErrorMessage(
+                  pDisplay_.get().showErrorMessage(
                         "Resume Session",
                         "Could not determine session job state." +
                               (StringUtil.isNullOrEmpty(error.getMessage()) ?
@@ -247,7 +263,7 @@ public class SessionOpenerPro extends SessionOpener
                   // it doesn't resolve as expected and will call this method, instead!
          },
          () -> { // timeout or error
-            getApplication().loadUserHomePage();
+            pApplication_.get().loadUserHomePage();
          });
    }
    
@@ -263,19 +279,12 @@ public class SessionOpenerPro extends SessionOpener
             directory,
             rVersion,
             launchParams,
-            new Consumer<String>()
-            {
-               @Override
-               public void accept(String url)
-               {
-                  SessionOpenerPro.launchSession(
-                        url,
-                        userIdentity(),
-                        AdaptObject.asLaunchSpec(launchParams),
-                        true, /* deleteSessionOnFailure */
-                        navigate);
-               }
-            });
+            url -> launchSession(
+                  url,
+                  userIdentity(),
+                  AdaptObject.asLaunchSpec(launchParams),
+                  true, /* deleteSessionOnFailure */
+                  navigate));
    }
    
    @Override
@@ -297,6 +306,20 @@ public class SessionOpenerPro extends SessionOpener
          ).showModal();
    }
    
+   @Override
+   protected void waitForSessionJobExit(final String afterRestartCommand, Command onClosed, Command onFailed)
+   {
+      if (!isLauncherSession())
+      {
+         super.waitForSessionJobExit(afterRestartCommand, onClosed, onFailed);
+         return;
+      }
+      
+      new NotifyNoSessionJob(currentSessionId(),
+            () -> waitForSessionRestart(afterRestartCommand, onClosed), onFailed);
+      
+   }
+   
    private static String appendLauncherParams(String url)
    {
       return ApplicationAction.addLauncherFlag(url);
@@ -307,15 +330,15 @@ public class SessionOpenerPro extends SessionOpener
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
    }
    
-   public static LaunchSpec getLaunchSpec()
+   private static LaunchSpec getLaunchSpec()
    {
       return AdaptObject.asLaunchSpec(
             RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters());
    }
    
-   private static RemoteServerPro serverPro()
+   private RemoteServerPro serverPro()
    {
-      return (RemoteServerPro) server();
+      return (RemoteServerPro) pServer_.get();
    }
    
    private static String userIdentity()
