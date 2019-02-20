@@ -15,6 +15,9 @@
 
 #include <queue>
 
+#include <boost/algorithm/string.hpp>
+
+#include <core/system/PosixGroup.hpp>
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/ChunkProxy.hpp>
@@ -35,6 +38,7 @@
 #include <client/LauncherClient.hpp>
 
 #include "ServerJobLauncher.hpp"
+#include "JobLauncherVerification.hpp"
 
 using namespace rstudio::core;
 
@@ -150,7 +154,9 @@ void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConne
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
 
    http::Response& response = ptrConnection->response();
-   core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION), homeUrl, &response);
+   core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
+                                       homeUrl,
+                                       &response);
 
    ptrConnection->writeResponse();
 }
@@ -1009,6 +1015,107 @@ bool proxyLocalhostRequest(
    }
 
    return true;
+}
+
+Error runVerifyInstallationSession(core::system::user::User& user,
+                                   bool* pHandled)
+{
+   Error error = Success();
+
+   if (core::system::effectiveUserIsRoot())
+   {
+      std::ostringstream errorMsg;
+      errorMsg << "Currently running as root user. "
+               << "This is strongly discouraged, and may indicate user mappings are incorrect."
+               << "\nPlease ensure user mappings are correct.";
+      return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+   }
+
+   // verify that the program user is the currently running user
+   std::string programUser = options().serverUser();
+   if (!programUser.empty() &&
+       user.username != programUser)
+   {
+      std::ostringstream errorMsg;
+      errorMsg << "Program user " << programUser
+               << " specified but running as user " << user.username
+               << "\nPlease ensure user mappings are correct.";
+      return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+   }
+
+   // verify that the currently executing user is part of an acceptable group
+   // we can only do this if we are configured to use the default server user
+   // otherwise, administrators can set the user groups to whatever they desire
+   if (programUser == "rstudio-server")
+   {
+      core::system::group::Group group;
+      error = core::system::group::groupFromName("rstudio-server", &group);
+      if (error)
+         return error;
+
+      bool programUserHasCorrectGroup = false;
+
+      if (user.groupId == group.groupId)
+         programUserHasCorrectGroup = true;
+      else
+      {
+         BOOST_FOREACH(const std::string& member, group.members)
+         {
+            if (member == programUser)
+            {
+               programUserHasCorrectGroup = true;
+               break;
+            }
+         }
+      }
+
+      if (!programUserHasCorrectGroup)
+      {
+         std::ostringstream errorMsg;
+         errorMsg << "Program user rstudio-server"
+                  << " does not belong to group rstudio-server."
+                  << "\nPlease ensure user and group mappings are correct.";
+         return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+      }
+   }
+
+   // perform launcher diagnostics (if launcher configuration is enabled)
+   std::cout << "Checking Job Launcher configuration..." << std::endl;
+   bool launcherSessionsEnabled = getServerBoolOption(kLauncherSessionsEnabled);
+   bool hasLauncherAddress = !getServerStringOption(kLauncherAddress).empty();
+   bool launcherEnabled = launcherSessionsEnabled || hasLauncherAddress;
+
+   if (!launcherEnabled)
+   {
+      std::cout << "Job Launcher integration not configured" << std::endl;
+      *pHandled = false;
+      return Success();
+   }
+
+   *pHandled = launcherSessionsEnabled;
+
+   // ensure we have a user specified to run launcher commands as
+   if (getServerStringOption(kVerifyInstallationUserOption).empty())
+   {
+      std::cout << "No Job Launcher user specified with option " kVerifyInstallationUserOption
+                   " - rerun with --" kVerifyInstallationUserOption " to test Launcher configuration"
+                << std::endl;
+      return Success();
+   }
+
+   if (getServerStringOption(kVerifyInstallationUserOption) == options().serverUser())
+   {
+      std::cout << "Cannot test Job Launcher configuration when " kVerifyInstallationUserOption
+                   " is set to the server user. Rerun with a regular user to test Launcher configuration"
+                << std::endl;
+      return Success();
+   }
+
+   error = verifyJobLauncher();
+   if (error)
+      return error;
+
+   return Success();
 }
 
 } // namespace overlay
