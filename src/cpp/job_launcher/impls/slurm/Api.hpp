@@ -17,11 +17,13 @@
 #define LAUNCHER_IMPLS_SLURM_API_HPP
 
 #include <boost/enable_shared_from_this.hpp>
+#include <boost/date_time/posix_time/posix_time_types.hpp>
 
 #include <core/FilePath.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
+#include <impls/JobPruner.hpp>
 
 #include "SlurmApi.hpp"
 #include "UserProfiles.hpp"
@@ -48,6 +50,8 @@ class Api : public ApiBase
 {
 public:
    Api(core::system::AsioProcessSupervisor& supervisor,
+       const boost::posix_time::time_duration& jobExpirationTime,
+       const boost::posix_time::time_duration& jobPruneCheckTime,
        boost::shared_ptr<UserProfiles> pProfiles,
        boost::shared_ptr<IFrameworkCommunicator> comms);
 
@@ -70,7 +74,12 @@ private:
    core::system::AsioProcessSupervisor& supervisor_;
    boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
-   SlurmApi api_;
+
+   SlurmApi slurmApi_;
+
+   JobPrunerPtr jobPruner_;
+   boost::posix_time::time_duration jobExpirationTime_;
+   boost::posix_time::time_duration jobPruneCheckTime_;
 
    core::Error bootstrap();
 

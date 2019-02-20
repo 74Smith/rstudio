@@ -222,11 +222,12 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
    }
    else
    {
-      util::debugLog([jobName]() {
-         return "Failed to parse job name \"" +
-                jobName +
-                "\" - no command or exe found";
-      });
+      util::debugLog([jobName]()
+                     {
+                        return "Failed to parse job name \"" +
+                               jobName +
+                               "\" - no command or exe found";
+                     });
       return Error(errc::ParseError, ERROR_LOCATION);
    }
 
@@ -296,6 +297,17 @@ Error doParseJob(const std::string& jobStr, JobDesc* job)
 }
 
 } // anonymous namespace
+
+bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath)
+{
+   // We know whether a file is default based on whether it has the same location & name we would
+   // generate if none were specified.
+   const boost::regex expr("(?:" + pJob->workingDirectory + "/)?" +
+                           replaceSpecialChars(pJob->name) + "-" + pJob->id + ".(?:out|err)");
+
+
+   return boost::regex_match(filePath, expr);
+}
 
 // This function does not handle an empty string input.
 Error parseSlurmJob(const std::string& jobStr, JobDesc* job)

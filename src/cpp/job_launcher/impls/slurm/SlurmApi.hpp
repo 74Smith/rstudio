@@ -56,6 +56,8 @@ public:
                                 const std::vector<std::string>& partitions,
                                 core::Error error)> onResult);
 
+   core::Error removeJob(JobPtr pJob);
+
    core::Error submitJob(JobPtr pJob,
                          const std::string& username,
                          boost::function<void(core::Error error)> onSubmit);

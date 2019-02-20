@@ -39,6 +39,55 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
+namespace {
+
+Error removeOutputFile(const FilePath& file, const std::string& username)
+{
+   // Empty files don't need removing.
+   if (file.empty())
+      return Success();
+
+   ProcessResult result;
+   Error error = command_utils::runCommand(
+      "rm",
+      username,
+      { "-f", file.absolutePath() },
+      &result);
+
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not delete output file " + file.absolutePath());
+      LOG_ERROR(error);
+      return error;
+   }
+
+   if (result.exitStatus != 0)
+   {
+      LOG_ERROR_MESSAGE("Deleting output file " + file.absolutePath() +
+                        " exited with non-zero code " +
+                        safe_convert::numberToString(result.exitStatus));
+
+      util::debugLog([&]() { return "Delete output file stdout: " + result.stdOut + "\n "
+                                    "Delete output file stderr: " + result.stdErr; });
+
+      return systemError(result.exitStatus,
+                         "Could not delete output file " + file.absolutePath(),
+                         ERROR_LOCATION);
+   }
+
+   if (file.exists())
+   {
+      error = systemError(boost::system::errc::permission_denied,
+                          "Could not delete output file " + file.absolutePath(),
+                          ERROR_LOCATION);
+
+      LOG_ERROR(error);
+      return error;
+   }
+}
+
+}
+
 const std::string JobField::Arguments     = "Arguments";
 const std::string JobField::Command       = "Command";
 const std::string JobField::EligibleTime  = "EligibleTime";
@@ -368,6 +417,40 @@ Error SlurmApi::getPartitions(
       boost::split(partitions, cmdResult, boost::is_any_of("\n"));
       onResult(partitions, Success());
    });
+}
+
+Error SlurmApi::removeJob(JobPtr pJob)
+{
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   BOOST_ASSERT(jobLock.owns_lock());
+
+   util::debugLog([&pJob]() { return "Deleting job files for job: " + pJob->id; });
+
+   const FilePath workingDir(pJob->workingDirectory);
+
+   FilePath outputFile, errorFile;
+   if (isDefaultSlurmOutputFile(pJob, pJob->stdoutFile))
+   {
+      if (pJob->stdoutFile[0] != '/')
+         outputFile = workingDir.childPath(pJob->stdoutFile);
+      else
+         outputFile = FilePath(pJob->stdoutFile);
+   }
+
+   if (isDefaultSlurmOutputFile(pJob, pJob->stderrFile))
+   {
+      if (pJob->stderrFile[0] != '/')
+         errorFile = workingDir.childPath(pJob->stderrFile);
+      else
+         errorFile = FilePath(pJob->stderrFile);
+   }
+
+   Error error = removeOutputFile(outputFile, options().slurmServiceUser());
+   if (error)
+      return error;
+
+   return removeOutputFile(errorFile, options().slurmServiceUser());
+
 }
 
 Error SlurmApi::submitJob(

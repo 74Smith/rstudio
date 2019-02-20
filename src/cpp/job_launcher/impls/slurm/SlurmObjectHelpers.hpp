@@ -29,6 +29,8 @@ namespace slurm {
 
 struct SlurmCommand;
 
+bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath);
+
 core::Error parseSlurmJob(const std::string& jobStr, JobDesc* job);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* summary);
 core::Error parseSlurmJobs(const std::string& jobsStr, JobList* jobs);
