@@ -283,21 +283,43 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
    bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
 
    // create a new stream
-   boost::shared_ptr<OutputStream> stream(
-      new FileOutputStream(
-         supervisor_,
-         streamingMode,
-         pJob->user,
-         stdout,
-         stderr,
-         boost::bind(&ApiBase::onOutputDataCallback,
-                     boost::weak_ptr<ApiBase>(shared_from_this()),
-                     requestId, pJob->id, _1, _2),
-         boost::bind(&ApiBase::onOutputErrorCallback,
-                     boost::weak_ptr<ApiBase>(shared_from_this()),
-                     requestId, pJob->id)));
-
-   return stream;
+   if (options().useSSH())
+   {
+      return boost::shared_ptr<OutputStream>(
+         new FileOutputStream(
+            supervisor_,
+            streamingMode,
+            pJob->user,
+            stdout,
+            stderr,
+            boost::bind(&ApiBase::onOutputDataCallback,
+                        boost::weak_ptr<ApiBase>(shared_from_this()),
+                        requestId, pJob->id, _1, _2),
+            boost::bind(&ApiBase::onOutputErrorCallback,
+                        boost::weak_ptr<ApiBase>(shared_from_this()),
+                        requestId, pJob->id),
+            options().sshCommand(),
+            options().runSshAsRoot() ? options().rootUser() : pJob->user,
+            options().sshKeyPath(),
+            options().sshHost(),
+            options().sshPort()));
+   }
+   else
+   {
+      return boost::shared_ptr<OutputStream>(
+         new FileOutputStream(
+            supervisor_,
+            streamingMode,
+            pJob->user,
+            stdout,
+            stderr,
+            boost::bind(&ApiBase::onOutputDataCallback,
+                        boost::weak_ptr<ApiBase>(shared_from_this()),
+                        requestId, pJob->id, _1, _2),
+            boost::bind(&ApiBase::onOutputErrorCallback,
+                        boost::weak_ptr<ApiBase>(shared_from_this()),
+                        requestId, pJob->id)));
+   }
 }
 
 Error Api::bootstrap()
