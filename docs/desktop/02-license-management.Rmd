@@ -225,9 +225,14 @@ Once your license server is up and running, users can configure RStudio Desktop 
 
 There is also a way to pre-configure the license server so users don't have to do it, as described in [Administrator Configuration Options].
 
-Once configured, RStudio will begin attempting to obtain a license lease. If this is taking a long time, it could indicate connectivity problems reaching the license server as shown below, or that all available license slots are currently in use.
+Once configured, RStudio will begin attempting to obtain a license lease. If this is taking a long time, it could indicate connectivity problems reaching the license server as shown below.
 
 ![](images/obtain-float-license.png)
+
+When RStudio is unable to obtain a lease at startup because all available leases are in use, then this dialog is shown. This could also happen (rarely) while RStudio is in use and cannot renew its current lease (perhaps because a new license was installed on the license server with fewer available concurrent users). In either case, the user must either wait for a lease to become avalable, change their license settings, or quit.
+
+![](images/no-leases.png)
+
 
 The options in **Manage RStudio License** when using floating licensing are shown here:
 
