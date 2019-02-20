@@ -25,11 +25,17 @@ interface ResourceLimit {
    maxValue?: string;
 }
 
+interface Image {
+   image: string;
+   supports_interactive_sessions: boolean;
+   supports_adhoc_jobs: boolean;
+}
+
 interface Cluster {
    name: string;
    placementConstraints: Array<PlacementConstraint>;
    queues: Array<string>;
-   images: Array<string>;
+   images: Array<Image>;
    resourceLimits: Array<ResourceLimit>;
    supportsContainers: boolean; 
    defaultImage: string;

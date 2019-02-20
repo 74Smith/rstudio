@@ -31,6 +31,19 @@ LaunchParameters::LaunchParameters()
    applyDefaults();
 }
 
+LaunchParameters::LaunchParameters(const std::string& cluster,
+                                   const std::string& containerImage,
+                                   const std::string& name,
+                                   const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
+                                   const std::vector<rstudio::job_launcher::impls::ResourceLimit> limits) :
+   cluster_(cluster),
+   containerImage_(containerImage),
+   name_(name),
+   constraints_(constraints),
+   limits_(limits)
+{
+}
+
 rapid_json::Object LaunchParameters::toJson() const
 {
    rapid_json::Object result;
