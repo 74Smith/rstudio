@@ -178,7 +178,8 @@ Error Api::init()
    if (error)
       return error;
 
-   restartPruneTimer();
+   // start the job pruner.
+   jobPruner_->restartPruneTimer();
 
    return Success();
 }
@@ -277,35 +278,6 @@ Error Api::bootstrap()
    jobPruner_->pruneExpiredJobs();
 
    return Success();
-}
-
-void Api::restartPruneTimer()
-{
-   pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
-                                                     jobPruneCheckTime_));
-   pruneTimer_->async_wait(
-            boost::bind(&Api::onPruneTimerCallback,
-                        boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                        boost::asio::placeholders::error));
-}
-
-void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost::system::error_code& ec)
-{
-   if (ec == boost::asio::error::operation_aborted)
-      return;
-
-   // attempt to upgrade the weak pointer to a shared pointer
-   // if that fails, the instance that requested the callback has been freed, so do nothing
-   if (boost::shared_ptr<Api> impl = instance.lock())
-   {
-      impl->onPruneTimer();
-   }
-}
-
-void Api::onPruneTimer()
-{
-   jobPruner_->pruneExpiredJobs();
-   restartPruneTimer();
 }
 
 void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)

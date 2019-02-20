@@ -89,7 +89,6 @@ private:
    core::system::AsioProcessSupervisor& supervisor_;
 
    JobPrunerPtr jobPruner_;
-   boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
    // cached network info (so we don't need to look it up every time a new job is submitted
    // or when a network request comes in)
@@ -102,11 +101,6 @@ private:
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
    core::Error bootstrap();
-
-   void restartPruneTimer();
-   static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
-                                    const boost::system::error_code& ec);
-   void onPruneTimer();
 
    void startProcessWatchTimer(const JobPtr& pJob,
                                int count = 0);
