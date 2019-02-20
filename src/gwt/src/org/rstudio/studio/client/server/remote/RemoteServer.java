@@ -44,7 +44,6 @@ import org.rstudio.studio.client.application.events.*;
 import org.rstudio.studio.client.application.model.*;
 import org.rstudio.studio.client.common.JSONArrayBuilder;
 import org.rstudio.studio.client.common.JSONUtils;
-import org.rstudio.studio.client.common.UUID;
 import org.rstudio.studio.client.common.codetools.Completions;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.console.ConsoleProcess.ConsoleProcessFactory;
@@ -328,10 +327,7 @@ public class RemoteServer implements Server
       // this allows us to request the current status of routing for this request
       // for launcher jobs
       if (clientInitId_.isEmpty())
-      {
-         UUID uuid = UUID.randomUUID();
-         clientInitId_ = uuid.toString();
-      }
+         clientInitId_ = StringUtil.makeRandomId(32);
 
       // send init request (record clientId and version contained in response)
       JSONArray params = new JSONArray();
