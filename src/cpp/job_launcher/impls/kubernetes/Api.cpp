@@ -141,16 +141,16 @@ Error Api::init()
    // initialize job pruner
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    jobPruner_.reset(
-            new JobPruner(comms_->ioService(),
-                          jobRepository(),
-                          jobExpirationTime_,
-                          jobPruneCheckTime_,
-                          [instance](const JobPtr& pJob,
-                                     const DeleteHandler& onDelete,
-                                     const http::ErrorHandler& onError)
-                          {
-                              instance->kubernetesApi_->fullyDeleteJob(pJob->id, onDelete, onError);
-                          }));
+      new JobPruner(comms_->ioService(),
+                    jobRepository(),
+                    jobExpirationTime_,
+                    jobPruneCheckTime_,
+                    [instance](const JobPtr& pJob,
+                               const DeleteHandler& onDelete,
+                               const http::ErrorHandler& onError)
+                    {
+                        instance->kubernetesApi_->fullyDeleteJob(pJob->id, onDelete, onError);
+                    }));
 
    // bootstrap jobs - pull kubernetes jobs into memory for quick caching
    error = bootstrap();
