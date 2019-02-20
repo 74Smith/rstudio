@@ -158,7 +158,8 @@ public class Application implements ApplicationEventHandlers
    }
      
    public void go(final RootLayoutPanel rootPanel, 
-                  final Command dismissLoadingProgress)
+                  final Command dismissLoadingProgress,
+                  final ServerRequestCallback<String> connectionStatusCallback)
    {
       rootPanel_ = rootPanel;
 
@@ -232,7 +233,7 @@ public class Application implements ApplicationEventHandlers
             }
             else
             {
-        	   ArrayList<String> buttonLabels = new ArrayList<String>();
+        	      ArrayList<String> buttonLabels = new ArrayList<String>();
                ArrayList<Operation> buttonOperations = new ArrayList<Operation>();
 
                buttonLabels.add("Retry");
@@ -256,6 +257,28 @@ public class Application implements ApplicationEventHandlers
             }
          }
       }) ;
+
+      if (!showLongInitDialog)
+      {
+         server_.getJobConnectionStatus(new ServerRequestCallback<String>() {
+            @Override
+            public void onResponseReceived(String message)
+            {
+               connectionStatusCallback.onResponseReceived(message);
+
+               if (!message.isEmpty())
+               {
+                  // keep making the request to continue getting status updates
+                  server_.getJobConnectionStatus(this);
+               }
+            }
+            @Override
+            public void onError(ServerError error)
+            {
+               connectionStatusCallback.onError(error);
+            }
+         });
+      }
    }  
    
    @Handler

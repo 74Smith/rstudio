@@ -44,6 +44,7 @@ import org.rstudio.studio.client.application.events.*;
 import org.rstudio.studio.client.application.model.*;
 import org.rstudio.studio.client.common.JSONArrayBuilder;
 import org.rstudio.studio.client.common.JSONUtils;
+import org.rstudio.studio.client.common.UUID;
 import org.rstudio.studio.client.common.codetools.Completions;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.console.ConsoleProcess.ConsoleProcessFactory;
@@ -322,10 +323,20 @@ public class RemoteServer implements Server
 
    public void clientInit(String baseURL,
                      final ServerRequestCallback<SessionInfo> requestCallback)
-   {      
+   {
+      // generate a unique id to represent this client init request
+      // this allows us to request the current status of routing for this request
+      // for launcher jobs
+      if (clientInitId_.isEmpty())
+      {
+         UUID uuid = UUID.randomUUID();
+         clientInitId_ = uuid.toString();
+      }
+
       // send init request (record clientId and version contained in response)
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(baseURL));
+      params.set(1, new JSONString(clientInitId_));
       sendRequest(RPC_SCOPE, 
                   CLIENT_INIT, 
                   params,
@@ -339,6 +350,32 @@ public class RemoteServer implements Server
             requestCallback.onResponseReceived(sessionInfo);
          }
    
+         public void onError(ServerError error)
+         {
+            requestCallback.onError(error);
+         }
+      });
+   }
+
+   public void getJobConnectionStatus(final ServerRequestCallback<String> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(clientInitId_));
+      params.set(1, new JSONString(connectionMsgId_));
+      sendRequest(RPC_SCOPE,
+                  GET_JOB_CONNECTION_STATUS,
+                  params,
+                  new ServerRequestCallback<JsObject>() {
+
+         @Override
+         public void onResponseReceived(JsObject value)
+         {
+            connectionMsgId_ = value.getElement("id").toString();
+            String message = value.getElement("message").toString();
+
+            requestCallback.onResponseReceived(message);
+         }
+         @Override
          public void onError(ServerError error)
          {
             requestCallback.onError(error);
@@ -5875,6 +5912,8 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, REPLACE_COMMENT_HEADER, params, callback);
    }
 
+   private String clientInitId_ = "";
+   private String connectionMsgId_ = "";
    private String clientId_;
    private String clientVersion_ = "";
    private JsObject launchParameters_;
@@ -5906,6 +5945,7 @@ public class RemoteServer implements Server
 
    // session methods
    private static final String CLIENT_INIT = "client_init";
+   private static final String GET_JOB_CONNECTION_STATUS = "get_job_connection_status";
    private static final String ACCEPT_AGREEMENT = "accept_agreement";
    private static final String SUSPEND_SESSION = "suspend_session";
    private static final String HANDLE_UNSAVED_CHANGES_COMPLETED = "handle_unsaved_changes_completed";
