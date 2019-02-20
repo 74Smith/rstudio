@@ -258,27 +258,7 @@ public class Application implements ApplicationEventHandlers
          }
       }) ;
 
-      if (!showLongInitDialog)
-      {
-         server_.getJobConnectionStatus(new ServerRequestCallback<String>() {
-            @Override
-            public void onResponseReceived(String message)
-            {
-               connectionStatusCallback.onResponseReceived(message);
-
-               if (!message.isEmpty())
-               {
-                  // keep making the request to continue getting status updates
-                  server_.getJobConnectionStatus(this);
-               }
-            }
-            @Override
-            public void onError(ServerError error)
-            {
-               connectionStatusCallback.onError(error);
-            }
-         });
-      }
+      sessionOpener_.getJobConnectionStatus(connectionStatusCallback);
    }  
    
    @Handler

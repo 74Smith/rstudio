@@ -357,30 +357,9 @@ public class RemoteServer implements Server
       });
    }
 
+   @Override
    public void getJobConnectionStatus(final ServerRequestCallback<String> requestCallback)
    {
-      JSONArray params = new JSONArray();
-      params.set(0, new JSONString(clientInitId_));
-      params.set(1, new JSONString(connectionMsgId_));
-      sendRequest(RPC_SCOPE,
-                  GET_JOB_CONNECTION_STATUS,
-                  params,
-                  new ServerRequestCallback<JsObject>() {
-
-         @Override
-         public void onResponseReceived(JsObject value)
-         {
-            connectionMsgId_ = value.getElement("id").toString();
-            String message = value.getElement("message").toString();
-
-            requestCallback.onResponseReceived(message);
-         }
-         @Override
-         public void onError(ServerError error)
-         {
-            requestCallback.onError(error);
-         }
-      });
    }
    
    private void setArrayString(JSONArray params, int index, List<String> what) {
@@ -5912,8 +5891,7 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, REPLACE_COMMENT_HEADER, params, callback);
    }
 
-   private String clientInitId_ = "";
-   private String connectionMsgId_ = "";
+   protected String clientInitId_ = "";
    private String clientId_;
    private String clientVersion_ = "";
    private JsObject launchParameters_;
@@ -5945,7 +5923,6 @@ public class RemoteServer implements Server
 
    // session methods
    private static final String CLIENT_INIT = "client_init";
-   private static final String GET_JOB_CONNECTION_STATUS = "get_job_connection_status";
    private static final String ACCEPT_AGREEMENT = "accept_agreement";
    private static final String SUSPEND_SESSION = "suspend_session";
    private static final String HANDLE_UNSAVED_CHANGES_COMPLETED = "handle_unsaved_changes_completed";

@@ -319,6 +319,29 @@ public class SessionOpenerPro extends SessionOpener
             () -> waitForSessionRestart(afterRestartCommand, onClosed), onFailed);
       
    }
+
+   @Override
+   public void getJobConnectionStatus(final ServerRequestCallback<String> connectionStatusCallback)
+   {
+      pServer_.get().getJobConnectionStatus(new ServerRequestCallback<String>() {
+         @Override
+         public void onResponseReceived(String message)
+         {
+            connectionStatusCallback.onResponseReceived(message);
+
+            if (!message.isEmpty())
+            {
+               // keep making the request to continue getting status updates
+               pServer_.get().getJobConnectionStatus(this);
+            }
+         }
+         @Override
+         public void onError(ServerError error)
+         {
+            connectionStatusCallback.onError(error);
+         }
+      });
+   }
    
    private static String appendLauncherParams(String url)
    {
