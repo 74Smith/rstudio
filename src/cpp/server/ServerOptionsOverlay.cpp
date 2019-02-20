@@ -108,6 +108,7 @@ int getServerIntOption(const std::string& name, int defaultValue)
 }
 
 void Options::addOverlayOptions(
+                       boost::program_options::options_description* pVerify,
                        boost::program_options::options_description* pServer,
                        boost::program_options::options_description* pWWW,
                        boost::program_options::options_description* pRSession,

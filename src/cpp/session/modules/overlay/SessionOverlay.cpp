@@ -104,6 +104,11 @@ void streamLauncherOutput(const std::string& jobId,
    return modules::job_launcher::streamOutput(jobId, listening);
 }
 
+int verifyInstallation()
+{
+   return EXIT_SUCCESS;
+}
+
 // NOTE: When adding new overlay methods for RStudio Server Pro, be sure
 // to also provide appropriate implementations in SessionDesktopOverlay.cpp
 // or Desktop Pro won't link.
