@@ -147,6 +147,21 @@ Error Api::init()
    if (error)
       return error;
 
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   jobPruner_.reset(
+      new JobPruner(comms_->ioService(),
+                    jobRepository_,
+                    jobExpirationTime_,
+                    jobPruneCheckTime_,
+                    [instance](const JobPtr& pJob,
+                               const DeleteHandler& onDelete,
+                               const http::ErrorHandler& onError)
+                    {
+                       // erase job files
+                       instance->fileUtils_.deleteJobFiles(pJob->lock(), pJob);
+                       onDelete();
+                    }));
+
    error = populateHost();
    if (error)
       return error;
@@ -259,7 +274,7 @@ Error Api::bootstrap()
    }
 
    // prune any jobs that may have expired while the program was not running
-   pruneExpiredJobs();
+   jobPruner_->pruneExpiredJobs();
 
    return Success();
 }
@@ -289,48 +304,8 @@ void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost
 
 void Api::onPruneTimer()
 {
-   pruneExpiredJobs();
+   jobPruner_->pruneExpiredJobs();
    restartPruneTimer();
-}
-
-void Api::pruneExpiredJobs()
-{
-   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
-
-   std::vector<JobPtr> jobs = jobRepository_->jobs("*");
-
-   std::vector<JobPtr> pruneJobs;
-
-   // build a list of jobs that should be pruned
-   for (const JobPtr& pJob : jobs)
-   {
-      if (pJob->status == impls::Job::Status::Running)
-         continue;
-
-      // make sure the last update time has been initialized
-      // all code paths dealing with a job should update this value
-      BOOST_ASSERT(pJob->lastUpdateTime != boost::posix_time::not_a_date_time);
-
-      if ((now - pJob->lastUpdateTime) > jobExpirationTime_)
-      {
-         // mark this job for deletion
-         pruneJobs.push_back(pJob);
-      }
-   }
-
-   if (pruneJobs.size() == 0)
-      return;
-
-   // prune the expired jobs that met the pruning criteria
-   for (const auto& pJob : pruneJobs)
-   {
-      util::debugLog([&]() { return "Pruning job " + pJob->id; });
-
-      // erase job files
-      fileUtils_.deleteJobFiles(pJob->lock(), pJob);
-
-      jobRepository_->removeJob(pJob);
-   }
 }
 
 void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)

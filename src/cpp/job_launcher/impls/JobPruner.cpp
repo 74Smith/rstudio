@@ -132,15 +132,15 @@ void JobPruner::pruneExpiredJobs()
 
 void JobPruner::pruneJob(const JobPtr& pJob)
 {
-   JobPrunerPtr instance = shared_from_this();
    auto pruneError = [pJob](const core::Error& error)
    {
       LOG_ERROR_MESSAGE("Could not prune job: " + pJob->id);
       LOG_ERROR(error);
    };
 
-   pruneHandler_(pJob->id,
-    [=]()
+   JobPrunerPtr instance = shared_from_this();
+   pruneHandler_(pJob,
+    [instance, pJob]()
     {
        util::debugLog([&]() { return "Pruned job " + pJob->id; });
        instance->jobRepository_->removeJob(pJob);

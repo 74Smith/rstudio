@@ -24,6 +24,7 @@
 #include <core/system/PosixProcess.hpp>
 
 #include <impls/ApiBase.hpp>
+#include <impls/JobPruner.hpp>
 
 #include "FileUtils.hpp"
 #include "LocalResourceUtilizationStream.hpp"
@@ -79,12 +80,15 @@ protected:
                               const JobPtr& pJob);
 
 private:
+   typedef boost::shared_ptr<Api> SharedThis;
+
    FileUtils fileUtils_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
 
+   JobPrunerPtr jobPruner_;
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
    // cached network info (so we don't need to look it up every time a new job is submitted
@@ -100,7 +104,6 @@ private:
    core::Error bootstrap();
 
    void restartPruneTimer();
-   void pruneExpiredJobs();
    static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
                                     const boost::system::error_code& ec);
    void onPruneTimer();

@@ -31,7 +31,7 @@ namespace job_launcher {
 namespace impls {
 
 typedef boost::function<void()> DeleteHandler;
-typedef boost::function<void(const std::string& jobId,
+typedef boost::function<void(const JobPtr& pJob,
                              const DeleteHandler& onDelete,
                              const core::http::ErrorHandler& onError)>
         PruneHandler;

@@ -145,11 +145,11 @@ Error Api::init()
                           jobRepository(),
                           jobExpirationTime_,
                           jobPruneCheckTime_,
-                          [instance](const std::string& jobId,
+                          [instance](const JobPtr& pJob,
                                      const DeleteHandler& onDelete,
                                      const http::ErrorHandler& onError)
                           {
-                              instance->kubernetesApi_->fullyDeleteJob(jobId, onDelete, onError);
+                              instance->kubernetesApi_->fullyDeleteJob(pJob->id, onDelete, onError);
                           }));
 
    // bootstrap jobs - pull kubernetes jobs into memory for quick caching
