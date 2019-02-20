@@ -875,7 +875,7 @@ Error runVerifyInstallationSession(core::system::user::User& user,
       return Success();
    }
 
-   *pHandled = true;
+   *pHandled = launcherSessionsEnabled;
 
    // ensure we have a user specified to run launcher commands as
    if (getServerStringOption(kVerifyInstallationUserOption).empty())
