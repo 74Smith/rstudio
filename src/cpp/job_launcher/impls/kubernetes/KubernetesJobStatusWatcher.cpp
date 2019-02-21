@@ -32,6 +32,29 @@ namespace kubernetes {
 using namespace rstudio::core;
 namespace json = rapid_json;
 
+namespace {
+
+bool isFutureStatus(const std::string& currentStatus,
+                    const std::string& nextStatus)
+{
+   if (nextStatus == Job::Status::Running ||
+       nextStatus == Job::Status::Canceled)
+   {
+      return currentStatus == Job::Status::Pending;
+   }
+   else if (nextStatus == Job::Status::Finished ||
+            nextStatus == Job::Status::Killed)
+   {
+      return currentStatus == Job::Status::Running ||
+             currentStatus == Job::Status::Suspended ||
+             currentStatus == Job::Status::Pending;
+   }
+
+   return false;
+}
+
+}
+
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
@@ -153,6 +176,56 @@ void KubernetesJobStatusWatcher::onServiceUpdateCallback(const boost::weak_ptr<K
    {
       impl->onServiceUpdate(serviceUpdate, impl->nextWatchId());
    }
+}
+
+void KubernetesJobStatusWatcher::updateJobStatus(boost::unique_lock<boost::mutex>& jobLock,
+                                                 const JobPtr& pJob,
+                                                 const std::string& status,
+                                                 const std::string& statusMessage,
+                                                 const boost::posix_time::ptime& updateTime)
+{
+   // because we update the job status from different concurrent streams (pods and events)
+   // it is possible that a job transition could be missed in the case where
+   // an event is generated for a job and is processed, but the event occurred later in time
+   // than an incoming pod update for a job changing state (but we received the pod update after the event)
+   //
+   // in this case, we need to ensure that if a job is transitioning to a future job status
+   // in the state machine, we take the update regardless of when the last update time of the job was
+   // this is a valid strategy because jobs follow the following linear state machine:
+   // Pending -> Running -> Finished
+   //                    -> Killed
+   //                   <-> Suspended -> Finished
+   //                                 -> Killed
+   //         -> Canceled
+
+   std::string latestStatusMessage = statusMessage;
+   boost::posix_time::ptime latestTime = updateTime;
+
+   if (pJob->lastUpdateTime > updateTime)
+   {
+      if (pJob->status != status)
+      {
+         if (isFutureStatus(pJob->status, status))
+         {
+            // job is transitioning to the next state in the FSM
+            // we need to update the job status, but keep the statusMessage
+            // that already exists in the job (since this is due to a newer
+            // event having been processed before the pod transition)
+            latestStatusMessage = pJob->statusMessage;
+            latestTime = pJob->lastUpdateTime;
+         }
+      }
+   }
+
+   // filter out status message if this is a terminal job state
+   // it is possible for events to be generated after the job has finished that are no longer
+   // of interest (such as the server continuing to attempt to pull images)
+   // and also possible for the job to start and finish at the same second-resolution timestamp
+   // which could cause events generated at that same time to be replayed continuously onto the finished job
+   if (Job::Status::isTerminal(status))
+      latestStatusMessage.clear();
+
+   notifier_->updateJobStatus(jobLock, pJob, status, latestStatusMessage, latestTime);
 }
 
 void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
@@ -305,8 +378,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    }
 
    // update job status message based on this event's details
-   notifier_->updateJobStatus(jobLock, pJob, pJob->status,
-                              message, lastUpdateTime);
+   updateJobStatus(jobLock, pJob, pJob->status, message, lastUpdateTime);
 
    jobRepository_->setLastEventId(jobLock, pJob, watchId);
 }
@@ -631,8 +703,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       // update time as the last update we received is not harmful (if just barely a little disingenuous)
       if (lastUpdateTime.is_not_a_date_time())
          lastUpdateTime = pJob->lastUpdateTime;
-      notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase),
-                                 statusMessage, lastUpdateTime);
+      updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), statusMessage, lastUpdateTime);
    }
    else
    {
@@ -666,7 +737,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
                LOG_ERROR(error);
          }
 
-         notifier_->updateJobStatus(jobLock, pJob, jobStatus, std::string(), deletionTime);
+         updateJobStatus(jobLock, pJob, jobStatus, std::string(), deletionTime);
       }
    }
 
