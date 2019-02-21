@@ -28,6 +28,15 @@ namespace util {
 namespace {
 
 bool s_debug = false;
+const char DELIM = ';';
+const char * const OCCURRED_AT = "OCCURRED AT";
+
+std::string cleanDelims(const std::string& source)
+{
+   std::string cleanTarget(source);
+   std::replace(cleanTarget.begin(), cleanTarget.end(), DELIM, ' ');
+   return cleanTarget;
+}
 
 }
 
@@ -53,6 +62,43 @@ void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context,
    std::string logStr = contextStr + " " + func();
 
    LOG_DEBUG_MESSAGE(logStr);
+}
+
+void debugError(const core::Error& error)
+{
+   if (!s_debug) return;
+
+   // note: following logging code duplicated from Log.cpp
+   // logging has been greatly refactored in 1.3 and this should not be needed
+   // and should be removed on the 1.3 branch, opting to call the logging methods
+   // exposed directly (i.e. writeError)
+   const boost::system::error_code& ec = error.code();
+   std::ostringstream errorStream;
+   errorStream << "ERROR " << ec.category().name() << " error "
+               << ec.value() << " (" << ec.message() << ")";
+
+   // properties
+   if ( !error.properties().empty() )
+   {
+      errorStream << " [" ;
+      std::vector<std::pair<std::string,std::string> >::const_iterator
+      it = error.properties().begin() ;
+      errorStream << it->first << "=" << it->second ;
+      ++it ;
+      for ( ; it != error.properties().end(); ++it)
+         errorStream << ", " << it->first << "=" << it->second ;
+      errorStream << "]" ;
+   }
+
+   // clean delims and output
+   std::ostringstream os;
+   os << cleanDelims(errorStream.str());
+
+   // location
+   os << DELIM << " " << OCCURRED_AT << ": "
+      << cleanDelims(error.location().asString());
+
+   LOG_DEBUG_MESSAGE(os.str());
 }
 
 } // namespace util

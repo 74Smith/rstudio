@@ -261,11 +261,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
           {
              // simply debug log this error - it is a common case that we receive an old event
              // that is for a job that has long since been pruned, and the error can safely be ignored
-             const boost::system::error_code& ec = error.code();
-             std::stringstream errorStream;
-             errorStream << "ERROR " << ec.category().name() << " error "
-                         << ec.value() << " (" << ec.message() << ")";
-             util::debugLog([&](){ return errorStream.str(); });
+             util::debugError(error);
           });
 
          return;
