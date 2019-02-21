@@ -653,7 +653,25 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       // this means that it was likely pruned by another kubernetes plugin
       // in this case, we do not need to update the job status
       if (!jobStatus.empty())
-         notifier_->updateJobStatus(jobLock, pJob, jobStatus);
+      {
+         // use the deletionTimestamp from the server for the update time
+         // to prevent possible clock drift from the Kubernetes server
+         std::string deletionTimestamp;
+         boost::posix_time::ptime deletionTime = pJob->lastUpdateTime;
+         error = json::getOptionalParam(metadata, "deletionTimestamp", std::string(), &deletionTimestamp);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else if (!deletionTimestamp.empty())
+         {
+            error = kubernetesTimeToPTime(deletionTimestamp, &deletionTime);
+            if (error)
+               LOG_ERROR(error);
+         }
+
+         notifier_->updateJobStatus(jobLock, pJob, jobStatus, std::string(), deletionTime);
+      }
    }
 
    // if the job is now in a terminal state, tell the pruner to
