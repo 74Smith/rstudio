@@ -233,7 +233,7 @@ public class Application implements ApplicationEventHandlers
             }
             else
             {
-        	      ArrayList<String> buttonLabels = new ArrayList<String>();
+               ArrayList<String> buttonLabels = new ArrayList<String>();
                ArrayList<Operation> buttonOperations = new ArrayList<Operation>();
 
                buttonLabels.add("Retry");
