@@ -30,7 +30,7 @@ The RStudio Server process `rserver` must be configured to communicate with the 
 Config Option | Description | Required (Y/N) | Default Value
 ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------
 launcher-sessions-enabled | Enables launching of rsession processes via the Job Launcher. This must be enabled to use the Job Launcher. | **N** | 0
-launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf configuration value) | **Y** |
+launcher-address | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value) | **Y** |
 launcher-port | Port that the launcher is listening on. Only required if not using unix domain sockets. | **Y** |
 launcher-default-cluster | Name of the cluster to use when launching sessions. Can be overridden by the launching user. | **Y** | 
 launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. This is required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions, or if you will be submitting Launcher ad-hoc jobs from launcher sessions. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. See example config below for more details. | **N** |
