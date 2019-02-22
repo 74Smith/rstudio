@@ -50,12 +50,35 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
       private final LaunchSpec launchSpec_;
    }
    
+   /**
+    * Construct with a default job name but no launcher parameters.
+    */
+   public ResumeLauncherSessionDialog(String caption,
+                                      String okButtonCaption,
+                                      String jobName,
+                                      OperationWithInput<ResumeLauncherSessionDialog.Result> operation)
+   {
+      super(caption, operation);
+      sharedInit(okButtonCaption, jobName, null);
+   }
+   
+   /**
+    * Construct with launcher parameters
+    */
    public ResumeLauncherSessionDialog(String caption,
                                       String okButtonCaption,
                                       LaunchSpec launchSpec,
                                       OperationWithInput<ResumeLauncherSessionDialog.Result> operation)
    {
       super(caption, operation);
+
+      sharedInit(okButtonCaption, launchSpec.name, launchSpec);
+   }
+   
+   private void sharedInit(String okButtonCaption,
+                           String jobName,
+                           LaunchSpec launchSpec)
+   {
       setOkButtonCaption(okButtonCaption);
       
       mainWidget_ = uiBinder.createAndBindUi(this);
@@ -63,7 +86,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
       // load the Javascript for launcher-specific job options UI
       LauncherUi.load(() -> {
          LaunchInput input = new LaunchInput();
-         input.default_name = launchSpec != null ? launchSpec.name : "New Session";
+         input.default_name = jobName;
          input.launch_spec = launchSpec;
          input.show_clusters = "interactive";
 
@@ -124,7 +147,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
       return launcherUi_.getLaunchSpec();
    }
    
-   static interface Styles extends CssResource
+   interface Styles extends CssResource
    {
       String fieldset();
       String outer();

@@ -33,6 +33,7 @@ import org.rstudio.studio.client.launcher.NotifyNoSessionJob;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
+import org.rstudio.studio.client.launcher.ui.LauncherUi;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
@@ -147,8 +148,7 @@ public class SessionOpenerPro extends SessionOpener
    
    @Override
    public void navigateToActiveSession(ActiveSession session,
-                                 boolean editExistingLauncherParams,
-                                 Consumer<String> navigate)
+                                       Consumer<String> navigate)
    {
       // By default, we resume the session...
       String verb = "Resume";
@@ -164,22 +164,18 @@ public class SessionOpenerPro extends SessionOpener
             session.getSessionId(),
             session.getLaunchParameters(),
             verb,
-            editExistingLauncherParams,
             navigate);
    }
 
-   @Override
-   public void navigateToSession(String sessionUrl,
-                                 String sessionId,
-                                 JavaScriptObject launchParams,
-                                 String verb,
-                                 boolean editExistingLauncherParams,
-                                 Consumer<String> navigate)
+   private void navigateToSession(String sessionUrl,
+                                  String sessionId,
+                                  JavaScriptObject launchParams,
+                                  String verb,
+                                  Consumer<String> navigate)
    {
       if (!isLauncherSession())
       {
-         super.navigateToSession(sessionUrl, sessionId, launchParams,
-                                 verb, editExistingLauncherParams, navigate);
+         super.navigateToSession(sessionUrl, navigate);
          return;
       }
       
@@ -201,32 +197,39 @@ public class SessionOpenerPro extends SessionOpener
                      return;
                   }
 
-                  if (!editExistingLauncherParams && launchParams != null)
-                  {
-                     // resume session with existing launcher parameters
-                     launchSession(
-                           sessionUrl,
-                           userIdentity(),
-                           AdaptObject.asLaunchSpec(launchParams),
-                           false, /*deleteSessionOnFailure*/
-                           navigate);
-                     return;
-                  }
-
                   String caption = verb + " Session";
                   String okButton = verb + " Session";
                   
-                  new ResumeLauncherSessionDialog(
-                        caption,
-                        okButton,
-                        AdaptObject.asLaunchSpec(launchParams),
-                        input -> resumeSession(
-                              sessionId,
-                              sessionUrl,
-                              userIdentity(),
-                              input.getLaunchSpec(),
-                              navigate)
+                  if (launchParams != null)
+                  {
+                     new ResumeLauncherSessionDialog(
+                           caption,
+                           okButton,
+                           AdaptObject.asLaunchSpec(launchParams),
+                           input -> resumeSession(
+                                 sessionId,
+                                 sessionUrl,
+                                 userIdentity(),
+                                 input.getLaunchSpec(),
+                                 navigate)
                      ).showModal();
+                  }
+                  else
+                  {
+                     LauncherUi.newSessionJobName("R Session", jobName -> {
+                        new ResumeLauncherSessionDialog(
+                              caption,
+                              okButton,
+                              jobName,
+                              input -> resumeSession(
+                                    sessionId,
+                                    sessionUrl,
+                                    userIdentity(),
+                                    input.getLaunchSpec(),
+                                    navigate)
+                        ).showModal();
+                     });
+                  }
                }
                
                @Override
@@ -293,17 +296,19 @@ public class SessionOpenerPro extends SessionOpener
                                     RVersionSpec rVersion,
                                     Consumer<String> navigate)
    {
-      String caption = "Open Session";
-      String okButton = "Open Session";
-      new ResumeLauncherSessionDialog(
-            caption,
-            okButton,
-            null, /*launchSpec*/
-            input -> navigateToNewSession(
-                  isProject, directory, rVersion,
-                  AdaptObject.fromJsInterop(input.getLaunchSpec()),
-                  navigate)
+      LauncherUi.newSessionJobName("R Session", jobName -> {
+         String caption = "Open Session";
+         String okButton = "Open Session";
+         new ResumeLauncherSessionDialog(
+               caption,
+               okButton,
+               jobName,
+               input -> navigateToNewSession(
+                     isProject, directory, rVersion,
+                     AdaptObject.fromJsInterop(input.getLaunchSpec()),
+                     navigate)
          ).showModal();
+      });
    }
    
    @Override
