@@ -111,6 +111,12 @@ private:
                                     WatchType type);
    void onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
                      WatchType type);
+
+   void updateJobStatus(boost::unique_lock<boost::mutex>& jobLock,
+                        const JobPtr& pJob,
+                        const std::string& status,
+                        const std::string& statusMessage,
+                        const boost::posix_time::ptime& updateTime);
 };
 
 typedef boost::shared_ptr<KubernetesJobStatusWatcher> KubernetesJobStatusWatcherPtr;

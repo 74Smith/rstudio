@@ -33,6 +33,9 @@ void debugLog(boost::function<std::string()>);
 // helper debug log to automatically print important connection variables
 void debugLog(const boost::shared_ptr<RoutingConnectionContext>&, boost::function<std::string()>);
 
+// helper debug log of an error object
+void debugError(const core::Error& error);
+
 } // namespace util
 } // namespace job_launcher
 } // namespace rstudio
