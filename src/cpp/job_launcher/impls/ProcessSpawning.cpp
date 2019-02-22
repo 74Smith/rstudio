@@ -91,13 +91,9 @@ std::vector<std::string> buildSandboxArgs(bool isShellCommand,
    // run the command through the shell
    std::string sandboxCommand = "/bin/sh";
 
-   // if this is not a shell command, we need to properly quote the arguments ourselves
-   // since all commands are run through the shell
-   if (!isShellCommand)
-   {
-      for (std::string& arg : args)
-         arg = literalQuote(arg);
-   }
+   // we should shell escape all arguments because they can come from users
+   for (std::string& arg : args)
+      arg = shell_utils::escape(arg);
 
    // rebuild the args since bash expects one quoted argument to be supplied
    std::string argsStr = boost::algorithm::join(args, " ");
