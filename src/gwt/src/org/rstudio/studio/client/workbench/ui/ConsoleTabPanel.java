@@ -366,9 +366,17 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
          terminalTabVisible_ = false;
       }
       
-      // Determine initial visibility of jobs tab
-      jobsTabVisible_ = uiPrefs_.showJobsTab().getValue();
-      launcherJobsTabVisible_ = uiPrefs_.showLauncherJobsTab().getValue();
+      // Determine initial visibility of local jobs and launcher jobs tabs
+      if (session_.getSessionInfo().getLauncherJobsEnabled())
+      {
+         launcherJobsTabVisible_ = uiPrefs_.showLauncherJobsTab().getValue();
+         jobsTabVisible_ = launcherJobsTabVisible_ ? false : uiPrefs_.showJobsTab().getValue();
+      }
+      else
+      {
+         launcherJobsTabVisible_ = false;
+         jobsTabVisible_ = uiPrefs_.showJobsTab().getValue();
+      }
 
       // This ensures the logic in managePanels() works whether starting
       // up with terminal tab on by default or not.
