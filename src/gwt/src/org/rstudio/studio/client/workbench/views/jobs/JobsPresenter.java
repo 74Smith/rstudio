@@ -35,6 +35,7 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobExecuteActionEve
 import org.rstudio.studio.client.workbench.views.jobs.events.JobInitEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobOutputEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
+import org.rstudio.studio.client.workbench.views.jobs.events.JobsPresenterEventHandlers;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
@@ -48,11 +49,7 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 
 public class JobsPresenter extends BasePresenter  
-                           implements JobUpdatedEvent.Handler,
-                                      JobInitEvent.Handler,
-                                      JobOutputEvent.Handler,
-                                      JobSelectionEvent.Handler,
-                                      JobElapsedTickEvent.Handler
+                           implements JobsPresenterEventHandlers
 {
    public interface Display extends WorkbenchView
    {
