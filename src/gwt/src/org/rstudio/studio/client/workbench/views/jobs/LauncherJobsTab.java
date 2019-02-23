@@ -28,16 +28,13 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobInitEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobOutputEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobUpdatedEvent;
+import org.rstudio.studio.client.workbench.views.jobs.events.JobsTabEventHandlers;
 
 public class LauncherJobsTab extends DelayLoadWorkbenchTab<LauncherJobsPresenter>
 {
    public abstract static class Shim
         extends DelayLoadTabShim<LauncherJobsPresenter, LauncherJobsTab>
-        implements JobUpdatedEvent.Handler,
-                   JobOutputEvent.Handler,
-                   JobSelectionEvent.Handler,
-                   JobInitEvent.Handler,
-                   JobElapsedTickEvent.Handler
+        implements JobsTabEventHandlers
    {
       abstract void confirmClose(Command onConfirmed);
       
