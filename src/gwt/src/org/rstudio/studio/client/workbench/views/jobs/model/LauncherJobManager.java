@@ -46,9 +46,11 @@ import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialog;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 
+import javax.inject.Singleton;
 import java.util.List;
 import java.util.Optional;
 
+@Singleton
 public class LauncherJobManager implements LauncherJobRunScriptEvent.Handler,
                                            LauncherJobRunSelectionEvent.Handler,
                                            LauncherJobStopEvent.Handler
