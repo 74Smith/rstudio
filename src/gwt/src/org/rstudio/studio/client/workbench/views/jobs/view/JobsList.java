@@ -17,8 +17,6 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
 import com.google.gwt.core.client.GWT;
@@ -29,7 +27,6 @@ import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.ScrollPanel;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
-import com.google.inject.Inject;
 
 public class JobsList extends Composite
 {
@@ -41,58 +38,22 @@ public class JobsList extends Composite
 
    public JobsList()
    {
-      RStudioGinjector.INSTANCE.injectMembers(this);
-      
       jobs_ = new HashMap<String, JobItem>();
 
       initWidget(uiBinder.createAndBindUi(this));
-      
-      // register handler for hide completed jobs pref
-      uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
-      {
-         if (list_ == null)
-            return;
 
-         for (Widget widget : list_)
-         {
-            if (widget instanceof JobItem)
-            {
-               JobItem item = (JobItem) widget;
-               if (item.getJob().completed != 0)
-               {
-                  item.setVisible(!hide.getValue());
-               }
-            }
-         }
-      });
- 
       updateVisibility();
-   }
-   
-   @Inject
-   private void initialize(UIPrefs uiPrefs)
-   {
-      uiPrefs_ = uiPrefs;
-   }
-   
-   @Override
-   protected void onUnload()
-   {
-      RStudioGinjector.INSTANCE.getJobManager().stopTracking();
-      super.onUnload();
    }
    
    public void addJob(Job job)
    {
       if (jobs_.containsKey(job.id))
          return;
+
       JobItem item = new JobItem(job);
       jobs_.put(job.id, item);
       list_.insert(item, 0);
       
-      if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
-         item.setVisible(false);
-
       updateVisibility();
    }
    
@@ -100,6 +61,7 @@ public class JobsList extends Composite
    {
       if (jobs_.containsKey(job.id))
          return;
+      
       JobItem item = new JobItem(job);
       jobs_.put(job.id, item);
       
@@ -111,9 +73,6 @@ public class JobsList extends Composite
             break;
       }
       list_.insert(item, i);
-      
-      if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
-         item.setVisible(false);
       
       updateVisibility();
    }
@@ -161,13 +120,10 @@ public class JobsList extends Composite
       scroll_.setVisible(jobs_.size() > 0);
       empty_.setVisible(jobs_.size() == 0);
    }
-
+  
    @UiField VerticalPanel list_;
    @UiField Label empty_;
    @UiField ScrollPanel scroll_;
 
    private final Map<String, JobItem> jobs_;
-   
-   // Injected ----
-   UIPrefs uiPrefs_;
 }

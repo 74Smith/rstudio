@@ -28,7 +28,6 @@ import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchView;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.BasePresenter;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobUpdatedEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobElapsedTickEvent;
@@ -65,7 +64,6 @@ public class JobsPresenter extends BasePresenter
       void syncElapsedTime(int timestamp);
       void bringToFront();
       void setShowJobsTabPref(boolean show);
-      void refreshPaneStatusMessage();
    }
    
    public interface Binder extends CommandBinder<Commands, JobsPresenter> {}
@@ -77,7 +75,6 @@ public class JobsPresenter extends BasePresenter
                         Commands commands,
                         GlobalDisplay globalDisplay,
                         Provider<JobManager> pJobManager,
-                        UIPrefs uiPrefs,
                         EventBus eventBus)
    {
       super(display);
@@ -85,24 +82,16 @@ public class JobsPresenter extends BasePresenter
       server_ = server;
       globalDisplay_ = globalDisplay;
       pJobManager_ = pJobManager;
-      uiPrefs_ = uiPrefs;
       eventBus_ = eventBus;
-      commands_ = commands;
       binder.bind(commands, this);
-   
-      commands_.hideCompletedJobs().setChecked(uiPrefs.hideCompletedJobs().getValue());
-      
-      // register handler for hide completed jobs pref
-      uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
-      {
-         display_.refreshPaneStatusMessage();
-         commands_.hideCompletedJobs().setChecked(hide.getValue());
-      });
     }
 
    @Override
    public void onJobUpdated(JobUpdatedEvent event)
    {
+      if (unsupportedJobType(event.getData().job.type))
+         return;
+      
       display_.updateJob(event.getData().type, event.getData().job);
    }
 
@@ -115,13 +104,20 @@ public class JobsPresenter extends BasePresenter
    @Override
    public void onJobOutput(JobOutputEvent event)
    {
-      display_.addJobOutput(event.getData().id(), 
+      Job job = pJobManager_.get().getJob(event.getData().id());
+      if (unsupportedJobType(job.type))
+         return;
+      
+      display_.addJobOutput(event.getData().id(),
             event.getData().type(), event.getData().output());
    }
    
    @Override
    public void onJobSelection(final JobSelectionEvent event)
    {
+      if (unsupportedJobType(event.jobType()))
+         return;
+      
       Job job = pJobManager_.get().getJob(event.id());
       if (JsArrayUtil.jsArrayStringContains(job.actions, JobConstants.ACTION_INFO))
       {
@@ -146,21 +142,7 @@ public class JobsPresenter extends BasePresenter
    {
       display_.syncElapsedTime(event.timestamp());
    }
-   
-   @Override
-   public void onBeforeUnselected()
-   {
-      super.onBeforeUnselected();
-      pJobManager_.get().stopTracking();
-   }
-   
-   @Override
-   public void onBeforeSelected()
-   {
-      super.onBeforeSelected();
-      pJobManager_.get().startTracking();
-   }
-   
+
    public void confirmClose(Command onConfirmed)
    {
       List<Job> jobs = pJobManager_.get().getJobs();
@@ -198,15 +180,7 @@ public class JobsPresenter extends BasePresenter
    {
       display_.bringToFront();
    }
-   
-   @Handler
-   public void onHideCompletedJobs()
-   {
-      boolean newValue = !uiPrefs_.hideCompletedJobs().getValue();
-      uiPrefs_.hideCompletedJobs().setGlobalValue(newValue);
-      uiPrefs_.writeUIPrefs();
-   }
-   
+  
    // Private methods ---------------------------------------------------------
    
    private void setJobState(JobState state)
@@ -256,12 +230,15 @@ public class JobsPresenter extends BasePresenter
          }
       });
    }
+   
+   private boolean unsupportedJobType(int jobType)
+   {
+      return jobType != JobConstants.JOB_TYPE_SESSION;
+   }
 
    private final JobsServerOperations server_;
    private final Display display_;
    private final GlobalDisplay globalDisplay_;
    private final Provider<JobManager> pJobManager_;
-   private final UIPrefs uiPrefs_;
-   private final Commands commands_;
    private final EventBus eventBus_;
 }

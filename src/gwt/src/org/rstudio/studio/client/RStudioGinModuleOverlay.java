@@ -31,8 +31,6 @@ import org.rstudio.studio.client.workbench.WorkbenchNewSessionPro;
 import org.rstudio.studio.client.workbench.model.SessionOpener;
 import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
-import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
-import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManagerPro;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditorPro;
 
@@ -51,7 +49,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(ApplicationTutorialApi.class).to(ApplicationTutorialApiPro.class);
       bind(WorkbenchNewSession.class).to(WorkbenchNewSessionPro.class);
       bind(ProductEditionInfo.class).to(ProductEditionInfoPro.class);
-      bind(LauncherJobManager.class).to(LauncherJobManagerPro.class);
       bind(RemoteServer.class).to(RemoteServerPro.class);
       bind(JobLauncherServerOperationsPro.class).to(RemoteServerPro.class);
       bind(SessionOpener.class).to(SessionOpenerPro.class);

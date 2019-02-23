@@ -1,7 +1,7 @@
 /*
  * UIPrefsAccessor.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -689,14 +689,14 @@ public class UIPrefsAccessor extends Prefs
       return bool("show_jobs_tab", true);
    }
    
+   public PrefValue<Boolean> showLauncherJobsTab()
+   {
+      return bool("show_launcher_jobs_tab", true);
+   }
+   
    public PrefValue<Boolean> hideCompletedJobs()
    {
       return bool("hide_completed_jobs", false);
-   }
-   
-   public PrefValue<Integer> defaultJobsMode()
-   {
-      return integer("default_jobs_mode", JobConstants.JOB_TYPE_UNKNOWN);
    }
    
    public static final int BUSY_DETECT_ALWAYS = 0;

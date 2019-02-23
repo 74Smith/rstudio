@@ -1,7 +1,7 @@
 /*
  * ConsoleTabPanel.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -70,7 +70,8 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
                           ToolbarButton goToWorkingDirButton,
                           WorkbenchTab testsTab,
                           WorkbenchTab dataTab,
-                          WorkbenchTab jobsTab)
+                          WorkbenchTab jobsTab,
+                          WorkbenchTab launcherJobsTab)
    {
       super(owner, parentWindow);
       owner_ = owner;
@@ -86,6 +87,7 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
       testsTab_ = testsTab;
       dataTab_ = dataTab;
       jobsTab_ = jobsTab;
+      launcherJobsTab_ = launcherJobsTab;
       
       RStudioGinjector.INSTANCE.injectMembers(this);
 
@@ -321,6 +323,29 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
          }
       });
 
+      launcherJobsTab.addEnsureVisibleHandler(new EnsureVisibleHandler()
+      {
+         @Override
+         public void onEnsureVisible(EnsureVisibleEvent event)
+         {
+            launcherJobsTabVisible_ = true;
+            managePanels();
+            if (event.getActivate())
+               selectTab(launcherJobsTab_);
+         }
+      });
+      launcherJobsTab.addEnsureHiddenHandler(new EnsureHiddenHandler()
+      {
+         @Override
+         public void onEnsureHidden(EnsureHiddenEvent event)
+         {
+            launcherJobsTabVisible_ = false;
+            managePanels();
+            if (!consoleOnly_)
+               selectTab(0);
+         }
+      });
+      
       events.addHandler(WorkingDirChangedEvent.TYPE, new WorkingDirChangedHandler()
       {
          @Override
@@ -343,10 +368,11 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
       
       // Determine initial visibility of jobs tab
       jobsTabVisible_ = uiPrefs_.showJobsTab().getValue();
+      launcherJobsTabVisible_ = uiPrefs_.showLauncherJobsTab().getValue();
 
       // This ensures the logic in managePanels() works whether starting
       // up with terminal tab on by default or not.
-      consoleOnly_ = terminalTabVisible_ || jobsTabVisible_;
+      consoleOnly_ = terminalTabVisible_ || jobsTabVisible_ || launcherJobsTabVisible_;
       managePanels();
    }
 
@@ -361,7 +387,8 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
                             !markersTabVisible_ &&
                             !testsTabVisible_ &&
                             !dataTabVisible_ &&
-                            !jobsTabVisible_;
+                            !jobsTabVisible_ &&
+                            !launcherJobsTabVisible_;
       
       if (consoleOnly)
          owner_.addStyleName(ThemeResources.INSTANCE.themeStyles().consoleOnlyWindowFrame());
@@ -392,6 +419,8 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
             tabs.add(dataTab_);
          if (jobsTabVisible_)
             tabs.add(jobsTab_);
+         if (launcherJobsTabVisible_)
+            tabs.add(launcherJobsTab_);
 
          setTabs(tabs);
       }
@@ -494,4 +523,6 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
    private boolean dataTabVisible_;
    private final WorkbenchTab jobsTab_;
    private boolean jobsTabVisible_;
+   private final WorkbenchTab launcherJobsTab_;
+   private boolean launcherJobsTabVisible_;
 }
