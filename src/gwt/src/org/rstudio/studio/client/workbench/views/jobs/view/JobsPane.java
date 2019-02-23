@@ -21,11 +21,10 @@ import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 import org.rstudio.core.client.Debug;
-import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
@@ -110,7 +109,7 @@ public class JobsPane extends WorkbenchPane
                hideJobOutput(job.id, true);
             }
             
-            // clean up 
+            // clean up
             list_.removeJob(job);
             break;
 
@@ -134,30 +133,16 @@ public class JobsPane extends WorkbenchPane
    }
    
    @Override
-   public void setInitialJobs(JsObject jobs)
+   public void setInitialJobs(List<Job> jobs)
    {
       // clear any current state
       list_.clear();
-      
-      if (jobs == null)
-         return;
-
-      // make an array of all the jobs on the server
-      ArrayList<Job> items = new ArrayList<>();
-      for (String id: jobs.iterableKeys())
-      {
-         Job job = jobs.getElement(id);
-         if (job.type != JobConstants.JOB_TYPE_SESSION)
-            continue;
-         
-         items.add(jobs.getElement(id));
-      }
-      
+     
       // sort jobs by most recently recorded first
-      items.sort(Comparator.comparingInt(j -> j.recorded));
+      jobs.sort(Comparator.comparingInt(j -> j.recorded));
       
       // add each to the panel
-      for (Job job: items)
+      for (Job job: jobs)
       {
          list_.addJob(job);
       }
@@ -173,7 +158,7 @@ public class JobsPane extends WorkbenchPane
       for (int i = 0; i < output.length(); i++)
       {
          output_.showOutput(CompileOutput.create(
-               output.get(i).type(), 
+               output.get(i).type(),
                output.get(i).output()), false /* scroll */);
       }
       
@@ -201,7 +186,7 @@ public class JobsPane extends WorkbenchPane
       // make sure this output belongs to the job currently being displayed
       if (current_ == null || id != current_)
       {
-         Debug.logWarning("Attempt to show output for incorrect job '" + 
+         Debug.logWarning("Attempt to show output for incorrect job '" +
                           id + "'.");
          return;
       }
@@ -217,7 +202,7 @@ public class JobsPane extends WorkbenchPane
       // make sure this output belongs to the job currently being displayed
       if (current_ == null || id != current_)
       {
-         Debug.logWarning("Attempt to hide output for incorrect job '" + 
+         Debug.logWarning("Attempt to hide output for incorrect job '" +
                           id + "'.");
          return;
       }
@@ -244,12 +229,12 @@ public class JobsPane extends WorkbenchPane
    @Override
    public void bringToFront()
    {
-      setShowJobsTabPref(true);
+      setShowTabPref(true);
       super.bringToFront();
    }
    
    @Override
-   public void setShowJobsTabPref(boolean show)
+   public void setShowTabPref(boolean show)
    {
       if (uiPrefs_.showJobsTab().getValue() != show)
       {

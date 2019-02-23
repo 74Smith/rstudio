@@ -19,7 +19,6 @@ import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 import org.rstudio.core.client.Debug;
-import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
@@ -39,8 +38,8 @@ import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 public class LauncherJobsPane extends WorkbenchPane
                               implements LauncherJobsPresenter.Display
@@ -138,29 +137,16 @@ public class LauncherJobsPane extends WorkbenchPane
    }
    
    @Override
-   public void setInitialJobs(JsObject jobs)
+   public void setInitialJobs(List<Job> jobs)
    {
       // clear any current state
       list_.clear();
-      
-      if (jobs == null)
-         return;
-
-      // make an array of all the jobs on the server
-      ArrayList<Job> items = new ArrayList<>();
-      for (String id: jobs.iterableKeys())
-      {
-         Job job = jobs.getElement(id);
-         if (job.type != JobConstants.JOB_TYPE_LAUNCHER)
-            continue;
-         items.add(jobs.getElement(id));
-      }
-      
+     
       // sort jobs by most recently recorded first
-      items.sort(Comparator.comparingInt(j -> j.recorded));
+      jobs.sort(Comparator.comparingInt(j -> j.recorded));
       
       // add each to the panel
-      for (Job job: items)
+      for (Job job: jobs)
       {
          list_.addJob(job);
       }
@@ -247,12 +233,12 @@ public class LauncherJobsPane extends WorkbenchPane
    @Override
    public void bringToFront()
    {
-      setShowLauncherJobsTabPref(true);
+      setShowTabPref(true);
       super.bringToFront();
    }
    
    @Override
-   public void setShowLauncherJobsTabPref(boolean show)
+   public void setShowTabPref(boolean show)
    {
       if (uiPrefs_.showLauncherJobsTab().getValue() != show)
       {
@@ -260,7 +246,7 @@ public class LauncherJobsPane extends WorkbenchPane
          uiPrefs_.writeUIPrefs();
       }
    }
-  
+
    @Override
    public void refreshPaneStatusMessage()
    {
