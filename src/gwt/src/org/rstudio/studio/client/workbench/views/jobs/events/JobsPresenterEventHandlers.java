@@ -15,9 +15,9 @@
 package org.rstudio.studio.client.workbench.views.jobs.events;
 
 public interface JobsPresenterEventHandlers extends JobUpdatedEvent.Handler,
-                                               JobInitEvent.Handler,
-                                               JobOutputEvent.Handler,
-                                               JobSelectionEvent.Handler,
-                                               JobElapsedTickEvent.Handler
+                                                    JobInitEvent.Handler,
+                                                    JobOutputEvent.Handler,
+                                                    JobSelectionEvent.Handler,
+                                                    JobElapsedTickEvent.Handler
 {
 }

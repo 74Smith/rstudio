@@ -110,6 +110,8 @@ import org.rstudio.studio.client.workbench.views.console.shell.assist.Completion
 import org.rstudio.studio.client.workbench.views.console.shell.assist.HelpStrategy;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.PythonCompletionManager;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.RCompletionManager;
+import org.rstudio.studio.client.workbench.views.jobs.events.JobsPresenterEventHandlersImpl;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsList;
 import org.rstudio.studio.client.workbench.views.output.lint.LintManager;
 import org.rstudio.studio.client.workbench.views.packages.ui.CheckForUpdatesDialog;
@@ -274,6 +276,7 @@ public interface RStudioGinjector extends Ginjector
    void injectMembers(SecondaryReposWidget widget);
    void injectMembers(SecondaryReposDialog widget);
    void injectMembers(CheckForUpdatesDialog dialog);
+   void injectMembers(JobsPresenterEventHandlersImpl jobPresenterBaseImpl);
    
    // --- Pro-only --------
 
@@ -321,4 +324,5 @@ public interface RStudioGinjector extends Ginjector
    PlumberAPISatellite getPlumberAPISatellite();
    PlumberAPI getPlumberAPI();
    SessionOpener getSessionOpener();
+   JobManager getJobManager();
 }
