@@ -1,7 +1,7 @@
 /*
  * LauncherJobManager.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,6 +29,5 @@ public class LauncherJobManager
    
    public void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback)
    {
-      callback.onResponseReceived(false);
    }
 }
