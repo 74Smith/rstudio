@@ -23,7 +23,7 @@ import java.util.List;
 
 public interface JobsDisplayWorkbenchView extends WorkbenchView
 {
-   void updateJob(int type, Job job);
+   void updateJob(int updateType, Job job);
    void setInitialJobs(List<Job> jobs);
    void showJobOutput(String id, JsArray<JobOutput> output, boolean animate);
    void addJobOutput(String id, int type, String output);

@@ -84,12 +84,12 @@ public class JobsPane extends WorkbenchPane
    }
 
    @Override
-   public void updateJob(int type, Job job)
+   public void updateJob(int updateType, Job job)
    {
-      switch(type)
+      switch (updateType)
       {
          case JobConstants.JOB_ADDED:
-            list_.insertJob(job);
+            list_.insertJob(job, null);
             
             if (job.show)
             {
@@ -110,7 +110,7 @@ public class JobsPane extends WorkbenchPane
             }
             
             // clean up
-            list_.removeJob(job);
+            list_.removeJob(job, null);
             break;
 
          case JobConstants.JOB_UPDATED:
@@ -128,7 +128,7 @@ public class JobsPane extends WorkbenchPane
             break;
             
          default:
-            Debug.logWarning("Unrecognized job update type " + type);
+            Debug.logWarning("Unrecognized job update type " + updateType);
       }
    }
    
@@ -144,7 +144,7 @@ public class JobsPane extends WorkbenchPane
       // add each to the panel
       for (Job job: jobs)
       {
-         list_.addJob(job);
+         list_.addJob(job, null);
       }
    }
 

@@ -53,7 +53,8 @@ public class JobsPresenter extends BasePresenter
    {
       super(display);
       
-      jobEventHandler_ = new JobsPresenterEventHandlersImpl(JobConstants.JOB_TYPE_SESSION, display);
+      jobEventHandler_ = new JobsPresenterEventHandlersImpl(JobConstants.JOB_TYPE_SESSION,
+                                                            display);
       
       display_ = display;
       globalDisplay_ = globalDisplay;

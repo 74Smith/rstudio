@@ -35,8 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shared implementation of JobsPresentEventHandlers used (currently) by
- * session jobs presenter and launcher jobs presenter.
+ * Base implementation of JobsPresentEventHandlers.
  */
 public class JobsPresenterEventHandlersImpl implements JobsPresenterEventHandlers
 {

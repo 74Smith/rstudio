@@ -14,9 +14,9 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.function.Consumer;
 
+import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
@@ -30,10 +30,12 @@ import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.ScrollPanel;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
 
+import javax.annotation.Nullable;
+
 public class LauncherJobsList extends Composite
+                              implements JobsListView
 {
    private static LauncherJobsListUiBinder uiBinder = GWT.create(LauncherJobsListUiBinder.class);
 
@@ -45,9 +47,9 @@ public class LauncherJobsList extends Composite
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
       
-      jobs_ = new HashMap<String, JobItem>();
-
       initWidget(uiBinder.createAndBindUi(this));
+   
+      baseImpl_ = new JobsListViewImpl(list_);
       
       // register handler for hide completed jobs pref
       uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
@@ -86,94 +88,86 @@ public class LauncherJobsList extends Composite
       super.onUnload();
    }
    
-   public void addJob(Job job)
+   @Override
+   public void addJob(Job job, @Nullable Consumer<JobItem> onAddedItem)
    {
-      if (jobs_.containsKey(job.id))
-         return;
-
-      JobItem item = new JobItem(job);
-      jobs_.put(job.id, item);
-      list_.insert(item, 0);
-      
-      if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
-         item.setVisible(false);
-
-      updateVisibility();
+      baseImpl_.addJob(job, (item) -> {
+         if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
+            item.setVisible(false);
+         updateVisibility();
+         
+         if (onAddedItem != null)
+            onAddedItem.accept(item);
+      });
    }
    
-   public void insertJob(Job job)
+   @Override
+   public void insertJob(Job job, @Nullable Consumer<JobItem> onInsertedItem)
    {
-      if (jobs_.containsKey(job.id))
-         return;
-      
-      JobItem item = new JobItem(job);
-      jobs_.put(job.id, item);
-
-      // keep list sorted with most recently recorded jobs first
-      int i;
-      for (i = 0; i < list_.getWidgetCount(); i++)
-      {
-         if (((JobItem)list_.getWidget(i)).getJob().recorded <= job.recorded)
-            break;
-      }
-      list_.insert(item, i);
-      
-      if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
-         item.setVisible(false);
-      
-      updateVisibility();
+      baseImpl_.insertJob(job, (item) -> {
+         if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
+            item.setVisible(false);
+         updateVisibility();
+         
+         if (onInsertedItem != null)
+            onInsertedItem.accept(item);
+      });
    }
    
-   public void removeJob(Job job)
+   @Override
+   public void removeJob(Job job, @Nullable Command onRemoved)
    {
-      if (!jobs_.containsKey(job.id))
-         return;
-      list_.remove(jobs_.get(job.id));
-      jobs_.remove(job.id);
-      updateVisibility();
+      baseImpl_.removeJob(job, () -> {
+         updateVisibility();
+         
+         if (onRemoved != null)
+            onRemoved.execute();
+      });
    }
    
+   @Override
    public void updateJob(Job job)
    {
-      if (!jobs_.containsKey(job.id))
-         return;
-      jobs_.get(job.id).update(job);
+      baseImpl_.updateJob(job);
    }
    
+   @Override
    public void clear()
    {
-      list_.clear();
-      jobs_.clear();
+      baseImpl_.clear();
       updateVisibility();
    }
    
+   @Override
    public void syncElapsedTime(int timestamp)
    {
-      for (JobItem item: jobs_.values())
-      {
-         item.syncTime(timestamp);
-      }
+      baseImpl_.syncElapsedTime(timestamp);
    }
    
-   public Job getJob(String id)
+   @Override
+   public @Nullable Job getJob(String id)
    {
-      if (jobs_.containsKey(id))
-         return jobs_.get(id).getJob();
-      return null;
+      return baseImpl_.getJob(id);
+   }
+   
+   @Override
+   public int jobCount()
+   {
+      return baseImpl_.jobCount();
    }
    
    private void updateVisibility()
    {
-      scroll_.setVisible(jobs_.size() > 0);
-      empty_.setVisible(jobs_.size() == 0);
+      scroll_.setVisible(jobCount() > 0);
+      empty_.setVisible(jobCount() == 0);
    }
 
    @UiField VerticalPanel list_;
    @UiField Label empty_;
    @UiField ScrollPanel scroll_;
-
-   private final Map<String, JobItem> jobs_;
    
+   private final JobsListViewImpl baseImpl_;
+
    // Injected ----
    UIPrefs uiPrefs_;
    LauncherJobManager launcherJobManager_;
