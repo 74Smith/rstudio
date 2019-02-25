@@ -28,6 +28,7 @@ import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.console.ConsoleClearButton;
 import org.rstudio.studio.client.workbench.views.console.ConsoleInterruptButton;
 import org.rstudio.studio.client.workbench.views.console.ConsoleInterruptProfilerButton;
@@ -367,15 +368,45 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
       }
       
       // Determine initial visibility of local jobs and launcher jobs tabs
+      int jobsTabVisibility = uiPrefs_.jobsTabVisibility().getValue();
       if (session_.getSessionInfo().getLauncherJobsEnabled())
       {
          launcherJobsTabVisible_ = uiPrefs_.showLauncherJobsTab().getValue();
-         jobsTabVisible_ = launcherJobsTabVisible_ ? false : uiPrefs_.showJobsTab().getValue();
+         
+         // By default, we don't show the Jobs tab when Launcher tab is visible.
+         // However, if user has explicitly shown or hidden Jobs, we'll
+         // honor that independent of Launcher tabs visibility.
+         switch (jobsTabVisibility)
+         {
+            default:
+            case UIPrefsAccessor.JOBS_TAB_DEFAULT:
+               jobsTabVisible_ = !launcherJobsTabVisible_;
+               break;
+
+            case UIPrefsAccessor.JOBS_TAB_CLOSED:
+               launcherJobsTabVisible_ = false;
+               break;
+
+            case UIPrefsAccessor.JOBS_TAB_SHOWN:
+               launcherJobsTabVisible_ = true;
+               break;
+         }
       }
       else
       {
          launcherJobsTabVisible_ = false;
-         jobsTabVisible_ = uiPrefs_.showJobsTab().getValue();
+         switch (jobsTabVisibility)
+         {
+            default:
+            case UIPrefsAccessor.JOBS_TAB_DEFAULT:
+            case UIPrefsAccessor.JOBS_TAB_SHOWN:
+               jobsTabVisible_ = true;
+               break;
+
+            case UIPrefsAccessor.JOBS_TAB_CLOSED:
+               jobsTabVisible_ = false;
+               break;
+         }
       }
 
       // This ensures the logic in managePanels() works whether starting

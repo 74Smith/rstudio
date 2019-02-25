@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.jobs.JobsPresenter;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
@@ -105,11 +106,9 @@ public class JobsPane extends WorkbenchPane
    @Override
    public void setShowTabPref(boolean show)
    {
-      if (uiPrefs_.showJobsTab().getValue() != show)
-      {
-         uiPrefs_.showJobsTab().setGlobalValue(show);
-         uiPrefs_.writeUIPrefs();
-      }
+      int value = show ? UIPrefsAccessor.JOBS_TAB_SHOWN : UIPrefsAccessor.JOBS_TAB_CLOSED;
+      uiPrefs_.jobsTabVisibility().setGlobalValue(value);
+      uiPrefs_.writeUIPrefs();
    }
    
    // internal state

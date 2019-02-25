@@ -684,9 +684,13 @@ public class UIPrefsAccessor extends Prefs
       return bool("show_hidden_files", false);
    }
 
-   public PrefValue<Boolean> showJobsTab()
+   public static final int JOBS_TAB_CLOSED = 0;
+   public static final int JOBS_TAB_SHOWN = 1;
+   public static final int JOBS_TAB_DEFAULT = 2;
+   
+   public PrefValue<Integer> jobsTabVisibility()
    {
-      return bool("show_jobs_tab", true);
+      return integer("jobs_tab_visibility", JOBS_TAB_DEFAULT);
    }
    
    public PrefValue<Boolean> showLauncherJobsTab()
