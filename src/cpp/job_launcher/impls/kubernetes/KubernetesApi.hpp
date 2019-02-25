@@ -159,14 +159,17 @@ public:
    typedef boost::shared_ptr<StreamHandleImpl> StreamHandle;
 
    StreamHandle watchPods(const boost::optional<unsigned int>& watchPodsTimeout,
+                          const boost::optional<std::string>& resourceVersion,
                           const OnWatchUpdateHandler& onWatchUpdateHandler,
                           const core::http::ErrorHandler& onError);
 
    StreamHandle watchEvents(const boost::optional<unsigned int>& watchEventsTimeout,
+                            const boost::optional<std::string>& resourceVersion,
                             const OnWatchUpdateHandler& onWatchUpdateHandler,
                             const core::http::ErrorHandler& onError);
 
    StreamHandle watchServices(const boost::optional<unsigned int>& watchServicesTimeout,
+                              const boost::optional<std::string>& resourceVersion,
                               const OnWatchUpdateHandler& onWatchUpdateHandler,
                               const core::http::ErrorHandler& onError);
 
@@ -276,6 +279,7 @@ private:
 
    StreamHandle watch(const std::string& uri,
                       const boost::optional<unsigned int>& watchTimeout,
+                      const boost::optional<std::string>& resourceVersion,
                       const OnWatchUpdateHandler& onWatchUpdateHandler,
                       const core::http::ErrorHandler& onError);
 
