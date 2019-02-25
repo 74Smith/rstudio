@@ -17,17 +17,16 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.user.client.Command;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
-import javax.annotation.Nullable;
 import java.util.function.Consumer;
 
 public interface JobsListView
 {
-   void addJob(Job job, @Nullable Consumer<JobItem> onAddedItem);
-   void insertJob(Job job, @Nullable Consumer<JobItem> onInsertedItem);
-   void removeJob(Job job, @Nullable Command onRemoved);
+   void addJob(Job job, Consumer<JobItem> onAddedItem);
+   void insertJob(Job job, Consumer<JobItem> onInsertedItem);
+   void removeJob(Job job, Command onRemoved);
    void updateJob(Job job);
    void clear();
    void syncElapsedTime(int timestamp);
-   @Nullable Job getJob(String id);
+   Job getJob(String id);
    int jobCount();
 }

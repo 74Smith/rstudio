@@ -121,12 +121,10 @@ public class LauncherJobsPane extends WorkbenchPane
       widgets_.refreshPaneStatusMessage();
    }
 
-   // widgets
-   private final LauncherJobsPaneWidgets widgets_;
-
    // internal state
    private JobsDisplayImpl baseImpl_;
 
    // injected
    private final UIPrefs uiPrefs_;
+   private final LauncherJobsPaneWidgets widgets_;
 }

@@ -28,8 +28,6 @@ import com.google.gwt.user.client.ui.ScrollPanel;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
 
-import javax.annotation.Nullable;
-
 public class JobsList extends Composite
                       implements JobsListView
 {
@@ -49,7 +47,7 @@ public class JobsList extends Composite
    }
    
    @Override
-   public void addJob(Job job, @Nullable Consumer<JobItem> onAddedItem)
+   public void addJob(Job job, Consumer<JobItem> onAddedItem)
    {
       baseImpl_.addJob(job, (item) -> {
          updateVisibility();
@@ -60,7 +58,7 @@ public class JobsList extends Composite
    }
    
    @Override
-   public void insertJob(Job job, @Nullable Consumer<JobItem> onInsertedItem)
+   public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
    {
       baseImpl_.insertJob(job, (item) -> {
          updateVisibility();
@@ -71,7 +69,7 @@ public class JobsList extends Composite
    }
    
    @Override
-   public void removeJob(Job job, @Nullable Command onRemoved)
+   public void removeJob(Job job, Command onRemoved)
    {
       baseImpl_.removeJob(job, () -> {
          updateVisibility();
@@ -101,7 +99,7 @@ public class JobsList extends Composite
    }
    
    @Override
-   public @Nullable Job getJob(String id)
+   public Job getJob(String id)
    {
       return baseImpl_.getJob(id);
    }

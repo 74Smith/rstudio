@@ -31,8 +31,6 @@ import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
 
-import javax.annotation.Nullable;
-
 public class LauncherJobsList extends Composite
                               implements JobsListView
 {
@@ -83,7 +81,7 @@ public class LauncherJobsList extends Composite
    }
    
    @Override
-   public void addJob(Job job, @Nullable Consumer<JobItem> onAddedItem)
+   public void addJob(Job job, Consumer<JobItem> onAddedItem)
    {
       baseImpl_.addJob(job, (item) -> {
          if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
@@ -96,7 +94,7 @@ public class LauncherJobsList extends Composite
    }
    
    @Override
-   public void insertJob(Job job, @Nullable Consumer<JobItem> onInsertedItem)
+   public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
    {
       baseImpl_.insertJob(job, (item) -> {
          if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
@@ -109,7 +107,7 @@ public class LauncherJobsList extends Composite
    }
    
    @Override
-   public void removeJob(Job job, @Nullable Command onRemoved)
+   public void removeJob(Job job, Command onRemoved)
    {
       baseImpl_.removeJob(job, () -> {
          updateVisibility();
@@ -139,7 +137,7 @@ public class LauncherJobsList extends Composite
    }
    
    @Override
-   public @Nullable Job getJob(String id)
+   public Job getJob(String id)
    {
       return baseImpl_.getJob(id);
    }

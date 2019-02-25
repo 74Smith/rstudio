@@ -111,12 +111,11 @@ public class JobsPane extends WorkbenchPane
          uiPrefs_.writeUIPrefs();
       }
    }
-  
-   private final JobsPaneWidgets widgets_;
    
    // internal state
    private JobsDisplayImpl baseImpl_;
    
    // injected
    private final UIPrefs uiPrefs_;
+   private final JobsPaneWidgets widgets_;
 }

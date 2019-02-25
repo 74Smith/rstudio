@@ -14,237 +14,116 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
-import org.rstudio.core.client.resources.ImageResource2x;
-import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
-import org.rstudio.core.client.widget.ToolbarButton;
-import org.rstudio.core.client.widget.ToolbarPopupMenu;
-import org.rstudio.core.client.widget.UIPrefMenuItem;
-import org.rstudio.studio.client.application.events.EventBus;
-import org.rstudio.studio.client.common.icons.StandardIcons;
-import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
-import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
-
-import javax.annotation.Nullable;
 
 public class LauncherJobsPaneWidgets implements JobsPaneOperations
 {
    @Inject
-   public LauncherJobsPaneWidgets(Commands commands,
-                                  UIPrefs uiPrefs,
-                                  EventBus events,
-                                  LauncherJobsList list)
+   public LauncherJobsPaneWidgets()
    {
-      commands_ = commands;
-      uiPrefs_ = uiPrefs;
-      events_ = events;
-      list_ = list;
-      
-      toolbar_ = new Toolbar();
-      allJobs_ = new ToolbarButton(
-            commands_.helpBack().getImageResource(), evt ->
-      {
-         // deselect current job
-         events_.fireEvent(new JobSelectionEvent(current_,
-               JobConstants.JOB_TYPE_LAUNCHER, false, true));
-      });
-      
-      allJobs_.setTitle("View all launcher jobs");
-      installMainToolbar();
    }
    
    @Override
    public Widget createMainWidget()
    {
-      output_ = new JobOutputPanel();
-
-      panel_ = new SlidingLayoutPanel(list_, output_);
-      panel_.addStyleName("ace_editor_theme");
-
-      return panel_;
+      return null;
    }
    
    @Override
    public void installJobToolbar()
    {
-      toolbar_.removeAllWidgets();
-      toolbar_.addLeftWidget(allJobs_);
-
-      // if we're currently tracking a job:
-      if (current_ != null)
-      {
-         // show the progress bar if the job hasn't been completed yet
-         Job job = list_.getJob(current_);
-
-         // clear previous progress
-         if (progress_ != null)
-            toolbar_.removeLeftWidget(progress_);
-         
-         // show progress
-         progress_ = new JobProgress();
-         toolbar_.addLeftWidget(progress_);
-         progress_.showJob(job);
-      }
    }
    
    @Override
    public void installMainToolbar()
    {
-      toolbar_.removeAllWidgets();
-      toolbar_.addLeftWidget(commands_.startLauncherJob().createToolbarButton());
-      toolbar_.addLeftSeparator();
-      
-      // More
-      StandardIcons icons = StandardIcons.INSTANCE;
-      ToolbarPopupMenu moreMenu = new ToolbarPopupMenu();
-      moreMenu.addItem(new UIPrefMenuItem<>(
-            uiPrefs_.hideCompletedJobs(), true, "Hide Previously Completed Jobs", uiPrefs_));
-      
-      ToolbarButton moreButton = new ToolbarButton("More",
-            new ImageResource2x(icons.more_actions2x()),
-            moreMenu);
-   
-      toolbar_.addLeftWidget(moreButton);
-      
-      toolbar_.addLeftSeparator();
-      paneStatus_ = new Label();
-      paneStatus_.setStyleName(ThemeStyles.INSTANCE.subtitle());
-      toolbar_.addLeftWidget(paneStatus_);
-      refreshPaneStatusMessage();
-      progress_ = null;
    }
    
    @Override
    public void removeProgressWidget()
    {
-      if (progress_ != null)
-      {
-         toolbar_.removeLeftWidget(progress_);
-         progress_ = null;
-      }
    }
    
    @Override
-   public @Nullable
-   String getCurrent()
+   public String getCurrent()
    {
-      return current_;
+      return null;
    }
    
    @Override
-   public void setCurrent(@Nullable String current)
+   public void setCurrent(String current)
    {
-      current_ = current;
    }
    
    @Override
    public boolean isCurrent(String id)
    {
-      return (current_ != null || id == current_);
+      return false;
    }
    
    @Override
    public void updateProgress(int timestamp)
    {
-      if (progress_ != null)
-      {
-         progress_.updateElapsed(timestamp);
-      }
    }
-
+   
    @Override
    public void showProgress(Job job)
    {
-      if (progress_ == null)
-      {
-         progress_ = new JobProgress();
-         toolbar_.addLeftWidget(progress_);
-      }
-      progress_.showJob(job);
    }
    
    @Override
    public void addJob(Job job)
    {
-      list_.addJob(job, null);
    }
    
    @Override
    public void insertJob(Job job)
    {
-      list_.insertJob(job, null);
    }
    
    @Override
    public void removeJob(Job job)
    {
-      list_.removeJob(job, null);
    }
    
    @Override
    public void updateJob(Job job)
    {
-      list_.updateJob(job);
    }
    
    @Override
    public void clear()
    {
-      list_.clear();
    }
    
    @Override
    public void syncElapsedTime(int timestamp)
    {
-      list_.syncElapsedTime(timestamp);
    }
-
+   
    @Override
    public Toolbar getToolbar()
    {
-      return toolbar_;
+      return null;
    }
    
    @Override
    public JobOutputPanel getOutputPanel()
    {
-      return output_;
+      return null;
    }
    
    @Override
    public SlidingLayoutPanel getPanel()
    {
-      return panel_;
+      return null;
    }
    
    public void refreshPaneStatusMessage()
    {
-      paneStatus_.setText(uiPrefs_.hideCompletedJobs().getValue() ?
-            "(previously completed jobs hidden)" : "");
    }
-   
-   // widgets
-   private JobOutputPanel output_;
-   private SlidingLayoutPanel panel_;
-   private final Toolbar toolbar_;
-   private final ToolbarButton allJobs_;
-   private Label paneStatus_;
-   private JobProgress progress_;
-   
-   // internal state
-   private @Nullable
-   String current_;
-   
-   // injected
-   private final Commands commands_;
-   private final EventBus events_;
-   private final UIPrefs uiPrefs_;
-   private LauncherJobsList list_;
 }

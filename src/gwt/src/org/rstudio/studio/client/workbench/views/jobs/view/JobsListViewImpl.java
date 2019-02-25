@@ -18,7 +18,6 @@ import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -32,7 +31,7 @@ public class JobsListViewImpl implements JobsListView
    }
    
    @Override
-   public void addJob(Job job, @Nullable Consumer<JobItem> onAddedItem)
+   public void addJob(Job job, Consumer<JobItem> onAddedItem)
    {
       if (jobs_.containsKey(job.id))
          return;
@@ -46,7 +45,7 @@ public class JobsListViewImpl implements JobsListView
    }
    
    @Override
-   public void insertJob(Job job, @Nullable Consumer<JobItem> onInsertedItem)
+   public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
    {
       if (jobs_.containsKey(job.id))
          return;
@@ -68,7 +67,7 @@ public class JobsListViewImpl implements JobsListView
    }
    
    @Override
-   public void removeJob(Job job, @Nullable Command onRemoved)
+   public void removeJob(Job job, Command onRemoved)
    {
       if (!jobs_.containsKey(job.id))
          return;
@@ -105,7 +104,7 @@ public class JobsListViewImpl implements JobsListView
    }
    
    @Override
-   public @Nullable Job getJob(String id)
+   public Job getJob(String id)
    {
       if (jobs_.containsKey(id))
          return jobs_.get(id).getJob();

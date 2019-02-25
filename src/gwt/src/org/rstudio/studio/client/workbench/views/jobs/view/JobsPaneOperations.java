@@ -19,43 +19,24 @@ import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
-import javax.annotation.Nullable;
-
 public interface JobsPaneOperations
 {
    Widget createMainWidget();
-   
    void installJobToolbar();
-   
    void installMainToolbar();
-   
    void removeProgressWidget();
-   
-   @Nullable String getCurrent();
-   
-   void setCurrent(@Nullable String current);
-   
+   String getCurrent();
+   void setCurrent(String current);
    boolean isCurrent(String id);
-   
    void updateProgress(int timestamp);
-   
    void showProgress(Job job);
-   
    void addJob(Job job);
-   
    void insertJob(Job job);
-   
    void removeJob(Job job);
-   
    void updateJob(Job job);
-   
    void clear();
-   
    void syncElapsedTime(int timestamp);
-   
    Toolbar getToolbar();
-   
    JobOutputPanel getOutputPanel();
-   
    SlidingLayoutPanel getPanel();
 }

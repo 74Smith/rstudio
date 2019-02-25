@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
@@ -24,8 +25,6 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
-
-import javax.annotation.Nullable;
 
 public class JobsPaneWidgets implements JobsPaneOperations
 {
@@ -107,13 +106,13 @@ public class JobsPaneWidgets implements JobsPaneOperations
    }
   
    @Override
-   public @Nullable String getCurrent()
+   public String getCurrent()
    {
       return current_;
    }
    
    @Override
-   public void setCurrent(@Nullable String current)
+   public void setCurrent(String current)
    {
       current_ = current;
    }
@@ -121,7 +120,7 @@ public class JobsPaneWidgets implements JobsPaneOperations
    @Override
    public boolean isCurrent(String id)
    {
-      return (current_ != null || id == current_);
+      return StringUtil.equals(current_, id);
    }
    
    @Override
@@ -206,7 +205,7 @@ public class JobsPaneWidgets implements JobsPaneOperations
    private JobProgress progress_;
    
    // internal state
-   private @Nullable String current_;
+   private String current_;
    
    // injected
    private final Commands commands_;
