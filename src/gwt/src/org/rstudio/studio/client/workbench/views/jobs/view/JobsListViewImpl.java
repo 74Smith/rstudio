@@ -118,7 +118,6 @@ public class JobsListViewImpl implements JobsListView
       return jobs_.size();
    }
    
-   
    private final Map<String, JobItem> jobs_;
    private final VerticalPanel list_;
 }

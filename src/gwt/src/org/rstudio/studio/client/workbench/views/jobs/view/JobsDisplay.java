@@ -1,5 +1,5 @@
 /*
- * JobsDisplayWorkbenchView.java
+ * JobsDisplay.java
  *
  * Copyright (C) 2009-19 by RStudio, Inc.
  *
@@ -21,7 +21,7 @@ import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 
 import java.util.List;
 
-public interface JobsDisplayWorkbenchView extends WorkbenchView
+public interface JobsDisplay extends WorkbenchView
 {
    void updateJob(int updateType, Job job);
    void setInitialJobs(List<Job> jobs);

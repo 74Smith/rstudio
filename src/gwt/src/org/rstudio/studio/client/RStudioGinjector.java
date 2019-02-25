@@ -112,7 +112,10 @@ import org.rstudio.studio.client.workbench.views.console.shell.assist.PythonComp
 import org.rstudio.studio.client.workbench.views.console.shell.assist.RCompletionManager;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobsPresenterEventHandlersImpl;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplayImpl;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobsPaneWidgets;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsList;
+import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsPaneWidgets;
 import org.rstudio.studio.client.workbench.views.output.lint.LintManager;
 import org.rstudio.studio.client.workbench.views.packages.ui.CheckForUpdatesDialog;
 import org.rstudio.studio.client.workbench.views.source.DocsMenu;
@@ -277,6 +280,9 @@ public interface RStudioGinjector extends Ginjector
    void injectMembers(SecondaryReposDialog widget);
    void injectMembers(CheckForUpdatesDialog dialog);
    void injectMembers(JobsPresenterEventHandlersImpl jobPresenterBaseImpl);
+   void injectMembers(JobsDisplayImpl jobDisplayBaseImpl);
+   void injectMembers(JobsPaneWidgets jobsPaneWidgets);
+   void injectMembers(LauncherJobsPaneWidgets launcherJobsPaneWidgets);
    
    // --- Pro-only --------
 

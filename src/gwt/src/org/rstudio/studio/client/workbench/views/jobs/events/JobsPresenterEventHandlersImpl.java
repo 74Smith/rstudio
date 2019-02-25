@@ -29,7 +29,7 @@ import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobsServerOperations;
-import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplayWorkbenchView;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplay;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +40,7 @@ import java.util.List;
 public class JobsPresenterEventHandlersImpl implements JobsPresenterEventHandlers
 {
    public JobsPresenterEventHandlersImpl(int jobType,
-                                         JobsDisplayWorkbenchView display)
+                                         JobsDisplay display)
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
       
@@ -187,7 +187,7 @@ public class JobsPresenterEventHandlersImpl implements JobsPresenterEventHandler
    }
    
    private final int jobType_;
-   private final JobsDisplayWorkbenchView display_;
+   private final JobsDisplay display_;
    
    // injected
    private JobsServerOperations server_;

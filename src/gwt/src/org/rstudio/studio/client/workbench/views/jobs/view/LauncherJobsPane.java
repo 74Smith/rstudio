@@ -15,219 +15,88 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.core.client.JsArray;
-import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
-import org.rstudio.core.client.Debug;
-import org.rstudio.core.client.resources.ImageResource2x;
-import org.rstudio.core.client.theme.res.ThemeStyles;
-import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
-import org.rstudio.core.client.widget.ToolbarButton;
-import org.rstudio.core.client.widget.ToolbarPopupMenu;
-import org.rstudio.core.client.widget.UIPrefMenuItem;
-import org.rstudio.studio.client.application.events.EventBus;
-import org.rstudio.studio.client.common.compile.CompileOutput;
-import org.rstudio.studio.client.common.icons.StandardIcons;
-import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.jobs.LauncherJobsPresenter;
-import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 
-import java.util.Comparator;
 import java.util.List;
 
 public class LauncherJobsPane extends WorkbenchPane
                               implements LauncherJobsPresenter.Display
 {
    @Inject
-   public LauncherJobsPane(Commands commands,
-                           UIPrefs uiPrefs,
-                           final EventBus events)
+   public LauncherJobsPane(UIPrefs uiPrefs)
+   
    {
       super("Launcher Jobs");
-      commands_ = commands;
-      events_ = events;
       uiPrefs_ = uiPrefs;
       
-      allJobs_ = new ToolbarButton(
-            commands.helpBack().getImageResource(), evt ->
-      {
-         // deselect current job
-         events.fireEvent(new JobSelectionEvent(current_, JobConstants.JOB_TYPE_LAUNCHER, false, true));
-      });
-      allJobs_.setTitle("View all jobs");
+      widgets_ = new LauncherJobsPaneWidgets();
       
-      toolbar_ = new Toolbar();
-      installMainToolbar();
-
+       // register handler for hide completed jobs pref
+      uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
+      {
+         refreshPaneStatusMessage();
+      });
+      
       // create widget
       ensureWidget();
+      
+      // defer most behavior to a shared implementation
+      baseImpl_ = new JobsDisplayImpl(this, widgets_);
    }
 
    @Override
    protected Widget createMainWidget()
    {
-      list_ = new LauncherJobsList();
-      output_ = new JobOutputPanel();
-
-      panel_ = new SlidingLayoutPanel(list_, output_);
-      panel_.addStyleName("ace_editor_theme");
-      
-      return panel_;
+      return widgets_.createMainWidget();
    }
 
    @Override
    protected Toolbar createMainToolbar()
    {
-      return toolbar_;
+      return widgets_.getToolbar();
    }
 
    @Override
    public void updateJob(int updateType, Job job)
    {
-      switch (updateType)
-      {
-         case JobConstants.JOB_ADDED:
-            list_.insertJob(job, null);
-            
-            if (job.show)
-            {
-               // bring the pane to the front so the new job is visible
-               bringToFront();
-            
-               // select the job
-               events_.fireEvent(new JobSelectionEvent(job.id, job.type, true, false));
-            }
-            
-            break;
-
-         case JobConstants.JOB_REMOVED:
-            // if this is the job we're currently tracking, do so no longer
-            if (job.id == current_)
-            {
-               hideJobOutput(job.id, true);
-            }
-            
-            // clean up
-            list_.removeJob(job, null);
-            break;
-
-         case JobConstants.JOB_UPDATED:
-            list_.updateJob(job);
-            if (job.id == current_)
-            {
-               // update progress
-               if (progress_ == null)
-               {
-                  progress_ = new JobProgress();
-                  toolbar_.addLeftWidget(progress_);
-               }
-               progress_.showJob(job);
-            }
-            break;
-            
-         default:
-            Debug.logWarning("Unrecognized job update type " + updateType);
-      }
+      baseImpl_.updateJob(updateType, job);
    }
    
    @Override
    public void setInitialJobs(List<Job> jobs)
    {
-      // clear any current state
-      list_.clear();
-     
-      // sort jobs by most recently recorded first
-      jobs.sort(Comparator.comparingInt(j -> j.recorded));
-      
-      // add each to the panel
-      for (Job job: jobs)
-      {
-         list_.addJob(job, null);
-      }
+      baseImpl_.setInitialJobs(jobs);
    }
 
    @Override
    public void showJobOutput(String id, JsArray<JobOutput> output, boolean animate)
    {
-      // clear any existing output in the pane
-      output_.clearOutput();
-
-      // display all the output, but don't scroll as we go
-      for (int i = 0; i < output.length(); i++)
-      {
-         output_.showOutput(CompileOutput.create(
-               output.get(i).type(),
-               output.get(i).output()), false /* scroll */);
-      }
-      
-      // scroll to show all output so far
-      output_.scrollToBottom();
-      
-      // remove the progress for the current job if we're showing it
-      if (progress_ != null)
-      {
-         toolbar_.removeLeftWidget(progress_);
-         progress_ = null;
-      }
-
-      // save job id as current job
-      current_ = id;
-
-      // show the output pane
-      panel_.slideWidgets(SlidingLayoutPanel.Direction.SlideRight,
-            animate, this::installJobToolbar);
+      baseImpl_.showJobOutput(id, output, animate);
    }
 
    @Override
    public void addJobOutput(String id, int type, String output)
    {
-      // make sure this output belongs to the job currently being displayed
-      if (current_ == null || id != current_)
-      {
-         Debug.logWarning("Attempt to show output for incorrect job '" +
-                          id + "'.");
-         return;
-      }
-      
-      // add the output
-      output_.showOutput(CompileOutput.create(type, output), true /* scroll */);
+      baseImpl_.addJobOutput(id, type, output);
    }
-   
 
    @Override
    public void hideJobOutput(String id, boolean animate)
    {
-      // make sure this output belongs to the job currently being displayed
-      if (current_ == null || id != current_)
-      {
-         Debug.logWarning("Attempt to hide output for incorrect job '" +
-                          id + "'.");
-         return;
-      }
-      
-      panel_.slideWidgets(SlidingLayoutPanel.Direction.SlideLeft,
-            animate, this::installMainToolbar);
-      
-      current_ = null;
+      baseImpl_.hideJobOutput(id, animate);
    }
 
    @Override
    public void syncElapsedTime(int timestamp)
    {
-      // update list of running jobs
-      list_.syncElapsedTime(timestamp);
-      
-      // update progress of current job if present
-      if (progress_ != null)
-      {
-         progress_.updateElapsed(timestamp);
-      }
+      baseImpl_.syncElapsedTime(timestamp);
    }
    
    @Override
@@ -247,76 +116,17 @@ public class LauncherJobsPane extends WorkbenchPane
       }
    }
 
-   @Override
    public void refreshPaneStatusMessage()
    {
-      paneStatus_.setText(uiPrefs_.hideCompletedJobs().getValue() ? "(previously completed jobs hidden)" : "");
-   }
-
-   // Private methods ---------------------------------------------------------
-   
-   private void installJobToolbar()
-   {
-      toolbar_.removeAllWidgets();
-      toolbar_.addLeftWidget(allJobs_);
-
-      // if we're currently tracking a job:
-      if (current_ != null)
-      {
-         // show the progress bar if the job hasn't been completed yet
-         Job job = list_.getJob(current_);
-
-         // clear previous progress
-         if (progress_ != null)
-            toolbar_.removeLeftWidget(progress_);
-         
-         // show progress
-         progress_ = new JobProgress();
-         toolbar_.addLeftWidget(progress_);
-         progress_.showJob(job);
-      }
-   }
-   
-   private void installMainToolbar()
-   {
-      toolbar_.removeAllWidgets();
-      toolbar_.addLeftWidget(commands_.startLauncherJob().createToolbarButton());
-      toolbar_.addLeftSeparator();
-
-      // More
-      StandardIcons icons = StandardIcons.INSTANCE;
-      ToolbarPopupMenu moreMenu = new ToolbarPopupMenu();
-      moreMenu.addItem(new UIPrefMenuItem<>(
-            uiPrefs_.hideCompletedJobs(), true, "Hide Previously Completed Jobs", uiPrefs_));
-      
-      ToolbarButton moreButton = new ToolbarButton("More",
-                                                  new ImageResource2x(icons.more_actions2x()),
-                                                  moreMenu);
-
-      toolbar_.addLeftWidget(moreButton);
-      
-      toolbar_.addLeftSeparator();
-      paneStatus_ = new Label();
-      paneStatus_.setStyleName(ThemeStyles.INSTANCE.subtitle());
-      toolbar_.addLeftWidget(paneStatus_);
-      refreshPaneStatusMessage();
-      progress_ = null;
+      widgets_.refreshPaneStatusMessage();
    }
 
    // widgets
-   private JobOutputPanel output_;
-   private LauncherJobsList list_;
-   private SlidingLayoutPanel panel_;
-   private final Toolbar toolbar_;
-   private final ToolbarButton allJobs_;
-   private Label paneStatus_;
-   private JobProgress progress_;
+   private final LauncherJobsPaneWidgets widgets_;
 
    // internal state
-   private String current_;
+   private JobsDisplayImpl baseImpl_;
 
    // injected
-   private final Commands commands_;
-   private final EventBus events_;
    private final UIPrefs uiPrefs_;
 }

@@ -32,7 +32,7 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobsPresenterEventH
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
-import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplayWorkbenchView;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplay;
 
 import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
@@ -41,7 +41,8 @@ import com.google.inject.Provider;
 public class JobsPresenter extends BasePresenter  
                            implements JobsPresenterEventHandlers
 {
-   public interface Display extends JobsDisplayWorkbenchView {}
+   public interface Display extends JobsDisplay
+   {}
    public interface Binder extends CommandBinder<Commands, JobsPresenter> {}
    
    @Inject

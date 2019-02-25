@@ -29,7 +29,7 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobsPresenterEventH
 import org.rstudio.studio.client.workbench.views.jobs.events.JobsPresenterEventHandlersImpl;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
-import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplayWorkbenchView;
+import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplay;
 
 import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
@@ -37,10 +37,7 @@ import com.google.inject.Inject;
 public class LauncherJobsPresenter extends BasePresenter
                                    implements JobsPresenterEventHandlers
 {
-   public interface Display extends JobsDisplayWorkbenchView
-   {
-      void refreshPaneStatusMessage();
-   }
+   public interface Display extends JobsDisplay {}
    
    public interface Binder extends CommandBinder<Commands, LauncherJobsPresenter> {}
    
@@ -66,7 +63,6 @@ public class LauncherJobsPresenter extends BasePresenter
       // register handler for hide completed jobs pref
       uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
       {
-         display_.refreshPaneStatusMessage();
          commands_.hideCompletedJobs().setChecked(hide.getValue());
       });
     }
