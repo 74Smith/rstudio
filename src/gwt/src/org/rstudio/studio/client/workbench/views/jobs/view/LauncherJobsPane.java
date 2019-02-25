@@ -31,7 +31,6 @@ public class LauncherJobsPane extends WorkbenchPane
 {
    @Inject
    public LauncherJobsPane(UIPrefs uiPrefs)
-   
    {
       super("Launcher Jobs");
       uiPrefs_ = uiPrefs;
