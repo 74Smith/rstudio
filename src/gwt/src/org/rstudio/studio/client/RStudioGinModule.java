@@ -378,7 +378,7 @@ public class RStudioGinModule extends AbstractGinModule
       bindTab("Terminal", TerminalTab.class);
       bindTab("Tests", TestsOutputTab.class);
       bindTab("Jobs", JobsTab.class);
-      bindTab("Launcher Jobs", LauncherJobsTab.class);
+      bindTab("Launcher", LauncherJobsTab.class);
       bindTab("Data Output", DataOutputTab.class);
 
       bind(Shell.Display.class).to(ShellPane.class) ;

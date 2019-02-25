@@ -24,7 +24,6 @@ import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.core.client.widget.UIPrefMenuItem;
-import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -37,12 +36,18 @@ import javax.annotation.Nullable;
 
 public class LauncherJobsPaneWidgets implements JobsPaneOperations
 {
-   public LauncherJobsPaneWidgets()
+   @Inject
+   public LauncherJobsPaneWidgets(Commands commands,
+                                  UIPrefs uiPrefs,
+                                  EventBus events,
+                                  LauncherJobsList list)
    {
-      RStudioGinjector.INSTANCE.injectMembers(this);
+      commands_ = commands;
+      uiPrefs_ = uiPrefs;
+      events_ = events;
+      list_ = list;
       
       toolbar_ = new Toolbar();
-      
       allJobs_ = new ToolbarButton(
             commands_.helpBack().getImageResource(), evt ->
       {
@@ -51,24 +56,13 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
                JobConstants.JOB_TYPE_LAUNCHER, false, true));
       });
       
-      allJobs_.setTitle("View all jobs");
+      allJobs_.setTitle("View all launcher jobs");
       installMainToolbar();
-   }
-   
-   @Inject
-   private void initialize(Commands commands,
-                           UIPrefs uiPrefs,
-                           EventBus events)
-   {
-      commands_ = commands;
-      uiPrefs_ = uiPrefs;
-      events_ = events;
    }
    
    @Override
    public Widget createMainWidget()
    {
-      list_ = new LauncherJobsList();
       output_ = new JobOutputPanel();
 
       panel_ = new SlidingLayoutPanel(list_, output_);
@@ -104,7 +98,7 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
    public void installMainToolbar()
    {
       toolbar_.removeAllWidgets();
-      toolbar_.addLeftWidget(commands_.startJob().createToolbarButton());
+      toolbar_.addLeftWidget(commands_.startLauncherJob().createToolbarButton());
       toolbar_.addLeftSeparator();
       
       // More
@@ -138,7 +132,8 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
    }
    
    @Override
-   public @Nullable String getCurrent()
+   public @Nullable
+   String getCurrent()
    {
       return current_;
    }
@@ -180,7 +175,7 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
    {
       list_.addJob(job, null);
    }
-
+   
    @Override
    public void insertJob(Job job)
    {
@@ -237,7 +232,6 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
    
    // widgets
    private JobOutputPanel output_;
-   private LauncherJobsList list_;
    private SlidingLayoutPanel panel_;
    private final Toolbar toolbar_;
    private final ToolbarButton allJobs_;
@@ -245,10 +239,12 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
    private JobProgress progress_;
    
    // internal state
-   private @Nullable String current_;
+   private @Nullable
+   String current_;
    
    // injected
-   private Commands commands_;
-   private EventBus events_;
-   private UIPrefs uiPrefs_;
+   private final Commands commands_;
+   private final EventBus events_;
+   private final UIPrefs uiPrefs_;
+   private LauncherJobsList list_;
 }

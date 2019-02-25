@@ -227,7 +227,7 @@ public class PaneManager
                       @Named("Terminal") final WorkbenchTab terminalTab,
                       @Named("Tests") final WorkbenchTab testsTab,
                       @Named("Jobs") final WorkbenchTab jobsTab,
-                      @Named("Launcher Jobs") final WorkbenchTab launcherJobsTab,
+                      @Named("Launcher") final WorkbenchTab launcherJobsTab,
                       @Named("Data Output") final WorkbenchTab dataTab,
                       final MarkersOutputTab markersTab,
                       final FindOutputTab findOutputTab,

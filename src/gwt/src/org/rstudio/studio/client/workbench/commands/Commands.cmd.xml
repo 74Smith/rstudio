@@ -462,7 +462,7 @@ well as menu structures (for main menu and popup menus).
             <cmd refid="startJob"/>
             <cmd refid="clearJobs"/>
           </menu>
-         <menu label="Launcher Jobs">
+         <menu label="Launcher">
             <cmd refid="startLauncherJob"/>
             <cmd refid="hideCompletedJobs"/>
          </menu>
@@ -1264,8 +1264,8 @@ well as menu structures (for main menu and popup menus).
         windowMode="main"/>
 
    <cmd id="activateLauncherJobs"
-        label="Show Launcher Jobs Pane"
-        menuLabel = "Show Launcher Jobs"
+        label="Show Launcher Pane"
+        menuLabel = "Show Launcher"
         windowMode="main"/>
 
    <cmd id="layoutZoomSource"

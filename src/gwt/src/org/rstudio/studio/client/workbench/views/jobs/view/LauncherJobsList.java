@@ -18,7 +18,6 @@ import java.util.function.Consumer;
 
 import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
-import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
@@ -43,9 +42,12 @@ public class LauncherJobsList extends Composite
    {
    }
 
-   public LauncherJobsList()
+   @Inject
+   public LauncherJobsList(UIPrefs uiPrefs,
+                           LauncherJobManager launcherJobManager)
    {
-      RStudioGinjector.INSTANCE.injectMembers(this);
+      uiPrefs_ = uiPrefs;
+      launcherJobManager_ = launcherJobManager;
       
       initWidget(uiBinder.createAndBindUi(this));
    
@@ -71,14 +73,6 @@ public class LauncherJobsList extends Composite
       });
  
       updateVisibility();
-   }
-   
-   @Inject
-   private void initialize(UIPrefs uiPrefs,
-                           LauncherJobManager launcherJobManager)
-   {
-      uiPrefs_ = uiPrefs;
-      launcherJobManager_ = launcherJobManager;
    }
    
    @Override
@@ -169,6 +163,6 @@ public class LauncherJobsList extends Composite
    private final JobsListViewImpl baseImpl_;
 
    // Injected ----
-   UIPrefs uiPrefs_;
-   LauncherJobManager launcherJobManager_;
+   private final UIPrefs uiPrefs_;
+   private final LauncherJobManager launcherJobManager_;
 }

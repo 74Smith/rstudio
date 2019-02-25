@@ -19,7 +19,6 @@ import com.google.inject.Inject;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
-import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
@@ -30,10 +29,15 @@ import javax.annotation.Nullable;
 
 public class JobsPaneWidgets implements JobsPaneOperations
 {
-   public JobsPaneWidgets()
+   @Inject
+   public JobsPaneWidgets(Commands commands,
+                          EventBus events,
+                          JobsList list)
    {
-      RStudioGinjector.INSTANCE.injectMembers(this);
-      
+      commands_ = commands;
+      events_ = events;
+      list_ = list;
+
       toolbar_ = new Toolbar();
       
       allJobs_ = new ToolbarButton(
@@ -48,17 +52,9 @@ public class JobsPaneWidgets implements JobsPaneOperations
       installMainToolbar();
    }
    
-   @Inject
-   private void initialize(Commands commands, EventBus events)
-   {
-      commands_ = commands;
-      events_ = events;
-   }
-   
    @Override
    public Widget createMainWidget()
    {
-      list_ = new JobsList();
       output_ = new JobOutputPanel();
 
       panel_ = new SlidingLayoutPanel(list_, output_);
@@ -204,7 +200,6 @@ public class JobsPaneWidgets implements JobsPaneOperations
    
    // widgets
    private JobOutputPanel output_;
-   private JobsList list_;
    private SlidingLayoutPanel panel_;
    private final Toolbar toolbar_;
    private final ToolbarButton allJobs_;
@@ -214,6 +209,7 @@ public class JobsPaneWidgets implements JobsPaneOperations
    private @Nullable String current_;
    
    // injected
-   private Commands commands_;
-   private EventBus events_;
+   private final Commands commands_;
+   private final EventBus events_;
+   private final JobsList list_;
 }

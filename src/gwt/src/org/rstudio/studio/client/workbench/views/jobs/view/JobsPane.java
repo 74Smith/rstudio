@@ -32,12 +32,13 @@ public class JobsPane extends WorkbenchPane
                       implements JobsPresenter.Display
 {
    @Inject
-   public JobsPane(UIPrefs uiPrefs)
+   public JobsPane(UIPrefs uiPrefs,
+                   JobsPaneWidgets widgets)
    {
       super("Jobs");
       
       uiPrefs_ = uiPrefs;
-      widgets_ = new JobsPaneWidgets();
+      widgets_ = widgets;
 
       // create widget
       ensureWidget();

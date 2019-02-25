@@ -50,7 +50,7 @@ public class LauncherJobsTab extends DelayLoadWorkbenchTab<LauncherJobsPresenter
                           Commands commands,
                           EventBus events)
    {
-      super("Launcher Jobs", shim);
+      super("Launcher", shim);
       shim_ = shim;
       
       binder.bind(commands, shim);

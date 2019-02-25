@@ -30,12 +30,13 @@ public class LauncherJobsPane extends WorkbenchPane
                               implements LauncherJobsPresenter.Display
 {
    @Inject
-   public LauncherJobsPane(UIPrefs uiPrefs)
+   public LauncherJobsPane(UIPrefs uiPrefs,
+                           LauncherJobsPaneWidgets widgets)
    {
-      super("Launcher Jobs");
-      uiPrefs_ = uiPrefs;
+      super("Launcher");
       
-      widgets_ = new LauncherJobsPaneWidgets();
+      uiPrefs_ = uiPrefs;
+      widgets_ = widgets;
       
        // register handler for hide completed jobs pref
       uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
