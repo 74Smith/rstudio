@@ -21,6 +21,7 @@ import java.util.function.Consumer;
 
 import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
+import org.rstudio.core.client.DebouncedCommand;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
@@ -49,7 +50,18 @@ public class LauncherJobsList extends Composite
    {
       uiPrefs_ = uiPrefs;
       launcherJobManager_ = launcherJobManager;
-      
+
+      // limit how often we resort after an item updates; we can receive
+      // a burst of "adds" followed by a burst of "updates" on initial display
+      resortTimer_ = new DebouncedCommand(200)
+      {
+         @Override
+         protected void execute()
+         {
+            resort();
+         }
+      };
+
       initWidget(uiBinder.createAndBindUi(this));
    
       baseImpl_ = new JobsListViewImpl(list_);
@@ -101,6 +113,7 @@ public class LauncherJobsList extends Composite
    public void updateJob(Job job)
    {
       baseImpl_.updateJob(job);
+      resortTimer_.nudge();
    }
    
    @Override
@@ -211,6 +224,7 @@ public class LauncherJobsList extends Composite
    @UiField ScrollPanel scroll_;
    
    private final JobsListViewImpl baseImpl_;
+   private final DebouncedCommand resortTimer_;
 
    // Injected ----
    private final UIPrefs uiPrefs_;

@@ -124,13 +124,16 @@ public class JobsListViewImpl implements JobsListView
    public List<Job> getJobs()
    {
       ArrayList<Job> jobList = new ArrayList<>();
-      for (JobItem jobItem : jobs_.values())
+
+      // return jobs in same order they are displayed
+      for (int i = 0; i < list_.getWidgetCount(); i++)
       {
+         JobItem jobItem = (JobItem)list_.getWidget(i);
          jobList.add(jobItem.getJob());
       }
       return jobList;
    }
-   
+
    @Override
    public void setInitialJobs(List<Job> jobs)
    {
