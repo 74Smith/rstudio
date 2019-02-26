@@ -3352,12 +3352,14 @@ well as menu structures (for main menu and popup menus).
          menuLabel="Sort by Submission Time"
          desc="Sort jobs by time submitted"
          rebindable="false"
+         checkable="true"
          windowMode="any"/>
 
     <cmd id="sortLauncherJobsState"
          menuLabel="Sort by Job State"
          desc="Sort jobs by current state"
          rebindable="false"
+         checkable="true"
          windowMode="any"/>
 
     <cmd id="refreshLauncherJobsList"

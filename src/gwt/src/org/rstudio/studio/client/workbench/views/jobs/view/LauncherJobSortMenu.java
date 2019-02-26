@@ -32,6 +32,7 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
       
       addItem(pCommands_.get().sortLauncherJobsRecorded().createMenuItem(false));
       addItem(pCommands_.get().sortLauncherJobsState().createMenuItem(false));
+      updateCheckedCommand();
    }
    
    /**
@@ -49,6 +50,7 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
       
       pUIPrefs_.get().launcherJobsSort().setGlobalValue(sort);
       pUIPrefs_.get().writeUIPrefs();
+      updateCheckedCommand();
    }
   
    public String getCurrentSortName()
@@ -63,7 +65,24 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
             return "Sorted by job state";
       }
    }
-   
+
+   private void updateCheckedCommand()
+   {
+      switch (getCurrentSort())
+      {
+         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+         default:
+            pCommands_.get().sortLauncherJobsRecorded().setChecked(true);
+            pCommands_.get().sortLauncherJobsState().setChecked(false);
+            break;
+
+         case UIPrefsAccessor.JOBS_SORT_STATE:
+            pCommands_.get().sortLauncherJobsRecorded().setChecked(false);
+            pCommands_.get().sortLauncherJobsState().setChecked(true);
+            break;
+      }
+   }
+
    // injected
    private final Provider<Commands> pCommands_;
    private final Provider<UIPrefs> pUIPrefs_;
