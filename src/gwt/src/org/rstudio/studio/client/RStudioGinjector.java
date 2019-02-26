@@ -318,6 +318,6 @@ public interface RStudioGinjector extends Ginjector
    PlumberViewerTypePopupMenu getPlumberViewerTypePopupMenu();
    PlumberAPISatellite getPlumberAPISatellite();
    PlumberAPI getPlumberAPI();
-   SessionOpener getSessionOpener();
    JobManager getJobManager();
+   SessionOpener getSessionOpener();
 }
