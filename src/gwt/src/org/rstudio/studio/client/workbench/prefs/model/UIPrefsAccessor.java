@@ -32,7 +32,6 @@ import org.rstudio.studio.client.workbench.exportplot.model.ExportPlotOptions;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.ui.PaneConfig;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
-import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.plots.model.SavePlotAsPdfOptions;
 import org.rstudio.studio.client.workbench.views.source.editors.text.FoldStyle;
 import org.rstudio.studio.client.workbench.views.source.editors.text.themes.AceTheme;
@@ -699,7 +698,7 @@ public class UIPrefsAccessor extends Prefs
    }
    
    public static final int JOBS_SORT_RECORDED = 0;
-   public static final int JOBS_SORT_STATUS = 1;
+   public static final int JOBS_SORT_STATE = 1;
    
    public PrefValue<Integer> launcherJobsSort()
    {

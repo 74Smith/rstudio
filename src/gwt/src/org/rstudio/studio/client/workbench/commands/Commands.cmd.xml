@@ -461,13 +461,11 @@ well as menu structures (for main menu and popup menus).
          <menu label="_Jobs">
             <cmd refid="startJob"/>
             <cmd refid="clearJobs"/>
+            <separator/>
             <cmd refid="activateJobs"/>
           </menu>
          <menu label="Launcher">
             <cmd refid="startLauncherJob"/>
-            <separator/>
-            <cmd refid="sortLauncherJobsRecorded"/>
-            <cmd refid="sortLauncherJobsStatus"/>
             <separator/>
             <cmd refid="activateLauncherJobs"/>
          </menu>
@@ -3355,9 +3353,9 @@ well as menu structures (for main menu and popup menus).
          desc="Sort jobs by time submitted"
          windowMode="any"/>
 
-    <cmd id="sortLauncherJobsStatus"
-         menuLabel="Sort by Job Status"
-         desc="Sort jobs by current status"
+    <cmd id="sortLauncherJobsState"
+         menuLabel="Sort by Job State"
+         desc="Sort jobs by current state"
          windowMode="any"/>
 
 </commands>

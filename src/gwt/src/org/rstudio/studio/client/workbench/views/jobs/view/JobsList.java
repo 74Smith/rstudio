@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 import com.google.gwt.user.client.Command;
@@ -108,6 +109,18 @@ public class JobsList extends Composite
    public int jobCount()
    {
       return baseImpl_.jobCount();
+   }
+   
+   @Override
+   public List<Job> getJobs()
+   {
+      return baseImpl_.getJobs();
+   }
+   
+   @Override
+   public void setInitialJobs(List<Job> jobs)
+   {
+      baseImpl_.setInitialJobs(jobs);
    }
    
    private void updateVisibility()

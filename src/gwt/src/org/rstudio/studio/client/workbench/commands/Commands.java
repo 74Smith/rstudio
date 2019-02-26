@@ -577,7 +577,7 @@ public abstract class
    public abstract AppCommand runSelectionAsLauncherJob();
    public abstract AppCommand activateLauncherJobs();
    public abstract AppCommand sortLauncherJobsRecorded();
-   public abstract AppCommand sortLauncherJobsStatus();
+   public abstract AppCommand sortLauncherJobsState();
 
    // Other
    public abstract AppCommand checkSpelling();

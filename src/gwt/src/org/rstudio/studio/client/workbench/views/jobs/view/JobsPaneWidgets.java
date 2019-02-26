@@ -26,6 +26,9 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 
+import java.util.Comparator;
+import java.util.List;
+
 public class JobsPaneWidgets implements JobsPaneOperations
 {
    @Inject
@@ -141,6 +144,23 @@ public class JobsPaneWidgets implements JobsPaneOperations
          toolbar_.addLeftWidget(progress_);
       }
       progress_.showJob(job);
+   }
+   
+   @Override
+   public void setInitialJobs(List<Job> jobs)
+   {
+      // clear any current state
+      clear();
+     
+      // sort jobs by most recently recorded first
+      List<Job> sortedJobs = jobs;
+      sortedJobs.sort(Comparator.comparingInt(j -> j.recorded));
+      
+      // add each to the panel
+      for (Job job: sortedJobs)
+      {
+         addJob(job);
+      }
    }
    
    @Override

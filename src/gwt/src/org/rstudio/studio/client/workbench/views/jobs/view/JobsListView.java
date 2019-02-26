@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.user.client.Command;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 public interface JobsListView
@@ -29,4 +30,6 @@ public interface JobsListView
    void syncElapsedTime(int timestamp);
    Job getJob(String id);
    int jobCount();
+   List<Job> getJobs();
+   void setInitialJobs(List<Job> jobs);
 }

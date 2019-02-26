@@ -27,7 +27,6 @@ import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobOutput;
 
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -96,17 +95,7 @@ public class JobsDisplayImpl implements JobsDisplay
    @Override
    public void setInitialJobs(List<Job> jobs)
    {
-       // clear any current state
-      widgets_.clear();
-     
-      // sort jobs by most recently recorded first
-      jobs.sort(Comparator.comparingInt(j -> j.recorded));
-      
-      // add each to the panel
-      for (Job job: jobs)
-      {
-         widgets_.addJob(job);
-      }
+      widgets_.setInitialJobs(jobs);
    }
    
    @Override

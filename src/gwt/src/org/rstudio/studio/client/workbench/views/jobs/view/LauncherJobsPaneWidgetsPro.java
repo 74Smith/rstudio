@@ -30,6 +30,8 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 
+import java.util.List;
+
 public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
 {
    public interface Binder extends CommandBinder<Commands, LauncherJobsPaneWidgetsPro> {}
@@ -164,6 +166,12 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    }
    
    @Override
+   public void setInitialJobs(List<Job> jobs)
+   {
+      list_.setInitialJobs(jobs);
+   }
+   
+   @Override
    public void addJob(Job job)
    {
       list_.addJob(job, null);
@@ -222,13 +230,15 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    {
       sortMenu_.setCurrentSort(UIPrefsAccessor.JOBS_SORT_RECORDED);
       sortButton_.setText(sortMenu_.getCurrentSortName());
+      list_.resort();
    }
    
    @Handler
-   public void onSortLauncherJobsStatus()
+   public void onSortLauncherJobsState()
    {
-      sortMenu_.setCurrentSort(UIPrefsAccessor.JOBS_SORT_STATUS);
+      sortMenu_.setCurrentSort(UIPrefsAccessor.JOBS_SORT_STATE);
       sortButton_.setText(sortMenu_.getCurrentSortName());
+      list_.resort();
    }
    
    // widgets

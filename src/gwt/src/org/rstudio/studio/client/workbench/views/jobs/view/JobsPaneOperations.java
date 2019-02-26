@@ -19,6 +19,8 @@ import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
+import java.util.List;
+
 public interface JobsPaneOperations
 {
    Widget createMainWidget();
@@ -31,6 +33,7 @@ public interface JobsPaneOperations
    void updateProgress(int timestamp);
    void showProgress(Job job);
    void addJob(Job job);
+   void setInitialJobs(List<Job> jobs);
    void insertJob(Job job);
    void removeJob(Job job);
    void updateJob(Job job);

@@ -18,7 +18,10 @@ import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -115,6 +118,34 @@ public class JobsListViewImpl implements JobsListView
    public int jobCount()
    {
       return jobs_.size();
+   }
+   
+   @Override
+   public List<Job> getJobs()
+   {
+      ArrayList<Job> jobList = new ArrayList<>();
+      for (JobItem jobItem : jobs_.values())
+      {
+         jobList.add(jobItem.getJob());
+      }
+      return jobList;
+   }
+   
+   @Override
+   public void setInitialJobs(List<Job> jobs)
+   {
+       // clear any current state
+      clear();
+     
+      // sort jobs by most recently recorded first
+      List<Job> sortedJobs = jobs;
+      sortedJobs.sort(Comparator.comparingInt(j -> j.recorded));
+      
+      // add each to the panel
+      for (Job job: sortedJobs)
+      {
+         addJob(job, null);
+      }
    }
    
    private final Map<String, JobItem> jobs_;

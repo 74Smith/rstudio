@@ -31,20 +31,11 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
       pUIPrefs_ = pUIPrefs;
       
       addItem(pCommands_.get().sortLauncherJobsRecorded().createMenuItem(false));
-      addItem(pCommands_.get().sortLauncherJobsStatus().createMenuItem(false));
-   
-//   public static final int JOBS_SORT_RECORDED = 0;
-//   public static final int JOBS_SORT_STATUS = 1;
-//
-//   public PrefValue<Integer> launcherJobsSort()
-//   {
-//      return integer("launcher_jobs_sort", JOBS_SORT_RECORDED);
-//   }
-   
+      addItem(pCommands_.get().sortLauncherJobsState().createMenuItem(false));
    }
    
    /**
-    * @return UIPrefsAccessor.JOBS_SORT_RECORDED or JOBS_SORT_STATUS
+    * @return UIPrefsAccessor.JOBS_SORT_RECORDED or JOBS_SORT_STATE
     */
    public int getCurrentSort()
    {
@@ -53,7 +44,7 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
    
    public void setCurrentSort(int sort)
    {
-      if (sort < UIPrefsAccessor.JOBS_SORT_RECORDED || sort > UIPrefsAccessor.JOBS_SORT_STATUS)
+      if (sort < UIPrefsAccessor.JOBS_SORT_RECORDED || sort > UIPrefsAccessor.JOBS_SORT_STATE)
          sort = UIPrefsAccessor.JOBS_SORT_RECORDED;
       
       pUIPrefs_.get().launcherJobsSort().setGlobalValue(sort);
@@ -68,8 +59,8 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
          default:
             return "Sorted by submission time";
             
-         case UIPrefsAccessor.JOBS_SORT_STATUS:
-            return "Sorted by status";
+         case UIPrefsAccessor.JOBS_SORT_STATE:
+            return "Sorted by job state";
       }
    }
    

@@ -14,11 +14,15 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.function.Consumer;
 
 import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
 import com.google.gwt.core.client.GWT;
@@ -29,16 +33,15 @@ import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.ScrollPanel;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
+import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
 
 public class LauncherJobsList extends Composite
                               implements JobsListView
 {
    private static LauncherJobsListUiBinder uiBinder = GWT.create(LauncherJobsListUiBinder.class);
-
-   interface LauncherJobsListUiBinder extends UiBinder<Widget, LauncherJobsList>
-   {
-   }
+   
+   interface LauncherJobsListUiBinder extends UiBinder<Widget, LauncherJobsList> {}
 
    @Inject
    public LauncherJobsList(UIPrefs uiPrefs,
@@ -124,13 +127,85 @@ public class LauncherJobsList extends Composite
    {
       return baseImpl_.jobCount();
    }
+
+   @Override
+   public List<Job> getJobs()
+   {
+      return baseImpl_.getJobs();
+   }
    
+   @Override
+   public void setInitialJobs(List<Job> jobs)
+   {
+       // clear any current state
+      clear();
+     
+      // Sort jobs with current sort (be a good citizen and
+      // don't touch the received list).
+      List<Job> sortedJobs = new ArrayList<>(jobs);
+      
+      // always sort by "recorded" first so we're sorted nicely within
+      // same "states" below
+      sortedJobs.sort(Comparator.comparingInt(j -> j.recorded));
+      
+      switch (uiPrefs_.launcherJobsSort().getValue())
+      {
+         default:
+         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+            // already done!
+            break;
+            
+         case UIPrefsAccessor.JOBS_SORT_STATE:
+            sortedJobs.sort(new SortbyState());
+            break;
+      }
+      
+      // add each to the panel
+      for (Job job: sortedJobs)
+      {
+         addJob(job, null);
+      }
+   }
+   
+   public void resort()
+   {
+      setInitialJobs(baseImpl_.getJobs());
+   }
+  
    private void updateVisibility()
    {
       scroll_.setVisible(jobCount() > 0);
       empty_.setVisible(jobCount() == 0);
    }
-
+   
+   private class SortbyState implements Comparator<Job>
+   {
+      // used to sort by status
+      public int compare(Job a, Job b)
+      {
+         return remapStatus(b.state) - remapStatus(a.state);
+      }
+      
+      private int remapStatus(int status)
+      {
+         // smallest number shows first when sorted by state
+         switch (status)
+         {
+            default:
+            case JobConstants.STATE_IDLE:
+               return 0;
+            case JobConstants.STATE_RUNNING:
+               return 1;
+            case JobConstants.STATE_SUCCEEDED:
+               return 2;
+            case JobConstants.STATE_FAILED:
+               return 3;
+            case JobConstants.STATE_CANCELLED:
+               return 4;
+         }
+      }
+   }
+ 
    @UiField VerticalPanel list_;
    @UiField Label empty_;
    @UiField ScrollPanel scroll_;

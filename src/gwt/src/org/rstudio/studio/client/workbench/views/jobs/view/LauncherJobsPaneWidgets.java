@@ -20,6 +20,8 @@ import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
+import java.util.List;
+
 public class LauncherJobsPaneWidgets implements JobsPaneOperations
 {
    @Inject
@@ -72,6 +74,11 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
    
    @Override
    public void showProgress(Job job)
+   {
+   }
+   
+   @Override
+   public void setInitialJobs(List<Job> jobs)
    {
    }
    
