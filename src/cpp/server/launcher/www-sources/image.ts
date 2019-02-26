@@ -41,7 +41,7 @@
  *    image, then can show the default image as a non-editable value.
  */
 class ImageControl extends LauncherControl {
-   constructor(readonly images: Array<string>, 
+   constructor(readonly images: Array<Image>, 
                readonly defaultImage: string, 
                readonly allowUnknown: boolean) {
       super();
@@ -78,9 +78,9 @@ class ImageControl extends LauncherControl {
       // Add each specific container image to the selectbox
       for (let val of this.images) {
          let option = <HTMLOptionElement> document.createElement('option');
-         option.value = val;
-         option.text = val;
-         if (val === this.defaultImage) {
+         option.value = val.image;
+         option.text = val.image;
+         if (val.image === this.defaultImage) {
             option.selected = true;
             option.text += " (default)";   // Indicate the default
          }

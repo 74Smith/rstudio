@@ -104,6 +104,24 @@ void streamLauncherOutput(const std::string& jobId,
    return modules::job_launcher::streamOutput(jobId, listening);
 }
 
+int verifyInstallation()
+{
+   if (!options().getBoolOverlayOption(kLauncherSessionOption))
+      return EXIT_SUCCESS;
+
+   // make sure we can connect back to rserver to ensure RPCs will work properly
+   json::Value result;
+   Error error = server_rpc::invokeServerRpc("/job_launcher_rpc/test", json::Object(), &result);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Cannot connect to rserver endpoint");
+      LOG_ERROR(error);
+      return SESSION_EXIT_INVALID_RPC_CONFIG;
+   }
+
+   return EXIT_SUCCESS;
+}
+
 // NOTE: When adding new overlay methods for RStudio Server Pro, be sure
 // to also provide appropriate implementations in SessionDesktopOverlay.cpp
 // or Desktop Pro won't link.

@@ -20,6 +20,8 @@
 
 #include <server/ServerOptions.hpp>
 
+#define kVerifyInstallationUserOption              "verify-user"
+
 #define kServerNginxPathOption                     "server-nginx-path"
 #define kServerNginxConfTemplatePathOption         "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption                 "server-nginx-conf-path"
@@ -106,6 +108,8 @@
 #define kLauncherSessionsConnectionTimeoutSeconds    "launcher-sessions-connection-timeout-seconds"
 #define kLauncherSessionsClusters                    "launcher-sessions-clusters"
 #define kLauncherAdhocJobsClusters                   "launcher-adhoc-clusters"
+#define kLauncherSessionsContainerImages             "launcher-sessions-container-images"
+#define kLauncherAdhocJobsContainerImages            "launcher-adhoc-container-images"
 
 namespace rstudio {
 namespace core {

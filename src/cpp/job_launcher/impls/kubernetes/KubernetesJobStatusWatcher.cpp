@@ -31,6 +31,29 @@ namespace kubernetes {
 
 using namespace rstudio::core;
 
+namespace {
+
+bool isFutureStatus(const std::string& currentStatus,
+                    const std::string& nextStatus)
+{
+   if (nextStatus == Job::Status::Running ||
+       nextStatus == Job::Status::Canceled)
+   {
+      return currentStatus == Job::Status::Pending;
+   }
+   else if (nextStatus == Job::Status::Finished ||
+            nextStatus == Job::Status::Killed)
+   {
+      return currentStatus == Job::Status::Running ||
+             currentStatus == Job::Status::Suspended ||
+             currentStatus == Job::Status::Pending;
+   }
+
+   return false;
+}
+
+}
+
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
@@ -84,7 +107,16 @@ void KubernetesJobStatusWatcher::initPodWatch()
    if (watchTimeoutSeconds_ != 0)
       timeout = watchTimeoutSeconds_;
 
+   boost::optional<std::string> resourceVersion;
+   LOCK_MUTEX(mutex_)
+   {
+      if (!lastPodVersion_.empty())
+         resourceVersion = lastPodVersion_;
+   }
+   END_LOCK_MUTEX
+
    podStreamHandle_ = api_->watchPods(timeout,
+                                      resourceVersion,
                                       boost::bind(&KubernetesJobStatusWatcher::onPodUpdateCallback,
                                                   boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
                                                   _1),
@@ -101,7 +133,16 @@ void KubernetesJobStatusWatcher::initEventWatch()
    if (watchTimeoutSeconds_ != 0)
       timeout = watchTimeoutSeconds_;
 
+   boost::optional<std::string> resourceVersion;
+   LOCK_MUTEX(mutex_)
+   {
+      if (!lastEventVersion_.empty())
+         resourceVersion = lastEventVersion_;
+   }
+   END_LOCK_MUTEX
+
    eventStreamHandle_ = api_->watchEvents(timeout,
+                                          resourceVersion,
                                           boost::bind(&KubernetesJobStatusWatcher::onEventCallback,
                                                       boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
                                                       _1),
@@ -118,7 +159,17 @@ void KubernetesJobStatusWatcher::initServiceWatch()
    if (watchTimeoutSeconds_ != 0)
       timeout = watchTimeoutSeconds_;
 
+   boost::optional<std::string> resourceVersion;
+   LOCK_MUTEX(mutex_)
+   {
+      if (!lastServiceVersion_.empty())
+         resourceVersion = lastServiceVersion_;
+   }
+   END_LOCK_MUTEX
+
+
    serviceStreamHandle_ = api_->watchServices(timeout,
+                                              resourceVersion,
                                               boost::bind(&KubernetesJobStatusWatcher::onServiceUpdateCallback,
                                                           boost::weak_ptr<KubernetesJobStatusWatcher>(shared_from_this()),
                                                           _1),
@@ -154,9 +205,97 @@ void KubernetesJobStatusWatcher::onServiceUpdateCallback(const boost::weak_ptr<K
    }
 }
 
+void KubernetesJobStatusWatcher::updateJobStatus(boost::unique_lock<boost::mutex>& jobLock,
+                                                 const JobPtr& pJob,
+                                                 const std::string& status,
+                                                 const std::string& statusMessage,
+                                                 const boost::posix_time::ptime& updateTime)
+{
+   // because we update the job status from different concurrent streams (pods and events)
+   // it is possible that a job transition could be missed in the case where
+   // an event is generated for a job and is processed, but the event occurred later in time
+   // than an incoming pod update for a job changing state (but we received the pod update after the event)
+   //
+   // in this case, we need to ensure that if a job is transitioning to a future job status
+   // in the state machine, we take the update regardless of when the last update time of the job was
+   // this is a valid strategy because jobs follow the following linear state machine:
+   // Pending -> Running -> Finished
+   //                    -> Killed
+   //                   <-> Suspended -> Finished
+   //                                 -> Killed
+   //         -> Canceled
+
+   std::string latestStatusMessage = statusMessage;
+   boost::posix_time::ptime latestTime = updateTime;
+
+   if (pJob->lastUpdateTime > updateTime)
+   {
+      if (pJob->status != status)
+      {
+         if (isFutureStatus(pJob->status, status))
+         {
+            // job is transitioning to the next state in the FSM
+            // we need to update the job status, but keep the statusMessage
+            // that already exists in the job (since this is due to a newer
+            // event having been processed before the pod transition)
+            latestStatusMessage = pJob->statusMessage;
+            latestTime = pJob->lastUpdateTime;
+         }
+      }
+   }
+
+   // filter out status message if this is a terminal job state
+   // it is possible for events to be generated after the job has finished that are no longer
+   // of interest (such as the server continuing to attempt to pull images)
+   // and also possible for the job to start and finish at the same second-resolution timestamp
+   // which could cause events generated at that same time to be replayed continuously onto the finished job
+   if (Job::Status::isTerminal(status))
+      latestStatusMessage.clear();
+
+   notifier_->updateJobStatus(jobLock, pJob, status, latestStatusMessage, latestTime);
+}
+
+void KubernetesJobStatusWatcher::setResourceVersion(const json::Object& metadata,
+                                                    std::string& versionToSet)
+{
+   std::string resourceVersion;
+   Error error = json::getOptionalParam(metadata, "resourceVersion", std::string(), &resourceVersion);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
+   if (!resourceVersion.empty())
+   {
+      setResourceVersion(resourceVersion, versionToSet);
+   }
+}
+
+void KubernetesJobStatusWatcher::setResourceVersion(const std::string& resourceVersion,
+                                                    std::string& versionToSet)
+{
+   LOCK_MUTEX(mutex_)
+   {
+      versionToSet = resourceVersion;
+   }
+   END_LOCK_MUTEX
+}
+
+void KubernetesJobStatusWatcher::clearResourceVersion(std::string& versionToClear)
+{
+   LOCK_MUTEX(mutex_)
+   {
+      versionToClear.clear();
+   }
+   END_LOCK_MUTEX
+}
+
 void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
                                          uint_least64_t watchId)
 {
+   if (handleWatchError(event, WatchType::EventWatch))
+      return;
+
    eventWatchFailures_ = 0;
 
    util::debugLog([&]()
@@ -202,6 +341,8 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
       LOG_ERROR(error);
       return;
    }
+
+   setResourceVersion(metadata, lastEventVersion_);
 
    std::string objectKind;
    error = json::readObject(involvedObject,
@@ -260,11 +401,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
           {
              // simply debug log this error - it is a common case that we receive an old event
              // that is for a job that has long since been pruned, and the error can safely be ignored
-             const boost::system::error_code& ec = error.code();
-             std::stringstream errorStream;
-             errorStream << "ERROR " << ec.category().name() << " error "
-                         << ec.value() << " (" << ec.message() << ")";
-             util::debugLog([&](){ return errorStream.str(); });
+             util::debugError(error);
           });
 
          return;
@@ -308,8 +445,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    }
 
    // update job status message based on this event's details
-   notifier_->updateJobStatus(jobLock, pJob, pJob->status,
-                              message, lastUpdateTime);
+   updateJobStatus(jobLock, pJob, pJob->status, message, lastUpdateTime);
 
    jobRepository_->setLastEventId(jobLock, pJob, watchId);
 }
@@ -317,6 +453,9 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
 void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
                                              uint_least64_t watchId)
 {
+   if (handleWatchError(podUpdate, WatchType::PodWatch))
+      return;
+
    podWatchFailures_ = 0;
 
    util::debugLog([&]()
@@ -360,6 +499,8 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       LOG_ERROR(error);
       return;
    }
+
+   setResourceVersion(metadata, lastPodVersion_);
 
    // read pod metadata to determine which job it belongs to
    json::Object labels;
@@ -634,8 +775,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       // update time as the last update we received is not harmful (if just barely a little disingenuous)
       if (lastUpdateTime.is_not_a_date_time())
          lastUpdateTime = pJob->lastUpdateTime;
-      notifier_->updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase),
-                                 statusMessage, lastUpdateTime);
+      updateJobStatus(jobLock, pJob, kubernetesPhaseToJobStatus(phase), statusMessage, lastUpdateTime);
    }
    else
    {
@@ -652,7 +792,25 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
       // this means that it was likely pruned by another kubernetes plugin
       // in this case, we do not need to update the job status
       if (!jobStatus.empty())
-         notifier_->updateJobStatus(jobLock, pJob, jobStatus);
+      {
+         // use the deletionTimestamp from the server for the update time
+         // to prevent possible clock drift from the Kubernetes server
+         std::string deletionTimestamp;
+         boost::posix_time::ptime deletionTime = pJob->lastUpdateTime;
+         error = json::getOptionalParam(metadata, "deletionTimestamp", std::string(), &deletionTimestamp);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else if (!deletionTimestamp.empty())
+         {
+            error = kubernetesTimeToPTime(deletionTimestamp, &deletionTime);
+            if (error)
+               LOG_ERROR(error);
+         }
+
+         updateJobStatus(jobLock, pJob, jobStatus, std::string(), deletionTime);
+      }
    }
 
    // if the job is now in a terminal state, tell the pruner to
@@ -669,6 +827,9 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpdate,
                                                  uint_least64_t watchId)
 {
+   if (handleWatchError(serviceUpdate, WatchType::ServiceWatch))
+      return;
+
    serviceWatchFailures_ = 0;
 
    util::debugLog([&]()
@@ -717,6 +878,8 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
       LOG_ERROR(error);
       return;
    }
+
+   setResourceVersion(metadata, lastServiceVersion_);
 
    json::Object labels;
    error = json::readObject(metadata,
@@ -799,7 +962,7 @@ void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<Kubernete
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onError(error, type);
+      impl->onError(error, type, true);
    }
    else
    {
@@ -808,8 +971,76 @@ void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<Kubernete
    }
 }
 
+bool KubernetesJobStatusWatcher::handleWatchError(const json::Object& watchObj,
+                                                  WatchType watchType)
+{
+   // check to see if this is an error object
+   std::string type;
+   json::Object errorObj;
+   Error error = json::readObject(watchObj,
+                                  "type", &type,
+                                  "object", &errorObj);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else if (type == "ERROR")
+   {
+      bool clearResourceVersion = true;
+
+      // we received an error object
+      // if it is due to having too old of a resource version
+      // then we need to set our expected resource version to Kubernetes' minimum
+      int code;
+      std::string message;
+      error = json::readObject(errorObj,
+                               "message", &message,
+                               "code", &code);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else if (code == 410)
+      {
+         // parse the last acceptable version from the message
+         size_t pos = message.find_last_of('(');
+         if (pos != std::string::npos)
+         {
+            std::string resourceVersion = message.substr(pos + 1, message.size() - pos - 2);
+
+            switch (watchType)
+            {
+               case WatchType::PodWatch:
+                  setResourceVersion(resourceVersion, lastPodVersion_);
+                  break;
+               case WatchType::EventWatch:
+                  setResourceVersion(resourceVersion, lastEventVersion_);
+                  break;
+               case WatchType::ServiceWatch:
+                  setResourceVersion(resourceVersion, lastServiceVersion_);
+                  break;
+            }
+
+            clearResourceVersion = false;
+         }
+      }
+
+      onError(systemError(boost::system::errc::protocol_error,
+                          "Received unexpected error object from Kubernetes: " + json::write(watchObj),
+                          ERROR_LOCATION),
+              watchType,
+              clearResourceVersion);
+
+      return true;
+   }
+
+   // not an error
+   return false;
+}
+
 void KubernetesJobStatusWatcher::onError(const core::Error& error,
-                                         WatchType type)
+                                         WatchType type,
+                                         bool clearVersion)
 {
    std::string typeStr = watchTypeToStr(type);
 
@@ -817,6 +1048,24 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
    if (error.code() != boost::asio::error::connection_reset)
    {
       LOG_ERROR(error);
+
+      if (clearVersion)
+      {
+         // error may have been due to a bad resource version
+         // defensively clear it just in case
+         switch (type)
+         {
+            case WatchType::PodWatch:
+               clearResourceVersion(lastPodVersion_);
+               break;
+            case WatchType::EventWatch:
+               clearResourceVersion(lastEventVersion_);
+               break;
+            case WatchType::ServiceWatch:
+               clearResourceVersion(lastServiceVersion_);
+               break;
+         }
+      }
    }
    else
    {
@@ -826,7 +1075,7 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
       });
    }
 
-   // cap the retry time at 30 seconds
+   // cap the retry time at 5 seconds
    unsigned int numFailures = 0;
    switch (type)
    {
@@ -840,7 +1089,7 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
          numFailures = serviceWatchFailures_;
          break;
    }
-   boost::posix_time::milliseconds retryTime((numFailures > 8) ? 30000 : ::pow(2, numFailures) * 100);
+   boost::posix_time::milliseconds retryTime((numFailures > 5) ? 5000 : ::pow(2, numFailures) * 100);
 
    util::debugLog([&]()
    {

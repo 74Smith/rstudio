@@ -222,8 +222,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             (Command) () -> {
                if (newWindow_)
                {
-                  sessionOpener_.navigateToActiveSession(session, true,
-                                                         globalDisplay_::openWindow);
+                  sessionOpener_.navigateToActiveSession(session, globalDisplay_::openWindow);
                }
                else if (quitSession_)
                {
@@ -233,7 +232,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                   }
                   else
                   {
-                     sessionOpener_.navigateToActiveSession(session, true, (sessionUrl) -> {
+                     sessionOpener_.navigateToActiveSession(session, (sessionUrl) -> {
                         String url = ApplicationAction.addAction(
                               sessionUrl, ApplicationAction.QUIT);
                         globalDisplay_.openWindow(url);
@@ -242,7 +241,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                }
                else
                {
-                  sessionOpener_.navigateToActiveSession(session, true, Window.Location::replace);
+                  sessionOpener_.navigateToActiveSession(session, Window.Location::replace);
                }
             });
       
@@ -560,8 +559,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    private static final String QUIT_ID = "4b8986c4-dd00-406b-b1a0-4bfd4e7a27ba";
    private static final String NEW_WINDOW_ID = "c9c028fb-81a7-43d7-a4f6-4e072fd5ae88";
    
-   private static final Resources RES =  
-                              (Resources) GWT.create(Resources.class);
+   private static final Resources RES = GWT.create(Resources.class);
    
    private ApplicationServerOperations server_;
    private EventBus eventBus_;

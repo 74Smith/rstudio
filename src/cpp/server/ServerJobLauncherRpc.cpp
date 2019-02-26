@@ -644,6 +644,55 @@ void markAdhocJobsClusters(json::Array& clusters)
    markWhitelistedClusters(kLauncherAdhocJobsClusters, "supports_adhoc_jobs", clusters);
 }
 
+void markAllowedContainerImages(const std::set<std::string>& sessionImages,
+                                const std::set<std::string>& adhocImages,
+                                json::Array& clusters)
+{
+   for (const json::Value& val : clusters)
+   {
+      if (val.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Invalid cluster json received: " + json::write(val));
+         continue;
+      }
+
+      json::Object clusterObj = val.get_obj();
+
+      json::Array images;
+      Error error = json::getOptionalParam(clusterObj, "images", json::Array(), &images);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      json::Array newImages;
+      for (const json::Value imageVal : images)
+      {
+         if (imageVal.type() != json::StringType)
+         {
+            LOG_ERROR_MESSAGE("Invalid image json received: " + json::write(imageVal));
+            continue;
+         }
+
+         std::string image = imageVal.get_str();
+         bool supportsSessions = (sessionImages.empty() || sessionImages.count(image) > 0);
+         bool supportsAdhoc = (adhocImages.empty() || adhocImages.count(image) > 0);
+
+         // construct a new image object for each image entry that contains
+         // information about the supported job types for that image
+         json::Object imageObj;
+         imageObj["supports_interactive_sessions"] = supportsSessions;
+         imageObj["supports_adhoc_jobs"] = supportsAdhoc;
+         imageObj["image"] = image;
+
+         newImages.push_back(imageObj);
+      }
+
+      clusterObj["images"] = newImages;
+   }
+}
+
 void getLauncherInfo(const std::string& username,
                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -669,6 +718,10 @@ void getLauncherInfo(const std::string& username,
 
       markInteractiveSessionClusters(clusters);
       markAdhocJobsClusters(clusters);
+
+      markAllowedContainerImages(job_launcher::getConfiguredSessionContainerImages(),
+                                 job_launcher::getConfiguredAdhocJobContainerImages(),
+                                 clusters);
 
       json::JsonRpcResponse response;
       response.setField("clusters", clusters);
@@ -705,20 +758,6 @@ void submitJob(const std::string& username,
       return;
    }
 
-   // transform launcher collections supplied in the Job
-   applyMounts(pJob.get());
-   applyEnvironment(pJob.get());
-   applyExposedPorts(pJob.get());
-
-   if (applyConfigSettings)
-   {
-      // transform and apply launcher collections from config files
-      applyConfiguredMounts(JobTypeScope::ADHOC, pJob.get());
-      core::system::Options options;
-      applyConfiguredEnvironment(JobTypeScope::ADHOC, pJob.get(), &options);
-      applyConfiguredExposedPorts(JobTypeScope::ADHOC, pJob.get());
-   }
-
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
       if (!pJob)
@@ -735,7 +774,7 @@ void submitJob(const std::string& username,
       pConnection->writeResponse();
    };
 
-   error = launcherClient()->submitJob(username, *pJob, onComplete, onError);
+   error = job_launcher::submitJob(username, *pJob, applyConfigSettings, onComplete, onError);
    if (error)
    {
       onError(error);
@@ -1635,6 +1674,10 @@ Error initialize()
                                     boost::bind(&stopResourceUtilizationStream, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_resource_utilization",
                                     boost::bind(&getSessionResourceUtilization, _1, _2));
+
+   // special test RPC endpoint for connectivity testing
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/test",
+                                    boost::bind(&sendStreamOperationSuccess, _2));
 
    return Success();
 }

@@ -33,6 +33,29 @@ namespace rstudio {
 namespace server {
 namespace job_launcher {
 
+struct LaunchParameters;
+
+// which type of job to apply launcher collections to
+enum class JobTypeScope
+{
+   ANY,
+   ADHOC,
+   SESSION
+};
+
+// representation of a configured launcher mount
+struct MountConfigEntry
+{
+   JobTypeScope scope;
+   std::string cluster;
+   rstudio::job_launcher::impls::Mount mount;
+};
+
+std::set<std::string> getConfiguredSessionContainerImages();
+std::set<std::string> getConfiguredAdhocJobContainerImages();
+
+std::vector<MountConfigEntry> getConfiguredMounts();
+
 void getLauncherSessions(const std::string& username,
                          const std::vector<std::string>& fields,
                          const std::vector<std::string>& statuses,
@@ -43,6 +66,26 @@ core::Error getIsContainerSession(const std::string& sessionId,
                                   const std::string& username,
                                   const boost::function<void (bool)>& onSuccess,
                                   const core::http::ErrorHandler& onError);
+
+core::Error submitJob(const std::string& username,
+                      rstudio::job_launcher::impls::Job& job,
+                      bool applyConfigSettings,
+                      const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
+                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+                      const core::http::ErrorHandler& onError);
+
+core::Error submitJob(const std::string& username,
+                      rstudio::job_launcher::impls::Job& job,
+                      bool applyConfigSettings,
+                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+                      const core::http::ErrorHandler& onError);
+
+core::Error launchSession(core::r_util::SessionLaunchProfile profile,
+                          const std::vector<std::string>& args,
+                          const LaunchParameters& launchParams,
+                          const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
+                          const core::http::ResponseHandler& responseHandler,
+                          const core::http::ErrorHandler& errorHandler);
 
 core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const std::vector<std::string>& args,
@@ -81,24 +124,11 @@ bool launcherJobsEnabled(unsigned checkFlags);
 
 core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
 
-// which type of job to apply launcher collections to
-enum class JobTypeScope
-{
-   ANY,
-   ADHOC,
-   SESSION
-};
-
-// transform and apply launcher collections from config files
-void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
-void applyConfiguredEnvironment(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob,
-                                core::system::Options* pOptions);
-void applyConfiguredExposedPorts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob);
-
-// transform existing launcher collections
-void applyMounts(rstudio::job_launcher::impls::Job* pJob);
-void applyEnvironment(rstudio::job_launcher::impls::Job* pJob);
-void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob);
+// creates a new launcher client
+// in most cases, you should simply use the existing static launcher client
+// which can be retrieved by invoking launcherClient()
+boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
+createLauncherClient(boost::asio::io_service& ioService);
 
 core::Error initialize();
 

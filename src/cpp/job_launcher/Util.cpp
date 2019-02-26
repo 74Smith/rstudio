@@ -41,6 +41,14 @@ void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, const 
    });
 }
 
+void debugError(const core::Error& error)
+{
+   std::ostringstream os;
+   core::log::writeError(error, os);
+
+   LOG_DEBUG_MESSAGE(os.str());
+}
+
 } // namespace util
 } // namespace job_launcher
 } // namespace rstudio

@@ -880,6 +880,7 @@ KubernetesApi::StreamHandleImpl::~StreamHandleImpl()
 
 KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
                                                  const boost::optional<unsigned int>& watchTimeoutSeconds,
+                                                 const boost::optional<std::string>& resourceVersion,
                                                  const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                  const http::ErrorHandler& onError)
 {
@@ -889,6 +890,11 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
    {
       std::string timeoutStr = safe_convert::numberToString(watchTimeoutSeconds.get());
       modifiedUri += "&timeoutSeconds=" + timeoutStr;
+   }
+
+   if (resourceVersion)
+   {
+      modifiedUri += "&resourceVersion=" + resourceVersion.get();
    }
 
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient();
@@ -901,6 +907,7 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
    pClient->execute(
     [=](const http::Response& response)
     {
+       // unexpected non-chunk response
        onError(systemError(boost::system::errc::protocol_error,
                            "watch " + modifiedUri + ": received non-streaming response: " +
                               response.statusMessage() + " - " + response.body(),
@@ -966,27 +973,30 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
 }
 
 KubernetesApi::StreamHandle KubernetesApi::watchPods(const boost::optional<unsigned int>& watchPodsTimeout,
+                                                     const boost::optional<std::string>& resourceVersion,
                                                      const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                      const http::ErrorHandler& onError)
 {
    std::string uri = "api/v1/namespaces/" + kubernetesNamespace_ + "/pods?watch=true";
-   return watch(uri, watchPodsTimeout, onWatchUpdateHandler, onError);
+   return watch(uri, watchPodsTimeout, resourceVersion, onWatchUpdateHandler, onError);
 }
 
 KubernetesApi::StreamHandle KubernetesApi::watchEvents(const boost::optional<unsigned int>& eventWatchTimeoutSeconds,
+                                                       const boost::optional<std::string>& resourceVersion,
                                                        const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                        const http::ErrorHandler& onError)
 {
    std::string uri = "api/v1/namespaces/" + kubernetesNamespace_ + "/events?watch=true";
-   return watch(uri, eventWatchTimeoutSeconds, onWatchUpdateHandler, onError);
+   return watch(uri, eventWatchTimeoutSeconds, resourceVersion, onWatchUpdateHandler, onError);
 }
 
 KubernetesApi::StreamHandle KubernetesApi::watchServices(const boost::optional<unsigned int>& serviceWatchTimeoutSeconds,
+                                                         const boost::optional<std::string>& resourceVersion,
                                                          const OnWatchUpdateHandler& onWatchUpdateHandler,
                                                          const http::ErrorHandler& onError)
 {
    std::string uri = "api/v1/namespaces/" + kubernetesNamespace_ + "/services?watch=true";
-   return watch(uri, serviceWatchTimeoutSeconds, onWatchUpdateHandler, onError);
+   return watch(uri, serviceWatchTimeoutSeconds, resourceVersion, onWatchUpdateHandler, onError);
 }
 
 KubernetesApi::StreamHandle KubernetesApi::watchPodLogs(const std::string& podName,

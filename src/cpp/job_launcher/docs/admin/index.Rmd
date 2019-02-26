@@ -372,11 +372,30 @@ ssh-port=2222
 ssh-key-path=.ssh/rstudio_launcher/id_slurm
 ```
 
+##### Additional Considerations
+This section lists notable considerations related to the use of the Slurm Plugin.
+
+* Slurm does not provide a time zone for any time values which it returns. All times related to slurm jobs returned from the launcher will have the same time zone as the configured Slurm cluster.
+
 ## Running the Service
 
 Once configured, you can run the Job Launcher via service by executing the command `sudo rstudio-launcher start`. The Launcher service needs root privilege for performing authentication and authorization, as well as providing any child plugin processes with root privilege (as needed). After initial setup, the Job Launcher lowers its privilege to the server user (see [Configuration Options] for more information).
 
 If the Job Launcher service fails to start and continue running, one of its plugins exited in failure and is likely not configured properly. It is often easier to run the Job Launcher in the terminal directly when getting it set up for the first time so you can more easily see any reported errors and more quickly test configuration changes. In order to run from the console, execute the command `sudo /usr/lib/rstudio-server/rstudio-launcher`. If you are still having troubles starting the service, see [Logging and Troubleshooting].
+
+The service is not automatically configured to start on system startup, and you must enable this manually if desired by using the following commands:
+
+*systemd*
+
+```
+systemctl enable rstudio-launcher.service
+```
+
+*System V*
+
+```
+chkconfig --add rstudio-launcher
+```
 
 ## Logging and Troubleshooting
 

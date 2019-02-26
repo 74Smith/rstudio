@@ -28,6 +28,11 @@ class LaunchParameters
 {
 public:
    LaunchParameters();
+   LaunchParameters(const std::string& cluster,
+                    const std::string& containerImage,
+                    const std::string& name,
+                    const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
+                    const std::vector<rstudio::job_launcher::impls::ResourceLimit> limits);
 
    core::json::Object toJson() const;
    static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);

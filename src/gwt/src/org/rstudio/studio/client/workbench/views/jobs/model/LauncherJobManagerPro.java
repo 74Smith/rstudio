@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import org.rstudio.core.client.Debug;
@@ -25,12 +26,14 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.launcher.model.EnvironmentValue;
 import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -53,32 +56,50 @@ public class LauncherJobManagerPro extends LauncherJobManager
    public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
 
    @Inject
-   public LauncherJobManagerPro(RemoteServerPro server,
+   public LauncherJobManagerPro(RemoteServerPro serverPro,
+                                ApplicationServerOperations server,
                                 EventBus events,
                                 Commands commands,
                                 Binder binder,
                                 Provider<SourceWindowManager> pSourceManager,
                                 Provider<WorkbenchContext> pWorkbench,
-                                Session session)
+                                Session session,
+                                Provider<JobManager> pJobManager)
    {
+      serverPro_ = serverPro;
       server_ = server;
       events_ = events;
       pSourceManager_ = pSourceManager;
       pWorkbench_ = pWorkbench;
       session_ = session;
       commands_ = commands;
+      pJobManager_ = pJobManager;
       
       binder.bind(commands, this);
       events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
       events.addHandler(LauncherJobRunSelectionEvent.TYPE, this);
       events.addHandler(LauncherJobStopEvent.TYPE, this);
+
+      pingTimer_ = new Timer() {
+   
+         @Override
+         public void run()
+         {
+            // Send a ping to prevent session from suspending when Jobs pane is
+            // open and there are non-completed launcher jobs.
+            if (pJobManager_.get().activeLauncherJobs() > 0)
+            {
+               server_.ping(new VoidServerRequestCallback());
+            }
+         }
+      };
    }
 
    @Override
    void startTrackingAllJobStatuses()
    {
       validateJobsConfig(false /*showMessageOnFailure*/, () -> {
-         server_.refreshLauncherJobs(new ServerRequestCallback<Void>()
+         serverPro_.refreshLauncherJobs(new ServerRequestCallback<Void>()
          {
             @Override
             public void onError(ServerError error)
@@ -86,11 +107,13 @@ public class LauncherJobManagerPro extends LauncherJobManager
                Debug.logError(error);
             }
          });
-         server_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
+         serverPro_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
             @Override
             public void onResponseReceived(Boolean started)
             {
+               // ping every 30 seconds (session suspension inactivity timeout is in minutes)
+               pingTimer_.scheduleRepeating(30000);
             }
 
             @Override
@@ -105,8 +128,9 @@ public class LauncherJobManagerPro extends LauncherJobManager
    @Override
    void stopTrackingAllJobStatuses()
    {
+      pingTimer_.cancel();
       validateJobsConfig(false /*showMessageOnFailure*/, () -> {
-         server_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
+         serverPro_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
             @Override
             public void onResponseReceived(Boolean started)
@@ -144,7 +168,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    @Override
    public void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback)
    {
-      server_.controlLauncherJob(jobId, operation, callback);
+      serverPro_.controlLauncherJob(jobId, operation, callback);
    }
    
    @Override
@@ -186,7 +210,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    private void submitLauncherJob(LauncherJob launcherJob)
    {
-      server_.submitLauncherJob(launcherJob, new ServerRequestCallback<LauncherJob>()
+      serverPro_.submitLauncherJob(launcherJob, new ServerRequestCallback<LauncherJob>()
       {
          @Override
          public void onResponseReceived(LauncherJob result)
@@ -219,7 +243,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       }
       
       // populate container owner details
-      server_.getJobContainerUser(new ServerRequestCallback<JobContainerUser>() {
+      serverPro_.getJobContainerUser(new ServerRequestCallback<JobContainerUser>() {
    
          @Override
          public void onResponseReceived(JobContainerUser response)
@@ -371,7 +395,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       }
 
       // haven't verified communication between session and server yet
-      server_.validateJobsConfig(new ServerRequestCallback<Boolean>() {
+      serverPro_.validateJobsConfig(new ServerRequestCallback<Boolean>() {
 
          @Override
          public void onResponseReceived(Boolean response)
@@ -405,12 +429,15 @@ public class LauncherJobManagerPro extends LauncherJobManager
    }
    
    private Optional<Boolean> ableToInvokeLauncher_ = Optional.empty();
-
+   private Timer pingTimer_;
+   
    // injected
    private final EventBus events_;
-   private final RemoteServerPro server_;
+   private final RemoteServerPro serverPro_;
+   private final ApplicationServerOperations server_;
    private final Provider<SourceWindowManager> pSourceManager_;
    private final Provider<WorkbenchContext> pWorkbench_;
    private final Session session_;
    private Commands commands_;
+   private final Provider<JobManager> pJobManager_;
 }

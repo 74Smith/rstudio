@@ -49,6 +49,7 @@ set(SERVER_SOURCE_FILES
 
 # pro source files
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
+   JobLauncherVerification.cpp
    ServerAcls.cpp
    ServerActivation.cpp
    ServerAdmin.cpp

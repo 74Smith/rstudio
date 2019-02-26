@@ -670,34 +670,6 @@ void Api::submitJob(uint64_t requestId,
     });
 }
 
-bool Api::validateLimit(uint64_t requestId,
-                        double limit,
-                        const std::string& requestedLimit,
-                        const std::string& limitName)
-{
-   double requestedValue = safe_convert::stringTo(requestedLimit, 0.0);
-   if (requestedValue == 0.0)
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest,
-                                         "Specified " + limitName + " resource limit invalid. "
-                                            "Must be a positive non-zero number."));
-      return false;
-   }
-
-   if (limit != 0.0 && requestedValue > limit)
-   {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::InvalidRequest,
-                                         "Specified " + limitName + " resource limit invalid. "
-                                            "Must be a positive non-zero number which is less than or equal to " +
-                                            safe_convert::numberToString(limit)));
-      return false;
-   }
-
-   return true;
-}
-
 boost::shared_ptr<ResourceUtilizationStream>
 Api::createJobResourceUtilizationStream(uint64_t requestId,
                                         const JobPtr& pJob)
@@ -857,7 +829,11 @@ void Api::controlJob(uint64_t requestId,
                  // kubernetes provides no way for us to truly know if the job is suspended
                  // use suspend/resume at your own risk
                  boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Suspended);
+                 instance->notifier_->updateJobStatus(jobLock,
+                                                      pJob,
+                                                      Job::Status::Suspended,
+                                                      std::string(),
+                                                      pJob->lastUpdateTime);
                  onSuccess();
 
               }, onError);
@@ -884,7 +860,11 @@ void Api::controlJob(uint64_t requestId,
                  // kubernetes provides no way for us to truly know if the job is no longer suspended
                  // use suspend/resume at your own risk
                  boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
+                 instance->notifier_->updateJobStatus(jobLock,
+                                                      pJob,
+                                                      Job::Status::Running,
+                                                      std::string(),
+                                                      pJob->lastUpdateTime);
                  onSuccess();
 
               }, onError);

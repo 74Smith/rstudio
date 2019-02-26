@@ -32,6 +32,9 @@ void debugLog(const boost::function<std::string()>& action);
 void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context,
               const boost::function<std::string()>& action);
 
+// helper debug log of an error object
+void debugError(const core::Error& error);
+
 } // namespace util
 } // namespace job_launcher
 } // namespace rstudio

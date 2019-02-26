@@ -21,6 +21,7 @@ import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.launcher.ui.LauncherUi;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.workbench.model.SessionOpener;
@@ -79,19 +80,20 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
                           final ApplicationServerOperations server,
                           GeneralPrefs prefs)
    {
-      new WorkbenchNewSessionDialog(workbenchContext, projectOpener, input ->
-      {
-         sessionOpener().navigateToNewSession(
-            input.isProject(),
-            input.getDirectory(),
-            input.getRVersion(),
-            AdaptObject.fromJsInterop(input.getLaunchSpec()),
-            globalDisplay::openWindow);
-       }, prefs).showModal();
+      LauncherUi.newSessionJobName("R Session", jobName -> {
+         new WorkbenchNewSessionDialog(workbenchContext, projectOpener, jobName, input -> {
+            sessionOpener().navigateToNewSession(
+                  input.isProject(),
+                  input.getDirectory(),
+                  input.getRVersion(),
+                  AdaptObject.fromJsInterop(input.getLaunchSpec()),
+                  globalDisplay::openWindow);
+         }, prefs).showModal();
+      });
    }
    
 
-   protected SessionOpener sessionOpener()
+   private SessionOpener sessionOpener()
    {
       return RStudioGinjector.INSTANCE.getSessionOpener();
    }

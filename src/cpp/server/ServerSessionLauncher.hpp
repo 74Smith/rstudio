@@ -28,6 +28,8 @@ namespace rstudio {
 namespace server {
 namespace session_launcher {
 
+std::vector<std::string> getJobLauncherArgs();
+
 core::Error initialize();
 
 } // namespace session_launcher

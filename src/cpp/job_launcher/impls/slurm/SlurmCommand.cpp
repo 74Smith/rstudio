@@ -1,0 +1,80 @@
+/*
+* SlurmCommand.cpp
+*
+* Copyright (C) 2019 by RStudio, Inc.
+*
+* Unless you have received this program directly from RStudio pursuant
+* to the terms of a commercial license agreement with RStudio, then
+* this program is licensed to you under the terms of version 3 of the
+* GNU Affero General Public License. This program is distributed WITHOUT
+* ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+* MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+* AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+*
+*/
+
+#include "SlurmCommand.hpp"
+
+#include "SlurmApi.hpp"
+
+namespace rstudio {
+namespace job_launcher {
+namespace impls {
+namespace slurm {
+
+const SlurmCommand SlurmCommand::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
+const SlurmCommand SlurmCommand::Batch       = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
+const SlurmCommand SlurmCommand::Control     = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
+const SlurmCommand SlurmCommand::Queue       = SlurmCommand("squeue", { "--noheader", "--state=all" });
+
+const SlurmOption BatchOptions::JobName      = SlurmOption("--job-name");
+const SlurmOption BatchOptions::User         = SlurmOption("--uid");
+const SlurmOption BatchOptions::Partitions   = SlurmOption("--partitions");
+const SlurmOption BatchOptions::WorkingDir   = SlurmOption("--chdir");
+const SlurmOption BatchOptions::CpuCount     = SlurmOption("--cpus-per-task");
+const SlurmOption BatchOptions::Memory       = SlurmOption("--mem");
+const SlurmOption BatchOptions::Output       = SlurmOption("--output");
+const SlurmOption BatchOptions::Error        = SlurmOption("--error");
+
+const SlurmOption ControlOptions::Jobs       = SlurmOption("job");
+const SlurmOption ControlOptions::Show       = SlurmOption("show");
+
+const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
+const SlurmOption QueueOptions::LongFormat   = SlurmOption(QueueOptions::ShortFormat.option_ + " " + JobField::State + "=%T " + JobField::Reason + "=%r " + JobField::SubmitTime + "=%V");
+const SlurmOption QueueOptions::Stream       = SlurmOption("--iterate");
+const SlurmOption QueueOptions::User         = SlurmOption("--user");
+const SlurmOption QueueOptions::JobId        = SlurmOption("--jobs");
+
+std::string SlurmCommand::formatAsString() const
+{
+   std::string output;
+   for (std::string arg: args)
+   {
+      if (output.empty())
+         output = arg;
+      else
+         output += ", " + arg;
+   }
+
+   if (!output.empty())
+      output = cmd + " with arguments [" + output + "]";
+   else
+      output = cmd;
+
+   if (!stdin.empty())
+   {
+      if (!args.empty())
+         output += " and";
+      else
+         output += " with";
+
+      output += " input \"" + stdin + "\"";
+   }
+
+   return output;
+}
+
+} // namespace slurm
+} // namespace impls
+} // namespace job_launcher
+} // namespace rstudio

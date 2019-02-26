@@ -20,10 +20,22 @@ import jsinterop.annotations.JsMethod;
 import jsinterop.annotations.JsOverlay;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.launcher.model.LaunchInput;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.remote.RemoteServerPro;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * launcher.js wrapper
@@ -42,13 +54,81 @@ public class LauncherUi
                                               LauncherUiOptions options);
 
    @JsOverlay
-   public final static void load(Runnable ready)
+   public static void load(Runnable ready)
    {
       launcherUiLoader.addCallback(ready::run);
+   }
+   
+   @JsOverlay
+   public static void newSessionJobName(String base, Consumer<String> name)
+   {
+      serverPro().getJobs(
+            Arrays.asList("tags"),
+            Arrays.asList("Pending", "Running"),
+            Arrays.asList("rstudio-r-session"),
+            new ServerRequestCallback<List<LauncherJob>>()
+            {
+               @Override
+               public void onResponseReceived(List<LauncherJob> response)
+               {
+                  // build a list of session names from the session name tag
+                  String sessionNameTag = "rstudio-r-session-name:";
+                  List<String> sessionNames = new ArrayList<>();
+                  for (LauncherJob job : response)
+                  {
+                     for (String tag: job.tags)
+                     {
+                        if (tag.startsWith(sessionNameTag))
+                        {
+                           String existingName = tag.substring(sessionNameTag.length());
+                           if (!existingName.isEmpty())
+                           {
+                              sessionNames.add(existingName);
+                           }
+                           break;
+                        }
+                     }
+                  }
+                  
+                  if (!sessionNames.stream().anyMatch(t -> StringUtil.equals(t, base)))
+                  {
+                     // If the base itself is unique, we're done
+                     name.accept(base);
+                     return;
+                  }
+                  
+                  // Otherwise generate a name by appending a suffix
+                  for (int suffix = 2; suffix < 1000; suffix++)
+                  {
+                     String candidate = base + " " + suffix;
+                     if (!sessionNames.stream().anyMatch(t -> StringUtil.equals(t, candidate)))
+                     {
+                        name.accept(candidate);
+                        return;
+                     }
+                  }
+                  
+                  // If we couldn't find any unique names, just re-use the base (this is incredibly unlikely)
+                  name.accept(base);
+               }
+               
+               @Override
+               public void onError(ServerError error)
+               {
+                  Debug.logError(error);
+                  name.accept(base);
+               }
+            });
    }
 
    @JsOverlay
    private final static ExternalJavaScriptLoader launcherUiLoader =
       new ExternalJavaScriptLoader(GWT.getHostPageBaseURL() + "/launcher/js/launcher.js");
-}
+   
+   @JsOverlay
+   private static RemoteServerPro serverPro()
+   {
+      return (RemoteServerPro) RStudioGinjector.INSTANCE.getServer();
+   }
+ }
 

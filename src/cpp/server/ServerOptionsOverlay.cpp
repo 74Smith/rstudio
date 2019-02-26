@@ -108,6 +108,7 @@ int getServerIntOption(const std::string& name, int defaultValue)
 }
 
 void Options::addOverlayOptions(
+                       boost::program_options::options_description* pVerify,
                        boost::program_options::options_description* pServer,
                        boost::program_options::options_description* pWWW,
                        boost::program_options::options_description* pRSession,
@@ -115,6 +116,12 @@ void Options::addOverlayOptions(
                        boost::program_options::options_description* pMonitor)
 {
    using namespace boost::program_options;
+
+   pVerify->add_options()
+      (kVerifyInstallationUserOption,
+       value<std::string>(&overlayOptions_[kVerifyInstallationUserOption])
+                                           ->default_value(""),
+       "run-as user for additional Job Launcher verification");
 
    pServer->add_options()
       (kServerNginxPathOption,
@@ -279,7 +286,15 @@ void Options::addOverlayOptions(
       (kLauncherAdhocJobsClusters,
        value<std::string>(&overlayOptions_[kLauncherAdhocJobsClusters])
                                    ->default_value(""),
-       "available clusters for launching adhoc jobs (or all launcher clusters if empty)");
+       "available clusters for launching adhoc jobs (or all launcher clusters if empty)")
+      (kLauncherSessionsContainerImages,
+       value<std::string>(&overlayOptions_[kLauncherSessionsContainerImages])
+                                   ->default_value(""),
+       "list of available container images for launching interactive sessions (or all images if empty)")
+      (kLauncherAdhocJobsContainerImages,
+       value<std::string>(&overlayOptions_[kLauncherAdhocJobsContainerImages])
+                                   ->default_value(""),
+       "list of available container images for launching ad-hoc jobs (or all images if empty)");
    pRSession->add_options()
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])

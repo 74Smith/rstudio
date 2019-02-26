@@ -1,10 +1,7 @@
 var __extends = (this && this.__extends) || (function () {
-    var extendStatics = function (d, b) {
-        extendStatics = Object.setPrototypeOf ||
-            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
-            function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
-        return extendStatics(d, b);
-    }
+    var extendStatics = Object.setPrototypeOf ||
+        ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+        function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
     return function (d, b) {
         extendStatics(d, b);
         function __() { this.constructor = d; }
@@ -63,9 +60,9 @@ var ImageControl = (function (_super) {
         for (var _i = 0, _a = this.images; _i < _a.length; _i++) {
             var val = _a[_i];
             var option = document.createElement('option');
-            option.value = val;
-            option.text = val;
-            if (val === this.defaultImage) {
+            option.value = val.image;
+            option.text = val.image;
+            if (val.image === this.defaultImage) {
                 option.selected = true;
                 option.text += " (default)";
             }
@@ -545,9 +542,11 @@ var LauncherUI = (function () {
         switch (this.input.show_clusters) {
             case ShowClusterType.Interactive:
                 info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
+                info.clusters.forEach(function (cluster) { cluster.images = cluster.images.filter(function (image) { return image.supports_interactive_sessions; }); });
                 break;
             case ShowClusterType.NonInteractive:
                 info.clusters = info.clusters.filter(function (item, index) { return item.supports_adhoc_jobs; });
+                info.clusters.forEach(function (cluster) { cluster.images = cluster.images.filter(function (image) { return image.supports_adhoc_jobs; }); });
                 break;
             case ShowClusterType.All:
             default:

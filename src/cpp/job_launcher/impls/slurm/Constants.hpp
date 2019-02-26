@@ -24,8 +24,5 @@
 #define kNoDefault ""
 #define kDefaultRootUser "root"
 
-// Slurm commands
-#define kSlurmPartitionsCmd "sinfo -ho \"%R\""
-#define kSlurmConfigCmd "scontrol show config"
 
 #endif

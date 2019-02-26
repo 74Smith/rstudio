@@ -22,13 +22,18 @@ file(GLOB_RECURSE SLURM_LAUNCHER_HEADER_FILES "*.h*")
 set (SLURM_LAUNCHER_SOURCE_FILES
    Api.cpp
    Options.cpp
-   SlurmLauncherMain.cpp
    CommandUtils.cpp
-   UserProfiles.cpp)
+   UserProfiles.cpp
+   SlurmObjectHelpers.cpp
+   SlurmError.cpp
+   SlurmApi.cpp
+   SlurmCommand.cpp
+)
 
 # include directories
 include_directories(
    include
+   ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
    ${JOB_LAUNCHER_SOURCE_DIR}/include
@@ -58,3 +63,22 @@ target_link_libraries(rstudio-slurm-launcher
 
 # install binary
 install(TARGETS rstudio-slurm-launcher DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+# define executable (for running unit tests)
+if (RSTUDIO_UNIT_TESTS_ENABLED)
+
+   file(GLOB_RECURSE SLURM_LAUNCHER_TEST_FILES "tests/*Tests.cpp")
+
+   add_executable(slurm-launcher-tests
+      tests/TestMain.cpp
+      ${SLURM_LAUNCHER_SOURCE_FILES}
+      ${SLURM_LAUNCHER_TEST_FILES}
+      ${CORE_HEADER_FILES}
+   )
+
+   target_link_libraries(slurm-launcher-tests
+      rstudio-core
+      rstudio-launcher-lib
+      rstudio-launcher-impls-lib
+   )
+endif()

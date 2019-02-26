@@ -83,6 +83,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    public WorkbenchNewSessionDialog(
             WorkbenchContext workbenchContext,
             ProjectOpener projectOpener,
+            String jobName,
             OperationWithInput<Result> operation,
             GeneralPrefs prefs)
    {
@@ -90,6 +91,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       workbenchContext_ = workbenchContext;
       projectOpener_ = projectOpener;
       generalPrefs_ = prefs;
+      jobName_ = jobName;
       setOkButtonCaption("Start");
       
       // if this session is launcher-based, then all sessions are launcher-based
@@ -230,7 +232,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          // load the Javascript for launcher-specific job options UI
          LauncherUi.load(() -> {
             LaunchInput input = new LaunchInput();
-            input.default_name = "New Session";
+            input.default_name = jobName_;
             input.launch_spec = getCurrentLaunchParams();
             input.show_clusters = "interactive";
    
@@ -451,6 +453,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    private String defaultWorkingDir_ = "~";
    private final boolean launcherSessions_;
    private LauncherUi launcherUi_;
+   private final String jobName_;
    
    private class ProjectChooserTextBox extends TextBoxWithButton 
    {
@@ -502,7 +505,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       
    }
    
-   static interface Styles extends CssResource
+   interface Styles extends CssResource
    {
       String mainWidget();
       String paddedCaption();

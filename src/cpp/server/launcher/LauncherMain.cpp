@@ -112,7 +112,7 @@ void onSessionExit(int exitStatus,
    }
 }
 
-std::vector<core::r_util::RVersion> readRVersions()
+std::vector<core::r_util::RVersion> readRVersions(bool logErrors = true)
 {
    static std::vector<r_util::RVersion> versions;
    static std::time_t lastWriteTime = 0;
@@ -134,7 +134,7 @@ std::vector<core::r_util::RVersion> readRVersions()
 
       Error error = r_util::validatedReadRVersionsFromFile(versionsPath,
                                                            &versions);
-      if (error)
+      if (error && logErrors)
          LOG_ERROR(error);
 
       lastWriteTime = writeTime;
@@ -147,7 +147,7 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
 {
    // job launcher sessions - scan the node for R versions if the server-specified versions
    // do not exist (such as if we are running in a container)
-   std::vector<r_util::RVersion> versions = readRVersions();
+   std::vector<r_util::RVersion> versions = readRVersions(false);
 
    if (!versions.empty())
       return versions;
@@ -344,8 +344,8 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       {
          LOG_WARNING_MESSAGE("Could not find R version at " + profileRVersion);
       }
-
-      LOG_INFO_MESSAGE("Profile R version " + profileVersion.number() + " restored");
+      else
+         LOG_INFO_MESSAGE("Profile R version " + profileVersion.number() + " restored");
    }
 
    // initialize the session (PAM + R Versions)
