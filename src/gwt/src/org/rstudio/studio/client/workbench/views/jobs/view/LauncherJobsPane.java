@@ -38,12 +38,6 @@ public class LauncherJobsPane extends WorkbenchPane
       uiPrefs_ = uiPrefs;
       widgets_ = widgets;
       
-       // register handler for hide completed jobs pref
-      uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
-      {
-         refreshPaneStatusMessage();
-      });
-      
       // create widget
       ensureWidget();
       
@@ -114,11 +108,6 @@ public class LauncherJobsPane extends WorkbenchPane
          uiPrefs_.showLauncherJobsTab().setGlobalValue(show);
          uiPrefs_.writeUIPrefs();
       }
-   }
-
-   public void refreshPaneStatusMessage()
-   {
-      widgets_.refreshPaneStatusMessage();
    }
 
    // internal state

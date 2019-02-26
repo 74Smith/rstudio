@@ -570,13 +570,14 @@ public abstract class
    public abstract AppCommand clearJobs();
    public abstract AppCommand activateJobs();
    public abstract AppCommand runSelectionAsJob();
-   public abstract AppCommand hideCompletedJobs();
 
    // Launcher Jobs
    public abstract AppCommand startLauncherJob();
    public abstract AppCommand sourceAsLauncherJob();
    public abstract AppCommand runSelectionAsLauncherJob();
    public abstract AppCommand activateLauncherJobs();
+   public abstract AppCommand sortLauncherJobsRecorded();
+   public abstract AppCommand sortLauncherJobsStatus();
 
    // Other
    public abstract AppCommand checkSpelling();

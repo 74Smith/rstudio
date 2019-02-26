@@ -57,14 +57,6 @@ public class LauncherJobsPresenter extends BasePresenter
       commands_ = commands;
       launcherJobManager_ = launcherJobManager;
       binder.bind(commands, this);
-   
-      commands_.hideCompletedJobs().setChecked(uiPrefs.hideCompletedJobs().getValue());
-      
-      // register handler for hide completed jobs pref
-      uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
-      {
-         commands_.hideCompletedJobs().setChecked(hide.getValue());
-      });
     }
 
    @Override
@@ -122,14 +114,6 @@ public class LauncherJobsPresenter extends BasePresenter
    public void onActivateLauncherJobs()
    {
       display_.bringToFront();
-   }
-   
-   @Handler
-   public void onHideCompletedJobs()
-   {
-      boolean newValue = !uiPrefs_.hideCompletedJobs().getValue();
-      uiPrefs_.hideCompletedJobs().setGlobalValue(newValue);
-      uiPrefs_.writeUIPrefs();
    }
    
    // Private methods ---------------------------------------------------------

@@ -122,8 +122,4 @@ public class LauncherJobsPaneWidgets implements JobsPaneOperations
    {
       return null;
    }
-   
-   public void refreshPaneStatusMessage()
-   {
-   }
 }

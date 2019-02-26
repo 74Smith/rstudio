@@ -14,36 +14,39 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import org.rstudio.core.client.command.CommandBinder;
+import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.resources.ImageResource2x;
-import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
-import org.rstudio.core.client.widget.ToolbarPopupMenu;
-import org.rstudio.core.client.widget.UIPrefMenuItem;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 
 public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
 {
+   public interface Binder extends CommandBinder<Commands, LauncherJobsPaneWidgetsPro> {}
+   
    @Inject
-   public LauncherJobsPaneWidgetsPro(Commands commands,
-                                     UIPrefs uiPrefs,
+   public LauncherJobsPaneWidgetsPro(final Commands commands,
+                                     Binder commandBinder,
                                      EventBus events,
-                                     LauncherJobsList list)
+                                     LauncherJobsList list,
+                                     LauncherJobSortMenu sortMenu)
    {
       commands_ = commands;
-      uiPrefs_ = uiPrefs;
       events_ = events;
       list_ = list;
+      sortMenu_ = sortMenu;
+   
+      commandBinder.bind(commands, this);
       
       toolbar_ = new Toolbar();
       allJobs_ = new ToolbarButton(
@@ -99,23 +102,16 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       toolbar_.addLeftWidget(commands_.startLauncherJob().createToolbarButton());
       toolbar_.addLeftSeparator();
       
-      // More
+      // Sort
       StandardIcons icons = StandardIcons.INSTANCE;
-      ToolbarPopupMenu moreMenu = new ToolbarPopupMenu();
-      moreMenu.addItem(new UIPrefMenuItem<>(
-            uiPrefs_.hideCompletedJobs(), true, "Hide Previously Completed Jobs", uiPrefs_));
       
-      ToolbarButton moreButton = new ToolbarButton("More",
+      sortButton_ = new ToolbarButton(
+            sortMenu_.getCurrentSortName(),
             new ImageResource2x(icons.more_actions2x()),
-            moreMenu);
+            sortMenu_);
    
-      toolbar_.addLeftWidget(moreButton);
+      toolbar_.addLeftWidget(sortButton_);
       
-      toolbar_.addLeftSeparator();
-      paneStatus_ = new Label();
-      paneStatus_.setStyleName(ThemeStyles.INSTANCE.subtitle());
-      toolbar_.addLeftWidget(paneStatus_);
-      refreshPaneStatusMessage();
       progress_ = null;
    }
    
@@ -220,12 +216,19 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    {
       return panel_;
    }
-   
-   @Override
-   public void refreshPaneStatusMessage()
+
+   @Handler
+   public void onSortLauncherJobsRecorded()
    {
-      paneStatus_.setText(uiPrefs_.hideCompletedJobs().getValue() ?
-            "(previously completed jobs hidden)" : "");
+      sortMenu_.setCurrentSort(UIPrefsAccessor.JOBS_SORT_RECORDED);
+      sortButton_.setText(sortMenu_.getCurrentSortName());
+   }
+   
+   @Handler
+   public void onSortLauncherJobsStatus()
+   {
+      sortMenu_.setCurrentSort(UIPrefsAccessor.JOBS_SORT_STATUS);
+      sortButton_.setText(sortMenu_.getCurrentSortName());
    }
    
    // widgets
@@ -233,8 +236,8 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    private SlidingLayoutPanel panel_;
    private final Toolbar toolbar_;
    private final ToolbarButton allJobs_;
-   private Label paneStatus_;
    private JobProgress progress_;
+   private ToolbarButton sortButton_;
    
    // internal state
    private String current_;
@@ -242,6 +245,6 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    // injected
    private final Commands commands_;
    private final EventBus events_;
-   private final UIPrefs uiPrefs_;
-   private LauncherJobsList list_;
+   private final LauncherJobsList list_;
+   private final LauncherJobSortMenu sortMenu_;
 }

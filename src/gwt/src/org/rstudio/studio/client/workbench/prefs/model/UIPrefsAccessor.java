@@ -698,9 +698,12 @@ public class UIPrefsAccessor extends Prefs
       return bool("show_launcher_jobs_tab", true);
    }
    
-   public PrefValue<Boolean> hideCompletedJobs()
+   public static final int JOBS_SORT_RECORDED = 0;
+   public static final int JOBS_SORT_STATUS = 1;
+   
+   public PrefValue<Integer> launcherJobsSort()
    {
-      return bool("hide_completed_jobs", false);
+      return integer("launcher_jobs_sort", JOBS_SORT_RECORDED);
    }
    
    public static final int BUSY_DETECT_ALWAYS = 0;

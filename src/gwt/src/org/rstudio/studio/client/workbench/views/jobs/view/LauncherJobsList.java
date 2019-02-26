@@ -50,25 +50,6 @@ public class LauncherJobsList extends Composite
       initWidget(uiBinder.createAndBindUi(this));
    
       baseImpl_ = new JobsListViewImpl(list_);
-      
-      // register handler for hide completed jobs pref
-      uiPrefs_.hideCompletedJobs().addValueChangeHandler(hide ->
-      {
-         if (list_ == null)
-            return;
-
-         for (Widget widget : list_)
-         {
-            if (widget instanceof JobItem)
-            {
-               JobItem item = (JobItem) widget;
-               if (item.getJob().completed != 0)
-               {
-                  item.setVisible(!hide.getValue());
-               }
-            }
-         }
-      });
  
       updateVisibility();
    }
@@ -84,8 +65,6 @@ public class LauncherJobsList extends Composite
    public void addJob(Job job, Consumer<JobItem> onAddedItem)
    {
       baseImpl_.addJob(job, (item) -> {
-         if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
-            item.setVisible(false);
          updateVisibility();
          
          if (onAddedItem != null)
@@ -97,8 +76,6 @@ public class LauncherJobsList extends Composite
    public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
    {
       baseImpl_.insertJob(job, (item) -> {
-         if (job.completed != 0 && uiPrefs_.hideCompletedJobs().getValue())
-            item.setVisible(false);
          updateVisibility();
          
          if (onInsertedItem != null)

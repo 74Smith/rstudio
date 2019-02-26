@@ -368,7 +368,7 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
       }
       
       // Determine initial visibility of local jobs and launcher jobs tabs
-      int jobsTabVisibility = uiPrefs_.jobsTabVisibility().getValue();
+      int jobsTabVisibilitySetting = uiPrefs_.jobsTabVisibility().getValue();
       if (session_.getSessionInfo().getLauncherJobsEnabled())
       {
          launcherJobsTabVisible_ = uiPrefs_.showLauncherJobsTab().getValue();
@@ -376,7 +376,7 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
          // By default, we don't show the Jobs tab when Launcher tab is visible.
          // However, if user has explicitly shown or hidden Jobs, we'll
          // honor that independent of Launcher tabs visibility.
-         switch (jobsTabVisibility)
+         switch (jobsTabVisibilitySetting)
          {
             default:
             case UIPrefsAccessor.JOBS_TAB_DEFAULT:
@@ -384,18 +384,18 @@ public class ConsoleTabPanel extends WorkbenchTabPanel
                break;
 
             case UIPrefsAccessor.JOBS_TAB_CLOSED:
-               launcherJobsTabVisible_ = false;
+               jobsTabVisible_ = false;
                break;
 
             case UIPrefsAccessor.JOBS_TAB_SHOWN:
-               launcherJobsTabVisible_ = true;
+               jobsTabVisible_ = true;
                break;
          }
       }
       else
       {
          launcherJobsTabVisible_ = false;
-         switch (jobsTabVisibility)
+         switch (jobsTabVisibilitySetting)
          {
             default:
             case UIPrefsAccessor.JOBS_TAB_DEFAULT:
