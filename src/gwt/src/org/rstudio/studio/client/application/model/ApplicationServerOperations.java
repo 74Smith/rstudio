@@ -28,6 +28,7 @@ public interface ApplicationServerOperations extends PrefsServerOperations
 {   
    // establish new session for this client
    void clientInit(String baseURL, 
+           SessionInitOptions options,
            ServerRequestCallback<SessionInfo> requestCallback);
 
    // get current connection status for a session job

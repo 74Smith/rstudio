@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client.application.events;
 
+import org.rstudio.studio.client.workbench.events.SessionInitHandler;
+
 public interface ApplicationEventHandlers extends LogoutRequestedHandler,
                                                   UnauthorizedHandler,
                                                   ReloadEvent.Handler,
@@ -29,6 +31,7 @@ public interface ApplicationEventHandlers extends LogoutRequestedHandler,
                                                   InvalidClientVersionHandler,
                                                   ServerOfflineHandler,
                                                   InvalidSessionEvent.Handler,
+                                                  SessionInitHandler,
                                                   RestartStatusEvent.Handler
 {
 }

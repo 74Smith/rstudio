@@ -365,7 +365,7 @@ void getJobs(boost::shared_ptr<RoutingConnectionContext> pContext)
    {
       for (const json::Value& val : update->jobsJson)
       {
-         json::Object& obj = val.get_obj();
+         json::Object obj = val.get_obj();
 
          // overwrite the job id with our encoded version
          scrubResponseObject(obj);

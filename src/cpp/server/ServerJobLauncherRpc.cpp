@@ -604,7 +604,7 @@ void markWhitelistedClusters(const std::string& settingName,
             continue;
          }
 
-         json::Object& clusterObj = val.get_obj();
+         json::Object clusterObj = val.get_obj();
 
          std::string name;
          Error error = json::readObject(clusterObj, "name", &name);

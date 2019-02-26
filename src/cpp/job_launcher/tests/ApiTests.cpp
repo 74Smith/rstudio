@@ -737,7 +737,7 @@ context("ApiTests")
          CHECK(json::parse(chunk, &val));
          CHECK(val.type() == json::ObjectType);
 
-         json::Object& obj = val.get_obj();
+         json::Object obj = val.get_obj();
 
          std::string id = obj["id"].get_value<std::string>();
          CHECK((id == jobId1 || id == jobId2));
