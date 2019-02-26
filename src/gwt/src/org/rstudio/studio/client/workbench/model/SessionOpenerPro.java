@@ -328,6 +328,9 @@ public class SessionOpenerPro extends SessionOpener
    @Override
    public void getJobConnectionStatus(final ServerRequestCallback<String> connectionStatusCallback)
    {
+      if (!isLauncherSession())
+         return;
+
       pServer_.get().getJobConnectionStatus(new ServerRequestCallback<String>() {
          @Override
          public void onResponseReceived(String message)
