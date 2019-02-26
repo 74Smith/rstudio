@@ -36,7 +36,7 @@ launcher-default-cluster | Name of the cluster to use when launching sessions. C
 launcher-sessions-callback-address | Address (http or https) of RStudio Server Pro that will be used by launcher sessions to communicate back for project sharing and launcher features. This is required if using plugins that do not use containers, as project sharing is not yet supported for containerized sessions, or if you will be submitting Launcher ad-hoc jobs from launcher sessions. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. See example config below for more details. | **N** |
 launcher-use-ssl | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets. | **N** | 0
 launcher-sessions-clusters | Whitelist of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N** | 
-launcher-adhoc-clusters | Whitelist of clusters to allow for submitting adhoc jobs from the Jobs pane. The default allows all job launcher clusters to run adhoc jobs. | **N** | 
+launcher-adhoc-clusters | Whitelist of clusters to allow for submitting adhoc jobs from the Launcher pane. The default allows all job launcher clusters to run adhoc jobs. | **N** | 
 launcher-sessions-container-image | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N** |
 launcher-sessions-container-images | Comma-separated list of images which may be used for launching sessions. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running the session. Leave blank to allow all images to be used. | **N** |
 launcher-adhoc-container-images | Comma-separated list of images which may be used for launching adhoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an adhoc job. Leave blank to allow all images to be used. | **N** |
@@ -269,7 +269,7 @@ If you do not need to set different exposed ports for different job types or dif
 
 #### Containerized Adhoc Jobs
 
-To run adhoc jobs in containers from the Jobs pane, you need a Docker image containing the bash shell and the desired version of R on the path.
+To run adhoc jobs in containers from the Launcher pane, you need a Docker image containing the bash shell and the desired version of R on the path.
 
 The adhoc job container will run using the same userId and groupId value as the RStudio user. In order for scripts under the home directory to be found in the container, the home directory must be mounted with the same absolute path inside the container.
 
