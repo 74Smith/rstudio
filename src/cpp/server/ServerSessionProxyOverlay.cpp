@@ -549,7 +549,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                 {
                    emitConnectionStatusInfo(pContext->clientInitId(),
                                             "Waiting for job to start. Current status: " +
-                                               jobStatus + " " + statusMessage);
+                                               jobStatus + "\n" + statusMessage);
 
                    // we simply check that the job has changed status here, because it
                    // can either start running or fail. either way, we handle this
