@@ -31,9 +31,7 @@ Options& options()
    return instance ;
 }
 
-ProgramStatus Options::read(int argc,
-                            char * const argv[],
-                            std::ostream& osWarnings)
+ProgramStatus Options::read()
 {
    using namespace boost::program_options ;
 
@@ -79,8 +77,8 @@ ProgramStatus Options::read(int argc,
    // read options
    bool help = false;
    ProgramStatus status = core::program_options::read(optionsDesc,
-                                                      argc,
-                                                      argv,
+                                                      0,
+                                                      nullptr,
                                                       &help);
 
    // terminate if this was a help request

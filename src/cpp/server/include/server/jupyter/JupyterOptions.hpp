@@ -40,7 +40,7 @@ private:
 
 public:
    // read options
-   core::ProgramStatus read(int argc, char * const argv[], std::ostream& osWarnings);
+   core::ProgramStatus read();
    virtual ~Options() {}
 
    bool labsEnabled() const { return labsEnabled_; }
