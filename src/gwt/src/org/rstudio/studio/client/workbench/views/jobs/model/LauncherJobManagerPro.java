@@ -15,6 +15,8 @@
 
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import org.rstudio.studio.client.server.ServerRequestCallback;
+
 import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
@@ -32,13 +34,11 @@ import org.rstudio.studio.client.launcher.model.EnvironmentValue;
 import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.server.ServerError;
-import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.server.remote.RemoteServerPro;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
-import org.rstudio.studio.client.workbench.views.jobs.events.JobTypeSelectedEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunScriptEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobRunSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobStopEvent;
@@ -46,8 +46,11 @@ import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialog;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobLauncherDialogPro;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 
+import javax.inject.Singleton;
+import java.util.List;
 import java.util.Optional;
 
+@Singleton
 public class LauncherJobManagerPro extends LauncherJobManager
                                    implements LauncherJobRunScriptEvent.Handler,
                                               LauncherJobRunSelectionEvent.Handler,
@@ -87,7 +90,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          {
             // Send a ping to prevent session from suspending when Jobs pane is
             // open and there are non-completed launcher jobs.
-            if (pJobManager_.get().activeLauncherJobs() > 0)
+            if (activeLauncherJobs() > 0)
             {
                server_.ping(new VoidServerRequestCallback());
             }
@@ -96,7 +99,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    }
 
    @Override
-   void startTrackingAllJobStatuses()
+   public void startTrackingAllJobStatuses()
    {
       validateJobsConfig(false /*showMessageOnFailure*/, () -> {
          serverPro_.refreshLauncherJobs(new ServerRequestCallback<Void>()
@@ -126,7 +129,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    }
    
    @Override
-   void stopTrackingAllJobStatuses()
+   public void stopTrackingAllJobStatuses()
    {
       pingTimer_.cancel();
       validateJobsConfig(false /*showMessageOnFailure*/, () -> {
@@ -216,10 +219,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
          public void onResponseReceived(LauncherJob result)
          {
             // show pane
-            commands_.activateJobs().execute();
-
-            // broadcast type of job the user chose to run
-            events_.fireEvent(new JobTypeSelectedEvent(JobConstants.JOB_TYPE_LAUNCHER));
+            commands_.activateLauncherJobs().execute();
          }
 
          @Override
@@ -304,8 +304,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
     */
    private void cancelJob(String jobId)
    {
-      RStudioGinjector.INSTANCE.getJobManager().controlLauncherJob(
-            jobId, "cancel", new ServerRequestCallback<Boolean>()
+      controlLauncherJob(jobId, "cancel", new ServerRequestCallback<Boolean>()
       {
          @Override
          public void onResponseReceived(Boolean result)
@@ -349,8 +348,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private void stopJob(String jobId, boolean kill)
    {
       String jobControlOperation = kill ? "kill" : "stop";
-      RStudioGinjector.INSTANCE.getJobManager().controlLauncherJob(
-            jobId, jobControlOperation, new ServerRequestCallback<Boolean>()
+      controlLauncherJob(jobId, jobControlOperation, new ServerRequestCallback<Boolean>()
       {
          @Override
          public void onResponseReceived(Boolean result)
@@ -426,6 +424,17 @@ public class LauncherJobManagerPro extends LauncherJobManager
             GlobalDisplay.MSG_ERROR,
             "Configuration Error",
             "The Launcher Jobs feature is not configured correctly.");
+   }
+   
+   public long activeLauncherJobs()
+   {
+      List<Job> jobs = pJobManager_.get().getJobs();
+      
+      // count of running or idle launcher jobs
+      return jobs.stream()
+            .filter(t -> t.type == JobConstants.JOB_TYPE_LAUNCHER &&
+                  (t.state == JobConstants.STATE_RUNNING ||
+                        t.state == JobConstants.STATE_IDLE)).count();
    }
    
    private Optional<Boolean> ableToInvokeLauncher_ = Optional.empty();
