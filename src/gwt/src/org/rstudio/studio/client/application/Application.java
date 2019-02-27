@@ -1137,6 +1137,10 @@ public class Application implements ApplicationEventHandlers
       commands_.startLauncherJob().remove();
       commands_.sourceAsLauncherJob().remove();
       commands_.runSelectionAsLauncherJob().remove();
+      commands_.activateLauncherJobs().remove();
+      commands_.sortLauncherJobsRecorded().remove();
+      commands_.sortLauncherJobsState().remove();
+      commands_.refreshLauncherJobsList().remove();
    }
 
    private void pauseClientStateUpdater()
