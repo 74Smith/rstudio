@@ -101,7 +101,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    @Override
    public void startTrackingAllJobStatuses()
    {
-      validateJobsConfig(false /*showMessageOnFailure*/, () -> {
+      validateJobsConfig(() -> {
          serverPro_.refreshLauncherJobs(new ServerRequestCallback<Void>()
          {
             @Override
@@ -132,7 +132,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    public void stopTrackingAllJobStatuses()
    {
       pingTimer_.cancel();
-      validateJobsConfig(false /*showMessageOnFailure*/, () -> {
+      validateJobsConfig(() -> {
          serverPro_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
          {
             @Override
@@ -276,7 +276,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
-      validateJobsConfig(true /*showMessageOnFailure*/, () -> {
+      validateJobsConfig(() -> {
          new JobLauncherDialogPro("Run Selection as Launcher Job",
                JobLauncherDialog.JobSource.Selection,
                session_.getSessionInfo().getUserIdentity(),
@@ -289,7 +289,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    
    private void showJobLauncherDialogPro(FileSystemItem path)
    {
-      validateJobsConfig(true /*showMessageOnFailure*/, () -> {
+      validateJobsConfig(() -> {
          new JobLauncherDialogPro("Run Script as Launcher Job",
                JobLauncherDialog.JobSource.Script,
                session_.getSessionInfo().getUserIdentity(),
@@ -373,9 +373,13 @@ public class LauncherJobManagerPro extends LauncherJobManager
     * Failure here typically means the launcher-sessions-callback-address wasn't set, or was
     * set incorrect, in rserver.conf.
     *
+    * Also includes a timeout for cases where the misconfiguration results in a hanging
+    * network call attempt between rsession and (incorrectly set) rserver. There we want
+    * to show an error.
+    * 
     * Other problems, such as improperly configured mounts, aren't caught by this check.
     */
-   private void validateJobsConfig(boolean showMessageOnFailure, Runnable operation)
+   private void validateJobsConfig(Runnable operation)
    {
       if (!session_.getSessionInfo().getLauncherJobsEnabled())
       {
@@ -388,42 +392,87 @@ public class LauncherJobManagerPro extends LauncherJobManager
          if (ableToInvokeLauncher_.get())
             operation.run();
          else
-            onLauncherConfigError(showMessageOnFailure);
+            onLauncherConfigError();
+         return;
+      }
+      
+      if (checkingFeatureConfig_)
+      {
+         // Avoid overlapping checks; this will discard the command that requested this
+         // check, but this is only a concern in a misconfiguration scenario where
+         // there's a long server timeout and user is mashing buttons before the error
+         // message is shown.
          return;
       }
 
-      // haven't verified communication between session and server yet
-      serverPro_.validateJobsConfig(new ServerRequestCallback<Boolean>() {
-
+      // haven't verified communication between session and server yet; reminder that this
+      // is all single-threaded so no need for locks of any sort
+      final ServerRequestCallback<Boolean> rpcRequestCallback = 
+            new ServerRequestCallback<Boolean>()
+      {
          @Override
          public void onResponseReceived(Boolean response)
          {
+            cancelTimeoutTimer();
+            checkingFeatureConfig_ = false;
             ableToInvokeLauncher_ = Optional.of(response);
             if (response)
                operation.run();
             else
-               onLauncherConfigError(showMessageOnFailure);
+               onLauncherConfigError();
          }
 
          @Override
          public void onError(ServerError error)
          {
+            cancelTimeoutTimer();
             Debug.logError(error);
+            checkingFeatureConfig_ = false;
             ableToInvokeLauncher_ = Optional.of(false);
-            onLauncherConfigError(showMessageOnFailure);
+            onLauncherConfigError();
          }
-      });
+      };
+
+      checkingFeatureConfig_ = true;
+      serverPro_.validateJobsConfig(rpcRequestCallback);
+      
+      callTimeout_ = new Timer()
+      {
+         @Override
+         public void run()
+         {
+            // cancel our request
+            rpcRequestCallback.cancel();
+            
+            checkingFeatureConfig_ = false;
+            ableToInvokeLauncher_ = Optional.of(false);
+            onLauncherConfigError();
+         }
+      };
+      callTimeout_.schedule(3500); // 3.5 second timeout
    }
    
-   private void onLauncherConfigError(boolean showMessageOnFailure)
+   private void onLauncherConfigError()
    {
-      if (!showMessageOnFailure)
+      if (launcherConfigErrorShown_) // only show the first time
          return;
-      
+
+      launcherConfigErrorShown_ = true;
       RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
             GlobalDisplay.MSG_ERROR,
             "Configuration Error",
-            "The Launcher Jobs feature is not configured correctly.");
+            "The Launcher Jobs feature is not configured correctly.\n\n" +
+            "Have your administrator validate the launcher-sessions-callback-address "  +
+            "value in /etc/rstudio/rserver.conf.");
+   }
+   
+   private void cancelTimeoutTimer()
+   {
+      if (callTimeout_ != null)
+      {
+         callTimeout_.cancel();
+         callTimeout_ = null;
+      }
    }
    
    public long activeLauncherJobs()
@@ -438,6 +487,10 @@ public class LauncherJobManagerPro extends LauncherJobManager
    }
    
    private Optional<Boolean> ableToInvokeLauncher_ = Optional.empty();
+   private boolean checkingFeatureConfig_ = false;
+   private boolean launcherConfigErrorShown_ = false;
+   private Timer callTimeout_;
+   
    private Timer pingTimer_;
    
    // injected

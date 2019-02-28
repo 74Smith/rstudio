@@ -9,7 +9,7 @@ installKubectl()
 
 installMinikube()
 {
-   curl -Lo minikube https://storage.googleapis.com/minikube/releases/v0.25.2/minikube-linux-amd64 && \
+   curl -Lo minikube https://storage.googleapis.com/minikube/releases/v0.34.1/minikube-linux-amd64 && \
    chmod +x minikube && \
    sudo mv minikube /usr/local/bin/
 }
@@ -47,27 +47,15 @@ else
    fi
 fi
 
-# ensure token file exists to provision kubernetes users
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TOKEN_FILE_NAME="kubernetes_tokens.csv"
-LOCAL_TOKEN_FILE="$SCRIPT_DIR/$TOKEN_FILE_NAME"
-VM_TOKEN_FILE="/hosthome/$(whoami)/kubernetes_tokens.csv"
-
-if [ ! -f $LOCAL_TOKEN_FILE ]; then
-   echo "Token file does not exist: $LOCAL_TOKEN_FILE"
-   exit 1
-fi
-
-# copy token file to home directory as minikube only mounts the home dirs into its VM
-cp $LOCAL_TOKEN_FILE ~/
 
 # copy the metrics-server addons folder to minikube
 cp -Rp metrics-server ~/.minikube/addons/
 
 # start minikube
-minikube start --disk-size 40g --extra-config=apiserver.Authorization.Mode=RBAC --extra-config=apiserver.Authentication.TokenFile.TokenFile="$VM_TOKEN_FILE" --extra-config=apiserver.EnableAggregatorRouting=true
+minikube start --disk-size 40g --extra-config=apiserver.authorization-mode=RBAC --feature-gates=RunAsGroup=true
 
-echo "Started minikube with token file: $LOCAL_TOKEN_FILE"
+echo "Started minikube"
 
 # mount docker subdir into the minikube VM
 echo "Mounting minikube directories..."
