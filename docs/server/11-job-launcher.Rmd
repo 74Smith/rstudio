@@ -23,7 +23,7 @@ RStudio Server Pro must be configured in order to integrate with the Job Launche
 
 #### Server Configuration
 
-The RStudio Server process `rserver` must be configured to communicate with the Job Launcher in order to enable session launcing. The following table lists the various configuration options that are available to be specified in the `rserver.conf` configuration file:
+The RStudio Server process `rserver` must be configured to communicate with the Job Launcher in order to enable session launching. The following table lists the various configuration options that are available to be specified in the `rserver.conf` configuration file:
 
 **/etc/rstudio/rserver.conf**
 
