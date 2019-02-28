@@ -578,6 +578,18 @@ private:
       modelJson["empty_project_id"] = kProjectNoneId;
       modelJson["workspaces_project_id"] = kWorkspacesId;
 
+      // available workbenches
+      json::Array workbenches;
+      workbenches.push_back("RStudio");
+
+      if (options().jupyterLabsEnabled())
+         workbenches.push_back("JupyterLab");
+
+      if (options().jupyterNotebooksEnabled())
+         workbenches.push_back("Jupyter Notebook");
+
+      modelJson["workbenches"] = workbenches;
+
       return modelJson;
    }
 

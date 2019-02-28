@@ -878,9 +878,17 @@ void setProfile(const std::string& project,
 {
    bool isJupyter = pProfile->context.scope.isJupyter();
 
-   // Jupyter sessions do not need to set any additional profile information
    if (isJupyter)
+   {
+      pProfile->executablePath = jupyter::options().jupyterExe();
+
+      if (pProfile->context.scope.isJupyterLab())
+         pProfile->config.args = {{jupyter::options().labCommand(), std::string()}};
+      else
+         pProfile->config.args = {{jupyter::options().notebookCommand(), std::string()}};
+
       return;
+   }
 
    // add the public key to the launcher executable environment
    // this will be forwarded to rsession when it is launched, which will allow it
@@ -1073,9 +1081,6 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
 {
-   if (profile.context.scope.isJupyter())
-      profile.executablePath = jupyter::options().jupyterExe();
-
    // get user details
    core::system::user::User user;
    Error error = core::system::user::userFromUsername(profile.context.username, &user);

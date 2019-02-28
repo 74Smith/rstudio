@@ -364,7 +364,7 @@ export default class DisplayModel {
     */
    public newSessionName(projectId: string): string {
       // First, find the name of the project (if there is one)
-      let base = "R Session";
+      let base = "Session";
       const project = this.project(projectId);
       if (project !== null) {
          base = project.name;

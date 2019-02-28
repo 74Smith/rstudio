@@ -216,7 +216,7 @@ public class SessionOpenerPro extends SessionOpener
                   }
                   else
                   {
-                     LauncherUi.newSessionJobName("R Session", jobName -> {
+                     LauncherUi.newSessionJobName("Session", jobName -> {
                         new ResumeLauncherSessionDialog(
                               caption,
                               okButton,

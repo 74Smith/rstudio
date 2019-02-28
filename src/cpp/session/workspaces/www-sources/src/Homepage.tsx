@@ -356,8 +356,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
    
    /**
-    * Starts an "empty" R session--that is, one not associated with a specific project, the
-    * (none) project in RStudio proper.
+    * Starts an "empty" session--that is, one not associated with a specific project
     */
    public launchEmptySession() {
       this.launchProjectSession(null);
@@ -566,13 +565,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             return;
          }
          this.launchModal.current.launchProjectSession(project, 
-            this.props.display.newSessionName(projectId));
+            this.props.display.newSessionName(projectId),
+            model.workbenches);
       } else {
          // We aren't using the launcher for sessions, so allocate a new session URL and navigate
          // there directly
          this.props.remote.newSessionUrl({
             launch_parameters: null,
             project_id: projectId,
+            workbench: "rstudio", // Jupyter sessions require the launcher
             working_directory: workingDir
          }, 
          (newSession: INewSession) => {

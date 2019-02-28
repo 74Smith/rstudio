@@ -17,6 +17,8 @@
 
 #include <core/FilePath.hpp>
 
+#include "../ServerJobLauncher.hpp"
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -84,9 +86,16 @@ ProgramStatus Options::read()
                                                       nullptr,
                                                       &help);
 
-   // terminate if this was a help request
-   if (help)
-      return ProgramStatus::exitSuccess();
+   // forcefully disable Jupyter integration if the Job Launcher is not
+   // properly configured (we only support running Jupyter via the Launcher)
+   if (!job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_MINIMAL)
+       && (labsEnabled_ || notebooksEnabled_))
+   {
+      LOG_WARNING_MESSAGE("Jupyter sessions may only be used with the Job Launcher. "
+                          "Disabling Jupyter integration");
+      labsEnabled_ = false;
+      notebooksEnabled_ = false;
+   }
 
    // return status
    return status;

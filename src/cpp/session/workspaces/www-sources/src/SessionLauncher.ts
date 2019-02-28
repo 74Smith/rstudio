@@ -22,6 +22,7 @@ import Model from './Model'
 export default class SessionLauncher {
    
    constructor(readonly remote: Model,
+               readonly workbench: string,
                readonly params: LaunchSpec,
                readonly username: string, 
                readonly projectId: string,
@@ -35,8 +36,9 @@ export default class SessionLauncher {
       $.ajax("new_session_url", {
          contentType: "application/json",
          data: JSON.stringify({
-            launch_parameters: that.params, 
+            launch_parameters: that.params,
             project_id: that.projectId,
+            workbench: that.workbench,
             working_directory: that.workingDir
          }),
          dataType: "json",

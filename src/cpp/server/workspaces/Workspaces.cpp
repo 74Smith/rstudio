@@ -20,6 +20,7 @@
 
 #include <session/SessionWorkspaces.hpp>
 
+#include <server/jupyter/Jupyter.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
@@ -78,6 +79,12 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--launcher-jobs-enabled",
                  job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_LICENSE) ? "1" : "0")
       );
+
+      // Jupyter integration
+      pProfile->config.args.push_back(
+         std::make_pair("--jupyter-labs-enabled", jupyter::options().labsEnabled() ? "1" : "0"));
+      pProfile->config.args.push_back(
+         std::make_pair("--jupyter-notebooks-enabled", jupyter::options().notebooksEnabled() ? "1" : "0"));
    }
 
    // for both rworkspaces and rsession set an environment variable indicating

@@ -101,7 +101,7 @@ export default class Model {
    }
 
    /**
-    * Allocates a new session URL. Note that this doesn't actually start the R session; it just
+    * Allocates a new session URL. Note that this doesn't actually start the session; it just
     * creates an ID for it so it's URL-addressable. We do this as a precursor to actually launching
     * it when launches are done explicitly using the job launcher.
     */

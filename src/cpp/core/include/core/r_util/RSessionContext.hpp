@@ -24,12 +24,13 @@
 
 #include <boost/function.hpp>
 
-#define kProjectNone    "none"
-#define kUserIdLen      5
-#define kProjectIdLen   8
-#define kProjectNoneId  "cfc78a31"
-#define kJupyterId      "21f2ed72"
-#define kWorkspacesId   "3c286bd3"
+#define kProjectNone        "none"
+#define kUserIdLen          5
+#define kProjectIdLen       8
+#define kProjectNoneId      "cfc78a31"
+#define kJupyterLabId       "21f2ed72"
+#define kJupyterNotebookId  "2cb256d2"
+#define kWorkspacesId       "3c286bd3"
 
 #ifdef _WIN32
 typedef unsigned int uid_t;
@@ -145,7 +146,8 @@ public:
 
    static SessionScope projectNone(const std::string& id);
 
-   static SessionScope jupyterSession(const std::string& id);
+   static SessionScope jupyterLabSession(const std::string& id);
+   static SessionScope jupyterNotebookSession(const std::string& id);
 
    SessionScope()
    {
@@ -156,6 +158,8 @@ public:
    bool isWorkspaces() const;
 
    bool isJupyter() const;
+   bool isJupyterLab() const;
+   bool isJupyterNotebook() const;
 
    const std::string project() const { return project_.asString(); }
 

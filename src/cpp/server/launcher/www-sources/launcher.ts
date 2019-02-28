@@ -180,6 +180,29 @@ class LauncherUI {
       nameControl.addControl(nameHost);
       form.appendChild(nameControl.host);
 
+      // create the workbench selection control
+      let workbenchControl = new LabeledFormControl(this.uiOptions, "Workbench");
+
+      // Create a select box listing each workbench
+      let workbenchHost = document.createElement('div');
+      workbenchHost.className = "col-sm-6 input-group";
+      this.workbench = document.createElement('select');
+      this.workbench.className = this.uiOptions.select_class;
+      for (let workbench of this.input.workbenches) {
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = workbench.toLowerCase();
+         option.text = workbench;
+         this.workbench.add(option);
+      }
+
+      // default the workbench to RStudio
+      this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");
+
+      // add workbench selector to form
+      workbenchHost.appendChild(this.workbench);
+      workbenchControl.addControl(workbenchHost);
+      form.appendChild(workbenchControl.host);
+
       // Create the cluster selection control
       let clusterControl = new LabeledFormControl(this.uiOptions, "Cluster");
 
@@ -420,6 +443,13 @@ class LauncherUI {
       return spec;
    }
 
+   /*
+    * Gets the workbench that the user has selected
+    */
+   getWorkbench(): string {
+      return this.workbench.value;
+   }
+
    /**
     * Update the job name
     */
@@ -440,6 +470,7 @@ class LauncherUI {
    }
 
    options: HTMLElement;
+   workbench: HTMLSelectElement;
    cluster: HTMLSelectElement;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;

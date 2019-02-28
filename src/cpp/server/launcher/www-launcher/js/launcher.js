@@ -569,13 +569,29 @@ var LauncherUI = (function () {
         this.name = nameInput;
         nameControl.addControl(nameHost);
         form.appendChild(nameControl.host);
+        var workbenchControl = new LabeledFormControl(this.uiOptions, "Workbench");
+        var workbenchHost = document.createElement('div');
+        workbenchHost.className = "col-sm-6 input-group";
+        this.workbench = document.createElement('select');
+        this.workbench.className = this.uiOptions.select_class;
+        for (var _i = 0, _a = this.input.workbenches; _i < _a.length; _i++) {
+            var workbench = _a[_i];
+            var option = document.createElement('option');
+            option.value = workbench.toLowerCase();
+            option.text = workbench;
+            this.workbench.add(option);
+        }
+        this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");
+        workbenchHost.appendChild(this.workbench);
+        workbenchControl.addControl(workbenchHost);
+        form.appendChild(workbenchControl.host);
         var clusterControl = new LabeledFormControl(this.uiOptions, "Cluster");
         var clusterHost = document.createElement('div');
         clusterHost.className = "col-sm-6 input-group";
         this.cluster = document.createElement('select');
         this.cluster.className = this.uiOptions.select_class;
-        for (var _i = 0, _a = info.clusters; _i < _a.length; _i++) {
-            var cluster = _a[_i];
+        for (var _b = 0, _c = info.clusters; _b < _c.length; _b++) {
+            var cluster = _c[_b];
             var option = document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
@@ -737,6 +753,9 @@ var LauncherUI = (function () {
             spec.container_image = "";
         }
         return spec;
+    };
+    LauncherUI.prototype.getWorkbench = function () {
+        return this.workbench.value;
     };
     LauncherUI.prototype.setJobName = function (name) {
         this.name.value = name;

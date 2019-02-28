@@ -556,15 +556,19 @@ Error createNewSession(const std::string& hostPageUrl,
          return error;
 
       // get the session scope
-      r_util::SessionScope scope = r_util::SessionScope::fromProjectId(
-            ProjectId(projectId), sessionId);
+      scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
    }
-   else
+   else if (workbench == "jupyterlab")
    {
       // jupyter sessions do not store metadata on disk
       // so we do not need to create an ActiveSession object
       sessionId = r_util::generateScopeId();
-      scope = r_util::SessionScope::jupyterSession(sessionId);
+      scope = r_util::SessionScope::jupyterLabSession(sessionId);
+   }
+   else
+   {
+      sessionId = r_util::generateScopeId();
+      scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
    }
 
    // return the url

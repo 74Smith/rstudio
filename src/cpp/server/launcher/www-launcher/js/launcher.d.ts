@@ -84,6 +84,7 @@ interface LaunchInput {
     default_name: string;
     launch_spec: LaunchSpec | null;
     show_clusters: ShowClusterType;
+    workbenches: Array<string>;
 }
 interface LaunchSpec {
     cluster: string;
@@ -175,10 +176,12 @@ declare class LauncherUI {
     hasCollection(collection: Array<any>): boolean;
     showClusterOptions(index: number): void;
     getLaunchSpec(): LaunchSpec;
+    getWorkbench(): string;
     setJobName(name: string): void;
     getJobName(): string;
     resuming(): boolean;
     options: HTMLElement;
+    workbench: HTMLSelectElement;
     cluster: HTMLSelectElement;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;

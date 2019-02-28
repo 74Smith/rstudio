@@ -121,6 +121,16 @@ public:
       return launcherJobsEnabled_ == "1";
    }
 
+   bool jupyterLabsEnabled() const
+   {
+      return jupyterLabsEnabled_ == "1";
+   }
+
+   bool jupyterNotebooksEnabled() const
+   {
+      return jupyterNotebooksEnabled_ == "1";
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -137,6 +147,9 @@ private:
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;
+
+   std::string jupyterLabsEnabled_;
+   std::string jupyterNotebooksEnabled_;
 };
 
 } // namespace workspaces

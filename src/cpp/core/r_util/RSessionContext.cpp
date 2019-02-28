@@ -94,12 +94,18 @@ SessionScope SessionScope::projectNone(const std::string& id)
    return SessionScope(ProjectId(kProjectNoneId), id);
 }
 
-SessionScope SessionScope::jupyterSession(const std::string& id)
+SessionScope SessionScope::jupyterLabSession(const std::string& id)
 {
    // note: project ID is currently unused as it is meaningless
    // in the context of Jupyter sessions
+   return SessionScope(ProjectId(kJupyterLabId), id);
+}
 
-   return SessionScope(ProjectId(kJupyterId), id);
+SessionScope SessionScope::jupyterNotebookSession(const std::string& id)
+{
+   // note: project ID is currently unused as it is meaningless
+   // in the context of Jupyter sessions
+   return SessionScope(ProjectId(kJupyterNotebookId), id);
 }
 
 bool SessionScope::isProjectNone() const
@@ -114,7 +120,17 @@ bool SessionScope::isWorkspaces() const
 
 bool SessionScope::isJupyter() const
 {
-   return project_.id() == kJupyterId;
+   return isJupyterLab() || isJupyterNotebook();
+}
+
+bool SessionScope::isJupyterLab() const
+{
+   return project_.id() == kJupyterLabId;
+}
+
+bool SessionScope::isJupyterNotebook() const
+{
+   return project_.id() == kJupyterNotebookId;
 }
 
 // This function is intended to tell us whether a given path corresponds to an
@@ -391,10 +407,10 @@ std::string generateScopeId()
    // reserved ids we are using now
    reserved.push_back(kProjectNoneId);
    reserved.push_back(kWorkspacesId);
-   reserved.push_back(kJupyterId);
+   reserved.push_back(kJupyterLabId);
+   reserved.push_back(kJupyterNotebookId);
 
    // a few more for future expansion
-   reserved.push_back("2cb256d2");
    reserved.push_back("3c9ab5a7");
    reserved.push_back("f468a750");
    reserved.push_back("6ae9dc1b");
