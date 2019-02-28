@@ -445,14 +445,164 @@ void launcherGetJobs(const std::vector<std::string>& statuses,
    server_rpc::invokeServerRpcAsync(method, request.toJsonObject(), onResult, onRpcError);
 }
 
+// Cache if session determined availability of launcher jobs feature and the result
+bool s_confirmedLauncherJobsAvailability = false;
+bool s_launcherJobsAvailable = false;
+boost::mutex s_launcherJobsAvailableMutex;
+
+/**
+ * If session has successfully determined availability of launcher jobs feature,
+ * sets pAvailable to result of that check and returns true.
+ *
+ * Otherwise returns false and does not modify pAvailable
+ */
+bool checkedLauncherJobsAvailability(bool* pAvailable)
+{
+   LOCK_MUTEX(s_launcherJobsAvailableMutex)
+   {
+      if (s_confirmedLauncherJobsAvailability)
+      {
+         *pAvailable = s_launcherJobsAvailable;
+         return true;
+      }
+      else
+      {
+         return false;
+      }
+   }
+   END_LOCK_MUTEX
+
+   // keep compiler happy
+   return false;
+}
+
+/**
+ * Returns true IFF session successfully checked status of launcher jobs feature and it was
+ * determined to be available. Otherwise returns false.
+ */
+bool launcherJobsFeatureConfirmedAvailable()
+{
+   bool available = false;
+   if (checkedLauncherJobsAvailability(&available))
+      return available;
+   else
+      return false;
+}
+
+/**
+ * Set the result of a completed launcher-jobs availability check.
+ */
+void setLauncherJobsAvailability(bool available)
+{
+   LOCK_MUTEX(s_launcherJobsAvailableMutex)
+   {
+      s_confirmedLauncherJobsAvailability = true;
+      s_launcherJobsAvailable = available;
+   }
+   END_LOCK_MUTEX
+}
+
+/**
+ * Async check to see if launcher-jobs are enabled and the rsession is able to
+ * communicate with the rserver. Minimal error logging since this is intended
+ * to be invoked in cases where failure is expected.
+ *
+ * Caches the result so only one check is needed per-session-execution. The
+ * availability of this feature is either an intentional configuration setting
+ * that can't be  modified for an already-running session, a misconfiguration of the
+ * server's launcher-sessions-callback-address, or networking issues. In any
+ * of these cases, once we've completed the initial check we don't need to
+ * recheck for an existing rsession process.
+ */
+void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onCompleted)
+{
+   bool available = false;
+   if (checkedLauncherJobsAvailability(&available))
+   {
+      onCompleted(available);
+      return;
+   }
+
+   auto recordResult = [](bool result, const boost::function<void(bool)>& onCompleted) {
+      setLauncherJobsAvailability(result);
+      onCompleted(result);
+   };
+
+   std::string method("/job_launcher_rpc/jobs_feature_available");
+
+   if (!launcherJobsFeatureDisplayed())
+   {
+      recordResult(false, onCompleted);
+      return;
+   }
+
+   core::json::JsonRpcRequest request;
+   request.method = method;
+   json::Value rpcResult;
+
+   server_rpc::invokeServerRpcAsync(method, request.toJsonObject(),
+      [=](const json::Value& rpcResult) {
+         // convert result to rpc response
+         core::json::JsonRpcResponse response;
+         bool success = json::JsonRpcResponse::parse(rpcResult, &response);
+         if (!success)
+         {
+            recordResult(false, onCompleted);
+            return;
+         }
+
+         if (response.error().type() == json::ObjectType)
+         {
+            recordResult(false, onCompleted);
+            return;
+         }
+
+         if (response.result().type() != json::BooleanType)
+         {
+            recordResult(false, onCompleted);
+            return;
+         }
+
+         bool result = response.result().get_bool();
+
+         recordResult(result, onCompleted);
+      },
+      [=](const Error& error) {
+         recordResult(false, onCompleted);
+      });
+}
+
+void endJobConfigValidationAsync(const json::JsonRpcFunctionContinuation& cont, bool result)
+{
+   json::JsonRpcResponse response;
+   response.setResult(result);
+   cont(Success(), &response);
+}
+
+Error validateJobsConfigAsync(const json::JsonRpcRequest& request,
+                              const json::JsonRpcFunctionContinuation& cont)
+{
+   launcherJobsFeatureAvailableAsync(boost::bind(endJobConfigValidationAsync, cont, _1));
+   return Success();
+}
+
 /**
  * Returns true if launcher-jobs are enabled and the rsession is able to
- * communicate with the rserver.
+ * communicate with the rserver. This is a synchronous call potentially
+ * making a network call if job launcher is in-use. Only intended for
+ * interactive use from R code.
  */
 SEXP rs_launcherJobsFeatureAvailable()
 {
-   std::string method("/job_launcher_rpc/jobs_feature_available");
    r::sexp::Protect protect;
+
+   bool available = false;
+   if (checkedLauncherJobsAvailability(&available))
+   {
+      return r::sexp::create(available, &protect);
+   }
+
+   std::string method("/job_launcher_rpc/jobs_feature_available");
 
    if (!launcherJobsFeatureDisplayed())
       return r::sexp::create(false, &protect);
@@ -545,18 +695,6 @@ Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
          []() {refreshJobs(); return true; });
 
    refresh.execute();
-   return Success();
-}
-
-bool launcherJobsFeatureAvailable()
-{
-   return r::sexp::asLogical(rs_launcherJobsFeatureAvailable());
-}
-
-Error validateJobsConfig(const json::JsonRpcRequest& request,
-                         json::JsonRpcResponse* pResponse)
-{
-   pResponse->setResult(launcherJobsFeatureAvailable());
    return Success();
 }
 
@@ -665,7 +803,7 @@ void stopAllStreaming()
 
 void onSuspend(const r::session::RSuspendOptions& options, core::Settings*)
 {
-   if (options.status != EX_CONTINUE && launcherJobsFeatureAvailable())
+   if (options.status != EX_CONTINUE && launcherJobsFeatureConfirmedAvailable())
       stopAllStreaming();
 }
 
@@ -675,7 +813,7 @@ void onResume(const Settings& settings)
 
 void onShutdown(bool /*terminatedNormally*/)
 {
-   if (launcherJobsFeatureAvailable())
+   if (launcherJobsFeatureConfirmedAvailable())
       stopAllStreaming();
 }
 
@@ -726,7 +864,7 @@ Error initialize()
    ExecBlock initBlock;
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
-         (bind(module_context::registerRpcMethod, "validate_jobs_config", validateJobsConfig))
+         (bind(module_context::registerAsyncRpcMethod, "validate_jobs_config", validateJobsConfigAsync))
          (bind(module_context::registerRpcMethod, "get_job_container_user", getJobContainerUser))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
