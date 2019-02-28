@@ -523,7 +523,8 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onComp
       return;
    }
 
-   auto recordResult = [](bool result, const boost::function<void(bool)>& onCompleted) {
+   auto recordResult = [](bool result, const boost::function<void(bool)>& onCompleted)
+   {
       setLauncherJobsAvailability(result);
       onCompleted(result);
    };
@@ -541,7 +542,8 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onComp
    json::Value rpcResult;
 
    server_rpc::invokeServerRpcAsync(method, request.toJsonObject(),
-      [=](const json::Value& rpcResult) {
+      [=](const json::Value& rpcResult)
+      {
          // convert result to rpc response
          core::json::JsonRpcResponse response;
          bool success = json::JsonRpcResponse::parse(rpcResult, &response);
@@ -567,7 +569,9 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onComp
 
          recordResult(result, onCompleted);
       },
-      [=](const Error& error) {
+      [=](const Error& error)
+      {
+         LOG_ERROR(error);
          recordResult(false, onCompleted);
       });
 }

@@ -407,32 +407,13 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
       // haven't verified communication between session and server yet; reminder that this
       // is all single-threaded so no need for locks of any sort
-      Timer callTimeout = new Timer()
+      final ServerRequestCallback<Boolean> rpcRequestCallback = 
+            new ServerRequestCallback<Boolean>()
       {
-         @Override
-         public void run()
-         {
-            if (checkingFeatureConfig_)
-            {
-               checkingFeatureConfig_ = false;
-               ableToInvokeLauncher_ = Optional.of(false);
-               onLauncherConfigError();
-            }
-         }
-      };
-      
-      checkingFeatureConfig_ = true;
-      serverPro_.validateJobsConfig(new ServerRequestCallback<Boolean>() {
-   
          @Override
          public void onResponseReceived(Boolean response)
          {
-            if (!checkingFeatureConfig_)
-            {
-               // already timed out
-               return;
-            }
-
+            cancelTimeoutTimer();
             checkingFeatureConfig_ = false;
             ableToInvokeLauncher_ = Optional.of(response);
             if (response)
@@ -444,19 +425,31 @@ public class LauncherJobManagerPro extends LauncherJobManager
          @Override
          public void onError(ServerError error)
          {
-             if (!checkingFeatureConfig_)
-            {
-               // aleady timed out
-               return;
-            }
-
+            cancelTimeoutTimer();
             Debug.logError(error);
             checkingFeatureConfig_ = false;
             ableToInvokeLauncher_ = Optional.of(false);
             onLauncherConfigError();
          }
-      });
-      callTimeout.schedule(3500); // 3.5 second timeout
+      };
+
+      checkingFeatureConfig_ = true;
+      serverPro_.validateJobsConfig(rpcRequestCallback);
+      
+      callTimeout_ = new Timer()
+      {
+         @Override
+         public void run()
+         {
+            // cancel our request
+            rpcRequestCallback.cancel();
+            
+            checkingFeatureConfig_ = false;
+            ableToInvokeLauncher_ = Optional.of(false);
+            onLauncherConfigError();
+         }
+      };
+      callTimeout_.schedule(3500); // 3.5 second timeout
    }
    
    private void onLauncherConfigError()
@@ -469,7 +462,17 @@ public class LauncherJobManagerPro extends LauncherJobManager
             GlobalDisplay.MSG_ERROR,
             "Configuration Error",
             "The Launcher Jobs feature is not configured correctly.\n\n" +
-            "Check launcher-sessions-callback-address in the rserver.conf file.");
+            "Have your administrator validate the launcher-sessions-callback-address "  +
+            "value in /etc/rstudio/rserver.conf.");
+   }
+   
+   private void cancelTimeoutTimer()
+   {
+      if (callTimeout_ != null)
+      {
+         callTimeout_.cancel();
+         callTimeout_ = null;
+      }
    }
    
    public long activeLauncherJobs()
@@ -485,8 +488,10 @@ public class LauncherJobManagerPro extends LauncherJobManager
    
    private Optional<Boolean> ableToInvokeLauncher_ = Optional.empty();
    private boolean checkingFeatureConfig_ = false;
-   private Timer pingTimer_;
    private boolean launcherConfigErrorShown_ = false;
+   private Timer callTimeout_;
+   
+   private Timer pingTimer_;
    
    // injected
    private final EventBus events_;
