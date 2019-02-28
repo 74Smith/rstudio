@@ -16,6 +16,8 @@
 #ifndef SERVER_JUPYTER_HPP
 #define SERVER_JUPYTER_HPP
 
+#include <server/jupyter/JupyterOptions.hpp>
+
 namespace rstudio {
 namespace core {
 

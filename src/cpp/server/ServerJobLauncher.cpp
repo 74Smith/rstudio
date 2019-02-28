@@ -38,6 +38,7 @@
 #include <server_core/sessions/SessionSignature.hpp>
 #include <server_core/SocketRpc.hpp>
 
+#include <server/jupyter/Jupyter.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -869,6 +870,202 @@ Error submitJob(const std::string& username,
    return submitJob(username, job, applyConfigSettings, launcherClient(), onComplete, onError);
 }
 
+void setProfile(const std::string& project,
+                const std::string& shortSessionId,
+                const std::string& sessionIdentifier,
+                bool isContainerSession,
+                r_util::SessionLaunchProfile* pProfile)
+{
+   bool isJupyter = pProfile->context.scope.isJupyter();
+
+   // Jupyter sessions do not need to set any additional profile information
+   if (isJupyter)
+      return;
+
+   // add the public key to the launcher executable environment
+   // this will be forwarded to rsession when it is launched, which will allow it
+   // to verify incoming connections/messages to ensure they are from rserver and are on
+   // behalf of the user that actually owns the session
+   pProfile->config.environment.push_back({kRStudioSigningKey, s_publicKey});
+
+   // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
+   core::system::unsetenv(&pProfile->config.environment, kServerRpcSecretEnvVar);
+
+   // create an auth cookie for use by the job launcher session to pass back
+   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
+   // because it is only applicable to the job launcher session and users should always be able
+   // to continue to log in to their session
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie("user-id", pProfile->context.username,
+                                                 http::Request(),
+                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0),
+                                                  "/", false);
+   pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
+
+   bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
+
+   if (isContainerSession)
+   {
+      // disable project sharing (if enabled)
+      // project sharing not yet supported for containerized sessions
+      if (getServerBoolOption(kServerProjectSharing))
+      {
+         pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
+
+         LOG_WARNING_MESSAGE("Project sharing is currently not supported when running containerized "
+                             "sessions. It has automatically been disabled for session " +
+                             sessionIdentifier);
+      }
+
+      // the rsession process needs to bind to a port explicitly instead of choosing a port
+      // when running in an isolated container
+      pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
+
+      // turn on session proxy so random port traffic (such as shiny apps) work correctly
+      pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
+      pProfile->config.args.push_back({"--" kSessionProxyPort, kSessionProxyDefaultPort});
+
+      bool runContainerAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
+      if (runContainerAsRoot)
+      {
+         // if running as root, ensure the minimum user ID is set to 0
+         core::system::setenv(&pProfile->config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
+      }
+   }
+   else
+   {
+      if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
+      {
+         pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
+
+         LOG_WARNING_MESSAGE(std::string(kLauncherSessionsCallbackAddress) +
+                             " must be set when using launcher sessions with project sharing. This should be set "
+                             " to a reachable address that rserver is running on from any launcher session node. "
+                             " Disabling project sharing for session " + sessionIdentifier);
+      }
+
+      // tell rsession to bind on a random port
+      pProfile->config.args.push_back({"--" kWwwPortSessionOption, "0"});
+
+      // bind session proxy to random port (since port space is likely shared)
+      pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
+      pProfile->config.args.push_back({"--" kSessionProxyPort, "0"});
+   }
+
+   if (!callbackAddressDisabled)
+   {
+      pProfile->config.args.push_back({"--" kRServerAddress,
+                                    options().getOverlayOption(kLauncherSessionsCallbackAddress)});
+      pProfile->config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
+   }
+
+   // set file locking to distributed mode - this is necessary for the session file locks
+   // to play nicely in a distributed manner
+   // (it is important for the session to not treat pids as reliable indicators
+   // of liveness of OTHER sessions - see LinkBasedFileLock)
+   core::system::setenv(&pProfile->config.environment,
+                        kRStudioDistributedLockingEnabled,
+                        "1");
+}
+
+void constructJob(const std::string& project,
+                  const std::string& shortSessionId,
+                  const std::string& sessionIdentifier,
+                  const r_util::SessionLaunchProfile& profile,
+                  const std::vector<std::string>& args,
+                  const LaunchParameters& launchParams,
+                  bool isContainerSession,
+                  const core::system::user::User& user,
+                  rstudio::job_launcher::impls::Job* pJob)
+{
+   bool isJupyter = profile.context.scope.isJupyter();
+
+   // create default job name; we embed a lot of metadata here to make it easy to find the job on
+   // the back-end (the user-facing job name is stored in a tag)
+   std::string name("Session " + sessionIdentifier + " (" + profile.context.username + ")");
+   if (!launchParams.name().empty())
+      name += " - " + launchParams.name();
+
+   pJob->name = name;
+   pJob->tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
+               kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
+   pJob->user = profile.context.username;
+   pJob->exe = getServerStringOption(kLauncherPath);
+   pJob->args = args;
+
+   // copy user-specified parameters
+   pJob->cluster = launchParams.cluster();
+
+   // set limits and constraints if defined (otherwise leave undefined)
+   if (!launchParams.constraints().empty())
+      pJob->placementConstraints = launchParams.constraints();
+   if (!launchParams.limits().empty())
+      pJob->resourceLimits = launchParams.limits();
+
+   if (isContainerSession)
+   {
+      // enable stderr logging since containers have an ephemeral syslog
+      pJob->args.push_back("--log-stderr");
+
+      if (getServerBoolOption(kLauncherSessionsCreateContainerUser))
+      {
+         // create user within the container
+         std::string uid = safe_convert::numberToString(user.userId);
+         std::string gid = safe_convert::numberToString(user.groupId);
+
+         pJob->args.push_back("--" kLauncherCreateContainerUser);
+         pJob->args.push_back("1");
+
+         pJob->args.push_back("--" kLauncherContainerUserUid);
+         pJob->args.push_back(uid);
+
+         pJob->args.push_back("--" kLauncherContainerGroupGid);
+         pJob->args.push_back(gid);
+      }
+
+      std::string containerImage = launchParams.containerImage();
+
+      // build container information
+      rstudio::job_launcher::impls::Container container;
+
+      if (!containerImage.empty())
+         container.image = containerImage;
+
+      bool runContainerAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
+      bool createContainerUser = getServerBoolOption(kLauncherSessionsCreateContainerUser);
+
+      if (!runContainerAsRoot && !createContainerUser)
+      {
+         // only start as non-root user if we were told not to run as root
+         // and that we should not create the container user
+         // if creating the container user, we need root privilege to do so
+         container.runAsUserId = user.userId;
+         container.runAsGroupId = user.groupId;
+      }
+
+      pJob->container = container;
+
+      if (!isJupyter)
+         replaceArg("--" kServerProjectSharing, "0", &pJob->args);
+
+      applyConfiguredExposedPorts(JobTypeScope::SESSION, pJob);
+   }
+
+   if (!isJupyter)
+   {
+      // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
+      pJob->environment.push_back(
+               std::make_pair(kRStudioRVersionsPath,
+                              server::getServerPathOption(kRVersionsPath).absolutePath()));
+
+      // set auth minimum user id - needed by session project initialization in rserver-launcher
+      // to properly obfuscate user id
+      pJob->environment.push_back(
+               std::make_pair(kRStudioMinimumUserId,
+                              safe_convert::numberToString(options().authMinimumUserId())));
+   }
+}
+
 Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,
                     const LaunchParameters& launchParams,
@@ -876,29 +1073,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
 {
-   std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
-   std::string shortSessionId = profile.context.scope.id();
-   std::string sessionIdentifier = project + profile.context.scope.id();
-
-   // add the public key to the launcher executable environment
-   // this will be forwarded to rsession when it is launched, which will allow it
-   // to verify incoming connections/messages to ensure they are from rserver and are on
-   // behalf of the user that actually owns the session
-   profile.config.environment.push_back({kRStudioSigningKey, s_publicKey});
-
-   // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
-   core::system::unsetenv(&profile.config.environment, kServerRpcSecretEnvVar);
-
-   // create an auth cookie for use by the job launcher session to pass back
-   // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
-   // because it is only applicable to the job launcher session and users should always be able
-   // to continue to log in to their session
-   http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id", profile.context.username,
-                                                 http::Request(),
-                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0),
-                                                  "/", false);
-   profile.config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
+   if (profile.context.scope.isJupyter())
+      profile.executablePath = jupyter::options().jupyterExe();
 
    // get user details
    core::system::user::User user;
@@ -910,168 +1086,29 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    return getIsContainerSession(launchParams, profile.context.username,
     [=](bool isContainerSession) mutable
     {
-       // create default job name; we embed a lot of metadata here to make it easy to find the job on
-       // the back-end (the user-facing job name is stored in a tag)
-       std::string name("Session " + sessionIdentifier + " (" + profile.context.username + ")");
-       if (!launchParams.name().empty())
-          name += " - " + launchParams.name();
+       std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+       std::string shortSessionId = profile.context.scope.id();
+       std::string sessionIdentifier = project + profile.context.scope.id();
 
-       // set up job
+       setProfile(project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
+
        rstudio::job_launcher::impls::Job job;
-       job.name = name;
-       job.tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
-                   kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
-       job.user = profile.context.username;
-       job.exe = getServerStringOption(kLauncherPath);
-       job.args = args;
-
-       // modify rserver-launcher args depending on whether the job is containerized or not
-       bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
-       if (isContainerSession)
-       {
-          // enable stderr logging since containers have an ephemeral syslog
-          job.args.push_back("--log-stderr");
-
-          if (getServerBoolOption(kLauncherSessionsCreateContainerUser))
-          {
-             // create user within the container
-             std::string uid = safe_convert::numberToString(user.userId);
-             std::string gid = safe_convert::numberToString(user.groupId);
-
-             job.args.push_back("--" kLauncherCreateContainerUser);
-             job.args.push_back("1");
-
-             job.args.push_back("--" kLauncherContainerUserUid);
-             job.args.push_back(uid);
-
-             job.args.push_back("--" kLauncherContainerGroupGid);
-             job.args.push_back(gid);
-          }
-
-          // disable project sharing (if enabled)
-          // project sharing not yet supported for containerized sessions
-          if (getServerBoolOption(kServerProjectSharing))
-          {
-             replaceArg("--" kServerProjectSharing, "0", &job.args);
-             profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-             LOG_WARNING_MESSAGE("Project sharing is currently not supported when running containerized "
-                                 "sessions. It has automatically been disabled for session " +
-                                 sessionIdentifier);
-          }
-       }
-       else
-       {
-          if (callbackAddressDisabled && getServerBoolOption(kServerProjectSharing))
-          {
-             replaceArg("--" kServerProjectSharing, "0", &job.args);
-             profile.config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-             LOG_WARNING_MESSAGE(std::string(kLauncherSessionsCallbackAddress) +
-                                 " must be set when using launcher sessions with project sharing. This should be set "
-                                 " to a reachable address that rserver is running on from any launcher session node. "
-                                 " Disabling project sharing for session " + sessionIdentifier);
-          }
-       }
-
-       // copy user-specified parameters
-       job.cluster = launchParams.cluster();
-
-       // set limits and constraints if defined (otherwise leave undefined)
-       if (!launchParams.constraints().empty())
-          job.placementConstraints = launchParams.constraints();
-       if (!launchParams.limits().empty())
-          job.resourceLimits = launchParams.limits();
-
-       if (isContainerSession)
-       {
-          std::string containerImage = launchParams.containerImage();
-
-          // build container information
-          rstudio::job_launcher::impls::Container container;
-
-          if (!containerImage.empty())
-             container.image = containerImage;
-
-          bool runContainerAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
-          bool createContainerUser = getServerBoolOption(kLauncherSessionsCreateContainerUser);
-
-          if (!runContainerAsRoot && !createContainerUser)
-          {
-             // only start as non-root user if we were told not to run as root
-             // and that we should not create the container user
-             // if creating the container user, we need root privilege to do so
-             container.runAsUserId = user.userId;
-             container.runAsGroupId = user.groupId;
-          }
-
-          job.container = container;
-
-          applyConfiguredExposedPorts(JobTypeScope::SESSION, &job);
-
-          // the rsession process needs to bind to a port explicitly instead of choosing a port
-          // when running in an isolated container
-          profile.config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
-
-          // turn on session proxy so random port traffic (such as shiny apps) work correctly
-          profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
-          profile.config.args.push_back({"--" kSessionProxyPort, kSessionProxyDefaultPort});
-
-          if (runContainerAsRoot)
-          {
-             // if running as root, ensure the minimum user ID is set to 0
-             core::system::setenv(&profile.config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
-          }
-       }
-       else
-       {
-          // not using containers
-
-          // tell rsession to bind on a random port
-          profile.config.args.push_back({"--" kWwwPortSessionOption, "0"});
-
-          // bind session proxy to random port (since port space is likely shared)
-          profile.config.args.push_back({"--" kSessionProxyEnabled, "1"});
-          profile.config.args.push_back({"--" kSessionProxyPort, "0"});
-       }
+       constructJob(project, shortSessionId, sessionIdentifier,
+                    profile, args, launchParams, isContainerSession,
+                    user, &job);
 
        applyConfiguredMounts(JobTypeScope::SESSION, &job);
        applyConfiguredEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
-
-       // callback address for sessions to communicate back to rserver over tcp;
-       if (!callbackAddressDisabled)
-       {
-          profile.config.args.push_back({"--" kRServerAddress,
-                                        options().getOverlayOption(kLauncherSessionsCallbackAddress)});
-          profile.config.args.push_back({"--" kRServerTcpPort, options().wwwPort()});
-       }
-
-       // set file locking to distributed mode - this is necessary for the session fie locks
-       // to play nicely in a distributed manner
-       // (it is important for the session to not treat pids as reliable indicators
-       // of liveness of OTHER sessions - see LinkBasedFileLock)
-       core::system::setenv(&profile.config.environment,
-                            kRStudioDistributedLockingEnabled,
-                            "1");
 
        // write the profile to a string, which will be written to the launcher process via stdin
        std::string profileStr = core::json::write(r_util::sessionLaunchProfileToJson(profile));
        job.stdin = profileStr;
 
-       // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
-       job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
-                                    server::getServerPathOption(kRVersionsPath).absolutePath()));
-
-       // set auth minimum user id - needed by session project initialization in rserver-launcher
-       // to properly obfuscate user id
-       job.environment.push_back(std::make_pair(kRStudioMinimumUserId,
-                                    safe_convert::numberToString(options().authMinimumUserId())));
-
        error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
     }, errorHandler);
 }
 
-Error launchSession(r_util::SessionLaunchProfile profile,
+Error launchSession(const r_util::SessionLaunchProfile& profile,
                     const std::vector<std::string>& args,
                     const http::Request& request,
                     const http::ResponseHandler& responseHandler,

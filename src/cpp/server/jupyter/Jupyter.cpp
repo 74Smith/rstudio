@@ -15,8 +15,6 @@
 
 #include <server/jupyter/Jupyter.hpp>
 
-#include <server/jupyter/JupyterOptions.hpp>
-
 #include <core/Error.hpp>
 
 using namespace rstudio::core ;

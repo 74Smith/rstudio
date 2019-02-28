@@ -44,12 +44,15 @@ ProgramStatus Options::read()
      ("notebooks-enabled",
       value<bool>(&notebooksEnabled_)->default_value(false),
       "enables/disables Jupyter Notebooks integration")
+     ("jupyter-exe",
+      value<std::string>(&jupyterExe_)->default_value("/usr/local/bin/jupyter"),
+      "path to the Jupyter executable")
      ("lab-command",
-      value<std::string>(&labCommand_)->default_value("jupyter lab"),
-      "command used to launcher Jupyter Lab server")
+      value<std::string>(&labCommand_)->default_value("lab"),
+      "Jupyter subcommand used to launcher Jupyter Lab server")
      ("notebook-command",
-      value<std::string>(&notebookCommand_)->default_value("jupyter notebook"),
-      "command used to launch Jupyter Notebook server")
+      value<std::string>(&notebookCommand_)->default_value("notebook"),
+      "Jupyter subcommand used to launch Jupyter Notebook server")
      ("default-session-cluster",
       value<std::string>(&defaultSessionCluster_)->default_value(""),
       "the default launcher cluster to use when launching a Jupyter Session job")

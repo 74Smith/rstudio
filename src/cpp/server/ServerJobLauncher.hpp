@@ -87,7 +87,7 @@ core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const core::http::ResponseHandler& responseHandler,
                           const core::http::ErrorHandler& errorHandler);
 
-core::Error launchSession(core::r_util::SessionLaunchProfile profile,
+core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
                           const std::vector<std::string>& args,
                           const core::http::Request& request,
                           const core::http::ResponseHandler& responseHandler,

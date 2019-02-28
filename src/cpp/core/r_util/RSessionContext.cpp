@@ -94,6 +94,14 @@ SessionScope SessionScope::projectNone(const std::string& id)
    return SessionScope(ProjectId(kProjectNoneId), id);
 }
 
+SessionScope SessionScope::jupyterSession(const std::string& id)
+{
+   // note: project ID is currently unused as it is meaningless
+   // in the context of Jupyter sessions
+
+   return SessionScope(ProjectId(kJupyterId), id);
+}
+
 bool SessionScope::isProjectNone() const
 {
    return project_.id() == kProjectNoneId;
@@ -102,6 +110,11 @@ bool SessionScope::isProjectNone() const
 bool SessionScope::isWorkspaces() const
 {
    return project_.id() == kWorkspacesId;
+}
+
+bool SessionScope::isJupyter() const
+{
+   return project_.id() == kJupyterId;
 }
 
 // This function is intended to tell us whether a given path corresponds to an
@@ -378,9 +391,9 @@ std::string generateScopeId()
    // reserved ids we are using now
    reserved.push_back(kProjectNoneId);
    reserved.push_back(kWorkspacesId);
+   reserved.push_back(kJupyterId);
 
    // a few more for future expansion
-   reserved.push_back("21f2ed72");
    reserved.push_back("2cb256d2");
    reserved.push_back("3c9ab5a7");
    reserved.push_back("f468a750");

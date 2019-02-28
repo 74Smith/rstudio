@@ -46,6 +46,7 @@ public:
    bool labsEnabled() const { return labsEnabled_; }
    bool notebooksEnabled() const { return notebooksEnabled_; }
 
+   const std::string& jupyterExe() const { return jupyterExe_; }
    const std::string& labCommand() const { return labCommand_; }
    const std::string& notebookCommand() const { return notebookCommand_; }
 
@@ -59,6 +60,7 @@ private:
    bool labsEnabled_;
    bool notebooksEnabled_;
 
+   std::string jupyterExe_;
    std::string labCommand_;
    std::string notebookCommand_;
 

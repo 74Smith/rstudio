@@ -663,7 +663,7 @@ void newSessionRequestHandler(
    // allocate the new session
    std::string newSessionURL;
    core::Error error = api::createNewSession(
-         hostPageUrl, kProjectNoneId, "~", json::Value(), &newSessionURL, nullptr);
+         hostPageUrl, kProjectNoneId, "~", json::Value(), "rstudio", &newSessionURL, nullptr);
    if (error)
    {
       pResponse->setError(error);
@@ -694,6 +694,7 @@ void newSessionUrlRequestHandler(
    // default to creating a new empty session in the home directory
    std::string projectId(kProjectNone);
    std::string workingDir("~");
+   std::string workbench("rstudio");
    json::Value launchParams;
 
    // read session creation parameters if present 
@@ -718,13 +719,20 @@ void newSessionUrlRequestHandler(
       {
          launchParams = it->second;
       }
+
+      // determine if this is an R or Jupyter session (defaulting to R session)
+      it = paramObj.find("workbench");
+      if (it != paramObj.end())
+      {
+         workbench = it->second.get_str();
+      }
    }
 
    // allocate the new session
    std::string newSessionURL;
    std::string newSessionId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, launchParams, &newSessionURL, &newSessionId);
+         workingDir, launchParams, workbench, &newSessionURL, &newSessionId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);
