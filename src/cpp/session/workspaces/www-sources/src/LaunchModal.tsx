@@ -147,7 +147,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
           this.body.current !== null) {
          this.session = session;
          this.launcher = launcherUi(this.body.current, "..", {
-            "default_name": this.session.display_name,
+            "default_names": [this.session.display_name],
             "launch_spec": this.session.launch_parameters,
             "show_clusters": ShowClusterType.Interactive,
             "workbenches": ["RStudio"], // only R sessions may be resumed
@@ -157,7 +157,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
    }
 
    public launchProjectSession(project: IRecentProject | null, 
-                               defaultName: string,
+                               defaultNames: string[],
                                workbenches: string[]) {
       this.setState({
          ok: (project === null ? "Start Session": "Start Project"),
@@ -167,7 +167,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
           this.body.current !== null) {
          this.project = project;
          this.launcher = launcherUi(this.body.current, "..", {
-            "default_name": defaultName,
+            "default_names": defaultNames,
             "launch_spec": null,
             "show_clusters": ShowClusterType.Interactive,
             "workbenches": project === null ? workbenches : ["RStudio"], // only R sessions may have a project

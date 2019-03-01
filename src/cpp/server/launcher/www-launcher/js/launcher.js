@@ -561,7 +561,6 @@ var LauncherUI = (function () {
         nameHost.className = "col-sm-6 input-group";
         var nameInput = document.createElement('input');
         nameInput.type = "text";
-        nameInput.value = this.input.default_name;
         nameInput.placeholder = uiOptions.job_name_placeholder;
         nameInput.maxLength = 30;
         nameInput.className = this.uiOptions.textbox_class;
@@ -569,6 +568,10 @@ var LauncherUI = (function () {
         this.name = nameInput;
         nameControl.addControl(nameHost);
         form.appendChild(nameControl.host);
+        var dirty = false;
+        nameInput.addEventListener("keypress", function (evt) {
+            dirty = true;
+        });
         var workbenchControl = new LabeledFormControl(this.uiOptions, "Workbench");
         var workbenchHost = document.createElement('div');
         workbenchHost.className = "col-sm-6 input-group";
@@ -581,6 +584,14 @@ var LauncherUI = (function () {
             option.text = workbench;
             this.workbench.add(option);
         }
+        nameInput.value = this.input.default_names[0];
+        this.workbench.addEventListener("change", function (evt) {
+            if (dirty) {
+                return;
+            }
+            var target = evt.target;
+            nameInput.value = _this.input.default_names[target.selectedIndex];
+        });
         this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");
         workbenchHost.appendChild(this.workbench);
         workbenchControl.addControl(workbenchHost);

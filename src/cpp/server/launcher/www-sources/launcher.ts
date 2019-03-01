@@ -170,7 +170,6 @@ class LauncherUI {
       nameHost.className = "col-sm-6 input-group";
       let nameInput = <HTMLInputElement>document.createElement('input');
       nameInput.type = "text";
-      nameInput.value = this.input.default_name;
       nameInput.placeholder = uiOptions.job_name_placeholder;
       nameInput.maxLength = 30;
       nameInput.className = this.uiOptions.textbox_class;
@@ -179,6 +178,13 @@ class LauncherUI {
       this.name = nameInput;
       nameControl.addControl(nameHost);
       form.appendChild(nameControl.host);
+
+      // add an event listener to the name textbox to inform us
+      // when the user has manually changed its text
+      let dirty = false;
+      nameInput.addEventListener("keypress", (evt) => {
+        dirty = true;
+      });
 
       // create the workbench selection control
       let workbenchControl = new LabeledFormControl(this.uiOptions, "Workbench");
@@ -194,6 +200,16 @@ class LauncherUI {
          option.text = workbench;
          this.workbench.add(option);
       }
+
+      // set the auto-generated name based on the selected workbench
+      nameInput.value = this.input.default_names[0];
+      this.workbench.addEventListener("change", (evt) => {
+        if (dirty) {
+           return;
+        }
+        let target: any = evt.target;
+        nameInput.value = this.input.default_names[target.selectedIndex];
+     });
 
       // default the workbench to RStudio
       this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");

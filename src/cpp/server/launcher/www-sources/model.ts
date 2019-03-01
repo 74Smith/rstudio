@@ -81,7 +81,7 @@ enum ShowClusterType {
 }
 
 interface LaunchInput {
-   default_name: string;
+   default_names: Array<string>;
    launch_spec: LaunchSpec | null;
    show_clusters: ShowClusterType;
    workbenches: Array<string>;
