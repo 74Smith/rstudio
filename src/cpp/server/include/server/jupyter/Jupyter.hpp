@@ -16,6 +16,8 @@
 #ifndef SERVER_JUPYTER_HPP
 #define SERVER_JUPYTER_HPP
 
+#include <core/system/Types.hpp>
+
 #include <server/jupyter/JupyterOptions.hpp>
 
 namespace rstudio {
@@ -29,6 +31,10 @@ class Error;
 namespace rstudio {
 namespace server {
 namespace jupyter {
+
+core::system::Options labOptions();
+
+core::system::Options notebookOptions();
 
 core::Error initialize();
 

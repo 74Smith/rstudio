@@ -882,11 +882,16 @@ void setProfile(const std::string& project,
    {
       pProfile->executablePath = jupyter::options().jupyterExe();
 
-      if (pProfile->context.scope.isJupyterLab())
-         pProfile->config.args = {{jupyter::options().labCommand(), std::string()}};
-      else
-         pProfile->config.args = {{jupyter::options().notebookCommand(), std::string()}};
+      // get configured arguments
+      core::system::Options args = pProfile->context.scope.isJupyterLab() ?
+               jupyter::labOptions() :
+               jupyter::notebookOptions();
 
+      // if running a container session, we need to bind to a specific port
+      if (isContainerSession)
+         args.push_back({"--port", kContainerSessionDefaultPort});
+
+      pProfile->config.args = args;
       return;
    }
 

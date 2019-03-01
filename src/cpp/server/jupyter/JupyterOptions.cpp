@@ -52,9 +52,15 @@ ProgramStatus Options::read()
      ("lab-command",
       value<std::string>(&labCommand_)->default_value("lab"),
       "Jupyter subcommand used to launcher Jupyter Lab server")
+     ("lab-args",
+      value<std::string>(&labArgs_)->default_value("--no-browser --allow-root --ip=0.0.0.0"),
+      "additional arguments passed to Jupyter lab command")
      ("notebook-command",
       value<std::string>(&notebookCommand_)->default_value("notebook"),
       "Jupyter subcommand used to launch Jupyter Notebook server")
+     ("notebook-args",
+      value<std::string>(&notebookArgs_)->default_value("--no-browser --allow-root --ip=0.0.0.0"),
+      "additional arguments passed to Jupyter notebook command")
      ("default-session-cluster",
       value<std::string>(&defaultSessionCluster_)->default_value(""),
       "the default launcher cluster to use when launching a Jupyter Session job")

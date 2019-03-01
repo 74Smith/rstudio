@@ -48,7 +48,9 @@ public:
 
    const std::string& jupyterExe() const { return jupyterExe_; }
    const std::string& labCommand() const { return labCommand_; }
+   const std::string& labArgs() const { return labArgs_; }
    const std::string& notebookCommand() const { return notebookCommand_; }
+   const std::string& notebookArgs() const { return notebookArgs_; }
 
    const std::string& defaultSessionCluster() const { return defaultSessionCluster_; }
    const std::string& defaultSessionContainerImage() const { return defaultSessionContainerImage_; }
@@ -62,7 +64,9 @@ private:
 
    std::string jupyterExe_;
    std::string labCommand_;
+   std::string labArgs_;
    std::string notebookCommand_;
+   std::string notebookArgs_;
 
    std::string defaultSessionCluster_;
    std::string defaultSessionContainerImage_;
