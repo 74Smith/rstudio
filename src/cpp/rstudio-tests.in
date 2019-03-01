@@ -11,7 +11,7 @@ checkUnitTestFailure() {
 TEST_SCOPE=
 if [ "$1" == "--scope" ]; then 
    if [ "$#" == 1 ]; then 
-      printf "Specify scope (core, rsession, or r).\n"
+      printf "Specify scope: core, rsession, r, or (pro-only) filebase or launcher.\n"
       exit 1
    fi
 
@@ -30,7 +30,7 @@ elif [ "$1" == "--filter" ]; then
 elif [ "$1" == "--help" ]; then 
    printf "%s\n\n" "Runs RStudio unit tests. Available flags: "
    printf "%s\n" "--help    Show this help"
-   printf "%s\n" "--scope   Run only tests with the given scope (core, rsession, or r)"
+   printf "%s\n" "--scope   Run only tests with the given scope (core, rsession, r, filebase, launcher)"
    printf "%s\n\n" "--filter  Used instead of --scope to run a subset of R tests"
    printf "%s\n" "Any other options are passed to Valgrind."
    exit 0
@@ -69,16 +69,15 @@ if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "core" ]; then
 fi
 
 # Setup for rsession tests
-if [ -e ${CMAKE_CURRENT_BINARY_DIR}/conf/rdesktop-dev.conf ]; then
-   SESSION_CONF_FILE=${CMAKE_CURRENT_BINARY_DIR}/conf/rdesktop-dev.conf
-else
+if [ -e ${CMAKE_CURRENT_BINARY_DIR}/conf/rsession-dev.conf ]; then
    # set R environment variables needed by rsession tests
    export R_HOME=$(R --slave --vanilla -e "cat(paste(R.home('home'),sep=':'))")
    export R_DOC_DIR=$(R --slave --vanilla -e "cat(paste(R.home('doc'),sep=':'))")
 
    SESSION_CONF_FILE=${CMAKE_CURRENT_BINARY_DIR}/conf/rsession-dev.conf
+else
+   SESSION_CONF_FILE=${CMAKE_CURRENT_BINARY_DIR}/conf/rdesktop-dev.conf
 fi
-
 
 if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "rsession" ]; then
     echo Running 'rsession' tests...
@@ -102,22 +101,26 @@ if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "r" ]; then
     checkUnitTestFailure
 fi
 
-if [ -e ${CMAKE_CURRENT_BINARY_DIR}/server/filebase ]
-then
-    echo Running 'filebase' tests...
-    $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests -s
-    checkUnitTestFailure
+if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "filebase" ]; then
+    if [ -e ${CMAKE_CURRENT_BINARY_DIR}/server/filebase ]
+    then
+        echo Running 'filebase' tests...
+        $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests -s
+        checkUnitTestFailure
+    fi
 fi
 
-if [ -e ${CMAKE_CURRENT_BINARY_DIR}/launcher ]
-then
-   echo Running 'launcher' tests...
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/launcher/launcher-tests -s
-   checkUnitTestFailure
+if [ -z "$TEST_SCOPE" ] || [ "$TEST_SCOPE" == "launcher" ]; then
+    if [ -e ${CMAKE_CURRENT_BINARY_DIR}/job_launcher ]
+    then
+       echo Running 'launcher' tests...
+       sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/job_launcher/launcher-tests -s
+       checkUnitTestFailure
 
-   echo Running 'local launcher' tests
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/launcher/impls/local/local-launcher-tests -s
-   checkUnitTestFailure
+       echo Running 'local launcher' tests
+       sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/job_launcher/impls/local/local-launcher-tests -s
+       checkUnitTestFailure
+    fi
 fi
 
 # return an error exit code if any unit tests failed
