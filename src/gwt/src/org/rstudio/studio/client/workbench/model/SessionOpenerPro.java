@@ -328,6 +328,9 @@ public class SessionOpenerPro extends SessionOpener
    @Override
    public void getJobConnectionStatus(final ServerRequestCallback<String> connectionStatusCallback)
    {
+      if (!ApplicationAction.isLauncherSession())
+         return;
+
       pServer_.get().getJobConnectionStatus(new ServerRequestCallback<String>() {
          @Override
          public void onResponseReceived(String message)
@@ -355,6 +358,8 @@ public class SessionOpenerPro extends SessionOpener
    
    public static boolean isLauncherSession()
    {
+      assert RStudioGinjector.INSTANCE.getSession().getSessionInfo() != null : "Invoking isLauncherSession too early in startup";
+            
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLauncherSession();
    }
    

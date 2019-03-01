@@ -330,6 +330,9 @@ HKEY_LOCAL_MACHINE/SOFTWARE/RStudio/licensing
 "license-server"="hostname_or_ip_address"
 ```
 
+### License File Environment Variable
+When using a license file, it may also be placed in a custom location pointed to by the environment variable RSTUDIO_LICENSE_FILE. The full path, including the name of the license file, must be set.
+
 ## Per-Machine Licensing
 
 ### Per-Machine License File
