@@ -31,7 +31,8 @@ enum errc_t
    JobNotFound = 2,     // The job could not be found.
    InvalidResponse = 3, // Slurm returned an invalid response (e.g. mismatched Job ID)
    InvalidRequest = 4,  // The user submitted invalid parameters.
-   UnknownError = 5
+   Truncation = 5,      // All or part of the response was truncated.
+   UnknownError = 6
 };
 
 errc_t toSlurmErrorCode(const std::string& errorMessage);

@@ -43,8 +43,8 @@ namespace {
 
 Error removeOutputFile(const FilePath& file, const std::string& username)
 {
-   // Empty files don't need removing.
-   if (file.empty())
+   // Empty/non-existent files don't need removing.
+   if (file.empty() || !file.exists())
       return Success();
 
    ProcessResult result;
@@ -82,8 +82,9 @@ Error removeOutputFile(const FilePath& file, const std::string& username)
                           ERROR_LOCATION);
 
       LOG_ERROR(error);
-      return error;
    }
+
+   return error;
 }
 
 }
@@ -243,6 +244,15 @@ const std::map<std::string, std::string> JobState::stateMessageMap_ = {
 
 Error JobState::toJobStatus(const JobDesc& slurmJobDesc, JobPtr pJob)
 {
+   return toJobStatus(slurmJobDesc, &pJob->status, &pJob->statusMessage);
+}
+
+Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
+                            std::string* pStatus,
+                            std::string* pStatusMessage)
+{
+   std::string status, statusMessage;
+
    const JobDesc::const_iterator stateField = slurmJobDesc.find(JobField::State);
    const JobDesc::const_iterator reasonField = slurmJobDesc.find(JobField::Reason);
    if ((stateField == slurmJobDesc.end()) || (reasonField == slurmJobDesc.end()))
@@ -252,18 +262,21 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc, JobPtr pJob)
    if (it == stateMap_.end())
       return Error(errc::ParseError, ERROR_LOCATION);
 
-   pJob->status = it->second;
+   status = it->second;
 
    it = stateMessageMap_.find(stateField->second);
    if (it != stateMessageMap_.end())
-      pJob->statusMessage = it->second;
+      statusMessage = it->second;
 
    if (reasonField->second != "None")
    {
-      if (!pJob->statusMessage.empty())
-         pJob->statusMessage += " - ";
-      pJob->statusMessage += "Reason: " + reasonField->second;
+      if (!statusMessage.empty())
+         statusMessage += " - ";
+      statusMessage += "Reason: " + reasonField->second;
    }
+
+   *pStatus = status;
+   *pStatusMessage = statusMessage;
 
    return Success();
 }
@@ -271,7 +284,7 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc, JobPtr pJob)
 Error SlurmApi::getJob(
    const std::string& id,
    const std::string& username,
-   boost::function<void(const JobDesc& job, Error error)> onResult)
+   const GetJobHandler& onResult)
 {
    SlurmCommand getJobCmd = SlurmCommand::Control;
    getJobCmd.args.push_back(ControlOptions::Show.toString());
@@ -320,7 +333,7 @@ Error SlurmApi::getJob(
 
 Error SlurmApi::getJobs(
    const std::string& username,
-   boost::function<void(const JobList&, Error)> onResult)
+   const GetJobsHandler& onResult)
 {
    return getJobSummary(
       username,
@@ -402,7 +415,7 @@ Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
 
 Error SlurmApi::getPartitions(
    const std::string& username,
-   boost::function<void(const std::vector<std::string>&, Error)> onResult)
+   const GetPartitionsHandler& onResult)
 {
    return doExecCmd(
       SlurmCommand::Partitions,
@@ -421,9 +434,6 @@ Error SlurmApi::getPartitions(
 
 Error SlurmApi::removeJob(JobPtr pJob)
 {
-   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-   BOOST_ASSERT(jobLock.owns_lock());
-
    util::debugLog([&pJob]() { return "Deleting job files for job: " + pJob->id; });
 
    const FilePath workingDir(pJob->workingDirectory);
@@ -453,16 +463,51 @@ Error SlurmApi::removeJob(JobPtr pJob)
 
 }
 
+Error SlurmApi::streamJobs(const std::string& username,
+                           const GetJobsHandler& onJobsChunk,
+                           StopStreamFlag cancelFlag,
+                           boost::shared_ptr<boost::mutex> flagMutex)
+{
+   // Get long format
+   SharedThis instance(shared_from_this());
+   return getJobSummary("", username, false, [=](const JobList& jobs, Error error)
+   {
+      onJobsChunk(jobs, error);
+
+      // Check if we should cancel.
+      bool doCancel;
+      {
+         boost::unique_lock<boost::mutex> lock(*flagMutex);
+         doCancel = *cancelFlag;
+      }
+
+      if (!doCancel)
+      {
+         // Wait 5 or seconds before retrying.
+         sleep(5);
+
+         // Check the flag again.
+         {
+            boost::unique_lock<boost::mutex> lock(*flagMutex);
+            doCancel = *cancelFlag;
+         }
+         if (!doCancel)
+            instance->streamJobs(username, onJobsChunk, cancelFlag, flagMutex);
+      }
+   });
+}
+
 Error SlurmApi::submitJob(
    JobPtr pJob,
    const std::string& username,
-   boost::function<void(Error)> onResult)
+   const SubmitJobHandler& onResult)
 {
    SlurmCommand submitJobCommand;
    auto fullJobName = boost::make_shared<std::string>();
    jobToSlurmCommand(pJob, username != pJob->user, fullJobName.get(), &submitJobCommand);
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
+   SharedThis instance = shared_from_this();
    return doExecCmd(
       submitJobCommand,
       username,
@@ -472,11 +517,11 @@ Error SlurmApi::submitJob(
       if (error)
       {
          // Get all jobs for current user with long format.
-         Error runErr = getJobSummary(
+         Error runErr = instance->getJobSummary(
             "",
             username,
             false,
-            [pJob, onResult, error, fullJobName](const JobList& jobList, Error jobSummaryError)
+            [pJob, onResult, error, fullJobName, instance](const JobList& jobList, Error jobSummaryError)
          {
             if (jobSummaryError)
                return onResult(jobSummaryError);
@@ -486,7 +531,7 @@ Error SlurmApi::submitJob(
                if (job.second.find(JobField::Name)->second == *fullJobName)
                {
                   pJob->id = job.first;
-                  jobSummaryError = updateJobInfo(job.second, pJob);
+                  jobSummaryError = updateJobInfo(job.second, instance->slurmTz_, pJob);
                   return onResult(jobSummaryError);
                }
             }
@@ -518,11 +563,11 @@ Error SlurmApi::submitJob(
          return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
       }
 
-      getJobSummary(
+      instance->getJobSummary(
          pJob->id,
          username,
          false, // use long format
-         [pJob, onResult](const JobList& jobs, Error jobError)
+         [pJob, onResult, instance](const JobList& jobs, Error jobError)
       {
          if (jobError)
             return onResult(jobError);
@@ -535,7 +580,7 @@ Error SlurmApi::submitJob(
             return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
          }
 
-         jobError = updateJobInfo(jobs.begin()->second, pJob);
+         jobError = updateJobInfo(jobs.begin()->second, instance->slurmTz_, pJob);
 
          onResult(jobError);
       });
@@ -543,14 +588,14 @@ Error SlurmApi::submitJob(
 }
 
 Error SlurmApi::getJobSummary(const std::string& username,
-                              boost::function<void(const JobList&, Error)> onResult)
+                              const GetJobsHandler& onResult)
 {
    return getJobSummary("", username, onResult);
 }
 
 Error SlurmApi::getJobSummary(const std::string& id,
                               const std::string& username,
-                              boost::function<void(const JobList&, Error)> onResult)
+                              const GetJobsHandler& onResult)
 {
    return getJobSummary(id, username, true, onResult);
 }
@@ -559,7 +604,7 @@ Error SlurmApi::getJobSummary(const std::string& id,
 Error SlurmApi::getJobSummary(const std::string& id,
                               const std::string& username,
                               bool shortFormat,
-                              boost::function<void(const JobList&, Error)> onResult)
+                              const GetJobsHandler& onResult)
 {
    SlurmCommand queueCmd = SlurmCommand::Queue;
    queueCmd.args.push_back(shortFormat ?
@@ -574,13 +619,13 @@ Error SlurmApi::getJobSummary(const std::string& id,
    return doExecCmd(
       queueCmd,
       username,
-      [onResult] (const std::string& jobSummStr, Error error)
+      [shortFormat, onResult] (const std::string& jobSummStr, Error error)
       {
          JobList jobSummaries;
          if (error)
             return onResult(jobSummaries, error);
 
-         error = parseSlurmJobSummaries(jobSummStr, &jobSummaries);
+         error = parseSlurmJobSummaries(jobSummStr, shortFormat, &jobSummaries);
          onResult(jobSummaries, error);
       });
 }
@@ -623,12 +668,12 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
    if (result.exitStatus)
       return Error(errc::toSlurmErrorCode(result.stdErr), ERROR_LOCATION);
 
-   return parseSlurmJobSummaries(result.stdOut, pJobSummaries);
+   return parseSlurmJobSummaries(result.stdOut, !shortFormat, pJobSummaries);
 }
 
 Error SlurmApi::doExecCmd(const SlurmCommand& command,
                           const std::string& username,
-                          boost::function<void(const std::string&, Error)> onResult)
+                          const CommandResultHandler& onResult)
 {
    boost::shared_ptr<std::string> cmdResult = boost::make_shared<std::string>();
    boost::shared_ptr<std::string> errorStr = boost::make_shared<std::string>();

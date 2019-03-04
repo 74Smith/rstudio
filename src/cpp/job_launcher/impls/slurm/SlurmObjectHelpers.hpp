@@ -31,15 +31,20 @@ struct SlurmCommand;
 
 bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath);
 
-core::Error parseSlurmJob(const std::string& jobStr, JobDesc* job);
-core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* summary);
-core::Error parseSlurmJobs(const std::string& jobsStr, JobList* jobs);
-core::Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* summaries);
+core::Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc);
+core::Error parseSlurmJobSummary(const std::string& summaryStr, bool shortFormat, JobDesc* pSummary);
+core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* pSummary);
+core::Error parseSlurmJobs(const std::string& jobsStr, JobList* pJobList);
+core::Error parseSlurmJobSummaries(const std::string& summariesStr,
+                                   bool shortFormat,
+                                   JobList* pSummaries);
+core::Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummaries);
 
-core::Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob);
-core::Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob);
+core::Error getLastUpdateTime(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, boost::posix_time::ptime* pLastUpdateTime);
+core::Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJob);
+core::Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* ppJob);
 
-core::Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCommand* slurmJob);
+core::Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, SlurmCommand* pSlurmJob);
 
 } // namespace slurm
 } // namespace impls

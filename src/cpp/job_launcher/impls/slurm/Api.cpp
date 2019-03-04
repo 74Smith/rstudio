@@ -50,7 +50,8 @@ Api::Api(AsioProcessSupervisor& supervisor,
     supervisor_(supervisor),
     userProfiles_(pProfiles),
     comms_(comms),
-    slurmApi_(supervisor_),
+    slurmTz_(new SlurmTimeZone(comms->ioService())),
+    slurmApi_(new SlurmApi(slurmTz_, supervisor)),
     jobExpirationTime_(jobExpirationTime),
     jobPruneCheckTime_(jobPruneCheckTime)
 {
@@ -62,6 +63,7 @@ Error Api::init() {
    if (error)
       return error;
 
+   // Setup the pruner.
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
    jobPruner_.reset(
       new JobPruner(comms_->ioService(),
@@ -72,14 +74,33 @@ Error Api::init() {
                                const DeleteHandler& onDelete,
                                const http::ErrorHandler& onError)
                     {
-                        Error error = instance->slurmApi_.removeJob(pJob);
+                        Error error = instance->slurmApi_->removeJob(pJob);
                         if (error)
                            onError(error);
                         else
                            onDelete();
                     }));
 
+   // We need to get the timezone before we pull down jobs.
+   error = slurmTz_->initialize();
+   if (error)
+      return error;
+
+   // Bootstrap the plugin. We want to do this before initializing the job watcher, since the job
+   // watcher requires access to the slurm cluster and bootstrap checks for that.
    error = bootstrap();
+   if (error)
+      return error;
+
+
+   // Start the job watcher.
+   slurmJobWatcher_.reset(
+      new SlurmJobWatcher(slurmTz_,
+                          slurmApi_,
+                          jobRepository_,
+                          notifier_,
+                          jobPruner_));
+   error = slurmJobWatcher_->initialize();
    if (error)
       return error;
 
@@ -102,7 +123,7 @@ JobRepositoryPtr Api::createJobRepository()
 void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 {
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
-   Error error = slurmApi_.getPartitions(
+   Error error = slurmApi_->getPartitions(
       username,
       [instance, requestId, username](const std::vector<std::string>& partitions, Error error)
    {
@@ -224,7 +245,7 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
-   Error error = slurmApi_.submitJob(
+   Error error = slurmApi_->submitJob(
       pJob,
       username,
       [instance, pJob, requestId](Error error)
@@ -350,7 +371,7 @@ Error Api::bootstrap()
 {
    // Pull down the list of jobs for all users.
    JobList jobs;
-   Error error = slurmApi_.getJobsSync("*", &jobs);
+   Error error = slurmApi_->getJobsSync("*", &jobs);
    if (error)
    {
       LOG_ERROR_MESSAGE("Unable to reach the slurm cluster. Please check that slurmctld is running "
@@ -363,7 +384,7 @@ Error Api::bootstrap()
    for (const auto& job: jobs)
    {
       JobPtr pJob;
-      error = slurmJobToJob(job.second, &pJob);
+      error = slurmJobToJob(job.second, slurmTz_, &pJob);
       if (error)
       {
          LOG_ERROR(error);

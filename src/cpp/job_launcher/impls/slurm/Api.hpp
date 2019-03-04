@@ -26,6 +26,8 @@
 #include <impls/JobPruner.hpp>
 
 #include "SlurmApi.hpp"
+#include "SlurmJobWatcher.hpp"
+#include "SlurmTimeZone.hpp"
 #include "UserProfiles.hpp"
 
 namespace rstudio {
@@ -75,7 +77,9 @@ private:
    boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
-   SlurmApi slurmApi_;
+   SlurmTimeZonePtr slurmTz_;
+   SlurmApiPtr slurmApi_;
+   SlurmJobWatcherPtr slurmJobWatcher_;
 
    JobPrunerPtr jobPruner_;
    boost::posix_time::time_duration jobExpirationTime_;

@@ -36,8 +36,9 @@ typedef boost::function<void(const JobPtr& pJob,
                              const core::http::ErrorHandler& onError)>
         PruneHandler;
 
-// Prunes jobs from the job repository based on the configured prune time. On sucessful prune, will
-// call the PruneHandler "onPrune".
+// Prunes jobs from the job repository based on the configured prune time. On successful prune, will
+// call the PruneHandler "onPrune". The job lock will already be held when "onPrune" is called, so
+// the handler should not lock the job.
 class JobPruner : public boost::enable_shared_from_this<JobPruner>
 {
 public:
@@ -52,6 +53,9 @@ public:
    void scheduleJobPruning(const boost::unique_lock<boost::mutex>& jobLock,
                            const JobPtr& pJob);
 
+   bool shouldPruneJob(const boost::unique_lock<rstudio_boost::mutex>& jobLock,
+                       const JobPtr& pJob);
+
 private:
    static void onPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,
                                     const boost::system::error_code& ec);
@@ -63,8 +67,6 @@ private:
    void onPruneTimer();
    void onSingleJobPruneTimer(const JobPtr& pJob);
    void pruneJob(const JobPtr& pJob);
-   bool shouldPruneJob(const boost::unique_lock<rstudio_boost::mutex>& jobLock,
-                       const JobPtr& pJob);
 
    boost::asio::io_service& ioService_;
    JobRepositoryPtr jobRepository_;

@@ -26,6 +26,7 @@ set (SLURM_LAUNCHER_SOURCE_FILES
    SlurmApi.cpp
    SlurmCommand.cpp
    SlurmError.cpp
+   SlurmJobWatcher.cpp
    SlurmObjectHelpers.cpp
    UserProfiles.cpp
 )
@@ -42,6 +43,7 @@ include_directories(
 
 # define executable
 add_executable(rstudio-slurm-launcher SlurmLauncherMain.cpp
+   SlurmTimeZone.cpp
    ${SLURM_LAUNCHER_SOURCE_FILES}
    ${SLURM_LAUNCHER_HEADER_FILES}
 )
