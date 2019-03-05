@@ -70,7 +70,7 @@ bool containsField(const JobDesc& job, const std::string& field, const std::stri
 
 inline std::string& replaceSpecialChars(std::string& value)
 {
-   return boost::replace_if(value, boost::is_any_of("$`\n"), ' ');
+   return boost::replace_if(value, boost::is_any_of("$`\n/\r"), ' ');
 }
 
 std::string& escapeValue(std::string& value)
@@ -728,9 +728,9 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, Slurm
       errorFile = pJob->name + kDefaultErrorFilePostfix;
 
    pSlurmJob->args.push_back(
-      BatchOptions::Output.toString("'" + replaceSpecialChars(outputFile) + "'"));
+      BatchOptions::Output.toString(replaceSpecialChars(outputFile)));
    pSlurmJob->args.push_back(
-      BatchOptions::Error.toString("'" + replaceSpecialChars(errorFile) + "'"));
+      BatchOptions::Error.toString(replaceSpecialChars(errorFile)));
 
    return Success();
 }
