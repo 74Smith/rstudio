@@ -32,6 +32,26 @@ namespace slurm {
 namespace command_utils {
 
 namespace {
+Error
+getUserHomeDir(const std::string& username, FilePath* pHomeDir)
+{
+   User userDetails;
+   Error error = userFromUsername(username, &userDetails);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   FilePath homeDir(userDetails.homeDirectory);
+   if (!homeDir.exists())
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Failed to find home directory for user " + username,
+                         ERROR_LOCATION);
+
+   *pHomeDir = homeDir;
+   return Success();
+}
 
 Error
 doBuildSshCommand(const std::string& command,
@@ -47,15 +67,11 @@ doBuildSshCommand(const std::string& command,
 
    if (!opts.runSshAsRoot())
    {
-      User userDetails;
-      Error error = userFromUsername(runAsUser, &userDetails);
+      FilePath homeDir;
+      Error error = getUserHomeDir(runAsUser, &homeDir);
       if (error)
-      {
-         LOG_ERROR(error);
          return error;
-      }
-
-      keyPath = FilePath(userDetails.homeDirectory).childPath(keyPath).absolutePath();
+      keyPath = homeDir.childPath(keyPath).absolutePath();
    }
 
    *sshCommand = process_spawning::buildSshCommand(
@@ -128,6 +144,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
 
    std::string realUser, runAsUser;
    getUsers(username, &realUser, &runAsUser);
+   std::string workingDir = "";
 
    if (opts.useSSH())
    {
@@ -140,6 +157,14 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       if (error)
          return error;
    }
+   else
+   {
+      FilePath realUserHome;
+      Error error = getUserHomeDir(realUser, &realUserHome);
+      if (error)
+         return error;
+      workingDir = realUserHome.absolutePath();
+   }
 
    return process_spawning::runCommandAsync(
       supervisor,
@@ -151,7 +176,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       runAsUser,
       empty,
       empty,
-      empty,
+      workingDir,
       empty,
       empty,
       std::vector<Mount>(),
