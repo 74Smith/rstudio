@@ -53,6 +53,33 @@ public class RemoteServerPro extends RemoteServer
    }
 
    @Override
+   public void getJobConnectionStatus(final ServerRequestCallback<String> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(clientInitId_));
+      params.set(1, new JSONString(connectionMsgId_));
+      sendRequest(RPC_SCOPE,
+                 "get_job_connection_status",
+                  params,
+            new ServerRequestCallback<JsObject>() {
+
+               @Override
+               public void onResponseReceived(JsObject value)
+               {
+                  connectionMsgId_ = value.getElement("id").toString();
+                  String message = value.getElement("message").toString();
+
+                  requestCallback.onResponseReceived(message);
+               }
+               @Override
+               public void onError(ServerError error)
+               {
+                  requestCallback.onError(error);
+               }
+            });
+   }
+
+   @Override
    public void startLauncherJobStatusStream(String jobId,
                                             ServerRequestCallback<Boolean> callback)
    {
@@ -187,4 +214,6 @@ public class RemoteServerPro extends RemoteServer
    {
       sendRequest(RPC_SCOPE, "get_job_container_user", callback);
    }
+
+   private String connectionMsgId_ = "";
 }

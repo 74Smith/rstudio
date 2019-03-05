@@ -6,10 +6,10 @@ declare abstract class LauncherControl {
     protected uiOptions: LauncherUIOptions;
 }
 declare class ImageControl extends LauncherControl {
-    readonly images: Array<string>;
+    readonly images: Array<Image>;
     readonly defaultImage: string;
     readonly allowUnknown: boolean;
-    constructor(images: Array<string>, defaultImage: string, allowUnknown: boolean);
+    constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean);
     create(column: HTMLElement, group: HTMLElement): void;
     buildSelect(): void;
     buildInput(): void;
@@ -33,11 +33,16 @@ interface ResourceLimit {
     defaultValue?: string;
     maxValue?: string;
 }
+interface Image {
+    image: string;
+    supports_interactive_sessions: boolean;
+    supports_adhoc_jobs: boolean;
+}
 interface Cluster {
     name: string;
     placementConstraints: Array<PlacementConstraint>;
     queues: Array<string>;
-    images: Array<string>;
+    images: Array<Image>;
     resourceLimits: Array<ResourceLimit>;
     supportsContainers: boolean;
     defaultImage: string;

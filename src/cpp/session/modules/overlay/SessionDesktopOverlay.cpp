@@ -43,6 +43,11 @@ void streamLauncherOutput(const std::string& /*jobId*/, bool /*listening*/)
 {
 }
 
+int verifyInstallation()
+{
+   return EXIT_SUCCESS;
+}
+
 } // namespace overlay
 } // namespace modules
 } // namespace session

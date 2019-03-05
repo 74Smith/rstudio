@@ -133,14 +133,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           return (
              <Job job={j} key={j.id} />);
       });
+      // in launcher mode, only enable click-to-open for published content if we have a live session
+      const enableOpen = (model.has_sessions || !model.launcher_sessions);
       const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
           return (
-             <Published kind="app" record={p} key={p.appPath}/>
+             <Published kind="app" enable={enableOpen} record={p} key={p.appPath}/>
           );
       });
       const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
           return (
-             <Published kind="report" record={p} key={p.appPath}/>
+             <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
           );
       });
       const reload = () => {

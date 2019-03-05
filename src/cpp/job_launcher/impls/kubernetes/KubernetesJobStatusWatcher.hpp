@@ -54,15 +54,23 @@ private:
    KubernetesApiPtr api_;
    JobStatusNotifierPtr notifier_;
    JobPrunerPtr jobPruner_;
+
    unsigned int watchTimeoutSeconds_;
-   unsigned int podWatchFailures_;
-   unsigned int eventWatchFailures_;
-   unsigned int serviceWatchFailures_;
-   std::atomic_uint_least64_t watchId_;
+
+   std::atomic_uint_fast32_t podWatchFailures_;
+   std::atomic_uint_fast32_t eventWatchFailures_;
+   std::atomic_uint_fast32_t serviceWatchFailures_;
+   std::atomic_uint_fast64_t watchId_;
+
+   boost::mutex mutex_;
+
+   std::string lastPodVersion_;
+   std::string lastEventVersion_;
+   std::string lastServiceVersion_;
+
    KubernetesApi::StreamHandle podStreamHandle_;
    KubernetesApi::StreamHandle eventStreamHandle_;
    KubernetesApi::StreamHandle serviceStreamHandle_;
-   boost::mutex mutex_;
 
    // get a unique ID for the watch payload
    // used to discard stale payloads that should not be processed
@@ -103,7 +111,8 @@ private:
                                const core::Error& error,
                                WatchType type);
    void onError(const core::Error& error,
-                WatchType type);
+                WatchType type,
+                bool clearVersion);
 
    static void onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                     const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
@@ -111,6 +120,22 @@ private:
                                     WatchType type);
    void onRetryTimer(const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,
                      WatchType type);
+
+   void updateJobStatus(boost::unique_lock<boost::mutex>& jobLock,
+                        const JobPtr& pJob,
+                        const std::string& status,
+                        const std::string& statusMessage,
+                        const boost::posix_time::ptime& updateTime);
+
+   void setResourceVersion(const std::string& resourceVersion,
+                           std::string& versionToSet);
+
+   void setResourceVersion(const json::Object& metadata,
+                           std::string& versionToSet);
+
+   void clearResourceVersion(std::string& versionToClear);
+
+   bool handleWatchError(const json::Object& watchObj, WatchType watchType);
 };
 
 typedef boost::shared_ptr<KubernetesJobStatusWatcher> KubernetesJobStatusWatcherPtr;

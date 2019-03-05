@@ -15,6 +15,9 @@
 
 #include <queue>
 
+#include <boost/algorithm/string.hpp>
+
+#include <core/system/PosixGroup.hpp>
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/ChunkProxy.hpp>
@@ -35,6 +38,7 @@
 #include <client/LauncherClient.hpp>
 
 #include "ServerJobLauncher.hpp"
+#include "JobLauncherVerification.hpp"
 
 using namespace rstudio::core;
 
@@ -45,92 +49,251 @@ namespace overlay {
 
 namespace {
 
+class ConnectionStatus
+{
+public:
+   ConnectionStatus(const std::string& message)
+   {
+      setMessage(message);
+   }
+
+   void setMessage(const std::string& message)
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         message_ = message;
+         msgId_ = core::system::generateShortenedUuid();
+      }
+      END_LOCK_MUTEX
+   }
+
+   std::pair<std::string, std::string> message()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return std::make_pair(msgId_, message_);
+      }
+      END_LOCK_MUTEX
+
+      return std::pair<std::string, std::string>();
+   }
+
+private:
+   boost::mutex mutex_;
+   std::string message_;
+   std::string msgId_;
+};
+
+class AsyncConnectionContext
+{
+public:
+   AsyncConnectionContext(int requestType,
+                          const boost::shared_ptr<const http::Request>& pRequest,
+                          const r_util::SessionContext& context,
+                          const boost::shared_ptr<http::AsyncConnection>& pConnection) :
+      requestType_(requestType),
+      pRequest_(pRequest),
+      context_(context),
+      pConnection_(pConnection)
+   {
+      project_ = http::util::urlEncode(context.scope.projectId().asString());
+      sessionIdentifier_ = project_ + context.scope.id();
+
+      if (requestType == RequestType::ClientInit)
+      {
+         // read client init unique id param
+         json::JsonRpcRequest request;
+         Error error = json::parseJsonRpcRequest(pRequest->body(), &request);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         std::string dummyParam;
+         error = json::readParams(request.params, &dummyParam, &clientInitId_);
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+
+   int requestType() { return requestType_; }
+   const std::string& project() { return project_; }
+   const std::string& sessionIdentifier() { return sessionIdentifier_; }
+   const std::string& clientInitId() { return clientInitId_; }
+
+   const r_util::SessionContext& context() { return context_; }
+   boost::shared_ptr<const http::Request> request() { return pRequest_; }
+   boost::shared_ptr<http::AsyncConnection> connection() { return pConnection_; }
+
+private:
+   int requestType_;
+   boost::shared_ptr<const http::Request> pRequest_;
+   r_util::SessionContext context_;
+   boost::shared_ptr<http::AsyncConnection> pConnection_;
+
+   std::string project_;
+   std::string sessionIdentifier_;
+   std::string clientInitId_;
+};
+
 const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
+const static std::string kGetJobConnectionStatus = "get_job_connection_status";
+
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)");
 
+boost::mutex s_mutex;
+std::set<std::string> s_quittingSessions;
+std::map<std::string, boost::shared_ptr<http::AsyncConnection>> s_connectionInfoConnections;
+
 collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
+collection::LruCache<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages(1000);
 
 void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConnection)
 {
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
 
    http::Response& response = ptrConnection->response();
-   core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION), homeUrl, &response);
+   core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
+                                       homeUrl,
+                                       &response);
 
    ptrConnection->writeResponse();
 }
 
-void handleLauncherProxyResponse(const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                                 const r_util::SessionContext& context,
+void removeConnectionStatusConnection(const std::string& clientInitId)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      s_connectionInfoConnections.erase(clientInitId);
+   }
+   END_LOCK_MUTEX
+}
+
+void writeConnectionStatusToConnection(const std::string& clientInitId,
+                                       const boost::shared_ptr<ConnectionStatus>& pStatus,
+                                       const boost::shared_ptr<http::AsyncConnection>& pConnection)
+{
+   std::pair<std::string, std::string> connectionInfo = pStatus->message();
+
+   json::Object responseObj;
+   responseObj["id"] = connectionInfo.first;
+   responseObj["message"] = connectionInfo.second;
+
+   json::JsonRpcResponse response;
+   response.setResult(responseObj);
+   response.setField(kEventsPending, "false");
+
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+
+   removeConnectionStatusConnection(clientInitId);
+}
+
+void emitConnectionStatusInfo(const std::string& clientInitId,
+                              const std::string& message)
+{
+   if (clientInitId.empty())
+      return;
+
+   boost::shared_ptr<ConnectionStatus> pStatus;
+   if (s_connectionStatusMessages.get(clientInitId, &pStatus))
+   {
+      if (pStatus)
+      {
+         pStatus->setMessage(message);
+      }
+      else
+      {
+         pStatus.reset(new ConnectionStatus(message));
+      }
+   }
+   else
+   {
+      pStatus.reset(new ConnectionStatus(message));
+      s_connectionStatusMessages.insert(clientInitId, pStatus);
+   }
+
+   boost::shared_ptr<http::AsyncConnection> pConnection;
+   LOCK_MUTEX(s_mutex)
+   {
+      auto iter = s_connectionInfoConnections.find(clientInitId);
+      if (iter != s_connectionInfoConnections.end())
+         pConnection = iter->second;
+   }
+   END_LOCK_MUTEX
+
+   if (pConnection)
+      writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
+}
+
+void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                                  const http::Response& response,
-                                 const std::string& sessionId,
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the job launcher APIs to get the address information
-   job_launcher::cacheSessionEndpoint(sessionId, context.username, endpoint);
+   job_launcher::cacheSessionEndpoint(pContext->sessionIdentifier(), pContext->context().username, endpoint);
 
    // now that the endpoint is cached, actually handle the response
    // if there was a launch pending then remove it
-   sessionManager().removePendingLaunch(context);
+   sessionManager().removePendingLaunch(pContext->context());
 
    // write the response
-   ptrConnection->writeResponse(response);
+   pContext->connection()->writeResponse(response);
+
+   if (pContext->requestType() == RequestType::ClientInit)
+      emitConnectionStatusInfo(pContext->clientInitId(), std::string());
 }
 
-bool handleInvalidSessionExit(int requestType,
-                              int exitCode,
-                              const r_util::SessionContext& context,
-                              const boost::shared_ptr<http::AsyncConnection>& ptrConnection)
+bool handleInvalidSessionExit(const boost::shared_ptr<AsyncConnectionContext>& pContext,
+                              int exitCode)
 {
    if (exitCode == SESSION_EXIT_SCOPE_INVALID_SESSION ||
        exitCode == SESSION_EXIT_SCOPE_INVALID_PROJECT ||
        exitCode == SESSION_EXIT_SCOPE_MISSING_PROJECT)
    {
-      switch (requestType)
+      switch (pContext->requestType())
       {
          case RequestType::Rpc:
+         case RequestType::ClientInit:
          {
             rapid_json::Object clJson;
-            clJson["scope_path"] = r_util::urlPathForSessionScope(context.scope);
+            clJson["scope_path"] = r_util::urlPathForSessionScope(pContext->context().scope);
             clJson["scope_state"] = safe_convert::numberToString(
                      exitCode - SESSION_EXIT_CODE_OFFSET);
-            clJson["project"] = context.scope.project();
-            clJson["id"] = context.scope.id();
+            clJson["project"] = pContext->context().scope.project();
+            clJson["id"] = pContext->context().scope.id();
             rapid_json::JsonRpcResponse jsonRpcResponse ;
             jsonRpcResponse.setError(core::json::errc::InvalidSession, clJson);
-            rapid_json::setJsonRpcResponse(jsonRpcResponse, &(ptrConnection->response()));
+            rapid_json::setJsonRpcResponse(jsonRpcResponse, &(pContext->connection()->response()));
             break;
          }
          case RequestType::Content:
          {
             if (exitCode == SESSION_EXIT_SCOPE_MISSING_PROJECT)
-               ptrConnection->response().setError(http::status::NotFound, "Project not found");
+               pContext->connection()->response().setError(http::status::NotFound, "Project not found");
             else
-               ptrConnection->response().setStatusCode(http::status::ServiceUnavailable);
+               pContext->connection()->response().setStatusCode(http::status::ServiceUnavailable);
             break;
          }
          case RequestType::Events:
          {
-            rapid_json::setJsonRpcError(core::json::errc::Unavailable, &(ptrConnection->response()));
+            rapid_json::setJsonRpcError(core::json::errc::Unavailable, &(pContext->connection()->response()));
             break;
          }
       }
 
-      sessionManager().removePendingLaunch(context);
-      ptrConnection->writeResponse();
+      sessionManager().removePendingLaunch(pContext->context());
+      pContext->connection()->writeResponse();
       return true;
    }
 
    return false;
 }
 
-void proxyToLauncherEndpoints(int requestType,
-                              const boost::shared_ptr<const http::Request>& pRequest,
-                              const r_util::SessionContext& context,
-                              const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
+void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                               const boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints>& pSessionEndpoints,
-                              const std::string& sessionIdentifier,
                               const http::ErrorHandler& errorHandler)
 {
    rstudio::job_launcher::client::SessionEndpoint endpoint = pSessionEndpoints->front();
@@ -144,20 +307,20 @@ void proxyToLauncherEndpoints(int requestType,
    if (connectionTimeout != 0)
    {
       boost::posix_time::seconds timeoutSeconds(connectionTimeout);
-      pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
+      pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
                                                endpoint.first,
                                                endpoint.second,
                                                timeoutSeconds));
    }
    else
    {
-      pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
+      pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
                                                endpoint.first,
                                                endpoint.second));
    }
 
    // assign request
-   pClient->request().assign(*pRequest);
+   pClient->request().assign(*pContext->request());
 
    // sign the request - will be verified by the session process that the message belongs to the user
    // and that it is reputable
@@ -169,37 +332,37 @@ void proxyToLauncherEndpoints(int requestType,
    }
 
    // proxy the request
-   boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(ptrConnection));
+   emitConnectionStatusInfo(pContext->clientInitId(),
+                            "Connecting to session at " + endpoint.first + ":" + endpoint.second);
+   boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(pContext->connection()));
    chunkProxy->proxy(pClient);
-   pClient->execute(boost::bind(handleLauncherProxyResponse, ptrConnection, context, _1, sessionIdentifier, endpoint),
+   pClient->execute(boost::bind(handleLauncherProxyResponse, pContext, _1, endpoint),
    [=](const Error& error)
    {
      // if this was an events request, just fail out silently
      // otherwise, we would attempt to relaunch the session
      // this is generally the correct behavior, but get_events is a long poll,
      // so when a session exits (legitimately) this error callback will be invoked
-     if (requestType == RequestType::Events)
+     if (pContext->requestType() == RequestType::Events)
         return;
 
       // try all endpoints before retrying them all again via exponential backoff
       if (pSessionEndpoints->size() != 0)
       {
-         proxyToLauncherEndpoints(requestType, pRequest, context, ptrConnection,
-                                  pSessionEndpoints, sessionIdentifier, errorHandler);
+         proxyToLauncherEndpoints(pContext, pSessionEndpoints, errorHandler);
       }
       else
       {
          errorHandler(error);
+
+         if (pContext->requestType() == RequestType::ClientInit)
+            removeConnectionStatusConnection(pContext->clientInitId());
       }
    });
 }
 
-void proxyToLauncherSession(int requestType,
-                            const boost::shared_ptr<const http::Request>& pRequest,
-                            const r_util::SessionContext& context,
-                            const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
+void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                             const boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints>& pSessionEndpoints,
-                            const std::string& sessionIdentifier,
                             const http::ErrorHandler& errorHandler,
                             bool retry = true)
 
@@ -211,8 +374,7 @@ void proxyToLauncherSession(int requestType,
             boost::make_shared<rstudio::job_launcher::client::SessionEndpoints>(*pSessionEndpoints);
 
       // proxy the request
-      proxyToLauncherEndpoints(requestType, pRequest, context, ptrConnection,
-                              pEndpoints, sessionIdentifier, onError);
+      proxyToLauncherEndpoints(pContext, pEndpoints, onError);
    };
 
    auto retryProxyEndpoints = [=](ExponentialBackoffPtr pBackoff)
@@ -234,7 +396,7 @@ void proxyToLauncherSession(int requestType,
    if (retry)
    {
       ExponentialBackoffPtr exponentialBackoff =
-            boost::make_shared<ExponentialBackoff>(ptrConnection->ioService(),
+            boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
                                                    boost::posix_time::milliseconds(100),
                                                    boost::posix_time::milliseconds(5000),
                                                    retryProxyEndpoints);
@@ -246,9 +408,6 @@ void proxyToLauncherSession(int requestType,
       proxyEndpoints(errorHandler);
    }
 }
-
-static boost::mutex s_mutex;
-static std::set<std::string> s_quittingSessions;
 
 bool isSessionQuitting(const std::string& sessionIdentifier)
 {
@@ -275,18 +434,15 @@ void setSessionQuitting(const std::string& sessionIdentifier,
    END_LOCK_MUTEX
 }
 
-Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
-                       const r_util::SessionContext& context,
-                       const std::string& sessionIdentifier,
-                       boost::asio::io_service& ioService,
+Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                        const boost::function<void(rstudio::job_launcher::impls::JobPtr)> onLaunch,
                        const http::ErrorHandler& errorHandler)
 {
-   return sessionManager().launchSession(ioService, context, *pRequest,
+   return sessionManager().launchSession(pContext->connection()->ioService(), pContext->context(), *pContext->request(),
     [=](const http::Response& response) mutable
     {
        // clear the quitting status of the session
-       setSessionQuitting(sessionIdentifier, false);
+       setSessionQuitting(pContext->sessionIdentifier(), false);
 
        // parse the response to get the returned job id
        rapid_json::Value val;
@@ -294,7 +450,7 @@ Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
        {
           LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
 
-          sessionManager().removePendingLaunch(context);
+          sessionManager().removePendingLaunch(pContext->context());
           errorHandler(systemError(core::json::errc::ParamTypeMismatch,
                                    "Invalid launch response", ERROR_LOCATION));
           return;
@@ -304,7 +460,7 @@ Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
        {
           LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
 
-          sessionManager().removePendingLaunch(context);
+          sessionManager().removePendingLaunch(pContext->context());
           errorHandler(systemError(core::json::errc::ParamTypeMismatch,
                                    "Invalid launch response", ERROR_LOCATION));
           return;
@@ -318,7 +474,7 @@ Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
        {
           LOG_ERROR_MESSAGE("Job Launcher launch returned invalid job: " + response.body());
 
-          sessionManager().removePendingLaunch(context);
+          sessionManager().removePendingLaunch(pContext->context());
           errorHandler(systemError(core::json::errc::ParamTypeMismatch,
                                    "Invalid launch response", ERROR_LOCATION));
           return;
@@ -330,17 +486,13 @@ Error launchSessionJob(const boost::shared_ptr<const http::Request>& pRequest,
    {
       // ensure that we remove the pending launch so future requests to this
       // session can attempt to restart it
-      sessionManager().removePendingLaunch(context);
+      sessionManager().removePendingLaunch(pContext->context());
 
       errorHandler(error);
    });
 }
 
-void proxyToLauncherSession(int requestType,
-                            const boost::shared_ptr<const http::Request>& pRequest,
-                            const r_util::SessionContext& context,
-                            const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
-                            const std::string& sessionIdentifier,
+void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                             const http::ErrorHandler& errorHandler)
 {
    boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
@@ -350,7 +502,7 @@ void proxyToLauncherSession(int requestType,
    {
       auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
       {
-         bool quitting = isSessionQuitting(sessionIdentifier);
+         bool quitting = isSessionQuitting(pContext->sessionIdentifier());
 
          if (endpoints.size() != 0)
          {
@@ -373,8 +525,7 @@ void proxyToLauncherSession(int requestType,
 
             // attempt to proxy to the session endpoints (one at a time)
             // failing out if all of them fail
-            proxyToLauncherSession(requestType, pRequest, context, ptrConnection, pSessionEndpoints,
-                                   sessionIdentifier, errorHandler);
+            proxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
             return;
          }
       };
@@ -393,9 +544,13 @@ void proxyToLauncherSession(int requestType,
             auto streamJobStatus = [=](const std::string& jobId)
             {
                // wait for the job to start by streaming its status
-               Error error = job_launcher::launcherClient()->getJobStatus(jobId, context.username,
-                [=](const std::string& jobStatus, const std::string& /*statusMessage*/)
+               Error error = job_launcher::launcherClient()->getJobStatus(jobId, pContext->context().username,
+                [=](const std::string& jobStatus, const std::string& statusMessage)
                 {
+                   emitConnectionStatusInfo(pContext->clientInitId(),
+                                            "Waiting for job to start. Current status: " +
+                                               jobStatus + "\n" + statusMessage);
+
                    // we simply check that the job has changed status here, because it
                    // can either start running or fail. either way, we handle this
                    // when checking for the job's endpoints
@@ -426,7 +581,9 @@ void proxyToLauncherSession(int requestType,
 
             // check to see if the job has already been created (job in pending or running status)
             // this is possible if the job was created via workspaces or some other call to the new session rpc
-            Error error = job_launcher::launcherClient()->getSessionJob(sessionIdentifier, context.username, true,
+            Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
+                                                                        pContext->context().username,
+                                                                        true,
              [=](const rstudio::job_launcher::impls::JobPtr& pJob)
              {
                 // session already launched
@@ -445,7 +602,7 @@ void proxyToLauncherSession(int requestType,
                      {
                         // missing required launch params - redirect back to the homepage
                         // so the user can properly create their session
-                        redirectToHomePage(ptrConnection);
+                        redirectToHomePage(pContext->connection());
                         return;
                      }
 
@@ -453,8 +610,10 @@ void proxyToLauncherSession(int requestType,
                   };
 
                   // job has not yet been created - create it!
-                  Error error = launchSessionJob(pRequest, context, sessionIdentifier,
-                                                 ptrConnection->ioService(),
+                  emitConnectionStatusInfo(pContext->clientInitId(),
+                                           "Creating new job for session");
+
+                  Error error = launchSessionJob(pContext,
                    [=](const rstudio::job_launcher::impls::JobPtr& pJob) mutable
                    {
                       *launchedSession = true;
@@ -480,12 +639,12 @@ void proxyToLauncherSession(int requestType,
          else
          {
             // ensure that the session job hasn't exited - if so, it is likely due to an invalid session scope
-            Error error = job_launcher::launcherClient()->getJobState(*jobId, {}, context.username,
+            Error error = job_launcher::launcherClient()->getJobState(*jobId, {}, pContext->context().username,
              [=](const rstudio::job_launcher::impls::JobPtr& pJob)
              {
                 if (pJob->status == rstudio::job_launcher::impls::Job::Status::Finished)
                 {
-                   if (handleInvalidSessionExit(requestType, pJob->exitCode.get(), context, ptrConnection))
+                   if (handleInvalidSessionExit(pContext, pJob->exitCode.get()))
                       return;
 
                    // job finished but it was not a recoverable error
@@ -513,9 +672,12 @@ void proxyToLauncherSession(int requestType,
       };
 
       // fetch the available endpoints for the session
-      Error error = job_launcher::launcherClient()->getSessionEndpoints(sessionIdentifier,
+      emitConnectionStatusInfo(pContext->clientInitId(),
+                               "Determining session's network address");
+
+      Error error = job_launcher::launcherClient()->getSessionEndpoints(pContext->sessionIdentifier(),
                                                                         kContainerSessionDefaultPort,
-                                                                        context.username,
+                                                                        pContext->context().username,
                                                                         onSessionEndpoints,
                                                                         onSessionEndpointsError,
                                                                         true);
@@ -528,12 +690,73 @@ void proxyToLauncherSession(int requestType,
 
 
    ExponentialBackoffPtr exponentialBackoff =
-         boost::make_shared<ExponentialBackoff>(ptrConnection->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
                                                 boost::posix_time::milliseconds(50),
                                                 boost::posix_time::milliseconds(25000),
                                                 fetchEndpoints);
 
    exponentialBackoff->next();
+}
+
+void writeRpcError(const Error& error,
+                   const boost::shared_ptr<http::AsyncConnection>& pConnection)
+{
+   json::JsonRpcResponse response;
+   response.setError(error);
+
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
+void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& pRequest,
+                                  const boost::shared_ptr<http::AsyncConnection>& pConnection,
+                                  const std::string& sessionIdentifier,
+                                  const std::string& username)
+{
+   json::JsonRpcRequest jsonRpcRequest;
+   Error error = json::parseJsonRpcRequest(pRequest->body(), &jsonRpcRequest) ;
+   if (error)
+   {
+      LOG_ERROR(error);
+      writeRpcError(error, pConnection);
+      return;
+   }
+
+   // params
+   // clientInitId - unique ID of the client_init request the client wants connection info for
+   // msgId - unique ID of message that we send to the client, and the the client will send this
+   // on subsequent requests so that we know whether or not to resend the current status message
+   std::string clientInitId, msgId;
+   if (jsonRpcRequest.params.size() >= 2)
+   {
+      error = json::readParams(jsonRpcRequest.params, &clientInitId, &msgId);
+      if (error)
+      {
+         LOG_ERROR(error);
+         writeRpcError(error, pConnection);
+         return;
+      }
+   }
+
+   // save this connection so that any future updates will notify the client
+   // with the connection status updates
+   LOCK_MUTEX(s_mutex)
+   {
+      s_connectionInfoConnections[clientInitId] = pConnection;
+   }
+   END_LOCK_MUTEX
+
+   // get the current message (if any) for the associated client_init request
+   boost::shared_ptr<ConnectionStatus> pStatus;
+   if (s_connectionStatusMessages.get(clientInitId, &pStatus))
+   {
+      if (pStatus)
+      {
+         std::pair<std::string, std::string> connectionInfo = pStatus->message();
+         if (msgId != connectionInfo.first)
+            writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
+      }
+   }
 }
 
 } // anonymous namespace
@@ -543,8 +766,7 @@ bool proxyRequest(
       const boost::shared_ptr<const http::Request>& pRequest,
       const r_util::SessionContext& context,
       boost::shared_ptr<http::AsyncConnection> ptrConnection,
-      const http::ErrorHandler& errorHandler,
-      const http::ConnectionRetryProfile& connectionRetryProfile)
+      const http::ErrorHandler& errorHandler)
 {
    if (!job_launcher::launcherSessionsEnabled() ||
        pRequest->uri().find("workspaces") != std::string::npos)
@@ -554,10 +776,14 @@ bool proxyRequest(
    }
 
    // launching/routing sessions remotely through the Job Launcher
+   boost::shared_ptr<AsyncConnectionContext> pContext =
+         boost::make_shared<AsyncConnectionContext>(requestType, pRequest, context, ptrConnection);
 
-   // find the job information for the requested session
-   std::string project = http::util::urlEncode(context.scope.projectId().asString());
-   std::string sessionIdentifier = project + context.scope.id();
+   if (boost::algorithm::ends_with(pRequest->uri(), kGetJobConnectionStatus))
+   {
+      handleGetJobConnectionStatus(pRequest, ptrConnection, pContext->sessionIdentifier(), context.username);
+      return true;
+   }
 
    // if the session is quitting, mark it so we can properly handle retries
    // when proxying requests to the session - there is a race condition where
@@ -566,14 +792,14 @@ bool proxyRequest(
    // in this case, we need to wait for the job to quit before continuing to proxy the requests
    if (boost::algorithm::ends_with(pRequest->uri(), kQuitSessionEndpoint))
    {
-      setSessionQuitting(sessionIdentifier, true);
+      setSessionQuitting(pContext->sessionIdentifier(), true);
 
       auto onError = [=](const Error& error)
       {
          LOG_ERROR(error);
       };
 
-      Error error = job_launcher::launcherClient()->getSessionJob(sessionIdentifier, context.username, true,
+      Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(), context.username, true,
        [=](const rstudio::job_launcher::impls::JobPtr& pJob)
        {
          // wait for the job to quit and update its quitting status
@@ -582,7 +808,7 @@ bool proxyRequest(
           {
              if (rstudio::job_launcher::impls::Job::Status::isTerminal(jobStatus))
              {
-                setSessionQuitting(sessionIdentifier, false);
+                setSessionQuitting(pContext->sessionIdentifier(), false);
                 return false;
              }
 
@@ -594,13 +820,12 @@ bool proxyRequest(
    }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (job_launcher::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
+   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), context.username, &sessionEndpoint))
    {
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      proxyToLauncherSession(requestType, pRequest, context, ptrConnection,
-                             pSessionEndpoints, sessionIdentifier,
+      proxyToLauncherSession(pContext, pSessionEndpoints,
        [=](const Error& error)
        {
           if (error.code() == boost::system::errc::connection_refused ||
@@ -610,8 +835,7 @@ bool proxyRequest(
              // could not connect to the cached endpoint
              // involve the job launcher APIs and fetch the other available endpoints
              // and attempt to proxy to them
-             proxyToLauncherSession(requestType, pRequest, context, ptrConnection,
-                                    sessionIdentifier, errorHandler);
+             proxyToLauncherSession(pContext, errorHandler);
           }
           else
           {
@@ -624,8 +848,7 @@ bool proxyRequest(
    }
    else
    {
-      proxyToLauncherSession(requestType, pRequest, context, ptrConnection,
-                            sessionIdentifier, errorHandler);
+      proxyToLauncherSession(pContext, errorHandler);
    }
 
    // overlay has proxied the request
@@ -792,6 +1015,107 @@ bool proxyLocalhostRequest(
    }
 
    return true;
+}
+
+Error runVerifyInstallationSession(core::system::user::User& user,
+                                   bool* pHandled)
+{
+   Error error = Success();
+
+   if (core::system::effectiveUserIsRoot())
+   {
+      std::ostringstream errorMsg;
+      errorMsg << "Currently running as root user. "
+               << "This is strongly discouraged, and may indicate user mappings are incorrect."
+               << "\nPlease ensure user mappings are correct.";
+      return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+   }
+
+   // verify that the program user is the currently running user
+   std::string programUser = options().serverUser();
+   if (!programUser.empty() &&
+       user.username != programUser)
+   {
+      std::ostringstream errorMsg;
+      errorMsg << "Program user " << programUser
+               << " specified but running as user " << user.username
+               << "\nPlease ensure user mappings are correct.";
+      return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+   }
+
+   // verify that the currently executing user is part of an acceptable group
+   // we can only do this if we are configured to use the default server user
+   // otherwise, administrators can set the user groups to whatever they desire
+   if (programUser == "rstudio-server")
+   {
+      core::system::group::Group group;
+      error = core::system::group::groupFromName("rstudio-server", &group);
+      if (error)
+         return error;
+
+      bool programUserHasCorrectGroup = false;
+
+      if (user.groupId == group.groupId)
+         programUserHasCorrectGroup = true;
+      else
+      {
+         BOOST_FOREACH(const std::string& member, group.members)
+         {
+            if (member == programUser)
+            {
+               programUserHasCorrectGroup = true;
+               break;
+            }
+         }
+      }
+
+      if (!programUserHasCorrectGroup)
+      {
+         std::ostringstream errorMsg;
+         errorMsg << "Program user rstudio-server"
+                  << " does not belong to group rstudio-server."
+                  << "\nPlease ensure user and group mappings are correct.";
+         return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+      }
+   }
+
+   // perform launcher diagnostics (if launcher configuration is enabled)
+   std::cout << "Checking Job Launcher configuration..." << std::endl;
+   bool launcherSessionsEnabled = getServerBoolOption(kLauncherSessionsEnabled);
+   bool hasLauncherAddress = !getServerStringOption(kLauncherAddress).empty();
+   bool launcherEnabled = launcherSessionsEnabled || hasLauncherAddress;
+
+   if (!launcherEnabled)
+   {
+      std::cout << "Job Launcher integration not configured" << std::endl;
+      *pHandled = false;
+      return Success();
+   }
+
+   *pHandled = launcherSessionsEnabled;
+
+   // ensure we have a user specified to run launcher commands as
+   if (getServerStringOption(kVerifyInstallationUserOption).empty())
+   {
+      std::cout << "No Job Launcher user specified with option " kVerifyInstallationUserOption
+                   " - rerun with --" kVerifyInstallationUserOption " to test Launcher configuration"
+                << std::endl;
+      return Success();
+   }
+
+   if (getServerStringOption(kVerifyInstallationUserOption) == options().serverUser())
+   {
+      std::cout << "Cannot test Job Launcher configuration when " kVerifyInstallationUserOption
+                   " is set to the server user. Rerun with a regular user to test Launcher configuration"
+                << std::endl;
+      return Success();
+   }
+
+   error = verifyJobLauncher();
+   if (error)
+      return error;
+
+   return Success();
 }
 
 } // namespace overlay

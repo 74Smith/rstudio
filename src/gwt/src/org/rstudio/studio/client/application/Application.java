@@ -151,13 +151,15 @@ public class Application implements ApplicationEventHandlers
       events.addHandler(ServerOfflineEvent.TYPE, this);
       events.addHandler(InvalidSessionEvent.TYPE, this);
       events.addHandler(SwitchToRVersionEvent.TYPE, this);
+      events.addHandler(RestartStatusEvent.TYPE, this);
       
       // register for uncaught exceptions
       uncaughtExHandler.register();
    }
      
    public void go(final RootLayoutPanel rootPanel, 
-                  final Command dismissLoadingProgress)
+                  final Command dismissLoadingProgress,
+                  final ServerRequestCallback<String> connectionStatusCallback)
    {
       rootPanel_ = rootPanel;
 
@@ -231,7 +233,7 @@ public class Application implements ApplicationEventHandlers
             }
             else
             {
-        	   ArrayList<String> buttonLabels = new ArrayList<String>();
+               ArrayList<String> buttonLabels = new ArrayList<String>();
                ArrayList<Operation> buttonOperations = new ArrayList<Operation>();
 
                buttonLabels.add("Retry");
@@ -255,6 +257,8 @@ public class Application implements ApplicationEventHandlers
             }
          }
       }) ;
+
+      sessionOpener_.getJobConnectionStatus(connectionStatusCallback);
    }  
    
    @Handler
@@ -565,6 +569,20 @@ public class Application implements ApplicationEventHandlers
       {
          token.release();
       }  
+   }
+  
+   @Override
+   public void onRestartStatus(RestartStatusEvent event)
+   {
+      // don't try to persist client state while restarting
+      if (event.getStatus() == RestartStatusEvent.RESTART_INITIATED)
+      {
+         pauseClientStateUpdater();
+      }
+      else if (event.getStatus() == RestartStatusEvent.RESTART_COMPLETED)
+      {
+         resumeClientStateUpdater();
+      }
    }
    
    public void onQuit(QuitEvent event)
@@ -977,7 +995,7 @@ public class Application implements ApplicationEventHandlers
             showToolbar(event.getValue());
          }
       });
-      
+   
       clientStateUpdaterInstance_ = clientStateUpdater_.get();
       
       // initiate action if requested. do this after a delay 
@@ -1061,7 +1079,7 @@ public class Application implements ApplicationEventHandlers
       server_.disconnect();
       
       satelliteManager_.closeAllSatellites();
-      
+     
       if (clientStateUpdaterInstance_ != null)
       {
          clientStateUpdaterInstance_.suspend();
@@ -1119,8 +1137,24 @@ public class Application implements ApplicationEventHandlers
       commands_.startLauncherJob().remove();
       commands_.sourceAsLauncherJob().remove();
       commands_.runSelectionAsLauncherJob().remove();
+      commands_.activateLauncherJobs().remove();
+      commands_.sortLauncherJobsRecorded().remove();
+      commands_.sortLauncherJobsState().remove();
+      commands_.refreshLauncherJobsList().remove();
    }
 
+   private void pauseClientStateUpdater()
+   {
+      if (!Desktop.isDesktop() && clientStateUpdaterInstance_ != null)
+         clientStateUpdaterInstance_.pauseSendingUpdates();
+   }
+   
+   private void resumeClientStateUpdater()
+   {
+      if (!Desktop.isDesktop() && clientStateUpdaterInstance_ != null)
+         clientStateUpdaterInstance_.resumeSendingUpdates();
+   }
+   
    private final ApplicationView view_ ;
    private final GlobalDisplay globalDisplay_ ;
    private final EventBus events_;

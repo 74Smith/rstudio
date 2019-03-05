@@ -836,7 +836,11 @@ void Api::controlJob(uint64_t requestId,
                  // kubernetes provides no way for us to truly know if the job is suspended
                  // use suspend/resume at your own risk
                  boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Suspended);
+                 instance->notifier_->updateJobStatus(jobLock,
+                                                      pJob,
+                                                      Job::Status::Suspended,
+                                                      std::string(),
+                                                      pJob->lastUpdateTime);
                  onSuccess();
 
               }, onError);
@@ -863,7 +867,11 @@ void Api::controlJob(uint64_t requestId,
                  // kubernetes provides no way for us to truly know if the job is no longer suspended
                  // use suspend/resume at your own risk
                  boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-                 instance->notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
+                 instance->notifier_->updateJobStatus(jobLock,
+                                                      pJob,
+                                                      Job::Status::Running,
+                                                      std::string(),
+                                                      pJob->lastUpdateTime);
                  onSuccess();
 
               }, onError);
