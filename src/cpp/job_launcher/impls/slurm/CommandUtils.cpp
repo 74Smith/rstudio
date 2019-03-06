@@ -138,6 +138,23 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
                 const ProcessCallbacks& callbacks,
                 boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
+   return runCommandAsync(
+      supervisor,
+      slurmCommand,
+      username,
+      std::vector<std::pair<std::string, std::string> >(),
+      callbacks,
+      pChild);
+}
+
+Error
+runCommandAsync(AsioProcessSupervisor& supervisor,
+                const SlurmCommand& slurmCommand,
+                const std::string& username,
+                const std::vector<std::pair<std::string, std::string> >& environment,
+                const ProcessCallbacks& callbacks,
+                boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+{
    const Options& opts = options();
    const std::string empty;
    std::string processedCommand = slurmCommand.cmd;
@@ -145,6 +162,8 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
    std::string realUser, runAsUser;
    getUsers(username, &realUser, &runAsUser);
    std::string workingDir = "";
+   // We might need to copy and modify the environment.
+   std::vector<std::pair<std::string, std::string>> envCopy;
 
    if (opts.useSSH())
    {
@@ -164,6 +183,10 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       if (error)
          return error;
       workingDir = realUserHome.absolutePath();
+
+      // Copy and modify the environment
+      envCopy = environment;
+      envCopy.push_back(std::make_pair("HOME", workingDir));
    }
 
    return process_spawning::runCommandAsync(
@@ -172,7 +195,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       processedCommand,
       opts.useSSH() ? std::vector<std::string>() : slurmCommand.args,
       slurmCommand.stdin,
-      std::vector<std::pair<std::string, std::string> >(),
+      envCopy.empty() ? environment : envCopy,
       runAsUser,
       empty,
       empty,
