@@ -53,8 +53,8 @@ There should be one [cluster] section in the configuration file per cluster to c
 | Config Option | Description                                                    | Required (Y/N) | Default Value 					  |
 | ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
 | name          | Friendly name of the cluster                                   | **Y**          |               				          | 
-| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local`, `Kubernetes`, or `Slurm` |
-| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local`, `Kubernetes`, or `Slurm`, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local`, `Kubernetes`<!--, or `Slurm`--> |
+| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local`, `Kubernetes`<!--, or `Slurm`-->, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
 | config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
 | allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
 
@@ -216,6 +216,7 @@ kubectl create clusterrolebinding job-launcher-list-clusters \
   --group=system:serviceaccounts:rstudio
 ```
 
+<!--
 #### Slurm Plugin
 
 The Slurm Job Launcher Plugin provides the capability to launch executables on a Slurm cluster. It is recommended not to change the default values which come from the Job Launcher itself and only configure required fields as outlined below.
@@ -376,7 +377,7 @@ ssh-key-path=.ssh/rstudio_launcher/id_slurm
 This section lists notable considerations related to the use of the Slurm Plugin.
 
 * Slurm does not provide a time zone for any time values which it returns. All times related to slurm jobs returned from the launcher will have the same time zone as the configured Slurm cluster.
-
+-->
 ## Running the Service
 
 Once configured, you can run the Job Launcher via service by executing the command `sudo rstudio-launcher start`. The Launcher service needs root privilege for performing authentication and authorization, as well as providing any child plugin processes with root privilege (as needed). After initial setup, the Job Launcher lowers its privilege to the server user (see [Configuration Options] for more information).
