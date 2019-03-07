@@ -113,7 +113,6 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
             sortMenu_);
    
       toolbar_.addLeftWidget(sortButton_);
-      toolbar_.addRightWidget(commands_.refreshLauncherJobsList().createToolbarButton());
       
       progress_ = null;
    }
@@ -242,12 +241,6 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       list_.resort();
    }
 
-   @Handler
-   public void onRefreshLauncherJobsList()
-   {
-      list_.resort();
-   }
-   
    // widgets
    private JobOutputPanel output_;
    private SlidingLayoutPanel panel_;
