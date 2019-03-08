@@ -157,14 +157,10 @@ bool SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
 
       // If the job is newly terminal we need the detailed job description to get the exit code.
       bool isTerminal = Job::Status::isTerminal(status);
-
-
       if (isTerminal &&
           !Job::Status::isTerminal(pExistingJob->status) &&
           (job.find(JobField::ExitCode) == job.end()))
          return true;
-
-
 
       notifier_->updateJobStatus(jobLock,
                                  pExistingJob,

@@ -522,8 +522,6 @@ Error getLastUpdateTime(const JobDesc& slurmJob,
    if (lastUpdateTime.is_not_a_date_time())
       return Error(errc::ParseError, ERROR_LOCATION);
 
-   util::debugLog([=]() { return "getLastUpdateTime - candidates: submitTime=" + submitTime + " eligTime=" + eligTime + " startTime=" + startTime + " lastCheckTime=" + lastCheckTime + " endTime=" + endTime + " actual time=" + to_simple_string(lastUpdateTime); });
-
    *pLastUpdateTime = lastUpdateTime;
    return Success();
 }
