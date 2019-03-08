@@ -97,7 +97,7 @@ Error SlurmJobWatcher::initialize()
                 (summary.second.find(JobField::Name) == summary.second.end()) ||
                 instance->updateJob(summary.second, existingJob))
             {
-               Error error = instance->slurmApi_->getJob(summary.first, "*", onGetJob);
+               error = instance->slurmApi_->getJob(summary.first, "*", onGetJob);
                if (error)
                   LOG_ERROR(error);
             }
