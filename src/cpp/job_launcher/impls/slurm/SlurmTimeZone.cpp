@@ -74,18 +74,18 @@ Error SlurmTimeZone::initialize()
    return Success();
 }
 
-Error SlurmTimeZone::parseTime(const std::string& timeStr, boost::posix_time::ptime* pPTime)
+boost::posix_time::ptime SlurmTimeZone::parseTime(const std::string& timeStr)
 {
+   static const boost::regex timeRegex("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:.\\d+)?");
+   if (!boost::regex_match(timeStr, timeRegex))
+      return boost::posix_time::not_a_date_time;
+
    boost::posix_time::ptime time =
       boost::date_time::parse_delimited_time<boost::posix_time::ptime>(timeStr, 'T');
 
-   if (time.is_not_a_date_time())
-      return Error(errc::ParseError, ERROR_LOCATION);
-
    // Lock so the timezone difference doesn't change while we're using it.
    boost::unique_lock<boost::mutex> lock(mutex_);
-   *pPTime = time - tzDiff_;
-   return Success();
+   return time - tzDiff_;
 }
 
 Error SlurmTimeZone::setTz()

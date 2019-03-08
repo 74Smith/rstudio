@@ -45,16 +45,12 @@ SlurmTimeZone::SlurmTimeZone(boost::asio::io_service& ioService) :
 
 Error SlurmTimeZone::initialize() { return Success(); }
 
-Error SlurmTimeZone::parseTime(const std::string& timeStr, boost::posix_time::ptime* pPTime)
+boost::posix_time::ptime SlurmTimeZone::parseTime(const std::string& timeStr)
 {
    boost::posix_time::ptime time =
       boost::date_time::parse_delimited_time<boost::posix_time::ptime>(timeStr, 'T');
 
-   if (time.is_not_a_date_time())
-      return Error(errc::ParseError, ERROR_LOCATION);
-
-   *pPTime = time;
-   return Success();
+   return time;
 }
 
 Error SlurmTimeZone::setTz() { return Success(); }

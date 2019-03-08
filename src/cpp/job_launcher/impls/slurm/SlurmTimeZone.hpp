@@ -45,7 +45,7 @@ public:
    explicit SlurmTimeZone(boost::asio::io_service& ioService);
 
    core::Error initialize();
-   core::Error parseTime(const std::string& timeStr, boost::posix_time::ptime* pPTime);
+   boost::posix_time::ptime parseTime(const std::string& timeStr);
 
 private:
    boost::posix_time::time_duration tzDiff_;

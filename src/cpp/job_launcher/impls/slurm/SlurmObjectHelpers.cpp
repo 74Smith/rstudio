@@ -57,8 +57,6 @@ const std::string kCmdStart = "-cmd=";
 const std::string kExeStart = "-exe=";
 const std::string kTagsStart = "-tags=";
 
-const std::string kUnknownTime = "Unknown";
-
 bool containsField(const JobDesc& job, const std::string& field, const std::string& desc)
 {
    bool hasField = (job.find(field) != job.end());
@@ -248,6 +246,19 @@ void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
    }
 }
 
+boost::optional<int> getExitCode(const std::string& slurmExitCode)
+{
+   // ExitCode is in the from "script:slurm". We want whichever is non-zero.
+   std::vector<std::string> splitVec;
+   boost::split(splitVec, slurmExitCode, boost::is_any_of(":"));
+
+   // The script error code is nonsense if the slurm error code is non-zero.
+   if (splitVec[1] == "0")
+      return safe_convert::stringTo<int>(splitVec[0]);
+
+   return boost::optional<int>();
+}
+
 Error doParseJob(const std::string& jobStr, JobDesc* job)
 {
    // The first key is everything from the start of the string to the first "=" and the first value
@@ -331,6 +342,8 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    if (job[JobField::Reason].size() == 50)
       return Error(errc::Truncation, ERROR_LOCATION);
 
+
+   static const std::string noneStr = "NONE";
    job[JobField::SubmitTime] = boost::trim_copy(jobStr.substr(610, 20));
    if (job[JobField::SubmitTime].size() == 20) // Same as state.
       return Error(errc::Truncation, ERROR_LOCATION);
@@ -398,6 +411,11 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
+
+   // Strip the UID out of the username. If there's no "(" there's nothing to remove.
+   std::vector<std::string> splitVec;
+   boost::split(splitVec, (*pJobDesc)[JobField::User], boost::is_any_of("("));
+   (*pJobDesc)[JobField::User] = splitVec[0];
 
    return Success();
 }
@@ -468,62 +486,43 @@ Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummarie
    return parseSlurmJobSummaries(summariesStr, true, pSummaries);
 }
 
-Error getLastUpdateTime(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, boost::posix_time::ptime* pLastUpdateTime)
+Error getLastUpdateTime(const JobDesc& slurmJob,
+                        SlurmTimeZonePtr slurmTz,
+                        boost::posix_time::ptime* pLastUpdateTime)
 {
    // Find the most recently updated time field
-   const auto jobEnd = slurmJob.end();
+   const std::string& submitTime = slurmJob.find(JobField::SubmitTime)->second;
+   const std::string& endTime = slurmJob.find(JobField::EndTime)->second;
+   const std::string& startTime = slurmJob.find(JobField::StartTime)->second;
+   const std::string& lastCheckTime = slurmJob.find(JobField::LastCheckTime)->second;
+   const std::string& eligTime = slurmJob.find(JobField::EligibleTime)->second;
 
-   auto currField = slurmJob.find(JobField::SubmitTime);
-   const std::string& submitTime = (currField == jobEnd) ? kUnknownTime : currField->second;
+   boost::posix_time::ptime lastUpdateTime = slurmTz->parseTime(submitTime);
 
-   currField = slurmJob.find(JobField::EndTime);
-   const std::string& endTime = (currField == jobEnd) ? kUnknownTime : currField->second;
+   boost::posix_time::ptime temp = slurmTz->parseTime(endTime);
+   if ((lastUpdateTime.is_not_a_date_time()) ||
+      (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+      lastUpdateTime = temp;
 
-   currField = slurmJob.find(JobField::StartTime);
-   const std::string& startTime = (currField == jobEnd) ? kUnknownTime : currField->second;
+   temp =slurmTz->parseTime(startTime);
+   if ((lastUpdateTime.is_not_a_date_time()) ||
+      (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+      lastUpdateTime = temp;
 
-   currField = slurmJob.find(JobField::LastCheckTime);
-   const std::string& lastCheckTime = (currField == jobEnd) ? kUnknownTime : currField->second;
+   temp = slurmTz->parseTime(lastCheckTime);
+   if ((lastUpdateTime.is_not_a_date_time()) ||
+       (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+      lastUpdateTime = temp;
 
-   currField = slurmJob.find(JobField::EligibleTime);
-   const std::string& eligTime = (currField == jobEnd) ? kUnknownTime : currField->second;
-
-   boost::posix_time::ptime lastUpdateTime;
-
-   if (submitTime != kUnknownTime)
-      slurmTz->parseTime(submitTime, &lastUpdateTime);
-
-   if (endTime != kUnknownTime)
-   {
-      boost::posix_time::ptime temp;
-      slurmTz->parseTime(endTime, &temp);
-      if ((lastUpdateTime.is_not_a_date_time()) || (temp > lastUpdateTime))
-         lastUpdateTime = temp;
-   }
-   if (startTime != kUnknownTime)
-   {
-      boost::posix_time::ptime temp;
-      slurmTz->parseTime(startTime, &temp);
-      if ((lastUpdateTime.is_not_a_date_time()) || (temp > lastUpdateTime))
-         lastUpdateTime = temp;
-   }
-   if (lastCheckTime != kUnknownTime)
-   {
-      boost::posix_time::ptime temp;
-      slurmTz->parseTime(lastCheckTime, &temp);
-      if ((lastUpdateTime.is_not_a_date_time()) || (temp > lastUpdateTime))
-         lastUpdateTime = temp;
-   }
-   if (eligTime != kUnknownTime)
-   {
-      boost::posix_time::ptime temp;
-      slurmTz->parseTime(eligTime, &temp);
-      if ((lastUpdateTime.is_not_a_date_time()) || (temp > lastUpdateTime))
-         lastUpdateTime = temp;
-   }
+   temp = slurmTz->parseTime(eligTime);
+   if ((lastUpdateTime.is_not_a_date_time()) ||
+       (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+      lastUpdateTime = temp;
 
    if (lastUpdateTime.is_not_a_date_time())
       return Error(errc::ParseError, ERROR_LOCATION);
+
+   util::debugLog([=]() { return "getLastUpdateTime - candidates: submitTime=" + submitTime + " eligTime=" + eligTime + " startTime=" + startTime + " lastCheckTime=" + lastCheckTime + " endTime=" + endTime + " actual time=" + to_simple_string(lastUpdateTime); });
 
    *pLastUpdateTime = lastUpdateTime;
    return Success();
@@ -534,30 +533,28 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
    JobState::toJobStatus(slurmJob, pJob);
 
    // It's possible a job could be complete before the job is updated. In that case end time is also likely to be the
-   // same (or microseconds off of) the submission time. If necessary, we could check all time fields here for the
+   // same (or milliseconds off of) the submission time. If necessary, we could check all time fields here for the
    // lastUpdateTime value.
    Error error = Success();
    auto it = slurmJob.find(JobField::SubmitTime);
-   if (it->second != kUnknownTime)
-      error = slurmTz->parseTime(it->second, &pJob->submissionTime);
-   if (error)
-      return error;
+   boost::posix_time::ptime submitTime = slurmTz->parseTime(it->second);
+   if (submitTime.is_not_a_date_time())
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   pJob->submissionTime = submitTime;
 
    pJob->lastUpdateTime = pJob->submissionTime;
 
-   if (pJob->stdoutFile.empty())
-      pJob->stdoutFile = boost::replace_all_copy(
-         pJob->name + kDefaultOutputFilePostfix,
-         "%j",
-         slurmJob.find(JobField::Id)->second);
-   if (pJob->stderrFile.empty())
-      pJob->stderrFile = boost::replace_all_copy(
-         pJob->name + kDefaultErrorFilePostfix,
-         "%j",
-         slurmJob.find(JobField::Id)->second);
+   util::debugLog([pJob, slurmJob](){ return "updateJobInfo: actual=" + to_simple_string(pJob->lastUpdateTime) + " from=" + slurmJob.find(JobField::SubmitTime)->second + " for job " + pJob->id; });
 
-   replaceSpecialChars(pJob->stdoutFile);
-   replaceSpecialChars(pJob->stderrFile);
+   if (pJob->stdoutFile.empty())
+      pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
+   if (pJob->stderrFile.empty())
+      pJob->stderrFile = slurmJob.find(JobField::ErrorFile)->second;
+   if (pJob->workingDirectory.empty())
+      pJob->workingDirectory = slurmJob.find(JobField::WorkingDir)->second;
+
+   if (Job::Status::isTerminal(pJob->status))
+      pJob->exitCode = getExitCode(slurmJob.find(JobField::ExitCode)->second);
 
    return Success();
 }
@@ -572,10 +569,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
    parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
 
-   // User is in the form "uname(uid)". Just return the "uname" part.
-   std::vector<std::string> splitVec;
-   boost::split(splitVec, slurmJob.find(JobField::User)->second, boost::is_any_of("("));
-   pJob->user = splitVec[0];
+   pJob->user = slurmJob.find(JobField::User)->second;
 
    // Job can only be running on one queue.
    pJob->queues.push_back(slurmJob.find(JobField::Partition)->second);
@@ -614,19 +608,8 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    // Update the status
    JobState::toJobStatus(slurmJob, pJob);
 
-   // ExitCode is nonsense in these scenarios.
-   if ((pJob->status != Job::Status::Pending) &&
-      (pJob->status != Job::Status::Running) &&
-      (pJob->status != Job::Status::Suspended))
-   {
-      // ExitCode is in the from "script:slurm". We want whichever is non-zero.
-      splitVec.clear();
-      boost::split(splitVec, slurmJob.find(JobField::ExitCode)->second, boost::is_any_of(":"));
-
-      // The script error code is nonsense if the slurm error code is non-zero.
-      if (splitVec[1] == "0")
-         pJob->exitCode = safe_convert::stringTo<int>(splitVec[0]);
-   }
+   if (Job::Status::isTerminal(pJob->status))
+      pJob->exitCode = getExitCode(slurmJob.find(JobField::ExitCode)->second);
 
    pJob->command = slurmJob.find(JobField::Command)->second;
    pJob->exe = slurmJob.find(JobField::Exe)->second;
@@ -638,12 +621,13 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
    pJob->stderrFile = slurmJob.find(JobField::ErrorFile)->second;
 
-   Error error = slurmTz->parseTime(slurmJob.find(JobField::SubmitTime)->second,
-                                    &pJob->submissionTime);
-   if (error)
-      return error;
+   boost::posix_time::ptime time = slurmTz->parseTime(slurmJob.find(JobField::SubmitTime)->second);
+   if (time.is_not_a_date_time())
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   pJob->submissionTime = time;
 
-   error = getLastUpdateTime(slurmJob, slurmTz, &pJob->lastUpdateTime);
+   Error error = getLastUpdateTime(slurmJob, slurmTz, &pJob->lastUpdateTime);
+   util::debugLog([pJob, slurmJob](){ return "Slurm Job to Job actual: " + to_simple_string(pJob->lastUpdateTime) + " possible=" + slurmJob.find(JobField::StartTime)->second + "," + slurmJob.find(JobField::SubmitTime)->second + "," + slurmJob.find(JobField::EndTime)->second + "," + slurmJob.find(JobField::LastCheckTime)->second + "," + slurmJob.find(JobField::EligibleTime)->second + " for job " + pJob->id; });
    if (error)
       return error;
 

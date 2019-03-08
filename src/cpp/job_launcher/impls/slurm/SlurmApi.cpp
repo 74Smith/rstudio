@@ -507,12 +507,44 @@ Error SlurmApi::submitJob(
    jobToSlurmCommand(pJob, username != pJob->user, fullJobName.get(), &submitJobCommand);
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
+
    SharedThis instance = shared_from_this();
+
+   GetJobHandler onGetJob = [pJob, onResult, instance](const JobDesc& job, Error jobError)
+   {
+      if (jobError)
+         return onResult(jobError);
+
+      jobError = updateJobInfo(job, instance->slurmTz_, pJob);
+
+      onResult(jobError);
+   };
+
    return doExecCmd(
       submitJobCommand,
       username,
       [=](const std::string& cmdResult, Error error)
    {
+
+      GetJobsHandler onGetJobSummaries = [=](const JobList& jobList, Error jobSummaryError)
+      {
+         if (jobSummaryError)
+            return onResult(jobSummaryError);
+
+         for (const auto job: jobList)
+            if (job.second.find(JobField::Name)->second == *fullJobName)
+            {
+               pJob->id = job.first;
+               instance->getJob(
+                  pJob->id,
+                  username,
+                  onGetJob);
+            }
+
+         // The job really didn't get submitted. Return the original error.
+         return onResult(error);
+      };
+
       // If there was an error check if the job was still submitted.
       if (error)
       {
@@ -521,24 +553,7 @@ Error SlurmApi::submitJob(
             "",
             username,
             false,
-            [pJob, onResult, error, fullJobName, instance](const JobList& jobList, Error jobSummaryError)
-         {
-            if (jobSummaryError)
-               return onResult(jobSummaryError);
-
-            for (const auto job: jobList)
-            {
-               if (job.second.find(JobField::Name)->second == *fullJobName)
-               {
-                  pJob->id = job.first;
-                  jobSummaryError = updateJobInfo(job.second, instance->slurmTz_, pJob);
-                  return onResult(jobSummaryError);
-               }
-            }
-
-            // The job really didn't get submitted. Return the original error.
-            return onResult(error);
-         });
+            onGetJobSummaries);
 
          if (runErr)
             onResult(runErr);
@@ -563,27 +578,10 @@ Error SlurmApi::submitJob(
          return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
       }
 
-      instance->getJobSummary(
+      instance->getJob(
          pJob->id,
          username,
-         false, // use long format
-         [pJob, onResult, instance](const JobList& jobs, Error jobError)
-      {
-         if (jobError)
-            return onResult(jobError);
-
-         if (jobs.size() > 1)
-         {
-            LOG_ERROR_MESSAGE("Received " +
-                              safe_convert::numberToString(jobs.size()) +
-                              " jobs from Slurm when expecting 1.");
-            return onResult(Error(errc::InvalidResponse, ERROR_LOCATION));
-         }
-
-         jobError = updateJobInfo(jobs.begin()->second, instance->slurmTz_, pJob);
-
-         onResult(jobError);
-      });
+         onGetJob);
    });
 }
 
