@@ -316,12 +316,20 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
 
    // get the file paths of the job's output, specifying an empty path if it should be filtered out
    // based on outputType parameter
-   FilePath stdout = (pJob->stdoutFile[0] == '/') ?
-                        FilePath(pJob->stdoutFile) :
-                        FilePath(pJob->workingDirectory).childPath(pJob->stdoutFile);
-   FilePath stderr = (pJob->stderrFile[0] == '/') ?
-                     FilePath(pJob->stderrFile) :
-                     FilePath(pJob->workingDirectory).childPath(pJob->stderrFile);
+   FilePath stdout, stderr;
+
+   if (outputType == JobOutputType::Stdout)
+      stderr = FilePath();
+   else
+      stderr = (pJob->stderrFile[0] == '/') ?
+               FilePath(pJob->stderrFile) :
+               FilePath(pJob->workingDirectory).childPath(pJob->stderrFile);
+   if (outputType == JobOutputType::Stderr)
+      stdout = FilePath();
+   else
+      stdout = (pJob->stdoutFile[0] == '/') ?
+               FilePath(pJob->stdoutFile) :
+               FilePath(pJob->workingDirectory).childPath(pJob->stdoutFile);
 
    // only stream output updates if the job is not in a terminal state
    // if stream is false, the output stream will only flush the existing job output and then stop
