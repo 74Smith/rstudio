@@ -17,12 +17,9 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Consumer;
 
-import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
 import org.rstudio.core.client.DebouncedCommand;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
@@ -43,12 +40,18 @@ public class LauncherJobsList extends Composite
    private static LauncherJobsListUiBinder uiBinder = GWT.create(LauncherJobsListUiBinder.class);
    
    interface LauncherJobsListUiBinder extends UiBinder<Widget, LauncherJobsList> {}
+   
+   public interface SortOrder
+   {
+      int getSortOrder();
+      void setSortOrder(int sortOrder);
+   }
 
    @Inject
-   public LauncherJobsList(UIPrefs uiPrefs,
+   public LauncherJobsList(SortOrder sortOrder,
                            LauncherJobManager launcherJobManager)
    {
-      uiPrefs_ = uiPrefs;
+      sortOrder_ = sortOrder;
       launcherJobManager_ = launcherJobManager;
 
       // limit how often we resort after an item updates; we can receive
@@ -77,36 +80,33 @@ public class LauncherJobsList extends Composite
    }
    
    @Override
-   public void addJob(Job job, Consumer<JobItem> onAddedItem)
+   public boolean addJob(Job job)
    {
-      baseImpl_.addJob(job, (item) -> {
-         updateVisibility();
-         
-         if (onAddedItem != null)
-            onAddedItem.accept(item);
-      });
+      if (!baseImpl_.addJob(job))
+         return false;
+      
+      updateVisibility();
+      return true;
    }
    
    @Override
-   public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
+   public boolean insertJob(Job job)
    {
-      baseImpl_.insertJob(job, (item) -> {
-         updateVisibility();
-         
-         if (onInsertedItem != null)
-            onInsertedItem.accept(item);
-      });
+      if (!baseImpl_.insertJob(job))
+         return false;
+      
+      updateVisibility();
+      return true;
    }
    
    @Override
-   public void removeJob(Job job, Command onRemoved)
+   public boolean removeJob(Job job)
    {
-      baseImpl_.removeJob(job, () -> {
-         updateVisibility();
-         
-         if (onRemoved != null)
-            onRemoved.execute();
-      });
+      if (!baseImpl_.removeJob(job))
+         return false;
+      
+      updateVisibility();
+      return true;
    }
    
    @Override
@@ -161,7 +161,7 @@ public class LauncherJobsList extends Composite
       // same "states" below
       sortedJobs.sort(Comparator.comparingInt(j -> j.recorded));
       
-      switch (uiPrefs_.launcherJobsSort().getValue())
+      switch (sortOrder_.getSortOrder())
       {
          default:
          case UIPrefsAccessor.JOBS_SORT_RECORDED:
@@ -176,7 +176,7 @@ public class LauncherJobsList extends Composite
       // add each to the panel
       for (Job job: sortedJobs)
       {
-         addJob(job, null);
+         addJob(job);
       }
    }
    
@@ -227,6 +227,6 @@ public class LauncherJobsList extends Composite
    private final DebouncedCommand resortTimer_;
 
    // Injected ----
-   private final UIPrefs uiPrefs_;
+   private final SortOrder sortOrder_;
    private final LauncherJobManager launcherJobManager_;
 }

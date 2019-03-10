@@ -15,9 +15,7 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import java.util.List;
-import java.util.function.Consumer;
 
-import com.google.gwt.user.client.Command;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
 import com.google.gwt.core.client.GWT;
@@ -48,36 +46,33 @@ public class JobsList extends Composite
    }
    
    @Override
-   public void addJob(Job job, Consumer<JobItem> onAddedItem)
+   public boolean addJob(Job job)
    {
-      baseImpl_.addJob(job, (item) -> {
-         updateVisibility();
-         
-         if (onAddedItem != null)
-            onAddedItem.accept(item);
-      });
+      if (!baseImpl_.addJob(job))
+         return false;
+      
+      updateVisibility();
+      return true;
    }
    
    @Override
-   public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
+   public boolean insertJob(Job job)
    {
-      baseImpl_.insertJob(job, (item) -> {
-         updateVisibility();
-         
-         if (onInsertedItem != null)
-            onInsertedItem.accept(item);
-      });
+      if (!baseImpl_.insertJob(job))
+         return false;
+      
+      updateVisibility();
+      return true;
    }
    
    @Override
-   public void removeJob(Job job, Command onRemoved)
+   public boolean removeJob(Job job)
    {
-      baseImpl_.removeJob(job, () -> {
-         updateVisibility();
-         
-         if (onRemoved != null)
-            onRemoved.execute();
-      });
+      if (!baseImpl_.removeJob(job))
+         return false;
+      
+      updateVisibility();
+      return true;         
    }
    
    @Override

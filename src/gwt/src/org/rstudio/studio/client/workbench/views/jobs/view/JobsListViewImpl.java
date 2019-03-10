@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
@@ -23,7 +22,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 public class JobsListViewImpl implements JobsListView
 {
@@ -34,24 +32,22 @@ public class JobsListViewImpl implements JobsListView
    }
    
    @Override
-   public void addJob(Job job, Consumer<JobItem> onAddedItem)
+   public boolean addJob(Job job)
    {
       if (jobs_.containsKey(job.id))
-         return;
+         return false;
    
       JobItem item = new JobItem(job);
       jobs_.put(job.id, item);
       list_.insert(item, 0);
-      
-      if (onAddedItem != null)
-         onAddedItem.accept(item);
+      return true;
    }
    
    @Override
-   public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
+   public boolean insertJob(Job job)
    {
       if (jobs_.containsKey(job.id))
-         return;
+         return false;
       
       JobItem item = new JobItem(job);
       jobs_.put(job.id, item);
@@ -64,22 +60,18 @@ public class JobsListViewImpl implements JobsListView
             break;
       }
       list_.insert(item, i);
-      
-      if (onInsertedItem != null)
-         onInsertedItem.accept(item);
+      return true;
    }
    
    @Override
-   public void removeJob(Job job, Command onRemoved)
+   public boolean removeJob(Job job)
    {
       if (!jobs_.containsKey(job.id))
-         return;
+         return false;
       
       list_.remove(jobs_.get(job.id));
       jobs_.remove(job.id);
-      
-      if (onRemoved != null)
-         onRemoved.execute();
+      return true;
    }
    
    @Override
@@ -147,7 +139,7 @@ public class JobsListViewImpl implements JobsListView
       // add each to the panel
       for (Job job: sortedJobs)
       {
-         addJob(job, null);
+         addJob(job);
       }
    }
    
