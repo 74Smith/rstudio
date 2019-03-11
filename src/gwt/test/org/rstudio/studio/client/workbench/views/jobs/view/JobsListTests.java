@@ -157,7 +157,7 @@ public class JobsListTests extends GWTTestCase
    }
 
    /**
-    * Verify we can add a single job and get back the JobItem
+    * Verify we can add a single job and get back the Job
     */
    public void testAddOneJobWithNotify()
    {

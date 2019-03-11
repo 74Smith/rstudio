@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import java.util.Comparator;
 import java.util.List;
 
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
@@ -40,7 +41,7 @@ public class JobsList extends Composite
    {
       initWidget(uiBinder.createAndBindUi(this));
    
-      baseImpl_ = new JobsListViewImpl(list_);
+      listImpl_ = new JobsListViewImpl(list_);
       
       updateVisibility();
    }
@@ -48,9 +49,10 @@ public class JobsList extends Composite
    @Override
    public boolean addJob(Job job)
    {
-      if (!baseImpl_.addJob(job))
+      if (listImpl_.hasJob(job.id))
          return false;
-      
+   
+      listImpl_.addJob(new JobItem(job)); 
       updateVisibility();
       return true;
    }
@@ -58,9 +60,10 @@ public class JobsList extends Composite
    @Override
    public boolean insertJob(Job job)
    {
-      if (!baseImpl_.insertJob(job))
+      if (listImpl_.hasJob(job.id))
          return false;
       
+      listImpl_.insertJob(new JobItem(job));
       updateVisibility();
       return true;
    }
@@ -68,7 +71,7 @@ public class JobsList extends Composite
    @Override
    public boolean removeJob(Job job)
    {
-      if (!baseImpl_.removeJob(job))
+      if (!listImpl_.removeJob(job))
          return false;
       
       updateVisibility();
@@ -78,44 +81,55 @@ public class JobsList extends Composite
    @Override
    public void updateJob(Job job)
    {
-      baseImpl_.updateJob(job);
+      listImpl_.updateJob(job);
    }
    
    @Override
    public void clear()
    {
-      baseImpl_.clear();
+      listImpl_.clear();
       updateVisibility();
    }
    
    @Override
    public void syncElapsedTime(int timestamp)
    {
-      baseImpl_.syncElapsedTime(timestamp);
+      listImpl_.syncElapsedTime(timestamp);
    }
    
    @Override
    public Job getJob(String id)
    {
-      return baseImpl_.getJob(id);
+      return listImpl_.getJob(id);
    }
    
    @Override
    public int jobCount()
    {
-      return baseImpl_.jobCount();
+      return listImpl_.jobCount();
    }
    
    @Override
    public List<Job> getJobs()
    {
-      return baseImpl_.getJobs();
+      return listImpl_.getJobs();
    }
    
    @Override
    public void setInitialJobs(List<Job> jobs)
    {
-      baseImpl_.setInitialJobs(jobs);
+       // clear any current state
+      clear();
+     
+      // sort jobs by most recently recorded first
+      List<Job> sortedJobs = jobs;
+      sortedJobs.sort(Comparator.comparingInt(j -> j.recorded));
+      
+      // add each to the panel
+      for (Job job: sortedJobs)
+      {
+         addJob(job);
+      }
    }
    
    private void updateVisibility()
@@ -128,5 +142,5 @@ public class JobsList extends Composite
    @UiField Label empty_;
    @UiField ScrollPanel scroll_;
 
-   private final JobsListViewImpl baseImpl_;
+   private final JobsListViewImpl listImpl_;
 }
