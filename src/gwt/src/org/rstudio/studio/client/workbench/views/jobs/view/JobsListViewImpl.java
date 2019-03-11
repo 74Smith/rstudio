@@ -45,8 +45,6 @@ public class JobsListViewImpl
       if (hasJob(item.getJob().id))
          return false;
       
-      jobs_.put(item.getJob().id, item);
-      
       // keep list sorted with most recently recorded jobs first
       int i;
       for (i = 0; i < list_.getWidgetCount(); i++)
@@ -54,7 +52,17 @@ public class JobsListViewImpl
          if (((JobItemView)list_.getWidget(i)).getJob().recorded <= item.getJob().recorded)
             break;
       }
-      list_.insert(item, i);
+      insertJobAt(item, i);
+      return true;
+   }
+   
+   public boolean insertJobAt(JobItemView item, int position)
+   {
+      if (hasJob(item.getJob().id))
+         return false;
+      
+      jobs_.put(item.getJob().id, item);
+      list_.insert(item, position);
       return true;
    }
    

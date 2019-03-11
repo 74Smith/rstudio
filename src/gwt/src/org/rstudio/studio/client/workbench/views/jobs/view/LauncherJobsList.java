@@ -91,16 +91,70 @@ public class LauncherJobsList extends Composite
    }
    
    @Override
-   public boolean insertJob(Job job)
+   public boolean insertJob(Job insertedJob)
    {
-      if (listImpl_.hasJob(job.id))
+      if (listImpl_.hasJob(insertedJob.id))
          return false;
-      
-      listImpl_.insertJob(new LauncherJobItem(job));
+   
+      switch (sortOrder_.getSortOrder())
+      {
+         default:
+         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+            // list implementation inserts based on "recorded"
+            listImpl_.insertJob(new LauncherJobItem(insertedJob));
+            break;
+            
+         case UIPrefsAccessor.JOBS_SORT_STATE:
+            // keep list sorted by most recently recorded jobs first within their state group;
+            // states are sorted based on order determined by remapState()
+            int insertedJobGroup = remapState(insertedJob.state);
+            int insertPosition = 0;
+            for (int i = 0; i < list_.getWidgetCount(); i++)
+            {
+               insertPosition = i;
+               Job currentJob = ((JobItemView) list_.getWidget(i)).getJob();
+               int currentJobGroup = remapState(currentJob.state);
+               if (currentJobGroup > insertedJobGroup)
+               {
+                  // inserted item is first one in its group, insert here
+                  insertPosition = i;
+                  break;
+               }
+               
+               if (currentJobGroup == insertedJobGroup)
+               {
+                  // at start of group, insert in this group
+                  insertPosition = insertInGroup(i, currentJobGroup, insertedJob.recorded);
+                  break;
+               }
+               insertPosition++;
+            }
+            listImpl_.insertJobAt(new LauncherJobItem(insertedJob), insertPosition);
+            break;
+      }
       updateVisibility();
       return true;
    }
-   
+
+   private int insertInGroup(int groupStart, int jobGroup, int insertedJobRecorded)
+   {
+      int i;
+      for (i = groupStart; i < list_.getWidgetCount(); i++)
+      {
+         Job currentJob = ((JobItemView) list_.getWidget(i)).getJob();
+         int currentJobGroup = remapState(currentJob.state);
+         
+         // did we reach the end of the group?
+         if (currentJobGroup != jobGroup)
+            break;
+         
+         // did we reach an older job?
+         if (currentJob.recorded <= insertedJobRecorded)
+            break;
+      }
+      return i;
+   }
+
    @Override
    public boolean removeJob(Job job)
    {
@@ -193,31 +247,31 @@ public class LauncherJobsList extends Composite
       empty_.setVisible(jobCount() == 0);
    }
    
+   private int remapState(int state)
+   {
+      // smallest number shows first when sorted by state
+      switch (state)
+      {
+         default:
+         case JobConstants.STATE_IDLE:
+            return 0;
+         case JobConstants.STATE_RUNNING:
+            return 1;
+         case JobConstants.STATE_SUCCEEDED:
+            return 2;
+         case JobConstants.STATE_FAILED:
+            return 3;
+         case JobConstants.STATE_CANCELLED:
+            return 4;
+      }
+   }
+     
    private class SortbyState implements Comparator<Job>
    {
       // used to sort by status
       public int compare(Job a, Job b)
       {
-         return remapStatus(b.state) - remapStatus(a.state);
-      }
-      
-      private int remapStatus(int status)
-      {
-         // smallest number shows first when sorted by state
-         switch (status)
-         {
-            default:
-            case JobConstants.STATE_IDLE:
-               return 0;
-            case JobConstants.STATE_RUNNING:
-               return 1;
-            case JobConstants.STATE_SUCCEEDED:
-               return 2;
-            case JobConstants.STATE_FAILED:
-               return 3;
-            case JobConstants.STATE_CANCELLED:
-               return 4;
-         }
+         return remapState(b.state) - remapState(a.state);
       }
    }
  

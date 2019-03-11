@@ -161,9 +161,7 @@
                             <g:Label styleName="{styles_.elapsed}" ui:field="elapsed_"></g:Label>
                         </g:cell>
                         <g:cell width="20px" horizontalAlignment="ALIGN_CENTER" verticalAlignment="ALIGN_MIDDLE">
-                            <g:HorizontalPanel height="100%">
-                                <rw:ToolbarButton ui:field="launcherStop_"></rw:ToolbarButton>
-                            </g:HorizontalPanel>
+                            <rw:ToolbarButton ui:field="launcherStop_"></rw:ToolbarButton>
                         </g:cell>
                     </g:HorizontalPanel>
                 </g:VerticalPanel>

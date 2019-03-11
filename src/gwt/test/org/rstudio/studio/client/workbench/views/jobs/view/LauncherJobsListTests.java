@@ -63,7 +63,7 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       return new Job()
       {{
-         id = "12345";
+         id = "11";
          name = "Job1";
          recorded = 5;
          started = 10;
@@ -82,7 +82,7 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       return new Job()
       {{
-         id = "1267890";
+         id = "222";
          name = "Job2";
          recorded = 10;
          started = 10;
@@ -101,7 +101,7 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       return new Job()
       {{
-         id = "abcdef32";
+         id = "33333";
          name = "Job3";
          recorded = 15;
          started = 10;
@@ -153,7 +153,45 @@ public class LauncherJobsListTests extends GWTTestCase
          actions = emptyJsArrayString();
       }};
    }
+
+   private Job getJob6()
+   {
+      return new Job()
+      {{
+         id = "666666";
+         name = "Job6";
+         recorded = 30;
+         started = 10;
+         elapsed = 20;
+         received = 30;
+         completed = 0;
+         progress = 5;
+         max = 10;
+         state = JobConstants.STATE_CANCELLED;
+         type = JobConstants.JOB_TYPE_LAUNCHER;
+         actions = emptyJsArrayString();
+      }};
+   }
    
+   private Job getJob7()
+   {
+      return new Job()
+      {{
+         id = "7777777";
+         name = "Job7";
+         recorded = 35;
+         started = 10;
+         elapsed = 20;
+         received = 30;
+         completed = 0;
+         progress = 5;
+         max = 10;
+         state = JobConstants.STATE_CANCELLED;
+         type = JobConstants.JOB_TYPE_LAUNCHER;
+         actions = emptyJsArrayString();
+      }};
+   }
+    
    @Override
    public String getModuleName()
    {
@@ -364,7 +402,7 @@ public class LauncherJobsListTests extends GWTTestCase
       Assert.assertEquals(id3, fetchJob3.id);
    }
 
-   //  Insert --------------------------------------------------
+   //  Insert (default sort order) ------------------------
 
    /**
     * Verify we can insert a single Job
@@ -493,7 +531,7 @@ public class LauncherJobsListTests extends GWTTestCase
     * Verify inserted jobs are sorted by "recorded" field. The most recently
     * recorded (highest value) should appear earliest in the list.
     */
-   public void testInsertSortOrder()
+   public void testInsertSortByRecordedOrder()
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
@@ -522,6 +560,209 @@ public class LauncherJobsListTests extends GWTTestCase
       Assert.assertEquals(id2, fetchJob2.id);
       Assert.assertEquals(id3, fetchJob3.id);
    }
+   
+   //  Insert (sorted by state, then by recorded) -------------------------------------
+   
+   public void testInsertOneJobByState()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1();
+
+      Assert.assertTrue(list.insertJob(job1));
+      Assert.assertEquals(list.jobCount(), 1);
+   }
+
+   public void testInsertFetchJobByState()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1();
+      String id = job1.id;
+
+      Assert.assertTrue(list.insertJob(job1));
+      Job fetchedJob = list.getJob(id);
+      Assert.assertNotNull(fetchedJob);
+      Assert.assertEquals(fetchedJob.id, id);
+   }
+
+   public void testInsertOneJobWithNotifyByState()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1();
+      String id = job1.id;
+
+      Assert.assertTrue(list.insertJob(job1));
+      Job insertedJob = list.getJob(id);
+      Assert.assertEquals(insertedJob.id, id);
+   }
+
+   public void testInsertThreeJobsByState()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1();
+      String id1 = job1.id;
+      Job job2 = getJob2();
+      String id2 = job2.id;
+      Job job3 = getJob3();
+      String id3 = job3.id;
+
+      Assert.assertTrue(list.insertJob(job1));
+      Job insertedJob = list.getJob(id1);
+      Assert.assertEquals(insertedJob.id, id1);
+      
+      Assert.assertTrue(list.insertJob(job2));
+      Job insertedJob2 = list.getJob(id2);
+      Assert.assertEquals(insertedJob2.id, id2);
+      
+      Assert.assertTrue(list.insertJob(job3));
+      Job insertedJob3 = list.getJob(id3); 
+      Assert.assertEquals(insertedJob3.id, id3);
+   }
+
+   public void testInsertThreeJobsWithDupsByState()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1();
+      Job job2 = getJob2();
+      Job job3 = getJob3();
+
+      Assert.assertTrue(list.insertJob(job1));
+      Assert.assertTrue(list.insertJob(job2));
+      Assert.assertTrue(list.insertJob(job3));
+
+      Assert.assertEquals(3, list.jobCount());
+
+      Assert.assertFalse(list.insertJob(job2));
+      Assert.assertEquals(3, list.jobCount());
+   }
+
+   public void testInsertedGettingListByState()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1();
+      Job job2 = getJob2();
+      Job job3 = getJob3();
+
+      Assert.assertTrue(list.insertJob(job2));
+      Assert.assertTrue(list.insertJob(job3));
+      Assert.assertTrue(list.insertJob(job1));
+
+      List<Job> jobs = list.getJobs();
+      Assert.assertEquals(3, jobs.size());
+   }
+
+   public void testInsertMultipleStates()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1(); // RUNNING
+      String id1 = job1.id;
+      Assert.assertEquals(job1.state, JobConstants.STATE_RUNNING);
+      Job job4 = getJob4(); // IDLE
+      String id4 = job4.id;
+      Assert.assertEquals(job4.state, JobConstants.STATE_IDLE);
+      Job job6 = getJob6(); // CANCELLED
+      String id6 = job6.id;
+      Assert.assertEquals(job6.state, JobConstants.STATE_CANCELLED);
+
+      Assert.assertTrue(list.insertJob(job1)); // should be middle of list
+      Assert.assertTrue(list.insertJob(job4)); // should be first in list
+      Assert.assertTrue(list.insertJob(job6)); // should be last in list
+
+      List<Job> jobs = list.getJobs();
+      Job fetchJob1 = jobs.get(1);
+      Job fetchJob4 = jobs.get(0);
+      Job fetchJob6 = jobs.get(2);
+      
+      Assert.assertEquals(id1, fetchJob1.id);
+      Assert.assertEquals(id4, fetchJob4.id);
+      Assert.assertEquals(id6, fetchJob6.id);
+   }
+   
+   public void testInsertMultipleStates2()
+   {
+      FakeSortOrderPref sortOrder = new FakeSortOrderPref();
+      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      LauncherJobsList list = new LauncherJobsList(
+            sortOrder,
+            new FakeLauncherJobManager());
+
+      Job job1 = getJob1();
+      String id1 = job1.id;
+      Job job2 = getJob2();
+      String id2 = job2.id;
+      Job job3 = getJob3();
+      String id3 = job3.id;
+      Job job4 = getJob4();
+      String id4 = job4.id;
+      Job job5 = getJob5();
+      String id5 = job5.id;
+      Job job6 = getJob6();
+      String id6 = job6.id;
+      Job job7 = getJob7();
+      String id7 = job7.id;
+
+      list.insertJob(job2); // (running) middle-aged item, should stay in middle of running jobs
+      list.insertJob(job1); // (running) oldest item, should be at the end of running jobs
+      list.insertJob(job3); // (running) newest item, should be at beginning of list of running jobs
+      list.insertJob(job5); // (succeeded) should appear after all (running) jobs
+      list.insertJob(job4); // (idle) should appear at beginning of list
+      list.insertJob(job6); // (cancelled) should appear at end of list
+      list.insertJob(job7); // (cancelled) newer than 6, should appear before it after last running job
+
+      Assert.assertEquals(7, list.jobCount());
+
+      List<Job> jobs = list.getJobs();
+
+      Job fetchJob1 = jobs.get(3);
+      Job fetchJob2 = jobs.get(2);
+      Job fetchJob3 = jobs.get(1);
+      Job fetchJob4 = jobs.get(0);
+      Job fetchJob5 = jobs.get(4);
+      Job fetchJob6 = jobs.get(6);
+      Job fetchJob7 = jobs.get(5);
+
+      Assert.assertEquals(id1, fetchJob1.id); // expected 1, got 3
+      Assert.assertEquals(id2, fetchJob2.id);
+      Assert.assertEquals(id3, fetchJob3.id);
+      Assert.assertEquals(id4, fetchJob4.id);
+      Assert.assertEquals(id5, fetchJob5.id);
+      Assert.assertEquals(id6, fetchJob6.id);
+      Assert.assertEquals(id7, fetchJob7.id);
+   }
 
    // setInitialJobs -------------------------------------------
 
@@ -530,7 +771,7 @@ public class LauncherJobsListTests extends GWTTestCase
     * "recorded" field, with the most recently recorded at the beginning of the list
     * (position 0).
     */
-   public void testSetInitialJobs()
+   public void testSetInitialJobsSortedByRecorded()
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
@@ -563,6 +804,7 @@ public class LauncherJobsListTests extends GWTTestCase
       Assert.assertEquals(id2, fetchJob2.id);
       Assert.assertEquals(id3, fetchJob3.id);
    }
+
    /**
     * Test adding a batch of jobs. These should come back sorted by the
     * "state" field, in this order:
@@ -598,16 +840,22 @@ public class LauncherJobsListTests extends GWTTestCase
       String id4 = job4.id;
       Job job5 = getJob5();
       String id5 = job5.id;
+      Job job6 = getJob6();
+      String id6 = job6.id;
+      Job job7 = getJob7();
+      String id7 = job7.id;
    
       jobs.add(job2); // (running) middle-aged item, should stay in middle of running jobs
       jobs.add(job1); // (running) oldest item, should be at the end of running jobs
       jobs.add(job3); // (running) newest item, should be at beginning of list of running jobs
-      jobs.add(job5); // (succeeded) should appear at end of list
+      jobs.add(job5); // (succeeded) should appear after all (running) jobs
       jobs.add(job4); // (idle) should appear at beginning of list
+      jobs.add(job6); // (cancelled) should appear at end of list
+      jobs.add(job7); // (cancelled) newer than 6, should appear before it after last running job
    
       list.setInitialJobs(jobs);
    
-      Assert.assertEquals(5, list.jobCount());
+      Assert.assertEquals(7, list.jobCount());
    
       List<Job> sortedJobs = list.getJobs();
    
@@ -616,29 +864,37 @@ public class LauncherJobsListTests extends GWTTestCase
       Job fetchJob3 = sortedJobs.get(1);
       Job fetchJob4 = sortedJobs.get(0);
       Job fetchJob5 = sortedJobs.get(4);
+      Job fetchJob6 = sortedJobs.get(6);
+      Job fetchJob7 = sortedJobs.get(5);
    
       Assert.assertEquals(id1, fetchJob1.id);
       Assert.assertEquals(id2, fetchJob2.id);
       Assert.assertEquals(id3, fetchJob3.id);
       Assert.assertEquals(id4, fetchJob4.id);
       Assert.assertEquals(id5, fetchJob5.id);
+      Assert.assertEquals(id6, fetchJob6.id);
+      Assert.assertEquals(id7, fetchJob7.id);
       
       // resort by "recorded"
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_RECORDED);
       list.resort();
       sortedJobs = list.getJobs();
       
-      fetchJob1 = sortedJobs.get(4);
-      fetchJob2 = sortedJobs.get(3);
-      fetchJob3 = sortedJobs.get(2);
-      fetchJob4 = sortedJobs.get(1);
-      fetchJob5 = sortedJobs.get(0);
+      fetchJob1 = sortedJobs.get(6);
+      fetchJob2 = sortedJobs.get(5);
+      fetchJob3 = sortedJobs.get(4);
+      fetchJob4 = sortedJobs.get(3);
+      fetchJob5 = sortedJobs.get(2);
+      fetchJob6 = sortedJobs.get(1);
+      fetchJob7 = sortedJobs.get(0);
    
       Assert.assertEquals(id1, fetchJob1.id);
       Assert.assertEquals(id2, fetchJob2.id);
       Assert.assertEquals(id3, fetchJob3.id);
       Assert.assertEquals(id4, fetchJob4.id);
       Assert.assertEquals(id5, fetchJob5.id);
+      Assert.assertEquals(id6, fetchJob6.id);
+      Assert.assertEquals(id7, fetchJob7.id);
    }
 
    // clear ----------------------------------------------------
