@@ -147,7 +147,7 @@ bool SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
       }
 
       boost::posix_time::ptime lastUpdateTime;
-      error = getLastUpdateTime(job, slurmTz_, &lastUpdateTime);
+      error = getLastUpdateTime(job, status, slurmTz_, &lastUpdateTime);
       if (error)
       {
          LOG_ERROR_MESSAGE("Failed to get last update time for job " + pExistingJob->id);

@@ -487,6 +487,7 @@ Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummarie
 }
 
 Error getLastUpdateTime(const JobDesc& slurmJob,
+                        const std::string& jobStatus,
                         SlurmTimeZonePtr slurmTz,
                         boost::posix_time::ptime* pLastUpdateTime)
 {
@@ -499,15 +500,24 @@ Error getLastUpdateTime(const JobDesc& slurmJob,
 
    boost::posix_time::ptime lastUpdateTime = slurmTz->parseTime(submitTime);
 
-   boost::posix_time::ptime temp = slurmTz->parseTime(endTime);
-   if ((lastUpdateTime.is_not_a_date_time()) ||
-      (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
-      lastUpdateTime = temp;
+   // Ignore end time if the job isn't finished.
+   boost::posix_time::ptime temp;
+   if (Job::Status::isTerminal(jobStatus))
+   {
+      temp = slurmTz->parseTime(endTime);
+      if ((lastUpdateTime.is_not_a_date_time()) ||
+          (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+         lastUpdateTime = temp;
+   }
 
-   temp =slurmTz->parseTime(startTime);
-   if ((lastUpdateTime.is_not_a_date_time()) ||
-      (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
-      lastUpdateTime = temp;
+   // Ignore the start time if the job hasn't started.
+   if (jobStatus != Job::Status::Pending)
+   {
+      temp = slurmTz->parseTime(startTime);
+      if ((lastUpdateTime.is_not_a_date_time()) ||
+          (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+         lastUpdateTime = temp;
+   }
 
    temp = slurmTz->parseTime(lastCheckTime);
    if ((lastUpdateTime.is_not_a_date_time()) ||
@@ -624,7 +634,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    pJob->submissionTime = time;
 
-   Error error = getLastUpdateTime(slurmJob, slurmTz, &pJob->lastUpdateTime);
+   Error error = getLastUpdateTime(slurmJob, pJob->status, slurmTz, &pJob->lastUpdateTime);
    util::debugLog([pJob, slurmJob](){ return "Slurm Job to Job actual: " + to_simple_string(pJob->lastUpdateTime) + " possible=" + slurmJob.find(JobField::StartTime)->second + "," + slurmJob.find(JobField::SubmitTime)->second + "," + slurmJob.find(JobField::EndTime)->second + "," + slurmJob.find(JobField::LastCheckTime)->second + "," + slurmJob.find(JobField::EligibleTime)->second + " for job " + pJob->id; });
    if (error)
       return error;

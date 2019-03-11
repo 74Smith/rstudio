@@ -40,7 +40,10 @@ core::Error parseSlurmJobSummaries(const std::string& summariesStr,
                                    JobList* pSummaries);
 core::Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummaries);
 
-core::Error getLastUpdateTime(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, boost::posix_time::ptime* pLastUpdateTime);
+core::Error getLastUpdateTime(const JobDesc& slurmJob,
+                              const std::string& jobStatus,
+                              SlurmTimeZonePtr slurmTz,
+                              boost::posix_time::ptime* pLastUpdateTime);
 core::Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJob);
 core::Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* ppJob);
 
