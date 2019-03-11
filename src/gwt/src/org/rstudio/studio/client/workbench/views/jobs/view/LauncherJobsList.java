@@ -17,12 +17,9 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Consumer;
 
-import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
 import org.rstudio.core.client.DebouncedCommand;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
@@ -43,12 +40,18 @@ public class LauncherJobsList extends Composite
    private static LauncherJobsListUiBinder uiBinder = GWT.create(LauncherJobsListUiBinder.class);
    
    interface LauncherJobsListUiBinder extends UiBinder<Widget, LauncherJobsList> {}
+   
+   public interface SortOrder
+   {
+      int getSortOrder();
+      void setSortOrder(int sortOrder);
+   }
 
    @Inject
-   public LauncherJobsList(UIPrefs uiPrefs,
+   public LauncherJobsList(SortOrder sortOrder,
                            LauncherJobManager launcherJobManager)
    {
-      uiPrefs_ = uiPrefs;
+      sortOrder_ = sortOrder;
       launcherJobManager_ = launcherJobManager;
 
       // limit how often we resort after an item updates; we can receive
@@ -64,7 +67,7 @@ public class LauncherJobsList extends Composite
 
       initWidget(uiBinder.createAndBindUi(this));
    
-      baseImpl_ = new JobsListViewImpl(list_);
+      listImpl_ = new JobsListViewImpl(list_);
  
       updateVisibility();
    }
@@ -77,74 +80,127 @@ public class LauncherJobsList extends Composite
    }
    
    @Override
-   public void addJob(Job job, Consumer<JobItem> onAddedItem)
+   public boolean addJob(Job job)
    {
-      baseImpl_.addJob(job, (item) -> {
-         updateVisibility();
-         
-         if (onAddedItem != null)
-            onAddedItem.accept(item);
-      });
+      if (listImpl_.hasJob(job.id))
+         return false;
+      
+      listImpl_.addJob(new LauncherJobItem(job));
+      updateVisibility();
+      return true;
    }
    
    @Override
-   public void insertJob(Job job, Consumer<JobItem> onInsertedItem)
+   public boolean insertJob(Job insertedJob)
    {
-      baseImpl_.insertJob(job, (item) -> {
-         updateVisibility();
-         
-         if (onInsertedItem != null)
-            onInsertedItem.accept(item);
-      });
-   }
+      if (listImpl_.hasJob(insertedJob.id))
+         return false;
    
-   @Override
-   public void removeJob(Job job, Command onRemoved)
+      switch (sortOrder_.getSortOrder())
+      {
+         default:
+         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+            // list implementation inserts based on "recorded"
+            listImpl_.insertJob(new LauncherJobItem(insertedJob));
+            break;
+            
+         case UIPrefsAccessor.JOBS_SORT_STATE:
+            // keep list sorted by most recently recorded jobs first within their state group;
+            // states are sorted based on order determined by remapState()
+            int insertedJobGroup = remapState(insertedJob.state);
+            int insertPosition = 0;
+            for (int i = 0; i < list_.getWidgetCount(); i++)
+            {
+               insertPosition = i;
+               Job currentJob = ((JobItemView) list_.getWidget(i)).getJob();
+               int currentJobGroup = remapState(currentJob.state);
+               if (currentJobGroup > insertedJobGroup)
+               {
+                  // inserted item is first one in its group, insert here
+                  insertPosition = i;
+                  break;
+               }
+               
+               if (currentJobGroup == insertedJobGroup)
+               {
+                  // at start of group, insert in this group
+                  insertPosition = insertInGroup(i, currentJobGroup, insertedJob.recorded);
+                  break;
+               }
+               insertPosition++;
+            }
+            listImpl_.insertJobAt(new LauncherJobItem(insertedJob), insertPosition);
+            break;
+      }
+      updateVisibility();
+      return true;
+   }
+
+   private int insertInGroup(int groupStart, int jobGroup, int insertedJobRecorded)
    {
-      baseImpl_.removeJob(job, () -> {
-         updateVisibility();
+      int i;
+      for (i = groupStart; i < list_.getWidgetCount(); i++)
+      {
+         Job currentJob = ((JobItemView) list_.getWidget(i)).getJob();
+         int currentJobGroup = remapState(currentJob.state);
          
-         if (onRemoved != null)
-            onRemoved.execute();
-      });
+         // did we reach the end of the group?
+         if (currentJobGroup != jobGroup)
+            break;
+         
+         // did we reach an older job?
+         if (currentJob.recorded <= insertedJobRecorded)
+            break;
+      }
+      return i;
+   }
+
+   @Override
+   public boolean removeJob(Job job)
+   {
+      if (!listImpl_.removeJob(job))
+         return false;
+      
+      updateVisibility();
+      return true;
    }
    
    @Override
    public void updateJob(Job job)
    {
-      baseImpl_.updateJob(job);
+      listImpl_.updateJob(job);
       resortTimer_.nudge();
    }
    
    @Override
    public void clear()
    {
-      baseImpl_.clear();
+      listImpl_.clear();
       updateVisibility();
    }
    
    @Override
    public void syncElapsedTime(int timestamp)
    {
-      baseImpl_.syncElapsedTime(timestamp);
+      listImpl_.syncElapsedTime(timestamp);
    }
    
    @Override
    public Job getJob(String id)
    {
-      return baseImpl_.getJob(id);
+      return listImpl_.getJob(id);
    }
    
    @Override
    public int jobCount()
    {
-      return baseImpl_.jobCount();
+      return listImpl_.jobCount();
    }
 
    @Override
    public List<Job> getJobs()
    {
-      return baseImpl_.getJobs();
+      return listImpl_.getJobs();
    }
    
    @Override
@@ -161,7 +217,7 @@ public class LauncherJobsList extends Composite
       // same "states" below
       sortedJobs.sort(Comparator.comparingInt(j -> j.recorded));
       
-      switch (uiPrefs_.launcherJobsSort().getValue())
+      switch (sortOrder_.getSortOrder())
       {
          default:
          case UIPrefsAccessor.JOBS_SORT_RECORDED:
@@ -176,13 +232,13 @@ public class LauncherJobsList extends Composite
       // add each to the panel
       for (Job job: sortedJobs)
       {
-         addJob(job, null);
+         addJob(job);
       }
    }
    
    public void resort()
    {
-      setInitialJobs(baseImpl_.getJobs());
+      setInitialJobs(listImpl_.getJobs());
    }
   
    private void updateVisibility()
@@ -191,31 +247,31 @@ public class LauncherJobsList extends Composite
       empty_.setVisible(jobCount() == 0);
    }
    
+   private int remapState(int state)
+   {
+      // smallest number shows first when sorted by state
+      switch (state)
+      {
+         default:
+         case JobConstants.STATE_IDLE:
+            return 0;
+         case JobConstants.STATE_RUNNING:
+            return 1;
+         case JobConstants.STATE_SUCCEEDED:
+            return 2;
+         case JobConstants.STATE_FAILED:
+            return 3;
+         case JobConstants.STATE_CANCELLED:
+            return 4;
+      }
+   }
+     
    private class SortbyState implements Comparator<Job>
    {
       // used to sort by status
       public int compare(Job a, Job b)
       {
-         return remapStatus(b.state) - remapStatus(a.state);
-      }
-      
-      private int remapStatus(int status)
-      {
-         // smallest number shows first when sorted by state
-         switch (status)
-         {
-            default:
-            case JobConstants.STATE_IDLE:
-               return 0;
-            case JobConstants.STATE_RUNNING:
-               return 1;
-            case JobConstants.STATE_SUCCEEDED:
-               return 2;
-            case JobConstants.STATE_FAILED:
-               return 3;
-            case JobConstants.STATE_CANCELLED:
-               return 4;
-         }
+         return remapState(b.state) - remapState(a.state);
       }
    }
  
@@ -223,10 +279,10 @@ public class LauncherJobsList extends Composite
    @UiField Label empty_;
    @UiField ScrollPanel scroll_;
    
-   private final JobsListViewImpl baseImpl_;
+   private final JobsListViewImpl listImpl_;
    private final DebouncedCommand resortTimer_;
 
    // Injected ----
-   private final UIPrefs uiPrefs_;
+   private final SortOrder sortOrder_;
    private final LauncherJobManager launcherJobManager_;
 }
