@@ -33,8 +33,10 @@ import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManagerPro;
+import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsList;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsPaneWidgets;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsPaneWidgetsPro;
+import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsSortOrder;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditorPro;
 
@@ -58,5 +60,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(JobLauncherServerOperationsPro.class).to(RemoteServerPro.class);
       bind(SessionOpener.class).to(SessionOpenerPro.class);
       bind(LauncherJobsPaneWidgets.class).to(LauncherJobsPaneWidgetsPro.class);
+      bind(LauncherJobsList.SortOrder.class).to(LauncherJobsSortOrder.class);
    }
 }
