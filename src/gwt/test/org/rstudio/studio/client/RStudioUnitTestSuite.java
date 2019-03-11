@@ -54,6 +54,7 @@ public class RStudioUnitTestSuite extends GWTTestSuite
       
       // Pro-only tests
       suite.addTestSuite(LauncherJobTests.class);
+      
       return suite;
    }
 }
