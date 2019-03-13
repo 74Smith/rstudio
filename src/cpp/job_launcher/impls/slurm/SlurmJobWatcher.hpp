@@ -57,7 +57,7 @@ private:
    boost::shared_ptr<bool> cancelStreamFlag_;
    boost::shared_ptr<boost::mutex> mutex_;
 
-   bool updateJob(const JobDesc& jobDesc, JobPtr pExistingJob);
+   void updateJob(const JobDesc& jobDesc, JobPtr pExistingJob);
 };
 
 typedef boost::shared_ptr<SlurmJobWatcher> SlurmJobWatcherPtr;

@@ -246,19 +246,6 @@ void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
    }
 }
 
-boost::optional<int> getExitCode(const std::string& slurmExitCode)
-{
-   // ExitCode is in the from "script:slurm". We want whichever is non-zero.
-   std::vector<std::string> splitVec;
-   boost::split(splitVec, slurmExitCode, boost::is_any_of(":"));
-
-   // The script error code is nonsense if the slurm error code is non-zero.
-   if (splitVec[1] == "0")
-      return safe_convert::stringTo<int>(splitVec[0]);
-
-   return boost::optional<int>();
-}
-
 Error doParseJob(const std::string& jobStr, JobDesc* job)
 {
    // The first key is everything from the start of the string to the first "=" and the first value
@@ -306,10 +293,11 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 {
    // This string has no key names - fields will always been in a specifc order with a set length
    // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime.
-   // All fields are length 20 except Name which is length 500 and Reason which is 50.
-   // Total length is (20 * 8) + 500 + 50 = 710
+   // All fields are length 20 except Name, which is length 500, Reason, which is length 50, and Exit Code which is
+   // length 10.
+   // Total length is (20 * 8) + 500 + 50 + 10 = 720
    JobDesc job;
-   if (jobStr.size() != 710)
+   if (jobStr.size() != 720)
       return Error(errc::InvalidResponse, ERROR_LOCATION);
 
    // If any single field takes up the full space, there's a possible truncation. We can't know if
@@ -342,8 +330,6 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    if (job[JobField::Reason].size() == 50)
       return Error(errc::Truncation, ERROR_LOCATION);
 
-
-   static const std::string noneStr = "NONE";
    job[JobField::SubmitTime] = boost::trim_copy(jobStr.substr(610, 20));
    if (job[JobField::SubmitTime].size() == 20) // Same as state.
       return Error(errc::Truncation, ERROR_LOCATION);
@@ -364,6 +350,10 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    if (job[JobField::EndTime].size() == 20) // Same as state.
       return Error(errc::Truncation, ERROR_LOCATION);
 
+   job[JobField::ExitCode] = boost::trim_copy(jobStr.substr(710, 10));
+   if (job[JobField::ExitCode].size() == 10)
+      return Error(errc::Truncation, ERROR_LOCATION);
+
    *pJob = job;
    return Success();
 }
@@ -379,6 +369,22 @@ bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath)
 
 
    return boost::regex_match(filePath, expr);
+}
+
+boost::optional<int> parseExitCode(const std::string& exitCode)
+{
+   // ExitCode is in the from "script:slurm". We want whichever is non-zero.
+   // Depending on the source (squeue vs. sbatch) it may just be the script exit code.
+   std::vector<std::string> splitVec;
+   boost::split(splitVec, exitCode, boost::is_any_of(":"));
+
+   BOOST_ASSERT(!splitVec.empty());
+
+   // The script error code is nonsense if the slurm error code is non-zero.
+   if ((splitVec.size() == 1) || (splitVec[1] == "0"))
+      return safe_convert::stringTo<int>(splitVec[0]);
+
+   return boost::optional<int>();
 }
 
 // This function does not handle an empty string input.
@@ -562,7 +568,7 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
       pJob->workingDirectory = slurmJob.find(JobField::WorkingDir)->second;
 
    if (Job::Status::isTerminal(pJob->status))
-      pJob->exitCode = getExitCode(slurmJob.find(JobField::ExitCode)->second);
+      pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
 
    return Success();
 }
@@ -617,7 +623,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    JobState::toJobStatus(slurmJob, pJob);
 
    if (Job::Status::isTerminal(pJob->status))
-      pJob->exitCode = getExitCode(slurmJob.find(JobField::ExitCode)->second);
+      pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
 
    pJob->command = slurmJob.find(JobField::Command)->second;
    pJob->exe = slurmJob.find(JobField::Exe)->second;
