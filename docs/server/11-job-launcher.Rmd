@@ -118,7 +118,7 @@ docker pull rstudio/r-session-base:centos6-latest
 After pulling the desired image, you will need to create your own Dockerfile that extends from the r-session-base image and adds whatever versions of R you want to be available to your users, as well as adding any R packages that they will need. For example, your Dockerfile should look similar to the following:
 
 ```
-FROM rstudio/r-session:centos6-latest
+FROM rstudio/r-session-base:centos6-latest
 
 # install desired versions of R
 RUN yum install -y R
