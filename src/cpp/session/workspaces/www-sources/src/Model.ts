@@ -41,6 +41,13 @@ export default class Model {
    private pendingSession: INewSession | null; 
    private csrfToken: string;
 
+   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
+   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
+   // <root> URL may be behind a reverse-proxied path, such that the ultimate RPC url path is
+   // something like:
+   // https://servername/rstudio/job_launcher_rpc.
+   private rpcUrlPrefix = "../../..";
+
    constructor() {
       this.timestamp = 0;
       this.modelXHR = null;
@@ -177,7 +184,7 @@ export default class Model {
                          onError: (error: string) => void)
    {
       const xhr = new XMLHttpRequest();
-      xhr.open('post', '/job_launcher_rpc/get_jobs');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_jobs');
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: ISessionJobResult | null = null;
@@ -214,7 +221,7 @@ export default class Model {
                  onError: (error: string) => void)
    {
       const xhr = new XMLHttpRequest();
-      xhr.open('post', '/job_launcher_rpc/get_job');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_job');
       xhr.onload = evt => {
          let result: IJobResult | null = null;
          try {
@@ -245,7 +252,7 @@ export default class Model {
                              onResult: (result: boolean) => void,
                              onError: (error: string) => void) {
       const xhr = new XMLHttpRequest();
-      xhr.open('post', '/job_launcher_rpc/get_jobs');
+      xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_jobs');
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = evt => {
          let result: ISessionJobResult | null = null;
@@ -298,7 +305,7 @@ export default class Model {
     */
    public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
       const stream = new HttpStream<IJobOutput>(
-         '/job_launcher_rpc/output_stream', this.csrfToken, callback);
+         this.rpcUrlPrefix + '/job_launcher_rpc/output_stream', this.csrfToken, callback);
 
       stream.begin({
          method: "output_stream",
@@ -313,7 +320,7 @@ export default class Model {
     */
    public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
       const stream = new HttpStream<IJobStatusUpdate>(
-         '/job_launcher_rpc/status_stream', this.csrfToken, callback);
+         this.rpcUrlPrefix + '/job_launcher_rpc/status_stream', this.csrfToken, callback);
 
       stream.begin({
          method: "status_stream",
@@ -329,7 +336,7 @@ export default class Model {
    public startJobResourceStream(jobId: string, 
       callback: (update: IJobResourceUtilization) => void) {
       const stream = new HttpStream<IJobResourceUtilization>(
-         '/job_launcher_rpc/resource_utilization_stream', this.csrfToken, callback);
+         this.rpcUrlPrefix + '/job_launcher_rpc/resource_utilization_stream', this.csrfToken, callback);
 
       stream.begin({
          method: "status_stream",
@@ -346,7 +353,7 @@ export default class Model {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
-      $.ajax("/job_launcher_rpc/launch_session", {
+      $.ajax(this.rpcUrlPrefix + "/job_launcher_rpc/launch_session", {
          beforeSend: (req: XMLHttpRequest) => {
             req.setRequestHeader("X-CSRF-Token", this.csrfToken);
          },
@@ -574,7 +581,7 @@ export default class Model {
     */
    private startStatusStream() {
       this.statusStream = new HttpStream<IJobStatusUpdate>(
-         '/job_launcher_rpc/status_stream',
+         this.rpcUrlPrefix + '/job_launcher_rpc/status_stream',
          this.csrfToken,
          (update: IJobStatusUpdate) => {
             if (update !== null && this.model !== null) {
