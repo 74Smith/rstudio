@@ -14,8 +14,8 @@ sudo docker login
 echo ""
 
 for i in ${images[@]}; do
-   FROM_IMAGE="rstudio/r-session:$i-$TYPE"
-   TO_IMAGE="rstudio/r-session:$i-$VERSION"
+   FROM_IMAGE="rstudio/r-session-base:$i-$TYPE"
+   TO_IMAGE="rstudio/r-session-base:$i-$VERSION"
 
    echo "Pulling $FROM_IMAGE"
    sudo docker pull "$FROM_IMAGE"
