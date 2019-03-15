@@ -558,8 +558,6 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
 
    pJob->lastUpdateTime = pJob->submissionTime;
 
-   util::debugLog([pJob, slurmJob](){ return "updateJobInfo: actual=" + to_simple_string(pJob->lastUpdateTime) + " from=" + slurmJob.find(JobField::SubmitTime)->second + " for job " + pJob->id; });
-
    if (pJob->stdoutFile.empty())
       pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
    if (pJob->stderrFile.empty())
@@ -641,7 +639,6 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    pJob->submissionTime = time;
 
    Error error = getLastUpdateTime(slurmJob, pJob->status, slurmTz, &pJob->lastUpdateTime);
-   util::debugLog([pJob, slurmJob](){ return "Slurm Job to Job actual: " + to_simple_string(pJob->lastUpdateTime) + " possible=" + slurmJob.find(JobField::StartTime)->second + "," + slurmJob.find(JobField::SubmitTime)->second + "," + slurmJob.find(JobField::EndTime)->second + "," + slurmJob.find(JobField::LastCheckTime)->second + "," + slurmJob.find(JobField::EligibleTime)->second + " for job " + pJob->id; });
    if (error)
       return error;
 
