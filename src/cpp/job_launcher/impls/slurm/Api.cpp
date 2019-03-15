@@ -336,43 +336,19 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
    bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
 
    // create a new stream
-   if (options().useSSH())
-   {
-      return boost::shared_ptr<OutputStream>(
-         new FileOutputStream(
-            supervisor_,
-            streamingMode,
-            pJob->user,
-            stdout,
-            stderr,
-            boost::bind(&ApiBase::onOutputDataCallback,
-                        boost::weak_ptr<ApiBase>(shared_from_this()),
-                        requestId, pJob->id, _1, _2),
-            boost::bind(&ApiBase::onOutputErrorCallback,
-                        boost::weak_ptr<ApiBase>(shared_from_this()),
-                        requestId, pJob->id),
-            options().sshCommand(),
-            options().runSshAsRoot() ? options().rootUser() : pJob->user,
-            options().sshKeyPath(),
-            options().sshHost(),
-            options().sshPort()));
-   }
-   else
-   {
-      return boost::shared_ptr<OutputStream>(
-         new FileOutputStream(
-            supervisor_,
-            streamingMode,
-            pJob->user,
-            stdout,
-            stderr,
-            boost::bind(&ApiBase::onOutputDataCallback,
-                        boost::weak_ptr<ApiBase>(shared_from_this()),
-                        requestId, pJob->id, _1, _2),
-            boost::bind(&ApiBase::onOutputErrorCallback,
-                        boost::weak_ptr<ApiBase>(shared_from_this()),
+   return boost::shared_ptr<OutputStream>(
+      new FileOutputStream(
+         supervisor_,
+         streamingMode,
+         pJob->user,
+         stdout,
+         stderr,
+         boost::bind(&ApiBase::onOutputDataCallback,
+                     boost::weak_ptr<ApiBase>(shared_from_this()),
+                     requestId, pJob->id, _1, _2),
+         boost::bind(&ApiBase::onOutputErrorCallback,
+                     boost::weak_ptr<ApiBase>(shared_from_this()),
                         requestId, pJob->id)));
-   }
 }
 
 Error Api::bootstrap()
@@ -382,9 +358,8 @@ Error Api::bootstrap()
    Error error = slurmApi_->getJobsSync("*", &jobs);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Unable to reach the slurm cluster. Please check that slurmctld is running "
-                        "and that the server (or SSH user, if using SSH) user has permission to run "
-                        "slurm commands.");
+      LOG_ERROR_MESSAGE("Unable to reach the Slurm cluster. Please check that slurmctld is running "
+                        "and that the Slurm service user has permission to run Slurm commands.");
       LOG_ERROR(error);
       return error;
    }
