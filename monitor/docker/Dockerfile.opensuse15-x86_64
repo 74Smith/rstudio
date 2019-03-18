@@ -8,6 +8,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     gcc \
     gcc-c++ \
     glib2-devel \
+    gzip \
     libuser-devel \
     libuuid-devel \
     make \
