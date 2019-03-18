@@ -38,9 +38,15 @@ namespace slurm {
 
 struct SlurmCommand;
 
-typedef std::map<std::string, std::string> JobDesc;
-typedef std::map<std::string, JobDesc> JobList;
+typedef std::map<std::string, std::string> ControlResp;
 
+typedef ControlResp JobDesc;
+typedef ControlResp NodeDesc;
+
+typedef std::map<std::string, JobDesc> JobList;
+typedef std::map<std::string, NodeDesc> NodeList;
+
+typedef boost::function<void(const std::vector<std::string>& addresses, core::Error error)> GetNetworkHandler;
 typedef boost::function<void(const JobDesc& job, core::Error error)> GetJobHandler;
 typedef boost::function<void(const JobList& jobs, core::Error error)> GetJobsHandler;
 typedef boost::function<void(const std::vector<std::string>& partitions, core::Error error)> GetPartitionsHandler;
@@ -54,6 +60,9 @@ public:
             core::system::AsioProcessSupervisor& supervisor) :
       slurmTz_(slurmTz),
       supervisor_(supervisor) { };
+
+   core::Error getNodes(const JobPtr& pJob,
+                        const GetNetworkHandler& onResult);
 
    core::Error getJob(const std::string& id,
                       const std::string& username,
@@ -122,7 +131,14 @@ private:
 
 typedef boost::shared_ptr<SlurmApi> SlurmApiPtr;
 
-// Job Field constants.
+// NodeDesc Field constants
+struct NodeField
+{
+   static const std::string Host;
+   static const std::string Address;
+};
+
+// JobDesc Field constants.
 struct JobField
 {
    static const std::string Arguments; // This is not in the slurm job itself, but will be encoded in the job name.

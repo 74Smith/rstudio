@@ -38,6 +38,7 @@ const SlurmOption BatchOptions::Error        = SlurmOption("--error");
 
 const SlurmOption ControlOptions::Config     = SlurmOption("config");
 const SlurmOption ControlOptions::Jobs       = SlurmOption("job");
+const SlurmOption ControlOptions::Node       = SlurmOption("node");
 const SlurmOption ControlOptions::Show       = SlurmOption("show");
 
 const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");

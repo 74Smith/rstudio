@@ -57,7 +57,13 @@ const std::string kCmdStart = "-cmd=";
 const std::string kExeStart = "-exe=";
 const std::string kTagsStart = "-tags=";
 
-bool containsField(const JobDesc& job, const std::string& field, const std::string& desc)
+const std::string kJobResp = "Job";
+const std::string kNodeResp = "Node";
+
+bool containsField(const std::string& responseType,
+                   const JobDesc& job,
+                   const std::string& field,
+                   const std::string& desc)
 {
    bool hasField = (job.find(field) != job.end());
    if (!hasField)
@@ -246,29 +252,45 @@ void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
    }
 }
 
-Error doParseJob(const std::string& jobStr, JobDesc* job)
+void doParseControlResponse(const std::string& responseStr, ControlResp* response)
 {
    // The first key is everything from the start of the string to the first "=" and the first value
    // starts immediately after the first "=" (hence the ++).
-   long startPos = jobStr.find("=");
-   std::string currentKey = jobStr.substr(0, startPos++);
+   long startPos = responseStr.find("=");
+   std::string currentKey = responseStr.substr(0, startPos++);
 
-   boost::sregex_iterator it(jobStr.begin(), jobStr.end(), boost::regex(" ([A-Z][a-zA-Z:/_]+)="));
+   boost::sregex_iterator it(responseStr.begin(), responseStr.end(), boost::regex(" ([A-Z][a-zA-Z:/_]+)="));
    boost::sregex_iterator itEnd;
    for (; it != itEnd; ++it)
    {
-      (*job)[currentKey] = jobStr.substr(startPos, it->position() - startPos);
+      (*response)[currentKey] = responseStr.substr(startPos, it->position() - startPos);
       startPos = it->position() + it->length();
       currentKey = it->str(1);
    }
 
    // Handle the last value - startPos to the end of the string.
-   (*job)[currentKey] = jobStr.substr(startPos);
+   (*response)[currentKey] = responseStr.substr(startPos);
+}
+
+Error parseSlurmNode(const std::string& nodeStr, NodeDesc* node)
+{
+   doParseControlResponse(nodeStr, node);
+
+   if (!containsField(kNodeResp, *node, NodeField::Host, "a hostname") ||
+       !containsField(kNodeResp, *node, NodeField::Address, "an address"))
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+
+   return Success();
+}
+
+Error doParseJob(const std::string& jobStr, JobDesc* job)
+{
+   doParseControlResponse(jobStr, job);
 
    // These three fields are in every job regardless.
-   if (!containsField(*job, JobField::Id, "an ID") ||
-       !containsField(*job, JobField::Name, "a name") ||
-       !containsField(*job, JobField::User, "a user"))
+   if (!containsField(kJobResp, *job, JobField::Id, "an ID") ||
+       !containsField(kJobResp, *job, JobField::Name, "a name") ||
+       !containsField(kJobResp, *job, JobField::User, "a user"))
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
@@ -278,10 +300,10 @@ Error doParseJob(const std::string& jobStr, JobDesc* job)
       return error;
 
    // These fields should be on the job now.
-   if (!containsField(*job, JobField::Arguments, "arguments") ||
-       !containsField(*job, JobField::Command, "a command") ||
-       !containsField(*job, JobField::Exe, "an exe") ||
-       !containsField(*job, JobField::Tags, "tags"))
+   if (!containsField(kJobResp, *job, JobField::Arguments, "arguments") ||
+       !containsField(kJobResp, *job, JobField::Command, "a command") ||
+       !containsField(kJobResp, *job, JobField::Exe, "an exe") ||
+       !containsField(kJobResp, *job, JobField::Tags, "tags"))
    {
       return Error(errc::ParseError, ERROR_LOCATION);
    }
@@ -389,6 +411,31 @@ boost::optional<int> parseExitCode(const std::string& exitCode)
    return boost::optional<int>();
 }
 
+Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList)
+{
+   std::string trimmedCopy = boost::trim_right_copy_if(nodesStr, boost::is_any_of("\r\n"));
+   std::vector<std::string> lines;
+   boost::split(lines, nodesStr, boost::is_any_of("\r\n"));
+
+   NodeList nodeList;
+   for (std::string line: lines)
+   {
+      // No room for bad responses here - all should be valid.
+      NodeDesc nodeDesc;
+      if (line.empty())
+         continue;
+
+      Error error = parseSlurmNode(line, &nodeDesc);
+      if (error)
+         return error;
+
+      nodeList[nodeDesc[NodeField::Host]] = nodeDesc;
+   }
+
+   *pNodeList = nodeList;
+   return Success();
+}
+
 // This function does not handle an empty string input.
 Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
 {
@@ -401,21 +448,21 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    // an API change.
    // This also allows other parts of the code to safely assume all fields exist on the JobDesc
    // object.
-   if (!containsField(*pJobDesc, JobField::EligibleTime, "an eligible time") ||
-       !containsField(*pJobDesc, JobField::EndTime, "an end time") ||
-       !containsField(*pJobDesc, JobField::ErrorFile, "an error file") ||
-       !containsField(*pJobDesc, JobField::ExitCode, "an exit code") ||
-       !containsField(*pJobDesc, JobField::Input, "an input") ||
-       !containsField(*pJobDesc, JobField::LastCheckTime, "a last-evaluated-for-scheduling time") || // open to rewording on this one
-       !containsField(*pJobDesc, JobField::NodeList, "a node list") ||
-       !containsField(*pJobDesc, JobField::OutputFile, "an output file") ||
-       !containsField(*pJobDesc, JobField::Partition, "a partition") ||
-       !containsField(*pJobDesc, JobField::Reason, "a job state reason") ||
-       !containsField(*pJobDesc, JobField::Resources, "job resources") ||
-       !containsField(*pJobDesc, JobField::StartTime, "a start time") ||
-       !containsField(*pJobDesc, JobField::State, "a job state") ||
-       !containsField(*pJobDesc, JobField::SubmitTime, "a job submission time") ||
-       !containsField(*pJobDesc, JobField::WorkingDir, "a working directory"))
+   if (!containsField(kJobResp, *pJobDesc, JobField::EligibleTime, "an eligible time") ||
+       !containsField(kJobResp, *pJobDesc, JobField::EndTime, "an end time") ||
+       !containsField(kJobResp, *pJobDesc, JobField::ErrorFile, "an error file") ||
+       !containsField(kJobResp, *pJobDesc, JobField::ExitCode, "an exit code") ||
+       !containsField(kJobResp, *pJobDesc, JobField::Input, "an input") ||
+       !containsField(kJobResp, *pJobDesc, JobField::LastCheckTime, "a last-evaluated-for-scheduling time") || // open to rewording on this one
+       !containsField(kJobResp, *pJobDesc, JobField::NodeList, "a node list") ||
+       !containsField(kJobResp, *pJobDesc, JobField::OutputFile, "an output file") ||
+       !containsField(kJobResp, *pJobDesc, JobField::Partition, "a partition") ||
+       !containsField(kJobResp, *pJobDesc, JobField::Reason, "a job state reason") ||
+       !containsField(kJobResp, *pJobDesc, JobField::Resources, "job resources") ||
+       !containsField(kJobResp, *pJobDesc, JobField::StartTime, "a start time") ||
+       !containsField(kJobResp, *pJobDesc, JobField::State, "a job state") ||
+       !containsField(kJobResp, *pJobDesc, JobField::SubmitTime, "a job submission time") ||
+       !containsField(kJobResp, *pJobDesc, JobField::WorkingDir, "a working directory"))
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }

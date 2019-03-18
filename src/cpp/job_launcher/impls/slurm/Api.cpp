@@ -351,6 +351,40 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
                         requestId, pJob->id)));
 }
 
+void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
+{
+   if (pJob->host.empty())
+      comms_->sendResponse(
+         JobNetworkResponse(requestId, nextResponseId(), "" , std::vector<std::string>()));
+
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   Error error = slurmApi_->getNodes(
+      pJob,
+      [instance, requestId, pJob](const std::vector<std::string> addresses, Error error)
+   {
+      if (error)
+         instance->comms_->sendResponse(
+            ErrorResponse(
+               requestId,
+               instance->nextResponseId(),
+               error.code().value(),
+               error.summary()));
+
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+      JobNetworkResponse response(requestId, instance->nextResponseId(), pJob->host, addresses);
+      instance->comms_->sendResponse(response);
+   });
+
+   if (error)
+      comms_->sendResponse(
+         ErrorResponse(
+            requestId,
+            nextResponseId(),
+            error.code().value(),
+            error.summary()));
+
+}
+
 Error Api::bootstrap()
 {
    // Pull down the list of jobs for all users.

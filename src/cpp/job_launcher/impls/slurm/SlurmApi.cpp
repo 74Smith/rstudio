@@ -89,6 +89,9 @@ Error removeOutputFile(const FilePath& file, const std::string& username)
 
 }
 
+const std::string NodeField::Host         = "NodeHostName";
+const std::string NodeField::Address      = "NodeAddr";
+
 const std::string JobField::Arguments     = "Arguments";
 const std::string JobField::Command       = "Command";
 const std::string JobField::EligibleTime  = "EligibleTime";
@@ -279,6 +282,45 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
    *pStatusMessage = statusMessage;
 
    return Success();
+}
+
+Error SlurmApi::getNodes(
+   const JobPtr& pJob,
+   const GetNetworkHandler& onResult)
+{
+   SlurmCommand showNodeCmd = SlurmCommand::Control;
+   showNodeCmd.args.push_back(ControlOptions::Show.toString());
+   showNodeCmd.args.push_back(ControlOptions::Node.toString(pJob->host));
+
+   return doExecCmd(
+      showNodeCmd,
+      "*",
+      [=](const std::string& responseStr, Error error)
+   {
+      std::vector<std::string> emptyVec;
+      if (error)
+         return onResult(emptyVec, error);
+
+      NodeList nodeList;
+      error = parseSlurmNodes(responseStr, &nodeList);
+      if (error)
+         return onResult(emptyVec, error);
+      else if (nodeList.empty())
+      {
+         LOG_ERROR_MESSAGE("No nodes returned from 'scontrol show nodes' for job " + pJob->id);
+         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+      }
+      else if (nodeList.size() > 1)
+      {
+         LOG_ERROR_MESSAGE("Multiple nodes returned from 'scontrol show nodes' for job " + pJob->id + " when 1 was expected.");
+         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+      }
+
+      onResult(
+         { nodeList.begin()->second.find(NodeField::Address)->second },
+         Success());
+   });
+
 }
 
 Error SlurmApi::getJob(
