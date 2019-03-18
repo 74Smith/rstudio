@@ -61,7 +61,7 @@ bool containsField(const JobDesc& job, const std::string& field, const std::stri
 {
    bool hasField = (job.find(field) != job.end());
    if (!hasField)
-      util::debugLog([desc]() { return "Job returned from Slurm does not contain " + desc + "."; });
+      util::debugLog([responseType, desc]() { return responseType + " returned from Slurm does not contain " + desc + "."; });
 
    return hasField;
 }
@@ -292,12 +292,12 @@ Error doParseJob(const std::string& jobStr, JobDesc* job)
 Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 {
    // This string has no key names - fields will always been in a specifc order with a set length
-   // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime.
+   // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime, ExitCode, NodeList.
    // All fields are length 20 except Name, which is length 500, Reason, which is length 50, and Exit Code which is
    // length 10.
-   // Total length is (20 * 8) + 500 + 50 + 10 = 720
+   // Total length is (20 * 9) + 500 + 50 + 10 = 740
    JobDesc job;
-   if (jobStr.size() != 720)
+   if (jobStr.size() != 740)
       return Error(errc::InvalidResponse, ERROR_LOCATION);
 
    // If any single field takes up the full space, there's a possible truncation. We can't know if
@@ -354,6 +354,10 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
    if (job[JobField::ExitCode].size() == 10)
       return Error(errc::Truncation, ERROR_LOCATION);
 
+   job[JobField::NodeList] = boost::trim_copy(jobStr.substr(720, 20));
+   if (job[JobField::ExitCode].size() == 20)
+      return Error(errc::Truncation, ERROR_LOCATION);
+
    *pJob = job;
    return Success();
 }
@@ -366,8 +370,6 @@ bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath)
    // generate if none were specified.
    const boost::regex expr("(?:" + pJob->workingDirectory + "/)?" +
                            replaceSpecialChars(pJob->name) + "-" + pJob->id + ".(?:out|err)");
-
-
    return boost::regex_match(filePath, expr);
 }
 
@@ -567,6 +569,9 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
 
    if (Job::Status::isTerminal(pJob->status))
       pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
+
+   if (pJob->host.empty() && (pJob->host != "(null)") && !slurmJob.find(JobField::NodeList)->second.empty());
+      pJob->host = slurmJob.find(JobField::NodeList)->second;
 
    return Success();
 }

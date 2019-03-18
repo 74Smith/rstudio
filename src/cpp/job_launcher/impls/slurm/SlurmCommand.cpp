@@ -42,7 +42,7 @@ const SlurmOption ControlOptions::Show       = SlurmOption("show");
 
 const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
 // MAINTENANCE NOTE: Updating LongFormat requires an update to parseLongSummary in SlurmObjectHelpers.cpp
-const SlurmOption QueueOptions::LongFormat   = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10");
+const SlurmOption QueueOptions::LongFormat   = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10,nodelist");
 const SlurmOption QueueOptions::User         = SlurmOption("--user");
 const SlurmOption QueueOptions::JobId        = SlurmOption("--jobs");
 
