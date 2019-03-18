@@ -80,7 +80,7 @@ public:
    PluginResponse(const json::Object& json);
 
    // helper method to deserialize from json
-   // this should be used instead of the invidiual constructors for each response type
+   // this should be used instead of the individual constructors for each response type
    // because this method can automatically determine the type of the response
    static boost::shared_ptr<PluginResponse> fromJson(const json::Object& json);
 
