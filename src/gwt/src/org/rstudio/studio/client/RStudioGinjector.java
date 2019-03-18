@@ -115,6 +115,7 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobsPresenterEventH
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManager;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobItemFactory;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobsDisplayImpl;
+import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobItemFactory;
 import org.rstudio.studio.client.workbench.views.output.lint.LintManager;
 import org.rstudio.studio.client.workbench.views.packages.ui.CheckForUpdatesDialog;
 import org.rstudio.studio.client.workbench.views.source.DocsMenu;
@@ -326,4 +327,5 @@ public interface RStudioGinjector extends Ginjector
    JobItemFactory getJobItemFactory();
 
    // Pro-only below here
+   LauncherJobItemFactory getLauncherJobItemFactory();
 }

@@ -16,12 +16,14 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import java.util.Date;
 
+import com.google.inject.Inject;
+import com.google.inject.assistedinject.Assisted;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.widget.ToolbarButton;
-import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.events.FireEvents;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobStopEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
@@ -57,6 +59,9 @@ public class LauncherJobItem extends Composite implements JobItemView
 
       @Source("select_2x.png")
       ImageResource jobSelect();
+
+      @Source("cancel_2x.png")
+      ImageResource jobCancel();
    }
    
    public interface Styles extends CssResource
@@ -81,14 +86,14 @@ public class LauncherJobItem extends Composite implements JobItemView
       String failed();
    }
 
-   public LauncherJobItem(final Job job)
+   @Inject
+   public LauncherJobItem(@Assisted Job job, FireEvents eventBus)
    {
-      launcherStop_ = new ToolbarButton(
-            RStudioGinjector.INSTANCE.getCommands().interruptR().getImageResource(), evt ->
-            {
-               RStudioGinjector.INSTANCE.getEventBus().fireEvent(
-                     new LauncherJobStopEvent(job.id, getJob().state));
-            });
+      eventBus_ = eventBus;
+      launcherStop_ = new ToolbarButton(new ImageResource2x(RESOURCES.jobCancel()), evt ->
+      {
+         eventBus_.fireEvent(new LauncherJobStopEvent(job.id, getJob().state));
+      });
       initWidget(uiBinder.createAndBindUi(this));
       
       name_.setText(job.name);
@@ -112,8 +117,7 @@ public class LauncherJobItem extends Composite implements JobItemView
             // ignore clicks occurring inside the stop button
             return;
          }
-         RStudioGinjector.INSTANCE.getEventBus().fireEvent(
-               new JobSelectionEvent(job.id, job.type, true, true));
+         eventBus_.fireEvent(new JobSelectionEvent(job.id, job.type, true, true));
       };
       select_.addClickHandler(selectJob);
       panel_.addClickHandler(selectJob);
@@ -219,4 +223,7 @@ public class LauncherJobItem extends Composite implements JobItemView
    @UiField FocusPanel panel_;
    @UiField(provided=true) ToolbarButton launcherStop_;
    @UiField Styles styles_;
+
+   // injected
+   private final FireEvents eventBus_;
 }
