@@ -7,6 +7,8 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     cmake \
     gcc \
     gcc-c++ \
+    glib2-devel \
+    libuser-devel \
     libuuid-devel \
     make \
     openssl-devel \
