@@ -67,55 +67,39 @@ sleep 5
 #echo "cd /docker && /docker/build-images.sh && exit" | minikube ssh
 
 echo "Creating service account and permissions..."
-# create service account with necessary impersonation permissions
+
+# create service account with necessary API permissions
 kubectl create namespace rstudio
 
 kubectl create serviceaccount job-launcher --namespace rstudio
-
-kubectl create clusterrole job-launcher-api \
-   --verb=impersonate \
-   --resource=users,groups,serviceaccounts
-
-kubectl create rolebinding job-launcher-impersonation \
-   --clusterrole=job-launcher-api \
-   --group=system:serviceaccounts:rstudio \
-   --namespace=rstudio
 
 kubectl create rolebinding job-launcher-admin \
    --clusterrole=cluster-admin \
    --group=system:serviceaccounts:rstudio \
    --namespace=rstudio
 
-# create rstudio-users role
-kubectl create role rstudio-users \
-   --verb=get,list,watch,create \
-   --resource=jobs,jobs/status \
-   --namespace=rstudio
+kubectl create clusterrole job-launcher-clusters \
+   --verb=get,watch,list \
+   --resource=nodes
 
-kubectl create role rstudio-users-pods \
-   --verb=get,list \
-   --resource=pods,pods/log \
-   --namespace=rstudio
-
-kubectl create rolebinding rstudio-user \
-   --role=rstudio-users \
-   --group=rstudio-users \
-   --namespace=rstudio
-
-kubectl create rolebinding rstudio-user-pods \
-   --role=rstudio-users-pods \
-   --group=rstudio-users \
-   --namespace=rstudio 
-
-kubectl create rolebinding rstudio-api-user \
-   --role=view \
-   --group=rstudio-users
+kubectl create clusterrolebinding job-launcher-clusters \
+   --clusterrole=job-launcher-clusters \
+   --group=system:serviceaccounts:rstudio
 
 # set up necessary permissions to run the kubernetes dashboard
 kubectl create clusterrolebinding kube-system \
    --clusterrole=cluster-admin \
    --group=system:serviceaccounts:kube-system \
    --namespace=kube-system
+
+# add a route entry to the routing table to ensure we can route requests to Kubernetes services
+# first check to see if the route already exists
+if route | grep $(minikube ip) &> /dev/null ; then
+   echo "Minikube route already exists in route table"
+else
+   echo "Adding Minikube route for $(minikube ip)"
+   sudo ip route add 10.0.0.0/8 via $(minikube ip)
+fi
 
 # get the auth token for the service account
 KUBERNETES_AUTH_SECRET=$(kubectl get serviceaccount job-launcher --namespace=rstudio -o jsonpath='{.secrets[0].name}')
@@ -128,3 +112,5 @@ echo "auth-token=$KUBERNETES_AUTH_TOKEN"
 echo "api-url=https://$(minikube ip):8443"
 
 kill %1
+
+
