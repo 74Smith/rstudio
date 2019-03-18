@@ -1,5 +1,5 @@
 /*
- * KubernetesJobPruner.hpp
+ * JobPruner.hpp
  *
  * Copyright (C) 2018 by RStudio, Inc.
  *
@@ -33,8 +33,7 @@ namespace impls {
 typedef boost::function<void()> DeleteHandler;
 typedef boost::function<void(const JobPtr& pJob,
                              const DeleteHandler& onDelete,
-                             const core::http::ErrorHandler& onError)>
-        PruneHandler;
+                             const core::http::ErrorHandler& onError)> PruneHandler;
 
 // Prunes jobs from the job repository based on the configured prune time. On successful prune, will
 // call the PruneHandler "onPrune". The job lock will already be held when "onPrune" is called, so

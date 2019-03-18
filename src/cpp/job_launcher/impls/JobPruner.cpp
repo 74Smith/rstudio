@@ -1,5 +1,5 @@
 /*
- * KubernetesJobPruner.cpp
+ * JobPruner.cpp
  *
  * Copyright (C) 2018 by RStudio, Inc.
  *
