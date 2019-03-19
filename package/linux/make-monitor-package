@@ -36,6 +36,8 @@ elif [ "$DISTRO" == "centos6" ]; then
   PLATFORM=redhat
 elif [ "$DISTRO" == "opensuse" ]; then
   PLATFORM=suse
+elif [ "$DISTRO" == "opensuse15" ]; then
+  PLATFORM=suse15
 fi
 
 OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${PLATFORM}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
