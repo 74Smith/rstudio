@@ -53,7 +53,7 @@ PluginManager::PluginManager(unsigned int numThreads,
                              unsigned int requestTimeoutSeconds,
                              boost::function<void(void)> onTotalFailure,
                              PluginFactory factory) :
-   PluginManager(numThreads, clusters, requestTimeoutSeconds, 0, 0, 24, 0, onTotalFailure, factory)
+   PluginManager(numThreads, clusters, requestTimeoutSeconds, 0, 0, DEFAULT_JOB_EXPIRY_HOURS, 0, onTotalFailure, factory)
 {
 }
 

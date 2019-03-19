@@ -42,7 +42,7 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
                const PluginCallbacks& callbacks) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
           DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
-          DEFAULT_MAX_MISSED_HEARTBEATS, 24, DEFAULT_MAX_MESSAGE_SIZE)
+          DEFAULT_MAX_MISSED_HEARTBEATS, DEFAULT_JOB_EXPIRY_HOURS, DEFAULT_MAX_MESSAGE_SIZE)
 
 {
 }
