@@ -37,6 +37,7 @@
 #define kServerTmpDir                "/tmp/rstudio-rserver"
 #define kLauncherJupyterSessionTag   "rstudio-jupyter-session"
 #define kSessionIdTag                "rstudio-r-session-id"
+#define kLauncherRSessionNameTag     "rstudio-r-session-name"
 
 using namespace rstudio::core ;
 
@@ -246,6 +247,19 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
          continue;
       }
 
+      // get session name
+      iter = std::find_if(tags.begin(),
+                          tags.end(),
+                          boost::bind<bool>(hasTag, kLauncherRSessionNameTag, _1));
+      if (iter == tags.end())
+      {
+         LOG_ERROR_MESSAGE("Jupyter Session missing missing name tag: " + json::write(val));
+         continue;
+      }
+
+      std::string nameTag = *iter;
+      std::string sessionName = nameTag.substr(nameTag.find(":") + 1);
+
       // create session json
       core::json::Object sessionJson;
       sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
@@ -253,6 +267,7 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       sessionJson["working_dir"] = workingDir;
       sessionJson["created"] = submissionTime;
       sessionJson["workspace"] = scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
+      sessionJson["display_name"] = sessionName;
 
       // add the session to the array
       jupyterSessions->push_back(sessionJson);
