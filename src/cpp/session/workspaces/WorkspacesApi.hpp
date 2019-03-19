@@ -35,6 +35,10 @@ core::json::Object getConfig();
 
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
 
+void jupyterSessionsFromJobs(const core::json::Array& jobs,
+                             const std::string& hostPageUrl,
+                             core::json::Array* jupyterSessions);
+
 core::Error createNewSession(const std::string& hostPageUrl,
                              const std::string& projectId,
                              const std::string& workingDir,

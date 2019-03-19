@@ -34,7 +34,9 @@
 
 #include "WorkspacesOptions.hpp"
 
-#define kServerTmpDir  "/tmp/rstudio-rserver"
+#define kServerTmpDir                "/tmp/rstudio-rserver"
+#define kLauncherJupyterSessionTag   "rstudio-jupyter-session"
+#define kSessionIdTag                "rstudio-r-session-id"
 
 using namespace rstudio::core ;
 
@@ -164,6 +166,97 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             options().sharedStoragePath(),
             options().allowProjectSharing(),
             hostPageUrl);
+}
+
+void jupyterSessionsFromJobs(const json::Array& jobs,
+                             const std::string& hostPageUrl,
+                             json::Array* jupyterSessions)
+{
+   using namespace core::r_util;
+
+   for (const json::Value& val : jobs)
+   {
+      if (val.type() != json::ObjectType)
+         continue;
+
+      const json::Object& jobObj = val.get_obj();
+
+      json::Array tagsArray;
+      Error error = json::readObject(jobObj,
+                                     "tags", &tagsArray);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      std::vector<std::string> tags;
+      json::fillVectorString(tagsArray, &tags);
+
+      auto hasTag = [](const std::string& tagToFind, const std::string& actualTag)
+      {
+         return actualTag.find(tagToFind) != std::string::npos;
+      };
+
+      bool isJupyterSession = std::find_if(tags.begin(),
+                                           tags.end(),
+                                           boost::bind<bool>(hasTag, kLauncherJupyterSessionTag, _1)) != tags.end();
+      if (!isJupyterSession)
+         continue;
+
+      // we only want to return Jupyter sessions if they are running, since such sessions
+      // do not support suspend/resume semantics
+      std::string status;
+      error = json::readObject(jobObj,
+                               "status", &status);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      if (status != "Running")
+         continue;
+
+      // create a scope for this session (need for the url)
+      auto iter = std::find_if(tags.begin(),
+                               tags.end(),
+                               boost::bind<bool>(hasTag, kSessionIdTag, _1));
+      if (iter == tags.end())
+      {
+         LOG_ERROR_MESSAGE("Jupyter Session missing session id tag: " + json::write(val));
+         continue;
+      }
+
+      // strip off the session  and project IDs
+      std::string tag = *iter;
+      std::string projectId = tag.substr(tag.size() - 16, 8);
+      std::string sessionId = tag.substr(tag.size() - 8);
+
+      ProjectId pid(projectId);
+      SessionScope scope = SessionScope::fromProjectId(pid, sessionId);
+
+      std::string workingDir, submissionTime;
+      error = json::readObject(jobObj,
+                               "workingDirectory", &workingDir,
+                               "submissionTime", &submissionTime);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      // create session json
+      core::json::Object sessionJson;
+      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+      sessionJson["id"] = sessionId;
+      sessionJson["working_dir"] = workingDir;
+      sessionJson["created"] = submissionTime;
+      sessionJson["workspace"] = scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
+
+      // add the session to the array
+      jupyterSessions->push_back(sessionJson);
+   }
 }
 
 Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)

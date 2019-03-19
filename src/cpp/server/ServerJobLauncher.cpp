@@ -1002,6 +1002,9 @@ void constructJob(const std::string& project,
    pJob->name = name;
    pJob->tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
                kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
+   if (isJupyter)
+      pJob->tags.push_back(kLauncherJupyterSessionTag);
+
    pJob->user = profile.context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;

@@ -36,7 +36,7 @@
 
 #include "session-config.h"
 
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig          "/etc/rstudio/load-balancer"
 
 using namespace rstudio::core ;
 using namespace rstudio::server_core;
@@ -401,7 +401,7 @@ private:
          std::for_each(pendingRequests_.begin(),
                        pendingRequests_.end(),
                        boost::bind(&ModelRequestManager::requestJobModel,
-                                   this, modelJson, _1));
+                                   this, modelJson, hostPageUrl, _1));
       }
       else
       {
@@ -426,6 +426,7 @@ private:
    }
 
    void amendModelJson(const json::Object& modelJson,
+                       const std::string& hostPageUrl,
                        boost::shared_ptr<http::AsyncConnection> pConnection,
                        const http::Response& response)
    {
@@ -439,6 +440,12 @@ private:
          if (it != rpcResult.get_obj().end())
          {
             result["jobs"] = it->second;
+
+            // add jupyter sessions to the result separately from regular R sessions
+            // to help the UI differentiate and render them appropriately
+            json::Array jupyterSessions;
+            api::jupyterSessionsFromJobs(it->second.get_array(), hostPageUrl, &jupyterSessions);
+            result["jupyter_sessions"] = jupyterSessions;
          }
          else
          {
@@ -468,6 +475,7 @@ private:
    }
 
    void requestJobModel(const json::Object& modelJson,
+                        const std::string& hostPageUrl,
                         boost::shared_ptr<http::AsyncConnection> pConnection)
    {
       // compile the list of fields to return
@@ -492,7 +500,7 @@ private:
                "job_launcher_rpc/get_jobs",
                params,
                options().rpcSharedSecret(),
-               boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, pConnection, _1),
+               boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, hostPageUrl, pConnection, _1),
                boost::bind(&ModelRequestManager::handleJobsRpcError, this, modelJson, pConnection, _1));
    }
 
