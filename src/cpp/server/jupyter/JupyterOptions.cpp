@@ -61,6 +61,12 @@ ProgramStatus Options::read()
      ("notebook-args",
       value<std::string>(&notebookArgs_)->default_value("--no-browser --allow-root --ip=0.0.0.0"),
       "additional arguments passed to Jupyter notebook command")
+     ("session-clusters",
+      value<std::string>(&sessionClusters_)->default_value(""),
+      "available clusters for launching Jupyter sessions (or all launcher clusters if empty)")
+     ("adhoc-clusters",
+      value<std::string>(&adhocClusters_)->default_value(""),
+      "available clusters for launching adhoc Jupyter jobs (or all launcher clusters if empty)")
      ("default-session-cluster",
       value<std::string>(&defaultSessionCluster_)->default_value(""),
       "the default launcher cluster to use when launching a Jupyter Session job")

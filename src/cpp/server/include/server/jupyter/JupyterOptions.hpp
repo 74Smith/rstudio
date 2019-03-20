@@ -53,6 +53,8 @@ public:
    const std::string& notebookArgs() const { return notebookArgs_; }
 
    const std::string& defaultSessionCluster() const { return defaultSessionCluster_; }
+   const std::string& sessionClusters() const { return sessionClusters_; }
+   const std::string& adhocClusters() const { return adhocClusters_; }
    const std::string& defaultSessionContainerImage() const { return defaultSessionContainerImage_; }
    const std::string& sessionContainerImages() const { return sessionContainerImages_; }
    const std::string& adhocContainerImages() const { return adhocContainerImages_; }
@@ -69,6 +71,8 @@ private:
    std::string notebookArgs_;
 
    std::string defaultSessionCluster_;
+   std::string sessionClusters_;
+   std::string adhocClusters_;
    std::string defaultSessionContainerImage_;
    std::string sessionContainerImages_;
    std::string adhocContainerImages_;

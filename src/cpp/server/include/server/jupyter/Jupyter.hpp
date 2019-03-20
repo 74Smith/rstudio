@@ -33,8 +33,13 @@ namespace server {
 namespace jupyter {
 
 core::system::Options labOptions();
-
 core::system::Options notebookOptions();
+
+std::vector<std::string> sessionClusters();
+std::vector<std::string> adhocClusters();
+
+std::set<std::string> sessionContainerImages();
+std::set<std::string> adhocJobContainerImages();
 
 core::Error initialize();
 

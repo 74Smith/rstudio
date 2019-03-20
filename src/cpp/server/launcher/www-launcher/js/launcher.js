@@ -539,19 +539,6 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.renderUI = function (info, uiOptions) {
         var _this = this;
-        switch (this.input.show_clusters) {
-            case ShowClusterType.Interactive:
-                info.clusters = info.clusters.filter(function (item, index) { return item.supports_interactive_sessions; });
-                info.clusters.forEach(function (cluster) { cluster.images = cluster.images.filter(function (image) { return image.supports_interactive_sessions; }); });
-                break;
-            case ShowClusterType.NonInteractive:
-                info.clusters = info.clusters.filter(function (item, index) { return item.supports_adhoc_jobs; });
-                info.clusters.forEach(function (cluster) { cluster.images = cluster.images.filter(function (image) { return image.supports_adhoc_jobs; }); });
-                break;
-            case ShowClusterType.All:
-            default:
-                break;
-        }
         this.info = info;
         this.host.innerHTML = "";
         var form = document.createElement('form');
@@ -591,6 +578,8 @@ var LauncherUI = (function () {
             }
             var target = evt.target;
             nameInput.value = _this.input.default_names[target.selectedIndex];
+            _this.populateAvailableClusters(_this.input.workbenches[target.selectedIndex]);
+            _this.showClusterOptions(_this.cluster.selectedIndex);
         });
         this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");
         workbenchHost.appendChild(this.workbench);
@@ -601,23 +590,7 @@ var LauncherUI = (function () {
         clusterHost.className = "col-sm-6 input-group";
         this.cluster = document.createElement('select');
         this.cluster.className = this.uiOptions.select_class;
-        for (var _b = 0, _c = info.clusters; _b < _c.length; _b++) {
-            var cluster = _c[_b];
-            var option = document.createElement('option');
-            option.value = cluster.name;
-            option.text = cluster.name;
-            if (this.resuming()) {
-                if (cluster.name === this.input.launch_spec.cluster) {
-                    option.selected = true;
-                }
-            }
-            else {
-                if (cluster.name === info.default_cluster) {
-                    option.selected = true;
-                }
-            }
-            this.cluster.add(option);
-        }
+        this.populateAvailableClusters("RStudio");
         this.cluster.addEventListener("change", function (evt) {
             _this.showClusterOptions(_this.cluster.selectedIndex);
         });
@@ -636,16 +609,87 @@ var LauncherUI = (function () {
             collection !== null &&
             collection.length > 0;
     };
+    LauncherUI.prototype.populateAvailableClusters = function (workbench) {
+        for (var i = this.cluster.options.length - 1; i >= 0; i--) {
+            this.cluster.remove(i);
+        }
+        var filterFunc = function (property, item) {
+            var workbenchInfo = item.workbenches[workbench];
+            if (workbenchInfo) {
+                return workbenchInfo[property];
+            }
+            return false;
+        };
+        var availableClusters = [];
+        switch (this.input.show_clusters) {
+            case ShowClusterType.Interactive:
+                availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+                break;
+            case ShowClusterType.NonInteractive:
+                availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+                break;
+            case ShowClusterType.All:
+            default:
+                var sessionClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+                var adhocClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+                availableClusters = sessionClusters.concat(adhocClusters);
+                break;
+        }
+        var workbenchObj = this.info.workbenches[workbench];
+        var defaultCluster = "";
+        if (workbenchObj)
+            defaultCluster = workbenchObj.default_cluster;
+        for (var _i = 0, availableClusters_1 = availableClusters; _i < availableClusters_1.length; _i++) {
+            var cluster = availableClusters_1[_i];
+            var option = document.createElement('option');
+            option.value = cluster.name;
+            option.text = cluster.name;
+            if (this.resuming()) {
+                if (cluster.name === this.input.launch_spec.cluster) {
+                    option.selected = true;
+                }
+            }
+            else {
+                if (cluster.name === defaultCluster) {
+                    option.selected = true;
+                }
+            }
+            this.cluster.add(option);
+        }
+    };
     LauncherUI.prototype.showClusterOptions = function (index) {
         this.options.innerHTML = "";
         this.image = null;
         this.limits = new Array();
         this.constraints = new Array();
         var cluster = this.info.clusters[index];
+        var workbench = this.input.workbenches[this.workbench.selectedIndex];
+        var filterFunc = function (property, item) {
+            var workbenchInfo = item.workbenches[workbench];
+            if (workbenchInfo) {
+                return workbenchInfo[property];
+            }
+            return false;
+        };
+        var availableImages = [];
+        switch (this.input.show_clusters) {
+            case ShowClusterType.Interactive:
+                availableImages = cluster.images.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+                break;
+            case ShowClusterType.NonInteractive:
+                availableImages = cluster.images.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+                break;
+            case ShowClusterType.All:
+            default:
+                var sessionImages = cluster.images.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+                var adhocImages = cluster.images.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+                availableImages = sessionImages.concat(adhocImages);
+                break;
+        }
         if (!this.hasCollection(cluster.resourceLimits) &&
             !this.hasCollection(cluster.placementConstraints) &&
             !this.hasCollection(cluster.queues) &&
-            !this.hasCollection(cluster.images)) {
+            !this.hasCollection(availableImages)) {
             return;
         }
         if (this.uiOptions.show_legend) {
@@ -705,16 +749,16 @@ var LauncherUI = (function () {
                 control.set(this.input.launch_spec.queues[0]);
             }
         }
+        var workbenchObj = this.info.workbenches[workbench];
+        var defaultImage = "";
+        if (workbenchObj)
+            defaultImage = workbenchObj.default_image;
         if (cluster.supportsContainers &&
-            (this.hasCollection(cluster.images) || cluster.allowUnknownImages || cluster.defaultImage || this.info.default_image)) {
-            var defaultImage = "";
-            if (this.info.default_image) {
-                defaultImage = this.info.default_image;
-            }
-            else if (cluster.defaultImage) {
+            (this.hasCollection(availableImages) || cluster.allowUnknownImages || cluster.defaultImage || defaultImage)) {
+            if (!defaultImage && cluster.defaultImage) {
                 defaultImage = cluster.defaultImage;
             }
-            var control = new ImageControl(cluster.images, defaultImage, cluster.allowUnknownImages);
+            var control = new ImageControl(availableImages, defaultImage, cluster.allowUnknownImages);
             this.image = control;
             this.options.appendChild(control.make(this.uiOptions));
             if (this.resuming()) {

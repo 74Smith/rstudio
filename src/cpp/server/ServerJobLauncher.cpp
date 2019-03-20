@@ -92,7 +92,7 @@ std::vector<std::tuple<JobTypeScope, std::string, core::system::Options>> s_envi
 typedef std::vector<rstudio::job_launcher::impls::ExposedPort> ExposedPorts;
 std::vector<std::tuple<JobTypeScope, std::string, ExposedPorts>> s_ports;
 
-// allowed container images
+// allowed R container images
 std::set<std::string> s_sessionContainerImages;
 std::set<std::string> s_adhocJobContainerImages;
 
