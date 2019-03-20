@@ -23,10 +23,10 @@ namespace job_launcher {
 namespace impls {
 
 JobPruner::JobPruner(boost::asio::io_service& ioService,
-                                         const JobRepositoryPtr& jobRepository,
-                                         const boost::posix_time::time_duration& jobExpirationTime,
-                                         const boost::posix_time::time_duration& jobPruneCheckTime,
-                                         const PruneHandler& pruneHandler) :
+                     const JobRepositoryPtr& jobRepository,
+                     const boost::posix_time::time_duration& jobExpirationTime,
+                     const boost::posix_time::time_duration& jobPruneCheckTime,
+                     const PruneHandler& pruneHandler) :
    ioService_(ioService),
    jobRepository_(jobRepository),
    pruneHandler_(pruneHandler),
