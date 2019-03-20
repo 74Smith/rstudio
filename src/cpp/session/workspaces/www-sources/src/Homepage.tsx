@@ -44,7 +44,7 @@ enum SelectionType {
 
 const OpenFilesWarning = 
    "All of the open files in the sessions will be closed without saving, " +
-   "and the data in the R global environment will be lost.";
+   "and any R global environment data will be lost.";
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -97,8 +97,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             that.navigateSession(s);
          };
          const onForceQuit = () => {
+          if (s.workbench === "RStudio") {
             that.performSessionOperation("kill", "force quit", "Force Quit Session", OpenFilesWarning +
-               "\n\nAdditionally, all child processes of the session will be killed.", [s.id]);
+              "\n\nAdditionally, all child processes of the session will be killed.", [s.id]);
+          }
+          else {
+            that.performSessionOperation("kill", "force quit", "Force Quit Session", "", [s.id]);
+          }
          };
          const onSuspend = () => {
             that.props.remote.performSessionOp("suspend", [s.id],
@@ -395,6 +400,17 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          return;
       }
 
+      // disallow suspend and quit for Jupyter sessions
+      for (const session of this.sessions) {
+        if (session.current &&
+            session.current.isSelected() &&
+            session.current.props.session.workbench !== "RStudio" &&
+            (operation === "shutdown" || operation === "suspend")) {
+           alert("Jupyter sessions may only be force quit");
+           return;   
+        }
+      }
+
       // callback when dialog is dismissed
       const dismiss = (accepted: boolean) => {
          // ignore if canceled
@@ -431,8 +447,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          "acceptText":  title,
          "cancellable": true,
          "contents":    "Are you sure you want to " + verb + 
-                        ((ids.length === 1) ? " the selected R session" :
-                                              " all of the selected R sessions") + "? " +
+                        ((ids.length === 1) ? " the selected session" :
+                                              " all of the selected sessions") + "? " +
                         confirmation,
          "onDismiss":   dismiss,
          "title":       title

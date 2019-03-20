@@ -196,6 +196,7 @@ inline core::json::Array getActiveSessions(
             pSession->running() ? 0 : pSession->suspendSize());
       sessionJson["launch_parameters"] = pSession->launchParameters();
       sessionJson["created"] = pSession->created();
+      sessionJson["workbench"] = "RStudio";
 
       // add to sessions
       sessionsJson.push_back(sessionJson);

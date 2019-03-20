@@ -400,6 +400,13 @@ export default class Model {
    }
 
    /**
+    * Reloads the model immediately by requesting updated data as of time 0 (all data)
+    */
+   public reloadModelNow(): void {
+      this.startXHR(0);
+   }
+
+   /**
     * Loads a prepared display model; feeds it into the callback (updating the display) and
     * navigates if necessary.
     */
@@ -532,13 +539,6 @@ export default class Model {
          this.modelXHR.abort();
          this.modelXHR = null;
       }
-   }
-
-   /**
-    * Reloads the model immediately by requesting updated data as of time 0 (all data)
-    */
-   private reloadModelNow(): void {
-      this.startXHR(0);
    }
 
    /**

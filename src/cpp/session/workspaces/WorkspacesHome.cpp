@@ -441,11 +441,11 @@ private:
          {
             result["jobs"] = it->second;
 
-            // add jupyter sessions to the result separately from regular R sessions
-            // to help the UI differentiate and render them appropriately
+            // add jupyter sessions to the list of sessions
             json::Array jupyterSessions;
             api::jupyterSessionsFromJobs(it->second.get_array(), hostPageUrl, &jupyterSessions);
-            result["jupyter_sessions"] = jupyterSessions;
+            for (const json::Value& val : jupyterSessions)
+               result["sessions"].get_array().push_back(val);
          }
          else
          {

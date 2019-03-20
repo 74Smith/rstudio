@@ -216,7 +216,7 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
          continue;
       }
 
-      if (status != "Running")
+      if (status != "Pending" && status != "Running")
          continue;
 
       // create a scope for this session (need for the url)
@@ -263,10 +263,11 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       // create session json
       core::json::Object sessionJson;
       sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+      sessionJson["running"] = status == "Running";
       sessionJson["id"] = sessionId;
       sessionJson["working_dir"] = workingDir;
       sessionJson["created"] = submissionTime;
-      sessionJson["workspace"] = scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
+      sessionJson["workbench"] = scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
       sessionJson["display_name"] = sessionName;
 
       // add the session to the array

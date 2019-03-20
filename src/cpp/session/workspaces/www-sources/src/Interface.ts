@@ -45,6 +45,7 @@ interface ISessionFormatted extends ISession {
    job_status: string;
    job_id: string;
    job_start_time: string;
+   workbench: string;
 }
 
 interface INewSessionRequest {
