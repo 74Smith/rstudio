@@ -15,6 +15,7 @@
 
 #include "SlurmApi.hpp"
 
+#include <boost/asio.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/thread/mutex.hpp>
@@ -468,8 +469,10 @@ Error SlurmApi::streamJobs(const std::string& username,
                            StopStreamFlag cancelFlag,
                            boost::shared_ptr<boost::mutex> flagMutex)
 {
-   // Get long format
+
    SharedThis instance(shared_from_this());
+
+   // Get long format
    return getJobSummary("", username, false, [=](const JobList& jobs, Error error)
    {
       onJobsChunk(jobs, error);
@@ -484,15 +487,18 @@ Error SlurmApi::streamJobs(const std::string& username,
       if (!doCancel)
       {
          // Wait 5 or seconds before retrying.
-         sleep(5);
-
+         instance->jobStreamTimer.reset(
+            new boost::asio::deadline_timer(ioService_, boost::posix_time::seconds(5)));
          // Check the flag again.
-         {
-            boost::unique_lock<boost::mutex> lock(*flagMutex);
-            doCancel = *cancelFlag;
-         }
-         if (!doCancel)
-            instance->streamJobs(username, onJobsChunk, cancelFlag, flagMutex);
+         instance->jobStreamTimer->async_wait(boost::bind(&SlurmApi::onStreamJobsCallback,
+                                                          boost::weak_ptr<SlurmApi>(instance->shared_from_this()),
+                                                          boost::asio::placeholders::error,
+                                                          username,
+                                                          onJobsChunk,
+                                                          cancelFlag,
+                                                          flagMutex));
+
+
       }
    });
 }
@@ -712,7 +718,30 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
 
    return command_utils::runCommandAsync(supervisor_, command, username, callbacks);
 }
+void SlurmApi::onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
+                          const boost::system::error_code& ec,
+                          const std::string& username,
+                          const GetJobsHandler& onChunk,
+                          const boost::weak_ptr<bool>& cancelFlag,
+                          const boost::weak_ptr<boost::mutex> flagMutex)
+{
+   if (ec == boost::asio::error::operation_aborted)
+      return;
 
+   StopStreamFlag cFlag = cancelFlag.lock();
+   boost::shared_ptr<boost::mutex> fMutex = flagMutex.lock();
+   if (cFlag && fMutex)
+   {
+      boost::unique_lock<boost::mutex> lock(*fMutex);
+      if (*cFlag)
+         return;
+   }
+   else
+      return;
+
+   if (SharedThis impl = instance.lock())
+      impl->streamJobs(username, onChunk, cFlag, fMutex);
+}
 } // namespace slurm
 } // namespace impls
 } // namespace job_launcher

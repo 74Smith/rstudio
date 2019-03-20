@@ -51,7 +51,7 @@ Api::Api(AsioProcessSupervisor& supervisor,
     userProfiles_(pProfiles),
     comms_(comms),
     slurmTz_(new SlurmTimeZone(comms->ioService())),
-    slurmApi_(new SlurmApi(slurmTz_, supervisor)),
+    slurmApi_(new SlurmApi(slurmTz_, comms->ioService(), supervisor)),
     jobExpirationTime_(jobExpirationTime),
     jobPruneCheckTime_(jobPruneCheckTime)
 {
