@@ -38,7 +38,6 @@ SlurmJobWatcher::SlurmJobWatcher(const SlurmTimeZonePtr& slurmTz,
    mutex_(new boost::mutex())
 
 {
-   ; // Do nothing.
 }
 
 SlurmJobWatcher::~SlurmJobWatcher()

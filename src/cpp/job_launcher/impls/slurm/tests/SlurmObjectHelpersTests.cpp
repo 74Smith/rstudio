@@ -40,7 +40,6 @@ SlurmTimeZone::SlurmTimeZone(boost::asio::io_service& ioService) :
    slurmServiceUser_(dummyStr),
    refreshTimer_(ioService, boost::posix_time::seconds(1))
 {
-   ; // Do nothing.
 }
 
 Error SlurmTimeZone::initialize() { return Success(); }

@@ -55,7 +55,6 @@ Api::Api(AsioProcessSupervisor& supervisor,
     jobExpirationTime_(jobExpirationTime),
     jobPruneCheckTime_(jobPruneCheckTime)
 {
-   ; // Do nothing.
 }
 
 Error Api::init() {
