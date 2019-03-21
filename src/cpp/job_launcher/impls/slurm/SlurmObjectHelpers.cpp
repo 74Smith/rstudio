@@ -549,14 +549,15 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
    // It's possible a job could be complete before the job is updated. In that case end time is also likely to be the
    // same (or milliseconds off of) the submission time. If necessary, we could check all time fields here for the
    // lastUpdateTime value.
-   Error error = Success();
    auto it = slurmJob.find(JobField::SubmitTime);
    boost::posix_time::ptime submitTime = slurmTz->parseTime(it->second);
    if (submitTime.is_not_a_date_time())
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    pJob->submissionTime = submitTime;
 
-   pJob->lastUpdateTime = pJob->submissionTime;
+   Error error = getLastUpdateTime(slurmJob, pJob->status, slurmTz, &pJob->lastUpdateTime);
+   if (error)
+      return error;
 
    if (pJob->stdoutFile.empty())
       pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
