@@ -38,6 +38,7 @@ namespace plugins {
 
 // constants
 #define DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS 120
+#define DEFAULT_JOB_EXPIRY_HOURS 24
 
 class Plugin;
 class PluginRequest;

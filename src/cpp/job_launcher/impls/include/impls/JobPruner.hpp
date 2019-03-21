@@ -1,5 +1,5 @@
 /*
- * KubernetesJobPruner.hpp
+ * JobPruner.hpp
  *
  * Copyright (C) 2018 by RStudio, Inc.
  *
@@ -33,12 +33,10 @@ namespace impls {
 typedef boost::function<void()> DeleteHandler;
 typedef boost::function<void(const JobPtr& pJob,
                              const DeleteHandler& onDelete,
-                             const core::http::ErrorHandler& onError)>
-        PruneHandler;
+                             const core::http::ErrorHandler& onError)> PruneHandler;
 
 // Prunes jobs from the job repository based on the configured prune time. On successful prune, will
-// call the PruneHandler "onPrune". The job lock will already be held when "onPrune" is called, so
-// the handler should not lock the job.
+// call the PruneHandler "onPrune". The job lock should by acquired by the prune handler.
 class JobPruner : public boost::enable_shared_from_this<JobPruner>
 {
 public:
@@ -57,6 +55,8 @@ public:
                        const JobPtr& pJob);
 
 private:
+   typedef boost::shared_ptr<JobPruner> SharedThis;
+
    static void onPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,
                                     const boost::system::error_code& ec);
    static void onSingleJobPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,

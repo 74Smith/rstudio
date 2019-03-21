@@ -134,7 +134,7 @@ private:
                "how many seconds to wait before a heartbeat is sent", DEFAULT_HEARTBEAT_INTERVAL_SECONDS);
       serverSettings_.addConfigParam<unsigned int>(
                kConfigJobExpiryHours, &jobExpiryHours_,
-               "amount of hours before completed jobs are removed from the system", 24);
+               "amount of hours before completed jobs are removed from the system", DEFAULT_JOB_EXPIRY_HOURS);
       serverSettings_.addConfigParam<uint32_t>(
                kConfigMaxMessageSize, &maxMessageSize_,
                "maximum message size of plugin messages", DEFAULT_MAX_MESSAGE_SIZE);

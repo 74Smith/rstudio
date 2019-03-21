@@ -23,6 +23,7 @@
 #include <boost/date_time/local_time/local_time_types.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/function.hpp>
+#include <boost/weak_ptr.hpp>
 
 #include <core/Error.hpp>
 #include <core/system/PosixProcess.hpp>
@@ -57,8 +58,10 @@ class SlurmApi : public boost::enable_shared_from_this<SlurmApi>
 {
 public:
    SlurmApi(const SlurmTimeZonePtr& slurmTz,
+            boost::asio::io_service& ioService,
             core::system::AsioProcessSupervisor& supervisor) :
       slurmTz_(slurmTz),
+      ioService_(ioService),
       supervisor_(supervisor) { };
 
    core::Error getNodes(const JobPtr& pJob,
@@ -92,7 +95,10 @@ private:
    typedef boost::function<void(const std::string& result, core::Error error)> CommandResultHandler;
 
    SlurmTimeZonePtr slurmTz_;
+   boost::asio::io_service& ioService_;
    core::system::AsioProcessSupervisor& supervisor_;
+
+   boost::shared_ptr<boost::asio::deadline_timer> jobStreamTimer;
 
    core::Error getJobSummary(
       const std::string& username,
@@ -127,6 +133,13 @@ private:
    core::Error doExecCmd(const SlurmCommand& command,
                          const std::string& username,
                          const CommandResultHandler& onResult);
+
+   static void onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
+                             const boost::system::error_code& ec,
+                             const std::string& username,
+                             const GetJobsHandler& onChunk,
+                             const boost::weak_ptr<bool>& cancelFlag,
+                             const boost::weak_ptr<boost::mutex> flagMutex);
 };
 
 typedef boost::shared_ptr<SlurmApi> SlurmApiPtr;

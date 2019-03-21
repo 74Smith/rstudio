@@ -43,12 +43,7 @@ public:
                     const core::FilePath& stdoutFile,
                     const core::FilePath& stderrFile,
                     OnOutputStreamDataFunc onData,
-                    OnOutputStreamErrorFunc onError,
-                    const std::string& sshCommand = "",
-                    const std::string& sshUser = "",
-                    const std::string& sshKey = "",
-                    const std::string& sshHost = "",
-                    unsigned int sshPort = 0);
+                    OnOutputStreamErrorFunc onError);
 
    virtual ~FileOutputStream() {}
 
@@ -73,12 +68,6 @@ private:
    bool stdoutExited_;
    bool stderrExited_;
    int exitMask_;
-
-   std::string sshCommand_;
-   std::string sshUser_;
-   std::string sshKey_;
-   std::string sshHost_;
-   unsigned int sshPort_;
 
    std::atomic<bool> outputWritten_;
 

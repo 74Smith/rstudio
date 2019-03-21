@@ -119,7 +119,7 @@ public:
                  unsigned int requestTimeoutSeconds = DEFAULT_REQUEST_TIMEOUT_SECONDS,
                  unsigned int bootstrapTimeoutSeconds = DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS,
                  unsigned int heartbeatIntervalSeconds = DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
-                 unsigned int jobExpiryHours = 24,
+                 unsigned int jobExpiryHours = DEFAULT_JOB_EXPIRY_HOURS,
                  uint32_t maxMessageSize = DEFAULT_MAX_MESSAGE_SIZE,
                  boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 

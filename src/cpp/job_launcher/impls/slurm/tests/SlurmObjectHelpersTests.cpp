@@ -40,7 +40,6 @@ SlurmTimeZone::SlurmTimeZone(boost::asio::io_service& ioService) :
    slurmServiceUser_(dummyStr),
    refreshTimer_(ioService, boost::posix_time::seconds(1))
 {
-   ; // Do nothing.
 }
 
 Error SlurmTimeZone::initialize() { return Success(); }
@@ -89,7 +88,7 @@ context("SlurmObjectHelpersTests")
          CHECK("PENDING" == job[JobField::State]);
          CHECK("2019-02-05T23:02:12" == job[JobField::SubmitTime]);
          CHECK("testing,command" == job[JobField::Tags]);
-         CHECK("slurmUser3(6002)" == job[JobField::User]);
+         CHECK("slurmUser3" == job[JobField::User]);
          CHECK("/rstudio-test/slurm/home/slurmUser3" == job[JobField::WorkingDir]);
       }
    }
@@ -140,10 +139,10 @@ context("SlurmObjectHelpersTests")
    test_that("Can parse long Slurm Job Summary")
    {
       const std::string slurmJobStr =
-         "185                 eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE=                                                                                                                                                                                                                                                                                                                                                                                            slurmUser3          PENDING             PartitionNodeLimit                                2019-02-05T23:02:12 2019-02-05T23:02:12 2019-02-05T23:02:12 Unknown             Unknown             ";
+         "185                 eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE=                                                                                                                                                                                                                                                                                                                                                                                            slurmUser3          PENDING             PartitionNodeLimit                                2019-02-05T23:02:12 2019-02-05T23:02:12 2019-02-05T23:02:12 Unknown             Unknown             0         ";
 
       JobDesc job;
-      Error error = parseSlurmJobSummary(slurmJobStr, true, &job);
+      Error error = parseSlurmJobSummary(slurmJobStr, false, &job);
       REQUIRE(!error);
 
       if (!error)
@@ -163,6 +162,7 @@ context("SlurmObjectHelpersTests")
          CHECK("2019-02-05T23:02:12" == job[JobField::SubmitTime]);
          CHECK("testing,command" == job[JobField::Tags]);
          CHECK("slurmUser3" == job[JobField::User]);
+         CHECK("0" == job[JobField::ExitCode]);
       }
    }
 
@@ -227,7 +227,7 @@ context("SlurmObjectHelpersTests")
          CHECK("PENDING" == jobs["185"][JobField::State]);
          CHECK("2019-02-05T23:02:12" == jobs["185"][JobField::SubmitTime]);
          CHECK("testing,command" == jobs["185"][JobField::Tags]);
-         CHECK("slurmUser3(6002)" == jobs["185"][JobField::User]);
+         CHECK("slurmUser3" == jobs["185"][JobField::User]);
          CHECK("/rstudio-test/slurm/home/slurmUser3" == jobs["185"][JobField::WorkingDir]);
       }
 
@@ -254,7 +254,7 @@ context("SlurmObjectHelpersTests")
          CHECK("PENDING" == jobs["186"][JobField::State]);
          CHECK("2019-02-05T23:03:14" == jobs["186"][JobField::SubmitTime]);
          CHECK("rstudio" == jobs["186"][JobField::Tags]);
-         CHECK("slurmUser2(6001)" == jobs["186"][JobField::User]);
+         CHECK("slurmUser2" == jobs["186"][JobField::User]);
          CHECK("/rstudio-test/slurm/home/slurmUser2" == jobs["186"][JobField::WorkingDir]);
       }
 
@@ -281,7 +281,7 @@ context("SlurmObjectHelpersTests")
          CHECK("PENDING" == jobs["187"][JobField::State]);
          CHECK("2019-02-05T23:04:09" == jobs["187"][JobField::SubmitTime]);
          CHECK("rstudio,test,job" == jobs["187"][JobField::Tags]);
-         CHECK("slurmUser1(6000)" == jobs["187"][JobField::User]);
+         CHECK("slurmUser1" == jobs["187"][JobField::User]);
          CHECK("/rstudio-test/slurm/home/slurmUser1" == jobs["187"][JobField::WorkingDir]);
       }
 
@@ -307,7 +307,7 @@ context("SlurmObjectHelpersTests")
          CHECK("2019-02-05T23:50:11" == jobs["188"][JobField::StartTime]);
          CHECK("COMPLETED" == jobs["188"][JobField::State]);
          CHECK("2019-02-05T23:50:10" == jobs["188"][JobField::SubmitTime]);
-         CHECK("slurmUser3(6002)" == jobs["188"][JobField::User]);
+         CHECK("slurmUser3" == jobs["188"][JobField::User]);
          CHECK("test,submit" == jobs["188"][JobField::Tags]);
          CHECK("/rstudio-test/slurm/home/slurmUser3" == jobs["188"][JobField::WorkingDir]);
       }
@@ -389,15 +389,15 @@ context("SlurmObjectHelpersTests")
    test_that("Can parse long Slurm Job Summary List")
    {
       const std::string slurmJobListStr =
-         "185                 eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE=                                                                                                                                                                                                                                                                                                                                                                                            slurmUser3          PENDING             PartitionNodeLimit                                2019-02-05T23:02:12 2019-02-05T23:02:12 2019-02-05T23:02:12 Unknown             Unknown             \n"
-         "186                 eNo1x0kOgCAMAEA/VIOs8cBjShEhEUgo/F8v3mYGP5A7z4b1AqrR/9k5A46bPZTmYeKnwXPF0mGxdyZJa4QViZzGGE4ZjFTKHTpaa4i2F4X9HRI=                                                                                                                                                                                                                                                                                                                                                                                                    slurmUser2          PENDING             PartitionNodeLimit                                2019-02-05T23:03:14 2019-02-05T23:03:14 2019-02-05T23:03:14 Unknown             Unknown             \n"
-         "187                 eNo1xzEOgCAMAEAfRI2CQBx4DFAVjEBCy/91cbvr9EBqxNWXA2JB92emBL5f5CBXB+w/deKBuQk+iMXdAgxyVp/S6MUsZ7Sbx7DLoKVSdt3QGB3j9AK/dSBl                                                                                                                                                                                                                                                                                                                                                                                            slurmUser1          PENDING             PartitionNodeLimit                                2019-02-05T23:04:09 2019-02-05T23:04:09 2019-02-05T23:04:09 Unknown             Unknown             \n"
-         "188                 eNoVy8ENgzAMQNGeM0UHwIdCoOkhRyaABdzYoZZKirARjA+9fr2/6heWn9qM5W6sBnxwTGiA66QRepASx6tLmVx/sNvFPm4wkgKGl/g/lW7vWQw2jZnJI2N6UGp9pmfwdVfnpktNeAWicDsB7BgmOQ==                                                                                                                                                                                                                                                                                                                                                            slurmUser3          COMPLETED           None                                              2019-02-05T23:50:10 2019-02-05T23:50:10 2019-02-05T23:50:11 2019-02-05T23:50:11 2019-02-05T23:50:11 \n"
-         "189                 notRstudioJob                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       slurmUser3          COMPLETED           None                                              2019-02-05T23:50:10 2019-02-05T23:50:10 2019-02-05T23:50:11 2019-02-05T23:50:11 2019-02-05T23:50:11 \n"
+         "185                 eNo1xzEOgCAMAEAfZI0giA48pkIDJhYSW/+vi9vdLRfULtqQCRLn+GeSCngXiXC2CIqflETPVsbUmbFleCQ6Ox9ojhSC2Zxb7L7R7Gl3NhH6NYfhBZs4IBE=                                                                                                                                                                                                                                                                                                                                                                                            slurmUser3          PENDING             PartitionNodeLimit                                2019-02-05T23:02:12 2019-02-05T23:02:12 2019-02-05T23:02:12 Unknown             Unknown             0         \n"
+         "186                 eNo1x0kOgCAMAEA/VIOs8cBjShEhEUgo/F8v3mYGP5A7z4b1AqrR/9k5A46bPZTmYeKnwXPF0mGxdyZJa4QViZzGGE4ZjFTKHTpaa4i2F4X9HRI=                                                                                                                                                                                                                                                                                                                                                                                                    slurmUser2          PENDING             PartitionNodeLimit                                2019-02-05T23:03:14 2019-02-05T23:03:14 2019-02-05T23:03:14 Unknown             Unknown             0         \n"
+         "187                 eNo1xzEOgCAMAEAfRI2CQBx4DFAVjEBCy/91cbvr9EBqxNWXA2JB92emBL5f5CBXB+w/deKBuQk+iMXdAgxyVp/S6MUsZ7Sbx7DLoKVSdt3QGB3j9AK/dSBl                                                                                                                                                                                                                                                                                                                                                                                            slurmUser1          PENDING             PartitionNodeLimit                                2019-02-05T23:04:09 2019-02-05T23:04:09 2019-02-05T23:04:09 Unknown             Unknown             0         \n"
+         "188                 eNoVy8ENgzAMQNGeM0UHwIdCoOkhRyaABdzYoZZKirARjA+9fr2/6heWn9qM5W6sBnxwTGiA66QRepASx6tLmVx/sNvFPm4wkgKGl/g/lW7vWQw2jZnJI2N6UGp9pmfwdVfnpktNeAWicDsB7BgmOQ==                                                                                                                                                                                                                                                                                                                                                            slurmUser3          COMPLETED           None                                              2019-02-05T23:50:10 2019-02-05T23:50:10 2019-02-05T23:50:11 2019-02-05T23:50:11 2019-02-05T23:50:11 1         \n"
+         "189                 notRstudioJob                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       slurmUser3          COMPLETED           None                                              2019-02-05T23:50:10 2019-02-05T23:50:10 2019-02-05T23:50:11 2019-02-05T23:50:11 2019-02-05T23:50:11 2         \n"
          "190                 missingFields\n";
 
       JobList jobs;
-      Error error = parseSlurmJobSummaries(slurmJobListStr, true, &jobs);
+      Error error = parseSlurmJobSummaries(slurmJobListStr, false, &jobs);
       REQUIRE(!error);
 
       // Only the first 4 jobs should show up.
@@ -422,6 +422,7 @@ context("SlurmObjectHelpersTests")
          CHECK("2019-02-05T23:02:12" == jobs["185"][JobField::SubmitTime]);
          CHECK("testing,command" == jobs["185"][JobField::Tags]);
          CHECK("slurmUser3" == jobs["185"][JobField::User]);
+         CHECK("0" == jobs["185"][JobField::ExitCode]);
       }
 
       // Validate 186
@@ -442,6 +443,7 @@ context("SlurmObjectHelpersTests")
          CHECK("PENDING" == jobs["186"][JobField::State]);
          CHECK("2019-02-05T23:03:14" == jobs["186"][JobField::SubmitTime]);
          CHECK("slurmUser2" == jobs["186"][JobField::User]);
+         CHECK("0" == jobs["186"][JobField::ExitCode]);
       }
 
       // Validate 187
@@ -463,6 +465,7 @@ context("SlurmObjectHelpersTests")
          CHECK("2019-02-05T23:04:09" == jobs["187"][JobField::SubmitTime]);
          CHECK("rstudio,test,job" == jobs["187"][JobField::Tags]);
          CHECK("slurmUser1" == jobs["187"][JobField::User]);
+         CHECK("0" == jobs["187"][JobField::ExitCode]);
       }
 
       // Validate 188
@@ -483,6 +486,7 @@ context("SlurmObjectHelpersTests")
          CHECK("COMPLETED" == jobs["188"][JobField::State]);
          CHECK("2019-02-05T23:50:10" == jobs["188"][JobField::SubmitTime]);
          CHECK("test,submit" == jobs["188"][JobField::Tags]);
+         CHECK("1" == jobs["188"][JobField::ExitCode]);
       }
    }
 
@@ -511,26 +515,29 @@ context("SlurmObjectHelpersTests")
       job->stdin = "Testing\nExe\nwith\nStdin";
       job->user = "slurmUser3(6002)";
 
-      std::string summaryStr = "JobId=188 JobName=eNoVy8ENgzAMQNGeM0UHwIdCoOkhRyaABdzYoZZKirARjA+9fr2/6heWn9qM5W6sBnxwTGiA66QRepASx6tLmVx/sNvFPm4wkgKGl/g/lW7vWQw2jZnJI2N6UGp9pmfwdVfnpktNeAWicDsB7BgmOQ== UserId=slurmUser3(6002) JobState=COMPLETED Reason=AllGood SubmitTime=2019-02-05T23:50:10";
+      std::string jobStr = "JobId=188 JobName=eNoVy8ENgzAMQNGeM0UHwIdCoOkhRyaABdzYoZZKirARjA+9fr2/6heWn9qM5W6sBnxwTGiA66QRepASx6tLmVx/sNvFPm4wkgKGl/g/lW7vWQw2jZnJI2N6UGp9pmfwdVfnpktNeAWicDsB7BgmOQ== UserId=slurmUser3(6002) GroupId=slurmusers(6000) MCS_label=N/A Priority=4294901612 Nice=0 Account=(null) QOS=(null) JobState=COMPLETED Reason=AllGood Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=1:0 RunTime=00:00:00 TimeLimit=UNLIMITED TimeMin=N/A SubmitTime=2019-02-05T23:50:10 EligibleTime=2019-02-05T23:50:10 StartTime=2019-02-05T23:50:11 EndTime=2019-02-05T23:50:11 Deadline=N/A PreemptTime=None SuspendTime=None SecsPreSuspend=0 LastSchedEval=2019-02-05T23:50:11 Partition=main AllocNode:Sid=control:10143 ReqNodeList=(null) ExcNodeList=(null) NodeList=node1 BatchHost=node1 NumNodes=1 NumCPUs=2 NumTasks=1 CPUs/Task=2 ReqB:S:C:T=0:0:*:* TRES=cpu=2,mem=100M,node=1,billing=2 Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=2 MinMemoryNode=100M MinTmpDiskNode=0 Features=(null) DelayBoot=00:00:00 Gres=(null) Reservation=(null) OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null) Command=(null) WorkDir=/rstudio-test/slurm/home/slurmUser3 StdErr=/rstudio-test/slurm/home/slurmUser3/postman test-188.err StdIn=/dev/null StdOut=/rstudio-test/slurm/home/slurmUser3/postman test-188.out Power=";
 
-      JobDesc summary;
-      Error error = parseSlurmJobSummary(summaryStr, &summary);
+      JobDesc jobDesc;
+      Error error = parseSlurmJob(jobStr, &jobDesc);
       REQUIRE(!error);
 
       SlurmTimeZonePtr slurmTz(new SlurmTimeZone(ioService));
-      error = updateJobInfo(summary, slurmTz, job);
+      error = updateJobInfo(jobDesc, slurmTz, job);
       REQUIRE(!error);
 
       if (!error)
       {
-         boost::posix_time::ptime expectedTime = boost::date_time::parse_delimited_time<boost::posix_time::ptime>(
+         boost::posix_time::ptime submitTime = boost::date_time::parse_delimited_time<boost::posix_time::ptime>(
             "2019-02-05T23:50:10", 'T');
-         CHECK(expectedTime == job->lastUpdateTime);
-         CHECK(expectedTime == job->submissionTime);
+         boost::posix_time::ptime endTime = boost::date_time::parse_delimited_time<boost::posix_time::ptime>(
+            "2019-02-05T23:50:11", 'T');
+         CHECK(endTime == job->lastUpdateTime);
+         CHECK(submitTime == job->submissionTime);
          CHECK(Job::Status::Finished == job->status);
          CHECK("Reason: AllGood" == job->statusMessage);
-         CHECK("postman test-188.out" == job->stdoutFile);
-         CHECK("postman test-188.err" == job->stderrFile);
+         CHECK("/rstudio-test/slurm/home/slurmUser3/postman test-188.out" == job->stdoutFile);
+         CHECK("/rstudio-test/slurm/home/slurmUser3/postman test-188.err" == job->stderrFile);
+         CHECK(1 == job->exitCode);
       }
    }
 
@@ -560,8 +567,8 @@ context("SlurmObjectHelpersTests")
             "--no-requeue",
             "--quiet",
             "--job-name=" + fullName,
-            "--output='launcher job-%j.out'",
-            "--error='launcher job-%j.err'"};
+            "--output=launcher job-%j.out",
+            "--error=launcher job-%j.err"};
          CHECK(expectedArgs.size() == command.args.size());
          for (std::string arg: command.args)
          {
@@ -617,8 +624,8 @@ context("SlurmObjectHelpersTests")
             "--quiet",
             "--job-name=" + fullName,
             "--uid=slurmUser3",
-            "--output='some-job-%j.out'",
-            "--error='some-job-%j.err'"};
+            "--output=some-job-%j.out",
+            "--error=some-job-%j.err"};
          CHECK(expectedArgs.size() == command.args.size());
          for (std::string arg: command.args)
          {

@@ -51,11 +51,10 @@ Api::Api(AsioProcessSupervisor& supervisor,
     userProfiles_(pProfiles),
     comms_(comms),
     slurmTz_(new SlurmTimeZone(comms->ioService())),
-    slurmApi_(new SlurmApi(slurmTz_, supervisor)),
+    slurmApi_(new SlurmApi(slurmTz_, comms->ioService(), supervisor)),
     jobExpirationTime_(jobExpirationTime),
     jobPruneCheckTime_(jobPruneCheckTime)
 {
-   ; // Do nothing.
 }
 
 Error Api::init() {
@@ -74,6 +73,7 @@ Error Api::init() {
                                const DeleteHandler& onDelete,
                                const http::ErrorHandler& onError)
                     {
+                        boost::unique_lock<boost::mutex> lock = pJob->lock();
                         Error error = instance->slurmApi_->removeJob(pJob);
                         if (error)
                            onError(error);
