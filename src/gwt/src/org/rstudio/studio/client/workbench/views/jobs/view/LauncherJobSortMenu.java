@@ -18,17 +18,16 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 
 public class LauncherJobSortMenu extends ToolbarPopupMenu
 {
    @Inject
    public LauncherJobSortMenu(Provider<Commands> pCommands,
-                              Provider<UIPrefs> pUIPrefs)
+                              LauncherJobsList.SortOrder sortOrder)
    {
       pCommands_ = pCommands;
-      pUIPrefs_ = pUIPrefs;
+      sortOrder_ = sortOrder;
       
       addItem(pCommands_.get().sortLauncherJobsRecorded().createMenuItem(false));
       addItem(pCommands_.get().sortLauncherJobsState().createMenuItem(false));
@@ -40,7 +39,7 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
     */
    public int getCurrentSort()
    {
-      return pUIPrefs_.get().launcherJobsSort().getValue();
+      return sortOrder_.getSortOrder();
    }
    
    public void setCurrentSort(int sort)
@@ -48,8 +47,7 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
       if (sort < UIPrefsAccessor.JOBS_SORT_RECORDED || sort > UIPrefsAccessor.JOBS_SORT_STATE)
          sort = UIPrefsAccessor.JOBS_SORT_RECORDED;
       
-      pUIPrefs_.get().launcherJobsSort().setGlobalValue(sort);
-      pUIPrefs_.get().writeUIPrefs();
+      sortOrder_.setSortOrder(sort); 
       updateCheckedCommand();
    }
   
@@ -85,5 +83,5 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
 
    // injected
    private final Provider<Commands> pCommands_;
-   private final Provider<UIPrefs> pUIPrefs_;
+   private final LauncherJobsList.SortOrder sortOrder_;
 }
