@@ -182,7 +182,7 @@ class LauncherUI {
       this.workbench.className = this.uiOptions.select_class;
       for (let workbench of this.input.workbenches) {
          let option = <HTMLOptionElement> document.createElement('option');
-         option.value = workbench.toLowerCase();
+         option.value = workbench;
          option.text = workbench;
          this.workbench.add(option);
       }

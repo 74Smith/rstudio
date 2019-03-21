@@ -504,7 +504,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          this.props.remote.isSessionJobActive(session, (result: boolean) => {
             if (result) {
                // There's a job running for this session, so we can navigate there directly.
-               window.location.href = session.url + "?launcher=1";
+               if (session.workbench === "RStudio") {
+                  // R sessions need to inform the IDE that they were launched with the launcher
+                  window.location.href = session.url + "?launcher=1";
+               } else {
+                  window.location.href = session.url;
+               }
             } else {
                // No job running; we will need to start a new job to resume the session. Prompt for
                // the launch parameters for the new job.
@@ -589,7 +594,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          this.props.remote.newSessionUrl({
             launch_parameters: null,
             project_id: projectId,
-            workbench: "rstudio", // Jupyter sessions require the launcher
+            workbench: "RStudio", // Jupyter sessions require the launcher
             working_directory: workingDir
          }, 
          (newSession: INewSession) => {

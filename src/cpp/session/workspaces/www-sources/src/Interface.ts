@@ -32,6 +32,7 @@ interface ISession {
    working_dir: string;
    created: number;
    last_used: number;
+   workbench: string;
 }
 
 interface ISessionFormatted extends ISession {
@@ -45,7 +46,6 @@ interface ISessionFormatted extends ISession {
    job_status: string;
    job_id: string;
    job_start_time: string;
-   workbench: string;
 }
 
 interface INewSessionRequest {

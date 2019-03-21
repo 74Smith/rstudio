@@ -349,7 +349,11 @@ export default class Model {
    /**
     * Launches a new session. Note that the session ID must already be allocated.
     */
-   public launchSession(newSession: INewSession, params: LaunchSpec, username: string, deleteSessionOnFailure: boolean): void {
+   public launchSession(newSession: INewSession, 
+                        params: LaunchSpec, 
+                        username: string, 
+                        workbench: string, 
+                        deleteSessionOnFailure: boolean): void {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
@@ -374,7 +378,12 @@ export default class Model {
          success: (result) => {
             if (typeof result.error === "undefined") {
                that.pendingSession = newSession;
-               that.pendingSession.url = that.pendingSession.url + "?launcher=1";
+
+               // If launching an R session, we need to inform the IDE that we were launched via the launcher
+               if (workbench === "RStudio") {
+                  that.pendingSession.url = that.pendingSession.url + "?launcher=1";
+               }
+
                that.reloadModelNow();
                return;
             }

@@ -649,7 +649,7 @@ Error createNewSession(const std::string& hostPageUrl,
    std::string sessionId;
    r_util::SessionScope scope;
 
-   if (workbench == "rstudio")
+   if (workbench == "RStudio")
    {
       // allocate a new session
       using namespace r_util;
@@ -667,7 +667,7 @@ Error createNewSession(const std::string& hostPageUrl,
       // get the session scope
       scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
    }
-   else if (workbench == "jupyterlab")
+   else if (workbench == "JupyterLab")
    {
       // jupyter sessions do not store metadata on disk
       // so we do not need to create an ActiveSession object

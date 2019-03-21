@@ -51,7 +51,7 @@ export default class SessionLauncher {
          method: "POST",
          success: (newSession: INewSession) => {
             newSession.when = Date.now();
-            that.launchSession(newSession, true);
+            that.launchSession(newSession, that.workbench, true);
          },
       });
    }
@@ -81,13 +81,13 @@ export default class SessionLauncher {
                id: session.id,
                url: session.url,
                when: Date.now()
-            }, false);
+            }, "RStudio", false);
          }
       });
    }
 
-   public launchSession(newSession: INewSession, deleteSessionOnFailure: boolean): void {
-      this.remote.launchSession(newSession, this.params, this.username, deleteSessionOnFailure);
+   public launchSession(newSession: INewSession, workbench: string, deleteSessionOnFailure: boolean): void {
+      this.remote.launchSession(newSession, this.params, this.username, workbench, deleteSessionOnFailure);
    }
 }
 

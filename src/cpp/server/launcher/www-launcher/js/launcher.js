@@ -567,7 +567,7 @@ var LauncherUI = (function () {
         for (var _i = 0, _a = this.input.workbenches; _i < _a.length; _i++) {
             var workbench = _a[_i];
             var option = document.createElement('option');
-            option.value = workbench.toLowerCase();
+            option.value = workbench;
             option.text = workbench;
             this.workbench.add(option);
         }
