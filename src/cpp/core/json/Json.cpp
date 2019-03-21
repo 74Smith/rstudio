@@ -74,7 +74,11 @@ json::Array toJsonArray(const std::vector<std::pair<std::string,std::string> >& 
       std::string escapedKey = boost::replace_all_copy(option.first, "=", "\\=");
       std::string escapedValue = boost::replace_all_copy(option.second, "=", "\\=");
 
-      optionsArray.push_back(escapedKey + "=" + escapedValue);
+      std::string argVal = escapedKey;
+      if (!escapedValue.empty())
+         argVal += "=" + escapedValue;
+
+      optionsArray.push_back(argVal);
    }
 
    return optionsArray;
