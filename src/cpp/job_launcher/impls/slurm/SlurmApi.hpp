@@ -58,8 +58,6 @@ public:
       ioService_(ioService),
       supervisor_(supervisor) { };
 
-   core::Error initialize();
-
    core::Error getJob(const std::string& id,
                       const std::string& username,
                       const GetJobHandler& onResult);
