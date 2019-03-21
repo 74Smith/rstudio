@@ -73,6 +73,7 @@ Error Api::init() {
                                const DeleteHandler& onDelete,
                                const http::ErrorHandler& onError)
                     {
+                        boost::unique_lock<boost::mutex> lock = pJob->lock();
                         Error error = instance->slurmApi_->removeJob(pJob);
                         if (error)
                            onError(error);

@@ -52,7 +52,7 @@ void JobPruner::onPruneTimerCallback(const boost::weak_ptr<JobPruner>& instance,
 
    // attempt to upgrade the weak pointer to a shared pointer
    // if that fails, the instance that requested the callback has been freed, so do nothing
-   if (boost::shared_ptr<JobPruner> impl = instance.lock())
+   if (SharedThis impl = instance.lock())
    {
       impl->onPruneTimer();
    }
@@ -72,7 +72,7 @@ void JobPruner::onSingleJobPruneTimerCallback(const boost::weak_ptr<JobPruner>& 
    if (ec == boost::asio::error::operation_aborted)
       return;
 
-   if (boost::shared_ptr<JobPruner> impl = instance.lock())
+   if (SharedThis impl = instance.lock())
    {
       if (JobPtr pJob = pWeakJob.lock())
       {
@@ -158,8 +158,11 @@ void JobPruner::scheduleJobPruning(const boost::unique_lock<boost::mutex>& jobLo
    boost::posix_time::ptime pruneTime = pJob->lastUpdateTime + jobExpirationTime_;
 
    if (now >= pruneTime)
-   {
-      pruneJob(pJob);
+   {;
+      // We can't call pruneJob directly since the job lock must not be held when it's called so
+      // that the prune handler can acquire the lock.
+      SharedThis instance = shared_from_this();
+      ioService_.post([instance, pJob]() { instance->pruneJob(pJob); });
       return;
    }
 
