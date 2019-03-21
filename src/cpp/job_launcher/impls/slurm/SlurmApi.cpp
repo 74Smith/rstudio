@@ -456,11 +456,11 @@ Error SlurmApi::removeJob(JobPtr pJob)
          errorFile = FilePath(pJob->stderrFile);
    }
 
-   Error error = removeOutputFile(outputFile, options().slurmServiceUser());
+   Error error = removeOutputFile(outputFile, pJob->user);
    if (error)
       return error;
 
-   return removeOutputFile(errorFile, options().slurmServiceUser());
+   return removeOutputFile(errorFile, pJob->user);
 
 }
 
