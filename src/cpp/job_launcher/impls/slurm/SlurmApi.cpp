@@ -287,7 +287,7 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
 
 Error SlurmApi::getNodes(
    const JobPtr& pJob,
-   const GetNetworkHandler& onResult)
+   const GetNodeHandler& onResult)
 {
    SlurmCommand showNodeCmd = SlurmCommand::Control;
    showNodeCmd.args.push_back(ControlOptions::Show.toString());
