@@ -32,7 +32,6 @@
 
 using namespace rstudio::core;
 using namespace boost::posix_time;
-namespace json = rapid_json;
 
 namespace rstudio {
 namespace job_launcher {
@@ -228,7 +227,6 @@ context("LocalLauncherApiTests")
                                     new FileLogWriter("rstudio-local-launcher",
                                         core::system::kLogLevelDebug,
                                         s_testDir)));
-      job_launcher::util::enableDebugLogging(true);
    }
 
    test_that("Can initialize")

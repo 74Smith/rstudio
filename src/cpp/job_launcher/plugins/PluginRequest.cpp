@@ -13,9 +13,10 @@
  *
  */
 
+#include <core/json/JsonRpc.hpp>
+
 #include <launcher/plugins/PluginRequest.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 namespace rstudio {
@@ -23,7 +24,6 @@ namespace job_launcher {
 namespace plugins {
 
 using namespace core;
-namespace json = rapid_json;
 
 const NameToValueMap JobOperation::nameToValue =
 {

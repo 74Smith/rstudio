@@ -16,6 +16,7 @@
 project (SERVER)
 
 add_subdirectory(pam)
+add_subdirectory(crash-handler-proxy)
 
 # include files
 file(GLOB_RECURSE SERVER_HEADER_FILES "*.h*")
@@ -196,7 +197,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rserver ${SERVER_SOURCE_FILES} ${SERVER_HEADER_FILES})
+add_stripped_executable(rserver ${SERVER_SOURCE_FILES} ${SERVER_HEADER_FILES})
 
 # add origin rpath for suse/sles
 if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
@@ -212,6 +213,7 @@ target_link_libraries(rserver
    rstudio-monitor
    rstudio-launcher-impls-lib
    rstudio-launcher-client-lib
+   ${CRASHPAD_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
 )
 
@@ -294,6 +296,11 @@ if (UNIX AND NOT APPLE)
    set(RSERVER_CONF_DIR "extras/conf")
    set(RSERVER_NOTIFICATIONS_CONF_FILE "${RSERVER_CONF_DIR}/notifications.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_NOTIFICATIONS_CONF_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
+   # install default logging.conf file
+   set(RSERVER_LOGGING_CONF_FILE "${RSERVER_CONF_DIR}/logging.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_LOGGING_CONF_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
    # install default r-versions file

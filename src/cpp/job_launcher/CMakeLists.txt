@@ -57,7 +57,7 @@ target_link_libraries(rstudio-launcher-lib
 )
 
 # define executable
-add_executable(rstudio-launcher LauncherMain.cpp
+add_stripped_executable(rstudio-launcher LauncherMain.cpp
                                ${JOB_LAUNCHER_EXE_SOURCE_FILES}
                                ${JOB_LAUNCHER_HEADER_FILES}
 )
@@ -73,6 +73,7 @@ endif()
 target_link_libraries(rstudio-launcher
    rstudio-core
    rstudio-launcher-lib
+   ${CRASHPAD_LIBRARIES}
 )
 
 # install binary

@@ -22,7 +22,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
@@ -42,7 +42,6 @@ namespace api {
 using namespace rstudio::core;
 using namespace rstudio::core::http;
 using namespace rstudio::job_launcher::plugins;
-namespace json = rapid_json;
 
 void writeJsonResponse(const json::Value& json,
                        const boost::shared_ptr<RoutingConnectionContext>& pContext,
@@ -264,7 +263,7 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
    }
 
    // read job object from body
-   json::Object job = val.get_obj();
+   const json::Object& job = val.get_obj();
 
    std::string cluster;
    Error error = json::readObject(job, "cluster", &cluster);
@@ -563,7 +562,7 @@ void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const Path
    }
 
    // get job control object from request body
-   json::Object payload = val.get_obj();
+   const json::Object& payload = val.get_obj();
 
    std::string op;
    Error error = json::readObject(payload, "operation", &op);

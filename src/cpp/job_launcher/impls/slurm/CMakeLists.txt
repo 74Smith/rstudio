@@ -41,7 +41,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rstudio-slurm-launcher SlurmLauncherMain.cpp
+add_stripped_executable(rstudio-slurm-launcher SlurmLauncherMain.cpp
    ${SLURM_LAUNCHER_SOURCE_FILES}
    ${SLURM_LAUNCHER_HEADER_FILES}
 )
@@ -58,6 +58,7 @@ target_link_libraries(rstudio-slurm-launcher
    rstudio-core
    rstudio-launcher-lib
    rstudio-launcher-impls-lib
+   ${CRASHPAD_LIBRARIES}
 )
 
 # install binary

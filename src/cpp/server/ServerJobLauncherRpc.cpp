@@ -117,7 +117,7 @@ void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 {
    LOG_ERROR(error);
 
-   rapid_json::setJsonRpcError(error, &pConnection->response());
+   json::setJsonRpcError(error, &pConnection->response());
 
    if (error.code() == rstudio::job_launcher::client::errc::InvalidStatusCode)
    {
@@ -207,7 +207,7 @@ void launchSession(const std::string& username,
 {
    http::Response& response = pConnection->response();
 
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
@@ -215,12 +215,12 @@ void launchSession(const std::string& username,
    std::string sessionUrl;
    std::string requestUsername;
 
-   Error error = rapid_json::readObject(jsonRequest.kwparams,
+   Error error = json::readObject(jsonRequest.kwparams,
          "session_url", &sessionUrl, 
          "username",    &requestUsername);
    if (error)
    {
-      rapid_json::setJsonRpcError(error, &response);
+      json::setJsonRpcError(error, &response);
       pConnection->writeResponse();
       return;
    }
@@ -239,7 +239,7 @@ void launchSession(const std::string& username,
       if (response.statusCode() == http::status::Ok)
       {
          // let the client know the launch is underway
-         rapid_json::setJsonRpcResult(true, &pConnection->response());
+         json::setJsonRpcResult(true, &pConnection->response());
          pConnection->writeResponse();
       }
       else
@@ -248,7 +248,7 @@ void launchSession(const std::string& username,
          Error error = systemError(boost::system::errc::protocol_error,
                                    "Invalid launcher response: " + response.body(),
                                    ERROR_LOCATION);
-         rapid_json::setJsonRpcError(error, &pConnection->response(), true);
+         json::setJsonRpcError(error, &pConnection->response(), true);
          pConnection->writeResponse();
       }
    };
@@ -256,7 +256,7 @@ void launchSession(const std::string& username,
    auto onError = [=](const Error& error)
    {
       // propagate error to client
-      rapid_json::setJsonRpcError(error, &pConnection->response(), true);
+      json::setJsonRpcError(error, &pConnection->response(), true);
       pConnection->writeResponse();
    };
 
@@ -271,17 +271,17 @@ void stopSession(bool killSession,
 {
    http::Response& response = pConnection->response();
 
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    // read request params
    std::string sessionId;
    std::string requestUsername;
-   Error error = rapid_json::readParams(jsonRequest.params, &sessionId, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &sessionId, &requestUsername);
    if (error)
    {
-      rapid_json::setJsonRpcError(error, &response);
+      json::setJsonRpcError(error, &response);
       pConnection->writeResponse();
       return;
    }
@@ -291,10 +291,10 @@ void stopSession(bool killSession,
 
    auto onComplete = [=]()
    {
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("success", true);
 
-      rapid_json::setJsonRpcResult(true, &pConnection->response());
+      json::setJsonRpcResult(true, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -341,7 +341,7 @@ void stopSession(bool killSession,
        {
           // if the session job was not found, we will tell the client via
           // the false result
-          rapid_json::setJsonRpcResult(false, &pConnection->response());
+          json::setJsonRpcResult(false, &pConnection->response());
           pConnection->writeResponse();
           return;
        }
@@ -361,16 +361,16 @@ void killAllSessions(const std::string& username,
 {
    http::Response& response = pConnection->response();
 
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    // read request params
    std::string requestUsername;
-   Error error = rapid_json::readParams(jsonRequest.params, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &requestUsername);
    if (error)
    {
-      rapid_json::setJsonRpcError(error, &response);
+      json::setJsonRpcError(error, &response);
       pConnection->writeResponse();
       return;
    }
@@ -380,10 +380,10 @@ void killAllSessions(const std::string& username,
 
    auto onComplete = [=]()
    {
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("success", true);
 
-      rapid_json::setJsonRpcResult(true, &pConnection->response());
+      json::setJsonRpcResult(true, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -437,17 +437,17 @@ void suspendAllSessions(const std::string& username,
 {
    http::Response& response = pConnection->response();
 
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    // read request params
    bool force = false;
    std::string requestUsername;
-   Error error = rapid_json::readParams(jsonRequest.params, &force, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &force, &requestUsername);
    if (error)
    {
-      rapid_json::setJsonRpcError(error, &response);
+      json::setJsonRpcError(error, &response);
       pConnection->writeResponse();
       return;
    }
@@ -457,10 +457,10 @@ void suspendAllSessions(const std::string& username,
 
    auto onComplete = [=]()
    {
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("success", true);
 
-      rapid_json::setJsonRpcResult(true, &pConnection->response());
+      json::setJsonRpcResult(true, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -530,27 +530,27 @@ void getSessions(const std::string& username,
 {
    http::Response& response = pConnection->response();
 
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    // read request params
-   rapid_json::Array requestStatuses;
-   rapid_json::Array requestFields;
+   json::Array requestStatuses;
+   json::Array requestFields;
    std::string requestUsername;
-   Error error = rapid_json::readParams(jsonRequest.params, &requestStatuses, &requestFields, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &requestStatuses, &requestFields, &requestUsername);
    if (error)
    {
-      rapid_json::setJsonRpcError(error, &response);
+      json::setJsonRpcError(error, &response);
       pConnection->writeResponse();
       return;
    }
 
    std::vector<std::string> statuses;
-   if (!rapid_json::fillVectorString(requestStatuses, &statuses))
+   if (!json::fillVectorString(requestStatuses, &statuses))
    {
-      rapid_json::setJsonRpcError(rapid_json::errors::typeMismatch(requestStatuses,
-                                                                   rapid_json::ArrayType,
+      json::setJsonRpcError(json::errors::typeMismatch(requestStatuses,
+                                                                   json::ArrayType,
                                                                    ERROR_LOCATION),
                                   &response);
       pConnection->writeResponse();
@@ -558,10 +558,10 @@ void getSessions(const std::string& username,
    }
 
    std::vector<std::string> fields;
-   if (!rapid_json::fillVectorString(requestFields, &fields))
+   if (!json::fillVectorString(requestFields, &fields))
    {
-      rapid_json::setJsonRpcError(rapid_json::errors::typeMismatch(requestFields,
-                                                                   rapid_json::ArrayType,
+      json::setJsonRpcError(json::errors::typeMismatch(requestFields,
+                                                                   json::ArrayType,
                                                                    ERROR_LOCATION),
                                   &response);
       pConnection->writeResponse();
@@ -571,13 +571,13 @@ void getSessions(const std::string& username,
    if (!validateLauncherRpcAuth(pConnection, username, requestUsername))
       return;
 
-   auto onComplete = [=](const rapid_json::Array& jobsArray)
+   auto onComplete = [=](const json::Array& jobsArray)
    {
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("sessions", jobsArray);
       response.setResult(true);
 
-      rapid_json::setJsonRpcResponse(response, &pConnection->response());
+      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -588,7 +588,7 @@ void getSessions(const std::string& username,
 
 void markWhitelistedClusters(const std::string& settingName,
                              const std::string& jsonAttributeName,
-                             rapid_json::Array& clusters)
+                             json::Array& clusters)
 {
    std::string listedClusters = options().getOverlayOption(settingName);
    if (!listedClusters.empty())
@@ -596,18 +596,18 @@ void markWhitelistedClusters(const std::string& settingName,
       std::vector<std::string> supportedClusters;
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
-      for (const rapid_json::Value& val : clusters)
+      for (const json::Value& val : clusters)
       {
-         if (val.type() != rapid_json::ObjectType)
+         if (val.type() != json::ObjectType)
          {
-            LOG_ERROR_MESSAGE("Invalid cluster json received: " + rapid_json::write(val));
+            LOG_ERROR_MESSAGE("Invalid cluster json received: " + json::write(val));
             continue;
          }
 
-         rapid_json::Object clusterObj = val.get_obj();
+         json::Object clusterObj = val.get_obj();
 
          std::string name;
-         Error error = rapid_json::readObject(clusterObj, "name", &name);
+         Error error = json::readObject(clusterObj, "name", &name);
 
          bool supported;
 
@@ -627,51 +627,51 @@ void markWhitelistedClusters(const std::string& settingName,
    }
    else
    {
-      for (const rapid_json::Value& val : clusters)
+      for (const json::Value& val : clusters)
       {
          val.get_obj()[jsonAttributeName] = true;
       }
    }
 }
 
-void markInteractiveSessionClusters(rapid_json::Array& clusters)
+void markInteractiveSessionClusters(json::Array& clusters)
 {
    markWhitelistedClusters(kLauncherSessionsClusters, "supports_interactive_sessions", clusters);
 }
 
-void markAdhocJobsClusters(rapid_json::Array& clusters)
+void markAdhocJobsClusters(json::Array& clusters)
 {
    markWhitelistedClusters(kLauncherAdhocJobsClusters, "supports_adhoc_jobs", clusters);
 }
 
 void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                                 const std::set<std::string>& adhocImages,
-                                rapid_json::Array& clusters)
+                                json::Array& clusters)
 {
-   for (const rapid_json::Value& val : clusters)
+   for (const json::Value& val : clusters)
    {
-      if (val.type() != rapid_json::ObjectType)
+      if (val.type() != json::ObjectType)
       {
-         LOG_ERROR_MESSAGE("Invalid cluster json received: " + rapid_json::write(val));
+         LOG_ERROR_MESSAGE("Invalid cluster json received: " + json::write(val));
          continue;
       }
 
-      rapid_json::Object clusterObj = val.get_obj();
+      json::Object clusterObj = val.get_obj();
 
-      rapid_json::Array images;
-      Error error = rapid_json::getOptionalParam(clusterObj, "images", rapid_json::Array(), &images);
+      json::Array images;
+      Error error = json::getOptionalParam(clusterObj, "images", json::Array(), &images);
       if (error)
       {
          LOG_ERROR(error);
          continue;
       }
 
-      rapid_json::Array newImages;
-      for (const rapid_json::Value imageVal : images)
+      json::Array newImages;
+      for (const json::Value imageVal : images)
       {
-         if (imageVal.type() != rapid_json::StringType)
+         if (imageVal.type() != json::StringType)
          {
-            LOG_ERROR_MESSAGE("Invalid image json received: " + rapid_json::write(imageVal));
+            LOG_ERROR_MESSAGE("Invalid image json received: " + json::write(imageVal));
             continue;
          }
 
@@ -681,7 +681,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
 
          // construct a new image object for each image entry that contains
          // information about the supported job types for that image
-         rapid_json::Object imageObj;
+         json::Object imageObj;
          imageObj["supports_interactive_sessions"] = supportsSessions;
          imageObj["supports_adhoc_jobs"] = supportsAdhoc;
          imageObj["image"] = image;
@@ -696,18 +696,18 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
 void getLauncherInfo(const std::string& username,
                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
-   auto onComplete = [=](const rapid_json::Object& info)
+   auto onComplete = [=](const json::Object& info)
    {
-      rapid_json::Array clusters;
-      rapid_json::Object version;
+      json::Array clusters;
+      json::Object version;
 
-      Error error = rapid_json::readObject(info,
+      Error error = json::readObject(info,
                                      "clusters", &clusters,
                                      "version", &version);
       if (error)
@@ -723,7 +723,7 @@ void getLauncherInfo(const std::string& username,
                                  job_launcher::getConfiguredAdhocJobContainerImages(),
                                  clusters);
 
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("clusters", clusters);
       response.setField("version", version);
       response.setField("default_cluster", getServerStringOption(kLauncherDefaultCluster));
@@ -731,7 +731,7 @@ void getLauncherInfo(const std::string& username,
 
       response.setResult(true);
 
-      rapid_json::setJsonRpcResponse(response, &pConnection->response());
+      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -745,7 +745,7 @@ void getLauncherInfo(const std::string& username,
 
 void submitJob(const std::string& username,
                boost::shared_ptr<core::http::AsyncConnection> pConnection,
-               const rapid_json::Object& job,
+               const json::Object& job,
                bool applyConfigSettings)
 {
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
@@ -766,11 +766,11 @@ void submitJob(const std::string& username,
          return;
       }
 
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("job", pJob->toJson());
       response.setResult(true);
 
-      rapid_json::setJsonRpcResponse(response, &pConnection->response());
+      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -785,14 +785,14 @@ void submitJob(const std::string& username,
 void submitJobRpc(const std::string& username,
                   boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
-   rapid_json::Object job;
-   Error error = rapid_json::readParams(jsonRequest.params, &job);
+   json::Object job;
+   Error error = json::readParams(jsonRequest.params, &job);
    if (error)
    {
       onError(error);
@@ -805,18 +805,18 @@ void submitJobRpc(const std::string& username,
 void apiSubmitJobRpc(const std::string& username,
                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
-   rapid_json::Object request = jsonRequest.toJsonObject();
+   json::Object request = jsonRequest.toJsonObject();
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
-   rapid_json::Object job;
+   json::Object job;
    bool applyConfigSettings = false;
-   Error error = rapid_json::readObject(jsonRequest.kwparams,
-                                        "job", &job,
-                                        "applyConfigSettings", &applyConfigSettings);
+   Error error = json::readObject(jsonRequest.kwparams,
+                                  "job", &job,
+                                  "applyConfigSettings", &applyConfigSettings);
    if (error)
    {
       onError(error);
@@ -828,44 +828,44 @@ void apiSubmitJobRpc(const std::string& username,
 void getJobs(const std::string& username,
              boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    // extract the fields from the request; no error handling is done here as it's expected these
    // might not exist (in which case we'll just return all the fields)
-   rapid_json::Array requestFields;
+   json::Array requestFields;
    std::vector<std::string> jobFields;
-   rapid_json::readObject(jsonRequest.kwparams, "fields", &requestFields);
-   rapid_json::fillVectorString(requestFields, &jobFields);
+   json::readObject(jsonRequest.kwparams, "fields", &requestFields);
+   json::fillVectorString(requestFields, &jobFields);
 
    // extract the tags from the request
-   rapid_json::Array requestTags;
+   json::Array requestTags;
    std::vector<std::string> jobTags;
-   rapid_json::readObject(jsonRequest.kwparams, "tags", &requestTags);
-   rapid_json::fillVectorString(requestTags, &jobTags);
+   json::readObject(jsonRequest.kwparams, "tags", &requestTags);
+   json::fillVectorString(requestTags, &jobTags);
 
    // extract the statuses from the request
-   rapid_json::Array requestStatuses;
+   json::Array requestStatuses;
    std::vector<std::string> jobStatuses;
-   rapid_json::readObject(jsonRequest.kwparams, "statuses", &requestStatuses);
-   rapid_json::fillVectorString(requestStatuses, &jobStatuses);
+   json::readObject(jsonRequest.kwparams, "statuses", &requestStatuses);
+   json::fillVectorString(requestStatuses, &jobStatuses);
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    auto onComplete = [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
    {
-      rapid_json::Array jobsArray;
+      json::Array jobsArray;
       for (const rstudio::job_launcher::impls::JobPtr& pJob : jobs)
       {
          jobsArray.push_back(pJob->toJson());
       }
 
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("jobs", jobsArray);
       response.setResult(true);
 
-      rapid_json::setJsonRpcResponse(response, &pConnection->response());
+      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -880,14 +880,14 @@ void getJobs(const std::string& username,
 void getJobState(const std::string& username,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    std::string jobId;
-   Error error = rapid_json::readParams(jsonRequest.params, &jobId);
+   Error error = json::readParams(jsonRequest.params, &jobId);
    if (error)
    {
       onError(error);
@@ -902,11 +902,11 @@ void getJobState(const std::string& username,
          return;
       }
 
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setField("job", pJob->toJson());
       response.setResult(true);
 
-      rapid_json::setJsonRpcResponse(response, &pConnection->response());
+      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -921,14 +921,14 @@ void getJobState(const std::string& username,
 void controlJob(const std::string& username,
                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    std::string jobId, operation;
-   Error error = rapid_json::readParams(jsonRequest.params, &jobId, &operation);
+   Error error = json::readParams(jsonRequest.params, &jobId, &operation);
    if (error)
    {
       onError(error);
@@ -937,10 +937,10 @@ void controlJob(const std::string& username,
 
    auto onComplete = [=]()
    {
-      rapid_json::JsonRpcResponse response;
+      json::JsonRpcResponse response;
       response.setResult(true);
 
-      rapid_json::setJsonRpcResponse(response, &pConnection->response());
+      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -1004,10 +1004,10 @@ void cancelStreamListener(StreamMap& streamMap,
 
 void sendStreamOperationSuccess(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcResponse response;
+   json::JsonRpcResponse response;
    response.setResult(true);
 
-   rapid_json::setJsonRpcResponse(response, &pConnection->response());
+   json::setJsonRpcResponse(response, &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -1038,7 +1038,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          }
       };
 
-      auto onJobStatus = [=](const rapid_json::Object& jobStatus) -> bool
+      auto onJobStatus = [=](const json::Object& jobStatus) -> bool
       {
          if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
@@ -1060,7 +1060,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
          // fetch the details of the update from the json object
          std::string jobId, status;
-         Error error = rapid_json::readObject(jobStatus, "id", &jobId, "status", &status);
+         Error error = json::readObject(jobStatus, "id", &jobId, "status", &status);
          if (error)
          {
             onError(error);
@@ -1069,31 +1069,24 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
          // read optional status message from the object
          std::string statusMessage;
-         error = rapid_json::getOptionalParam(jobStatus, "statusMessage", std::string(), &statusMessage);
+         error = json::getOptionalParam(jobStatus, "statusMessage", std::string(), &statusMessage);
+
+         // construct update payload
+         json::Object payload;
+         payload["jobId"] = jobId;
+         payload["status"] = status;
+         if (!statusMessage.empty())
+            payload["statusMessage"] = statusMessage;
 
          if (streamType == DistEvtStream)
          {
             // emit a distributed event containing the job status update details
-            core::json::Object payload;
-            payload["jobId"] = jobId;
-            payload["status"] = status;
-
-            if (!statusMessage.empty())
-               payload["statusMessage"] = statusMessage;
-
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
          {
             // write the job update to the chunk stream
-            rapid_json::Object payload;
-            payload["jobId"] = jobId;
-            payload["status"] = status;
-
-            if (!statusMessage.empty())
-               payload["statusMessage"] = statusMessage;
-
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
@@ -1187,29 +1180,22 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
             return false;
          }
 
+         // create update payload
+         core::json::Object payload;
+         payload["id"] = jobId;
+         payload["status"] = jobStatus;
+         if (!statusMessage.empty())
+            payload["statusMessage"] = statusMessage;
+
          if (streamType == DistEvtStream)
          {
             // emit a distributed event containing the job status update details
-            core::json::Object payload;
-            payload["id"] = jobId;
-            payload["status"] = jobStatus;
-
-            if (!statusMessage.empty())
-               payload["statusMessage"] = statusMessage;
-
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
          {
             // write the job status update to the chunk stream
-            rapid_json::Object payload;
-            payload["id"] = jobId;
-            payload["status"] = jobStatus;
-
-            if (!statusMessage.empty())
-               payload["statusMessage"] = statusMessage;
-
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
@@ -1259,12 +1245,12 @@ void startJobStatusStream(const std::string& username,
                           boost::shared_ptr<core::http::AsyncConnection> pConnection,
                           StreamType streamType)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    std::string sessionId, jobId;
-   Error error = rapid_json::readParams(jsonRequest.params, &sessionId, &jobId);
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
    if (error)
    {
       onLauncherRpcError(pConnection, error);
@@ -1288,12 +1274,12 @@ void stopStream(StreamMap& streamMap,
                 const std::string& username,
                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    std::string sessionId, jobId;
-   Error error = rapid_json::readParams(jsonRequest.params, &sessionId, &jobId);
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
    if (error)
    {
       onLauncherRpcError(pConnection, error);
@@ -1330,12 +1316,12 @@ void startJobOutputStream(const std::string& username,
                           boost::shared_ptr<core::http::AsyncConnection> pConnection,
                           StreamType streamType)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    std::string sessionId, jobId;
-   Error error = rapid_json::readParams(jsonRequest.params, &sessionId, &jobId);
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
    if (error)
    {
       onLauncherRpcError(pConnection, error);
@@ -1367,7 +1353,7 @@ void startJobOutputStream(const std::string& username,
          }
       };
 
-      auto onJobOutput = [=](const rapid_json::Object& jobOutput)
+      auto onJobOutput = [=](const json::Object& jobOutput)
       {
          if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
@@ -1385,11 +1371,11 @@ void startJobOutputStream(const std::string& username,
 
          if (!jobOutput.empty())
          {
-            Error error = rapid_json::readObject(jobOutput, "outputType", &outputType, "output", &output);
+            Error error = json::readObject(jobOutput, "outputType", &outputType, "output", &output);
             if (error)
             {
                LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
-                                 rapid_json::write(jobOutput));
+                                 json::write(jobOutput));
                LOG_ERROR(error);
                cancel = true;
             }
@@ -1399,24 +1385,19 @@ void startJobOutputStream(const std::string& username,
             cancel = true;
          }
 
+         // create and emit a distributed event containing the job status update details
+         core::json::Object payload;
+         payload["jobId"] = jobId;
+         payload["outputType"] = outputType;
+         payload["output"] = output;
+
          if (streamType == DistEvtStream)
          {
-            // create and emit a distributed event containing the job status update details
-            core::json::Object payload;
-            payload["jobId"] = jobId;
-            payload["outputType"] = outputType;
-            payload["output"] = output;
-
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobOutput, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
          {
-            rapid_json::Object payload;
-            payload["jobId"] = jobId;
-            payload["outputType"] = outputType;
-            payload["output"] = output;
-
             pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
@@ -1430,7 +1411,6 @@ void startJobOutputStream(const std::string& username,
       if (error)
          onError(error);
    };
-
 
    if (streamType == DistEvtStream)
    {
@@ -1467,12 +1447,12 @@ void startJobResourceUtilizationStream(const std::string& username,
                                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                        StreamType streamType)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    std::string sessionId, jobId;
-   Error error = rapid_json::readParams(jsonRequest.params, &sessionId, &jobId);
+   Error error = json::readParams(jsonRequest.params, &sessionId, &jobId);
    if (error)
    {
       onLauncherRpcError(pConnection, error);
@@ -1504,7 +1484,7 @@ void startJobResourceUtilizationStream(const std::string& username,
          }
       };
 
-      auto onResourceOutput = [=](const rapid_json::Object& resourceUtil)
+      auto onResourceOutput = [=](const json::Object& resourceUtil)
       {
          if (!pSentSuccess->load() && streamType == DistEvtStream)
          {
@@ -1526,21 +1506,17 @@ void startJobResourceUtilizationStream(const std::string& username,
          }
 
          // create and emit a distributed event containing the job status update details
+         json::Object payload = resourceUtil;
+         payload["jobId"] = jobId;
+
          if (streamType == DistEvtStream)
          {
-            core::json::Value value;
-            core::json::parse(rapid_json::write(resourceUtil), &value);
-
-            core::json::Object payload = value.get_obj();
-            payload["jobId"] = jobId;
-
             server_core::DistributedEvent event(server_core::DistEvtLauncherJobResourceUtilization, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else
          {
-            resourceUtil["jobId"] = jobId;
-            pContext->writeStreamResponse(resourceUtil, http::status::Ok);
+            pContext->writeStreamResponse(payload, http::status::Ok);
          }
 
          // keep listening for updates or cancel them, based on the value
@@ -1588,12 +1564,12 @@ void startJobResourceUtilizationStream(const std::string& username,
 void getSessionResourceUtilization(const std::string& username,
                                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
    std::string sessionId, requestUsername;
-   Error error = rapid_json::readParams(jsonRequest.params, &sessionId, &requestUsername);
+   Error error = json::readParams(jsonRequest.params, &sessionId, &requestUsername);
    if (error)
    {
       onLauncherRpcError(pConnection, error);
@@ -1603,9 +1579,9 @@ void getSessionResourceUtilization(const std::string& username,
    if (!validateLauncherRpcAuth(pConnection, username, requestUsername))
       return;
 
-   auto onResourceOutput = [=](const rapid_json::Object& resourceUtil)
+   auto onResourceOutput = [=](const json::Object& resourceUtil)
    {
-      pConnection->response().setBody(rapid_json::write(resourceUtil));
+      pConnection->response().setBody(json::write(resourceUtil));
       pConnection->writeResponse();
 
       // stop stream - we only want the latest snapshot
@@ -1628,15 +1604,15 @@ void getSessionResourceUtilization(const std::string& username,
 } // anonymous namespace
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                        rapid_json::JsonRpcRequest* pOutRequest)
+                        json::JsonRpcRequest* pOutRequest)
 {
    // validate RPC request
-   rapid_json::JsonRpcRequest jsonRequest;
-   Error error = rapid_json::parseJsonRpcRequest(pConnection->request().body(),
+   json::JsonRpcRequest jsonRequest;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(),
                                            pOutRequest ? pOutRequest : &jsonRequest);
    if (error)
    {
-      rapid_json::setJsonRpcError(error, &pConnection->response());
+      json::setJsonRpcError(error, &pConnection->response());
       pConnection->writeResponse();
       return false;
    }

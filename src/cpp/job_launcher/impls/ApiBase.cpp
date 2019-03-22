@@ -29,7 +29,6 @@ namespace job_launcher {
 namespace impls {
 
 using namespace core;
-namespace json = rapid_json;
 
 Error ApiBase::init()
 {

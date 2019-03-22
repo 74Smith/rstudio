@@ -23,8 +23,7 @@ include_directories(
    ${CORE_SOURCE_DIR}/include
    ${EXT_SOURCE_DIR}
    ${TESTS_INCLUDE_DIR}
-   ${CMAKE_CURRENT_BINARY_DIR}
-   include
+   ${FILEBASE_INCLUDE_DIR}
 )
 
 set(FILEBASE_SOURCE_FILES
@@ -34,7 +33,7 @@ set(FILEBASE_SOURCE_FILES
    FilebaseNode.cpp
 )
 
-add_executable(filebase
+add_stripped_executable(filebase
   ${FILEBASE_SOURCE_FILES}
   FilebaseMain.cpp
 )
@@ -50,6 +49,7 @@ endif()
 target_link_libraries(filebase
    rstudio-core
    ${Boost_LIBRARIES}
+   ${CRASHPAD_LIBRARIES}
 )
 
 # define executable (for running unit tests)
@@ -67,6 +67,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
    target_link_libraries(filebase-tests
       rstudio-core
       ${Boost_LIBRARIES}
+      ${CRASHPAD_LIBRARIES}
    )
 endif()
 

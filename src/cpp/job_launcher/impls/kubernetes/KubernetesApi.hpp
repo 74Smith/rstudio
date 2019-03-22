@@ -21,7 +21,7 @@
 
 #include <core/Error.hpp>
 #include <core/http/AsyncClient.hpp>
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <impls/Job.hpp>
 
@@ -32,14 +32,12 @@ namespace job_launcher {
 namespace impls {
 namespace kubernetes {
 
-namespace json = core::rapid_json;
-
-typedef boost::function<void(const json::Object&)> GetResourceHandler;
-typedef boost::function<void(const json::Array&)> GetCollectionHandler;
-typedef boost::function<void(const json::Object&)> CreateResourceHandler;
+typedef boost::function<void(const core::json::Object&)> GetResourceHandler;
+typedef boost::function<void(const core::json::Array&)> GetCollectionHandler;
+typedef boost::function<void(const core::json::Object&)> CreateResourceHandler;
 typedef boost::function<void()> ActionCompleteHandler;
 typedef boost::function<void()> DeleteHandler;
-typedef boost::function<void(const json::Object& obj)> OnWatchUpdateHandler;
+typedef boost::function<void(const core::json::Object& obj)> OnWatchUpdateHandler;
 typedef boost::function<void(const std::string& log)> OnLogOutputHandler;
 
 class KubernetesApi : public boost::enable_shared_from_this<KubernetesApi>
@@ -69,7 +67,7 @@ public:
    void getJobsSync(const GetCollectionHandler& onGetJobs,
                     const core::http::ErrorHandler& onError);
 
-   void createJob(const json::Object& kubernetesJob,
+   void createJob(const core::json::Object& kubernetesJob,
                   const CreateResourceHandler& onJobCreated,
                   const core::http::ErrorHandler& onError);
 
@@ -87,7 +85,7 @@ public:
                           const GetResourceHandler& onGetService,
                           const core::http::ErrorHandler& onError);
 
-   void createService(const json::Object& kubernetesService,
+   void createService(const core::json::Object& kubernetesService,
                       const CreateResourceHandler& onServiceCreated,
                       const core::http::ErrorHandler& onError);
 
@@ -236,7 +234,7 @@ private:
                           const std::string& url,
                           const GetCollectionHandler& onGetCollection,
                           const core::http::ErrorHandler& onError,
-                          const boost::shared_ptr<json::Array>& pItems,
+                          const boost::shared_ptr<core::json::Array>& pItems,
                           const boost::shared_ptr<boost::asio::io_service::work>& pWork,
                           const std::string& continueStr);
 
@@ -250,17 +248,17 @@ private:
 
    void createResourceImpl(boost::asio::io_service& ioService,
                            const std::string& url,
-                           const json::Object& resource,
+                           const core::json::Object& resource,
                            const CreateResourceHandler& onResourceCreated,
                            const core::http::ErrorHandler& onError);
 
    void createResource(const std::string& url,
-                       const json::Object& resource,
+                       const core::json::Object& resource,
                        const CreateResourceHandler& onResourceCreated,
                        const core::http::ErrorHandler& onError);
 
    void createResourceSync(const std::string& url,
-                          const json::Object& resource,
+                          const core::json::Object& resource,
                           const CreateResourceHandler& onResourceCreated,
                           const core::http::ErrorHandler& onError);
 

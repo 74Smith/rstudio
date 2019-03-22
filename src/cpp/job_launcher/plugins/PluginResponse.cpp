@@ -17,7 +17,7 @@
 
 #include <boost/foreach.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 namespace rstudio {
@@ -25,7 +25,6 @@ namespace job_launcher {
 namespace plugins {
 
 using namespace rstudio::core;
-namespace json = rapid_json;
 
 PluginResponse::PluginResponse(int messageType, uint64_t requestId, uint64_t responseId) :
    requestId(requestId), responseId(responseId)
@@ -240,7 +239,7 @@ JobStateResponse::JobStateResponse(const json::Object& json) :
          return;
       }
 
-      json::Object jobJson = val.get_obj();
+      const json::Object& jobJson = val.get_obj();
       Job job(jobJson);
 
       if (!job.valid) return;
@@ -267,7 +266,7 @@ MultiStreamResponse::MultiStreamResponse(const json::Object &json) :
          return;
       }
 
-      json::Object seq = val.get_obj();
+      const json::Object& seq = val.get_obj();
       StreamSequence sseq;
 
       error = json::readObject(seq,

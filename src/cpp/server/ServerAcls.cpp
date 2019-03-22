@@ -113,7 +113,7 @@ void aclRequestHandler(
    }
 
    int uid;
-   json::Object requestObject = value.get_obj();
+   const json::Object& requestObject = value.get_obj();
 
    Error error = json::readObject(requestObject, kAclRequestUid, &uid);
    if (error)

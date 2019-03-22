@@ -16,7 +16,7 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include "ServerJobLauncherParams.hpp"
 
@@ -44,21 +44,21 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
 {
 }
 
-rapid_json::Object LaunchParameters::toJson() const
+json::Object LaunchParameters::toJson() const
 {
-   rapid_json::Object result;
+   json::Object result;
    result["cluster"] = cluster_;
    result["container_image"] = containerImage_;
    result["name"] = name_;
 
-   rapid_json::Array constraintsArray;
+   json::Array constraintsArray;
    for (const rstudio::job_launcher::impls::PlacementConstraint& constraint : constraints_)
    {
       constraintsArray.push_back(constraint.toJson());
    }
    result["placement_constraints"] = constraintsArray;
 
-   rapid_json::Array limitsArray;
+   json::Array limitsArray;
    for (const rstudio::job_launcher::impls::ResourceLimit& limit : limits_)
    {
       limitsArray.push_back(limit.toJson());
@@ -68,12 +68,12 @@ rapid_json::Object LaunchParameters::toJson() const
    return result;
 }
 
-Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchParameters *pOut)
+Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParameters *pOut)
 {
    // read values
-   rapid_json::Array constraints;
-   rapid_json::Array limits;
-   Error error = rapid_json::readObject(params,
+   json::Array constraints;
+   json::Array limits;
+   Error error = json::readObject(params,
          "cluster",               &(pOut->cluster_),
          "name",                  &(pOut->name_),
          "resource_limits",       &limits,
@@ -82,7 +82,7 @@ Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchP
    if (error)
       return error;
 
-   error = rapid_json::getOptionalParam(params, "container_image", std::string(), &(pOut->containerImage_));
+   error = json::getOptionalParam(params, "container_image", std::string(), &(pOut->containerImage_));
    if (error)
       return error;
 
@@ -90,10 +90,10 @@ Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchP
    for (size_t i = 0; i < limits.size(); i++)
    {
       // ignore non-objects
-      if (limits[i].type() != rapid_json::ObjectType)
+      if (limits[i].type() != json::ObjectType)
       {
          std::stringstream oss;
-         rapid_json::write(limits[i], oss);
+         json::write(limits[i], oss);
          LOG_ERROR_MESSAGE("Unexpected JSON value '" + oss.str() + "' in resource limits.");
          continue;
       }
@@ -113,10 +113,10 @@ Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchP
    
    for (size_t i = 0; i < constraints.size(); i++)
    {
-      if (constraints[i].type() != rapid_json::ObjectType)
+      if (constraints[i].type() != json::ObjectType)
       {
          std::stringstream oss;
-         rapid_json::write(constraints[i], oss);
+         json::write(constraints[i], oss);
          LOG_ERROR_MESSAGE("Unexpected JSON value '" + oss.str() + "' in placement constraints.");
          continue;
       }

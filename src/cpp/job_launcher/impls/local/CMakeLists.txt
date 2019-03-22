@@ -38,7 +38,7 @@ include_directories(
 )
 
 # define executable
-add_executable(rstudio-local-launcher LocalLauncherMain.cpp
+add_stripped_executable(rstudio-local-launcher LocalLauncherMain.cpp
    ${LOCAL_LAUNCHER_SOURCE_FILES}
    ${LOCAL_LAUNCHER_HEADER_FILES}
 )
@@ -55,6 +55,7 @@ target_link_libraries(rstudio-local-launcher
    rstudio-core
    rstudio-launcher-lib
    rstudio-launcher-impls-lib
+   ${CRASHPAD_LIBRARIES}
 )
 
 # install binary

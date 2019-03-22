@@ -43,6 +43,7 @@
 #define kRStudioUserHomePage              "RSTUDIO_USER_HOME_PAGE"
 
 #define kProgramModeSessionOption         "program-mode"
+#define kRStudioProgramMode               "RSTUDIO_PROGRAM_MODE"
 #define kSessionProgramModeDesktop        "desktop"
 #define kSessionProgramModeServer         "server"
 
@@ -109,6 +110,14 @@
 #define kRStudioSessionProxyPort   "X-RStudio-Session-Proxy-Port"
 
 #define kSessionUserLicenseSoftLimitReached  "session-user-license-soft-limit-reached"
+
+#define kRestoreWorkspaceNo       0
+#define kRestoreWorkspaceYes      1
+#define kRestoreWorkspaceDefault  2
+
+#define kRunRprofileNo       0
+#define kRunRprofileYes      1
+#define kRunRprofileDefault  2
 
 // json rpc methods we handle (the rest are delegated to the HttpServer)
 const char * const kClientInit = "client_init" ;

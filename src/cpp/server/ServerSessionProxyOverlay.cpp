@@ -258,15 +258,15 @@ bool handleInvalidSessionExit(const boost::shared_ptr<AsyncConnectionContext>& p
          case RequestType::Rpc:
          case RequestType::ClientInit:
          {
-            rapid_json::Object clJson;
+            json::Object clJson;
             clJson["scope_path"] = r_util::urlPathForSessionScope(pContext->context().scope);
             clJson["scope_state"] = safe_convert::numberToString(
                      exitCode - SESSION_EXIT_CODE_OFFSET);
             clJson["project"] = pContext->context().scope.project();
             clJson["id"] = pContext->context().scope.id();
-            rapid_json::JsonRpcResponse jsonRpcResponse ;
+            json::JsonRpcResponse jsonRpcResponse ;
             jsonRpcResponse.setError(core::json::errc::InvalidSession, clJson);
-            rapid_json::setJsonRpcResponse(jsonRpcResponse, &(pContext->connection()->response()));
+            json::setJsonRpcResponse(jsonRpcResponse, &(pContext->connection()->response()));
             break;
          }
          case RequestType::Content:
@@ -279,7 +279,7 @@ bool handleInvalidSessionExit(const boost::shared_ptr<AsyncConnectionContext>& p
          }
          case RequestType::Events:
          {
-            rapid_json::setJsonRpcError(core::json::errc::Unavailable, &(pContext->connection()->response()));
+            json::setJsonRpcError(core::json::errc::Unavailable, &(pContext->connection()->response()));
             break;
          }
       }
@@ -445,8 +445,8 @@ Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext
        setSessionQuitting(pContext->sessionIdentifier(), false);
 
        // parse the response to get the returned job id
-       rapid_json::Value val;
-       if (!rapid_json::parse(response.body(), &val))
+       json::Value val;
+       if (!json::parse(response.body(), &val))
        {
           LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
 
@@ -456,7 +456,7 @@ Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext
           return;
        }
 
-       if (val.type() != rapid_json::ObjectType)
+       if (val.type() != json::ObjectType)
        {
           LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
 
@@ -466,7 +466,7 @@ Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext
           return;
        }
 
-       const rapid_json::Object& jobObj = val.get_obj();
+       const json::Object& jobObj = val.get_obj();
        rstudio::job_launcher::impls::JobPtr job;
 
        Error error = rstudio::job_launcher::impls::Job::fromJson(jobObj, &job, false);
@@ -901,14 +901,14 @@ Error getSessionProxyPort(
          boost::shared_ptr<std::string> pOutput(new std::string());
 
          Error error = job_launcher::launcherClient()->getJobOutput(pJob->id, username,
-          [=](const rapid_json::Object& outputJson)
+          [=](const json::Object& outputJson)
           {
              std::string output;
-             Error error = rapid_json::readObject(outputJson, "output", &output);
+             Error error = json::readObject(outputJson, "output", &output);
              if (error)
              {
                 LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
-                                  rapid_json::write(outputJson));
+                                  json::write(outputJson));
                 LOG_ERROR(error);
 
                 errorHandler(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));

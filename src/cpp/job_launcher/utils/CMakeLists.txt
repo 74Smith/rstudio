@@ -32,7 +32,6 @@ include_directories(
 # define executables
 add_executable(mkcookie MkCookieMain.cpp)
 add_executable(launcher-proxy LauncherProxyMain.cpp)
-add_executable(json-test JsonTestMain.cpp)
 
 # define link params
 target_link_libraries(mkcookie
@@ -44,10 +43,7 @@ target_link_libraries(launcher-proxy
    rstudio-core
    rstudio-server-core
    rstudio-launcher-lib
-)
-
-target_link_libraries(json-test
-   rstudio-core
+   ${CRASHPAD_LIBRARIES}
 )
 
 add_subdirectory(load_test)

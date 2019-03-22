@@ -21,6 +21,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/make_shared.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
@@ -398,6 +399,11 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // catch unhandled exceptions
+      error = core::crash_handler::initialize();
+      if (error)
+         LOG_ERROR(error);
+
       // read options
       Options& options = launcher::options();
       ProgramStatus status = options.read(argc, argv);
@@ -473,7 +479,7 @@ int main(int argc, char * const argv[])
          }
 
          // convert json to launch profile
-         json::Object inputJson = inputJsonValue.get_obj();
+         const json::Object& inputJson = inputJsonValue.get_obj();
          r_util::SessionLaunchProfile profile =
                            r_util::sessionLaunchProfileFromJson(inputJson);
 

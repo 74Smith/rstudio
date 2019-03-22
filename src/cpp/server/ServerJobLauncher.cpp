@@ -26,7 +26,8 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/http/Util.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
@@ -63,7 +64,6 @@
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
-namespace json = rapid_json;
 
 namespace rstudio {
 namespace server {
@@ -535,10 +535,10 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
    // container not explicitly specified and possibly should use containers if we can
    // need to query the cluster to determine if containers are permissible
    return launcherClient()->getCluster(launchParams.cluster(), username,
-    [=](const rapid_json::Object& cluster) mutable
+    [=](const json::Object& cluster) mutable
     {
        bool supportsContainers;
-       Error error = rapid_json::getOptionalParam(cluster, "supportsContainers", false, &supportsContainers);
+       Error error = json::getOptionalParam(cluster, "supportsContainers", false, &supportsContainers);
        if (error)
        {
           onError(error);
@@ -552,10 +552,10 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
 void getJobsFeatureAvailableRpcHandler(const std::string& username,
                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   rapid_json::JsonRpcRequest jsonRequest;
+   json::JsonRpcRequest jsonRequest;
    if (!rpc::validateRpcRequest(pConnection, &jsonRequest))
       return;
-   rapid_json::setJsonRpcResult(
+   json::setJsonRpcResult(
          job_launcher::launcherJobsEnabled(job_launcher::JobsEnabledCheck::CHECK_ALL),
          &pConnection->response());
    pConnection->writeResponse();
@@ -575,11 +575,11 @@ void ensureServerUserIsLauncherAdmin()
       };
 
       launcherClient()->getUser(options().serverUser(),
-       [=](const rapid_json::Object& user)
+       [=](const json::Object& user)
        {
           bool isAdmin;
-          Error error = rapid_json::readObject(user,
-                                               "isAdmin", &isAdmin);
+          Error error = json::readObject(user,
+                                         "isAdmin", &isAdmin);
           if (error)
           {
              LOG_ERROR(error);
@@ -678,7 +678,7 @@ std::vector<MountConfigEntry> getConfiguredMounts()
 void getLauncherSessions(const std::string& username,
                          const std::vector<std::string>& fields,
                          const std::vector<std::string>& statuses,
-                         const boost::function<void(const rapid_json::Array&)>& onComplete,
+                         const boost::function<void(const json::Array&)>& onComplete,
                          const http::ErrorHandler& onError)
 {
    std::string requestUsername = username;
@@ -703,7 +703,7 @@ void getLauncherSessions(const std::string& username,
    Error error = launcherClient()->getJobs(fieldsCopy, statuses, {}, requestUsername,
     [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
     {
-       rapid_json::Array jobsArray;
+       json::Array jobsArray;
        for (const rstudio::job_launcher::impls::JobPtr& pJob : jobs)
        {
           // only report the job if it's a session
@@ -1081,15 +1081,15 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    LaunchParameters launchParams;
 
    // extract any launch parameters from the request
-   rapid_json::JsonRpcRequest req;
-   Error error = rapid_json::parseJsonRpcRequest(request.body(), &req);
+   json::JsonRpcRequest req;
+   Error error = json::parseJsonRpcRequest(request.body(), &req);
    if (!error)
    {
       // no error checking here since we'll just use defaults for missing values
-      rapid_json::Value jsonParams;
+      json::Value jsonParams;
       auto paramIter = req.kwparams.find("launch_parameters");
       if (paramIter != req.kwparams.end() &&
-          (*paramIter).value().type() == rapid_json::ObjectType)
+          (*paramIter).value().type() == json::ObjectType)
       {
          error = LaunchParameters::fromJson((*paramIter).value().get_obj(), &launchParams);
          if (error)

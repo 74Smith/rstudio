@@ -206,8 +206,8 @@ if(WIN32)
 endif()
 
 # define executable
-add_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
-                               ${RSERVER_ACTIVATION_SOURCE_FILES})
+add_stripped_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
+                                        ${RSERVER_ACTIVATION_SOURCE_FILES})
 
 # set run path after install so the library can be located
 if(APPLE)

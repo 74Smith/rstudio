@@ -16,7 +16,7 @@
 #ifndef SERVER_JOB_LAUNCHER_PARAMS_HPP
 #define SERVER_JOB_LAUNCHER_PARAMS_HPP
 
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <impls/Job.hpp>
 
@@ -34,8 +34,8 @@ public:
                     const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
                     const std::vector<rstudio::job_launcher::impls::ResourceLimit> limits);
 
-   core::rapid_json::Object toJson() const;
-   static core::Error fromJson(const core::rapid_json::Object &params, LaunchParameters *pOut);
+   core::json::Object toJson() const;
+   static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
 
    std::string cluster() const;
    std::string containerImage() const;

@@ -42,7 +42,6 @@ namespace impls {
 namespace slurm {
 
 using namespace plugins;
-namespace json = core::rapid_json;
 
 class Api : public ApiBase
 {

@@ -36,7 +36,6 @@ namespace session_proxy {
 namespace overlay {
 
 using namespace core;
-namespace json = rapid_json;
 
 namespace {
 

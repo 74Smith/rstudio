@@ -326,7 +326,7 @@ core::Error LicenseCommand::parseJsonResponse(const std::string& response,
    }
 
    // convert to object
-   *pJsonObject = statusJsonValue.get_obj();
+   *pJsonObject = statusJsonValue.get_value<json::Object>();
    return Success();
 }
 

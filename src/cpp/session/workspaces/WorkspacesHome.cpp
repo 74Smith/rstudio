@@ -62,18 +62,18 @@ bool isProjectSession(const std::string& projectId,
                       const json::Value& sessionJsonValue)
 {
    const json::Object& sessionJson = sessionJsonValue.get_obj();
-   json::Object::const_iterator it = sessionJson.find("project");
+   json::Object::iterator it = sessionJson.find("project");
 
    return it != sessionJson.end() &&
-          json::isType<std::string>(it->second) &&
-          (it->second.get_str() == projectId);
+          json::isType<std::string>((*it).value()) &&
+          ((*it).value().get_str() == projectId);
 }
 
 std::string findSessionUrl(const json::Array& sessionsJson,
                            boost::function<bool(const json::Value&)> filter)
 {
    // reverse iterate and look for a session that isn't executing
-   json::Array::const_reverse_iterator it = std::find_if(
+   json::Array::reverse_iterator it = std::find_if(
                                              sessionsJson.rbegin(),
                                              sessionsJson.rend(),
                                              filter);
@@ -81,7 +81,7 @@ std::string findSessionUrl(const json::Array& sessionsJson,
    if (it != sessionsJson.rend())
    {
       std::string url;
-      Error error = json::readObject(it->get_obj(), "url", &url);
+      Error error = json::readObject((*it).get_obj(), "url", &url);
       if (error)
          LOG_ERROR(error);
       return url;
@@ -140,20 +140,20 @@ bool hasProjectId(const std::string& projectId,
                   const json::Value& sharedProjectValueJson)
 {
    const json::Object& sharedProjectJson = sharedProjectValueJson.get_obj();
-   json::Object::const_iterator it = sharedProjectJson.find("project_id");
+   json::Object::iterator it = sharedProjectJson.find("project_id");
 
    return it != sharedProjectJson.end() &&
-          json::isType<std::string>(it->second) &&
-          (it->second.get_str() == projectId);
+          json::isType<std::string>((*it).value()) &&
+          ((*it).value().get_str() == projectId);
 }
 
 void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
                              json::Array* pProjects)
 {
-   BOOST_FOREACH(json::Value& valueJson, *pProjects)
+   for (const json::Value& valueJson : *pProjects)
    {
       // get an alias to the project object
-      json::Object& projectJson = valueJson.get_obj();
+      json::Object projectJson = valueJson.get_obj();
 
       // get the id
       std::string id;
@@ -165,7 +165,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
       projectJson["owner"] = "Me";
 
       // see if we can find a shared project with the same id
-      json::Array::const_iterator it = std::find_if(
+      json::Array::iterator it = std::find_if(
                                 sharedProjectsJson.begin(),
                                 sharedProjectsJson.end(),
                                 boost::bind(hasProjectId, id, _1));
@@ -173,7 +173,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
       if (it != sharedProjectsJson.end())
       {
          std::string owner;
-         Error error = json::readObject(it->get_obj(), "project_owner", &owner);
+         Error error = json::readObject((*it).get_obj(), "project_owner", &owner);
          if (error)
             LOG_ERROR(error);
          projectJson["owner"] = owner;
@@ -186,10 +186,10 @@ void amendProjectsWithUrl(const std::string& hostPageUrl,
                            const std::string& projectIdField,
                            json::Array* pObjects)
 {
-   BOOST_FOREACH(json::Value& valueJson, *pObjects)
+   for (const json::Value& valueJson : *pObjects)
    {
       // get the object
-      json::Object& projectJson = valueJson.get_obj();
+      json::Object projectJson = valueJson.get_obj();
 
       // get project id
       std::string projectId;
@@ -229,10 +229,10 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
                                     const json::Array& sessionsJson,
                                     json::Array* pRecentlyPublished)
 {
-   BOOST_FOREACH(json::Value& valueJson, *pRecentlyPublished)
+   for (const json::Value& valueJson : *pRecentlyPublished)
    {
       // get the object
-      json::Object& publishedJson = valueJson.get_obj();
+      json::Object publishedJson = valueJson.get_obj();
 
       // determine edit url
       std::string editUrl;
@@ -272,7 +272,6 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
             editUrl = newSessionUrl(hostPageUrl);
          }
       }
-
 
       // we've got an edit session url, now pass "edit_published" to it
       std::string appPath;
@@ -438,7 +437,7 @@ private:
          auto it = rpcResult.get_obj().find("jobs");
          if (it != rpcResult.get_obj().end())
          {
-            result["jobs"] = it->second;
+            result["jobs"] = (*it).value();
          }
          else
          {
@@ -702,7 +701,7 @@ void newSessionUrlRequestHandler(
    {
       // we'll use defaults if empty, but if parameters are present, enforce that they're what we
       // expect
-      auto paramObj = params.get_obj();
+      const json::Object& paramObj = params.get_obj();
       Error error = json::readObject(paramObj,
             "project_id",        &projectId,
             "working_directory", &workingDir);
@@ -716,7 +715,7 @@ void newSessionUrlRequestHandler(
       auto it = paramObj.find("launch_parameters");
       if (it != paramObj.end())
       {
-         launchParams = it->second;
+         launchParams = (*it).value();
       }
    }
 

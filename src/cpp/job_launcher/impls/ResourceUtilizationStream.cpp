@@ -23,7 +23,6 @@ namespace impls {
 
 using namespace core;
 using namespace plugins;
-namespace json = rapid_json;
 
 ResourceUtilizationStream::ResourceUtilizationStream(uint64_t requestId,
                                                      boost::asio::io_service& ioService,

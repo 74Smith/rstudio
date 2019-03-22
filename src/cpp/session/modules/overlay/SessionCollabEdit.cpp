@@ -485,10 +485,10 @@ void onSourceFileMatched(const DistributedEvent& event)
 {
    // extract last modified time from event
    const json::Object& eventData = event.data();
-   json::Object::const_iterator it = eventData.find(kUpdateTime);
-   if (it == event.data().end() || it->second.type() != json::IntegerType)
+   json::Object::iterator it = eventData.find(kUpdateTime);
+   if (it == event.data().end() || (*it).value().type() != json::IntegerType)
       return;
-   std::time_t updateTime = it->second.get_int64();
+   std::time_t updateTime = (*it).value().get_int64();
 
    // extract last modified time from our own source db
    boost::shared_ptr<source_database::SourceDocument> pDoc;
@@ -600,12 +600,12 @@ void onDistributedEvent(const DistributedEvent& event)
       // because of NFS file attribute caching we may not be able to get the
       // most recent update time, so pull it from the event and update the
       // source doc if it doesn't already have the correct time
-      json::Object::const_iterator it = event.data().find(kWriteTime);
+      json::Object::iterator it = event.data().find(kWriteTime);
       if (it != event.data().end() && 
-          it->second.type() == json::IntegerType &&
-          it->second.get_int64() != pDoc->lastKnownWriteTime())
+          (*it).value().type() == json::IntegerType &&
+          (*it).value().get_int64() != pDoc->lastKnownWriteTime())
       {
-         pDoc->setLastKnownWriteTime(it->second.get_int64());
+         pDoc->setLastKnownWriteTime((*it).value().get_int64());
          pDoc->setDirty(false);
          error = source_database::put(pDoc);
          if (error)

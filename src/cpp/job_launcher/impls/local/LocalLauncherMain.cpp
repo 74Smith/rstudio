@@ -13,8 +13,6 @@
  *
  */
 
-#include <boost/asio.hpp>
-
 #include <server_core/http/SecureCookie.hpp>
 
 #include <impls/Constants.hpp>
