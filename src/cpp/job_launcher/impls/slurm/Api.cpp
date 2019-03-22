@@ -354,7 +354,7 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
 void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
 {
    if (pJob->host.empty())
-      comms_->sendResponse(
+      return comms_->sendResponse(
          JobNetworkResponse(requestId, nextResponseId(), "" , std::vector<std::string>()));
 
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
@@ -363,7 +363,7 @@ void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
       [instance, requestId, pJob](const std::vector<std::string> addresses, Error error)
    {
       if (error)
-         instance->comms_->sendResponse(
+         return instance->comms_->sendResponse(
             ErrorResponse(
                requestId,
                instance->nextResponseId(),
