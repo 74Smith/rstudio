@@ -367,7 +367,7 @@ void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
             ErrorResponse(
                requestId,
                instance->nextResponseId(),
-               error.code().value(),
+               ResponseError::UnknownError,
                error.summary()));
 
       boost::unique_lock<boost::mutex> jobLock = pJob->lock();
@@ -380,7 +380,7 @@ void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
          ErrorResponse(
             requestId,
             nextResponseId(),
-            error.code().value(),
+            ResponseError::UnknownError,
             error.summary()));
 
 }
