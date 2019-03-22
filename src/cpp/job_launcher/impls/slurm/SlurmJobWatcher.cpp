@@ -171,7 +171,7 @@ void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
       }
 
       const std::string& nodeList = job.find(JobField::NodeList)->second;
-      if (!nodeList.empty() && (nodeList != "(null)"))
+      if (!nodeList.empty())
       {
          if (pExistingJob->host != nodeList)
          {

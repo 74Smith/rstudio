@@ -472,6 +472,10 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    boost::split(splitVec, (*pJobDesc)[JobField::User], boost::is_any_of("("));
    (*pJobDesc)[JobField::User] = splitVec[0];
 
+   // Replace '(null)' hostname with empty string.
+   if ((*pJobDesc)[JobField::NodeList] == "(null)")
+      (*pJobDesc)[JobField::NodeList] = "";
+
    return Success();
 }
 
@@ -618,7 +622,7 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
    if (Job::Status::isTerminal(pJob->status))
       pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
 
-   if (pJob->host.empty() && (pJob->host != "(null)") && !slurmJob.find(JobField::NodeList)->second.empty());
+   if (pJob->host.empty() && !slurmJob.find(JobField::NodeList)->second.empty());
       pJob->host = slurmJob.find(JobField::NodeList)->second;
 
    return Success();
