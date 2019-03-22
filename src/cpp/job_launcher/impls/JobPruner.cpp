@@ -158,7 +158,7 @@ void JobPruner::scheduleJobPruning(const boost::unique_lock<boost::mutex>& jobLo
    boost::posix_time::ptime pruneTime = pJob->lastUpdateTime + jobExpirationTime_;
 
    if (now >= pruneTime)
-   {;
+   {
       // We can't call pruneJob directly since the job lock must not be held when it's called so
       // that the prune handler can acquire the lock.
       SharedThis instance = shared_from_this();
