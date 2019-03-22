@@ -38,6 +38,7 @@ namespace plugins {
 
 // constants
 #define DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS 120
+#define DEFAULT_JOB_EXPIRY_HOURS 24
 
 class Plugin;
 class PluginRequest;
@@ -72,13 +73,14 @@ public:
 
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
           const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds,
-          unsigned int heartbeatIntervalSeconds, uint32_t maxMessageSize);
+          unsigned int heartbeatIntervalSeconds, unsigned int jobExpiryHours, uint32_t maxMessageSize);
 
    // initializes the plugin with timeout overrides and more fine-grained controls
    // primarily used for testing
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
           const PluginCallbacks& callbacks, ChildProcFactory factory, unsigned int bootstrapTimeoutSec,
-          unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats, uint32_t maxMessageSize);
+          unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats,
+          unsigned int jobExpiryHours, uint32_t maxMessageSize);
 
    // starts plugin executable and begins communication
    core::Error start();
@@ -115,6 +117,7 @@ private:
    // heartbeat tracking
    unsigned int heartbeatIntervalSec_;
    unsigned int maxMissedHeartbeats_;
+   unsigned int jobExpiryHours_;
    boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer_;
 
    // internal callbacks

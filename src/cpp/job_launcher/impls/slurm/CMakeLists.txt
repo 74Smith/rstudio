@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2018 by RStudio, Inc.
+# Copyright (C) 2018-19 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -21,13 +21,14 @@ file(GLOB_RECURSE SLURM_LAUNCHER_HEADER_FILES "*.h*")
 # source files
 set (SLURM_LAUNCHER_SOURCE_FILES
    Api.cpp
-   Options.cpp
    CommandUtils.cpp
-   UserProfiles.cpp
-   SlurmObjectHelpers.cpp
-   SlurmError.cpp
+   Options.cpp
    SlurmApi.cpp
    SlurmCommand.cpp
+   SlurmError.cpp
+   SlurmJobWatcher.cpp
+   SlurmObjectHelpers.cpp
+   UserProfiles.cpp
 )
 
 # include directories
@@ -42,6 +43,7 @@ include_directories(
 
 # define executable
 add_executable(rstudio-slurm-launcher SlurmLauncherMain.cpp
+   SlurmTimeZone.cpp
    ${SLURM_LAUNCHER_SOURCE_FILES}
    ${SLURM_LAUNCHER_HEADER_FILES}
 )

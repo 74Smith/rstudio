@@ -27,10 +27,10 @@
 #include <core/json/RapidJson.hpp>
 
 #include <impls/ApiBase.hpp>
+#include <impls/JobPruner.hpp>
 
 #include "Constants.hpp"
 #include "KubernetesApi.hpp"
-#include "KubernetesJobPruner.hpp"
 #include "KubernetesJobRepository.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 #include "UserProfiles.hpp"
@@ -91,7 +91,7 @@ protected:
 private:
    KubernetesApiPtr kubernetesApi_;
    KubernetesJobStatusWatcherPtr kubernetesJobStatusWatcher_;
-   KubernetesJobPrunerPtr kubernetesJobPruner_;
+   JobPrunerPtr jobPruner_;
 
    unsigned int watchTimeoutSeconds_;
    boost::posix_time::time_duration jobExpirationTime_;

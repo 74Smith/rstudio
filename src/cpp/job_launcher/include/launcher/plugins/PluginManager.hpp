@@ -119,6 +119,7 @@ public:
                  unsigned int requestTimeoutSeconds = DEFAULT_REQUEST_TIMEOUT_SECONDS,
                  unsigned int bootstrapTimeoutSeconds = DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS,
                  unsigned int heartbeatIntervalSeconds = DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
+                 unsigned int jobExpiryHours = DEFAULT_JOB_EXPIRY_HOURS,
                  uint32_t maxMessageSize = DEFAULT_MAX_MESSAGE_SIZE,
                  boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 
@@ -139,6 +140,7 @@ public:
                  unsigned int requestTimeoutSeconds,
                  unsigned int bootstrapTimeoutSeconds,
                  unsigned int heartbeatIntervalSeconds,
+                 unsigned int jobExpiryHours,
                  uint32_t maxMessageSize,
                  boost::function<void(void)> onTotalFailure,
                  PluginFactory factory);
@@ -264,6 +266,8 @@ private:
    const unsigned int bootstrapTimeoutSeconds_;
 
    const unsigned int heartbeatIntervalSeconds_;
+   const unsigned int jobExpiryHours_;
+
    const uint32_t maxMessageSize_;
 
    std::atomic_bool stopping_;

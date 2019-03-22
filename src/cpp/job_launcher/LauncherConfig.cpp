@@ -89,6 +89,7 @@ private:
    unsigned int requestTimeoutSeconds_;
    unsigned int bootstrapTimeoutSeconds_;
    unsigned int heartbeatIntervalSeconds_;
+   unsigned int jobExpiryHours_;
    uint32_t maxMessageSize_;
    bool enableDebugLogging_;
    bool unprivilegedMode_;
@@ -131,6 +132,9 @@ private:
       serverSettings_.addConfigParam<unsigned int>(
                kConfigHeartbeatIntervalSeconds, &heartbeatIntervalSeconds_,
                "how many seconds to wait before a heartbeat is sent", DEFAULT_HEARTBEAT_INTERVAL_SECONDS);
+      serverSettings_.addConfigParam<unsigned int>(
+               kConfigJobExpiryHours, &jobExpiryHours_,
+               "amount of hours before completed jobs are removed from the system", DEFAULT_JOB_EXPIRY_HOURS);
       serverSettings_.addConfigParam<uint32_t>(
                kConfigMaxMessageSize, &maxMessageSize_,
                "maximum message size of plugin messages", DEFAULT_MAX_MESSAGE_SIZE);
@@ -603,6 +607,11 @@ unsigned int Config::bootstrapTimeoutSeconds() const
 unsigned int Config::heartbeatIntervalSeconds() const
 {
    return pImpl_->heartbeatIntervalSeconds_;
+}
+
+unsigned int Config::jobExpiryHours() const
+{
+   return pImpl_->jobExpiryHours_;
 }
 
 uint32_t Config::maxMessageSize() const

@@ -1,7 +1,7 @@
 /*
  * Api.cpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -21,6 +21,7 @@
 
 #include <core/SafeConvert.hpp>
 
+#include <impls/FileOutputStream.hpp>
 #include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
@@ -41,43 +42,88 @@ namespace impls {
 namespace slurm {
 
 Api::Api(AsioProcessSupervisor& supervisor,
+         const boost::posix_time::time_duration& jobExpirationTime,
+         const boost::posix_time::time_duration& jobPruneCheckTime,
          boost::shared_ptr<UserProfiles> pProfiles,
          const boost::shared_ptr<IFrameworkCommunicator> comms) :
     ApiBase(comms),
     supervisor_(supervisor),
     userProfiles_(pProfiles),
     comms_(comms),
-    api_(supervisor_)
+    slurmTz_(new SlurmTimeZone(comms->ioService())),
+    slurmApi_(new SlurmApi(slurmTz_, comms->ioService(), supervisor)),
+    jobExpirationTime_(jobExpirationTime),
+    jobPruneCheckTime_(jobPruneCheckTime)
 {
-    ; // Do nothing.
 }
 
 Error Api::init() {
-    Error error = ApiBase::init();
-    if (error)
-       return error;
+   Error error = ApiBase::init();
+   if (error)
+      return error;
 
-    error = bootstrap();
-    if (error)
-       return error;
+   // Setup the pruner.
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   jobPruner_.reset(
+      new JobPruner(comms_->ioService(),
+                    jobRepository_,
+                    jobExpirationTime_,
+                    jobPruneCheckTime_,
+                    [instance](const JobPtr& pJob,
+                               const DeleteHandler& onDelete,
+                               const http::ErrorHandler& onError)
+                    {
+                        boost::unique_lock<boost::mutex> lock = pJob->lock();
+                        Error error = instance->slurmApi_->removeJob(pJob);
+                        if (error)
+                           onError(error);
+                        else
+                           onDelete();
+                    }));
 
-    return Success();
+   // We need to get the timezone before we pull down jobs.
+   error = slurmTz_->initialize();
+   if (error)
+      return error;
+
+   // Bootstrap the plugin. We want to do this before initializing the job watcher, since the job
+   // watcher requires access to the slurm cluster and bootstrap checks for that.
+   error = bootstrap();
+   if (error)
+      return error;
+
+
+   // Start the job watcher.
+   slurmJobWatcher_.reset(
+      new SlurmJobWatcher(slurmTz_,
+                          slurmApi_,
+                          jobRepository_,
+                          notifier_,
+                          jobPruner_));
+   error = slurmJobWatcher_->initialize();
+   if (error)
+      return error;
+
+   // start the job pruner
+   jobPruner_->restartPruneTimer();
+
+   return Success();
 }
 
 JobStatusNotifierPtr Api::createJobStatusNotifier()
 {
-    return boost::make_shared<JobStatusNotifier>();
+   return boost::make_shared<JobStatusNotifier>();
 }
 
 JobRepositoryPtr Api::createJobRepository()
 {
-    return JobRepositoryPtr(new JobRepository());
+   return JobRepositoryPtr(new JobRepository());
 }
 
 void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 {
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
-   Error error = api_.getPartitions(
+   Error error = slurmApi_->getPartitions(
       username,
       [instance, requestId, username](const std::vector<std::string>& partitions, Error error)
    {
@@ -199,7 +245,7 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
-   Error error = api_.submitJob(
+   Error error = slurmApi_->submitJob(
       pJob,
       username,
       [instance, pJob, requestId](Error error)
@@ -262,16 +308,58 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
             error.summary()));
 }
 
+boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
+                                                           int outputType,
+                                                           const JobPtr& pJob)
+{
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // get the file paths of the job's output, specifying an empty path if it should be filtered out
+   // based on outputType parameter
+   FilePath stdout, stderr;
+
+   if (outputType == JobOutputType::Stdout)
+      stderr = FilePath();
+   else
+      stderr = (pJob->stderrFile[0] == '/') ?
+               FilePath(pJob->stderrFile) :
+               FilePath(pJob->workingDirectory).childPath(pJob->stderrFile);
+   if (outputType == JobOutputType::Stderr)
+      stdout = FilePath();
+   else
+      stdout = (pJob->stdoutFile[0] == '/') ?
+               FilePath(pJob->stdoutFile) :
+               FilePath(pJob->workingDirectory).childPath(pJob->stdoutFile);
+
+   // only stream output updates if the job is not in a terminal state
+   // if stream is false, the output stream will only flush the existing job output and then stop
+   bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
+
+   // create a new stream
+   return boost::shared_ptr<OutputStream>(
+      new FileOutputStream(
+         supervisor_,
+         streamingMode,
+         pJob->user,
+         stdout,
+         stderr,
+         boost::bind(&ApiBase::onOutputDataCallback,
+                     boost::weak_ptr<ApiBase>(shared_from_this()),
+                     requestId, pJob->id, _1, _2),
+         boost::bind(&ApiBase::onOutputErrorCallback,
+                     boost::weak_ptr<ApiBase>(shared_from_this()),
+                        requestId, pJob->id)));
+}
+
 Error Api::bootstrap()
 {
    // Pull down the list of jobs for all users.
    JobList jobs;
-   Error error = api_.getJobsSync("*", &jobs);
+   Error error = slurmApi_->getJobsSync("*", &jobs);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Unable to reach the slurm cluster. Please check that slurmctld is running "
-                        "and that the server (or SSH user, if using SSH) user has permission to run "
-                        "slurm commands.");
+      LOG_ERROR_MESSAGE("Unable to reach the Slurm cluster. Please check that slurmctld is running "
+                        "and that the Slurm service user has permission to run Slurm commands.");
       LOG_ERROR(error);
       return error;
    }
@@ -279,7 +367,7 @@ Error Api::bootstrap()
    for (const auto& job: jobs)
    {
       JobPtr pJob;
-      error = slurmJobToJob(job.second, &pJob);
+      error = slurmJobToJob(job.second, slurmTz_, &pJob);
       if (error)
       {
          LOG_ERROR(error);
@@ -288,6 +376,9 @@ Error Api::bootstrap()
 
       jobRepository_->insertJob(pJob);
    }
+
+   // prune any jobs that may have expired while the launcher wasn't running.
+   jobPruner_->pruneExpiredJobs();
 
    return Success();
 }

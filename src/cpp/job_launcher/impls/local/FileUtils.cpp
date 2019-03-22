@@ -183,7 +183,7 @@ void FileUtils::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, 
       LOG_ERROR(error);
 }
 
-void FileUtils::deleteJobFiles(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
+void FileUtils::deleteJobFiles(const boost::unique_lock<boost::mutex> &jobLock, JobPtr pJob)
 {
    // assert that job lock is held - the job lock MUST be acquired before calling this method
    // otherwise, the job could be edited in-memory while attempting to determine which files to delete
