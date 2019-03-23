@@ -27,14 +27,15 @@ const SlurmCommand SlurmCommand::Batch       = SlurmCommand("sbatch", { "--ntask
 const SlurmCommand SlurmCommand::Control     = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
 const SlurmCommand SlurmCommand::Queue       = SlurmCommand("squeue", { "--noheader", "--state=all" });
 
-const SlurmOption BatchOptions::JobName      = SlurmOption("--job-name");
-const SlurmOption BatchOptions::User         = SlurmOption("--uid");
-const SlurmOption BatchOptions::Partitions   = SlurmOption("--partition");
-const SlurmOption BatchOptions::WorkingDir   = SlurmOption("--chdir");
+const SlurmOption BatchOptions::Comment      = SlurmOption("--comment");
 const SlurmOption BatchOptions::CpuCount     = SlurmOption("--cpus-per-task");
+const SlurmOption BatchOptions::Error        = SlurmOption("--error");
+const SlurmOption BatchOptions::JobName      = SlurmOption("--job-name");
 const SlurmOption BatchOptions::Memory       = SlurmOption("--mem");
 const SlurmOption BatchOptions::Output       = SlurmOption("--output");
-const SlurmOption BatchOptions::Error        = SlurmOption("--error");
+const SlurmOption BatchOptions::Partitions   = SlurmOption("--partition");
+const SlurmOption BatchOptions::User         = SlurmOption("--uid");
+const SlurmOption BatchOptions::WorkingDir   = SlurmOption("--chdir");
 
 const SlurmOption ControlOptions::Config     = SlurmOption("config");
 const SlurmOption ControlOptions::Jobs       = SlurmOption("job");
