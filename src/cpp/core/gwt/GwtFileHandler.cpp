@@ -131,10 +131,16 @@ void handleFileRequest(const std::string& wwwLocalPath,
       // gwt prefix
       vars["gwt_prefix"] = gwtPrefix;
 
-      // CSRF token
-      vars["csrf_token"] = string_utils::htmlEscape(
-            request.cookieValue("csrf-token"), 
-            true /* isAttribute */);
+      // read existing CSRF token 
+      std::string csrfToken = request.cookieValue("csrf-token");
+      if (csrfToken.empty())
+      {
+         // no CSRF token set up yet; we usually set this at login but it's normal for it to not be
+         // set when using proxied authentication. generate and apply a new token.
+         csrfToken = core::system::generateUuid();
+         core::http::setCSRFTokenCookie(request, boost::none, csrfToken, pResponse);
+      }
+      vars["csrf_token"] = string_utils::htmlEscape( csrfToken, true /* isAttribute */);
 
       // don't allow main page to be framed by other domains (clickjacking
       // defense)
