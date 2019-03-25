@@ -362,7 +362,7 @@ Error launchSession(const std::string& cluster,
    r_util::SessionLaunchProfile profile = createSessionLaunchProfile(context, extraArgs);
    std::vector<std::string> args = session_launcher::getJobLauncherArgs();
 
-   error = job_launcher::launchSession(profile, args, launchParams, s_launcherClient,
+   error = job_launcher::launchSession(profile, args, launchParams, std::string(), s_launcherClient,
     [workItem, cluster, &error, &ppJob](const http::Response& response) mutable
     {
        if (response.statusCode() != http::status::Ok)

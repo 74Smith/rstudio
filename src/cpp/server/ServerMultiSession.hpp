@@ -11,6 +11,8 @@
 #ifndef SERVER_MULTI_SESSION_HPP
 #define SERVER_MULTI_SESSION_HPP
 
+#define kSessionBaseUrlHeader "X-RStudio-Base-Address"
+
 namespace rstudio {
 namespace core {
    class Error;

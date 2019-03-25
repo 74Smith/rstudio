@@ -21,6 +21,7 @@
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/ChunkProxy.hpp>
+#include <core/http/SocketProxy.hpp>
 #include <core/collection/LruCache.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
@@ -38,6 +39,7 @@
 #include <client/LauncherClient.hpp>
 
 #include "ServerJobLauncher.hpp"
+#include "ServerMultiSession.hpp"
 #include "JobLauncherVerification.hpp"
 
 using namespace rstudio::core;
@@ -88,7 +90,7 @@ class AsyncConnectionContext
 {
 public:
    AsyncConnectionContext(int requestType,
-                          const boost::shared_ptr<const http::Request>& pRequest,
+                          const boost::shared_ptr<http::Request>& pRequest,
                           const r_util::SessionContext& context,
                           const boost::shared_ptr<http::AsyncConnection>& pConnection) :
       requestType_(requestType),
@@ -123,12 +125,12 @@ public:
    const std::string& clientInitId() { return clientInitId_; }
 
    const r_util::SessionContext& context() { return context_; }
-   boost::shared_ptr<const http::Request> request() { return pRequest_; }
+   boost::shared_ptr<http::Request> request() { return pRequest_; }
    boost::shared_ptr<http::AsyncConnection> connection() { return pConnection_; }
 
 private:
    int requestType_;
-   boost::shared_ptr<const http::Request> pRequest_;
+   boost::shared_ptr<http::Request> pRequest_;
    r_util::SessionContext context_;
    boost::shared_ptr<http::AsyncConnection> pConnection_;
 
@@ -141,6 +143,7 @@ const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSess
 const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)");
+boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)$");
 
 boost::mutex s_mutex;
 std::set<std::string> s_quittingSessions;
@@ -148,17 +151,30 @@ std::map<std::string, boost::shared_ptr<http::AsyncConnection>> s_connectionInfo
 
 collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
 collection::LruCache<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages(1000);
+collection::LruCache<std::string, std::string> s_jupyterSessionTokens(100);
 
-void redirectToHomePage(const boost::shared_ptr<http::AsyncConnection>& ptrConnection)
+void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContext)
 {
    std::string homeUrl = session::workspaces::workspacesHomeUrlPath();
+   http::Response& response = pContext->connection()->response();
 
-   http::Response& response = ptrConnection->response();
-   core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
-                                       homeUrl,
-                                       &response);
+   if (!pContext->context().scope.isJupyter())
+   {
+      // regular R IDE sesisons redirect via a JSON RPC mechanism
+      core::json::setJsonRpcRedirectError(Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION),
+                                          homeUrl,
+                                          &response);
+   }
+   else
+   {
+      // Jupyter sessions have no RStudio IDE code running, so we just redirect the browser
+      // directly back to the home page
+      std::string redirectUrl = pContext->request()->headerValue(kSessionBaseUrlHeader) + homeUrl;
+      response.setMovedTemporarily(pContext->connection()->request(), redirectUrl);
+      response.setHeader(kRStudioNoTransformRedirect, "1");
+   }
 
-   ptrConnection->writeResponse();
+   pContext->connection()->writeResponse();
 }
 
 void removeConnectionStatusConnection(const std::string& clientInitId)
@@ -227,7 +243,21 @@ void emitConnectionStatusInfo(const std::string& clientInitId,
       writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
 }
 
+std::string addQueryParam(const std::string& uri,
+                          const std::string& queryParam)
+{
+   if (uri.find('?') == std::string::npos)
+   {
+      return uri + "?" + queryParam;
+   }
+   else
+   {
+      return uri + "&" + queryParam;
+   }
+}
+
 void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>& pContext,
+                                 const boost::shared_ptr<http::IAsyncClient>& pClient,
                                  const http::Response& response,
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
@@ -240,7 +270,39 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
    sessionManager().removePendingLaunch(pContext->context());
 
    // write the response
-   pContext->connection()->writeResponse(response);
+   if (pContext->context().scope.isJupyter())
+   {
+      // check for upgrade to websockets
+      if (response.statusCode() == http::status::SwitchingProtocols ||
+          http::util::isWSUpgradeRequest(pClient->request()))
+      {
+         // write the response but don't close the connection
+         pContext->connection()->writeResponse(response, false);
+
+         // cast to generic socket types
+         boost::shared_ptr<http::Socket> ptrClient =
+            boost::static_pointer_cast<http::Socket>(pContext->connection());
+         boost::shared_ptr<http::Socket> ptrServer =
+            boost::static_pointer_cast<http::Socket>(pClient);
+
+         // connect the sockets
+         http::SocketProxy::create(ptrClient, ptrServer);
+      }
+      else
+      {
+         // when proxying Jupyter URLs we need to make sure not to rewrite redirects
+         // to ensure that Jupyter traffic is successfully proxied
+         http::Response alteredResponse;
+         alteredResponse.assign(response);
+         alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
+
+         pContext->connection()->writeResponse(alteredResponse);
+      }
+   }
+   else
+   {
+      pContext->connection()->writeResponse(response);
+   }
 
    if (pContext->requestType() == RequestType::ClientInit)
       emitConnectionStatusInfo(pContext->clientInitId(), std::string());
@@ -303,32 +365,49 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // the purpose of the connection timeout is to prevent unreachable hosts from stalling
    // connections for lengthy periods of time (as the default connection timeout on most systems is very long)
    boost::shared_ptr<http::IAsyncClient> pClient;
-   int connectionTimeout = getServerIntOption(kLauncherSessionsConnectionTimeoutSeconds, 0);
-   if (connectionTimeout != 0)
+   if (pContext->context().scope.isJupyter() &&
+       http::util::isWSUpgradeRequest(*pContext->request().get()))
    {
-      boost::posix_time::seconds timeoutSeconds(connectionTimeout);
-      pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
-                                               endpoint.first,
-                                               endpoint.second,
-                                               timeoutSeconds));
+      // Jupyter sessions use websockets in their normal communication path
+      // for R sessions, these are handled in proxyLocalHostRequest, but here we need
+      // to explicitly use a LocalhostAsyncClient to ensure that the connection
+      // is kept open so the websocket traffic can flow
+      pClient.reset(new server_core::http::LocalhostAsyncClient(pContext->connection()->ioService(),
+                                                                endpoint.first,
+                                                                endpoint.second));
    }
    else
    {
-      pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
-                                               endpoint.first,
-                                               endpoint.second));
+      int connectionTimeout = getServerIntOption(kLauncherSessionsConnectionTimeoutSeconds, 0);
+      if (connectionTimeout != 0)
+      {
+         boost::posix_time::seconds timeoutSeconds(connectionTimeout);
+         pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
+                                                  endpoint.first,
+                                                  endpoint.second,
+                                                  timeoutSeconds));
+      }
+      else
+      {
+         pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
+                                                  endpoint.first,
+                                                  endpoint.second));
+      }
    }
 
    // assign request
    pClient->request().assign(*pContext->request());
 
-   // sign the request - will be verified by the session process that the message belongs to the user
-   // and that it is reputable
-   Error error = job_launcher::signRequest(pClient->request());
-   if (error)
+   if (!pContext->context().scope.isJupyter())
    {
-      errorHandler(error);
-      return;
+      // sign the request - will be verified by the session process that the message belongs to the user
+      // and that it is reputable
+      Error error = job_launcher::signRequest(pClient->request());
+      if (error)
+      {
+         errorHandler(error);
+         return;
+      }
    }
 
    // proxy the request
@@ -336,7 +415,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
                             "Connecting to session at " + endpoint.first + ":" + endpoint.second);
    boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(pContext->connection()));
    chunkProxy->proxy(pClient);
-   pClient->execute(boost::bind(handleLauncherProxyResponse, pContext, _1, endpoint),
+   pClient->execute(boost::bind(handleLauncherProxyResponse, pContext, pClient, _1, endpoint),
    [=](const Error& error)
    {
      // if this was an events request, just fail out silently
@@ -374,7 +453,65 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             boost::make_shared<rstudio::job_launcher::client::SessionEndpoints>(*pSessionEndpoints);
 
       // proxy the request
-      proxyToLauncherEndpoints(pContext, pEndpoints, onError);
+      if (pContext->context().scope.isJupyter())
+      {
+         auto proxySession = [=](const std::string& token)
+         {
+            // stamp the auth token on the request
+            pContext->request()->setUri(addQueryParam(pContext->request()->uri(), "token=" + token));
+
+            // cache token for later quick retrieval
+            s_jupyterSessionTokens.insert(pContext->sessionIdentifier(), token);
+
+            // perform proxy
+            proxyToLauncherEndpoints(pContext, pSessionEndpoints, errorHandler);
+         };
+
+         // we need to modify the request to ensure it has the correct access token
+         // we check the cache first, but if it's not available we will have to fetch it from the job's output
+         std::string token;
+         if (s_jupyterSessionTokens.get(pContext->sessionIdentifier(), &token))
+         {
+            proxySession(token);
+         }
+         else
+         {
+            job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
+                                                          pContext->context().username,
+                                                          false,
+             [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+             {
+                boost::shared_ptr<std::string> pOutput(new std::string());
+                job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
+                 [=](const rapid_json::Object& outputJson)
+                 {
+                    std::string output;
+                    Error error = rapid_json::readObject(outputJson, "output", &output);
+                    if (error)
+                    {
+                       errorHandler(systemError(boost::system::errc::protocol_error,
+                                                "Could not parse output json from job output stream: " +
+                                                   rapid_json::write(outputJson),
+                                                ERROR_LOCATION));
+                       return false;
+                    }
+
+                   (*pOutput) += output;
+
+                   boost::smatch matches ;
+                   if (boost::regex_search(*pOutput, matches, s_jupyterTokenRegex))
+                   {
+                      proxySession(matches[1]);
+                      return false;
+                   }
+
+                   return true;
+                 }, errorHandler);
+             }, errorHandler);
+         }
+      }
+      else
+         proxyToLauncherEndpoints(pContext, pEndpoints, onError);
    };
 
    auto retryProxyEndpoints = [=](ExponentialBackoffPtr pBackoff)
@@ -602,7 +739,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                      {
                         // missing required launch params - redirect back to the homepage
                         // so the user can properly create their session
-                        redirectToHomePage(pContext->connection());
+                        redirectToHomePage(pContext);
                         return;
                      }
 
@@ -763,7 +900,7 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
 
 bool proxyRequest(
       int requestType,
-      const boost::shared_ptr<const http::Request>& pRequest,
+      const boost::shared_ptr<http::Request>& pRequest,
       const r_util::SessionContext& context,
       boost::shared_ptr<http::AsyncConnection> ptrConnection,
       const http::ErrorHandler& errorHandler)
@@ -939,6 +1076,61 @@ Error getSessionProxyPort(
       }
 
    }, errorHandler);
+}
+
+void proxyJupyterRequest(const r_util::SessionContext& context,
+                         boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                         const http::ErrorHandler& errorHandler)
+{
+   // construct Jupyter request
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(ptrConnection->request());
+
+   // rewrite the URL to not include the /jupyter prefix, which we artificially added
+   // ourselves within this process to facilitate with routing the request to the correct module
+   std::string uri = pRequest->uri();
+   boost::erase_first(uri, "/jupyter");
+   pRequest->setUri(uri);
+
+   // create connection context associated with the request
+   boost::shared_ptr<AsyncConnectionContext> pContext =
+         boost::make_shared<AsyncConnectionContext>(RequestType::Jupyter,
+                                                    pRequest,
+                                                    context,
+                                                    ptrConnection);
+
+   // proxy the request
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), context.username, &sessionEndpoint))
+   {
+      boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
+               new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
+
+      proxyToLauncherSession(pContext, pSessionEndpoints,
+       [=](const Error& error)
+       {
+          if (error.code() == boost::system::errc::connection_refused ||
+              error.code() == boost::system::errc::timed_out ||
+              error.code() == boost::system::errc::host_unreachable)
+          {
+             // could not connect to the cached endpoint
+             // involve the job launcher APIs and fetch the other available endpoints
+             // and attempt to proxy to them
+             proxyToLauncherSession(pContext, errorHandler);
+          }
+          else
+          {
+             // error indicates that we had successfully connected, but something went wrong
+             // (like the connection was closed) - in this case, we don't want to reproxy the request
+             // but instead invoke the original error handler
+             errorHandler(error);
+          }
+       }, false);
+   }
+   else
+   {
+      proxyToLauncherSession(pContext, errorHandler);
+   }
 }
 
 bool proxyLocalhostRequest(

@@ -271,7 +271,8 @@ std::string urlPathForSessionScope(const SessionScope& scope)
 void parseSessionUrl(const std::string& url,
                      SessionScope* pScope,
                      std::string* pUrlPrefix,
-                     std::string* pUrlWithoutPrefix)
+                     std::string* pUrlWithoutPrefix,
+                     std::string* pBaseUrl)
 {
    static boost::regex re("/s/([A-Fa-f0-9]{5})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})/");
 
@@ -295,6 +296,10 @@ void parseSessionUrl(const std::string& url,
          *pUrlWithoutPrefix = boost::algorithm::replace_first_copy(
                                    url, std::string(match[0]), "/");
       }
+      if (pBaseUrl)
+      {
+         *pBaseUrl = url.substr(0, url.find(match[0]));
+      }
    }
    else
    {
@@ -304,6 +309,8 @@ void parseSessionUrl(const std::string& url,
          *pUrlPrefix = std::string();
       if (pUrlWithoutPrefix)
          *pUrlWithoutPrefix = url;
+      if (pBaseUrl)
+         *pBaseUrl = std::string();
    }
 }
 

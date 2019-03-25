@@ -26,6 +26,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/URL.hpp>
 #include <core/json/RapidJsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
@@ -870,7 +871,8 @@ Error submitJob(const std::string& username,
    return submitJob(username, job, applyConfigSettings, launcherClient(), onComplete, onError);
 }
 
-void setProfile(const std::string& project,
+void setProfile(const std::string& sessionUrl,
+                const std::string& project,
                 const std::string& shortSessionId,
                 const std::string& sessionIdentifier,
                 bool isContainerSession,
@@ -889,7 +891,18 @@ void setProfile(const std::string& project,
 
       // if running a container session, we need to bind to a specific port
       if (isContainerSession)
-         args.push_back({"--port", kContainerSessionDefaultPort});
+         args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
+
+      // set the base URL argument so that Jupyter URLs are proxied correctly
+      // otherwise, they are served from the root / path, which is incorrect
+      std::string baseUrlStr, sessionPrefix;
+      r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, nullptr, &baseUrlStr);
+      http::URL baseUrl(baseUrlStr);
+      std::string jupyterBaseUrl = baseUrl.path() + sessionPrefix;
+      if (pProfile->context.scope.isJupyterNotebook())
+         args.push_back({"--NotebookApp.base_url=" + jupyterBaseUrl, std::string()});
+      else
+         args.push_back({"--LabApp.base_url=" + jupyterBaseUrl, std::string()});
 
       pProfile->config.args = args;
       return;
@@ -1003,7 +1016,10 @@ void constructJob(const std::string& project,
    pJob->tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
                kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
    if (isJupyter)
+   {
       pJob->tags.push_back(kLauncherJupyterSessionTag);
+      pJob->workingDirectory = user.homeDirectory;
+   }
 
    pJob->user = profile.context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
@@ -1085,6 +1101,7 @@ void constructJob(const std::string& project,
 Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,
                     const LaunchParameters& launchParams,
+                    const std::string& sessionUrl,
                     const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
@@ -1103,7 +1120,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        std::string shortSessionId = profile.context.scope.id();
        std::string sessionIdentifier = project + profile.context.scope.id();
 
-       setProfile(project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
+       setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
 
        rstudio::job_launcher::impls::Job job;
        constructJob(project, shortSessionId, sessionIdentifier,
@@ -1127,15 +1144,14 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
 {
-   // create defaults for launch parameters
    LaunchParameters launchParams;
+   std::string sessionUrl;
 
-   // extract any launch parameters from the request
    rapid_json::JsonRpcRequest req;
    Error error = rapid_json::parseJsonRpcRequest(request.body(), &req);
    if (!error)
    {
-      // no error checking here since we'll just use defaults for missing values
+      // extract any launch parameters from the request
       rapid_json::Value jsonParams;
       auto paramIter = req.kwparams.find("launch_parameters");
       if (paramIter != req.kwparams.end() &&
@@ -1151,9 +1167,20 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
          // what launch configuration the user intended
          return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
       }
+
+      // extract session url (needed when creating Jupyter sessions to set base url)
+      error = rapid_json::readObject(req.kwparams,
+                                     "session_url", &sessionUrl);
+      if (error)
+         return error;
+   }
+   else
+   {
+      return Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
    }
 
-   return launchSession(profile, args, launchParams, launcherClient(), responseHandler, errorHandler);
+   return launchSession(profile, args, launchParams, sessionUrl,
+                        launcherClient(), responseHandler, errorHandler);
 }
 
 Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId)

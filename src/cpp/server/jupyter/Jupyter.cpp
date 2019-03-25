@@ -15,6 +15,12 @@
 
 #include <server/jupyter/Jupyter.hpp>
 
+#include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/ServerSessionProxy.hpp>
+#include <server/ServerUriHandlers.hpp>
+
+#include "../ServerJobLauncher.hpp"
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/Error.hpp>
@@ -44,15 +50,9 @@ core::system::Options parseOptionsFromString(const std::string& optionsStr)
    std::vector<std::string> args;
    boost::split(args, optionsStr, boost::is_any_of(" "));
 
-   // each option itself is further split by an equals sign
-   // if there is no equals, then the option only has a key (and no value)
    for (const std::string& arg : args)
    {
-      size_t pos = arg.find('=');
-      if (pos == std::string::npos)
-         options.emplace_back(arg, std::string());
-      else
-         options.emplace_back(arg.substr(0, pos), arg.substr(pos+1));
+      options.emplace_back(arg, std::string());
    }
 
    return options;
@@ -142,6 +142,12 @@ Error initialize()
    parseAdhocClusters();
    parseSessionsContainerImages();
    parseAdhocJobsContainerImages();
+
+   if (jupyter::options().labsEnabled() ||
+       jupyter::options().notebooksEnabled())
+   {
+      uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest));
+   }
 
    return Success();
 }

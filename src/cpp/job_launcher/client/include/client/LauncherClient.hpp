@@ -319,6 +319,7 @@ private:
    SocketType socketType_;
 
    boost::regex portRegex_;
+   boost::regex jupyterRegex_;
 };
 
 } // namespace client

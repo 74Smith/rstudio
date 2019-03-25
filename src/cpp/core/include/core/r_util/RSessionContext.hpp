@@ -205,7 +205,8 @@ std::string createSessionUrl(const std::string& hostPageUrl,
 void parseSessionUrl(const std::string& url,
                      SessionScope* pScope,
                      std::string* pUrlPrefix,
-                     std::string* pUrlWithoutPrefix);
+                     std::string* pUrlWithoutPrefix,
+                     std::string* pBaseUrl = nullptr);
 
 
 struct SessionContext

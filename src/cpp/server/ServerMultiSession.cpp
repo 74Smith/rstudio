@@ -54,6 +54,7 @@ struct Context
    r_util::SessionScope scope;
    std::string uriPrefix;
    std::string uriWithoutContext;
+   std::string uriBase;
 };
 
 
@@ -63,7 +64,8 @@ Context contextForUri(const std::string& uri)
    r_util::parseSessionUrl(uri,
                            &(context.scope),
                            &(context.uriPrefix),
-                           &(context.uriWithoutContext));
+                           &(context.uriWithoutContext),
+                           &(context.uriBase));
    return context;
 }
 
@@ -208,7 +210,20 @@ void sessionContextRequestFilter(
       if (!context.uriPrefix.empty())
       {
          // re-write the uri
-         pRequest->setUri(context.uriWithoutContext);
+         if (context.scope.isJupyter())
+         {
+            std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));
+            pRequest->setUri("/jupyter" + trimmedPrefix + context.uriWithoutContext);
+
+            // save the base address on the request - we will use this URI
+            // later when proxying Jupyter requests
+            // to ensure that redirects to the home page are handled correctly
+            pRequest->addHeader(kSessionBaseUrlHeader, context.uriBase);
+         }
+         else
+         {
+            pRequest->setUri(context.uriWithoutContext);
+         }
 
          // write the context id as a special header
          pRequest->addHeader(kSessionContextHeader, context.uriPrefix);
