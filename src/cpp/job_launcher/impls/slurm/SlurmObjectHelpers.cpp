@@ -44,8 +44,7 @@ namespace {
 
 // Miscellaneous constants
 const std::string kSlurmJobPrefix = "rsl-";
-const boost::regex kRStudioJobNameExpr("^" + kSlurmJobPrefix + "(.+?)-us=[a-f\\d]{32}$");
-const boost::regex kRStudioJobCommentExpr("^(cmd|exe)=(.+?)-args=(.*?)-in=(.*?)-tags=(.*?)$");
+const boost::regex kRStudioJobNameExpr("^" + kSlurmJobPrefix + "(.+?)-(cmd|exe)=(.+?)-args=(.*?)-in=(.*?)-tags=(.*?)-us=[a-f\\d]{32}$");
 
 const std::string kDefaultOutputFilePostfix = "-%j.out";
 const std::string kDefaultErrorFilePostfix = "-%j.err";
@@ -54,7 +53,7 @@ const std::string kStdinEscapeStart = " <<" + kStdinEscape + "\n";
 const std::string kStdinEscapeEnd = "\n" + kStdinEscape;
 
 const std::string kArgsStart = "-args=";
-const std::string kCmdStart = "cmd=";
+const std::string kCmdStart = "-cmd=";
 const std::string kExeStart = "-exe=";
 const std::string kTagsStart = "-tags=";
 
@@ -117,37 +116,7 @@ std::string& unescapeValue(std::string& value)
 
 Error makeJobName(JobPtr pJob, std::string* pName)
 {
-   std::string fullName = kSlurmJobPrefix +
-                          pJob->name +
-                          "-us=" + system::generateUuid(false);
-
-   // Compress & base64 encode it.
-   std::vector<unsigned char> compressedName;
-   Error error = zlib::compressString(fullName, &compressedName);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("An error occurred while compressing job name \"" + pJob->name + "\"");
-      LOG_ERROR(error);
-      return error;
-   }
-
-   std::string encodedName;
-   error = system::crypto::base64Encode(compressedName, &encodedName);
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("An error occurred while base64 encoding job name \"" + pJob->name + "\"");
-      LOG_ERROR(error);
-      return error;
-   }
-
-   *pName = encodedName;
-   return Success();
-}
-
-Error makeJobComment(JobPtr pJob, std::string* pComment)
-{
-
-   // Build the comment.
+   // Build the name.
    std::string commandStr;
    if (!pJob->command.empty())
       commandStr = kCmdStart + pJob->command;
@@ -173,43 +142,48 @@ Error makeJobComment(JobPtr pJob, std::string* pComment)
          tagsStr += "," + escapeValue(tag);
    }
 
-   std::string comment = commandStr +
-                         kArgsStart + argsStr +
-                         "-in=" + pJob->stdin +
-                         kTagsStart + tagsStr;
+   std::string fullName = kSlurmJobPrefix +
+                          pJob->name +
+                          commandStr +
+                          kArgsStart + argsStr +
+                          "-in=" + pJob->stdin +
+                          kTagsStart + tagsStr +
+                          "-us=" + system::generateUuid(false);
+
 
    // Compress & base64 encode it.
-   std::vector<unsigned char> compressedComment;
-   Error error = zlib::compressString(comment, &compressedComment);
+   std::vector<unsigned char> compressedName;
+   Error error = zlib::compressString(fullName, &compressedName);
    if (error)
    {
-      LOG_ERROR_MESSAGE("An error occurred while compressing comment for job \"" + pJob->name + "\"");
+      LOG_ERROR_MESSAGE("An error occurred while compressing job name \"" + pJob->name + "\"");
       LOG_ERROR(error);
       return error;
    }
 
-   std::string encodedComment;
-   error = system::crypto::base64Encode(compressedComment, &encodedComment);
+   std::string encodedName;
+   error = system::crypto::base64Encode(compressedName, &encodedName);
    if (error)
    {
-      LOG_ERROR_MESSAGE("An error occurred while base64 encoding comment for job \"" + pJob->name + "\"");
+      LOG_ERROR_MESSAGE("An error occurred while base64 encoding job name \"" + pJob->name + "\"");
       LOG_ERROR(error);
       return error;
    }
 
-   *pComment = encodedComment;
+   *pName = encodedName;
    return Success();
 }
 
 Error parseJobName(const std::string& jobName, JobDesc* job)
 {
+   std::string jobId = (*job)[JobField::Id];
    // base64 decode and then decompress it.
    std::vector<unsigned char> decodedName;
    Error error = system::crypto::base64Decode(jobName, &decodedName);
    if (error)
    {
       // This is less serious, because the job name may not come from the launcher originally.
-      util::debugLog([jobName]() { return "Failed to base 64 decode job name \"" + jobName + "\""; });
+      util::debugLog([jobId]() { return "Failed to base 64 decode job name for job \"" + jobId + "\""; });
       return error;
    }
 
@@ -218,92 +192,54 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
    if (error)
    {
       // This is less serious, because the job name may not come from the launcher originally.
-      util::debugLog([jobName]() { return "Failed to decompress job name \"" + jobName + "\""; });
+      util::debugLog([jobId]() { return "Failed to decompress job name for job \"" + jobId + "\""; });
       return error;
    }
 
    // Now parse the values encoded into the name out. There are 7 parts that should be captured by
    // the regex.
    boost::smatch match;
-   if (!boost::regex_match(rawName, match, kRStudioJobNameExpr) || (match.size() != 2))
+   if (!boost::regex_match(rawName, match, kRStudioJobNameExpr) || (match.size() != 7))
    {
-      util::debugLog([jobName]() { return "Failed to parse job name \"" + jobName + "\""; });
+      util::debugLog([jobId]() { return "Failed to parse job name for job \"" + jobId + "\""; });
       return Error(errc::ParseError, ERROR_LOCATION);
    }
 
    // Ignore the first part - it's the entire matched string.
-   // The second part is the job name itself.
+   // The second part is the job name.
    (*job)[JobField::Name] = match.str(1);
 
-   return Success();
-}
-
-Error parseJobComment(const std::string& jobComment, JobDesc* job)
-{
-   std::string jobId = (*job)[JobField::Id];
-   // base64 decode and then decompress it.
-   std::vector<unsigned char> decodedComment;
-   Error error = system::crypto::base64Decode(jobComment, &decodedComment);
-   if (error)
-   {
-      // This is less serious, because the job name may not come from the launcher originally.
-      util::debugLog([jobId]()
-         { return "Failed to base 64 decode job comment for job \"" + jobId + "\""; });
-      return error;
-   }
-
-   std::string rawComment;
-   error = zlib::decompressString(decodedComment, &rawComment);
-   if (error)
-   {
-      // This is less serious, because the job name may not come from the launcher originally.
-      util::debugLog([jobId]()
-      { return "Failed to decompress job comment for job \"" + jobId + "\""; });
-      return error;
-   }
-
-   // Now parse the values encoded into the name out. There are 7 parts that should be captured by
-   // the regex.
-   boost::smatch match;
-   if (!boost::regex_match(rawComment, match, kRStudioJobCommentExpr) || (match.size() != 6))
-   {
-      util::debugLog([jobId]()
-         { return "Failed to parse job comment for job \"" + jobId + "\""; });
-      return Error(errc::ParseError, ERROR_LOCATION);
-   }
-
-   // Ignore the first part - it's the entire matched string.
    // The third part is whether this is a command or an exe.
    // The fourth part is the command/exe itself.
-   if (match.str(1) == "cmd")
+   if (match.str(2) == "cmd")
    {
-      (*job)[JobField::Command] = match.str(2);
+      (*job)[JobField::Command] = match.str(3);
       (*job)[JobField::Exe] = "";
    }
-   else if (match.str(1) == "exe")
+   else if (match.str(2) == "exe")
    {
       (*job)[JobField::Command] = "";
-      (*job)[JobField::Exe] = match.str(2);
+      (*job)[JobField::Exe] = match.str(3);
    }
    else
    {
       util::debugLog([jobId]()
                      {
                         return "Failed to parse job comment for job \"" +
-                              jobId +
+                               jobId +
                                "\" - no command or exe found";
                      });
       return Error(errc::ParseError, ERROR_LOCATION);
    }
 
    // The fifth part is the arguments.
-   (*job)[JobField::Arguments] = match.str(3);
+   (*job)[JobField::Arguments] = match.str(4);
 
    // The sixth part is the input.
-   (*job)[JobField::Input] = match.str(4);
+   (*job)[JobField::Input] = match.str(5);
 
    // The last part is the tags.
-   (*job)[JobField::Tags] = match.str(5);
+   (*job)[JobField::Tags] = match.str(6);
 
    return Success();
 }
@@ -361,7 +297,14 @@ Error doParseJob(const std::string& jobStr, JobDesc* job)
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
 
-   Error error = parseJobName((*job)[JobField::Name], job);
+   std::string jobName = (*job)[JobField::Name];
+   if (job->find(JobField::Comment) != job->end())
+   {
+      jobName += (*job)[JobField::Comment];
+      (*job)[JobField::Comment] = "";
+   }
+
+   Error error = parseJobName(jobName, job);
    if (error)
       return error;
 
@@ -505,8 +448,7 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    // an API change.
    // This also allows other parts of the code to safely assume all fields exist on the JobDesc
    // object.
-   if (!containsField(kJobResp, *pJobDesc, JobField::Comment, "a comment") ||
-       !containsField(kJobResp, *pJobDesc, JobField::EligibleTime, "an eligible time") ||
+   if (!containsField(kJobResp, *pJobDesc, JobField::EligibleTime, "an eligible time") ||
        !containsField(kJobResp, *pJobDesc, JobField::EndTime, "an end time") ||
        !containsField(kJobResp, *pJobDesc, JobField::ErrorFile, "an error file") ||
        !containsField(kJobResp, *pJobDesc, JobField::ExitCode, "an exit code") ||
@@ -533,11 +475,6 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
    // Replace '(null)' hostname with empty string.
    if ((*pJobDesc)[JobField::NodeList] == "(null)")
       (*pJobDesc)[JobField::NodeList] = "";
-
-   // Parse the comment for relevant job details, like command, arguments, and tags
-   error = parseJobComment((*pJobDesc)[JobField::Comment], pJobDesc);
-   if (error)
-      return error;
 
    // These fields should be on the job now.
    if (!containsField(kJobResp, *pJobDesc, JobField::Arguments, "arguments") ||
@@ -799,15 +736,21 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, Slurm
    if (error)
       return error;
 
-   pSlurmJob->args.push_back(BatchOptions::JobName.toString(*pFullName));
-
-   // We encode a number of details into the comment.
-   std::string comment;
-   error = makeJobComment(pJob, &comment);
-   if (error)
-      return error;
-
-   pSlurmJob->args.push_back(BatchOptions::Comment.toString(comment));
+   // The limit for job name length is 1025.
+   if (pFullName->size() <= 1025)
+      pSlurmJob->args.push_back(BatchOptions::JobName.toString(*pFullName));
+   else if (pFullName->size() <= 2050) // The limit for comment is 1025.
+   {
+      pSlurmJob->args.push_back(BatchOptions::JobName.toString(pFullName->substr(0, 1024)));
+      pSlurmJob->args.push_back(BatchOptions::Comment.toString(pFullName->substr(1024)));
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE(
+         "Job cannot be submitted. Job name is longer than 2050 characters: "
+         + safe_convert::numberToString(pFullName->size()));
+      return Error(errc::InvalidRequest, ERROR_LOCATION);
+   }
 
    if (setUser)
       pSlurmJob->args.push_back(BatchOptions::User.toString(pJob->user));
