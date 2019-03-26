@@ -1,7 +1,7 @@
 /*
  * ServerGoogleOAuth.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -27,6 +27,7 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/CSRFToken.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
@@ -36,7 +37,6 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
-#include <server/auth/ServerCSRFToken.hpp>
 
 #include "AccountsMapping.hpp"
 #include "../ServerLoginPages.hpp"
@@ -229,7 +229,7 @@ void signOut(const core::http::Request& request,
              core::http::Response* pResponse)
 {
    // validate sign-out request
-   if (!auth::csrf::validateCSRFForm(request, pResponse))
+   if (!core::http::validateCSRFForm(request, pResponse))
       return;
 
    // register logout with monitor if we have the username
@@ -362,7 +362,7 @@ void setUserIdentifier(const std::string& userIdentifier,
                                   options().getOverlayOption("ssl-enabled") == "1");
 
    // add cross site request forgery detection cookie
-   auth::csrf::setCSRFTokenCookie(request, expiry, "", pResponse);
+   core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
 }
 
 void handleGoogleUserEmailResponse(
