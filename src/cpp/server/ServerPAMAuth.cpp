@@ -369,7 +369,7 @@ void signOut(const http::Request& request,
              http::Response* pResponse)
 {
    // validate sign-out request
-   if (!auth::csrf::validateCSRFForm(request, pResponse))
+   if (!core::http::validateCSRFForm(request, pResponse))
       return;
 
    // register logout with monitor if we have the username
