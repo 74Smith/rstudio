@@ -298,7 +298,8 @@ void parseSessionUrl(const std::string& url,
       }
       if (pBaseUrl)
       {
-         *pBaseUrl = url.substr(0, url.find(match[0]));
+         http::URL urlObj(url.substr(0, url.find(match[0])));
+         *pBaseUrl = urlObj.path();
       }
    }
    else
@@ -313,7 +314,6 @@ void parseSessionUrl(const std::string& url,
          *pBaseUrl = std::string();
    }
 }
-
 
 std::string createSessionUrl(const std::string& hostPageUrl,
                              const SessionScope& scope)

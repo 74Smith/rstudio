@@ -897,8 +897,8 @@ void setProfile(const std::string& sessionUrl,
       // otherwise, they are served from the root / path, which is incorrect
       std::string baseUrlStr, sessionPrefix;
       r_util::parseSessionUrl(sessionUrl, nullptr, &sessionPrefix, nullptr, &baseUrlStr);
-      http::URL baseUrl(baseUrlStr);
-      std::string jupyterBaseUrl = baseUrl.path() + sessionPrefix;
+      std::string jupyterBaseUrl = baseUrlStr + sessionPrefix;
+
       if (pProfile->context.scope.isJupyterNotebook())
          args.push_back({"--NotebookApp.base_url=" + jupyterBaseUrl, std::string()});
       else

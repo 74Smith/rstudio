@@ -20,6 +20,7 @@
 #include <core/system/PosixGroup.hpp>
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/Cookie.hpp>
 #include <core/http/ChunkProxy.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/collection/LruCache.hpp>
@@ -169,8 +170,7 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
    {
       // Jupyter sessions have no RStudio IDE code running, so we just redirect the browser
       // directly back to the home page
-      std::string redirectUrl = pContext->request()->headerValue(kSessionBaseUrlHeader) + homeUrl;
-      response.setMovedTemporarily(pContext->connection()->request(), redirectUrl);
+      response.setMovedTemporarily(pContext->connection()->request(), homeUrl);
       response.setHeader(kRStudioNoTransformRedirect, "1");
    }
 
@@ -295,6 +295,16 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          http::Response alteredResponse;
          alteredResponse.assign(response);
          alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
+
+         // stamp the base address on a response cookie to ensure we always have access to it
+         std::string baseAddress = pContext->request()->headerValue(kSessionBaseUrlHeader);
+         http::Cookie cookie(*pContext->request().get(),
+                             kBaseAddressCookie,
+                             baseAddress,
+                             baseAddress,
+                             false,  // anyone can read this cookie
+                             false); // not secure
+         alteredResponse.addCookie(cookie);
 
          pContext->connection()->writeResponse(alteredResponse);
       }
