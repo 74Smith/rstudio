@@ -57,13 +57,6 @@ const std::string kCmdStart = "-cmd=";
 const std::string kExeStart = "-exe=";
 const std::string kTagsStart = "-tags=";
 
-const std::string kUnknownTime = "Unknown";
-
-inline boost::posix_time::ptime parseTime(const std::string& str)
-{
-   return boost::date_time::parse_delimited_time<boost::posix_time::ptime>(str, 'T');
-}
-
 bool containsField(const JobDesc& job, const std::string& field, const std::string& desc)
 {
    bool hasField = (job.find(field) != job.end());
@@ -75,7 +68,7 @@ bool containsField(const JobDesc& job, const std::string& field, const std::stri
 
 inline std::string& replaceSpecialChars(std::string& value)
 {
-   return boost::replace_if(value, boost::is_any_of("$`\n"), ' ');
+   return boost::replace_if(value, boost::is_any_of("$`\n/\r"), ' ');
 }
 
 std::string& escapeValue(std::string& value)
@@ -222,11 +215,12 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
    }
    else
    {
-      util::debugLog([jobName]() {
-         return "Failed to parse job name \"" +
-                jobName +
-                "\" - no command or exe found";
-      });
+      util::debugLog([jobName]()
+                     {
+                        return "Failed to parse job name \"" +
+                               jobName +
+                               "\" - no command or exe found";
+                     });
       return Error(errc::ParseError, ERROR_LOCATION);
    }
 
@@ -242,13 +236,13 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
    return Success();
 }
 
-void parseCommaList(const std::string& strList, std::vector<std::string>* list)
+void parseCommaList(const std::string& strList, std::vector<std::string>* pList)
 {
    std::vector<std::string> split;
    boost::split(split, strList, boost::is_any_of(","));
    for (std::string value: split)
    {
-      list->push_back(unescapeValue(value));
+      pList->push_back(unescapeValue(value));
    }
 }
 
@@ -295,12 +289,108 @@ Error doParseJob(const std::string& jobStr, JobDesc* job)
    return Success();
 }
 
+Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
+{
+   // This string has no key names - fields will always been in a specifc order with a set length
+   // Order is ID, Name, User, State, Reason, Submission Time, Eligible Time, Last Checked Time, Start Time, EndTime.
+   // All fields are length 20 except Name, which is length 500, Reason, which is length 50, and Exit Code which is
+   // length 10.
+   // Total length is (20 * 8) + 500 + 50 + 10 = 720
+   JobDesc job;
+   if (jobStr.size() != 720)
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+
+   // If any single field takes up the full space, there's a possible truncation. We can't know if
+   // the value is simply exactly the field length, so return an error. Outside this function, this
+   // can be handled by retrieving the detailed job description instead.
+
+   // We want the pJob to contain the ID even if a truncation error happens so that the detailed
+   // description can be retrieved instead.
+   (*pJob)[JobField::Id] = boost::trim_copy(jobStr.substr(0, 20));
+   job[JobField::Id] = (*pJob)[JobField::Id];
+   if (job[JobField::Id].size() == 20) // This shouldn't be possible since JobIds are 32 bit integers.
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   std::string fullName = boost::trim_copy(jobStr.substr(20, 500));
+   if (fullName.size() == 500)
+      return Error(errc::Truncation, ERROR_LOCATION);
+   Error error = parseJobName(fullName, &job);
+   if (error)
+      return error;
+
+   job[JobField::User] = boost::trim_copy(jobStr.substr(520, 20));
+   if (job[JobField::User].size() == 20)
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::State] = boost::trim_copy(jobStr.substr(540, 20));
+   if (job[JobField::State].size() == 20) // This shouldn't happen unless slurm changes its protocol.
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::Reason] = boost::trim_copy(jobStr.substr(560, 50));
+   if (job[JobField::Reason].size() == 50)
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::SubmitTime] = boost::trim_copy(jobStr.substr(610, 20));
+   if (job[JobField::SubmitTime].size() == 20) // Same as state.
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::EligibleTime] = boost::trim_copy(jobStr.substr(630, 20));
+   if (job[JobField::EligibleTime].size() == 20) // Same as state.
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::LastCheckTime] = boost::trim_copy(jobStr.substr(650, 20));
+   if (job[JobField::LastCheckTime].size() == 20) // Same as state.
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::StartTime] = boost::trim_copy(jobStr.substr(670, 20));
+   if (job[JobField::StartTime].size() == 20) // Same as state.
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::EndTime] = boost::trim_copy(jobStr.substr(690, 20));
+   if (job[JobField::EndTime].size() == 20) // Same as state.
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   job[JobField::ExitCode] = boost::trim_copy(jobStr.substr(710, 10));
+   if (job[JobField::ExitCode].size() == 10)
+      return Error(errc::Truncation, ERROR_LOCATION);
+
+   *pJob = job;
+   return Success();
+}
+
 } // anonymous namespace
 
-// This function does not handle an empty string input.
-Error parseSlurmJob(const std::string& jobStr, JobDesc* job)
+bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath)
 {
-   Error error = doParseJob(jobStr, job);
+   // We know whether a file is default based on whether it has the same location & name we would
+   // generate if none were specified.
+   const boost::regex expr("(?:" + pJob->workingDirectory + "/)?" +
+                           replaceSpecialChars(pJob->name) + "-" + pJob->id + ".(?:out|err)");
+
+
+   return boost::regex_match(filePath, expr);
+}
+
+boost::optional<int> parseExitCode(const std::string& exitCode)
+{
+   // ExitCode is in the from "script:slurm". We want whichever is non-zero.
+   // Depending on the source (squeue vs. sbatch) it may just be the script exit code.
+   std::vector<std::string> splitVec;
+   boost::split(splitVec, exitCode, boost::is_any_of(":"));
+
+   BOOST_ASSERT(!splitVec.empty());
+
+   // The script error code is nonsense if the slurm error code is non-zero.
+   if ((splitVec.size() == 1) || (splitVec[1] == "0"))
+      return safe_convert::stringTo<int>(splitVec[0]);
+
+   return boost::optional<int>();
+}
+
+// This function does not handle an empty string input.
+Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
+{
+   Error error = doParseJob(jobStr, pJobDesc);
    if (error)
       return error;
 
@@ -309,35 +399,48 @@ Error parseSlurmJob(const std::string& jobStr, JobDesc* job)
    // an API change.
    // This also allows other parts of the code to safely assume all fields exist on the JobDesc
    // object.
-   if (!containsField(*job, JobField::EligibleTime, "an eligible time") ||
-       !containsField(*job, JobField::EndTime, "an end time") ||
-       !containsField(*job, JobField::ErrorFile, "an error file") ||
-       !containsField(*job, JobField::ExitCode, "an exit code") ||
-       !containsField(*job, JobField::Input, "an input") ||
-       !containsField(*job, JobField::LastCheckTime, "a last-evaluated-for-scheduling time") || // open to rewording on this one
-       !containsField(*job, JobField::NodeList, "a node list") ||
-       !containsField(*job, JobField::OutputFile, "an output file") ||
-       !containsField(*job, JobField::Partition, "a partition") ||
-       !containsField(*job, JobField::Reason, "a job state reason") ||
-       !containsField(*job, JobField::Resources, "job resources") ||
-       !containsField(*job, JobField::StartTime, "a start time") ||
-       !containsField(*job, JobField::State, "a job state") ||
-       !containsField(*job, JobField::SubmitTime, "a job submission time") ||
-       !containsField(*job, JobField::WorkingDir, "a working directory"))
+   if (!containsField(*pJobDesc, JobField::EligibleTime, "an eligible time") ||
+       !containsField(*pJobDesc, JobField::EndTime, "an end time") ||
+       !containsField(*pJobDesc, JobField::ErrorFile, "an error file") ||
+       !containsField(*pJobDesc, JobField::ExitCode, "an exit code") ||
+       !containsField(*pJobDesc, JobField::Input, "an input") ||
+       !containsField(*pJobDesc, JobField::LastCheckTime, "a last-evaluated-for-scheduling time") || // open to rewording on this one
+       !containsField(*pJobDesc, JobField::NodeList, "a node list") ||
+       !containsField(*pJobDesc, JobField::OutputFile, "an output file") ||
+       !containsField(*pJobDesc, JobField::Partition, "a partition") ||
+       !containsField(*pJobDesc, JobField::Reason, "a job state reason") ||
+       !containsField(*pJobDesc, JobField::Resources, "job resources") ||
+       !containsField(*pJobDesc, JobField::StartTime, "a start time") ||
+       !containsField(*pJobDesc, JobField::State, "a job state") ||
+       !containsField(*pJobDesc, JobField::SubmitTime, "a job submission time") ||
+       !containsField(*pJobDesc, JobField::WorkingDir, "a working directory"))
    {
       return Error(errc::InvalidResponse, ERROR_LOCATION);
    }
 
+   // Strip the UID out of the username. If there's no "(" there's nothing to remove.
+   std::vector<std::string> splitVec;
+   boost::split(splitVec, (*pJobDesc)[JobField::User], boost::is_any_of("("));
+   (*pJobDesc)[JobField::User] = splitVec[0];
+
    return Success();
 }
 
-Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* summary)
+Error parseSlurmJobSummary(const std::string& summaryStr, bool shortSummary, JobDesc* pSummary)
 {
-   return doParseJob(summaryStr, summary);
+   if (!shortSummary)
+      return parseLongSummary(summaryStr, pSummary);
+   else
+      return doParseJob(summaryStr, pSummary);
+}
+
+Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* pSummary)
+{
+   return parseSlurmJobSummary(summaryStr, true, pSummary);
 }
 
 // This function does handle an empty string input (you'll get an empty list of jobs).
-Error parseSlurmJobs(const std::string& jobsStr, JobList* jobs)
+Error parseSlurmJobs(const std::string& jobsStr, JobList* pJobList)
 {
    std::vector<std::string> lines;
    boost::split(lines, jobsStr, boost::is_any_of("\n\r"));
@@ -352,14 +455,16 @@ Error parseSlurmJobs(const std::string& jobsStr, JobList* jobs)
       if (parseSlurmJob(line, &jobDesc))
          continue;
 
-      (*jobs)[jobDesc[JobField::Id]] = jobDesc;
+      (*pJobList)[jobDesc[JobField::Id]] = jobDesc;
    }
 
    return Success();
 }
 
 // This function does handle an empty string input (you'll get an empty list of jobs).
-Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* summaries)
+Error parseSlurmJobSummaries(const std::string& summariesStr,
+                             bool shortFormat,
+                             JobList* pSummaries)
 {
    std::vector<std::string> lines;
    boost::split(lines, summariesStr, boost::is_any_of("\n\r"));
@@ -370,46 +475,104 @@ Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* summaries
          continue;
 
       // Skip jobs which are not from the launcher and jobs which we couldn't parse.
+      // Don't skip jobs that failed due to truncation - we need to get them later.
       JobDesc summary;
-      if (parseSlurmJobSummary(line, &summary))
+      Error error = parseSlurmJobSummary(line, shortFormat, &summary);
+      if (error && (error.code().value() != errc::Truncation))
          continue;
 
-      (*summaries)[summary[JobField::Id]] = summary;
+      (*pSummaries)[summary[JobField::Id]] = summary;
    }
 
    return Success();
 }
 
-Error updateJobInfo(const JobDesc& slurmJob, JobPtr pJob)
+Error parseSlurmJobSummaries(const std::string& summariesStr, JobList* pSummaries)
+{
+   return parseSlurmJobSummaries(summariesStr, true, pSummaries);
+}
+
+Error getLastUpdateTime(const JobDesc& slurmJob,
+                        const std::string& jobStatus,
+                        SlurmTimeZonePtr slurmTz,
+                        boost::posix_time::ptime* pLastUpdateTime)
+{
+   // Find the most recently updated time field
+   const std::string& submitTime = slurmJob.find(JobField::SubmitTime)->second;
+   const std::string& endTime = slurmJob.find(JobField::EndTime)->second;
+   const std::string& startTime = slurmJob.find(JobField::StartTime)->second;
+   const std::string& lastCheckTime = slurmJob.find(JobField::LastCheckTime)->second;
+   const std::string& eligTime = slurmJob.find(JobField::EligibleTime)->second;
+
+   boost::posix_time::ptime lastUpdateTime = slurmTz->parseTime(submitTime);
+
+   // Ignore end time if the job isn't finished.
+   boost::posix_time::ptime temp;
+   if (Job::Status::isTerminal(jobStatus))
+   {
+      temp = slurmTz->parseTime(endTime);
+      if ((lastUpdateTime.is_not_a_date_time()) ||
+          (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+         lastUpdateTime = temp;
+   }
+
+   // Ignore the start time if the job hasn't started.
+   if (jobStatus != Job::Status::Pending)
+   {
+      temp = slurmTz->parseTime(startTime);
+      if ((lastUpdateTime.is_not_a_date_time()) ||
+          (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+         lastUpdateTime = temp;
+   }
+
+   temp = slurmTz->parseTime(lastCheckTime);
+   if ((lastUpdateTime.is_not_a_date_time()) ||
+       (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+      lastUpdateTime = temp;
+
+   temp = slurmTz->parseTime(eligTime);
+   if ((lastUpdateTime.is_not_a_date_time()) ||
+       (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+      lastUpdateTime = temp;
+
+   if (lastUpdateTime.is_not_a_date_time())
+      return Error(errc::ParseError, ERROR_LOCATION);
+
+   *pLastUpdateTime = lastUpdateTime;
+   return Success();
+}
+
+Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJob)
 {
    JobState::toJobStatus(slurmJob, pJob);
 
    // It's possible a job could be complete before the job is updated. In that case end time is also likely to be the
-   // same (or microseconds off of) the submission time. If necessary, we could check all time fields here for the
+   // same (or milliseconds off of) the submission time. If necessary, we could check all time fields here for the
    // lastUpdateTime value.
    auto it = slurmJob.find(JobField::SubmitTime);
-   if (it->second != kUnknownTime);
-      pJob->submissionTime = parseTime(it->second);
-   pJob->lastUpdateTime = pJob->submissionTime;
+   boost::posix_time::ptime submitTime = slurmTz->parseTime(it->second);
+   if (submitTime.is_not_a_date_time())
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   pJob->submissionTime = submitTime;
+
+   Error error = getLastUpdateTime(slurmJob, pJob->status, slurmTz, &pJob->lastUpdateTime);
+   if (error)
+      return error;
 
    if (pJob->stdoutFile.empty())
-      pJob->stdoutFile = boost::replace_all_copy(
-         pJob->name + kDefaultOutputFilePostfix,
-         "%j",
-         slurmJob.find(JobField::Id)->second);
+      pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
    if (pJob->stderrFile.empty())
-      pJob->stderrFile = boost::replace_all_copy(
-         pJob->name + kDefaultErrorFilePostfix,
-         "%j",
-         slurmJob.find(JobField::Id)->second);
+      pJob->stderrFile = slurmJob.find(JobField::ErrorFile)->second;
+   if (pJob->workingDirectory.empty())
+      pJob->workingDirectory = slurmJob.find(JobField::WorkingDir)->second;
 
-   replaceSpecialChars(pJob->stdoutFile);
-   replaceSpecialChars(pJob->stderrFile);
+   if (Job::Status::isTerminal(pJob->status))
+      pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
 
    return Success();
 }
 
-Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
+Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* ppJob)
 {
    JobPtr pJob = boost::make_shared<Job>();
    pJob->id = slurmJob.find(JobField::Id)->second;
@@ -419,10 +582,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    parseCommaList(slurmJob.find(JobField::Arguments)->second, &pJob->args);
    parseCommaList(slurmJob.find(JobField::Tags)->second, &pJob->tags);
 
-   // User is in the form "uname(uid)". Just return the "uname" part.
-   std::vector<std::string> splitVec;
-   boost::split(splitVec, slurmJob.find(JobField::User)->second, boost::is_any_of("("));
-   pJob->user = splitVec[0];
+   pJob->user = slurmJob.find(JobField::User)->second;
 
    // Job can only be running on one queue.
    pJob->queues.push_back(slurmJob.find(JobField::Partition)->second);
@@ -461,19 +621,8 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    // Update the status
    JobState::toJobStatus(slurmJob, pJob);
 
-   // ExitCode is nonsense in these scenarios.
-   if ((pJob->status != Job::Status::Pending) &&
-      (pJob->status != Job::Status::Running) &&
-      (pJob->status != Job::Status::Suspended))
-   {
-      // ExitCode is in the from "script:slurm". We want whichever is non-zero.
-      splitVec.clear();
-      boost::split(splitVec, slurmJob.find(JobField::ExitCode)->second, boost::is_any_of(":"));
-
-      // The script error code is nonsense if the slurm error code is non-zero.
-      if (splitVec[1] == "0")
-         pJob->exitCode = safe_convert::stringTo<int>(splitVec[0]);
-   }
+   if (Job::Status::isTerminal(pJob->status))
+      pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
 
    pJob->command = slurmJob.find(JobField::Command)->second;
    pJob->exe = slurmJob.find(JobField::Exe)->second;
@@ -485,51 +634,23 @@ Error slurmJobToJob(const JobDesc& slurmJob, JobPtr* ppJob)
    pJob->stdoutFile = slurmJob.find(JobField::OutputFile)->second;
    pJob->stderrFile = slurmJob.find(JobField::ErrorFile)->second;
 
-   // TODO: try to get the timezone of the slurm cluster from the `date` command (or something
-   // similar).
-   pJob->submissionTime = parseTime(slurmJob.find(JobField::SubmitTime)->second);
+   boost::posix_time::ptime time = slurmTz->parseTime(slurmJob.find(JobField::SubmitTime)->second);
+   if (time.is_not_a_date_time())
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   pJob->submissionTime = time;
 
-   // Find the most recently updated time field
-   const std::string& endTime = slurmJob.find(JobField::EndTime)->second;
-   const std::string& startTime = slurmJob.find(JobField::StartTime)->second;
-   const std::string& lastCheckTime = slurmJob.find(JobField::LastCheckTime)->second;
-   const std::string& eligTime = slurmJob.find(JobField::EligibleTime)->second;
-   static const boost::posix_time::ptime notATime;
-   boost::posix_time::ptime lastUpdatedTime;
-
-   if (endTime != kUnknownTime)
-      lastUpdatedTime = parseTime(endTime);
-   if (startTime != kUnknownTime)
-   {
-      boost::posix_time::ptime temp = parseTime(startTime);
-      if ((notATime == lastUpdatedTime) || (temp > lastUpdatedTime))
-         lastUpdatedTime = temp;
-   }
-   if (lastCheckTime != kUnknownTime)
-   {
-      boost::posix_time::ptime temp = parseTime(lastCheckTime);
-      if ((notATime == lastUpdatedTime) || (temp > lastUpdatedTime))
-         lastUpdatedTime = temp;
-   }
-   if (eligTime != kUnknownTime)
-   {
-      boost::posix_time::ptime temp = parseTime(eligTime);
-      if ((notATime == lastUpdatedTime) || (temp > lastUpdatedTime))
-         lastUpdatedTime = temp;
-   }
-   if (notATime == lastUpdatedTime)
-      lastUpdatedTime = pJob->submissionTime;
-
-   pJob->lastUpdateTime = lastUpdatedTime;
+   Error error = getLastUpdateTime(slurmJob, pJob->status, slurmTz, &pJob->lastUpdateTime);
+   if (error)
+      return error;
 
    *ppJob = pJob;
    return Success();
 }
 
-Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmCommand* slurmCommand)
+Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, SlurmCommand* pSlurmJob)
 {
-   assert(slurmCommand);
-   *slurmCommand = SlurmCommand::Batch;
+   assert(pSlurmJob);
+   *pSlurmJob = SlurmCommand::Batch;
 
    // Set up the sh script as stdIn.
    std::string* cmd;
@@ -537,23 +658,23 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmC
       cmd = &pJob->exe;
    else
       cmd = &pJob->command;
-   slurmCommand->stdin = "#!/bin/sh\nsrun " + *cmd;
+   pSlurmJob->stdin = "#!/bin/sh\nsrun " + *cmd;
 
    for (std::string arg: pJob->args)
-      slurmCommand->stdin += " " + arg;
+      pSlurmJob->stdin += " " + arg;
 
    if (!pJob->stdin.empty())
-      slurmCommand->stdin +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
+      pSlurmJob->stdin +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
 
    // We encode a number of details in the job name.
-   Error error = makeJobName(pJob, fullName);
+   Error error = makeJobName(pJob, pFullName);
    if (error)
       return error;
 
-   slurmCommand->args.push_back(BatchOptions::JobName.toString(*fullName));
+   pSlurmJob->args.push_back(BatchOptions::JobName.toString(*pFullName));
 
    if (setUser)
-      slurmCommand->args.push_back(BatchOptions::User.toString(pJob->user));
+      pSlurmJob->args.push_back(BatchOptions::User.toString(pJob->user));
 
    if (!pJob->queues.empty())
    {
@@ -565,11 +686,11 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmC
          else
             partitionArg = "," + queue;
       }
-      slurmCommand->args.push_back(BatchOptions::Partitions.toString(partitionArg));
+      pSlurmJob->args.push_back(BatchOptions::Partitions.toString(partitionArg));
    }
 
    if (!pJob->workingDirectory.empty())
-      slurmCommand->args.push_back(BatchOptions::WorkingDir.toString(pJob->workingDirectory));
+      pSlurmJob->args.push_back(BatchOptions::WorkingDir.toString(pJob->workingDirectory));
 
    if (!pJob->resourceLimits.empty())
    {
@@ -585,9 +706,9 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmC
 
          // All memory resource limit values are indicated in MB.
          if (limit.type == ResourceLimit::Type::CpuCount)
-            slurmCommand->args.push_back(BatchOptions::CpuCount.toString(value));
+            pSlurmJob->args.push_back(BatchOptions::CpuCount.toString(value));
          else if (limit.type == ResourceLimit::Type::Memory)
-            slurmCommand->args.push_back(BatchOptions::Memory.toString(value));
+            pSlurmJob->args.push_back(BatchOptions::Memory.toString(value));
       }
    }
 
@@ -602,10 +723,10 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* fullName, SlurmC
    else
       errorFile = pJob->name + kDefaultErrorFilePostfix;
 
-   slurmCommand->args.push_back(
-      BatchOptions::Output.toString("'" + replaceSpecialChars(outputFile) + "'"));
-   slurmCommand->args.push_back(
-      BatchOptions::Error.toString("'" + replaceSpecialChars(outputFile) + "'"));
+   pSlurmJob->args.push_back(
+      BatchOptions::Output.toString(replaceSpecialChars(outputFile)));
+   pSlurmJob->args.push_back(
+      BatchOptions::Error.toString(replaceSpecialChars(errorFile)));
 
    return Success();
 }

@@ -1,5 +1,5 @@
 /*
- * LocalOutputStream.hpp
+ * FileOutputStream.hpp
  *
  * Copyright (C) 2017-18 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef LAUNCHER_IMPLS_LOCAL_OUTPUT_STREAM_HPP
-#define LAUNCHER_IMPLS_LOCAL_OUTPUT_STREAM_HPP
+#ifndef LAUNCHER_IMPLS_FILE_OUTPUT_STREAM_HPP
+#define LAUNCHER_IMPLS_FILE_OUTPUT_STREAM_HPP
 
 #include <atomic>
 #include <map>
@@ -32,23 +32,26 @@
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
-namespace local {
 
-class LocalOutputStream : public OutputStream,
-                          public boost::enable_shared_from_this<LocalOutputStream>
+class FileOutputStream : public OutputStream,
+                         public boost::enable_shared_from_this<FileOutputStream>
 {
 public:
-   LocalOutputStream(core::system::AsioProcessSupervisor& supervisor, bool stream,
-                     const std::string& user, const core::FilePath& stdoutFile,
-                     const core::FilePath& stderrFile,
-                     OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
-   virtual ~LocalOutputStream() {}
+   FileOutputStream(core::system::AsioProcessSupervisor& supervisor,
+                    bool stream,
+                    const std::string& user,
+                    const core::FilePath& stdoutFile,
+                    const core::FilePath& stderrFile,
+                    OnOutputStreamDataFunc onData,
+                    OnOutputStreamErrorFunc onError);
 
-   virtual core::Error init();
-   virtual void endStream();
+   virtual ~FileOutputStream() {}
+
+   core::Error init() override;
+   void endStream() override;
 
 protected:
-   virtual void cleanup();
+   void cleanup() override;
 
 private:
    core::system::AsioProcessSupervisor& supervisor_;
@@ -69,17 +72,18 @@ private:
    std::atomic<bool> outputWritten_;
 
    void emitOutput(ProcessOutputType type, const std::string& output);
-   static void reportOutputCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+   static void reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                     ProcessOutputType outputType, const std::string& output);
-   static void onExitCallback(const boost::weak_ptr<LocalOutputStream>& weak,
+   static void onExitCallback(const boost::weak_ptr<FileOutputStream>& weak,
                               ProcessOutputType whichExited, int exitCode);
    void onExit(ProcessOutputType whichExited, int exitCode);
    void stopChildProcesses();
+
+   std::string buildTailCommand(const std::string& file);
 };
 
-} // namespace local
 } // namespace impls
 } // namespace job_launcher
 } // namespace rstudio
 
-#endif // LAUNCHER_IMPLS_LOCAL_OUTPUT_STREAM_HPP
+#endif // LAUNCHER_IMPLS_FILE_OUTPUT_STREAM_HPP

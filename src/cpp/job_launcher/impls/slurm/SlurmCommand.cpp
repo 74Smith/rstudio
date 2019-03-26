@@ -29,19 +29,20 @@ const SlurmCommand SlurmCommand::Queue       = SlurmCommand("squeue", { "--nohea
 
 const SlurmOption BatchOptions::JobName      = SlurmOption("--job-name");
 const SlurmOption BatchOptions::User         = SlurmOption("--uid");
-const SlurmOption BatchOptions::Partitions   = SlurmOption("--partitions");
+const SlurmOption BatchOptions::Partitions   = SlurmOption("--partition");
 const SlurmOption BatchOptions::WorkingDir   = SlurmOption("--chdir");
 const SlurmOption BatchOptions::CpuCount     = SlurmOption("--cpus-per-task");
 const SlurmOption BatchOptions::Memory       = SlurmOption("--mem");
 const SlurmOption BatchOptions::Output       = SlurmOption("--output");
 const SlurmOption BatchOptions::Error        = SlurmOption("--error");
 
+const SlurmOption ControlOptions::Config     = SlurmOption("config");
 const SlurmOption ControlOptions::Jobs       = SlurmOption("job");
 const SlurmOption ControlOptions::Show       = SlurmOption("show");
 
 const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
-const SlurmOption QueueOptions::LongFormat   = SlurmOption(QueueOptions::ShortFormat.option_ + " " + JobField::State + "=%T " + JobField::Reason + "=%r " + JobField::SubmitTime + "=%V");
-const SlurmOption QueueOptions::Stream       = SlurmOption("--iterate");
+// MAINTENANCE NOTE: Updating LongFormat requires an update to parseLongSummary in SlurmObjectHelpers.cpp
+const SlurmOption QueueOptions::LongFormat   = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10");
 const SlurmOption QueueOptions::User         = SlurmOption("--user");
 const SlurmOption QueueOptions::JobId        = SlurmOption("--jobs");
 

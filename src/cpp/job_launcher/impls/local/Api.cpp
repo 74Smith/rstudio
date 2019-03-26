@@ -27,6 +27,7 @@
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
 
+#include <impls/FileOutputStream.hpp>
 #include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
@@ -146,6 +147,21 @@ Error Api::init()
    if (error)
       return error;
 
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   jobPruner_.reset(
+      new JobPruner(comms_->ioService(),
+                    jobRepository_,
+                    jobExpirationTime_,
+                    jobPruneCheckTime_,
+                    [instance](const JobPtr& pJob,
+                               const DeleteHandler& onDelete,
+                               const http::ErrorHandler& onError)
+                    {
+                       // erase job files
+                       instance->fileUtils_.deleteJobFiles(pJob->lock(), pJob);
+                       onDelete();
+                    }));
+
    error = populateHost();
    if (error)
       return error;
@@ -162,7 +178,8 @@ Error Api::init()
    if (error)
       return error;
 
-   restartPruneTimer();
+   // start the job pruner.
+   jobPruner_->restartPruneTimer();
 
    return Success();
 }
@@ -258,78 +275,9 @@ Error Api::bootstrap()
    }
 
    // prune any jobs that may have expired while the program was not running
-   pruneExpiredJobs();
+   jobPruner_->pruneExpiredJobs();
 
    return Success();
-}
-
-void Api::restartPruneTimer()
-{
-   pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
-                                                     jobPruneCheckTime_));
-   pruneTimer_->async_wait(
-            boost::bind(&Api::onPruneTimerCallback,
-                        boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                        boost::asio::placeholders::error));
-}
-
-void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost::system::error_code& ec)
-{
-   if (ec == boost::asio::error::operation_aborted)
-      return;
-
-   // attempt to upgrade the weak pointer to a shared pointer
-   // if that fails, the instance that requested the callback has been freed, so do nothing
-   if (boost::shared_ptr<Api> impl = instance.lock())
-   {
-      impl->onPruneTimer();
-   }
-}
-
-void Api::onPruneTimer()
-{
-   pruneExpiredJobs();
-   restartPruneTimer();
-}
-
-void Api::pruneExpiredJobs()
-{
-   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
-
-   std::vector<JobPtr> jobs = jobRepository_->jobs("*");
-
-   std::vector<JobPtr> pruneJobs;
-
-   // build a list of jobs that should be pruned
-   for (const JobPtr& pJob : jobs)
-   {
-      if (pJob->status == impls::Job::Status::Running)
-         continue;
-
-      // make sure the last update time has been initialized
-      // all code paths dealing with a job should update this value
-      BOOST_ASSERT(pJob->lastUpdateTime != boost::posix_time::not_a_date_time);
-
-      if ((now - pJob->lastUpdateTime) > jobExpirationTime_)
-      {
-         // mark this job for deletion
-         pruneJobs.push_back(pJob);
-      }
-   }
-
-   if (pruneJobs.size() == 0)
-      return;
-
-   // prune the expired jobs that met the pruning criteria
-   for (const auto& pJob : pruneJobs)
-   {
-      util::debugLog([&]() { return "Pruning job " + pJob->id; });
-
-      // erase job files
-      fileUtils_.deleteJobFiles(pJob->lock(), pJob);
-
-      jobRepository_->removeJob(pJob);
-   }
 }
 
 void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
@@ -741,7 +689,7 @@ Api::createJobOutputStream(uint64_t requestId,
 
    // create a new stream
    boost::shared_ptr<OutputStream> stream(
-            new LocalOutputStream(
+            new FileOutputStream(
                supervisor_, streamingMode, pJob->user, stdout, stderr,
                boost::bind(&ApiBase::onOutputDataCallback,
                            boost::weak_ptr<ApiBase>(shared_from_this()),
