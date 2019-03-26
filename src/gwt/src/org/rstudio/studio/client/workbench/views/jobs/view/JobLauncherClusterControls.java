@@ -85,7 +85,7 @@ public class JobLauncherClusterControls extends Composite
          options.textbox_class = "gwt-TextBox";
          options.textbox_error_class = "gwt-TextBox " + styles_.inputerror();
    
-         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "../..", input, options);
       });
       RStudioGinjector.INSTANCE.getEventBus().addHandler(LauncherJobScriptSelectedEvent.TYPE, this);
    }

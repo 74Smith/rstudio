@@ -108,7 +108,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
          options.textbox_class = "gwt-TextBox";
          options.textbox_error_class = "gwt-TextBox " + styles_.inputerror();
    
-         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "../..", input, options);
       });
     }
   
