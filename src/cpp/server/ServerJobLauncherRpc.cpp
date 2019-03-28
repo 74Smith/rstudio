@@ -29,6 +29,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
+#include <server/jupyter/Jupyter.hpp>
+
 #include <session/SessionConstants.hpp>
 
 #include "ServerSessionRpc.hpp"
@@ -586,66 +588,100 @@ void getSessions(const std::string& username,
    getLauncherSessions(requestUsername, fields, statuses, onComplete, onError);
 }
 
-void markWhitelistedClusters(const std::string& settingName,
+void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
+                             const std::vector<std::string>& supportedJupyterClusters,
                              const std::string& jsonAttributeName,
                              rapid_json::Array& clusters)
 {
-   std::string listedClusters = options().getOverlayOption(settingName);
-   if (!listedClusters.empty())
+   for (const rapid_json::Value& val : clusters)
    {
-      std::vector<std::string> supportedClusters;
-      boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
-
-      for (const rapid_json::Value& val : clusters)
+      if (val.type() != rapid_json::ObjectType)
       {
-         if (val.type() != rapid_json::ObjectType)
-         {
-            LOG_ERROR_MESSAGE("Invalid cluster json received: " + rapid_json::write(val));
-            continue;
-         }
-
-         rapid_json::Object clusterObj = val.get_obj();
-
-         std::string name;
-         Error error = rapid_json::readObject(clusterObj, "name", &name);
-
-         bool supported;
-
-         if (error)
-         {
-            LOG_ERROR(error);
-            supported = false;
-         }
-         else
-         {
-            supported =
-                  std::find(supportedClusters.begin(), supportedClusters.end(), name) != supportedClusters.end();
-         }
-
-         clusterObj[jsonAttributeName] = supported;
+         LOG_ERROR_MESSAGE("Invalid cluster json received: " + rapid_json::write(val));
+         continue;
       }
-   }
-   else
-   {
-      for (const rapid_json::Value& val : clusters)
+
+      rapid_json::Object clusterObj = val.get_obj();
+
+      std::string name;
+      Error error = rapid_json::readObject(clusterObj, "name", &name);
+
+      bool rSupported;
+      bool jupyterSupported;
+
+      if (error)
       {
-         val.get_obj()[jsonAttributeName] = true;
+         LOG_ERROR(error);
+         rSupported = false;
+         jupyterSupported = false;
+      }
+      else
+      {
+         rSupported = supportedRClusters.empty() ||
+                         std::find(supportedRClusters.begin(),
+                                   supportedRClusters.end(),
+                                   name) != supportedRClusters.end();
+         jupyterSupported = supportedJupyterClusters.empty() ||
+                               std::find(supportedJupyterClusters.begin(),
+                                         supportedJupyterClusters.end(),
+                                         name) != supportedJupyterClusters.end();
+      }
+
+      if (!clusterObj.contains("workbenches"))
+         clusterObj["workbenches"] = rapid_json::Object();
+
+      rapid_json::Object workbenches = clusterObj["workbenches"].get_obj();
+
+      if (!workbenches.contains(kWorkbenchRStudio))
+         workbenches[kWorkbenchRStudio] = rapid_json::Object();
+
+      rapid_json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].get_obj();
+      rstudioWorkbench[jsonAttributeName] = rSupported;
+
+      if (jupyter::options().labsEnabled())
+      {
+         if (!workbenches.contains(kWorkbenchJupyterLab))
+            workbenches[kWorkbenchJupyterLab] = rapid_json::Object();
+
+         rapid_json::Object workbench = workbenches[kWorkbenchJupyterLab].get_obj();
+         workbench[jsonAttributeName] = jupyterSupported;
+      }
+
+      if (jupyter::options().notebooksEnabled())
+      {
+         if (!workbenches.contains(kWorkbenchJupyterNotebook))
+            workbenches[kWorkbenchJupyterNotebook] = rapid_json::Object();
+
+         rapid_json::Object workbench = workbenches[kWorkbenchJupyterNotebook].get_obj();
+         workbench[jsonAttributeName] = jupyterSupported;
       }
    }
 }
 
 void markInteractiveSessionClusters(rapid_json::Array& clusters)
 {
-   markWhitelistedClusters(kLauncherSessionsClusters, "supports_interactive_sessions", clusters);
+   std::string listedClusters = options().getOverlayOption(kLauncherSessionsClusters);
+   std::vector<std::string> supportedClusters;
+   if (!listedClusters.empty())
+      boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
+
+   markWhitelistedClusters(supportedClusters, jupyter::sessionClusters(), "supports_interactive_sessions", clusters);
 }
 
 void markAdhocJobsClusters(rapid_json::Array& clusters)
 {
-   markWhitelistedClusters(kLauncherAdhocJobsClusters, "supports_adhoc_jobs", clusters);
+   std::string listedClusters = options().getOverlayOption(kLauncherAdhocJobsClusters);
+   std::vector<std::string> supportedClusters;
+   if (!listedClusters.empty())
+      boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
+
+   markWhitelistedClusters(supportedClusters, jupyter::adhocClusters(), "supports_adhoc_jobs", clusters);
 }
 
 void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                                 const std::set<std::string>& adhocImages,
+                                const std::set<std::string>& jupyterSessionImages,
+                                const std::set<std::string>& jupyterAdhocImages,
                                 rapid_json::Array& clusters)
 {
    for (const rapid_json::Value& val : clusters)
@@ -676,16 +712,37 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
          }
 
          std::string image = imageVal.get_str();
-         bool supportsSessions = (sessionImages.empty() || sessionImages.count(image) > 0);
-         bool supportsAdhoc = (adhocImages.empty() || adhocImages.count(image) > 0);
+         bool supportsRSessions = (sessionImages.empty() || sessionImages.count(image) > 0);
+         bool supportsRAdhoc = (adhocImages.empty() || adhocImages.count(image) > 0);
+         bool supportsJupyterSessions = (jupyterSessionImages.empty() || jupyterSessionImages.count(image) > 0);
+         bool supportsJupyterAdhoc = (jupyterAdhocImages.empty() || jupyterAdhocImages.count(image) > 0);
 
          // construct a new image object for each image entry that contains
          // information about the supported job types for that image
          rapid_json::Object imageObj;
-         imageObj["supports_interactive_sessions"] = supportsSessions;
-         imageObj["supports_adhoc_jobs"] = supportsAdhoc;
          imageObj["image"] = image;
 
+         rapid_json::Object workbenches;
+
+         rapid_json::Object rWorkbench;
+         rWorkbench["supports_interactive_sessions"] = supportsRSessions;
+         rWorkbench["supports_adhoc_jobs"] = supportsRAdhoc;
+         workbenches[kWorkbenchRStudio] = rWorkbench;
+
+         if (jupyter::options().labsEnabled() ||
+             jupyter::options().notebooksEnabled())
+         {
+            rapid_json::Object jupyterWorkbench;
+            jupyterWorkbench["supports_interactive_sessions"] = supportsJupyterSessions;
+            jupyterWorkbench["supports_adhoc_jobs"] = supportsJupyterAdhoc;
+
+            if (jupyter::options().labsEnabled())
+               workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
+            if (jupyter::options().notebooksEnabled())
+               workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+         }
+
+         imageObj["workbenches"] = workbenches;
          newImages.push_back(imageObj);
       }
 
@@ -721,14 +778,34 @@ void getLauncherInfo(const std::string& username,
 
       markAllowedContainerImages(job_launcher::getConfiguredSessionContainerImages(),
                                  job_launcher::getConfiguredAdhocJobContainerImages(),
+                                 jupyter::sessionContainerImages(),
+                                 jupyter::adhocJobContainerImages(),
                                  clusters);
 
       rapid_json::JsonRpcResponse response;
       response.setField("clusters", clusters);
       response.setField("version", version);
-      response.setField("default_cluster", getServerStringOption(kLauncherDefaultCluster));
-      response.setField("default_image", getServerStringOption(kLauncherSessionsContainerImage));
 
+      rapid_json::Object workbenches;
+      rapid_json::Object rWorkbench;
+      rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
+      rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
+      workbenches[kWorkbenchRStudio] = rWorkbench;
+
+      if (jupyter::options().labsEnabled() ||
+          jupyter::options().notebooksEnabled())
+      {
+         rapid_json::Object jupyterWorkbench;
+         jupyterWorkbench["default_cluster"] = jupyter::options().defaultSessionCluster();
+         jupyterWorkbench["default_image"] = jupyter::options().defaultSessionContainerImage();
+
+         if (jupyter::options().labsEnabled())
+            workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
+         if (jupyter::options().notebooksEnabled())
+            workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+      }
+
+      response.setField("workbenches", workbenches);
       response.setResult(true);
 
       rapid_json::setJsonRpcResponse(response, &pConnection->response());

@@ -25,3 +25,4 @@
 #define kLauncherProfileRVersion     "RS_PROFILE_R_VERSION"
 #define kLauncherRSessionTag         "rstudio-r-session"
 #define kLauncherRSessionNameTag     "rstudio-r-session-name"
+#define kLauncherJupyterSessionTag   "rstudio-jupyter-session"

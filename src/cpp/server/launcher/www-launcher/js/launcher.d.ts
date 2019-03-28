@@ -33,10 +33,17 @@ interface ResourceLimit {
     defaultValue?: string;
     maxValue?: string;
 }
-interface Image {
-    image: string;
+interface WorkbenchDefaults {
+    default_cluster: string;
+    default_image: string;
+}
+interface WorkbenchInfo {
     supports_interactive_sessions: boolean;
     supports_adhoc_jobs: boolean;
+}
+interface Image {
+    image: string;
+    workbenches: Map<string, WorkbenchInfo>;
 }
 interface Cluster {
     name: string;
@@ -47,8 +54,7 @@ interface Cluster {
     supportsContainers: boolean;
     defaultImage: string;
     allowUnknownImages: boolean;
-    supports_interactive_sessions: boolean;
-    supports_adhoc_jobs: boolean;
+    workbenches: Map<string, WorkbenchInfo>;
 }
 interface Version {
     major: number;
@@ -58,8 +64,7 @@ interface InfoResult {
     clusters: Cluster[];
     result: boolean;
     version: Version;
-    default_cluster: string;
-    default_image: string;
+    workbenches: Map<string, WorkbenchDefaults>;
 }
 interface InternalError {
     category: string;
@@ -81,9 +86,10 @@ declare enum ShowClusterType {
     NonInteractive = "non-interactive"
 }
 interface LaunchInput {
-    default_name: string;
+    default_names: Array<string>;
     launch_spec: LaunchSpec | null;
     show_clusters: ShowClusterType;
+    workbenches: Array<string>;
 }
 interface LaunchSpec {
     cluster: string;
@@ -173,12 +179,15 @@ declare class LauncherUI {
     renderError(error: ServerError): void;
     renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void;
     hasCollection(collection: Array<any>): boolean;
+    populateAvailableClusters(workbench: string): void;
     showClusterOptions(index: number): void;
     getLaunchSpec(): LaunchSpec;
+    getWorkbench(): string;
     setJobName(name: string): void;
     getJobName(): string;
     resuming(): boolean;
     options: HTMLElement;
+    workbench: HTMLSelectElement;
     cluster: HTMLSelectElement;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;

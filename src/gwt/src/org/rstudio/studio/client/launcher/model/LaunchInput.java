@@ -23,7 +23,8 @@ import jsinterop.annotations.JsType;
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
 public class LaunchInput
 {
-   public String default_name;
-   public String show_clusters;
+   public String[] default_names;
    public LaunchSpec launch_spec;
+   public String show_clusters;
+   public String[] workbenches;
 }

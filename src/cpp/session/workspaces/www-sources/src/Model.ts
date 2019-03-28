@@ -108,7 +108,7 @@ export default class Model {
    }
 
    /**
-    * Allocates a new session URL. Note that this doesn't actually start the R session; it just
+    * Allocates a new session URL. Note that this doesn't actually start the session; it just
     * creates an ID for it so it's URL-addressable. We do this as a precursor to actually launching
     * it when launches are done explicitly using the job launcher.
     */
@@ -349,7 +349,11 @@ export default class Model {
    /**
     * Launches a new session. Note that the session ID must already be allocated.
     */
-   public launchSession(newSession: INewSession, params: LaunchSpec, username: string, deleteSessionOnFailure: boolean): void {
+   public launchSession(newSession: INewSession, 
+                        params: LaunchSpec, 
+                        username: string, 
+                        workbench: string, 
+                        deleteSessionOnFailure: boolean): void {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
@@ -374,7 +378,12 @@ export default class Model {
          success: (result) => {
             if (typeof result.error === "undefined") {
                that.pendingSession = newSession;
-               that.pendingSession.url = that.pendingSession.url + "?launcher=1";
+
+               // If launching an R session, we need to inform the IDE that we were launched via the launcher
+               if (workbench === "RStudio") {
+                  that.pendingSession.url = that.pendingSession.url + "?launcher=1";
+               }
+
                that.reloadModelNow();
                return;
             }
@@ -397,6 +406,13 @@ export default class Model {
     */
    public getCsrfToken(): string {
       return this.csrfToken;
+   }
+
+   /**
+    * Reloads the model immediately by requesting updated data as of time 0 (all data)
+    */
+   public reloadModelNow(): void {
+      this.startXHR(0);
    }
 
    /**
@@ -532,13 +548,6 @@ export default class Model {
          this.modelXHR.abort();
          this.modelXHR = null;
       }
-   }
-
-   /**
-    * Reloads the model immediately by requesting updated data as of time 0 (all data)
-    */
-   private reloadModelNow(): void {
-      this.startXHR(0);
    }
 
    /**

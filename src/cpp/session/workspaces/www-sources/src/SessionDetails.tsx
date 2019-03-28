@@ -48,16 +48,20 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
                <td>{session.display_name} {session.label && " (" + session.label + ")"}
                </td>
             </tr>
+            { session.working_dir && 
             <tr>
                <th>Working Dir</th>
                <td>{session.working_dir}</td>
             </tr>
+            }
+            { session.r_version &&
             <tr>
                <th>R Version</th>
                <td>R {session.r_version} 
                    {session.r_version_label ? "(" + session.r_version_label + ")" : ""}
                </td>
             </tr>
+            }
             <tr>
                <th>Status</th>
                <td>{status.join(", ")}</td>
@@ -72,10 +76,12 @@ export default class Session extends React.Component <ISessionDetailsProps, {}> 
                <th>Created</th>
                <td>{session.created_formatted}</td>
             </tr>
+            { session.last_used_formatted && 
             <tr>
                <th>Last Used</th>
                <td>{session.last_used_formatted}</td>
             </tr>
+            }
          </table>
       );
    }

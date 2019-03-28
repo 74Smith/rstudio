@@ -72,6 +72,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherParams.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
+   jupyter/Jupyter.cpp
+   jupyter/JupyterOptions.cpp
    load_balancer/CityHash.cpp
    load_balancer/Common.cpp
    load_balancer/Config.cpp

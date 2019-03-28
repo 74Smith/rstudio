@@ -96,7 +96,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "whether or not launcher sessions are being used")
          ("launcher-jobs-enabled",
           value<std::string>(&launcherJobsEnabled_)->default_value("0"),
-          "whether or not launcher ad-hoc jobs are enabled");
+          "whether or not launcher ad-hoc jobs are enabled")
+         ("jupyter-labs-enabled",
+          value<std::string>(&jupyterLabsEnabled_)->default_value("0"),
+          "whether or not jupyter labs jobs are enabled")
+         ("jupyter-notebooks-enabled",
+          value<std::string>(&jupyterNotebooksEnabled_)->default_value("0"),
+          "whether or not jupyter notebook jobs are enabled");
    // read any session options that need to be available in workspaces
    options_description session("session") ;
    session.add_options()

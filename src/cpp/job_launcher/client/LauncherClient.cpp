@@ -112,12 +112,16 @@ bool handleNotFoundResponse(const std::string& jobId,
 
 } // anonymous namespace
 
+const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)";
+const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
+
 LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
                                const std::string& unixSocketAddress) :
    ioService_(ioService_),
    address_(unixSocketAddress),
    socketType_(UnixSocket),
-   portRegex_("port ([\\d]+)")
+   portRegex_(s_portRegex),
+   jupyterRegex_(s_jupyterPortRegex)
 {
 }
 
@@ -129,7 +133,8 @@ LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
    address_(tcpAddress),
    port_(port),
    socketType_(useSsl ? SslSocket : TcpSocket),
-   portRegex_("port ([\\d]+)")
+   portRegex_(s_portRegex),
+   jupyterRegex_(s_jupyterPortRegex)
 {
 }
 
@@ -1320,6 +1325,12 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
 
        boost::smatch matches ;
        if (boost::regex_search(*pOutput, matches, instance->portRegex_))
+       {
+          std::string port = matches[1];
+          onComplete(port);
+          return false;
+       }
+       else if (boost::regex_search(*pOutput, matches, instance->jupyterRegex_))
        {
           std::string port = matches[1];
           onComplete(port);

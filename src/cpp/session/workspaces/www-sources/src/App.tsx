@@ -73,6 +73,17 @@ class App extends React.Component <{}, IAppState> {
                      return u === s
                   }) === -1;
                });
+
+               // if one of the updated sessions was a Jupyter session, we need to forcefully 
+               // repoll the model - this is because workspaces will not automatically send the 
+               // latest model if a Job Launcher job is quit - this is only done when an RStudio 
+               // session on disk is destroyed
+               const jupyterUpdated = 
+                  display.model.sessions.find(elem => elem.workbench !== "RStudio" && 
+                     updatedSessions.find(id => id === elem.id) !== undefined) !== undefined;
+               if (jupyterUpdated) {
+                  this.model.reloadModelNow();
+               }
             }
    
             return { 
