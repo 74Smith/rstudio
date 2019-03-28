@@ -631,7 +631,7 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
    if (Job::Status::isTerminal(pJob->status))
       pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
 
-   if (pJob->host.empty() && !slurmJob.find(JobField::NodeList)->second.empty());
+   if (pJob->host.empty() && !slurmJob.find(JobField::NodeList)->second.empty())
       pJob->host = slurmJob.find(JobField::NodeList)->second;
 
    return Success();
