@@ -20,6 +20,7 @@
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
 #include <boost/make_shared.hpp>
+#include <boost/asio/io_service.hpp>
 #include <boost/asio/signal_set.hpp>
 
 #include <core/DateTime.hpp>
