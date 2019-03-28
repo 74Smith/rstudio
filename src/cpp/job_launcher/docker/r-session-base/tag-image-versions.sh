@@ -5,7 +5,8 @@ VERSION=$2
 
 if [ -z "$TYPE" ] || [ -z "$VERSION" ]; then
    echo -e "Updates latest Docker Hub tags with the correct official RSP version number"
-   echo -e "Usage: tag-image-versions.sh [type (latest or preview)] [version]" 
+   echo -e "Usage: tag-image-versions.sh [type (latest or preview)] [version]"
+   exit 1
 fi
 
 images=(debian9 trusty opensuse42 centos6 centos7 bionic)

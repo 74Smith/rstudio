@@ -22,6 +22,7 @@
 #include <core/PeriodicCommand.hpp>
 #include <core/FileLock.hpp>
 #include <core/text/TemplateFilter.hpp>
+#include <core/http/CSRFToken.hpp>
 
 #include <core/r_util/RActiveSessions.hpp>
 
@@ -215,9 +216,16 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       // this is the main page, so run it through a filter
       std::map<std::string, std::string> vars;
 
-      vars["csrf_token"] = string_utils::htmlEscape(
-            request.cookieValue("csrf-token"), 
-            true /* isAttribute */);
+      // read existing CSRF token 
+      std::string csrfToken = request.cookieValue("csrf-token");
+      if (csrfToken.empty())
+      {
+         // no CSRF token set up yet; we usually set this at login but it's normal for it to not be
+         // set when using proxied authentication. generate and apply a new token.
+         csrfToken = core::system::generateUuid();
+         core::http::setCSRFTokenCookie(request, boost::none, csrfToken, pResponse);
+      }
+      vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
 
       // disable caching so the CSRF token isn't cached
       pResponse->setNoCacheHeaders();
@@ -674,7 +682,6 @@ Server::Server()
    // wait for termination signals
    addTerminationSignal(SIGINT);
    addTerminationSignal(SIGTERM);
-   addTerminationSignal(SIGHUP);
    addTerminationSignal(SIGQUIT);
    addTerminationSignal(SIGUSR1);
    addTerminationSignal(SIGUSR2);

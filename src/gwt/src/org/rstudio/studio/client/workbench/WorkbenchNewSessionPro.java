@@ -80,7 +80,7 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
                           final ApplicationServerOperations server,
                           GeneralPrefs prefs)
    {
-      LauncherUi.newSessionJobName("R Session", jobName -> {
+      LauncherUi.newSessionJobName("RStudio Session", jobName -> {
          new WorkbenchNewSessionDialog(workbenchContext, projectOpener, jobName, input -> {
             sessionOpener().navigateToNewSession(
                   input.isProject(),

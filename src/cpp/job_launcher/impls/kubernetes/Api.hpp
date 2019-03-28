@@ -24,13 +24,13 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <impls/ApiBase.hpp>
+#include <impls/JobPruner.hpp>
 
 #include "Constants.hpp"
 #include "KubernetesApi.hpp"
-#include "KubernetesJobPruner.hpp"
 #include "KubernetesJobRepository.hpp"
 #include "KubernetesJobStatusWatcher.hpp"
 #include "UserProfiles.hpp"
@@ -41,7 +41,6 @@ namespace impls {
 namespace kubernetes {
 
 using namespace plugins;
-namespace json = core::rapid_json;
 
 class Api : public ApiBase
 {
@@ -91,7 +90,7 @@ protected:
 private:
    KubernetesApiPtr kubernetesApi_;
    KubernetesJobStatusWatcherPtr kubernetesJobStatusWatcher_;
-   KubernetesJobPrunerPtr kubernetesJobPruner_;
+   JobPrunerPtr jobPruner_;
 
    unsigned int watchTimeoutSeconds_;
    boost::posix_time::time_duration jobExpirationTime_;

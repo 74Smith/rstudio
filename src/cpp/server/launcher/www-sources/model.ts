@@ -25,10 +25,19 @@ interface ResourceLimit {
    maxValue?: string;
 }
 
-interface Image {
-   image: string;
+interface WorkbenchDefaults {
+   default_cluster: string;
+   default_image: string;
+}
+
+interface WorkbenchInfo {
    supports_interactive_sessions: boolean;
    supports_adhoc_jobs: boolean;
+}
+
+interface Image {
+   image: string;
+   workbenches: Map<string, WorkbenchInfo>;
 }
 
 interface Cluster {
@@ -40,8 +49,7 @@ interface Cluster {
    supportsContainers: boolean; 
    defaultImage: string;
    allowUnknownImages: boolean;
-   supports_interactive_sessions: boolean;
-   supports_adhoc_jobs: boolean;
+   workbenches: Map<string, WorkbenchInfo>;
 }
 
 interface Version {
@@ -53,8 +61,7 @@ interface InfoResult {
    clusters: Cluster[];
    result: boolean;
    version: Version;
-   default_cluster: string;
-   default_image: string;
+   workbenches: Map<string, WorkbenchDefaults>;
 }
 
 interface InternalError {
@@ -81,9 +88,10 @@ enum ShowClusterType {
 }
 
 interface LaunchInput {
-   default_name: string;
+   default_names: Array<string>;
    launch_spec: LaunchSpec | null;
    show_clusters: ShowClusterType;
+   workbenches: Array<string>;
 }
 
 interface LaunchSpec {

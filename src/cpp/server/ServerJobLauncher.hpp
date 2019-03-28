@@ -21,7 +21,7 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <impls/Job.hpp>
 
@@ -59,7 +59,7 @@ std::vector<MountConfigEntry> getConfiguredMounts();
 void getLauncherSessions(const std::string& username,
                          const std::vector<std::string>& fields,
                          const std::vector<std::string>& statuses,
-                         const boost::function<void(const core::rapid_json::Array&)>& onComplete,
+                         const boost::function<void(const core::json::Array&)>& onComplete,
                          const core::http::ErrorHandler& onError);
 
 core::Error getIsContainerSession(const std::string& sessionId,
@@ -83,11 +83,12 @@ core::Error submitJob(const std::string& username,
 core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const std::vector<std::string>& args,
                           const LaunchParameters& launchParams,
+                          const std::string& sessionUrl,
                           const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
                           const core::http::ResponseHandler& responseHandler,
                           const core::http::ErrorHandler& errorHandler);
 
-core::Error launchSession(core::r_util::SessionLaunchProfile profile,
+core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
                           const std::vector<std::string>& args,
                           const core::http::Request& request,
                           const core::http::ResponseHandler& responseHandler,

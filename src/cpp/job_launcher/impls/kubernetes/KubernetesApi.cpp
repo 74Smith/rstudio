@@ -27,24 +27,6 @@ namespace impls {
 namespace kubernetes {
 
 using namespace rstudio::core;
-namespace json = rapid_json;
-
-namespace {
-
-std::string addQueryParam(const std::string& uri,
-                          const std::string& queryParam)
-{
-   if (uri.find('?') == std::string::npos)
-   {
-      return uri + "?" + queryParam;
-   }
-   else
-   {
-      return uri + "&" + queryParam;
-   }
-}
-
-} // anonymous namespace
 
 KubernetesApi::KubernetesApi(boost::asio::io_service& ioService,
                              const std::string& baseUrl,
@@ -215,9 +197,9 @@ void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
    pClient->request().setMethod("GET");
 
-   std::string modifiedUrl = addQueryParam(url, fetchLimitStr_);
+   std::string modifiedUrl = http::util::addQueryParam(url, fetchLimitStr_);
    if (!continueStr.empty())
-      modifiedUrl = addQueryParam(modifiedUrl, "continue=" + continueStr);
+      modifiedUrl = http::util::addQueryParam(modifiedUrl, "continue=" + continueStr);
 
    pClient->request().setUri(modifiedUrl);
 

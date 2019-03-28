@@ -125,7 +125,7 @@ core::Error validateMessage(const std::string& message, json::Object* pJsonObjec
    }
 
    // convert to object
-   *pJsonObject = statusJsonValue.get_obj();
+   *pJsonObject = statusJsonValue.get_value<json::Object>();
    return Success();
 }
 

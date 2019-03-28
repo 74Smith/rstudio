@@ -21,6 +21,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/make_shared.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
@@ -201,10 +202,13 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
                   boost::shared_ptr<PAMSession>& pPAM,
                   core::system::ProcessConfigFilter* pProcessConfigFilter)
 {
-   // add process config filter if we aren't in development mode
-   *pProcessConfigFilter = session::processConfigFilter(rVersions,
-                                                        options().projectSharingEnabled(),
-                                                        options().sharedStoragePath());
+   if (!profile.context.scope.isJupyter())
+   {
+      // add process config filter if we aren't in development mode
+      *pProcessConfigFilter = session::processConfigFilter(rVersions,
+                                                           options().projectSharingEnabled(),
+                                                           options().sharedStoragePath());
+   }
 
    if (options().pamSessionsEnabled())
    {
@@ -268,6 +272,8 @@ void launchSession(r_util::SessionLaunchProfile& profile,
 Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                const std::vector<r_util::RVersion>& rVersions)
 {
+   bool isJupyter = profile.context.scope.isJupyter();
+
    // default runAsUser - run as whoever we were launched as
    std::string runAsUser;
 
@@ -314,37 +320,40 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       }
    }
 
-   // if we have a profile version of R (from /etc/rstudio/profiles),
-   // try to match it and set its environment variables so that the session launches
-   // with the correct version of R (if no overrides were specified)
-   std::string profileRVersion = core::system::getenv(profile.config.environment, kLauncherProfileRVersion);
-   if (!profileRVersion.empty())
+   if (!isJupyter)
    {
-      LOG_INFO_MESSAGE("Restoring profile R version: " + profileRVersion);
-
-      // search for a matching R version
-      r_util::RVersion profileVersion;
-      for (const r_util::RVersion& version : rVersions)
+      // if we have a profile version of R (from /etc/rstudio/profiles),
+      // try to match it and set its environment variables so that the session launches
+      // with the correct version of R (if no overrides were specified)
+      std::string profileRVersion = core::system::getenv(profile.config.environment, kLauncherProfileRVersion);
+      if (!profileRVersion.empty())
       {
-         if (boost::starts_with(version.homeDir().absolutePath(), profileRVersion))
+         LOG_INFO_MESSAGE("Restoring profile R version: " + profileRVersion);
+
+         // search for a matching R version
+         r_util::RVersion profileVersion;
+         for (const r_util::RVersion& version : rVersions)
          {
-            profileVersion = version;
-            break;
+            if (boost::starts_with(version.homeDir().absolutePath(), profileRVersion))
+            {
+               profileVersion = version;
+               break;
+            }
          }
-      }
 
-      // set the version's environment variables to "load" the version
-      for (const std::pair<std::string, std::string>& envVar : profileVersion.environment())
-      {
-         core::system::setenv(&profile.config.environment, envVar.first, envVar.second);
-      }
+         // set the version's environment variables to "load" the version
+         for (const std::pair<std::string, std::string>& envVar : profileVersion.environment())
+         {
+            core::system::setenv(&profile.config.environment, envVar.first, envVar.second);
+         }
 
-      if (profileVersion.empty())
-      {
-         LOG_WARNING_MESSAGE("Could not find R version at " + profileRVersion);
+         if (profileVersion.empty())
+         {
+            LOG_WARNING_MESSAGE("Could not find R version at " + profileRVersion);
+         }
+         else
+            LOG_INFO_MESSAGE("Profile R version " + profileVersion.number() + " restored");
       }
-      else
-         LOG_INFO_MESSAGE("Profile R version " + profileVersion.number() + " restored");
    }
 
    // initialize the session (PAM + R Versions)
@@ -357,15 +366,18 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       LOG_ERROR(error);
    }
 
-   // launch rsession in standalone mode and tell it to bind on all interfaces with the specified port
-   // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
-   profile.config.args.push_back(std::make_pair("--" kVerifySignaturesSessionOption, "1"));
-   profile.config.args.push_back(std::make_pair("--" kStandaloneSessionOption, "1"));
-   profile.config.args.push_back(std::make_pair("--" kLauncherSessionOption, "1"));
-   profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
+   if (!isJupyter)
+   {
+      // launch rsession in standalone mode and tell it to bind on all interfaces with the specified port
+      // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
+      profile.config.args.push_back(std::make_pair("--" kVerifySignaturesSessionOption, "1"));
+      profile.config.args.push_back(std::make_pair("--" kStandaloneSessionOption, "1"));
+      profile.config.args.push_back(std::make_pair("--" kLauncherSessionOption, "1"));
+      profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
 
-   if (options().logStderr())
-      profile.config.args.push_back({"--log-stderr", "1"});
+      if (options().logStderr())
+         profile.config.args.push_back({"--log-stderr", "1"});
+   }
 
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
@@ -395,6 +407,11 @@ int main(int argc, char * const argv[])
 
       // restrict core dumps (shared secret in memory)
       error = core::system::restrictCoreDumps();
+      if (error)
+         LOG_ERROR(error);
+
+      // catch unhandled exceptions
+      error = core::crash_handler::initialize();
       if (error)
          LOG_ERROR(error);
 
@@ -473,11 +490,16 @@ int main(int argc, char * const argv[])
          }
 
          // convert json to launch profile
-         json::Object inputJson = inputJsonValue.get_obj();
+         const json::Object& inputJson = inputJsonValue.get_obj();
          r_util::SessionLaunchProfile profile =
                            r_util::sessionLaunchProfileFromJson(inputJson);
 
-         error = launchJobLauncherSession(profile, readRVersions(profile));
+         // read R versions only if we are launching an R session
+         std::vector<r_util::RVersion> rVersions;
+         if (!profile.context.scope.isJupyter())
+            rVersions = readRVersions(profile);
+
+         error = launchJobLauncherSession(profile, rVersions);
          if (error)
          {
             LOG_ERROR(error);

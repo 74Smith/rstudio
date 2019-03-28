@@ -400,17 +400,17 @@ void getLauncherSessions(boost::function<void(std::vector<server_core::sessions:
                          const http::ErrorHandler& onError)
 {
    server::job_launcher::getLauncherSessions("*", {"user"}, {"Pending", "Running"},
-    [=](const rapid_json::Array& jobs)
+    [=](const json::Array& jobs)
     {
        // each entry is  an active session (pending or running state)
        std::vector<server_core::sessions::SessionInfo> sessionInfos;
-       for (rapid_json::Array::iterator it = jobs.begin(); it != jobs.end(); ++it)
+       for (json::Array::iterator it = jobs.begin(); it != jobs.end(); ++it)
        {
-          const rapid_json::Object& jobObj = (*it).get_obj();
+          const json::Object& jobObj = (*it).get_obj();
 
           server_core::sessions::SessionInfo info;
 
-          Error error = rapid_json::readObject(jobObj, "user", &info.username);
+          Error error = json::readObject(jobObj, "user", &info.username);
           if (error)
           {
              onError(error);

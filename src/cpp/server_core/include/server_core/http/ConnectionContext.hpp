@@ -27,13 +27,11 @@
 
 #include <core/http/Response.hpp>
 #include <core/http/AsyncUriHandler.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 
 namespace rstudio {
 namespace server_core {
 namespace http {
-
-namespace json = core::rapid_json;
 
 // connection context which stores information about the connection in addition
 // to the connetion pointer itself
@@ -47,7 +45,7 @@ public:
 
    void setConnectionClosedCallback(boost::function<void(void)> onClose);
 
-   void writeStreamResponse(const json::Value& response,
+   void writeStreamResponse(const core::json::Value& response,
                             int statusCode,
                             const std::string& contentType = "application/json");
 

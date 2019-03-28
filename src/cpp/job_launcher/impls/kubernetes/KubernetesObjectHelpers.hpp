@@ -17,7 +17,7 @@
 #define RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
 
 #include <core/Error.hpp>
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <impls/Job.hpp>
 
@@ -26,41 +26,39 @@ namespace job_launcher {
 namespace impls {
 namespace kubernetes {
 
-namespace json = core::rapid_json;
-
 core::Error kubernetesTimeToPTime(const std::string& kubernetesTimeStr,
                                   boost::posix_time::ptime* pOutTime);
 
 const char* kubernetesPhaseToJobStatus(const std::string phase);
 
 void jobToKubernetesServiceObject(JobPtr pJob,
-                                  json::Object* pKubernetesServiceObj);
+                                  core::json::Object* pKubernetesServiceObj);
 
 void jobToKubernetesJobObject(JobPtr pJob,
-                              json::Object* pKubernetesJobObj);
+                              core::json::Object* pKubernetesJobObj);
 
-core::Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
+core::Error infoFromKubernetesJobResponse(const core::json::Object& kubernetesResponse,
                                           std::string* pJobName,
                                           std::string* pUid,
                                           boost::posix_time::ptime* pCreationTime);
 
-core::Error kubernetesJobObjectToJob(const json::Object& kubernetesJob,
+core::Error kubernetesJobObjectToJob(const core::json::Object& kubernetesJob,
                                      JobPtr* ppOutJob);
 
 core::Error fillJobWithKubernetesServiceData(JobPtr pJob,
-                                             const json::Object& kubernetesService);
+                                             const core::json::Object& kubernetesService);
 
-core::Error getPodNameFromPodObject(const json::Object& pod,
+core::Error getPodNameFromPodObject(const core::json::Object& pod,
                                     std::string* pOut);
 
-core::Error getJobNameFromKubernetesObject(const json::Object& object,
+core::Error getJobNameFromKubernetesObject(const core::json::Object& object,
                                            std::string* pOut);
 
 double getKubernetesMultiplier(const std::string& multiplierStr);
 
 int getKubernetesWindow(const std::string& windowStr);
 
-std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
+std::vector<std::string> getIpAddressesForNode(const core::json::Array& nodes,
                                                const std::string& nodeAddress);
 
 } // namespace kubernetes

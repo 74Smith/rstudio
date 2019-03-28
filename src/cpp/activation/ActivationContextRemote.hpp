@@ -19,6 +19,7 @@
 #include "ActivationContext.hpp"
 
 #include <boost/function.hpp>
+#include <boost/asio/io_service.hpp>
 #include <boost/asio/signal_set.hpp>
 #include <boost/asio/deadline_timer.hpp>
 #include <iostream>

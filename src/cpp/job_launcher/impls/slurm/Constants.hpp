@@ -19,10 +19,7 @@
 // Default values
 #define kConfDefaultFile "/etc/rstudio/launcher.slurm.conf"
 #define kProfilesDefaultFile "/etc/rstudio/launcher.slurm.profiles.conf"
-#define kDefaultSshCommand "setsid ssh"
-#define kDefaultSshIdFilePostfix ".ssh/id_slurm"
 #define kNoDefault ""
-#define kDefaultRootUser "root"
 
 
 #endif

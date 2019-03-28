@@ -25,78 +25,26 @@ namespace rstudio {
 namespace job_launcher {
 namespace util {
 
-namespace {
-
-bool s_debug = false;
-const char DELIM = ';';
-const char * const OCCURRED_AT = "OCCURRED AT";
-
-std::string cleanDelims(const std::string& source)
+void debugLog(const boost::function<std::string()>& func)
 {
-   std::string cleanTarget(source);
-   std::replace(cleanTarget.begin(), cleanTarget.end(), DELIM, ' ');
-   return cleanTarget;
+   LOG_DEBUG_ACTION(func);
 }
 
-}
-
-void enableDebugLogging(bool enabled)
+void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context, const boost::function<std::string()>& func)
 {
-   s_debug = enabled;
-}
-
-void debugLog(boost::function<std::string()> func)
-{
-   if (!s_debug) return;
-
-   LOG_DEBUG_MESSAGE(func());
-}
-
-void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context,
-              boost::function<std::string()> func)
-{
-   if (!s_debug) return;
-
-   // construct context information to log
-   std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user().effectiveUser()).str();
-   std::string logStr = contextStr + " " + func();
-
-   LOG_DEBUG_MESSAGE(logStr);
+   LOG_DEBUG_ACTION([=]()
+   {
+      // construct context information to log
+      std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user().effectiveUser()).str();
+      std::string logStr = contextStr + " " + func();
+      return logStr;
+   });
 }
 
 void debugError(const core::Error& error)
 {
-   if (!s_debug) return;
-
-   // note: following logging code duplicated from Log.cpp
-   // logging has been greatly refactored in 1.3 and this should not be needed
-   // and should be removed on the 1.3 branch, opting to call the logging methods
-   // exposed directly (i.e. writeError)
-   const boost::system::error_code& ec = error.code();
-   std::ostringstream errorStream;
-   errorStream << "ERROR " << ec.category().name() << " error "
-               << ec.value() << " (" << ec.message() << ")";
-
-   // properties
-   if ( !error.properties().empty() )
-   {
-      errorStream << " [" ;
-      std::vector<std::pair<std::string,std::string> >::const_iterator
-      it = error.properties().begin() ;
-      errorStream << it->first << "=" << it->second ;
-      ++it ;
-      for ( ; it != error.properties().end(); ++it)
-         errorStream << ", " << it->first << "=" << it->second ;
-      errorStream << "]" ;
-   }
-
-   // clean delims and output
    std::ostringstream os;
-   os << cleanDelims(errorStream.str());
-
-   // location
-   os << DELIM << " " << OCCURRED_AT << ": "
-      << cleanDelims(error.location().asString());
+   core::log::writeError(error, os);
 
    LOG_DEBUG_MESSAGE(os.str());
 }

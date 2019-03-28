@@ -63,9 +63,10 @@ public class JobLauncherClusterControls extends Composite
       // load the Javascript for launcher-specific job options UI
       LauncherUi.load(() -> {
          LaunchInput input = new LaunchInput();
-         input.default_name = initialJobName_;
+         input.default_names = new String[]{initialJobName_};
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
+         input.workbenches = new String[]{"RStudio"};
 
          // override UI styles to match Gwt (versus default bootstrap)
          LauncherUiOptions options = new LauncherUiOptions();
@@ -85,7 +86,7 @@ public class JobLauncherClusterControls extends Composite
          options.textbox_class = "gwt-TextBox";
          options.textbox_error_class = "gwt-TextBox " + styles_.inputerror();
    
-         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "../..", input, options);
       });
       RStudioGinjector.INSTANCE.getEventBus().addHandler(LauncherJobScriptSelectedEvent.TYPE, this);
    }

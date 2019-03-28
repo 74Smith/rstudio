@@ -19,7 +19,7 @@
 #include <atomic>
 
 #include <core/Error.hpp>
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/system/PosixGroup.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
@@ -37,7 +37,6 @@ namespace job_launcher {
 namespace impls {
 
 using namespace plugins;
-namespace json = core::rapid_json;
 
 class ApiBase : public boost::enable_shared_from_this<ApiBase>
 {
@@ -147,21 +146,21 @@ protected:
                                       uint64_t requestId,
                                       const std::string& jobId,
                                       const std::vector<plugins::StreamSequence>& sequences,
-                                      json::Object& object, bool complete);
+                                      core::json::Object& object, bool complete);
 
    void onResourceData(uint64_t requestId, const std::string& jobId,
                        const std::vector<plugins::StreamSequence>&sequences,
-                       json::Object& object, bool complete);
+                       core::json::Object& object, bool complete);
 
    static void onOutputDataCallback(boost::weak_ptr<ApiBase> weak,
                                     uint64_t requestId,
                                     const std::string& jobId,
-                                    json::Object& outputObj,
+                                    core::json::Object& outputObj,
                                     bool complete);
 
    void onOutputData(uint64_t requestId,
                      const std::string& jobId,
-                     json::Object& outputObj,
+                     core::json::Object& outputObj,
                      bool complete);
 
    static void onOutputErrorCallback(boost::weak_ptr<ApiBase> weak,
@@ -170,10 +169,10 @@ protected:
 
    static void onJobStatusDataCallback(const boost::weak_ptr<ApiBase>& weak,
                                        const std::vector<plugins::StreamSequence>& sequences,
-                                       json::Object& object);
+                                       core::json::Object& object);
 
    void onJobStatusData(const std::vector<plugins::StreamSequence>&sequences,
-                        json::Object& object);
+                        core::json::Object& object);
 
    template <typename T>
    void logStreamFree(const std::string& jobId);

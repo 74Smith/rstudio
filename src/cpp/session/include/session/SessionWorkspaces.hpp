@@ -196,6 +196,7 @@ inline core::json::Array getActiveSessions(
             pSession->running() ? 0 : pSession->suspendSize());
       sessionJson["launch_parameters"] = pSession->launchParameters();
       sessionJson["created"] = pSession->created();
+      sessionJson["workbench"] = kWorkbenchRStudio;
 
       // add to sessions
       sessionsJson.push_back(sessionJson);
@@ -273,9 +274,9 @@ inline core::Error getSharedProjects(int maxRecords,
       // ensure that the project's .Rproj entry is valid if present
       json::Object::iterator fileIt = entry.find(kProjectEntryFile);
       if (fileIt != entry.end() &&
-          fileIt->second.type() == json::StringType)
+          (*fileIt).value().type() == json::StringType)
       {
-         if (!FilePath(fileIt->second.get_str()).exists())
+         if (!FilePath((*fileIt).value().get_str()).exists())
             continue;
       }
 
@@ -302,16 +303,16 @@ inline core::Error getSharedProjects(int maxRecords,
          continue;
 
       // extract the list of shared users
-      json::Value arrVal = entryIt->second;
+      json::Value arrVal = (*entryIt).value();
       if (arrVal.type() != json::ArrayType)
          continue;
       json::Array arr = arrVal.get_array();
       for (json::Array::iterator arrIt = arr.begin();
            arrIt != arr.end(); arrIt++)
       {
-         if (arrIt->type() != json::StringType)
+         if ((*arrIt).type() != json::StringType)
             continue;
-         if (arrIt->get_str() == currentUser.username)
+         if ((*arrIt).get_str() == currentUser.username)
          {
             // we're on the list! save this entry and finish up if we hit a
             // user-specified max

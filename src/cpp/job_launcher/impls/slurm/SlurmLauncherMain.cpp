@@ -77,7 +77,12 @@ int main(int argc, char** argv)
     }
 
    // initialize api to process requests from launcher framework
-   boost::shared_ptr<impls::slurm::Api> api(new impls::slurm::Api(supervisor, pProfiles, comms));
+   boost::shared_ptr<impls::slurm::Api> api(
+      new impls::slurm::Api(supervisor,
+                            boost::posix_time::hours(options.jobExpiryHours()),
+                            boost::posix_time::hours(1),
+                            pProfiles,
+                            comms));
 
    int exitCode = impls::entry_point::run(api, comms);
 

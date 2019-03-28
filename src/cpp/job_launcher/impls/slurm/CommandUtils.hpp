@@ -47,6 +47,14 @@ runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
                 const core::system::ProcessCallbacks& callbacks,
                 boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
 
+core::Error
+runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
+                const SlurmCommand& slurmCommand,
+                const std::string& username,
+                const std::vector<std::pair<std::string, std::string> >& environment,
+                const core::system::ProcessCallbacks& callbacks,
+                boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
+
 } // namespace command_utils
 } // namespace slurm
 } // namespace impls

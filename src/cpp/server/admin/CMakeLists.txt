@@ -51,7 +51,7 @@ include_directories(
 
 
 # define executable
-add_executable(rserver-admin ${ADMIN_SOURCE_FILES} ${ADMIN_HEADER_FILES})
+add_stripped_executable(rserver-admin ${ADMIN_SOURCE_FILES} ${ADMIN_HEADER_FILES})
 
 # add origin rpath for suse/sles
 if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
@@ -66,6 +66,7 @@ target_link_libraries(rserver-admin
    rstudio-core
    rstudio-server-core
    rstudio-monitor
+   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

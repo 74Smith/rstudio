@@ -15,9 +15,13 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.core.client.JsArrayString;
+import com.google.gwt.event.shared.GwtEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 
 import junit.framework.Assert;
+import org.rstudio.core.client.dom.WindowEx;
+import org.rstudio.studio.client.application.events.CrossWindowEvent;
+import org.rstudio.studio.client.application.events.FireEvents;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
@@ -54,7 +58,39 @@ public class LauncherJobsListTests extends GWTTestCase
       
       private int sortOrder_ = UIPrefsAccessor.JOBS_SORT_RECORDED;
    }
-   
+
+   private static class FakeEventBus implements FireEvents
+   {
+      @Override
+      public void fireEvent(GwtEvent<?> event)
+      {
+      }
+
+      @Override
+      public void fireEventToAllSatellites(CrossWindowEvent<?> event)
+      {
+      }
+
+      @Override
+      public void fireEventToSatellite(CrossWindowEvent<?> event, WindowEx satelliteWindow)
+      {
+      }
+
+      @Override
+      public void fireEventToMainWindow(CrossWindowEvent<?> event)
+      {
+      }
+   }
+
+   private static class Factory implements LauncherJobItemFactory
+   {
+      @Override
+      public LauncherJobItem create(Job job)
+      {
+         return new LauncherJobItem(job, new FakeEventBus());
+      }
+   }
+
    private final native JsArrayString emptyJsArrayString() /*-{
       return [];
    }-*/;
@@ -205,7 +241,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
       
       Assert.assertTrue(true);
    }
@@ -219,7 +256,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
    
       Job job1 = getJob1();
 
@@ -234,7 +272,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(), 
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
       
       Job job1 = getJob1();
       String id = job1.id;
@@ -252,7 +291,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
        LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(), 
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
        
       Job fetchedJob = list.getJob("foo");
       Assert.assertNull(fetchedJob);
@@ -266,7 +306,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
    
       Job job1 = getJob1();
       String id = job1.id;
@@ -283,7 +324,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
    
       Job job1 = getJob1();
       String id = job1.id;
@@ -300,7 +342,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
    
       Job job1 = getJob1();
       String id1 = job1.id;
@@ -329,7 +372,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
    
       Job job1 = getJob1();
       Job job2 = getJob2();
@@ -352,7 +396,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       Job job2 = getJob2();
@@ -375,7 +420,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id1 = job1.id;
@@ -411,7 +457,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
 
@@ -426,7 +473,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id = job1.id;
@@ -444,7 +492,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id = job1.id;
@@ -461,7 +510,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id1 = job1.id;
@@ -490,7 +540,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       Job job2 = getJob2();
@@ -513,7 +564,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       Job job2 = getJob2();
@@ -535,7 +587,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id1 = job1.id;
@@ -569,7 +622,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
 
@@ -583,7 +637,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id = job1.id;
@@ -600,7 +655,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id = job1.id;
@@ -616,7 +672,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id1 = job1.id;
@@ -644,7 +701,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       Job job2 = getJob2();
@@ -666,7 +724,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       Job job2 = getJob2();
@@ -686,7 +745,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1(); // RUNNING
       String id1 = job1.id;
@@ -718,7 +778,8 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       Job job1 = getJob1();
       String id1 = job1.id;
@@ -775,7 +836,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       ArrayList<Job> jobs = new ArrayList<>();
 
@@ -826,7 +888,7 @@ public class LauncherJobsListTests extends GWTTestCase
       sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
    
       LauncherJobsList list = new LauncherJobsList(sortOrder,
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(), new Factory());
    
       ArrayList<Job> jobs = new ArrayList<>();
    
@@ -903,7 +965,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       ArrayList<Job> jobs = new ArrayList<>();
 
@@ -928,7 +991,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       ArrayList<Job> jobs = new ArrayList<>();
 
@@ -960,7 +1024,8 @@ public class LauncherJobsListTests extends GWTTestCase
    {
       LauncherJobsList list = new LauncherJobsList(
             new FakeSortOrderPref(),
-            new FakeLauncherJobManager());
+            new FakeLauncherJobManager(),
+            new Factory());
 
       ArrayList<Job> jobs = new ArrayList<>();
 

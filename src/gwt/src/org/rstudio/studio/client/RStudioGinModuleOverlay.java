@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client;
 
+import com.google.gwt.inject.client.assistedinject.GinFactoryModuleBuilder;
 import org.rstudio.studio.client.application.ApplicationTutorialApi;
 import org.rstudio.studio.client.application.ApplicationTutorialApiPro;
 import org.rstudio.studio.client.application.model.ProductEditionInfo;
@@ -33,6 +34,7 @@ import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManagerPro;
+import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobItemFactory;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsList;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsPaneWidgets;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsPaneWidgetsPro;
@@ -61,5 +63,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(SessionOpener.class).to(SessionOpenerPro.class);
       bind(LauncherJobsPaneWidgets.class).to(LauncherJobsPaneWidgetsPro.class);
       bind(LauncherJobsList.SortOrder.class).to(LauncherJobsSortOrder.class);
+      install(new GinFactoryModuleBuilder().build(LauncherJobItemFactory.class));
    }
 }

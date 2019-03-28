@@ -71,7 +71,17 @@ if(UNIX)
 
    if(APPLE)
       add_definitions(-Wno-unknown-warning-option -Wsign-compare -Wno-unused-local-typedefs
-                      -Wno-deprecated-declarations)
+                      -Wno-deprecated-declarations -fvisibility=hidden)
+
+      find_library(APPLICATION_SERVICES_LIBRARY NAMES ApplicationServices)
+      find_library(COCOA_LIBRARY NAMES Cocoa)
+      find_library(SECURITY_LIBRARY NAMES Security)
+
+      # additional frameworks needed for crashpad
+      find_library(IOKIT_LIBRARY NAMES IOKit)
+      find_library(CORE_FOUNDATION_LIBRARY NAMES CoreFoundation)
+      find_library(FOUNDATION_LIBRARY NAMES Foundation)
+      find_library(BSM_LIBRARY NAMES bsm)
    endif()
 
    # workaround boost bug (https://svn.boost.org/trac/boost/ticket/4568)
@@ -170,11 +180,7 @@ endif()
 
 # default Boost versions
 if(NOT RSTUDIO_BOOST_REQUESTED_VERSION)
-   if (WIN32)
-      set(RSTUDIO_BOOST_REQUESTED_VERSION 1.65.1)
-   else()
-      set(RSTUDIO_BOOST_REQUESTED_VERSION 1.63.0)
-   endif()
+   set(RSTUDIO_BOOST_REQUESTED_VERSION 1.69.0)
 endif()
 
 # disable Boost Signals deprecation warning
@@ -189,7 +195,6 @@ list(APPEND BOOST_LIBS
    program_options
    random
    regex
-   signals
    system
    thread
 )
@@ -197,7 +202,7 @@ list(APPEND BOOST_LIBS
 # UNIX BOOST
 if(UNIX)
    # prefer static link to our custom built version
-   set(RSTUDIO_TOOLS_BOOST /opt/rstudio-tools/boost/boost_1_63_0)
+   set(RSTUDIO_TOOLS_BOOST /opt/rstudio-tools/boost/boost_1_69_0)
    if(NOT RSTUDIO_USE_SYSTEM_BOOST AND EXISTS ${RSTUDIO_TOOLS_BOOST})
       add_definitions(-DRSTUDIO_BOOST_NAMESPACE=rstudio_boost)
 
@@ -230,13 +235,13 @@ else()
    add_definitions(-DRSTUDIO_BOOST_NAMESPACE=rstudio_boost)
    set(BOOST_ARCH "64")
    if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
-      set(BOOST_SUFFIX "vc141-mt-1_65_1.lib")
-      set(BOOST_ROOT "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/boost-1.65.1-win-msvc141-release-static/boost${BOOST_ARCH}")
+      set(BOOST_SUFFIX "vc141-mt-x64-1_69.lib")
+      set(BOOST_ROOT "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/boost-1.69.0-win-msvc141-release-static/boost${BOOST_ARCH}")
    else()
-      set(BOOST_SUFFIX "vc141-mt-gd-1_65_1.lib")
-      set(BOOST_ROOT "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/boost-1.65.1-win-msvc141-debug-static/boost${BOOST_ARCH}")
+      set(BOOST_SUFFIX "vc141-mt-gd-x64-1_69.lib")
+      set(BOOST_ROOT "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/boost-1.69.0-win-msvc141-debug-static/boost${BOOST_ARCH}")
    endif()
-   set(BOOST_INCLUDEDIR "${BOOST_ROOT}/include/boost-1_65_1")
+   set(BOOST_INCLUDEDIR "${BOOST_ROOT}/include/boost-1_69_0")
    find_package(Boost ${RSTUDIO_BOOST_REQUESTED_VERSION} REQUIRED)
    set(BOOST_LIBRARYDIR "${BOOST_ROOT}/lib")
    foreach(BOOST_LIB ${BOOST_LIBS})
@@ -260,6 +265,72 @@ add_definitions(-DRSTUDIO_BOOST_SIGNALS_VERSION=${RSTUDIO_BOOST_SIGNALS_VERSION}
 
 # add boost as system include directory
 include_directories(SYSTEM ${Boost_INCLUDE_DIRS})
+
+# Crashpad
+if(UNIX)
+   set(RSTUDIO_TOOLS_CRASHPAD "/opt/rstudio-tools/crashpad")
+   set(CRASHPAD_INCLUDE_DIR "${RSTUDIO_TOOLS_CRASHPAD}")
+   set(CRASHPAD_INNER_DIR "${RSTUDIO_TOOLS_CRASHPAD}/crashpad")
+   include_directories(SYSTEM ${CRASHPAD_INCLUDE_DIR})
+   include_directories(SYSTEM ${CRASHPAD_INNER_DIR})
+   include_directories(SYSTEM "${CRASHPAD_INNER_DIR}/third_party/mini_chromium/mini_chromium")
+   set(CRASHPAD_OUTPUT_DIR "${CRASHPAD_INNER_DIR}/out/Default")
+   set(CRASHPAD_LIBRARY_DIR "${CRASHPAD_OUTPUT_DIR}/obj")
+else()
+   if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+      set(RSTUDIO_TOOLS_CRASHPAD "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/crashpad-debug")
+   else()
+      set(RSTUDIO_TOOLS_CRASHPAD "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/crashpad-release")
+   endif()
+
+   set(CRASHPAD_INCLUDE_DIR "${RSTUDIO_TOOLS_CRASHPAD}/include")
+   include_directories(SYSTEM ${CRASHPAD_INCLUDE_DIR})
+   include_directories(SYSTEM "${CRASHPAD_INCLUDE_DIR}/crashpad")
+   include_directories(SYSTEM "${CRASHPAD_INCLUDE_DIR}/mini_chromium")
+   set(CRASHPAD_OUTPUT_DIR "${RSTUDIO_TOOLS_CRASHPAD}/bin")
+   set(CRASHPAD_LIBRARY_DIR "${RSTUDIO_TOOLS_CRASHPAD}/lib_md")
+endif()
+
+# find crashpad libraries, ensuring the correct link order
+if(UNIX)
+   file(GLOB_RECURSE CRASHPAD_LIBCLIENT "${CRASHPAD_LIBRARY_DIR}/*libclient.a")
+   file(GLOB_RECURSE CRASHPAD_LIBUTIL   "${CRASHPAD_LIBRARY_DIR}/*libutil.a")
+   file(GLOB_RECURSE CRASHPAD_LIBBASE   "${CRASHPAD_LIBRARY_DIR}/*libbase.a")
+   list (APPEND CRASHPAD_LIBRARIES ${CRASHPAD_LIBCLIENT} ${CRASHPAD_LIBUTIL} ${CRASHPAD_LIBBASE})
+
+   if(APPLE)
+      # add necessary macos frameworks so crashpad applications can link correctly
+      list(APPEND CRASHPAD_LIBRARIES ${APPLICATION_SERVICES_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${CORE_FOUNDATION_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${FOUNDATION_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${IOKIT_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${SECURITY_LIBRARY})
+      list(APPEND CRASHPAD_LIBRARIES ${BSM_LIBRARY})
+   endif()
+else()
+   file(GLOB_RECURSE CRASHPAD_LIBCLIENT "${CRASHPAD_LIBRARY_DIR}/*client.lib")
+   file(GLOB_RECURSE CRASHPAD_LIBUTIL   "${CRASHPAD_LIBRARY_DIR}/*util.lib")
+   file(GLOB_RECURSE CRASHPAD_LIBBASE   "${CRASHPAD_LIBRARY_DIR}/*base.lib")
+   list (APPEND CRASHPAD_LIBRARIES ${CRASHPAD_LIBCLIENT} ${CRASHPAD_LIBUTIL} ${CRASHPAD_LIBBASE})
+endif()
+list(LENGTH CRASHPAD_LIBRARIES CRASHPAD_LIB_COUNT)
+
+if (CRASHPAD_LIB_COUNT EQUAL 0)
+   message(STATUS "No Crashpad libraries found under ${CRASHPAD_LIBRARY_DIR}. Crashpad integration disabled.")
+else()
+   message(STATUS "Crashpad libraries found under ${CRASHPAD_LIBRARY_DIR}. Crashpad integration enabled.")
+   add_definitions(-DRSTUDIO_CRASHPAD_ENABLED=1)
+
+   # ensure the desired crashpad binaries are installed with the installation package
+   if(UNIX)
+      install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_handler" DESTINATION ${RSTUDIO_INSTALL_BIN})
+      install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_http_upload" DESTINATION ${RSTUDIO_INSTALL_BIN})
+   else()
+      install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_handler.com" DESTINATION ${RSTUDIO_INSTALL_BIN})
+      install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_handler.exe" DESTINATION ${RSTUDIO_INSTALL_BIN})
+      install(PROGRAMS "${CRASHPAD_OUTPUT_DIR}/crashpad_http_upload.exe" DESTINATION ${RSTUDIO_INSTALL_BIN})
+   endif()
+endif()
 
 if(WIN32)
      # winpty - pseudoterminal support on Windows

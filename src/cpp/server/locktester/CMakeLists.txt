@@ -22,7 +22,7 @@ include_directories(
 
 
 # define executable
-add_executable(locktester
+add_stripped_executable(locktester
                ${LOCK_TESTER_SOURCE_FILES} ${LOCK_TESTER_HEADER_FILES})
 
 # set link dependencies

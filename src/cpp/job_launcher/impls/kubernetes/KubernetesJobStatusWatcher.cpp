@@ -17,7 +17,7 @@
 
 #include <boost/date_time.hpp>
 
-#include <core/json/RapidJsonRpc.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
@@ -30,7 +30,6 @@ namespace impls {
 namespace kubernetes {
 
 using namespace rstudio::core;
-namespace json = rapid_json;
 
 namespace {
 
@@ -58,7 +57,7 @@ bool isFutureStatus(const std::string& currentStatus,
 KubernetesJobStatusWatcher::KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                                                        const KubernetesApiPtr& api,
                                                        const JobStatusNotifierPtr& notifier,
-                                                       const KubernetesJobPrunerPtr& jobPruner,
+                                                       const JobPrunerPtr& jobPruner,
                                                        unsigned int watchTimeoutSeconds) :
    jobRepository_(jobRepository),
    api_(api),

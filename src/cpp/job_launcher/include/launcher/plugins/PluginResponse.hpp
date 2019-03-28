@@ -21,15 +21,13 @@
 #include <boost/logic/tribool.hpp>
 
 #include <core/Error.hpp>
-#include <core/json/RapidJson.hpp>
+#include <core/json/Json.hpp>
 
 #include <launcher/plugins/PluginMessage.hpp>
 
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
-
-namespace json = core::rapid_json;
 
 // ResponseType enum
 // used to deserialize responses into their correct type
@@ -77,12 +75,12 @@ struct PluginResponse : public PluginMessage
 public:
    PluginResponse() : requestId(0), responseId(0) {}
    PluginResponse(int messageType, uint64_t requestId = 0, uint64_t responseId = 0);
-   PluginResponse(const json::Object& json);
+   PluginResponse(const core::json::Object& json);
 
-   // helper method to deserialize from json
+   // helper method to deserialize from core::json
    // this should be used instead of the invidiual constructors for each response type
    // because this method can automatically determine the type of the response
-   static boost::shared_ptr<PluginResponse> fromJson(const json::Object& json);
+   static boost::shared_ptr<PluginResponse> fromJson(const core::json::Object& json);
 
    uint64_t requestId;
    uint64_t responseId;
@@ -95,7 +93,7 @@ struct ErrorResponse : public PluginResponse
 {
    ErrorResponse(uint64_t requestId, uint64_t responseId,
                  int errorCode, const std::string& message);
-   ErrorResponse(const json::Object& json);
+   ErrorResponse(const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::ErrorResponse; }
 
@@ -110,7 +108,7 @@ typedef boost::function<void(const boost::shared_ptr<ErrorResponse>&)> ErrorResp
 struct HeartbeatResponse : public PluginResponse
 {
    HeartbeatResponse();
-   HeartbeatResponse(const json::Object& json);
+   HeartbeatResponse(const core::json::Object& json);
    int messageType() const { return ResponseType::Heartbeat; }
 };
 
@@ -119,7 +117,7 @@ struct HeartbeatResponse : public PluginResponse
 struct BootstrapResponse : public PluginResponse
 {
    BootstrapResponse(uint64_t requestId, uint64_t responseId);
-   BootstrapResponse(const json::Object& json);
+   BootstrapResponse(const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::BootstrapResponse; }
 };
@@ -130,19 +128,19 @@ struct ClusterInfoResponse : public PluginResponse
 {
 public:
    ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
-                       const json::Array& queues, const json::Array& config,
-                       const json::Array& resourceLimits,
-                       const json::Array& placementConstraints = json::Array());
+                       const core::json::Array& queues, const core::json::Array& config,
+                       const core::json::Array& resourceLimits,
+                       const core::json::Array& placementConstraints = core::json::Array());
 
    ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
-                       const json::Array& queues, const json::Array& config,
-                       const json::Array& resourceLimits,
-                       const json::Array& containerImages,
+                       const core::json::Array& queues, const core::json::Array& config,
+                       const core::json::Array& resourceLimits,
+                       const core::json::Array& containerImages,
                        const std::string& defaultImage,
                        bool allowUnknownImages,
-                       const json::Array& placementConstraints = json::Array());
+                       const core::json::Array& placementConstraints = core::json::Array());
 
-   ClusterInfoResponse(const json::Object& json);
+   ClusterInfoResponse(const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::ClusterInfoResponse; }
 };
@@ -151,7 +149,7 @@ typedef boost::function<void(const boost::shared_ptr<ClusterInfoResponse>&)> Clu
 
 struct Job
 {
-   Job(const json::Object& json);
+   Job(const core::json::Object& json);
 
    std::string jobId;
    std::string jobName;
@@ -164,9 +162,9 @@ struct Job
 // returns the current state for the specified job
 struct JobStateResponse : public PluginResponse
 {
-   JobStateResponse(uint64_t requestId, uint64_t responseId, const json::Object& job);
-   JobStateResponse(uint64_t requestId, uint64_t responseId, const json::Array& jobs);
-   JobStateResponse(const json::Object& json);
+   JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job);
+   JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Array& jobs);
+   JobStateResponse(const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::JobStateResponse; }
 
@@ -174,7 +172,7 @@ struct JobStateResponse : public PluginResponse
    // this is an array because the request may specify wildcards
    // this does not use the streaming paradigm as this is merely a snapshot-in-time
    // of the current state of the matching jobs
-   json::Array jobsJson;
+   core::json::Array jobsJson;
    std::vector<Job> jobs;
 };
 
@@ -191,7 +189,7 @@ struct StreamSequence
 
 struct MultiStreamResponse : public PluginResponse
 {
-   MultiStreamResponse(const json::Object& json);
+   MultiStreamResponse(const core::json::Object& json);
    MultiStreamResponse(int messageType, uint64_t responseId, const std::vector<StreamSequence>& sequences);
 
    // array of stream sequences this response satisfies
@@ -206,9 +204,9 @@ struct MultiStreamResponse : public PluginResponse
 // will return multiple responses until streaming is canceled
 struct JobStatusResponse : public MultiStreamResponse
 {
-   JobStatusResponse(const json::Object& json);
+   JobStatusResponse(const core::json::Object& json);
    JobStatusResponse(uint64_t responseId, const std::vector<StreamSequence>& sequences,
-                     const json::Object& jobStatusJson);
+                     const core::json::Object& jobStatusJson);
 
    virtual int messageType() const { return ResponseType::JobStatusResponse; }
 
@@ -230,7 +228,7 @@ typedef boost::function<void(const boost::shared_ptr<JobStatusResponse>&)> JobSt
 // command completed successfully in the async case
 struct JobControlResponse : public PluginResponse
 {
-   JobControlResponse(const json::Object& json);
+   JobControlResponse(const core::json::Object& json);
    JobControlResponse(uint64_t requestId, uint64_t responseId,
                       const std::string& statusMessage, bool complete);
 
@@ -248,8 +246,8 @@ typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobC
 // will return multiple responses until streaming is canceled
 struct JobOutputResponse : public PluginResponse
 {
-   JobOutputResponse(const json::Object& json);
-   JobOutputResponse(uint64_t requestId, uint64_t responseId, const json::Object& output, bool complete);
+   JobOutputResponse(const core::json::Object& json);
+   JobOutputResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& output, bool complete);
 
    virtual int messageType() const { return ResponseType::JobOutputResponse; }
 
@@ -270,10 +268,10 @@ typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)>
 // will return multiple responses until streaming is canceled
 struct JobResourceUtilizationResponse : public MultiStreamResponse
 {
-   JobResourceUtilizationResponse(const json::Object& json);
+   JobResourceUtilizationResponse(const core::json::Object& json);
    JobResourceUtilizationResponse(uint64_t responseId, bool complete,
                                   const std::vector<StreamSequence>& sequences,
-                                  const json::Object& json);
+                                  const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::JobResourceUtilizationResponse; }
 
@@ -287,7 +285,7 @@ typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationRespo
 // returns the network information of the host running a job
 struct JobNetworkResponse : public PluginResponse
 {
-   JobNetworkResponse(const json::Object& json);
+   JobNetworkResponse(const core::json::Object& json);
    JobNetworkResponse(uint64_t requestId, uint64_t responseId,
                       const std::string& host, const std::vector<std::string>& ipAddrs);
 

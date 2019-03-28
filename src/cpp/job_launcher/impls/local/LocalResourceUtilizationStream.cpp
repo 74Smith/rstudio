@@ -25,7 +25,6 @@ namespace local {
 
 using namespace core;
 using namespace plugins;
-namespace json = rapid_json;
 
 LocalResourceUtilizationStream::LocalResourceUtilizationStream(pid_t pid,
                                                                uint64_t requestId,

@@ -49,10 +49,12 @@ public class LauncherJobsList extends Composite
 
    @Inject
    public LauncherJobsList(SortOrder sortOrder,
-                           LauncherJobManager launcherJobManager)
+                           LauncherJobManager launcherJobManager,
+                           LauncherJobItemFactory jobItemFactory)
    {
       sortOrder_ = sortOrder;
       launcherJobManager_ = launcherJobManager;
+      jobItemFactory_ = jobItemFactory;
 
       // limit how often we resort after an item updates; we can receive
       // a burst of "adds" followed by a burst of "updates" on initial display
@@ -85,7 +87,7 @@ public class LauncherJobsList extends Composite
       if (listImpl_.hasJob(job.id))
          return false;
       
-      listImpl_.addJob(new LauncherJobItem(job));
+      listImpl_.addJob(jobItemFactory_.create(job));
       updateVisibility();
       return true;
    }
@@ -101,7 +103,7 @@ public class LauncherJobsList extends Composite
          default:
          case UIPrefsAccessor.JOBS_SORT_RECORDED:
             // list implementation inserts based on "recorded"
-            listImpl_.insertJob(new LauncherJobItem(insertedJob));
+            listImpl_.insertJob(jobItemFactory_.create(insertedJob));
             break;
             
          case UIPrefsAccessor.JOBS_SORT_STATE:
@@ -129,7 +131,7 @@ public class LauncherJobsList extends Composite
                }
                insertPosition++;
             }
-            listImpl_.insertJobAt(new LauncherJobItem(insertedJob), insertPosition);
+            listImpl_.insertJobAt(jobItemFactory_.create(insertedJob), insertPosition);
             break;
       }
       updateVisibility();
@@ -285,4 +287,5 @@ public class LauncherJobsList extends Composite
    // Injected ----
    private final SortOrder sortOrder_;
    private final LauncherJobManager launcherJobManager_;
+   private final LauncherJobItemFactory jobItemFactory_;
 }

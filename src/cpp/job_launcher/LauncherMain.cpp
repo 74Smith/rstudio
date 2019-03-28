@@ -19,6 +19,7 @@
 
 #include <boost/asio.hpp>
 
+#include <core/CrashHandler.hpp>
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <server_core/http/SecureCookie.hpp>
@@ -104,8 +105,7 @@ void printVersion()
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
-   addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-launcher", core::system::kLogLevelInfo)));
+   initializeSystemLog("rstudio-launcher", core::system::kLogLevelInfo);
 
    // read command-line options
    std::ostringstream osWarnings;
@@ -211,8 +211,6 @@ int main (int argc, char * const argv[])
                       new FileLogWriter("rstudio-launcher",
                                         kLogLevelDebug,
                                         config.scratchPath())));
-
-      job_launcher::util::enableDebugLogging(true);
    }
 
    // ensure that we can dump if something goes wrong
@@ -223,6 +221,11 @@ int main (int argc, char * const argv[])
       return EXIT_FAILURE;
    }
 
+   // catch unhandled exceptions
+   error = core::crash_handler::initialize();
+   if (error)
+      LOG_ERROR(error);
+
    // create plugin manager
    using namespace job_launcher::plugins;
    s_pluginManager.reset(
@@ -230,6 +233,7 @@ int main (int argc, char * const argv[])
                               config.requestTimeoutSeconds(),
                               config.bootstrapTimeoutSeconds(),
                               config.heartbeatIntervalSeconds(),
+                              config.jobExpiryHours(),
                               config.maxMessageSize(),
                               onTotalFailure));
 
@@ -251,7 +255,6 @@ int main (int argc, char * const argv[])
    // register signal handlers
    boost::asio::signal_set signalSet(job_launcher::server().ioService());
    signalSet.add(SIGINT);
-   signalSet.add(SIGHUP);
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
 

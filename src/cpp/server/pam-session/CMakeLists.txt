@@ -28,7 +28,7 @@ include_directories(
 
 
 # define executable
-add_executable(pam-session
+add_stripped_executable(pam-session
                ${PAM_SESSION_SOURCE_FILES} ${PAM_SESSION_HEADER_FILES})
 
 # set link dependencies
@@ -36,6 +36,7 @@ target_link_libraries(pam-session
    rstudio-core
    rstudio-server-core
    ${PAM_LIBRARIES}
+   ${CRASHPAD_LIBRARIES}
 )
 
 # configure test script

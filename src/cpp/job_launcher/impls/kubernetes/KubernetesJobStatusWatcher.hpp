@@ -16,11 +16,11 @@
 #ifndef RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_JOB_STATUS_WATCHER_HPP
 #define RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_JOB_STATUS_WATCHER_HPP
 
-#include <impls/JobStatusNotifier.hpp>
+#include <impls/JobPruner.hpp>
 #include <impls/JobRepository.hpp>
+#include <impls/JobStatusNotifier.hpp>
 
 #include "KubernetesApi.hpp"
-#include "KubernetesJobPruner.hpp"
 #include "KubernetesJobRepository.hpp"
 
 namespace rstudio {
@@ -28,15 +28,13 @@ namespace job_launcher {
 namespace impls {
 namespace kubernetes {
 
-namespace json = core::rapid_json;
-
 class KubernetesJobStatusWatcher : public boost::enable_shared_from_this<KubernetesJobStatusWatcher>
 {
 public:
    KubernetesJobStatusWatcher(const KubernetesJobRepositoryPtr& jobRepository,
                               const KubernetesApiPtr& api,
                               const JobStatusNotifierPtr& notifier,
-                              const KubernetesJobPrunerPtr& jobPruner,
+                              const JobPrunerPtr& jobPruner,
                               unsigned int watchTimeoutSeconds);
 
    core::Error initialize();
@@ -53,7 +51,7 @@ private:
    KubernetesJobRepositoryPtr jobRepository_;
    KubernetesApiPtr api_;
    JobStatusNotifierPtr notifier_;
-   KubernetesJobPrunerPtr jobPruner_;
+   JobPrunerPtr jobPruner_;
 
    unsigned int watchTimeoutSeconds_;
 
@@ -93,18 +91,18 @@ private:
    static std::string watchTypeToStr(WatchType type);
 
    static void onPodUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
-                                   const json::Object& podUpdate);
-   void onPodUpdate(const json::Object& podUpdate,
+                                   const core::json::Object& podUpdate);
+   void onPodUpdate(const core::json::Object& podUpdate,
                     uint_least64_t watchId);
 
    static void onEventCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
-                               const json::Object& event);
-   void onEvent(const json::Object& event,
+                               const core::json::Object& event);
+   void onEvent(const core::json::Object& event,
                 uint_least64_t watchId);
 
    static void onServiceUpdateCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
-                                       const json::Object& serviceUpdate);
-   void onServiceUpdate(const json::Object& serviceUpdate,
+                                       const core::json::Object& serviceUpdate);
+   void onServiceUpdate(const core::json::Object& serviceUpdate,
                         uint_least64_t watchId);
 
    static void onErrorCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
@@ -130,12 +128,12 @@ private:
    void setResourceVersion(const std::string& resourceVersion,
                            std::string& versionToSet);
 
-   void setResourceVersion(const json::Object& metadata,
+   void setResourceVersion(const core::json::Object& metadata,
                            std::string& versionToSet);
 
    void clearResourceVersion(std::string& versionToClear);
 
-   bool handleWatchError(const json::Object& watchObj, WatchType watchType);
+   bool handleWatchError(const core::json::Object& watchObj, WatchType watchType);
 };
 
 typedef boost::shared_ptr<KubernetesJobStatusWatcher> KubernetesJobStatusWatcherPtr;

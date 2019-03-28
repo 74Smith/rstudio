@@ -16,6 +16,7 @@
 #ifndef RSTUDIO_ACTIVATION_CONTEXT_HPP
 #define RSTUDIO_ACTIVATION_CONTEXT_HPP
 
+#include <iostream>
 #include <string>
 #include <core/json/Json.hpp>
 #include <core/activation/LicenseError.hpp>

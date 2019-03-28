@@ -86,9 +86,10 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
       // load the Javascript for launcher-specific job options UI
       LauncherUi.load(() -> {
          LaunchInput input = new LaunchInput();
-         input.default_name = jobName;
+         input.default_names = new String[]{jobName};
          input.launch_spec = launchSpec;
          input.show_clusters = "interactive";
+         input.workbenches = new String[]{"RStudio"};
 
          // override UI styles to match Gwt (versus default bootstrap)
          LauncherUiOptions options = new LauncherUiOptions();
@@ -98,7 +99,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
          options.input_hint_class = styles_.inputhint();
          options.input_hint_error_class = styles_.inputhint() + " " + styles_.inputerror();
          options.job_name_label = "Session Name";
-         options.job_name_placeholder = input.default_name;
+         options.job_name_placeholder = jobName;
          options.label_class = "gwt-Label" + " " + styles_.labelwidth();
          options.link_label_class = "rstudio-HyperlinkLabel" + " " +
             ThemeStyles.INSTANCE.handCursor() + " " + styles_.linktweaks();
@@ -108,7 +109,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
          options.textbox_class = "gwt-TextBox";
          options.textbox_error_class = "gwt-TextBox " + styles_.inputerror();
    
-         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "", input, options);
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "../..", input, options);
       });
     }
   

@@ -41,6 +41,7 @@ import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.events.HasContextMenuHandlers;
 import org.rstudio.core.client.widget.FontSizer;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -71,6 +72,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.events.Fold
 public class AceEditorWidget extends Composite
       implements RequiresResize,
                  HasValueChangeHandlers<Void>,
+                 HasContextMenuHandlers,
                  HasFoldChangeHandlers,
                  HasAllKeyHandlers,
                  EditEvent.Handler
@@ -502,7 +504,12 @@ public class AceEditorWidget extends Composite
    {
       return addHandler(handler, BlurEvent.getType());
    }
-   
+
+   public HandlerRegistration addContextMenuHandler(ContextMenuHandler handler)
+   {
+      return addDomHandler(handler, ContextMenuEvent.getType());
+   }
+
    public HandlerRegistration addMouseDownHandler(MouseDownHandler handler)
    {
       return addDomHandler(handler, MouseDownEvent.getType());
@@ -592,7 +599,7 @@ public class AceEditorWidget extends Composite
    {
       return addHandler(handler, AceSelectionChangedEvent.TYPE);
    }
-   
+
    public void forceResize()
    {
       editor_.getRenderer().onResize(true);
@@ -706,34 +713,17 @@ public class AceEditorWidget extends Composite
       Position start = range.getStart();
       Position end = range.getEnd();
       
-      // if the edit was all on one line or the action didn't change text
-      // in a way that could change lines, we can't have moved anything
-      if (start.getRow() == end.getRow() || 
-          (action != "insertText" &&
-           action != "insertLines" &&
-           action != "removeText" &&
-           action != "removeLines"))
-      {
-         return;
-      }
-      
-      int shiftedBy = 0;
-      int shiftStartRow = 0;
-      
       // compute how many rows to shift
-      if (action == "insertText" || 
-          action == "insertLines")
-      {
-         shiftedBy = end.getRow() - start.getRow();
-      } 
-      else
-      {
-         shiftedBy = start.getRow() - end.getRow();
-      }
+      int shiftedBy = (action == "insert")
+            ? end.getRow() - start.getRow()
+            : start.getRow() - end.getRow();
+      
+      if (shiftedBy == 0)
+         return;
       
       // compute where to start shifting
-      shiftStartRow = start.getRow() + 
-            ((action == "insertText" && start.getColumn() > 0) ? 
+      int shiftStartRow = start.getRow() + 
+            ((action == "insert" && start.getColumn() > 0) ? 
                   1 : 0);
       
       // make a pass through the breakpoints and move them as appropriate:
