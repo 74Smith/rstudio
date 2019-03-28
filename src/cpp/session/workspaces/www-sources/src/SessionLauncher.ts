@@ -22,6 +22,7 @@ import Model from './Model'
 export default class SessionLauncher {
    
    constructor(readonly remote: Model,
+               readonly workbench: string,
                readonly params: LaunchSpec,
                readonly username: string, 
                readonly projectId: string,
@@ -35,8 +36,9 @@ export default class SessionLauncher {
       $.ajax("new_session_url", {
          contentType: "application/json",
          data: JSON.stringify({
-            launch_parameters: that.params, 
+            launch_parameters: that.params,
             project_id: that.projectId,
+            workbench: that.workbench,
             working_directory: that.workingDir
          }),
          dataType: "json",
@@ -49,7 +51,7 @@ export default class SessionLauncher {
          method: "POST",
          success: (newSession: INewSession) => {
             newSession.when = Date.now();
-            that.launchSession(newSession, true);
+            that.launchSession(newSession, that.workbench, true);
          },
       });
    }
@@ -79,13 +81,13 @@ export default class SessionLauncher {
                id: session.id,
                url: session.url,
                when: Date.now()
-            }, false);
+            }, "RStudio", false);
          }
       });
    }
 
-   public launchSession(newSession: INewSession, deleteSessionOnFailure: boolean): void {
-      this.remote.launchSession(newSession, this.params, this.username, deleteSessionOnFailure);
+   public launchSession(newSession: INewSession, workbench: string, deleteSessionOnFailure: boolean): void {
+      this.remote.launchSession(newSession, this.params, this.username, workbench, deleteSessionOnFailure);
    }
 }
 

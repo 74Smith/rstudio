@@ -448,6 +448,11 @@ input[type="checkbox"].task-checkbox
     float: right;
 }
 
+.workbench
+{
+    float: right;
+}
+
 .transitioning {
     opacity: 0.5;
     transition: opacity 0.5s ease-out;

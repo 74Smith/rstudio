@@ -22,7 +22,6 @@ file(GLOB_RECURSE LOCAL_LAUNCHER_HEADER_FILES "*.h*")
 set (LOCAL_LAUNCHER_SOURCE_FILES
    Api.cpp
    FileUtils.cpp
-   LocalOutputStream.cpp
    LocalResourceUtilizationStream.cpp
    Options.cpp
    ResourceUtilization.cpp

@@ -36,7 +36,7 @@ boost::shared_ptr<Plugin> pluginFactory(boost::asio::io_service& ioService,
                                         const PluginFixture& pluginFixture)
 {
    return boost::shared_ptr<Plugin>(
-            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3, 512));
+            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3, 24, 512));
 }
 
 context("PluginManagerTests")
@@ -208,7 +208,7 @@ context("PluginManagerTests")
       {
          // return a plugin with a long bootstrap timeout
          return boost::shared_ptr<Plugin>(
-                  new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 5, 1, 3, 512));
+                  new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 5, 1, 3, 24, 512));
       };
 
       boost::shared_ptr<PluginManager> manager(

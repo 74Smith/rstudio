@@ -233,6 +233,7 @@ int main (int argc, char * const argv[])
                               config.requestTimeoutSeconds(),
                               config.bootstrapTimeoutSeconds(),
                               config.heartbeatIntervalSeconds(),
+                              config.jobExpiryHours(),
                               config.maxMessageSize(),
                               onTotalFailure));
 

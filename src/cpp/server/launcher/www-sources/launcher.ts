@@ -141,20 +141,6 @@ class LauncherUI {
     * table-based layout and Gwt styles when hosted in the IDE.
     */
    renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void {
-      switch (this.input.show_clusters) {
-         case ShowClusterType.Interactive:
-            info.clusters = info.clusters.filter(function(item, index) { return item.supports_interactive_sessions });
-            info.clusters.forEach(cluster => { cluster.images = cluster.images.filter(image => { return image.supports_interactive_sessions }) });
-            break;
-         case ShowClusterType.NonInteractive:
-            info.clusters = info.clusters.filter(function(item, index) { return item.supports_adhoc_jobs });
-            info.clusters.forEach(cluster => { cluster.images = cluster.images.filter(image => { return image.supports_adhoc_jobs }) });
-            break;
-         case ShowClusterType.All:
-         default:
-            break;
-      }
-
       this.info = info;
 
       // Clean up the loading UI
@@ -170,7 +156,6 @@ class LauncherUI {
       nameHost.className = "col-sm-6 input-group";
       let nameInput = <HTMLInputElement>document.createElement('input');
       nameInput.type = "text";
-      nameInput.value = this.input.default_name;
       nameInput.placeholder = uiOptions.job_name_placeholder;
       nameInput.maxLength = 30;
       nameInput.className = this.uiOptions.textbox_class;
@@ -180,6 +165,52 @@ class LauncherUI {
       nameControl.addControl(nameHost);
       form.appendChild(nameControl.host);
 
+      // add an event listener to the name textbox to inform us
+      // when the user has manually changed its text
+      let dirty = false;
+      nameInput.addEventListener("keypress", (evt) => {
+        dirty = true;
+      });
+
+      // Create the workbench selection control
+      let workbenchControl = new LabeledFormControl(this.uiOptions, "Workbench");
+
+      // Create a select box listing each workbench
+      let workbenchHost = document.createElement('div');
+      workbenchHost.className = "col-sm-6 input-group";
+      this.workbench = document.createElement('select');
+      this.workbench.className = this.uiOptions.select_class;
+      for (let workbench of this.input.workbenches) {
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = workbench;
+         option.text = workbench;
+         this.workbench.add(option);
+      }
+
+      // Set the auto-generated name based on the selected workbench
+      nameInput.value = this.input.default_names[0];
+      this.workbench.addEventListener("change", (evt) => {
+        if (dirty) {
+           return;
+        }
+        let target: any = evt.target;
+        nameInput.value = this.input.default_names[target.selectedIndex];
+
+        // Repopulate the available clusters based on selected workbench
+        this.populateAvailableClusters(this.input.workbenches[target.selectedIndex]);
+
+        // redraw the cluster info
+        this.showClusterOptions(this.cluster.selectedIndex);
+     });
+
+      // Default the workbench to RStudio
+      this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");
+
+      // Add workbench selector to form
+      workbenchHost.appendChild(this.workbench);
+      workbenchControl.addControl(workbenchHost);
+      form.appendChild(workbenchControl.host);
+
       // Create the cluster selection control
       let clusterControl = new LabeledFormControl(this.uiOptions, "Cluster");
 
@@ -188,23 +219,9 @@ class LauncherUI {
       clusterHost.className = "col-sm-6 input-group";
       this.cluster = document.createElement('select');
       this.cluster.className = this.uiOptions.select_class;
-      for (let cluster of info.clusters) {
-         let option = <HTMLOptionElement> document.createElement('option');
-         option.value = cluster.name;
-         option.text = cluster.name;
-         if (this.resuming()) {
-            // Reading an existing launch spec, use its cluster
-            if (cluster.name === this.input.launch_spec.cluster) {
-               option.selected = true;
-            }
-         } else {
-            // We're not reading an existing launch spec, so select the default cluster
-            if (cluster.name === info.default_cluster) {
-               option.selected = true;
-            }
-         }
-         this.cluster.add(option);
-      }
+
+      // Initially populate the available clusters for the default workbench
+      this.populateAvailableClusters("RStudio");
 
       // Change cluster options whenever cluster changes
       this.cluster.addEventListener("change", (evt) => {
@@ -235,6 +252,66 @@ class LauncherUI {
    }
 
    /**
+    * Populates the cluster list with the available clusters for this workbench
+    */
+   populateAvailableClusters(workbench: string) : void {
+      // Remove all elements first before adding the applicable choices back in
+      for (let i = this.cluster.options.length -1; i >= 0; i--) {
+         this.cluster.remove(i);
+      }
+
+      // Filter out the clusters to only show the available clusters for this selected workbench
+      const filterFunc = (property, item) =>  {
+         const workbenchInfo = item.workbenches[workbench];
+         if (workbenchInfo) {
+            return workbenchInfo[property];
+         }
+         return false;
+      };
+
+      let availableClusters : Cluster[] = [];
+      switch (this.input.show_clusters) {
+         case ShowClusterType.Interactive:
+            availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+            break;
+         case ShowClusterType.NonInteractive:
+            availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+            break;
+         case ShowClusterType.All:
+         default:
+            let sessionClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+            let adhocClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+            availableClusters = sessionClusters.concat(adhocClusters);
+            break;
+      }
+
+      // Get the workbench's default cluster
+      let workbenchObj = this.info.workbenches[workbench];
+      let defaultCluster = "";
+      if (workbenchObj)
+         defaultCluster = workbenchObj.default_cluster;
+
+      // Populate the dropdown with the available clusters
+      for (let cluster of availableClusters) {
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = cluster.name;
+         option.text = cluster.name;
+         if (this.resuming()) {
+            // Reading an existing launch spec, use its cluster
+            if (cluster.name === this.input.launch_spec.cluster) {
+               option.selected = true;
+            }
+         } else {
+            // We're not reading an existing launch spec, so select the default cluster
+            if (cluster.name === defaultCluster) {
+               option.selected = true;
+            }
+         }
+         this.cluster.add(option);
+      }
+   }
+
+   /**
     * Redraws the cluster-specific options.
     */
    showClusterOptions(index: number): void {
@@ -248,13 +325,40 @@ class LauncherUI {
       this.limits = new Array<ResourceControl>();
       this.constraints = new Array<PlacementControl>();
 
+      let cluster = this.info.clusters[index];
+
+      // Populate the allowed list of images for the selected workbench
+      const workbench = this.input.workbenches[this.workbench.selectedIndex];
+      const filterFunc = (property, item) =>  {
+         const workbenchInfo = item.workbenches[workbench];
+         if (workbenchInfo) {
+            return workbenchInfo[property];
+         }
+         return false;
+      };
+
+      let availableImages : Image[] = [];
+      switch (this.input.show_clusters) {
+         case ShowClusterType.Interactive:
+            availableImages = cluster.images.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+            break;
+         case ShowClusterType.NonInteractive:
+            availableImages = cluster.images.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+            break;
+         case ShowClusterType.All:
+         default:
+            let sessionImages = cluster.images.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+            let adhocImages = cluster.images.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+            availableImages = sessionImages.concat(adhocImages);
+            break;
+      }
+
       // Short circuit when no options are available (so we don't draw an
       // empty Options group)
-      let cluster = this.info.clusters[index];
       if (!this.hasCollection(cluster.resourceLimits) &&
           !this.hasCollection(cluster.placementConstraints) &&
           !this.hasCollection(cluster.queues) &&
-          !this.hasCollection(cluster.images)) {
+          !this.hasCollection(availableImages)) {
          return;
       }
       
@@ -329,24 +433,25 @@ class LauncherUI {
          }
       }
 
+      // Get the currently selected workbench's default cluster image
+      let workbenchObj = this.info.workbenches[workbench];
+      let defaultImage = "";
+      if (workbenchObj)
+         defaultImage = workbenchObj.default_image;
+
       // If this cluster supports containers, we will draw UI to let the user see (and possibly
       // choose) a container. However, in the special case where no known images are provided,
       // unknown images aren't allowed, and no default image is provided, there's nothing for the
       // user to see or choose from, so there's nothing to draw.
       if (cluster.supportsContainers &&
-          (this.hasCollection(cluster.images) || cluster.allowUnknownImages || cluster.defaultImage || this.info.default_image)) {
-         // No default specified
-         let defaultImage = "";
-
-         if (this.info.default_image) {
-            // If there's an server-enforced default, use it
-            defaultImage = this.info.default_image;
-         } else if (cluster.defaultImage) {
-            // Otherwise, use the default specified by the plugin (if any)
+          (this.hasCollection(availableImages) || cluster.allowUnknownImages || cluster.defaultImage || defaultImage)) {
+         
+         if (!defaultImage && cluster.defaultImage) {
+            // Use the default specified by the plugin (if any) since one was not specified by the server
             defaultImage = cluster.defaultImage;
          }
 
-         let control = new ImageControl(cluster.images, 
+         let control = new ImageControl(availableImages, 
             defaultImage, cluster.allowUnknownImages);
          this.image = control;
          this.options.appendChild(control.make(this.uiOptions));
@@ -420,6 +525,13 @@ class LauncherUI {
       return spec;
    }
 
+   /*
+    * Gets the workbench that the user has selected
+    */
+   getWorkbench(): string {
+      return this.workbench.value;
+   }
+
    /**
     * Update the job name
     */
@@ -440,6 +552,7 @@ class LauncherUI {
    }
 
    options: HTMLElement;
+   workbench: HTMLSelectElement;
    cluster: HTMLSelectElement;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;

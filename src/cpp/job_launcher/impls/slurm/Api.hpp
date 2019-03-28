@@ -1,7 +1,7 @@
 /*
  * Api.hpp
  *
- * Copyright (C) 2018 by RStudio, Inc.
+ * Copyright (C) 2018-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -17,13 +17,17 @@
 #define LAUNCHER_IMPLS_SLURM_API_HPP
 
 #include <boost/enable_shared_from_this.hpp>
+#include <boost/date_time/posix_time/posix_time_types.hpp>
 
 #include <core/FilePath.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>
+#include <impls/JobPruner.hpp>
 
 #include "SlurmApi.hpp"
+#include "SlurmJobWatcher.hpp"
+#include "SlurmTimeZone.hpp"
 #include "UserProfiles.hpp"
 
 namespace rstudio {
@@ -47,6 +51,8 @@ class Api : public ApiBase
 {
 public:
    Api(core::system::AsioProcessSupervisor& supervisor,
+       const boost::posix_time::time_duration& jobExpirationTime,
+       const boost::posix_time::time_duration& jobPruneCheckTime,
        boost::shared_ptr<UserProfiles> pProfiles,
        boost::shared_ptr<IFrameworkCommunicator> comms);
 
@@ -61,12 +67,22 @@ protected:
    // Request handler impls
    void getClusterInfo(uint64_t requestId, const std::string& username) override;
    void submitJob(uint64_t requestId, const std::string& username, JobPtr pJob) override;
+   boost::shared_ptr<OutputStream> createJobOutputStream(uint64_t requestId,
+                                                         int outputType,
+                                                         const JobPtr& pJob) override;
 
 private:
    core::system::AsioProcessSupervisor& supervisor_;
    boost::shared_ptr<UserProfiles> userProfiles_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
-   SlurmApi api_;
+
+   SlurmTimeZonePtr slurmTz_;
+   SlurmApiPtr slurmApi_;
+   SlurmJobWatcherPtr slurmJobWatcher_;
+
+   JobPrunerPtr jobPruner_;
+   boost::posix_time::time_duration jobExpirationTime_;
+   boost::posix_time::time_duration jobPruneCheckTime_;
 
    core::Error bootstrap();
 

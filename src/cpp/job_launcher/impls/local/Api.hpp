@@ -24,9 +24,9 @@
 #include <core/system/PosixProcess.hpp>
 
 #include <impls/ApiBase.hpp>
+#include <impls/JobPruner.hpp>
 
 #include "FileUtils.hpp"
-#include "LocalOutputStream.hpp"
 #include "LocalResourceUtilizationStream.hpp"
 
 namespace rstudio {
@@ -80,13 +80,15 @@ protected:
                               const JobPtr& pJob);
 
 private:
+   typedef boost::shared_ptr<Api> SharedThis;
+
    FileUtils fileUtils_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
 
-   boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
+   JobPrunerPtr jobPruner_;
 
    // cached network info (so we don't need to look it up every time a new job is submitted
    // or when a network request comes in)
@@ -99,12 +101,6 @@ private:
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
    core::Error bootstrap();
-
-   void restartPruneTimer();
-   void pruneExpiredJobs();
-   static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
-                                    const boost::system::error_code& ec);
-   void onPruneTimer();
 
    void startProcessWatchTimer(const JobPtr& pJob,
                                int count = 0);

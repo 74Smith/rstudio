@@ -41,24 +41,25 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
                const PluginCallbacks& callbacks) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
           DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
-          DEFAULT_MAX_MISSED_HEARTBEATS, DEFAULT_MAX_MESSAGE_SIZE)
+          DEFAULT_MAX_MISSED_HEARTBEATS, DEFAULT_JOB_EXPIRY_HOURS, DEFAULT_MAX_MESSAGE_SIZE)
 
 {
 }
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
                const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds,
-               unsigned int heartbeatIntervalSeconds, uint32_t maxMessageSize) :
+               unsigned int heartbeatIntervalSeconds, unsigned int jobExpiryHours, uint32_t maxMessageSize) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
           bootstrapTimeoutSeconds, heartbeatIntervalSeconds,
-          DEFAULT_MAX_MISSED_HEARTBEATS, maxMessageSize)
+          DEFAULT_MAX_MISSED_HEARTBEATS, jobExpiryHours, maxMessageSize)
 
 {
 }
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
                const PluginCallbacks& callbacks, ChildProcFactory factory, unsigned int bootstrapTimeoutSec,
-               unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats, uint32_t maxMessageSize) :
+               unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats,
+               unsigned int jobExpiryHours, uint32_t maxMessageSize) :
    ioService_(ioService),
    cluster_(cluster),
    callbacks_(callbacks),
@@ -69,7 +70,8 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
    bootstrapSuccess_(false),
    bootstrapComplete_(false),
    heartbeatIntervalSec_(heartbeatIntervalSec),
-   maxMissedHeartbeats_(maxMissedHeartbeats)
+   maxMissedHeartbeats_(maxMissedHeartbeats),
+   jobExpiryHours_(jobExpiryHours)
 
 {
 }
@@ -232,7 +234,9 @@ std::vector<std::string> Plugin::buildProcessArgs()
       kConfigOption kConfigScratchPath,
       config.scratchPath().childPath(cluster_->name()).absolutePath(),
       kConfigOption kConfigHeartbeatIntervalSeconds,
-      safe_convert::numberToString(heartbeatIntervalSec_)
+      safe_convert::numberToString(heartbeatIntervalSec_),
+      kConfigOption kConfigJobExpiryHours,
+      safe_convert::numberToString(jobExpiryHours_)
    };
 
    if (!cluster_->configFile().empty())

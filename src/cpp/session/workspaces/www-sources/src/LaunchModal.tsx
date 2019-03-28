@@ -99,6 +99,8 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
          return;
       }
 
+      const workbench = this.launcher.getWorkbench();
+
       // infer project ID to launch
       let projectId = this.props.display.model.empty_project_id;
       if (this.project !== null) {
@@ -115,7 +117,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
          workingDir = this.session.working_dir;
       }
 
-      const sessionLauncher = new SessionLauncher(this.props.remote, params, 
+      const sessionLauncher = new SessionLauncher(this.props.remote, workbench, params, 
          this.props.display.model.username, projectId, workingDir);
 
       if (this.session === null) {
@@ -145,26 +147,30 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
           this.body.current !== null) {
          this.session = session;
          this.launcher = launcherUi(this.body.current, "..", {
-            "default_name": this.session.display_name,
+            "default_names": [this.session.display_name],
             "launch_spec": this.session.launch_parameters,
-            "show_clusters": ShowClusterType.Interactive
+            "show_clusters": ShowClusterType.Interactive,
+            "workbenches": ["RStudio"], // only R sessions may be resumed
          });
          $(this.modal.current).modal("show");
       }
    }
 
-   public launchProjectSession(project: IRecentProject | null, defaultName: string) {
+   public launchProjectSession(project: IRecentProject | null, 
+                               defaultNames: string[],
+                               workbenches: string[]) {
       this.setState({
          ok: (project === null ? "Start Session": "Start Project"),
-         title: (project === null ? "New R Session" : "New Project Session: " + project.name),
+         title: (project === null ? "New Session" : "New Project Session: " + project.name),
       })
       if (this.modal.current !== null &&
           this.body.current !== null) {
          this.project = project;
          this.launcher = launcherUi(this.body.current, "..", {
-            "default_name": defaultName,
+            "default_names": defaultNames,
             "launch_spec": null,
-            "show_clusters": ShowClusterType.Interactive
+            "show_clusters": ShowClusterType.Interactive,
+            "workbenches": project === null ? workbenches : ["RStudio"], // only R sessions may have a project
          });
          $(this.modal.current).modal("show");
       }

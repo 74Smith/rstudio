@@ -32,49 +32,32 @@ namespace slurm {
 namespace command_utils {
 
 namespace {
-
 Error
-doBuildSshCommand(const std::string& command,
-                  const std::string& username,
-                  const std::string& runAsUser,
-                  const std::vector<std::string>& arguments,
-                  std::string* sshCommand)
+getUserHomeDir(const std::string& username, FilePath* pHomeDir)
 {
-   const Options& opts = options();
-   const std::string empty;
-   const std::string& destUser = (username == runAsUser) ? empty : username;
-   std::string keyPath = opts.sshKeyPath();
-
-   if (!opts.runSshAsRoot())
+   User userDetails;
+   Error error = userFromUsername(username, &userDetails);
+   if (error)
    {
-      User userDetails;
-      Error error = userFromUsername(runAsUser, &userDetails);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return error;
-      }
-
-      keyPath = FilePath(userDetails.homeDirectory).childPath(keyPath).absolutePath();
+      LOG_ERROR(error);
+      return error;
    }
 
-   *sshCommand = process_spawning::buildSshCommand(
-      opts.sshCommand(),
-      command,
-      arguments,
-      opts.sshHost(),
-      keyPath,
-      opts.sshPort(),
-      destUser);
+   FilePath homeDir(userDetails.homeDirectory);
+   if (!homeDir.exists())
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Failed to find home directory for user " + username,
+                         ERROR_LOCATION);
 
+   *pHomeDir = homeDir;
    return Success();
 }
 
-void getUsers(const std::string& username, std::string* realUser, std::string* runAsUser)
+
+std::string getRealUser(const std::string& username)
 {
    const Options& opts = options();
-   *realUser = (username == "*") ? opts.slurmServiceUser() : username;
-   *runAsUser = (opts.useSSH() && opts.runSshAsRoot()) ? opts.rootUser() : *realUser;
+   return (username == "*") ? opts.slurmServiceUser() : username;
 }
 
 } // anonymous namespace
@@ -93,26 +76,7 @@ runCommand(const std::string& command,
            const std::vector<std::string>& arguments,
            core::system::ProcessResult* pResult)
 {
-   const Options& opts = options();
-   std::string realUser, runAsUser;
-   getUsers(username, &realUser, &runAsUser);
-
-   if (opts.useSSH())
-   {
-      std::string sshCommand;
-      Error error = doBuildSshCommand(command, realUser, runAsUser, arguments, &sshCommand);
-      if (error)
-         return error;
-
-      return process_spawning::runCommand(
-         sshCommand,
-         runAsUser,
-         pResult);
-   }
-   else
-   {
-      return process_spawning::runCommand(command, arguments, realUser, pResult);
-   }
+   return process_spawning::runCommand(command, arguments, getRealUser(username), pResult);
 }
 
 Error
@@ -122,36 +86,48 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
                 const ProcessCallbacks& callbacks,
                 boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
-   const Options& opts = options();
+   return runCommandAsync(
+      supervisor,
+      slurmCommand,
+      username,
+      std::vector<std::pair<std::string, std::string> >(),
+      callbacks,
+      pChild);
+}
+
+Error
+runCommandAsync(AsioProcessSupervisor& supervisor,
+                const SlurmCommand& slurmCommand,
+                const std::string& username,
+                const std::vector<std::pair<std::string, std::string> >& environment,
+                const ProcessCallbacks& callbacks,
+                boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+{
    const std::string empty;
    std::string processedCommand = slurmCommand.cmd;
 
-   std::string realUser, runAsUser;
-   getUsers(username, &realUser, &runAsUser);
+   std::string realUser = getRealUser(username);
+   FilePath userHome;
+   Error error = getUserHomeDir(realUser, &userHome);
+   if (error)
+      return error;
+   std::string workingDir = userHome.absolutePath();
 
-   if (opts.useSSH())
-   {
-      Error error = doBuildSshCommand(
-         slurmCommand.cmd,
-         realUser,
-         runAsUser,
-         slurmCommand.args,
-         &processedCommand);
-      if (error)
-         return error;
-   }
+   // Copy and modify the environment
+   std::vector<std::pair<std::string, std::string>> envCopy = environment;
+   envCopy.push_back(std::make_pair("HOME", workingDir));
 
    return process_spawning::runCommandAsync(
       supervisor,
       true,
       processedCommand,
-      opts.useSSH() ? std::vector<std::string>() : slurmCommand.args,
+      slurmCommand.args,
       slurmCommand.stdin,
-      std::vector<std::pair<std::string, std::string> >(),
-      runAsUser,
+      envCopy.empty() ? environment : envCopy,
+      realUser,
       empty,
       empty,
-      empty,
+      workingDir,
       empty,
       empty,
       std::vector<Mount>(),

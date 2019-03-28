@@ -360,11 +360,14 @@ export default class DisplayModel {
    }
 
    /**
-    * Given a project ID, suggest a name for a new session in the project.
+    * Given a project ID and the list of possible workbenches, 
+    * suggest names for the new session in each (project,workbench) pair.
     */
-   public newSessionName(projectId: string): string {
+   public newSessionName(projectId: string,
+                         workbenches: string[]): string[] {
       // First, find the name of the project (if there is one)
-      let base = "R Session";
+      let base = "Session";
+
       const project = this.project(projectId);
       if (project !== null) {
          base = project.name;
@@ -372,30 +375,46 @@ export default class DisplayModel {
 
       // Tests a name for uniqueness
       const isUnique = (name: string) => {
-         for (const session of this.model.sessions) {
-            if (name === session.display_name ||
-                name === session.display_name_formatted ||
-                name === session.label) {
-               return false;
+            for (const session of this.model.sessions) {
+               if (name === session.display_name ||
+                   name === session.display_name_formatted ||
+                   name === session.label) {
+                  return false;
+               }
             }
-         }
-         return true;
-      };
+            return true;
+         };
+
+      // Generates a unique suffix if needed
+      const generateSuffix = (name: string) => {
+            if (isUnique(name)) {
+               return name;
+            }
+
+            for (let suffix = 2; suffix < 1000; suffix++) {
+               const candidate = name + " " + suffix;
+               if (isUnique(candidate)) {
+                  return candidate;
+               }
+            }
+
+            return name;
+         };
       
-      // If the base itself is unique, we're done
-      if (isUnique(base)) {
-         return base;
+      if (project !== null) {
+         return [generateSuffix(base)];
       }
-
-      // Otherwise, generate a unique name by appending a suffix
-      for (let suffix = 2; suffix < 1000; suffix++) {
-         const candidate = base + " " + suffix;
-         if (isUnique(candidate)) {
-            return candidate;
+      else {
+         // generate a unique name for each possible workbench
+         // we only do this when a project is not specified as the other workbench
+         // types (Jupyter) do not support projects
+         const names = [];
+         for (const workbench of workbenches) {
+            const name = workbench + " " + base;
+            names.push(generateSuffix(name));
          }
-      }
 
-      // If we couldn't find any unique names, just re-use the base (this is incredibly unlikely)
-      return base;
+         return names;
+      }
    }
 }

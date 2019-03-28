@@ -19,12 +19,18 @@
 #include <map>
 #include <string>
 
+#include <boost/asio/io_service.hpp>
+#include <boost/date_time/local_time/local_time_types.hpp>
+#include <boost/enable_shared_from_this.hpp>
 #include <boost/function.hpp>
+#include <boost/weak_ptr.hpp>
 
 #include <core/Error.hpp>
 #include <core/system/PosixProcess.hpp>
 
 #include <impls/Job.hpp>
+
+#include "SlurmTimeZone.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -36,47 +42,69 @@ struct SlurmCommand;
 typedef std::map<std::string, std::string> JobDesc;
 typedef std::map<std::string, JobDesc> JobList;
 
-class SlurmApi
+typedef boost::function<void(const JobDesc& job, core::Error error)> GetJobHandler;
+typedef boost::function<void(const JobList& jobs, core::Error error)> GetJobsHandler;
+typedef boost::function<void(const std::vector<std::string>& partitions, core::Error error)> GetPartitionsHandler;
+typedef boost::function<void(core::Error error)> SubmitJobHandler;
+typedef boost::shared_ptr<bool> StopStreamFlag;
+
+class SlurmApi : public boost::enable_shared_from_this<SlurmApi>
 {
 public:
-   SlurmApi(core::system::AsioProcessSupervisor& supervisor) :
+   SlurmApi(const SlurmTimeZonePtr& slurmTz,
+            boost::asio::io_service& ioService,
+            core::system::AsioProcessSupervisor& supervisor) :
+      slurmTz_(slurmTz),
+      ioService_(ioService),
       supervisor_(supervisor) { };
 
    core::Error getJob(const std::string& id,
                       const std::string& username,
-                      boost::function<void(const JobDesc& job, core::Error error)> onResult);
+                      const GetJobHandler& onResult);
 
    core::Error getJobs(const std::string& username,
-                       boost::function<void(const JobList& jobs, core::Error error)> onResult);
+                       const GetJobsHandler& onResult);
 
    core::Error getJobsSync(const std::string& username, JobList* pJobs);
 
    core::Error getPartitions(const std::string& username,
-                             boost::function<void(
-                                const std::vector<std::string>& partitions,
-                                core::Error error)> onResult);
+                             const GetPartitionsHandler& onResult);
+
+   core::Error removeJob(JobPtr pJob);
+
+   core::Error streamJobs(const std::string& username,
+                          const GetJobsHandler& onJobsChunk,
+                          StopStreamFlag cancelFlag,
+                          boost::shared_ptr<boost::mutex> flagMutex);
 
    core::Error submitJob(JobPtr pJob,
                          const std::string& username,
-                         boost::function<void(core::Error error)> onSubmit);
+                         const SubmitJobHandler& onSubmit);
 
 private:
+   typedef boost::shared_ptr<SlurmApi> SharedThis;
+   typedef boost::function<void(const std::string& result, core::Error error)> CommandResultHandler;
+
+   SlurmTimeZonePtr slurmTz_;
+   boost::asio::io_service& ioService_;
    core::system::AsioProcessSupervisor& supervisor_;
+
+   boost::shared_ptr<boost::asio::deadline_timer> jobStreamTimer;
 
    core::Error getJobSummary(
       const std::string& username,
-      boost::function<void(const JobList& jobSummaries, core::Error error)> onResult);
+      const GetJobsHandler& onResult);
 
    core::Error getJobSummary(
       const std::string& id,
       const std::string& username,
-      boost::function<void(const JobList& jobSummaries, core::Error error)> onResult);
+      const GetJobsHandler& onResult);
 
    core::Error getJobSummary(
       const std::string& id,
       const std::string& username,
       bool shortFormat,
-      boost::function<void(const JobList& jobSummaries, core::Error error)> onResult);
+      const GetJobsHandler& onResult);
 
    core::Error getJobSummarySync(
       const std::string& username,
@@ -95,8 +123,17 @@ private:
 
    core::Error doExecCmd(const SlurmCommand& command,
                          const std::string& username,
-                         boost::function<void(const std::string& result, core::Error error)> onResult);
+                         const CommandResultHandler& onResult);
+
+   static void onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
+                             const boost::system::error_code& ec,
+                             const std::string& username,
+                             const GetJobsHandler& onChunk,
+                             const boost::weak_ptr<bool>& cancelFlag,
+                             const boost::weak_ptr<boost::mutex> flagMutex);
 };
+
+typedef boost::shared_ptr<SlurmApi> SlurmApiPtr;
 
 // Job Field constants.
 struct JobField
@@ -130,6 +167,9 @@ class JobState
 {
 public:
    static core::Error toJobStatus(const JobDesc& slurmJobDesc, JobPtr pJob);
+   static core::Error toJobStatus(const JobDesc& slurmJobDesc,
+                                  std::string* pJobState,
+                                  std::string* pJobStateMessage);
 
 private:
    static const std::map<std::string, std::string> stateMap_;

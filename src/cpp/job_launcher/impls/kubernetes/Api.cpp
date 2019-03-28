@@ -138,12 +138,18 @@ Error Api::init()
       return error;
 
    // initialize job pruner
-   kubernetesJobPruner_.reset(
-            new KubernetesJobPruner(comms_->ioService(),
-                                    jobRepository(),
-                                    kubernetesApi_,
-                                    jobExpirationTime_,
-                                    jobPruneCheckTime_));
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+   jobPruner_.reset(
+      new JobPruner(comms_->ioService(),
+                    jobRepository(),
+                    jobExpirationTime_,
+                    jobPruneCheckTime_,
+                    [instance](const JobPtr& pJob,
+                               const DeleteHandler& onDelete,
+                               const http::ErrorHandler& onError)
+                    {
+                        instance->kubernetesApi_->fullyDeleteJob(pJob->id, onDelete, onError);
+                    }));
 
    // bootstrap jobs - pull kubernetes jobs into memory for quick caching
    error = bootstrap();
@@ -156,14 +162,14 @@ Error Api::init()
             new KubernetesJobStatusWatcher(jobRepository(),
                                            kubernetesApi_,
                                            notifier_,
-                                           kubernetesJobPruner_,
+                                           jobPruner_,
                                            watchTimeoutSeconds_));
    error = kubernetesJobStatusWatcher_->initialize();
    if (error)
       return error;
 
    // start job pruner
-   kubernetesJobPruner_->restartPruneTimer();
+   jobPruner_->restartPruneTimer();
 
    return Success();
 }
@@ -381,7 +387,7 @@ Error Api::bootstrap()
    }
 
    // prune any jobs that may have expired while the program was not running
-   kubernetesJobPruner_->pruneExpiredJobs();
+   jobPruner_->pruneExpiredJobs();
 
    return error;
 }

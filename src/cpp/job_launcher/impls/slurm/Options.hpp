@@ -37,14 +37,6 @@ public:
    const std::string& slurmServiceUser() const { return slurmServiceUser_; }
    const std::string& profileConfig() const { return profileConfig_; }
 
-   bool useSSH() const { return useSSH_; }
-   const std::string& sshCommand() const { return sshCommand_; }
-   const std::string& sshKeyPath() const { return sshKeyPath_; }
-   const std::string& sshHost() const { return sshHost_; }
-   unsigned int sshPort() const { return sshPort_; }
-   const std::string& rootUser() const { return rootUser_; }
-   bool runSshAsRoot() const { return runSshAsRoot_; }
-
 protected:
    core::ProgramStatus readImpl(
       int argc,
@@ -61,15 +53,6 @@ private:
    // General options
    std::string slurmServiceUser_;
    std::string profileConfig_;
-
-   // SSH Options
-   bool useSSH_;
-   std::string sshCommand_;
-   std::string sshKeyPath_;
-   std::string sshHost_;
-   unsigned int sshPort_;
-   std::string rootUser_;
-   bool runSshAsRoot_;
 };
 
 } // namespace slurm

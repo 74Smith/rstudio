@@ -34,7 +34,10 @@
 
 #include "WorkspacesOptions.hpp"
 
-#define kServerTmpDir  "/tmp/rstudio-rserver"
+#define kServerTmpDir                "/tmp/rstudio-rserver"
+#define kLauncherJupyterSessionTag   "rstudio-jupyter-session"
+#define kSessionIdTag                "rstudio-r-session-id"
+#define kLauncherRSessionNameTag     "rstudio-r-session-name"
 
 using namespace rstudio::core ;
 
@@ -164,6 +167,112 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             options().sharedStoragePath(),
             options().allowProjectSharing(),
             hostPageUrl);
+}
+
+void jupyterSessionsFromJobs(const json::Array& jobs,
+                             const std::string& hostPageUrl,
+                             json::Array* jupyterSessions)
+{
+   using namespace core::r_util;
+
+   for (const json::Value& val : jobs)
+   {
+      if (val.type() != json::ObjectType)
+         continue;
+
+      const json::Object& jobObj = val.get_obj();
+
+      json::Array tagsArray;
+      Error error = json::readObject(jobObj,
+                                     "tags", &tagsArray);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      std::vector<std::string> tags;
+      json::fillVectorString(tagsArray, &tags);
+
+      auto hasTag = [](const std::string& tagToFind, const std::string& actualTag)
+      {
+         return actualTag.find(tagToFind) != std::string::npos;
+      };
+
+      bool isJupyterSession = std::find_if(tags.begin(),
+                                           tags.end(),
+                                           boost::bind<bool>(hasTag, kLauncherJupyterSessionTag, _1)) != tags.end();
+      if (!isJupyterSession)
+         continue;
+
+      // we only want to return Jupyter sessions if they are running, since such sessions
+      // do not support suspend/resume semantics
+      std::string status;
+      error = json::readObject(jobObj,
+                               "status", &status);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      if (status != "Pending" && status != "Running")
+         continue;
+
+      // create a scope for this session (need for the url)
+      auto iter = std::find_if(tags.begin(),
+                               tags.end(),
+                               boost::bind<bool>(hasTag, kSessionIdTag, _1));
+      if (iter == tags.end())
+      {
+         LOG_ERROR_MESSAGE("Jupyter Session missing session id tag: " + json::write(val));
+         continue;
+      }
+
+      // strip off the session  and project IDs
+      std::string tag = *iter;
+      std::string projectId = tag.substr(tag.size() - 16, 8);
+      std::string sessionId = tag.substr(tag.size() - 8);
+
+      ProjectId pid(projectId);
+      SessionScope scope = SessionScope::fromProjectId(pid, sessionId);
+
+      std::string workingDir, submissionTime;
+      error = json::readObject(jobObj,
+                               "workingDirectory", &workingDir,
+                               "submissionTime", &submissionTime);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      // get session name
+      iter = std::find_if(tags.begin(),
+                          tags.end(),
+                          boost::bind<bool>(hasTag, kLauncherRSessionNameTag, _1));
+      if (iter == tags.end())
+      {
+         LOG_ERROR_MESSAGE("Jupyter Session missing missing name tag: " + json::write(val));
+         continue;
+      }
+
+      std::string nameTag = *iter;
+      std::string sessionName = nameTag.substr(nameTag.find(":") + 1);
+
+      // create session json
+      core::json::Object sessionJson;
+      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+      sessionJson["running"] = status == "Running";
+      sessionJson["id"] = sessionId;
+      sessionJson["working_dir"] = workingDir;
+      sessionJson["created"] = submissionTime;
+      sessionJson["workbench"] = scope.isJupyterLab() ? kWorkbenchJupyterLab : kWorkbenchJupyterNotebook;
+      sessionJson["display_name"] = sessionName;
+
+      // add the session to the array
+      jupyterSessions->push_back(sessionJson);
+   }
 }
 
 Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
@@ -533,26 +642,43 @@ Error createNewSession(const std::string& hostPageUrl,
                        const std::string& projectId,
                        const std::string& workingDir,
                        const json::Value& launchParams,
+                       const std::string& workbench,
                        std::string* pNewSessionUrl,
                        std::string* pNewSessionId)
 {
-   // allocate a new session
-   using namespace r_util;
-   ActiveSessions sessions(options().userScratchPath());
+   std::string sessionId;
+   r_util::SessionScope scope;
 
-   // use the working dir as the project directory (this is the only config supported by the home
-   // page). use the special project "none" for the special empty project.
-   std::string project = projectId == kProjectNoneId ? kProjectNone : workingDir;
+   if (workbench == kWorkbenchJupyterLab)
+   {
+      // jupyter sessions do not store metadata on disk
+      // so we do not need to create an ActiveSession object
+      sessionId = r_util::generateScopeId();
+      scope = r_util::SessionScope::jupyterLabSession(sessionId);
+   }
+   else if (workbench == kWorkbenchJupyterNotebook)
+   {
+      sessionId = r_util::generateScopeId();
+      scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
+   }
+   else // default to RStudio workbench
+   {
+      // allocate a new session
+      using namespace r_util;
+      ActiveSessions sessions(options().userScratchPath());
 
-   // allocate a new session for the project
-   std::string id;
-   Error error = sessions.create(project, workingDir, launchParams, true, &id);
-   if (error)
-      return error;
+      // use the working dir as the project directory (this is the only config supported by the home
+      // page). use the special project "none" for the special empty project.
+      std::string project = projectId == kProjectNoneId ? kProjectNone : workingDir;
 
-   // get the session scope
-   r_util::SessionScope scope = r_util::SessionScope::fromProjectId(
-         ProjectId(projectId), id);
+      // allocate a new session for the project
+      Error error = sessions.create(project, workingDir, launchParams, true, &sessionId);
+      if (error)
+         return error;
+
+      // get the session scope
+      scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
+   }
 
    // return the url
    *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
@@ -560,7 +686,7 @@ Error createNewSession(const std::string& hostPageUrl,
    // optionally return the id
    if (pNewSessionId != nullptr)
    {
-      *pNewSessionId = id;
+      *pNewSessionId = sessionId;
    }
 
    return Success();
