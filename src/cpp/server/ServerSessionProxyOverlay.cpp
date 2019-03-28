@@ -1208,12 +1208,6 @@ bool proxyLocalhostRequest(
    return true;
 }
 
-void proxyJupyterRequest(const r_util::SessionContext& context,
-                         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                         const http::ErrorHandler& errorHandler)
-{
-}
-
 Error runVerifyInstallationSession(core::system::user::User& user,
                                    bool* pHandled)
 {
