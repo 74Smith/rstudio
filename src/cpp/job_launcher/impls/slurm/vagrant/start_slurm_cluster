@@ -26,7 +26,7 @@ fi
 
 echo "Copying RStudio package..."
 cd $VAGRANT_DIR
-ls rstudio*.deb 2> /dev/null 
+ls rstudio*.deb 1> /dev/null 2> /dev/null 
 if [[ $? -eq 0 ]]; then
     echo "Cleaning up old package(s)..."
     rm rstudio*.deb
@@ -38,9 +38,10 @@ if [[ $? -eq 0 ]]; then
 fi
 PKG_FOLDER="/build-Server-DEB"
 if [[ $CMAKE_BUILD_TYPE != "" ]]; then
+    echo "Getting $CMAKE_BUILD_TYPE package..."
     PKG_FOLDER=$PKG_FOLDER"-"$CMAKE_BUILD_TYPE
 fi
-cp $PKG_DIR$PKG_FOLDER/rstudio*.deb ./
+cp $PKG_DIR$PKG_FOLDER/rstudio-server-pro*.deb ./
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Error: Unable to copy the new package."
