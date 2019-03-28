@@ -632,27 +632,27 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
 
       rapid_json::Object workbenches = clusterObj["workbenches"].get_obj();
 
-      if (!workbenches.contains("RStudio"))
-         workbenches["RStudio"] = rapid_json::Object();
+      if (!workbenches.contains(kWorkbenchRStudio))
+         workbenches[kWorkbenchRStudio] = rapid_json::Object();
 
-      rapid_json::Object rstudioWorkbench = workbenches["RStudio"].get_obj();
+      rapid_json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].get_obj();
       rstudioWorkbench[jsonAttributeName] = rSupported;
 
       if (jupyter::options().labsEnabled())
       {
-         if (!workbenches.contains("JupyterLab"))
-            workbenches["JupyterLab"] = rapid_json::Object();
+         if (!workbenches.contains(kWorkbenchJupyterLab))
+            workbenches[kWorkbenchJupyterLab] = rapid_json::Object();
 
-         rapid_json::Object workbench = workbenches["JupyterLab"].get_obj();
+         rapid_json::Object workbench = workbenches[kWorkbenchJupyterLab].get_obj();
          workbench[jsonAttributeName] = jupyterSupported;
       }
 
       if (jupyter::options().notebooksEnabled())
       {
-         if (!workbenches.contains("Jupyter Notebook"))
-            workbenches["Jupyter Notebook"] = rapid_json::Object();
+         if (!workbenches.contains(kWorkbenchJupyterNotebook))
+            workbenches[kWorkbenchJupyterNotebook] = rapid_json::Object();
 
-         rapid_json::Object workbench = workbenches["Jupyter Notebook"].get_obj();
+         rapid_json::Object workbench = workbenches[kWorkbenchJupyterNotebook].get_obj();
          workbench[jsonAttributeName] = jupyterSupported;
       }
    }
@@ -727,7 +727,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
          rapid_json::Object rWorkbench;
          rWorkbench["supports_interactive_sessions"] = supportsRSessions;
          rWorkbench["supports_adhoc_jobs"] = supportsRAdhoc;
-         workbenches["RStudio"] = rWorkbench;
+         workbenches[kWorkbenchRStudio] = rWorkbench;
 
          if (jupyter::options().labsEnabled() ||
              jupyter::options().notebooksEnabled())
@@ -737,9 +737,9 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
             jupyterWorkbench["supports_adhoc_jobs"] = supportsJupyterAdhoc;
 
             if (jupyter::options().labsEnabled())
-               workbenches["JupyterLab"] = jupyterWorkbench;
+               workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
             if (jupyter::options().notebooksEnabled())
-               workbenches["Jupyter Notebook"] = jupyterWorkbench;
+               workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
          }
 
          imageObj["workbenches"] = workbenches;
@@ -790,7 +790,7 @@ void getLauncherInfo(const std::string& username,
       rapid_json::Object rWorkbench;
       rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
       rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
-      workbenches["RStudio"] = rWorkbench;
+      workbenches[kWorkbenchRStudio] = rWorkbench;
 
       if (jupyter::options().labsEnabled() ||
           jupyter::options().notebooksEnabled())
@@ -800,9 +800,9 @@ void getLauncherInfo(const std::string& username,
          jupyterWorkbench["default_image"] = jupyter::options().defaultSessionContainerImage();
 
          if (jupyter::options().labsEnabled())
-            workbenches["JupyterLab"] = jupyterWorkbench;
+            workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
          if (jupyter::options().notebooksEnabled())
-            workbenches["Jupyter Notebook"] = jupyterWorkbench;
+            workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
       }
 
       response.setField("workbenches", workbenches);

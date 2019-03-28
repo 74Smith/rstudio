@@ -267,7 +267,7 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       sessionJson["id"] = sessionId;
       sessionJson["working_dir"] = workingDir;
       sessionJson["created"] = submissionTime;
-      sessionJson["workbench"] = scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
+      sessionJson["workbench"] = scope.isJupyterLab() ? kWorkbenchJupyterLab : kWorkbenchJupyterNotebook;
       sessionJson["display_name"] = sessionName;
 
       // add the session to the array
@@ -649,7 +649,19 @@ Error createNewSession(const std::string& hostPageUrl,
    std::string sessionId;
    r_util::SessionScope scope;
 
-   if (workbench == "RStudio")
+   if (workbench == kWorkbenchJupyterLab)
+   {
+      // jupyter sessions do not store metadata on disk
+      // so we do not need to create an ActiveSession object
+      sessionId = r_util::generateScopeId();
+      scope = r_util::SessionScope::jupyterLabSession(sessionId);
+   }
+   else if (workbench == kWorkbenchJupyterNotebook)
+   {
+      sessionId = r_util::generateScopeId();
+      scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
+   }
+   else // default to RStudio workbench
    {
       // allocate a new session
       using namespace r_util;
@@ -666,18 +678,6 @@ Error createNewSession(const std::string& hostPageUrl,
 
       // get the session scope
       scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
-   }
-   else if (workbench == "JupyterLab")
-   {
-      // jupyter sessions do not store metadata on disk
-      // so we do not need to create an ActiveSession object
-      sessionId = r_util::generateScopeId();
-      scope = r_util::SessionScope::jupyterLabSession(sessionId);
-   }
-   else
-   {
-      sessionId = r_util::generateScopeId();
-      scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
    }
 
    // return the url

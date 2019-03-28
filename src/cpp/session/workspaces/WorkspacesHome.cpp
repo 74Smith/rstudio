@@ -588,13 +588,13 @@ private:
 
       // available workbenches
       json::Array workbenches;
-      workbenches.push_back("RStudio");
+      workbenches.push_back(kWorkbenchRStudio);
 
       if (options().jupyterLabsEnabled())
-         workbenches.push_back("JupyterLab");
+         workbenches.push_back(kWorkbenchJupyterLab);
 
       if (options().jupyterNotebooksEnabled())
-         workbenches.push_back("Jupyter Notebook");
+         workbenches.push_back(kWorkbenchJupyterNotebook);
 
       modelJson["workbenches"] = workbenches;
 

@@ -24,13 +24,17 @@
 
 #include <boost/function.hpp>
 
-#define kProjectNone        "none"
-#define kUserIdLen          5
-#define kProjectIdLen       8
-#define kProjectNoneId      "cfc78a31"
-#define kJupyterLabId       "21f2ed72"
-#define kJupyterNotebookId  "2cb256d2"
-#define kWorkspacesId       "3c286bd3"
+#define kProjectNone               "none"
+#define kUserIdLen                 5
+#define kProjectIdLen              8
+#define kProjectNoneId             "cfc78a31"
+#define kJupyterLabId              "21f2ed72"
+#define kJupyterNotebookId         "2cb256d2"
+#define kWorkspacesId              "3c286bd3"
+
+#define kWorkbenchRStudio          "RStudio"
+#define kWorkbenchJupyterLab       "JupyterLab"
+#define kWorkbenchJupyterNotebook  "Jupyter Notebook"
 
 #ifdef _WIN32
 typedef unsigned int uid_t;

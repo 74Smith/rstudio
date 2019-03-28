@@ -243,19 +243,6 @@ void emitConnectionStatusInfo(const std::string& clientInitId,
       writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
 }
 
-std::string addQueryParam(const std::string& uri,
-                          const std::string& queryParam)
-{
-   if (uri.find('?') == std::string::npos)
-   {
-      return uri + "?" + queryParam;
-   }
-   else
-   {
-      return uri + "&" + queryParam;
-   }
-}
-
 void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                                  const boost::shared_ptr<http::IAsyncClient>& pClient,
                                  const http::Response& response,
@@ -298,12 +285,13 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
 
          // stamp the base address on a response cookie to ensure we always have access to it
          std::string baseAddress = pContext->request()->headerValue(kSessionBaseUrlHeader);
+         bool isSecure = boost::starts_with(pContext->request()->absoluteUri(), "https");
          http::Cookie cookie(*pContext->request().get(),
                              kBaseAddressCookie,
                              baseAddress,
                              baseAddress,
-                             false,  // anyone can read this cookie
-                             false); // not secure
+                             true,        // HTTP only
+                             isSecure);
          alteredResponse.addCookie(cookie);
 
          pContext->connection()->writeResponse(alteredResponse);
@@ -468,7 +456,8 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          auto proxySession = [=](const std::string& token)
          {
             // stamp the auth token on the request
-            pContext->request()->setUri(addQueryParam(pContext->request()->uri(), "token=" + token));
+            pContext->request()->setUri(http::util::addQueryParam(pContext->request()->uri(),
+                                                                  "token=" + token));
 
             // cache token for later quick retrieval
             s_jupyterSessionTokens.insert(pContext->sessionIdentifier(), token);
