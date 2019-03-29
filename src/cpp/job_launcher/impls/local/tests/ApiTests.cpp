@@ -175,7 +175,7 @@ void checkSuccessfulControlOperation(const PluginResponse& response)
 
 }
 
-context("LocalLauncherApiTests")
+test_context("LocalLauncherApiTests")
 {
    test_that("init tests")
    {

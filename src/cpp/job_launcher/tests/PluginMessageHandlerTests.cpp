@@ -30,7 +30,7 @@ void appendIntBytesToString(uint32_t val, std::string* pStr)
    pStr->append(reinterpret_cast<char*>(&val), PluginMessageHandler::MESSAGE_HEADER_SIZE);
 }
 
-context("PluginMessageHandlerTests")
+test_context("PluginMessageHandlerTests")
 {
    test_that("simple message is processed")
    {

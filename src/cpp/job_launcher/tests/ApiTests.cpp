@@ -140,7 +140,7 @@ void ensureResponseCode(const http::Response& response, int code, bool* success,
 
 } //anonymous namespace
 
-context("ApiTests")
+test_context("ApiTests")
 {
    test_that("Secure cookie init")
    {
@@ -852,7 +852,7 @@ context("ApiTests")
       plugins::pluginManagerRef()->stop();
    }
 
-} // context
+} // test_context
 
 } // namespace job_launcher
 } // namespace rstudio

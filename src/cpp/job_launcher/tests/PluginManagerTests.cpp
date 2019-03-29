@@ -39,7 +39,7 @@ boost::shared_ptr<Plugin> pluginFactory(boost::asio::io_service& ioService,
             new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3, 24, 512));
 }
 
-context("PluginManagerTests")
+test_context("PluginManagerTests")
 {
    test_that("PluginManager fails to start when a plugin fails to start")
    {

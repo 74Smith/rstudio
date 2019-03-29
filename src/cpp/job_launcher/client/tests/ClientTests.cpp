@@ -21,7 +21,7 @@ namespace job_launcher {
 
 using namespace core;
 
-context("ClientTests")
+test_context("ClientTests")
 {
    test_that("Client error codes are unique")
    {

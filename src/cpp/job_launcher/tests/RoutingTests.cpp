@@ -19,31 +19,31 @@
 namespace rstudio {
 namespace job_launcher {
 
-void staticV1Handler(boost::shared_ptr<RoutingConnectionContext> pContext, int* pVersion)
+void staticV1Handler(boost::shared_ptr<RoutingConnectionContext> ptest_context, int* pVersion)
 {
    *pVersion = 1;
 }
 
-void staticV2Handler(boost::shared_ptr<RoutingConnectionContext> pContext, int* pVersion)
+void staticV2Handler(boost::shared_ptr<RoutingConnectionContext> ptest_context, int* pVersion)
 {
    *pVersion = 2;
 }
 
-void dynamicV1Handler(boost::shared_ptr<RoutingConnectionContext> pContext,
+void dynamicV1Handler(boost::shared_ptr<RoutingConnectionContext> ptest_context,
                       const PathParams& params, PathParams* pParams, int* pVersion)
 {
    *pParams = params;
    *pVersion = 1;
 }
 
-void dynamicV2Handler(boost::shared_ptr<RoutingConnectionContext> pContext,
+void dynamicV2Handler(boost::shared_ptr<RoutingConnectionContext> ptest_context,
                       const PathParams& params, PathParams* pParams, int* pVersion)
 {
    *pParams = params;
    *pVersion = 2;
 }
 
-context("RoutingTests")
+test_context("RoutingTests")
 {
    test_that("RestUri matches static uri")
    {

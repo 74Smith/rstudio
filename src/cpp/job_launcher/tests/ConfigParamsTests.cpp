@@ -38,7 +38,7 @@ bool configStoreCustomType(const std::string& value, void* destination)
 
 ADD_CONFIG_CONVERTER(CustomType, configStoreCustomType)
 
-context("ConfigParamsTests")
+test_context("ConfigParamsTests")
 {
    test_that("Built-in types parse and store correctly")
    {

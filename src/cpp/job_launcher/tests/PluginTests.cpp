@@ -30,7 +30,7 @@ namespace rstudio {
 namespace job_launcher {
 namespace plugins {
 
-context("PluginTests")
+test_context("PluginTests")
 {
    test_that("Plugin fails to initialize when passed invalid plugin path")
    {

@@ -56,7 +56,7 @@ Error SlurmTimeZone::setTz() { return Success(); }
 Error SlurmTimeZone::getTzFromDate(boost::local_time::time_zone_ptr* pTz) { return Success(); }
 Error SlurmTimeZone::getTzFromDiff(boost::posix_time::time_duration* pTdiff) { return Success(); }
 
-context("SlurmObjectHelpersTests")
+test_context("SlurmObjectHelpersTests")
 {
    test_that("Can parse a Slurm Job")
    {

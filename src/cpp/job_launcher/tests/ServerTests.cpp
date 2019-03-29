@@ -83,7 +83,7 @@ bool hasIpv6()
 */
 } // anonymous namespace
 
-context("ServerTests")
+test_context("ServerTests")
 {
    // several tests assume executing user has write permissions to current directory!
 

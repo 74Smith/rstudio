@@ -29,7 +29,10 @@ bool PluginMessage::isValid()
    if (boost::indeterminate(isCorrectType_))
       isCorrectType_ = isCorrectType();
 
-   return isValid_ && isCorrectType_;
+   if (isValid_ && isCorrectType_)
+      return true;
+
+   return false;
 }
 
 bool PluginMessage::isCorrectType() const

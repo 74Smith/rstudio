@@ -52,7 +52,7 @@ private:
 
 } // anonymous namespace
 
-context("KubernetesObjectHelpersTests")
+test_context("KubernetesObjectHelpersTests")
 {
    test_that("Can convert Kubernetes job to Launcher Job")
    {

@@ -13,6 +13,7 @@
  *
  */
 
+#include <iostream>
 
 #include <boost/thread.hpp>
 
@@ -62,7 +63,7 @@ struct IoServiceFixture
    }
 };
 
-context("ResourceUtilizationTests")
+test_context("ResourceUtilizationTests")
 {
    test_that("Can retrieve cpu values over time")
    {

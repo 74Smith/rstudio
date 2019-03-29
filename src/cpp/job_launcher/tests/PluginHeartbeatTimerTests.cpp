@@ -28,7 +28,7 @@ namespace rstudio {
 namespace job_launcher {
 namespace plugins {
 
-context("PluginHeartbeatTimerTests")
+test_context("PluginHeartbeatTimerTests")
 {
    test_that("PluginHeartbeatTimer correctly invokes send heartbeat callback")
    {

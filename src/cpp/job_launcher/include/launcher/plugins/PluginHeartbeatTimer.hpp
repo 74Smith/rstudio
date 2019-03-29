@@ -16,6 +16,7 @@
 #ifndef LAUNCHER_PLUGINS_PLUGIN_HEARTBEAT_TIMER_HPP
 #define LAUNCHER_PLUGINS_PLUGIN_HEARTBEAT_TIMER_HPP
 
+#include <boost/asio/io_service.hpp>
 #include <boost/asio/deadline_timer.hpp>
 #include <boost/date_time.hpp>
 #include <boost/function.hpp>

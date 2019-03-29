@@ -1089,7 +1089,7 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
          numFailures = serviceWatchFailures_;
          break;
    }
-   boost::posix_time::milliseconds retryTime((numFailures > 5) ? 5000 : ::pow(2, numFailures) * 100);
+   boost::posix_time::milliseconds retryTime((numFailures > 5) ? 5000 : static_cast<int>(::pow(2, numFailures)) * 100);
 
    util::debugLog([&]()
    {

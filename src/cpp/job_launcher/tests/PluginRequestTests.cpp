@@ -26,7 +26,7 @@ namespace plugins {
 
 using namespace rstudio::core;
 
-context("PluginRequestTests")
+test_context("PluginRequestTests")
 {
    test_that("ClusterInfoRequest deserializes correctly")
    {
@@ -47,7 +47,7 @@ context("PluginRequestTests")
       CHECK(clusterInfoRequest->messageType() == RequestType::ClusterInfoRequest);
    }
 
-} // context
+} // test_context
 
 } // namespace plugins
 } // namespace job_launcher

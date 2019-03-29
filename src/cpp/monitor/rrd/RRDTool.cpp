@@ -39,9 +39,9 @@ CommandResponse parseCommandResponse(const Command& command,
       boost::smatch match;
       if (boost::regex_match(output, match, re))
       {
-         double userMs = safe_convert::stringTo<double>(match[1], 0.0) * 1000;
+         long userMs = safe_convert::stringTo<long>(match[1], 0) * 1000;
          response.userTime = boost::posix_time::milliseconds(userMs);
-         double sysMs = safe_convert::stringTo<double>(match[2], 0.0) * 1000;
+         long sysMs = safe_convert::stringTo<long>(match[2], 0) * 1000;
          response.systemTime = boost::posix_time::milliseconds(sysMs);
       }
       else

@@ -26,7 +26,7 @@ namespace plugins {
 
 using namespace rstudio::core;
 
-context("PluginResponseTests")
+test_context("PluginResponseTests")
 {
    test_that("JobStateResponse deserializes correctly")
    {
@@ -84,7 +84,7 @@ context("PluginResponseTests")
       CHECK(jsResp->status == "Running");
    }
 
-} // context
+} // test_context
 
 } // namespace plugins
 } // namespace job_launcher

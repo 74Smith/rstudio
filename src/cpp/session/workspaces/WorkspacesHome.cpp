@@ -442,7 +442,7 @@ private:
 
             // add jupyter sessions to the list of sessions
             json::Array jupyterSessions;
-            api::jupyterSessionsFromJobs(it->second.get_array(), hostPageUrl, &jupyterSessions);
+            api::jupyterSessionsFromJobs((*it).value().get_array(), hostPageUrl, &jupyterSessions);
             for (const json::Value& val : jupyterSessions)
                result["sessions"].get_array().push_back(val);
          }
@@ -743,7 +743,7 @@ void newSessionUrlRequestHandler(
       it = paramObj.find("workbench");
       if (it != paramObj.end())
       {
-         workbench = it->second.get_str();
+         workbench = (*it).value().get_str();
       }
    }
 

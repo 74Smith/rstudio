@@ -303,7 +303,7 @@ void Api::startProcessWatchTimer(const JobPtr& pJob,
    }
 
    // calculate expiry time using exponential back-off, capping at 5 seconds
-   boost::posix_time::milliseconds expiryTime((count > 5) ? 5000 : ::pow(2, count) * 100);
+   boost::posix_time::milliseconds expiryTime((count > 5) ? 5000 : static_cast<int>(::pow(2, count)) * 100);
 
    boost::shared_ptr<boost::asio::deadline_timer> pTimer =
          boost::make_shared<boost::asio::deadline_timer>(comms_->ioService());

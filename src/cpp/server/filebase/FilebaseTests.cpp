@@ -45,7 +45,7 @@ public:
    core::json::Value val;
 };
 
-context("data")
+test_context("data")
 {
    test_that("a simple value can be set")
    {

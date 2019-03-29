@@ -21,7 +21,7 @@
 namespace rstudio {
 namespace job_launcher {
 
-context("ConfigTests")
+test_context("ConfigTests")
 {  
    test_that("Parsing fails if file does not exist")
    {

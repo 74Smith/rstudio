@@ -98,7 +98,7 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
    std::vector<boost::shared_ptr<boost::thread> > threads;
 };
 
-context("KubernetesLauncherApiTests")
+test_context("KubernetesLauncherApiTests")
 {
 }
 

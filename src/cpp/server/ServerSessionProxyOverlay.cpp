@@ -482,15 +482,15 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
              {
                 boost::shared_ptr<std::string> pOutput(new std::string());
                 job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
-                 [=](const rapid_json::Object& outputJson)
+                 [=](const json::Object& outputJson)
                  {
                     std::string output;
-                    Error error = rapid_json::readObject(outputJson, "output", &output);
+                    Error error = json::readObject(outputJson, "output", &output);
                     if (error)
                     {
                        errorHandler(systemError(boost::system::errc::protocol_error,
                                                 "Could not parse output json from job output stream: " +
-                                                   rapid_json::write(outputJson),
+                                                   json::write(outputJson),
                                                 ERROR_LOCATION));
                        return false;
                     }
