@@ -978,7 +978,7 @@ void setProfile(const std::string& sessionUrl,
 
    if (isJupyter)
    {
-      pProfile->executablePath = jupyter::options().jupyterExe();
+      pProfile->executablePath = "/usr/lib/rstudio-server/bin/jupyter-session-run";
 
       // get configured arguments
       core::system::Options args = pProfile->context.scope.isJupyterLab() ?

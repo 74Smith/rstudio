@@ -81,7 +81,10 @@ ProgramStatus Options::read()
       "comma-delimited list of images that may be used for launching ad-hoc jobs within Jupyter Sessions")
      ("session-container-port",
       value<int>(&sessionContainerPort_)->default_value(kDefaultSessionContainerPort),
-      "the network port that containerized Jupyter Sessions should listen on");
+      "the network port that containerized Jupyter Sessions should listen on")
+     ("session-no-profile",
+      value<bool>(&sessionNoProfile_)->default_value(false),
+      "whether to disable running of bash profile scripts when starting Jupyter sessions");
 
    // define program options
    FilePath defaultConfigPath("/etc/rstudio/jupyter.conf");
