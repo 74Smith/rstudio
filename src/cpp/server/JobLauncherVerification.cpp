@@ -225,8 +225,10 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
       bool hasHomeMount = false;
       for (const auto& mount : mounts)
       {
-         if ((mount.scope == job_launcher::JobTypeScope::ANY ||
-              mount.scope == job_launcher::JobTypeScope::SESSION) &&
+         if ((mount.jobScope == job_launcher::JobTypeScope::ANY ||
+              mount.jobScope == job_launcher::JobTypeScope::SESSION) &&
+             (mount.workbenchScope == job_launcher::WorkbenchScope::ANY ||
+              mount.workbenchScope == job_launcher::WorkbenchScope::RSTUDIO) &&
              (mount.cluster.empty() || mount.cluster == cluster) &&
              (mount.mount.mountPath.find(homeMountPath) != std::string::npos))
          {
