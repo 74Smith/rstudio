@@ -25,8 +25,6 @@ namespace rstudio {
 namespace server {
 namespace jupyter {
 
-#define kDefaultSessionContainerPort 55414
-
 Options& options()
 {
    static Options instance ;
@@ -79,9 +77,6 @@ ProgramStatus Options::read()
      ("adhoc-container-images",
       value<std::string>(&adhocContainerImages_)->default_value(""),
       "comma-delimited list of images that may be used for launching ad-hoc jobs within Jupyter Sessions")
-     ("session-container-port",
-      value<int>(&sessionContainerPort_)->default_value(kDefaultSessionContainerPort),
-      "the network port that containerized Jupyter Sessions should listen on")
      ("session-no-profile",
       value<bool>(&sessionNoProfile_)->default_value(false),
       "whether to disable running of bash profile scripts when starting Jupyter sessions");
