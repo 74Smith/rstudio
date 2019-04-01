@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-18 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, Inc.
 #
 
 project (RSERVER_ACTIVATION)
@@ -228,6 +228,10 @@ target_link_libraries(license-manager
    ${LIB_TURBO_FLOAT}
    ${LINK_FLAGS}
 )
+
+if(WIN32)
+   target_link_libraries(license-manager Crypt32)
+endif()
 
 # installation rules
 install(TARGETS license-manager DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
