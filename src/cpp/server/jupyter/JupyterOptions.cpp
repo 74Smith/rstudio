@@ -77,6 +77,9 @@ ProgramStatus Options::read()
      ("adhoc-container-images",
       value<std::string>(&adhocContainerImages_)->default_value(""),
       "comma-delimited list of images that may be used for launching ad-hoc jobs within Jupyter Sessions")
+     ("jupyter-session-path",
+      value<std::string>(&jupyterSessionPath_)->default_value("/usr/lib/rstudio-server/bin/jupyter-session-run"),
+      "path to jupyter session executable")
      ("session-no-profile",
       value<bool>(&sessionNoProfile_)->default_value(false),
       "whether to disable running of bash profile scripts when starting Jupyter sessions");

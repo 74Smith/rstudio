@@ -51,6 +51,8 @@ public:
    const std::string& labArgs() const { return labArgs_; }
    const std::string& notebookCommand() const { return notebookCommand_; }
    const std::string& notebookArgs() const { return notebookArgs_; }
+   const std::string& jupyterSessionPath() const { return jupyterSessionPath_; }
+
    bool sessionNoProfile() const { return sessionNoProfile_; }
 
    const std::string& defaultSessionCluster() const { return defaultSessionCluster_; }
@@ -70,6 +72,7 @@ private:
    std::string labArgs_;
    std::string notebookCommand_;
    std::string notebookArgs_;
+   std::string jupyterSessionPath_;
    bool sessionNoProfile_;
 
    std::string defaultSessionCluster_;
