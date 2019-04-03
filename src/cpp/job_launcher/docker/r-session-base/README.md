@@ -25,4 +25,4 @@ RUN yum install -r R
 ...
 ```
 
-For a more complete image that contains everyone you need to run a launcher session directly without any additional setup, see the [r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete) images.
+For a more complete image that contains everything you need to run a launcher session directly without any additional setup, see the [r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete) images.
