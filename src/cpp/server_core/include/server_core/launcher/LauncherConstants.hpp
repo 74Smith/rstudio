@@ -24,5 +24,7 @@
 #define kLauncherContainerGroupGid   "container-user-gid"
 #define kLauncherProfileRVersion     "RS_PROFILE_R_VERSION"
 #define kLauncherRSessionTag         "rstudio-r-session"
+#define kSessionIdTag                "rstudio-r-session-id"
 #define kLauncherRSessionNameTag     "rstudio-r-session-name"
 #define kLauncherJupyterSessionTag   "rstudio-jupyter-session"
+#define kLauncherJupyterNotebookTag  "jupyter-notebook"

@@ -38,6 +38,7 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
 #include <server_core/SocketRpc.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/ServerObject.hpp>
@@ -45,7 +46,6 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/launcher/LauncherConstants.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -1090,7 +1090,8 @@ void setProfile(const std::string& sessionUrl,
                         "1");
 }
 
-void constructJob(const std::string& project,
+void constructJob(const std::string& sessionUrl,
+                  const std::string& project,
                   const std::string& shortSessionId,
                   const std::string& sessionIdentifier,
                   const r_util::SessionLaunchProfile& profile,
@@ -1116,6 +1117,16 @@ void constructJob(const std::string& project,
    {
       pJob->tags.push_back(kLauncherJupyterSessionTag);
       pJob->workingDirectory = user.homeDirectory;
+
+      // if this is a Jupyter notebook job, then we need to store a special tag
+      // so that workspaces can construct the URL properly so that future session clicks
+      // take the user to the notebook itself, and not the root of the session (the browse URL)
+      size_t pos = sessionUrl.find("/notebooks/");
+      if (pos != std::string::npos)
+      {
+         std::string notebookName = sessionUrl.substr(pos + 11);
+         pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
+      }
    }
 
    pJob->user = profile.context.username;
@@ -1220,7 +1231,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, isContainerSession, &profile);
 
        rstudio::job_launcher::impls::Job job;
-       constructJob(project, shortSessionId, sessionIdentifier,
+       constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
                     profile, args, launchParams, isContainerSession,
                     user, &job);
 

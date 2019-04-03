@@ -32,6 +32,7 @@
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/ActiveSessions.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -41,8 +42,6 @@
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-
-#include <server/launcher/LauncherConstants.hpp>
 
 #include <server/ServerSessionManager.hpp>
 

@@ -75,16 +75,33 @@ export default class DisplayModel {
          });
       }
 
+      // merge Jupyter notebooks with projects
+      for (const notebook of model.notebooks) {
+         model.projects.push({
+            canonical_path: notebook.path,
+            id:             "",
+            is_shared:      false,
+            last_used:      notebook.last_used,
+            last_used_formatted: "",
+            last_used_today: false,
+            name:           notebook.name,
+            owner:          "Me",
+            path:           notebook.path, 
+            path_formatted: "", 
+            url:            "",
+         });
+      }
+
       // sort the projects list for recency
       model.projects.sort((p1, p2) => {
          return p2.last_used - p1.last_used;
       });
 
-      // don't allow list to grow unbounded--we get a max of 15 MRU projects from
-      // the server, but after mixing in shared projects we could be left with a
-      // longer list
-      if (model.projects.length > 15) {
-        model.projects = model.projects.slice(0, 15);
+      // don't allow list to grow unbounded-- we get a max of 15 MRU projects from
+      // the server, but after mixing in shared projects and notebooks we could be left 
+      // with a much longer list
+      if (model.projects.length > 25) {
+        model.projects = model.projects.slice(0, 25);
       }
       
       // format recent dates

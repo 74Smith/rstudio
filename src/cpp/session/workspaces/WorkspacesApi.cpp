@@ -30,14 +30,13 @@
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/sessions/SessionPidToContext.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
+
 #include <session/SessionWorkspaces.hpp>
 
 #include "WorkspacesOptions.hpp"
 
 #define kServerTmpDir                "/tmp/rstudio-rserver"
-#define kLauncherJupyterSessionTag   "rstudio-jupyter-session"
-#define kSessionIdTag                "rstudio-r-session-id"
-#define kLauncherRSessionNameTag     "rstudio-r-session-name"
 
 using namespace rstudio::core ;
 
@@ -260,9 +259,26 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       std::string nameTag = *iter;
       std::string sessionName = nameTag.substr(nameTag.find(":") + 1);
 
+      // get the notebook path, if applicable
+      std::string notebook;
+      iter = std::find_if(tags.begin(),
+                          tags.end(),
+                          boost::bind<bool>(hasTag, kLauncherJupyterNotebookTag, _1));
+      if (iter != tags.end())
+      {
+         notebook = (*iter).substr((*iter).find(":") + 1);
+      }
+
+      // create session url, including the notebook path if applicable
+      std::string url = createSessionUrl(hostPageUrl, scope);
+      if (!notebook.empty())
+      {
+         url += "notebooks/" + notebook;
+      }
+
       // create session json
       core::json::Object sessionJson;
-      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+      sessionJson["url"] = url;
       sessionJson["running"] = status == "Running";
       sessionJson["id"] = sessionId;
       sessionJson["working_dir"] = workingDir;
@@ -643,11 +659,15 @@ Error createNewSession(const std::string& hostPageUrl,
                        const std::string& workingDir,
                        const json::Value& launchParams,
                        const std::string& workbench,
+                       const std::string& path,
+                       const std::string& name,
                        std::string* pNewSessionUrl,
                        std::string* pNewSessionId)
 {
    std::string sessionId;
    r_util::SessionScope scope;
+
+   bool isJupyter = false;
 
    if (workbench == kWorkbenchJupyterLab)
    {
@@ -655,11 +675,13 @@ Error createNewSession(const std::string& hostPageUrl,
       // so we do not need to create an ActiveSession object
       sessionId = r_util::generateScopeId();
       scope = r_util::SessionScope::jupyterLabSession(sessionId);
+      isJupyter = true;
    }
    else if (workbench == kWorkbenchJupyterNotebook)
    {
       sessionId = r_util::generateScopeId();
       scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
+      isJupyter = true;
    }
    else // default to RStudio workbench
    {
@@ -682,6 +704,19 @@ Error createNewSession(const std::string& hostPageUrl,
 
    // return the url
    *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
+
+   // if this is a Jupyter notebook, we need to add the notebook path to the URL
+   if (isJupyter && !path.empty() && !name.empty())
+   {
+      // all paths are resolved from the user's home path
+      // construct a path representing the location of the notebook, relative to home
+      // by stripping off the home path moniker
+      boost::regex re("~[\\/]?");
+      std::string relativePath = boost::regex_replace(path, re, "");
+      std::string notebookPath = (relativePath.empty() ? name : relativePath + "/" + name);
+
+      *pNewSessionUrl += "notebooks/" + notebookPath;
+   }
 
    // optionally return the id
    if (pNewSessionId != nullptr)

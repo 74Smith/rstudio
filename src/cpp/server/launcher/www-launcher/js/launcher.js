@@ -577,11 +577,16 @@ var LauncherUI = (function () {
                 return;
             }
             var target = evt.target;
-            nameInput.value = _this.input.default_names[target.selectedIndex];
+            nameInput.value = _this.input.default_names[target.selectedIndex] || _this.input.default_names[0];
             _this.populateAvailableClusters(_this.input.workbenches[target.selectedIndex]);
             _this.showClusterOptions(_this.cluster.selectedIndex);
         });
-        this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");
+        var index = this.input.workbenches.indexOf("RStudio");
+        if (index == -1) {
+            index = 0;
+        }
+        this.workbench.selectedIndex = index;
+        var workbenchName = this.input.workbenches[index];
         workbenchHost.appendChild(this.workbench);
         workbenchControl.addControl(workbenchHost);
         form.appendChild(workbenchControl.host);
@@ -590,7 +595,7 @@ var LauncherUI = (function () {
         clusterHost.className = "col-sm-6 input-group";
         this.cluster = document.createElement('select');
         this.cluster.className = this.uiOptions.select_class;
-        this.populateAvailableClusters("RStudio");
+        this.populateAvailableClusters(workbenchName);
         this.cluster.addEventListener("change", function (evt) {
             _this.showClusterOptions(_this.cluster.selectedIndex);
         });

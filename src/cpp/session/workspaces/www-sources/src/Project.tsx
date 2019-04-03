@@ -32,7 +32,8 @@ export default class Session extends React.Component <IProjectProps, {}> {
          <tr>
            <td>
              { project.is_shared && <img src="images/shareProject.png" /> }
-             { !project.is_shared && <img src="images/iconRproject.png" className="projectIcon" /> } 
+             { !project.is_shared && project.id && <img src="images/iconRproject.png" className="projectIcon" /> } 
+             { !project.is_shared && !project.id && <img src="images/job-icon.png" />}
            </td>
            <td title={project.name}>
              <div className="project-path-display">

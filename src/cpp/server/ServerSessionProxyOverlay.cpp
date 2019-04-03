@@ -28,8 +28,8 @@
 #include <core/Thread.hpp>
 
 #include <server_core/http/LocalhostAsyncClient.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
 
-#include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
