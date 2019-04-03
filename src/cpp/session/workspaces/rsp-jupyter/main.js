@@ -15,6 +15,7 @@ function(events, Jupyter, promises) {
                          .appendTo("head");
 
             writeNotebookPath();
+            registerHomeButton();
          }
       });
    }
@@ -63,6 +64,14 @@ function(events, Jupyter, promises) {
             console.log("Could not connect to RSP homepage URL: " + homepageUrl);
          }
       });
+   }
+
+   function registerHomeButton() {
+      var imageSrc = requirejs.toUrl("nbextensions/rsp-jupyter/rstudio.png");
+      var element = "<span id=\"rstudio_logo_widget\"><a href=\"" + getHomeUrl() + "\"><img class=\"current_kernel_logo\" alt=\"RStudio Home Page\" src=\"" + imageSrc + 
+                    "\" title=\"RStudio Home Page\" style=\"display: inline; padding-right: 10px; padding-top: 4px\"></a></span>";
+
+      $("#kernel_logo_widget").before(element);
    }
 
    return {
