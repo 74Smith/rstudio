@@ -166,8 +166,8 @@ void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
 
          // Even if slurm tells us nothing has updated recently, this is the first time we're seeing
          // the job exit status, so update the lastUpdateTime to have the changes pushed to the stream.
-         if (pExistingJob->lastUpdateTime >= lastUpdateTime)
-            lastUpdateTime = boost::posix_time::microsec_clock::local_time();
+         if (pExistingJob->lastUpdateTime > lastUpdateTime)
+            lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
       }
 
       const std::string& nodeList = job.find(JobField::NodeList)->second;
@@ -176,8 +176,8 @@ void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
          if (pExistingJob->host != nodeList)
          {
             pExistingJob->host = nodeList;
-            if (pExistingJob->lastUpdateTime >= lastUpdateTime)
-               lastUpdateTime = boost::posix_time::microsec_clock::local_time();
+            if (pExistingJob->lastUpdateTime > lastUpdateTime)
+               lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
          }
       }
 

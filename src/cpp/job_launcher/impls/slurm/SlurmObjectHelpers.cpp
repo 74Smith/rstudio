@@ -566,7 +566,10 @@ Error getLastUpdateTime(const JobDesc& slurmJob,
    const std::string& lastCheckTime = slurmJob.find(JobField::LastCheckTime)->second;
    const std::string& eligTime = slurmJob.find(JobField::EligibleTime)->second;
 
+   // Sometimes slurm gives a really far away estimate for the time before settling on "I don't
+   // know" so filter that out.
    boost::posix_time::ptime lastUpdateTime = slurmTz->parseTime(submitTime);
+   boost::posix_time::ptime now =  boost::posix_time::microsec_clock::universal_time();
 
    // Ignore end time if the job isn't finished.
    boost::posix_time::ptime temp;
@@ -574,7 +577,7 @@ Error getLastUpdateTime(const JobDesc& slurmJob,
    {
       temp = slurmTz->parseTime(endTime);
       if ((lastUpdateTime.is_not_a_date_time()) ||
-          (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+          (!temp.is_not_a_date_time() && (temp > lastUpdateTime) && (temp <= now)))
          lastUpdateTime = temp;
    }
 
@@ -583,18 +586,18 @@ Error getLastUpdateTime(const JobDesc& slurmJob,
    {
       temp = slurmTz->parseTime(startTime);
       if ((lastUpdateTime.is_not_a_date_time()) ||
-          (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+          (!temp.is_not_a_date_time() && (temp > lastUpdateTime) && (temp <= now)))
          lastUpdateTime = temp;
    }
 
    temp = slurmTz->parseTime(lastCheckTime);
    if ((lastUpdateTime.is_not_a_date_time()) ||
-       (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+       (!temp.is_not_a_date_time() && (temp > lastUpdateTime) && (temp <= now)))
       lastUpdateTime = temp;
 
    temp = slurmTz->parseTime(eligTime);
    if ((lastUpdateTime.is_not_a_date_time()) ||
-       (!temp.is_not_a_date_time() && (temp > lastUpdateTime)))
+       (!temp.is_not_a_date_time() && (temp > lastUpdateTime) && (temp <= now)))
       lastUpdateTime = temp;
 
    if (lastUpdateTime.is_not_a_date_time())
