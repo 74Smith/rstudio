@@ -54,8 +54,8 @@ struct Context
    r_util::SessionScope scope;
    std::string uriPrefix;
    std::string uriWithoutContext;
+   std::string uriBase;
 };
-
 
 Context contextForUri(const std::string& uri)
 {
@@ -63,10 +63,29 @@ Context contextForUri(const std::string& uri)
    r_util::parseSessionUrl(uri,
                            &(context.scope),
                            &(context.uriPrefix),
-                           &(context.uriWithoutContext));
+                           &(context.uriWithoutContext),
+                           &(context.uriBase));
    return context;
 }
 
+std::string baseAddressFromReferer(const std::string& referer)
+{
+   std::string sessionScope;
+   r_util::parseSessionUrl(referer,
+                           nullptr,
+                           &sessionScope,
+                           nullptr);
+
+   // return the first part of the referer value up to the session id URL piece
+   std::string baseUrlStr = "/";
+   size_t pos = referer.find(sessionScope);
+   if (pos != std::string::npos)
+      baseUrlStr = referer.substr(0, pos);
+   http::URL baseUrl(baseUrlStr);
+
+   // return the path of the base URL (not including host and port information)
+   return baseUrl.path();
+}
 
 void lastProjectResponseHandler(const core::http::Request& request,
                                 const core::http::Response& response,
@@ -208,7 +227,36 @@ void sessionContextRequestFilter(
       if (!context.uriPrefix.empty())
       {
          // re-write the uri
-         pRequest->setUri(context.uriWithoutContext);
+         if (context.scope.isJupyter())
+         {
+            // if we have a referer, we want to determine its base address
+            // when rewriting Jupyter URLs we need to ensure they are redirected back to
+            // the refering original base and not the base of rserver-http
+            std::string referer = pRequest->headerValue("referer");
+            std::string baseAddress = "";
+            if (!referer.empty())
+               baseAddress = baseAddressFromReferer(referer);
+
+            if (baseAddress.empty())
+            {
+               // check to see if the base address is specified on a cookie
+               // in some cases (like websocket requests), the referer is not specified
+               // but we should still have our base address cookie
+               baseAddress = pRequest->cookieValue(kBaseAddressCookie);
+            }
+
+            std::string trimmedPrefix = boost::trim_right_copy_if(context.uriPrefix, boost::is_any_of("/"));
+            pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + context.uriWithoutContext);
+
+            // save the base address on the request - we will use this URI
+            // later when proxying Jupyter requests
+            // to ensure that redirects to the home page are handled correctly
+            pRequest->addHeader(kSessionBaseUrlHeader, baseAddress);
+         }
+         else
+         {
+            pRequest->setUri(context.uriWithoutContext);
+         }
 
          // write the context id as a special header
          pRequest->addHeader(kSessionContextHeader, context.uriPrefix);

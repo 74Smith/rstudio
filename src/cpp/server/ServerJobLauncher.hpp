@@ -83,11 +83,12 @@ core::Error submitJob(const std::string& username,
 core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const std::vector<std::string>& args,
                           const LaunchParameters& launchParams,
+                          const std::string& sessionUrl,
                           const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
                           const core::http::ResponseHandler& responseHandler,
                           const core::http::ErrorHandler& errorHandler);
 
-core::Error launchSession(core::r_util::SessionLaunchProfile profile,
+core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
                           const std::vector<std::string>& args,
                           const core::http::Request& request,
                           const core::http::ResponseHandler& responseHandler,

@@ -232,9 +232,12 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          // load the Javascript for launcher-specific job options UI
          LauncherUi.load(() -> {
             LaunchInput input = new LaunchInput();
-            input.default_name = jobName_;
+            input.default_names = new String[]{jobName_};
             input.launch_spec = getCurrentLaunchParams();
             input.show_clusters = "interactive";
+
+            // currently only allow creation of Jupyter sessions from the homepage
+            input.workbenches = new String[]{"RStudio"};
    
             // override UI styles to match Gwt (versus default bootstrap)
             LauncherUiOptions options = new LauncherUiOptions();

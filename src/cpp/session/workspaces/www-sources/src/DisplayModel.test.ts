@@ -106,6 +106,7 @@ const session1: ISession = {
    "running" : true,
    "suspend_size" : 0,
    "url" : "http://localhost:8787/s/d5de8cfc78a317e3556d7/",
+   "workbench": "RStudio",
    "working_dir" : "~"
 };
 

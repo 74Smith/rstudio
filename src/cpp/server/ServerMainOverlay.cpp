@@ -54,6 +54,8 @@
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 
+#include <server/jupyter/Jupyter.hpp>
+
 #include "google_auth/ServerGoogleOAuth.hpp"
 
 using namespace rstudio::core ;
@@ -205,7 +207,8 @@ Error initialize()
       (server::r_versions::initialize)
       (server::acls::initialize)
       (server::distributed_events::initialize)
-      (server::job_launcher::initialize);
+      (server::job_launcher::initialize)
+      (server::jupyter::initialize);
    return exec.execute();
 }
 

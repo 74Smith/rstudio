@@ -32,6 +32,7 @@ interface ISession {
    working_dir: string;
    created: number;
    last_used: number;
+   workbench: string;
 }
 
 interface ISessionFormatted extends ISession {
@@ -50,6 +51,7 @@ interface ISessionFormatted extends ISession {
 interface INewSessionRequest {
    project_id: string;
    working_directory: string;
+   workbench: string;
    launch_parameters: LaunchSpec | null
 }
 
@@ -206,5 +208,6 @@ interface IModelFormatted extends IModel {
    active_jobs: IJob[];
    completed_jobs: IJob[];
    short_commit: string;
+   workbenches: string[];
 }
 

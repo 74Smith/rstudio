@@ -104,16 +104,21 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
                  <span className="glyphicon glyphicon-option-vertical" />
                </button>
                <ul className="dropdown-menu dropdown-menu-right" aria-labelledby={ "options-" + session.id }>
-                  {session.running && [
+                  {session.running && session.workbench === "RStudio" && [
                      ( <li><a href="#" onClick={this.suspend}><span className="glyphicon glyphicon-download-alt" /> Suspend</a></li> ), 
                      ( <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-log-in" /> Open</a></li> )
                   ] }
+                  {session.running && session.workbench !== "RStudio" &&
+                     ( <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-log-in" /> Open</a></li> )
+                  }
                   {! session.running && 
                       <li><a href="#" onClick={this.navigate}><span className="glyphicon glyphicon-open" /> Resume</a></li>
                   }
                   <li><a href="#" onClick={this.showInfo}><span className="glyphicon glyphicon-info-sign" /> Info</a></li>
                   <li role="separator" className="divider" />
-                  <li><a href="#" onClick={this.quit}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</a></li>
+                  {session.workbench === "RStudio" &&
+                      <li><a href="#" onClick={this.quit}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</a></li>
+                  }
                   {session.running &&
                      <li><a href="#" onClick={this.forceQuit}><img src="images/killSession.png" className="task-tools-img" /> Force Quit</a></li>
                   }
@@ -128,10 +133,17 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
               ( <a className="task-label" href="#" onClick={this.navigate}>{ session.label }</a> )}
             <a className={ "task-info " + (session.label? "" : "no-label") }
                href="#" onClick={this.navigate}>
+              { session.workbench === "RStudio" &&
               <div className="r-version">
                 R { session.r_version }
                 { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
               </div>
+              }
+              { session.workbench !== "RStudio" &&
+              <div className="workbench">
+                { session.workbench }
+              </div>
+              }
               <div className="task-path-display" title={ session.working_dir }>
                 { session.working_dir_formatted }
               </div>

@@ -56,12 +56,6 @@ public:
    }
 };
 
-std::string literalQuote(const std::string& arg)
-{
-   boost::regex pattern("'");
-   return "'" + boost::regex_replace(arg, pattern, "'\\\\''") + "'";
-}
-
 std::string createSandboxLaunchProfile(const std::string& username,
                                        const std::string& password = std::string(),
                                        const std::string& stdin = std::string())

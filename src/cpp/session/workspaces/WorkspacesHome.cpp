@@ -36,7 +36,7 @@
 
 #include "session-config.h"
 
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+#define kLoadBalancerConfig          "/etc/rstudio/load-balancer"
 
 using namespace rstudio::core ;
 using namespace rstudio::server_core;
@@ -401,7 +401,7 @@ private:
          std::for_each(pendingRequests_.begin(),
                        pendingRequests_.end(),
                        boost::bind(&ModelRequestManager::requestJobModel,
-                                   this, modelJson, _1));
+                                   this, modelJson, hostPageUrl, _1));
       }
       else
       {
@@ -426,6 +426,7 @@ private:
    }
 
    void amendModelJson(const json::Object& modelJson,
+                       const std::string& hostPageUrl,
                        boost::shared_ptr<http::AsyncConnection> pConnection,
                        const http::Response& response)
    {
@@ -439,6 +440,12 @@ private:
          if (it != rpcResult.get_obj().end())
          {
             result["jobs"] = it->second;
+
+            // add jupyter sessions to the list of sessions
+            json::Array jupyterSessions;
+            api::jupyterSessionsFromJobs(it->second.get_array(), hostPageUrl, &jupyterSessions);
+            for (const json::Value& val : jupyterSessions)
+               result["sessions"].get_array().push_back(val);
          }
          else
          {
@@ -468,6 +475,7 @@ private:
    }
 
    void requestJobModel(const json::Object& modelJson,
+                        const std::string& hostPageUrl,
                         boost::shared_ptr<http::AsyncConnection> pConnection)
    {
       // compile the list of fields to return
@@ -492,7 +500,7 @@ private:
                "job_launcher_rpc/get_jobs",
                params,
                options().rpcSharedSecret(),
-               boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, pConnection, _1),
+               boost::bind(&ModelRequestManager::amendModelJson, this, modelJson, hostPageUrl, pConnection, _1),
                boost::bind(&ModelRequestManager::handleJobsRpcError, this, modelJson, pConnection, _1));
    }
 
@@ -577,6 +585,18 @@ private:
       // ID for empty projects and workspaces
       modelJson["empty_project_id"] = kProjectNoneId;
       modelJson["workspaces_project_id"] = kWorkspacesId;
+
+      // available workbenches
+      json::Array workbenches;
+      workbenches.push_back(kWorkbenchRStudio);
+
+      if (options().jupyterLabsEnabled())
+         workbenches.push_back(kWorkbenchJupyterLab);
+
+      if (options().jupyterNotebooksEnabled())
+         workbenches.push_back(kWorkbenchJupyterNotebook);
+
+      modelJson["workbenches"] = workbenches;
 
       return modelJson;
    }
@@ -663,7 +683,7 @@ void newSessionRequestHandler(
    // allocate the new session
    std::string newSessionURL;
    core::Error error = api::createNewSession(
-         hostPageUrl, kProjectNoneId, "~", json::Value(), &newSessionURL, nullptr);
+         hostPageUrl, kProjectNoneId, "~", json::Value(), "rstudio", &newSessionURL, nullptr);
    if (error)
    {
       pResponse->setError(error);
@@ -694,6 +714,7 @@ void newSessionUrlRequestHandler(
    // default to creating a new empty session in the home directory
    std::string projectId(kProjectNone);
    std::string workingDir("~");
+   std::string workbench("rstudio");
    json::Value launchParams;
 
    // read session creation parameters if present 
@@ -718,13 +739,20 @@ void newSessionUrlRequestHandler(
       {
          launchParams = it->second;
       }
+
+      // determine if this is an R or Jupyter session (defaulting to R session)
+      it = paramObj.find("workbench");
+      if (it != paramObj.end())
+      {
+         workbench = it->second.get_str();
+      }
    }
 
    // allocate the new session
    std::string newSessionURL;
    std::string newSessionId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, launchParams, &newSessionURL, &newSessionId);
+         workingDir, launchParams, workbench, &newSessionURL, &newSessionId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);

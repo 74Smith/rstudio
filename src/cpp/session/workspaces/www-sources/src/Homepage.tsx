@@ -44,7 +44,7 @@ enum SelectionType {
 
 const OpenFilesWarning = 
    "All of the open files in the sessions will be closed without saving, " +
-   "and the data in the R global environment will be lost.";
+   "and any R global environment data will be lost.";
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -97,8 +97,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             that.navigateSession(s);
          };
          const onForceQuit = () => {
+          if (s.workbench === "RStudio") {
             that.performSessionOperation("kill", "force quit", "Force Quit Session", OpenFilesWarning +
-               "\n\nAdditionally, all child processes of the session will be killed.", [s.id]);
+              "\n\nAdditionally, all child processes of the session will be killed.", [s.id]);
+          }
+          else {
+            that.performSessionOperation("kill", "force quit", "Force Quit Session", "", [s.id]);
+          }
          };
          const onSuspend = () => {
             that.props.remote.performSessionOp("suspend", [s.id],
@@ -356,8 +361,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
    }
    
    /**
-    * Starts an "empty" R session--that is, one not associated with a specific project, the
-    * (none) project in RStudio proper.
+    * Starts an "empty" session--that is, one not associated with a specific project
     */
    public launchEmptySession() {
       this.launchProjectSession(null);
@@ -396,6 +400,17 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          return;
       }
 
+      // disallow suspend and quit for Jupyter sessions
+      for (const session of this.sessions) {
+        if (session.current &&
+            session.current.isSelected() &&
+            session.current.props.session.workbench !== "RStudio" &&
+            (operation === "shutdown" || operation === "suspend")) {
+           alert("Jupyter sessions may only be force quit");
+           return;   
+        }
+      }
+
       // callback when dialog is dismissed
       const dismiss = (accepted: boolean) => {
          // ignore if canceled
@@ -432,8 +447,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          "acceptText":  title,
          "cancellable": true,
          "contents":    "Are you sure you want to " + verb + 
-                        ((ids.length === 1) ? " the selected R session" :
-                                              " all of the selected R sessions") + "? " +
+                        ((ids.length === 1) ? " the selected session" :
+                                              " all of the selected sessions") + "? " +
                         confirmation,
          "onDismiss":   dismiss,
          "title":       title
@@ -489,7 +504,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
          this.props.remote.isSessionJobActive(session, (result: boolean) => {
             if (result) {
                // There's a job running for this session, so we can navigate there directly.
-               window.location.href = session.url + "?launcher=1";
+               if (session.workbench === "RStudio") {
+                  // R sessions need to inform the IDE that they were launched with the launcher
+                  window.location.href = session.url + "?launcher=1";
+               } else {
+                  window.location.href = session.url;
+               }
             } else {
                // No job running; we will need to start a new job to resume the session. Prompt for
                // the launch parameters for the new job.
@@ -566,13 +586,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             return;
          }
          this.launchModal.current.launchProjectSession(project, 
-            this.props.display.newSessionName(projectId));
+            this.props.display.newSessionName(projectId, model.workbenches),
+            model.workbenches);
       } else {
          // We aren't using the launcher for sessions, so allocate a new session URL and navigate
          // there directly
          this.props.remote.newSessionUrl({
             launch_parameters: null,
             project_id: projectId,
+            workbench: "RStudio", // Jupyter sessions require the launcher
             working_directory: workingDir
          }, 
          (newSession: INewSession) => {
