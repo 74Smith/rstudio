@@ -34,7 +34,8 @@ namespace desktop {
 LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    QDialog(parent),
    ui(new Ui::LicenseDialog),
-   showQuitButton_(showQuitButton)
+   showQuitButton_(showQuitButton),
+   quitApplication_(false)
 {
    ui->setupUi(this);
    setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
@@ -95,9 +96,6 @@ void LicenseDialog::updateDisplay()
    {
       QPushButton* pQuitButton = new QPushButton(tr("Quit"));
       ui->buttonBox->addButton(pQuitButton, QDialogButtonBox::RejectRole);
-      connect(pQuitButton, &QPushButton::clicked,
-              this, &LicenseDialog::quit);
-
       ui->buttonBox->button(QDialogButtonBox::Ok)->setVisible(false);
    }
 
@@ -446,18 +444,14 @@ void LicenseDialog::accept()
    QDialog::accept();
 }
 
-void LicenseDialog::quit()
-{
-   desktop::activation().emitLaunchError();
-}
-
 void LicenseDialog::reject()
 {
-   // if we have a quit button, then closing via [x] or hitting ESC should trigger it
+   // The quit button will fire reject() when clicked (because is has the RejectRole).
    if (showQuitButton_)
    {
-      quit();
-      return;
+      // If the user closes dialog via Quit, OR via [x] or hitting ESC (when there is a
+      // quit button), then signal to caller to close the application.
+      quitApplication_ = true;
    }
    QDialog::reject();
 }
@@ -566,6 +560,11 @@ void LicenseDialog::activateTrial()
          []() { // onCancel
          });
    dialog.exec();
+}
+
+bool LicenseDialog::getQuitApplication() const
+{
+   return quitApplication_;
 }
 
 } // desktop
