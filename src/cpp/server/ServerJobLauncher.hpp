@@ -43,12 +43,42 @@ enum class JobTypeScope
    SESSION
 };
 
+// which type of workspace to apply launcher collections to
+enum class WorkbenchScope
+{
+   ANY,
+   RSTUDIO,
+   JUPYTER_LAB,
+   JUPYTER_NOTEBOOK
+};
+
 // representation of a configured launcher mount
 struct MountConfigEntry
 {
-   JobTypeScope scope;
+   JobTypeScope jobScope;
+   WorkbenchScope workbenchScope;
    std::string cluster;
    rstudio::job_launcher::impls::Mount mount;
+};
+
+// representation of a configured launcher environment
+struct EnvironmentConfigEntry
+{
+   JobTypeScope jobScope;
+   WorkbenchScope workbenchScope;
+   std::string cluster;
+   core::system::Options environment;
+};
+
+typedef std::vector<rstudio::job_launcher::impls::ExposedPort> ExposedPorts;
+
+// representation of a configured launcher exposed ports collection
+struct PortConfigEntry
+{
+   JobTypeScope jobScope;
+   WorkbenchScope workbenchScope;
+   std::string cluster;
+   ExposedPorts ports;
 };
 
 std::set<std::string> getConfiguredSessionContainerImages();
