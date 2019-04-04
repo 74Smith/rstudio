@@ -38,8 +38,6 @@ public:
    void accept() override;
    void reject() override;
 
-   bool getQuitApplication() const;
-
 public Q_SLOTS:
    void currentTabChanged(int index);
    void extendTrial();
@@ -63,7 +61,6 @@ private:
    Ui::LicenseDialog *ui;
    LicenseCommand licenseInvoker_;
    bool showQuitButton_;
-   bool quitApplication_;
 };
 
 } // desktop

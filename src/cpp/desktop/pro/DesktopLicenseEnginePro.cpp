@@ -1134,8 +1134,8 @@ void LicenseEngine::showLicenseDialog(bool showQuitButton)
    if (licenseManager_.userspace_)
    {
       LicenseDialog dialog(pMainWindow_, showQuitButton);
-      dialog.exec();
-      quitApplication = dialog.getQuitApplication();
+      int dialogResult = dialog.exec();
+      quitApplication = showQuitButton && dialogResult == QDialog::Rejected;
    }
    else
    {
