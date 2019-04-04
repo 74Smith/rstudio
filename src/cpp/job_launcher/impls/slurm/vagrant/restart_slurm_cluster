@@ -58,7 +58,7 @@ while [[ ALL_STOPPED -eq 0 ]]; do
     ALL_STOPPED=$?
 done
 echo "Resuming machines..."
-vagrant up --provision-with copy_slurm_conf,make_folders,start_munged,start_slurmctld,start_slurmd,replace_slurm,start_job_launcher,stop_rserver --no-parallel
+vagrant up --provision-with copy_slurm_conf,make_folders,start_munged,start_slurmctld,start_slurmd,replace_slurm,start_job_launcher,stop_rserver,restart_nfs --no-parallel
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then 
     echo "Error: cannot restart machines."
