@@ -1,11 +1,18 @@
 #!/bin/bash
+set -e
 
 skipCompile=false
 scriptDir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 rspDir=$(readlink -e $scriptDir/../../../../../../)
 rpm=$rspDir/docker/package/rstudio-server-rhel-pro-99.9.9-x86_64-debug.rpm
 while getopts 'r:s' arg; do
+dockerFile=Dockerfile.rsp-session-local-build
+imageTag=rstudio:session-local-build
+
+while getopts 'd:i:r:s' arg; do
   case $arg in
+    d) dockerFile=$OPTARG ;;
+    i) imageTag=$OPTARG ;;
     r) rpm=$OPTARG ;;
     s) skipCompile=true ;;
     *) error "Unexpected option $arg" ;;
@@ -41,7 +48,7 @@ sleep 5
 
 # build the image
 echo "Building docker image with package /docker/build/$rpmName"
-echo "cd /docker && docker build -t rstudio:session-local-build -f ./Dockerfile.rsp-session-local-build " \
+echo "cd /docker && docker build -t $imageTag -f ./$dockerFile " \
       "--build-arg RSP_PACKAGE_PATH=build/$rpmName . ; exit" | minikube ssh
 
 # cancel the minikube mounts

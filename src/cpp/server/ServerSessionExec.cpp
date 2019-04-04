@@ -9,8 +9,8 @@
 
 #include <core/system/FileMode.hpp>
 
+#include <server/jupyter/JupyterOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-
 #include <server/ServerSessionManager.hpp>
 
 using namespace rstudio::core;
@@ -23,6 +23,26 @@ namespace {
 
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
+   // Jupyter session setup
+   if (pProfile->context.scope.isJupyter())
+   {
+      std::string execCommand = jupyter::options().jupyterExe();
+      pProfile->config.environment.push_back(
+         std::make_pair("JUPYTER_EXEC_COMMAND", execCommand));
+
+      std::string profileOptions;
+
+      bool noProfile = jupyter::options().sessionNoProfile();
+      if (noProfile)
+         profileOptions += "--noprofile --norc";
+
+      pProfile->config.environment.push_back(
+         std::make_pair("JUPYTER_PROFILE_OPTIONS", profileOptions));
+
+      return;
+   }
+
+   // R session setup
    std::string execCommand = getServerStringOption(kRSessionExecCommand);
    if (!execCommand.empty())
    {
