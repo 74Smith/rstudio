@@ -87,17 +87,26 @@ boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> s_launcherClien
 std::vector<MountConfigEntry> s_mounts;
 
 // environment variables to apply to container jobs
-std::vector<std::tuple<JobTypeScope, std::string, core::system::Options>> s_environment;
+std::vector<EnvironmentConfigEntry> s_environment;
 
 // ports to open for container jobs
-typedef std::vector<rstudio::job_launcher::impls::ExposedPort> ExposedPorts;
-std::vector<std::tuple<JobTypeScope, std::string, ExposedPorts>> s_ports;
+std::vector<PortConfigEntry> s_ports;
 
 // allowed R container images
 std::set<std::string> s_sessionContainerImages;
 std::set<std::string> s_adhocJobContainerImages;
 
-Error parseJobTypeString(const std::string& jobType, JobTypeScope defaultType, JobTypeScope* pScope)
+WorkbenchScope workbenchScopeFromSessionScope(const r_util::SessionScope& scope)
+{
+   return (!scope.isJupyter() ? WorkbenchScope::RSTUDIO :
+                                (scope.isJupyterLab() ?
+                                    WorkbenchScope::JUPYTER_LAB :
+                                    WorkbenchScope::JUPYTER_NOTEBOOK));
+}
+
+Error parseJobTypeString(const std::string& jobType,
+                         JobTypeScope defaultType,
+                         JobTypeScope* pScope)
 {
    std::string jobTypeLower = string_utils::toLower(jobType);
    if (jobTypeLower.empty())
@@ -111,6 +120,28 @@ Error parseJobTypeString(const std::string& jobType, JobTypeScope defaultType, J
    else
       return systemError(boost::system::errc::protocol_error,
                          "JobType must be one of 'any', 'adhoc', or 'session'",
+                         ERROR_LOCATION);
+   return Success();
+}
+
+Error parseWorkbenchTypeString(const std::string& workbenchType,
+                               WorkbenchScope defaultType,
+                               WorkbenchScope* pScope)
+{
+   std::string workbenchTypeLower = string_utils::toLower(workbenchType);
+   if (workbenchTypeLower.empty())
+      *pScope = defaultType;
+   else if (workbenchTypeLower == "any")
+      *pScope = WorkbenchScope::ANY;
+   else if (workbenchTypeLower == "rstudio")
+      *pScope = WorkbenchScope::RSTUDIO;
+   else if (workbenchTypeLower == "jupyterlab")
+      *pScope = WorkbenchScope::JUPYTER_LAB;
+   else if (workbenchTypeLower == "jupyter notebook")
+      *pScope = WorkbenchScope::JUPYTER_NOTEBOOK;
+   else
+      return systemError(boost::system::errc::protocol_error,
+                         "WorkbenchType must be one of 'any', 'rstudio', 'jupyterlab', or 'jupyter notebook'",
                          ERROR_LOCATION);
    return Success();
 }
@@ -221,7 +252,8 @@ std::string getField(const std::map<std::string, std::string>& fields,
 }
 
 Error parseLauncherMount(const std::map<std::string, std::string>& fields,
-                         JobTypeScope* pScope,
+                         JobTypeScope* pJobScope,
+                         WorkbenchScope* pWorkbenchScope,
                          std::string* pCluster,
                          rstudio::job_launcher::impls::Mount* pMount)
 {
@@ -235,7 +267,12 @@ Error parseLauncherMount(const std::map<std::string, std::string>& fields,
    bool readOnly = (boost::iequals(getField(fields, "ReadOnly"), "true"));
 
    std::string jobType = getField(fields, "JobType");
-   Error error = parseJobTypeString(jobType, JobTypeScope::ANY, pScope);
+   Error error = parseJobTypeString(jobType, JobTypeScope::ANY, pJobScope);
+   if (error)
+      return error;
+
+   std::string workbenchType = getField(fields, "WorkbenchType");
+   error = parseWorkbenchTypeString(workbenchType, WorkbenchScope::ANY, pWorkbenchScope);
    if (error)
       return error;
 
@@ -284,15 +321,16 @@ Error parseLauncherMountsFile()
    Error error = text::parseMultiDcfFile(mountsFile, true,
     [](const std::map<std::string, std::string>& mountEntry) -> Error
     {
-       JobTypeScope scope;
+       JobTypeScope jobScope;
+       WorkbenchScope workbenchScope;
        std::string cluster;
        Mount mount;
 
-       Error error = parseLauncherMount(mountEntry, &scope, &cluster, &mount);
+       Error error = parseLauncherMount(mountEntry, &jobScope, &workbenchScope, &cluster, &mount);
        if (error)
           return error;
 
-       s_mounts.push_back({scope, cluster, mount});
+       s_mounts.push_back({jobScope, workbenchScope, cluster, mount});
        return Success();
     });
 
@@ -363,8 +401,14 @@ Error parseLauncherEnvironmentFile()
        std::string cluster = getField(fields, "Cluster");
 
        std::string jobType = getField(fields, "JobType");
-       JobTypeScope scope;
-       Error error = parseJobTypeString(jobType, JobTypeScope::ANY, &scope);
+       JobTypeScope jobScope;
+       Error error = parseJobTypeString(jobType, JobTypeScope::ANY, &jobScope);
+       if (error)
+          return error;
+
+       std::string workbenchType = getField(fields, "WorkbenchType");
+       WorkbenchScope workbenchScope;
+       error = parseWorkbenchTypeString(workbenchType, WorkbenchScope::ANY, &workbenchScope);
        if (error)
           return error;
 
@@ -374,7 +418,7 @@ Error parseLauncherEnvironmentFile()
        if (error)
           return error;
 
-       s_environment.push_back(std::tie(scope, cluster, env));
+       s_environment.push_back({jobScope, workbenchScope, cluster, env});
        return Success();
     });
 
@@ -401,7 +445,7 @@ Error parseLauncherEnvironmentFile()
        return ReadCollectionAddLine;
     });
 
-   s_environment.push_back(std::make_tuple(JobTypeScope::ANY, std::string(), env));
+   s_environment.push_back({JobTypeScope::ANY, WorkbenchScope::ANY, std::string(), env});
    return error;
 }
 
@@ -444,8 +488,14 @@ Error parseLauncherPortsFile()
        std::string cluster = getField(fields, "Cluster");
 
        std::string jobType = getField(fields, "JobType");
-       JobTypeScope scope;
-       Error error = parseJobTypeString(jobType, JobTypeScope::ANY, &scope);
+       JobTypeScope jobScope;
+       Error error = parseJobTypeString(jobType, JobTypeScope::ANY, &jobScope);
+       if (error)
+          return error;
+
+       std::string workbenchType = getField(fields, "WorkbenchType");
+       WorkbenchScope workbenchScope;
+       error = parseWorkbenchTypeString(workbenchType, WorkbenchScope::ANY, &workbenchScope);
        if (error)
           return error;
 
@@ -455,7 +505,7 @@ Error parseLauncherPortsFile()
        if (error)
           return error;
 
-       s_ports.push_back(std::tie(scope, cluster, ports));
+       s_ports.push_back({jobScope, workbenchScope, cluster, ports});
        return Success();
     });
 
@@ -480,7 +530,7 @@ Error parseLauncherPortsFile()
        return ReadCollectionAddLine ;
    });
 
-   s_ports.push_back(std::make_tuple(JobTypeScope::ANY, std::string(), ports));
+   s_ports.push_back({JobTypeScope::ANY, WorkbenchScope::ANY, std::string(), ports});
    return error;
 }
 
@@ -736,17 +786,32 @@ Error getIsContainerSession(const std::string& sessionId,
     }, onError);
 }
 
-void applyConfiguredMounts(JobTypeScope scope, rstudio::job_launcher::impls::Job* pJob)
+void applyConfiguredMounts(JobTypeScope jobScope,
+                           WorkbenchScope workbenchScope,
+                           rstudio::job_launcher::impls::Job* pJob)
 {
    for (const auto& mountEntry : s_mounts)
    {
-      JobTypeScope mountScope = mountEntry.scope;
+      JobTypeScope mountJobScope = mountEntry.jobScope;
+      WorkbenchScope mountWorkbenchScope = mountEntry.workbenchScope;
       const std::string& cluster = mountEntry.cluster;
       const auto& mount = mountEntry.mount;
 
       // filter mount application based on JobType
-      if (scope != JobTypeScope::ANY && mountScope != JobTypeScope::ANY && scope != mountScope)
+      if (jobScope != JobTypeScope::ANY &&
+          mountJobScope != JobTypeScope::ANY &&
+          jobScope != mountJobScope)
+      {
          continue;
+      }
+
+      // filter mount application based on WorkbenchType
+      if (workbenchScope != WorkbenchScope::ANY &&
+          mountWorkbenchScope != WorkbenchScope::ANY &&
+          workbenchScope != mountWorkbenchScope)
+      {
+         continue;
+      }
 
       // filter mount application based on cluster (if applicable)
       if (!cluster.empty() && pJob->cluster != cluster)
@@ -764,20 +829,36 @@ void applyMounts(rstudio::job_launcher::impls::Job* pJob)
       transformMount(pJob->user, &mount);
 }
 
-void applyConfiguredEnvironment(JobTypeScope scope,
+void applyConfiguredEnvironment(JobTypeScope jobScope,
+                                WorkbenchScope workbenchScope,
                                 rstudio::job_launcher::impls::Job* pJob,
                                 core::system::Options* pOptions)
 {
-   for (const auto& tuple : s_environment)
+   for (const auto& environmentEntry : s_environment)
    {
-      JobTypeScope envScope = std::get<0>(tuple);
-      const std::string& cluster = std::get<1>(tuple);
-      const core::system::Options& environment = std::get<2>(tuple);
+      JobTypeScope envJobScope = environmentEntry.jobScope;
+      WorkbenchScope envWorkbenchScope = environmentEntry.workbenchScope;
+      const std::string& cluster = environmentEntry.cluster;
+      const core::system::Options& environment = environmentEntry.environment;
 
-      // do not apply these environment variables if the job does not match the desired job type or cluster
-      if (scope != JobTypeScope::ANY && envScope != JobTypeScope::ANY && scope != envScope)
+      // do not apply these environment variables if the job does not match the desired job type
+      if (jobScope != JobTypeScope::ANY &&
+          envJobScope != JobTypeScope::ANY &&
+          jobScope != envJobScope)
+      {
          continue;
+      }
 
+      // do not apply these environment variables if the job does not match the workbench scope
+      if (workbenchScope != WorkbenchScope::ANY &&
+          envWorkbenchScope != WorkbenchScope::ANY &&
+          workbenchScope != envWorkbenchScope)
+      {
+         continue;
+      }
+
+      // do not apply environment if the cluster does not match
+      // empty cluster directive matches all clusters
       if (!cluster.empty() && pJob->cluster != cluster)
          continue;
 
@@ -802,10 +883,11 @@ void applyEnvironment(rstudio::job_launcher::impls::Job* pJob)
    }
 }
 
-void applyConfiguredExposedPorts(JobTypeScope scope,
+void applyConfiguredExposedPorts(JobTypeScope jobScope,
+                                 WorkbenchScope workbenchScope,
                                  rstudio::job_launcher::impls::Job* pJob)
 {
-   if (scope == JobTypeScope::SESSION)
+   if (jobScope == JobTypeScope::SESSION)
    {
       // apply hard-coded ports first - these MUST always be present in a containerized session
       pJob->exposedPorts.emplace_back(safe_convert::stringTo<int>(kContainerSessionDefaultPort, 8788));
@@ -813,16 +895,30 @@ void applyConfiguredExposedPorts(JobTypeScope scope,
    }
 
    // apply user-defined exposed ports
-   for (const auto& tuple : s_ports)
+   for (const auto& portEntry : s_ports)
    {
-      JobTypeScope portScope = std::get<0>(tuple);
-      const std::string& cluster = std::get<1>(tuple);
-      const ExposedPorts& ports = std::get<2>(tuple);
+      JobTypeScope portJobScope = portEntry.jobScope;
+      WorkbenchScope portWorkbenchScope = portEntry.workbenchScope;
+      const std::string& cluster = portEntry.cluster;
+      const ExposedPorts& ports = portEntry.ports;
 
-      // do not apply these ports if the job does not match the desired job type or cluster
-      if (scope != JobTypeScope::ANY && portScope != JobTypeScope::ANY && scope != portScope)
+      // do not apply these ports if the job does not match the desired job type
+      if (jobScope != JobTypeScope::ANY &&
+          portJobScope != JobTypeScope::ANY &&
+          jobScope != portJobScope)
+      {
          continue;
+      }
 
+      // do not apply these ports if the workbench does not match
+      if (workbenchScope != WorkbenchScope::ANY &&
+          portWorkbenchScope!= WorkbenchScope::ANY &&
+          workbenchScope != portWorkbenchScope)
+      {
+         continue;
+      }
+
+      // do not apply these ports if the cluster does not match
       if (!cluster.empty() && pJob->cluster != cluster)
          continue;
 
@@ -853,10 +949,10 @@ Error submitJob(const std::string& username,
    if (applyConfigSettings)
    {
       // transform and apply launcher collections from config files
-      applyConfiguredMounts(JobTypeScope::ADHOC, &job);
+      applyConfiguredMounts(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job);
       core::system::Options options;
-      applyConfiguredEnvironment(JobTypeScope::ADHOC, &job, &options);
-      applyConfiguredExposedPorts(JobTypeScope::ADHOC, &job);
+      applyConfiguredEnvironment(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job, &options);
+      applyConfiguredExposedPorts(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job);
    }
 
    return launcherClient->submitJob(username, job, onComplete, onError);
@@ -882,7 +978,7 @@ void setProfile(const std::string& sessionUrl,
 
    if (isJupyter)
    {
-      pProfile->executablePath = jupyter::options().jupyterExe();
+      pProfile->executablePath = jupyter::options().jupyterSessionPath();
 
       // get configured arguments
       core::system::Options args = pProfile->context.scope.isJupyterLab() ?
@@ -1005,6 +1101,7 @@ void constructJob(const std::string& project,
                   rstudio::job_launcher::impls::Job* pJob)
 {
    bool isJupyter = profile.context.scope.isJupyter();
+   WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
 
    // create default job name; we embed a lot of metadata here to make it easy to find the job on
    // the back-end (the user-facing job name is stored in a tag)
@@ -1080,7 +1177,7 @@ void constructJob(const std::string& project,
       if (!isJupyter)
          replaceArg("--" kServerProjectSharing, "0", &pJob->args);
 
-      applyConfiguredExposedPorts(JobTypeScope::SESSION, pJob);
+      applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
    }
 
    if (!isJupyter)
@@ -1127,8 +1224,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                     profile, args, launchParams, isContainerSession,
                     user, &job);
 
-       applyConfiguredMounts(JobTypeScope::SESSION, &job);
-       applyConfiguredEnvironment(JobTypeScope::SESSION, &job, &profile.config.environment);
+       WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
+       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
+       applyConfiguredEnvironment(JobTypeScope::SESSION, workbenchScope, &job, &profile.config.environment);
 
        // write the profile to a string, which will be written to the launcher process via stdin
        std::string profileStr = core::json::write(r_util::sessionLaunchProfileToJson(profile));
