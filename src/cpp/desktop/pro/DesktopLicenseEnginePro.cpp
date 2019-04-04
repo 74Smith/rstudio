@@ -1130,10 +1130,12 @@ QWidget* LicenseEngine::getMainWindow()
 
 void LicenseEngine::showLicenseDialog(bool showQuitButton)
 {
+   bool quitApplication = false;
    if (licenseManager_.userspace_)
    {
       LicenseDialog dialog(pMainWindow_, showQuitButton);
-      dialog.exec();
+      int dialogResult = dialog.exec();
+      quitApplication = showQuitButton && dialogResult == QDialog::Rejected;
    }
    else
    {
@@ -1141,6 +1143,12 @@ void LicenseEngine::showLicenseDialog(bool showQuitButton)
                  desktop::activation().editionName(),
                  tr("The RStudio license settings cannot be modified by this user."),
                  tr("Contact system administrator for assistance."));
+   }
+
+   if (quitApplication)
+   {
+      // we quit here to ensure the LicenseDialog has already been destructed
+      emitLaunchError();
    }
 }
 
