@@ -8,12 +8,6 @@ function(events, Jupyter, promises) {
    function load_ipython_extension() {
       promises.app_initialized.then(function(app) {
          if (app === "NotebookApp") {
-            // add custom css
-            $("<link/>").attr({href: requirejs.toUrl("nbextensions/rsp-jupyter/main.css"),
-                               rel: "stylesheet",
-                               type: "text/css"})
-                         .appendTo("head");
-
             writeNotebookPath();
             registerHomeButton();
          }
