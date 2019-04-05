@@ -32,6 +32,8 @@ struct SlurmCommand;
 bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath);
 boost::optional<int> parseExitCode(const std::string& exitCode);
 
+core::Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList);
+
 core::Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, bool shortFormat, JobDesc* pSummary);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* pSummary);

@@ -1,3 +1,5 @@
+#!/bin/bash
+
 PKEY_PATH=$1
 if [[ -z $2 ]]; then
     SSH_USER="vagrant"

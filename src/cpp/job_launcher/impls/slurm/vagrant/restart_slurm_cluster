@@ -10,6 +10,25 @@ fi
 
 [[ -z $2 ]] && CPY_SYM=0 || CPY_SYM=$2
 
+# Get variables needed
+KEYFILE=$(cat ./vagrant-conf.yml | grep private-key | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+RSP_PORT=$(cat ./vagrant-conf.yml | grep local-rsp-port | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+
+MISSING_REQ_FIELD=0
+if [[ -z $KEYFILE ]]; then
+    echo "Error: private-key field not set in vagrant-conf.yml"
+    MISSING_REQ_FIELD=1
+fi
+if [[ -z $RSP_PORT ]]; then
+    echo "Error: local-rsp-port field not set in vagrant-conf.yml"
+    MISSING_REQ_FIELD=1
+fi
+
+if [[ MISSING_REQ_FIELD -ne 0 ]]; then
+    echo "Required field(s) missing from vagrant-conf.yml. Exiting"
+    exit 1
+fi
+
 echo "Copying slurm launcher binary..."
 cp -f $BUILD_DIR"/job_launcher/impls/slurm/rstudio-slurm-launcher" ./
 STATUS=$?
@@ -31,11 +50,25 @@ if [[ $CPY_SYM -ne 0 ]]; then
 fi
 
 echo "Restarting machines..."
-vagrant reload --provision-with copy_slurm_conf,make_folders,start_munged,start_slurmctld,start_slurmd,replace_slurm,start_job_launcher,stop_rserver
+vagrant halt
+echo "Waiting for machines to come all the way down..."
+ALL_STOPPED=0
+while [[ ALL_STOPPED -eq 0 ]]; do
+    vagrant status | grep -P '(running|stopping)'
+    ALL_STOPPED=$?
+done
+echo "Resuming machines..."
+vagrant up --provision-with copy_slurm_conf,make_folders,start_munged,start_slurmctld,start_slurmd,replace_slurm,start_job_launcher,stop_rserver,restart_nfs --no-parallel
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then 
     echo "Error: cannot restart machines."
     exit $STATUS
 fi
+echo "Done."
+
+echo "Restarting reverse SSH proxies..."
+for NODE in {"control","node1","node2","node3"}; do
+    ./provisioners/start_reverse_proxy.sh $NODE $KEYFILE $RSP_PORT
+done
 echo "Done."
 

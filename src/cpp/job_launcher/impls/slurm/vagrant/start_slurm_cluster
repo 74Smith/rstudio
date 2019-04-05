@@ -1,14 +1,46 @@
 #!/bin/bash
+
+# Get configurable values needed later:
+KEYFILE=$(cat ./vagrant-conf.yml | grep private-key | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+PROVISIONER=$(cat ./vagrant-conf.yml | grep provisioner | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+CMAKE_BUILD_TYPE=$(cat ./vagrant-conf.yml | grep rsp-build-type | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+RSP_PORT=$(cat ./vagrant-conf.yml | grep local-rsp-port | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+FIRST_UID=$(cat ./vagrant-conf.yml | grep first-uid | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+BUILD_RSTUDIO_PKG=$(cat ./vagrant-conf.yml | grep build-rsp | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+BUILD_GWT=$(cat ./vagrant-conf.yml | grep build-gwt | tr ":" "\t" | cut -f2 | tr -d '[:space:]')
+
+MISSING_REQ_FIELD=0
+if [[ -z $KEYFILE ]]; then
+    echo "Error: private-key field not set in vagrant-conf.yml"
+    MISSING_REQ_FIELD=1
+fi
+if [[ -z $PROVISIONER ]]; then
+    echo "Error: provisioner field not set in vagrant-conf.yml"
+    MISSING_REQ_FIELD=1
+fi
+if [[ -z $RSP_PORT ]]; then
+    echo "Error: local-rsp-port field not set in vagrant-conf.yml"
+    MISSING_REQ_FIELD=1
+fi
 if [[ -z $FIRST_UID ]]; then
+    echo "first-uid field not found. Using default (6000)."
     FIRST_UID=6000
 fi
 
-if [[ -z $PROVISIONER ]]; then
-    PROVISIONER="virtualbox"
+if [[ ! -z $BUILD_GWT ]]; then
+    export BUILD_GWT=$BUILD_GWT
+fi
+if [[ ! -z $CMAKE_BUILD_TYPE ]]; then
+    export CMAKE_BUILD_TYPE=$CMAKE_BUILD_TYPE
+fi
+
+if [[ MISSING_REQ_FIELD -ne 0 ]]; then
+    echo "Required field(s) missing from vagrant-conf.yml. Exiting"
+    exit 1
 fi
 
 # Create additional requested users
-sudo ./provisioners/create_users.sh $FIRST_UID 1
+sudo ./provisioners/create_users.sh $FIRST_UID
 
 VAGRANT_DIR=$(pwd)
 PKG_DIR="../../../../../../package/linux"
@@ -26,7 +58,7 @@ fi
 
 echo "Copying RStudio package..."
 cd $VAGRANT_DIR
-ls rstudio*.deb 2> /dev/null 
+ls rstudio*.deb 1> /dev/null 2> /dev/null 
 if [[ $? -eq 0 ]]; then
     echo "Cleaning up old package(s)..."
     rm rstudio*.deb
@@ -38,9 +70,10 @@ if [[ $? -eq 0 ]]; then
 fi
 PKG_FOLDER="/build-Server-DEB"
 if [[ $CMAKE_BUILD_TYPE != "" ]]; then
+    echo "Getting $CMAKE_BUILD_TYPE package..."
     PKG_FOLDER=$PKG_FOLDER"-"$CMAKE_BUILD_TYPE
 fi
-cp $PKG_DIR$PKG_FOLDER/rstudio*.deb ./
+cp $PKG_DIR$PKG_FOLDER/rstudio-server-pro*.deb ./
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Error: Unable to copy the new package."
@@ -58,7 +91,7 @@ fi
 echo "Done."
 
 # Update hosts
-echo "Updating hosts.."
+echo "Updating hosts..."
 ./update_hosts $PROVISIONER
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
@@ -67,14 +100,53 @@ if [[ $STATUS -ne 0 ]]; then
 fi
 echo "Done"
 
-echo "Setting up SSH for root and each user..."
+# Set up some variables needed later.
+HOST="control"
 if [[ $PROVISIONER == "aws" ]]; then
-    HOST="control"
-    KEYFILE=$(cat ./aws-conf.yml | grep private-key | tr ":" "\t" | cut -f2)
+    CONTROL_IP=$(cat .vagrant/machines/$HOST/aws/elastic_ip | rev | cut -d '"' -f 2 | rev)
 else
-    HOST="10.0.0.3"
-    KEYFILE=""
+    CONTROL_IP="10.0.0.3"
 fi
+echo "Done."
+
+echo "Setting up SSH for root and each user..."
+EXTRA_USERS=($(cat slurmusers.txt | tr "\n" " "))
+for USER in {"root","slurm",${EXTRA_USERS[*]}}; do
+    ./create_ssh_keys $USER $HOST $KEYFILE
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        echo "Error: Unable to configure SSH for user $USER. Try again by running ./create_ssh_keys $USER $HOST [keyfile]"
+    fi
+done
+echo "Done."
+
+# Configure HTTPS
+echo "Configuring HTTPS for RSP..."
+./provisioners/create_cert.sh $HOST $KEYFILE $CONTROL_IP
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    exit $STATUS
+fi
+echo "Done."
+
+echo "Adding ca certificate to each node and localhost..."
+for NODE in {"node1","node2","node3"}; do
+    echo "Starting $NODE..."
+    ./provisioners/add_ca_cert.sh $NODE $KEYFILE
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        exit $STATUS
+    fi
+    echo "Done $NODE..."
+done
+echo "Starting localhost.."
+./provisioners/add_ca_cert.sh
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    exit $STATUS
+fi
+echo "Done localhost..."
+echo "Done."
 
 echo "Setting up NFS..."
 sudo ./provisioners/provision_nfs_client.sh
@@ -85,12 +157,9 @@ if [[ $STATUS -ne 0 ]]; then
 fi
 echo "Done."
 
-EXTRA_USERS=($(cat slurmusers.txt | tr "\n" " "))
-for USER in {"root","slurm",${EXTRA_USERS[*]}}; do
-    ./create_ssh_keys $USER $HOST $KEYFILE
-    STATUS=$?
-    if [[ $STATUS -ne 0 ]]; then
-        echo "Error: Unable to configure SSH for user $USER. Try again by running ./create_ssh_keys $USER $HOST [keyfile]"
-    fi
+echo "Starting SSH reverse proxies for R Session callbacks..."
+for NODE in {"control","node1","node2","node3"}; do
+    ./provisioners/start_reverse_proxy.sh $NODE $KEYFILE $RSP_PORT
 done
 echo "Done."
+
