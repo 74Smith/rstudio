@@ -98,7 +98,7 @@ private:
    boost::asio::io_service& ioService_;
    core::system::AsioProcessSupervisor& supervisor_;
 
-   boost::shared_ptr<boost::asio::deadline_timer> jobStreamTimer;
+   boost::shared_ptr<boost::asio::deadline_timer> jobStreamTimer_;
 
    core::Error getJobSummary(
       const std::string& username,

@@ -516,7 +516,7 @@ Error SlurmApi::streamJobs(const std::string& username,
    SharedThis instance(shared_from_this());
 
    // Get long format
-   return getJobSummary("", username, false, [=](const JobList& jobs, Error error)
+   Error error = getJobSummary("", username, false, [=](const JobList& jobs, Error error)
    {
       onJobsChunk(jobs, error);
 
@@ -530,20 +530,37 @@ Error SlurmApi::streamJobs(const std::string& username,
       if (!doCancel)
       {
          // Wait 5 or seconds before retrying.
-         instance->jobStreamTimer.reset(
+         instance->jobStreamTimer_.reset(
             new boost::asio::deadline_timer(ioService_, boost::posix_time::seconds(5)));
          // Check the flag again.
-         instance->jobStreamTimer->async_wait(boost::bind(&SlurmApi::onStreamJobsCallback,
+         instance->jobStreamTimer_->async_wait(boost::bind(&SlurmApi::onStreamJobsCallback,
                                                           boost::weak_ptr<SlurmApi>(instance->shared_from_this()),
                                                           boost::asio::placeholders::error,
                                                           username,
                                                           onJobsChunk,
                                                           cancelFlag,
                                                           flagMutex));
-
-
       }
    });
+
+   // If there was an error updating the job status, try getting the jobs again in 5 seconds.
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to stream job summaries.");
+      LOG_ERROR(error);
+
+      jobStreamTimer_.reset(
+         new boost::asio::deadline_timer(ioService_, boost::posix_time::seconds(5)));
+      jobStreamTimer_->async_wait(boost::bind(&SlurmApi::onStreamJobsCallback,
+                                             boost::weak_ptr<SlurmApi>(shared_from_this()),
+                                             boost::asio::placeholders::error,
+                                             username,
+                                             onJobsChunk,
+                                             cancelFlag,
+                                             flagMutex));
+   }
+
+   return error;
 }
 
 Error SlurmApi::submitJob(
