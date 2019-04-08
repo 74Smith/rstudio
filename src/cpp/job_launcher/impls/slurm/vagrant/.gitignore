@@ -3,5 +3,8 @@
 *.cbp
 *.lic
 *.pem
+*.crt
+*.key
 rstudio-slurm-launcher
 aws-conf.yml
+vagrant-conf.yml

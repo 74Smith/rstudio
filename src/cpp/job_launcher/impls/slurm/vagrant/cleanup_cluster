@@ -48,6 +48,15 @@ for USER in {"slurm",${EXTRA_USERS[*]}}; do
 done
 echo "Done."
 
+# Remove the slurmusers user group
+echo "Cleaning up the slurmusers user group..."
+sudo groupdel slurmusers
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to delete the slurm users user group: $STATUS"
+fi
+echo "Done."
+
 # Clean up home folders
 echo "Cleaning up home dir..."
 sudo rm -rf /rstudio-test/slurm
@@ -68,6 +77,18 @@ for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
     sudo sh -c "cat /etc/hosts.bak > /etc/hosts"
 done
 
+# Remove the ca-cert file.
+sudo rm -rf /usr/local/share/ca-certificates/rsp/slurm_cluster.crt
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to remove ca-cert file: $STATUS"
+fi
+sudo update-ca-certificates
+STATUS=$?
+if [[ $STATUS -ne 0 ]]; then
+    echo "Failed to update ca-cert repository: $STATUS"
+fi
+
 echo "Cleaning up vagrant cluster..."
 vagrant destroy --force --parallel
 STATUS=$?
@@ -75,3 +96,24 @@ if [[ $STATUS -ne 0 ]]; then
     echo "Failed to destroy cluster."
 fi
 echo "Done."
+
+# Remove the vagrant machines from known hosts for root.
+echo "Cleaning up known hosts..."
+for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
+    sudo ssh-keygen -f "/root/.ssh/known_hosts" -R $MACHINE
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        echo "Failed to remove $MACHINE from known hosts: $STATUS"
+    fi
+done
+
+HOME_DIR=~
+for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
+    ssh-keygen -f "$HOME_DIR/.ssh/known_hosts" -R $MACHINE
+    STATUS=$?
+    if [[ $STATUS -ne 0 ]]; then
+        echo "Failed to remove $MACHINE from known hosts: $STATUS"
+    fi
+done
+echo "Done."
+

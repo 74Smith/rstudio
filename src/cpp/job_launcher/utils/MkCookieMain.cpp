@@ -42,8 +42,9 @@ int main(int argc, char** argv)
    if (error)
       return exitFailure(error, ERROR_LOCATION);
 
+   // Default expiry time of 7 days.
    std::string userId = argv[1];
-   int expireHours = (argc > 2) ? (safe_convert::stringTo(argv[2], 1)) : 24;
+   int expireHours = (argc > 2) ? (safe_convert::stringTo(argv[2], 1)) : (24 * 7);
 
    http::Cookie authCookie =
          http::secure_cookie::createSecureCookie("user-id", userId, http::Request(),
