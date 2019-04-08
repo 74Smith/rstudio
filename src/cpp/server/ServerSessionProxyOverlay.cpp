@@ -283,16 +283,20 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          alteredResponse.assign(response);
          alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
 
-         // stamp the base address on a response cookie to ensure we always have access to it
+
          std::string baseAddress = pContext->request()->headerValue(kSessionBaseUrlHeader);
-         bool isSecure = boost::starts_with(pContext->request()->absoluteUri(), "https");
-         http::Cookie cookie(*pContext->request().get(),
-                             kBaseAddressCookie,
-                             baseAddress,
-                             baseAddress,
-                             true,        // HTTP only
-                             isSecure);
-         alteredResponse.addCookie(cookie);
+         if (!baseAddress.empty())
+         {
+            // stamp the base address on a response cookie to ensure we always have access to it
+            bool isSecure = boost::starts_with(pContext->request()->absoluteUri(), "https");
+            http::Cookie cookie(*pContext->request().get(),
+                                kBaseAddressCookie,
+                                baseAddress,
+                                baseAddress,
+                                true,        // HTTP only
+                                isSecure);
+            alteredResponse.addCookie(cookie);
+         }
 
          pContext->connection()->writeResponse(alteredResponse);
       }
