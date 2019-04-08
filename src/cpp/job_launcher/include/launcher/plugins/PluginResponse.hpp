@@ -75,12 +75,12 @@ struct PluginResponse : public PluginMessage
 public:
    PluginResponse() : requestId(0), responseId(0) {}
    PluginResponse(int messageType, uint64_t requestId = 0, uint64_t responseId = 0);
-   PluginResponse(const json::Object& json);
+   PluginResponse(const core::json::Object& json);
 
-   // helper method to deserialize from json
+   // helper method to deserialize from core::json
    // this should be used instead of the individual constructors for each response type
    // because this method can automatically determine the type of the response
-   static boost::shared_ptr<PluginResponse> fromJson(const json::Object& json);
+   static boost::shared_ptr<PluginResponse> fromJson(const core::json::Object& json);
 
    uint64_t requestId;
    uint64_t responseId;
