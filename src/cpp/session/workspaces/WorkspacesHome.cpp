@@ -438,11 +438,12 @@ private:
          auto it = rpcResult.get_obj().find("jobs");
          if (it != rpcResult.get_obj().end())
          {
-            result["jobs"] = (*it).value();
+            json::Value jobsValue = (*it).value();
+            result["jobs"] = jobsValue;
 
             // add jupyter sessions to the list of sessions
             json::Array jupyterSessions;
-            api::jupyterSessionsFromJobs((*it).value().get_array(), hostPageUrl, &jupyterSessions);
+            api::jupyterSessionsFromJobs(jobsValue.get_array(), hostPageUrl, &jupyterSessions);
             for (const json::Value& val : jupyterSessions)
                result["sessions"].get_array().push_back(val);
          }
