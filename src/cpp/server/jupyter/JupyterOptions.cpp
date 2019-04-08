@@ -94,9 +94,10 @@ ProgramStatus Options::read()
 
    // read options
    bool help = false;
+   const char* const argv[] = {"dummy", nullptr};
    ProgramStatus status = core::program_options::read(optionsDesc,
-                                                      0,
-                                                      nullptr,
+                                                      1,
+                                                      argv,
                                                       &help);
 
    // forcefully disable Jupyter integration if the Job Launcher is not
