@@ -250,7 +250,7 @@ std::string FileOutputStream::buildTailCommand(const std::string& file)
    // Base tail command
    std::string tailCommand = "tail -n +1";
    tailCommand += (stream_ ? " -f " : " ");
-   tailCommand += file;
+   tailCommand += "\"" + file + "\"";
 
    return tailCommand;
 }

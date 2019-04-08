@@ -90,8 +90,12 @@ Error removeOutputFile(const FilePath& file, const std::string& username)
 
 }
 
+const std::string NodeField::Host         = "NodeHostName";
+const std::string NodeField::Address      = "NodeAddr";
+
 const std::string JobField::Arguments     = "Arguments";
 const std::string JobField::Command       = "Command";
+const std::string JobField::Comment       = "Comment";
 const std::string JobField::EligibleTime  = "EligibleTime";
 const std::string JobField::ErrorFile     = "StdErr";
 const std::string JobField::EndTime       = "EndTime";
@@ -280,6 +284,45 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
    *pStatusMessage = statusMessage;
 
    return Success();
+}
+
+Error SlurmApi::getNodes(
+   const JobPtr& pJob,
+   const GetNodeHandler& onResult)
+{
+   SlurmCommand showNodeCmd = SlurmCommand::Control;
+   showNodeCmd.args.push_back(ControlOptions::Show.toString());
+   showNodeCmd.args.push_back(ControlOptions::Node.toString(pJob->host));
+
+   return doExecCmd(
+      showNodeCmd,
+      "*",
+      [=](const std::string& responseStr, Error error)
+   {
+      std::vector<std::string> emptyVec;
+      if (error)
+         return onResult(emptyVec, error);
+
+      NodeList nodeList;
+      error = parseSlurmNodes(responseStr, &nodeList);
+      if (error)
+         return onResult(emptyVec, error);
+      else if (nodeList.empty())
+      {
+         LOG_ERROR_MESSAGE("No nodes returned from 'scontrol show nodes' for job " + pJob->id);
+         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+      }
+      else if (nodeList.size() > 1)
+      {
+         LOG_ERROR_MESSAGE("Multiple nodes returned from 'scontrol show nodes' for job " + pJob->id + " when 1 was expected.");
+         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+      }
+
+      onResult(
+         { nodeList.begin()->second.find(NodeField::Address)->second },
+         Success());
+   });
+
 }
 
 Error SlurmApi::getJob(
@@ -473,7 +516,7 @@ Error SlurmApi::streamJobs(const std::string& username,
    SharedThis instance(shared_from_this());
 
    // Get long format
-   return getJobSummary("", username, false, [=](const JobList& jobs, Error error)
+   Error error = getJobSummary("", username, false, [=](const JobList& jobs, Error error)
    {
       onJobsChunk(jobs, error);
 
@@ -487,20 +530,37 @@ Error SlurmApi::streamJobs(const std::string& username,
       if (!doCancel)
       {
          // Wait 5 or seconds before retrying.
-         instance->jobStreamTimer.reset(
+         instance->jobStreamTimer_.reset(
             new boost::asio::deadline_timer(ioService_, boost::posix_time::seconds(5)));
          // Check the flag again.
-         instance->jobStreamTimer->async_wait(boost::bind(&SlurmApi::onStreamJobsCallback,
+         instance->jobStreamTimer_->async_wait(boost::bind(&SlurmApi::onStreamJobsCallback,
                                                           boost::weak_ptr<SlurmApi>(instance->shared_from_this()),
                                                           boost::asio::placeholders::error,
                                                           username,
                                                           onJobsChunk,
                                                           cancelFlag,
                                                           flagMutex));
-
-
       }
    });
+
+   // If there was an error updating the job status, try getting the jobs again in 5 seconds.
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to stream job summaries.");
+      LOG_ERROR(error);
+
+      jobStreamTimer_.reset(
+         new boost::asio::deadline_timer(ioService_, boost::posix_time::seconds(5)));
+      jobStreamTimer_->async_wait(boost::bind(&SlurmApi::onStreamJobsCallback,
+                                             boost::weak_ptr<SlurmApi>(shared_from_this()),
+                                             boost::asio::placeholders::error,
+                                             username,
+                                             onJobsChunk,
+                                             cancelFlag,
+                                             flagMutex));
+   }
+
+   return error;
 }
 
 Error SlurmApi::submitJob(

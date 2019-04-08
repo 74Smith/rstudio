@@ -730,14 +730,14 @@ void Api::getJobNetwork(uint64_t requestId,
 
    // fetch the network information for the cluster
    kubernetesApi_->getNodes(
-    [=](const json::Array& nodes)
+    [instance, requestId, pJob](const json::Array& nodes)
     {
        boost::unique_lock<boost::mutex> jobLock = pJob->lock();
        std::vector<std::string> ipAddresses = getIpAddressesForNode(nodes, pJob->host);
-       JobNetworkResponse response(requestId, nextResponseId(), pJob->host, ipAddresses);
+       JobNetworkResponse response(requestId, instance->nextResponseId(), pJob->host, ipAddresses);
        instance->comms_->sendResponse(response);
     },
-    [=](const Error& error)
+    [instance, requestId, pJob](const Error& error)
     {
        LOG_ERROR(error);
 
