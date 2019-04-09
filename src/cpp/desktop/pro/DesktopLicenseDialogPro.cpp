@@ -95,9 +95,6 @@ void LicenseDialog::updateDisplay()
    {
       QPushButton* pQuitButton = new QPushButton(tr("Quit"));
       ui->buttonBox->addButton(pQuitButton, QDialogButtonBox::RejectRole);
-      connect(pQuitButton, &QPushButton::clicked,
-              this, &LicenseDialog::quit);
-
       ui->buttonBox->button(QDialogButtonBox::Ok)->setVisible(false);
    }
 
@@ -446,19 +443,8 @@ void LicenseDialog::accept()
    QDialog::accept();
 }
 
-void LicenseDialog::quit()
-{
-   desktop::activation().emitLaunchError();
-}
-
 void LicenseDialog::reject()
 {
-   // if we have a quit button, then closing via [x] or hitting ESC should trigger it
-   if (showQuitButton_)
-   {
-      quit();
-      return;
-   }
    QDialog::reject();
 }
 

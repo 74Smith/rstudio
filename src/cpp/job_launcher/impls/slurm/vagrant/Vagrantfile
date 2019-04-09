@@ -1,4 +1,4 @@
-conf = YAML.load_file(File.join(File.dirname(__FILE__), 'aws-conf.yml'))
+conf = YAML.load_file(File.join(File.dirname(__FILE__), 'vagrant-conf.yml'))
 
 Vagrant.configure("2") do |config|
     config.vm.synced_folder ".", "/rstudio"
@@ -10,18 +10,18 @@ Vagrant.configure("2") do |config|
     config.vm.provider "aws" do |aws, override|
         aws.access_key_id = conf["access-key"]
         aws.secret_access_key = conf["secret-key"]
-        aws.keypair_name = "SlurmCluster-Key"
-        aws.ami = "ami-076e276d85f524150"
-        aws.region = "us-west-2"
-        aws.subnet_id = "subnet-0127184620def2f92"
-        aws.security_groups = "sg-0164fcf088d78a1a8"
+        aws.keypair_name = conf["keypair"]
+        aws.ami = conf["ami"]
+        aws.region = conf["region"]
+        aws.subnet_id = conf["subnet"]
+        aws.security_groups = conf["security-group"]
         aws.elastic_ip = true
 
         override.ssh.username = "ubuntu"
         override.ssh.private_key_path = conf["private-key"]
 
         aws.tags = {
-            "rs:environment" => "qa",
+            "rs:environment" => conf["env"],
             "rs:owner" => conf["owner"],
             "rs:project" => conf["project"]
         }
@@ -39,7 +39,6 @@ Vagrant.configure("2") do |config|
                         echo control > /etc/hostname
                         hostname `cat /etc/hostname`"
         end
-        control.vm.provision "shell", path: "provisioners/create_cert.sh"
         control.vm.provision "shell", path: "provisioners/install_slurm.sh"
         control.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
         control.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"
@@ -113,6 +112,7 @@ Vagrant.configure("2") do |config|
             override.vm.box = "ubuntu/xenial64"
             override.vm.network "private_network", ip: "10.0.0.7"
             override.vm.provision "shell", path: "provisioners/provision_nfs.sh", args: ["/rstudio/" + conf["private-key"], "ubuntu"]
+            override.vm.provision "restart_nfs", type: "shell", path: "provisioners/restart_nfs.sh", args: ["/rstudio/" + conf["private-key"], "ubuntu"]
         end
 
         nfs.vm.provider "aws" do |aws, override|
@@ -129,6 +129,7 @@ Vagrant.configure("2") do |config|
             end
             override.vm.provision "shell" , inline: "cat /rstudio/aws_hosts >> /etc/hosts"
             override.vm.provision "shell", path: "provisioners/provision_nfs.sh", args: ["/rstudio/" + conf["private-key"], "ubuntu"]
+            override.vm.provision "restart_nfs", type: "shell", path: "provisioners/restart_nfs.sh", args: ["/rstudio/" + conf["private-key"], "ubuntu"]
         end
     end
 end

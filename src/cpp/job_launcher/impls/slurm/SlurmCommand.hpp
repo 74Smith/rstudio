@@ -89,20 +89,22 @@ private:
 
 struct BatchOptions
 {
-   static const SlurmOption JobName;
-   static const SlurmOption User;
-   static const SlurmOption Partitions;
-   static const SlurmOption WorkingDir;
+   static const SlurmOption Comment;
    static const SlurmOption CpuCount;
+   static const SlurmOption Error;
+   static const SlurmOption JobName;
    static const SlurmOption Memory;
    static const SlurmOption Output;
-   static const SlurmOption Error;
+   static const SlurmOption Partitions;
+   static const SlurmOption User;
+   static const SlurmOption WorkingDir;
 };
 
 struct ControlOptions
 {
    static const SlurmOption Config;
    static const SlurmOption Jobs;
+   static const SlurmOption Node;
    static const SlurmOption Show;
 };
 
