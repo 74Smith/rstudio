@@ -24,8 +24,8 @@
 #include <server_core/SocketRpc.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
 
-#include <server/launcher/LauncherConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 

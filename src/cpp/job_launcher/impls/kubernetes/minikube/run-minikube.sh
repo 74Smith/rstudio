@@ -66,6 +66,9 @@ sleep 5
 #echo "Building docker images..."
 #echo "cd /docker && /docker/build-images.sh && exit" | minikube ssh
 
+# stop the mount
+kill %1
+
 echo "Creating service account and permissions..."
 
 # create service account with necessary API permissions
@@ -110,7 +113,5 @@ echo "Add the following to /etc/rstudio/launcher.kubernetes.conf:"
 echo "---"
 echo "auth-token=$KUBERNETES_AUTH_TOKEN"
 echo "api-url=https://$(minikube ip):8443"
-
-kill %1
 
 
