@@ -1121,10 +1121,11 @@ void constructJob(const std::string& sessionUrl,
       // if this is a Jupyter notebook job, then we need to store a special tag
       // so that workspaces can construct the URL properly so that future session clicks
       // take the user to the notebook itself, and not the root of the session (the browse URL)
-      size_t pos = sessionUrl.find("/notebooks/");
+      std::string notebookUrl = "/notebooks/";
+      size_t pos = sessionUrl.find(notebookUrl);
       if (pos != std::string::npos)
       {
-         std::string notebookName = sessionUrl.substr(pos + 11);
+         std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
    }

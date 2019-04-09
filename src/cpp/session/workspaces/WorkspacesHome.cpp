@@ -582,7 +582,7 @@ private:
          json::Object notebookJson;
          notebookJson["name"] = notebookPath.filename();
          notebookJson["path"] = aliasedDir;
-         notebookJson["last_used"] = (double)notebookPath.lastWriteTime() * 1000.0;
+         notebookJson["last_used"] = static_cast<double>(notebookPath.lastWriteTime()) * 1000.0;
 
          notebooksJson.push_back(notebookJson);
       }

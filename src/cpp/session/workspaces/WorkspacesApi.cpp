@@ -711,7 +711,7 @@ Error createNewSession(const std::string& hostPageUrl,
       // all paths are resolved from the user's home path
       // construct a path representing the location of the notebook, relative to home
       // by stripping off the home path moniker
-      boost::regex re("~[\\/]?");
+      boost::regex re("^~[\\/]?");
       std::string relativePath = boost::regex_replace(path, re, "");
       std::string notebookPath = (relativePath.empty() ? name : relativePath + "/" + name);
 
