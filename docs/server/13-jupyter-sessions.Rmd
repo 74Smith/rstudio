@@ -57,9 +57,8 @@ When running Jupyter sessions in containers, such as by using the Kubernetes Job
 
 1) Python 2.7 or Python 3.x
 2) JupyterLab and/or Jupyter Notebook installation
-3) RSP session binaries. See the following section for more details
+3) RSP session binaries
 4) If creating container users (see [Server Configuration]), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools. 
 
-The RSP session binaries (mentioned in step 3 above) are needed to run the setup code which actually invokes the Jupyter session. To get the session binaries in your container: 
+For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any Jupyter session images you intend to create. This will allow you to use that one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add/modify Jupyter versions or add additional versions of Python if desired. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
-TODO: How does the customer get this easily?

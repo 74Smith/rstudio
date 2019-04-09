@@ -44,6 +44,8 @@ core::Error createNewSession(const std::string& hostPageUrl,
                              const std::string& workingDir,
                              const core::json::Value& launchParams,
                              const std::string& workbench,
+                             const std::string& path,
+                             const std::string& name,
                              std::string* pNewSessionUrl,
                              std::string* pNewSessionId);
 

@@ -75,6 +75,12 @@ interface IRecentProject {
    canonical_path: string;
 }
 
+interface IRecentNotebook {
+   name: string;
+   path: string;
+   last_used: number;
+}
+
 interface IShareTime {
    user: string;
    time: number;
@@ -179,6 +185,7 @@ interface IModel {
    sessions: ISession[];
    shared_projects: ISharedProject[];
    projects: IRecentProject[];
+   notebooks: IRecentNotebook[];
    recently_published: IPublishRecord[];
    jobs: IJob[];
    jobs_error: IRpcError | null;

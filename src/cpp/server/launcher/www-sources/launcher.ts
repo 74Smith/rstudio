@@ -194,7 +194,7 @@ class LauncherUI {
            return;
         }
         let target: any = evt.target;
-        nameInput.value = this.input.default_names[target.selectedIndex];
+        nameInput.value = this.input.default_names[target.selectedIndex] || this.input.default_names[0];
 
         // Repopulate the available clusters based on selected workbench
         this.populateAvailableClusters(this.input.workbenches[target.selectedIndex]);
@@ -203,8 +203,15 @@ class LauncherUI {
         this.showClusterOptions(this.cluster.selectedIndex);
      });
 
-      // Default the workbench to RStudio
-      this.workbench.selectedIndex = this.input.workbenches.indexOf("RStudio");
+      // Default the workbench to RStudio if it is available
+      // when launching Jupyter notebook projects, only Jupyter workbenches are applicable
+      let index = this.input.workbenches.indexOf("RStudio");
+      if (index == -1) {
+         index = 0;
+      }
+      this.workbench.selectedIndex = index;
+
+      const workbenchName = this.input.workbenches[index];
 
       // Add workbench selector to form
       workbenchHost.appendChild(this.workbench);
@@ -220,8 +227,8 @@ class LauncherUI {
       this.cluster = document.createElement('select');
       this.cluster.className = this.uiOptions.select_class;
 
-      // Initially populate the available clusters for the default workbench
-      this.populateAvailableClusters("RStudio");
+      // populate the available clusters for the default workbench
+      this.populateAvailableClusters(workbenchName);
 
       // Change cluster options whenever cluster changes
       this.cluster.addEventListener("change", (evt) => {

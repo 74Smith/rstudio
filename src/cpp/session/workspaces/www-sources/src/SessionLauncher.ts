@@ -26,7 +26,9 @@ export default class SessionLauncher {
                readonly params: LaunchSpec,
                readonly username: string, 
                readonly projectId: string,
-               readonly workingDir: string)
+               readonly workingDir: string,
+               readonly path: string = "",
+               readonly name: string = "")
    {
    }
 
@@ -37,6 +39,8 @@ export default class SessionLauncher {
          contentType: "application/json",
          data: JSON.stringify({
             launch_parameters: that.params,
+            name: that.name,
+            path: that.path,
             project_id: that.projectId,
             workbench: that.workbench,
             working_directory: that.workingDir

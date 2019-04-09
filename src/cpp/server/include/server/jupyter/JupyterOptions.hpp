@@ -61,7 +61,6 @@ public:
    const std::string& defaultSessionContainerImage() const { return defaultSessionContainerImage_; }
    const std::string& sessionContainerImages() const { return sessionContainerImages_; }
    const std::string& adhocContainerImages() const { return adhocContainerImages_; }
-   int sessionContainerPort() const { return sessionContainerPort_; }
 
 private:
    bool labsEnabled_;
@@ -81,7 +80,6 @@ private:
    std::string defaultSessionContainerImage_;
    std::string sessionContainerImages_;
    std::string adhocContainerImages_;
-   int sessionContainerPort_;
 };
 
 } // namespace jupyter

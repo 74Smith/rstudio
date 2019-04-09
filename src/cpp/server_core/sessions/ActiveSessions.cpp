@@ -13,12 +13,11 @@
 
 #include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
 
 namespace rstudio {
 namespace server_core {
 namespace sessions {
-
-#define kSessionIdTag "rstudio-r-session-id"
 
 using namespace core;
 

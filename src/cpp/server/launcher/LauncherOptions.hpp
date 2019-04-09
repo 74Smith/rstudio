@@ -21,9 +21,9 @@
 #include <boost/utility.hpp>
 
 #include <server_core/SecureDictionary.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
 #include <core/FilePath.hpp>
 
-#include <server/launcher/LauncherConstants.hpp>
 #include <monitor/MonitorConstants.hpp>
 
 namespace rstudio {

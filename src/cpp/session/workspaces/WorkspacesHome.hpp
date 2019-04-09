@@ -49,6 +49,9 @@ void newSessionUrlRequestHandler(
 void deleteSessionDirRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 
+void writeNotebookPathHandler(
+         const core::http::Request& request, core::http::Response* pResponse);
+
 void shutdownSessionsRequestHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
