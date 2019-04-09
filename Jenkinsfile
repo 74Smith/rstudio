@@ -221,7 +221,6 @@ try {
         if (env.JOB_NAME == 'IDE/open-source-pipeline/v1.2') {
           trigger_external_build('IDE/macos-v1.2')
           trigger_external_build('IDE/windows-v1.2')
-          trigger_external_build('IDE/rsp-jupyter')
         }
         parallel parallel_containers
 
@@ -238,6 +237,10 @@ try {
           trigger_external_build('IDE/macos-v1.2-pro')
           trigger_external_build('IDE/windows-v1.2-pro')
           trigger_external_build('IDE/session')
+        }
+
+        if (env.JOB_NAME == 'IDE/pro-pipeline/v1.2-patch') {
+          trigger_external_build('IDE/rsp-jupyter')
         }
 
         slackSend channel: params.SLACK_CHANNEL, color: 'good', message: "${messagePrefix} passed (${currentBuild.result})"
