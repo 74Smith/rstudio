@@ -97,6 +97,10 @@ try {
 
       messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
+      environment {
+        PYPI_CREDS = credentials('pypi')
+      }
+
       dir('src/cpp/session/workspaces/rsp-jupyter') {  
         stage('Docker build') {
           parallel(
@@ -130,19 +134,15 @@ try {
           publishArtifacts()
         }
         stage('PyPI upload') {
-          environment {
-            PYPI_CREDS = credentials('pypi')
-
-            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl ."
-            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}.tar.gz ."
-            sh "pip install --user --upgrade twine setuptools wheel"
-            sh """python -m twine upload \
-              -u ${PYPI_CREDS_USR} \
-              -p ${PYPI_CREDS_PSW} \
-              rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl \
-              rsp-jupyter-${RELEASE_VERSION}.tar.gz \
-               """
-          }
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}.tar.gz ."
+          sh "pip install --user --upgrade twine setuptools wheel"
+          sh """python -m twine upload \
+             -u ${PYPI_CREDS_USR} \
+             -p ${PYPI_CREDS_PSW} \
+             rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl \
+             rsp-jupyter-${RELEASE_VERSION}.tar.gz \
+             """
         }
       }
     }
