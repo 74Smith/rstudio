@@ -73,7 +73,7 @@ def buildAndTest(pyVersion) {
 
 def publishArtifacts() {
     // Promote master builds to S3
-    cmd = "aws s3 sync dist s3://rstudio-rsp-jupyter/"
+    cmd = "aws s3 sync dist s3://rstudio-ide-build/rsp-jupyter/"
     sh cmd
 }
 
@@ -134,8 +134,8 @@ try {
             PYPI_CREDS = credentials('pypi')
           }
           steps {
-            sh "aws s3 cp s3://rstudio-rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl ."
-            sh "aws s3 cp s3://rstudio-rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}.tar.gz ."
+            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl ."
+            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}.tar.gz ."
             sh "pip install --user --upgrade twine setuptools wheel"
             sh """python -m twine upload \
               -u ${PYPI_CREDS_USR} \
