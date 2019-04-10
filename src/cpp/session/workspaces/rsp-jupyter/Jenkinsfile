@@ -130,13 +130,13 @@ try {
           publishArtifacts()
         }
         stage('PyPI upload') {
-          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
           sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${rstudioVersion}.tar.gz ."
           sh "pip install --user --upgrade twine setuptools wheel"
           sh """python -m twine upload \
              -u ${PYPI_CREDS_USR} \
              -p ${PYPI_CREDS_PSW} \
-             rsp-jupyter-${rstudioVersion}-py2.py3-none-any.whl \
+             rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl \
              rsp-jupyter-${rstudioVersion}.tar.gz \
              """
         }
