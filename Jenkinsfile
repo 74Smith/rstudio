@@ -218,7 +218,7 @@ try {
             }
         }
         // trigger desktop builds if we're in open-source repo
-        if (env.JOB_NAME == 'IDE/open-source-pipeline/v1.2') {
+        if (env.JOB_NAME == 'IDE/open-source-pipeline/v1.2-patch') {
           trigger_external_build('IDE/macos-v1.2')
           trigger_external_build('IDE/windows-v1.2')
         }
@@ -227,19 +227,14 @@ try {
         // trigger downstream pro artifact builds if we're finished building
         // the pro variants
         // additionally, run qa-autotest against the version we've just built
-        if (env.JOB_NAME == 'IDE/pro-pipeline/master') {
-          trigger_external_build('IDE/pro-docs')
-          trigger_external_build('IDE/launcher-docs')
-          trigger_external_build('IDE/pro-desktop-docs')
-          trigger_external_build('IDE/qa-autotest')
-          trigger_external_build('IDE/qa-automation')
-          trigger_external_build('IDE/monitor')
+        if (env.JOB_NAME == 'IDE/pro-pipeline/v1.2-patch') {
+          trigger_external_build('IDE/pro-docs-v1.2')
+          trigger_external_build('IDE/launcher-docs-v1.2')
+          trigger_external_build('IDE/pro-desktop-docs-v1.2')
+          trigger_external_build('IDE/monitor-v1.2')
           trigger_external_build('IDE/macos-v1.2-pro')
           trigger_external_build('IDE/windows-v1.2-pro')
-          trigger_external_build('IDE/session')
-        }
-
-        if (env.JOB_NAME == 'IDE/pro-pipeline/v1.2-patch') {
+          trigger_external_build('IDE/session-v1.2')
           trigger_external_build('IDE/rsp-jupyter')
         }
 
