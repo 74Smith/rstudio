@@ -304,7 +304,7 @@ void SlurmApi::suspendJob(
    const std::string& id,
    const ControlResponseHandler& onResult)
 {
-   SlurmCommand suspendCmd = SlurmCommand::Control;
+   SlurmCommand suspendCmd = SlurmCommands::Control;
    suspendCmd.args.push_back(ControlOptions::Suspend.toString());
    suspendCmd.args.push_back(id);
 
@@ -347,7 +347,7 @@ Error SlurmApi::getNodes(
    const JobPtr& pJob,
    const GetNodeHandler& onResult)
 {
-   SlurmCommand showNodeCmd = SlurmCommand::Control;
+   SlurmCommand showNodeCmd = SlurmCommands::Control;
    showNodeCmd.args.push_back(ControlOptions::Show.toString());
    showNodeCmd.args.push_back(ControlOptions::Node.toString(pJob->host));
 
@@ -387,7 +387,7 @@ Error SlurmApi::getJob(
    const std::string& username,
    const GetJobHandler& onResult)
 {
-   SlurmCommand getJobCmd = SlurmCommand::Control;
+   SlurmCommand getJobCmd = SlurmCommands::Control;
    getJobCmd.args.push_back(ControlOptions::Show.toString());
    getJobCmd.args.push_back(ControlOptions::Jobs.toString(id));
 
@@ -453,7 +453,7 @@ Error SlurmApi::getJobs(
          const size_t jobSummariesCount = jobSummaries.size();
          for (auto jobSummary: jobSummaries)
          {
-            SlurmCommand jobsCmd = SlurmCommand::Control;
+            SlurmCommand jobsCmd = SlurmCommands::Control;
             jobsCmd.args.push_back(ControlOptions::Show.toString());
             jobsCmd.args.push_back(ControlOptions::Jobs.toString(jobSummary.first));
 
@@ -495,7 +495,7 @@ Error SlurmApi::getJobs(
 
 Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
 {
-   SlurmCommand jobsCmd = SlurmCommand::Control;
+   SlurmCommand jobsCmd = SlurmCommands::Control;
    jobsCmd.args.push_back(ControlOptions::Show.toString());
    jobsCmd.args.push_back(ControlOptions::Jobs.toString());
 
@@ -519,7 +519,7 @@ Error SlurmApi::getPartitions(
    const GetPartitionsHandler& onResult)
 {
    return doExecCmd(
-      SlurmCommand::Partitions,
+      SlurmCommands::Partitions,
       username,
       [=](const std::string& cmdResult, Error error)
    {
@@ -714,7 +714,7 @@ void SlurmApi::doCancelJob(
    const ControlResponseHandler& onResult,
    const std::string& stateFilter)
 {
-   SlurmCommand cancelCommand = SlurmCommand::Cancel;
+   SlurmCommand cancelCommand = SlurmCommands::Cancel;
    cancelCommand.args.push_back(id);
    if (!stateFilter.empty())
    {
@@ -758,7 +758,7 @@ Error SlurmApi::getJobSummary(const std::string& id,
                               bool shortFormat,
                               const GetJobsHandler& onResult)
 {
-   SlurmCommand queueCmd = SlurmCommand::Queue;
+   SlurmCommand queueCmd = SlurmCommands::Queue;
    queueCmd.args.push_back(shortFormat ?
        QueueOptions::ShortFormat.toString() :
        QueueOptions::LongFormat.toString());
@@ -799,7 +799,7 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
                                   bool shortFormat,
                                   JobList* pJobSummaries)
 {
-   SlurmCommand queueCmd = SlurmCommand::Queue;
+   SlurmCommand queueCmd = SlurmCommands::Queue;
    queueCmd.args.push_back(shortFormat ?
                            QueueOptions::ShortFormat.toString() :
                            QueueOptions::LongFormat.toString());

@@ -739,7 +739,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
 Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, SlurmCommand* pSlurmJob)
 {
    assert(pSlurmJob);
-   *pSlurmJob = SlurmCommand::Batch;
+   *pSlurmJob = SlurmCommands::Batch;
 
    // Set up the sh script as stdIn.
    std::string* cmd;

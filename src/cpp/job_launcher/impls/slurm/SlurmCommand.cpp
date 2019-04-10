@@ -22,11 +22,11 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-const SlurmCommand SlurmCommand::Batch       = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
-const SlurmCommand SlurmCommand::Cancel      = SlurmCommand("scancel");
-const SlurmCommand SlurmCommand::Control     = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
-const SlurmCommand SlurmCommand::Queue       = SlurmCommand("squeue", { "--noheader", "--state=all" });
-const SlurmCommand SlurmCommand::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
+const SlurmCommand SlurmCommands::Batch       = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
+const SlurmCommand SlurmCommands::Cancel      = SlurmCommand("scancel");
+const SlurmCommand SlurmCommands::Control     = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
+const SlurmCommand SlurmCommands::Queue       = SlurmCommand("squeue", { "--noheader", "--state=all" });
+const SlurmCommand SlurmCommands::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
 
 const SlurmOption BatchOptions::Comment      = SlurmOption("--comment");
 const SlurmOption BatchOptions::CpuCount     = SlurmOption("--cpus-per-task");
