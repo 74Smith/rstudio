@@ -17,8 +17,6 @@ else:
 print('setup.py using python', sys.version_info[0])
 print('ipython_dependency:', ipython_dependency)
 
-BUILD = os.environ.get('BUILD_NUMBER', '9999')
-
 setup(name='rsp-jupyter',
       version='{major}.{minor}.{patch}-{suffix}'.format(major=os.environ['RSTUDIO_VERSION_MAJOR'], 
                                                         minor=os.environ['RSTUDIO_VERSION_MINOR'],
