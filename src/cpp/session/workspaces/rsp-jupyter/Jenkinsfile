@@ -115,7 +115,7 @@ try {
               img.inside("-v ${env.WORKSPACE}:/rsp-jupyter") {
                 sh "pip install --user --upgrade twine setuptools wheel"
                 print "building python wheel package"
-                sh 'python setup.py sdist bdist_wheel'
+                sh 'python setup.py sdist bdist_wheel --universal'
                 archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
                 stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
               }

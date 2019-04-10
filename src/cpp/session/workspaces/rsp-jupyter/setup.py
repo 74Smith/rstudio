@@ -33,8 +33,7 @@ setup(name='rsp-jupyter',
       license='GPL-2.0',
       packages=['rsp-jupyter'],
       install_requires=[
-          'notebook',
-          'six'
+          'notebook'
       ] + ipython_dependency,
       include_package_data=True,
       zip_safe=False)
