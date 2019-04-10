@@ -132,8 +132,7 @@ try {
         stage('PyPI upload') {
           environment {
             PYPI_CREDS = credentials('pypi')
-          }
-          steps {
+
             sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl ."
             sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}.tar.gz ."
             sh "pip install --user --upgrade twine setuptools wheel"
