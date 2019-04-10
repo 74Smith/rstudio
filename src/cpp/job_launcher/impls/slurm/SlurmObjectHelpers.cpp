@@ -397,16 +397,37 @@ bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath)
 
 boost::optional<int> parseExitCode(const std::string& exitCode)
 {
-   // ExitCode is in the from "script:slurm". We want whichever is non-zero.
-   // Depending on the source (squeue vs. sbatch) it may just be the script exit code.
+   // ExitCode is in the from "script:signal". We want whichever is non-zero.
+   // Depending on the source (squeue vs. sbatch) it may already be whichever is non-zero.
    std::vector<std::string> splitVec;
    boost::split(splitVec, exitCode, boost::is_any_of(":"));
 
-   BOOST_ASSERT(!splitVec.empty());
-
-   // The script error code is nonsense if the slurm error code is non-zero.
-   if ((splitVec.size() == 1) || (splitVec[1] == "0"))
+   if (splitVec.size() == 1)
       return safe_convert::stringTo<int>(splitVec[0]);
+   else if (splitVec.size() == 2)
+   {
+      if (splitVec[0] == "0")
+         return safe_convert::stringTo<int>(splitVec[1]);
+      else if (splitVec[1] == "0")
+         return safe_convert::stringTo<int>(splitVec[0]);
+      else
+      {
+         // Both values are non-zero, this is unexpected. Return the script exit code.
+         BOOST_ASSERT(false);
+         LOG_ERROR_MESSAGE("Exit code is non-zero for both script and signal values: " + exitCode);
+         return safe_convert::stringTo<int>(splitVec[0]);
+      }
+   }
+   else if (splitVec.empty())
+   {
+      BOOST_ASSERT(false);
+      LOG_ERROR_MESSAGE("No exit code was found.");
+   }
+   else
+   {
+      BOOST_ASSERT(false);
+      LOG_ERROR_MESSAGE("Exit code had unexpected format: " + exitCode);
+   }
 
    return boost::optional<int>();
 }
