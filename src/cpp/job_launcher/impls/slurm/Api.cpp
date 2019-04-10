@@ -335,6 +335,16 @@ void Api::controlJob(uint64_t requestId, int operation, const JobPtr& pJob)
          slurmApi_->cancelJob(pJob->id, pJob->user, onResult);
          return;
       }
+      case JobOperation::Stop:
+      {
+         slurmApi_->stopJob(pJob->id, pJob->user, onResult);
+         return;
+      }
+      case JobOperation::Kill:
+      {
+         slurmApi_->killJob(pJob->id, pJob->user, onResult);
+         return;
+      }
       default:
       {
          // unsupported operation

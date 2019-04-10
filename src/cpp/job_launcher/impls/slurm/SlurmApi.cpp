@@ -280,6 +280,11 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
       statusMessage += "Reason: " + reasonField->second;
    }
 
+   // Jobs that were canceled with a non-zero exit code were actually killed.
+   const boost::optional<int> exitCode = parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second);
+   if ((status == Job::Status::Canceled) && (exitCode != 0))
+      status = Job::Status::Killed;
+
    *pStatus = status;
    *pStatusMessage = statusMessage;
 
@@ -330,39 +335,28 @@ void SlurmApi::cancelJob(
    const std::string& username,
    const ControlResponseHandler& onResult)
 {
-   SlurmCommand cancelCommand = SlurmCommand::Cancel;
-   cancelCommand.args.push_back(id);
-   cancelCommand.args.push_back(CancelOptions::State.toString("PENDING")); // Only pending jobs may be cancelled.
+   // Only pending jobs can be canceled.
+   doCancelJob(id, username, onResult, "PENDING");
+}
 
-   SharedThis instance = shared_from_this();
-   Error error = doExecCmd(
-      cancelCommand,
-      username,
-      [instance, id, username, onResult](const std::string&, Error error)
-      {
-         if (error)
-            return onResult(error);
+void SlurmApi::stopJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult)
+{
+   // Only running jobs can be stopped.
+   doCancelJob(id, username, onResult, "RUNNING");
+}
 
-         // Slurm doesn't return an error if it fails to cancel the job because the state didn't match.
-         // Check the state to be sure.
-         instance->getJob(id, username,
-         [id, onResult](const JobDesc& job, Error error)
-         {
-            if (error)
-               return onResult(error);
-
-            if (job.find(JobField::State)->second != "CANCELLED")
-            {
-               LOG_ERROR_MESSAGE("Failed to cancel job " + id);
-               onResult(Error(errc::UnknownError, ERROR_LOCATION));
-            }
-            else
-               onResult(Success());
-         });
-      });
-
-   if (error)
-      onResult(error);
+void SlurmApi::killJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult)
+{
+   // You can't filter cancel on multiple states, and we want to cancel jobs that are running and
+   // jobs that are suspended. We shouldn't get here if the job hasn't left PENDING and it shouldn't
+   // have an effect if the job is already finished.
+   doCancelJob(id, username, onResult);
 }
 
 Error SlurmApi::getJob(
@@ -689,6 +683,34 @@ Error SlurmApi::submitJob(
          username,
          onGetJob);
    });
+}
+
+void SlurmApi::doCancelJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult,
+   const std::string& stateFilter)
+{
+   SlurmCommand cancelCommand = SlurmCommand::Cancel;
+   cancelCommand.args.push_back(id);
+   if (!stateFilter.empty())
+   {
+      cancelCommand.args.push_back(CancelOptions::State.toString(stateFilter));
+   }
+
+   Error error = doExecCmd(
+      cancelCommand,
+      username,
+      [id, username, onResult](const std::string&, Error error)
+      {
+         if (error)
+            onResult(error);
+         else
+            onResult(Success());
+      });
+
+   if (error)
+      onResult(error);
 }
 
 Error SlurmApi::getJobSummary(const std::string& username,

@@ -69,6 +69,14 @@ public:
                   const std::string& username,
                   const ControlResponseHandler& onResult);
 
+   void stopJob(const std::string& id,
+                const std::string& username,
+                const ControlResponseHandler& onResult);
+
+   void killJob(const std::string& id,
+                const std::string& username,
+                const ControlResponseHandler& onResult);
+
    core::Error getNodes(const JobPtr& pJob,
                         const GetNodeHandler& onResult);
 
@@ -104,6 +112,11 @@ private:
    core::system::AsioProcessSupervisor& supervisor_;
 
    boost::shared_ptr<boost::asio::deadline_timer> jobStreamTimer_;
+
+   void doCancelJob(const std::string& id,
+                    const std::string& username,
+                    const ControlResponseHandler& onResult,
+                    const std::string& stateFilter = "");
 
    core::Error getJobSummary(
       const std::string& username,
