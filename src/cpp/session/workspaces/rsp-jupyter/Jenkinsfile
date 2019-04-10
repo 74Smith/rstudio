@@ -35,7 +35,7 @@ def imageName(name, filenames) {
   return result
 }
 
-messagePrefix = "<${env.JOB_URL}|rsp-jupyter pipeline> build <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}>"
+messagePrefix = "<${env.JOB_URL}|rsp_jupyter pipeline> build <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}>"
 
 slackChannel = "#ide-builds"
 
@@ -108,7 +108,7 @@ try {
             'python3.6': {
               img = buildAndTest("3.6")
 
-              img.inside("-v ${env.WORKSPACE}:/rsp-jupyter") {
+              img.inside("-v ${env.WORKSPACE}:/rsp_jupyter") {
                 sh "pip install --user --upgrade twine setuptools wheel"
                 print "building python wheel package"
                 sh 'python setup.py sdist bdist_wheel --universal'
@@ -128,13 +128,13 @@ try {
         stage('PyPI upload') {
           withCredentials([usernamePassword(credentialsId: 'pypi', usernameVariable: "PYPI_CREDS_USR", passwordVariable: "PYPI_CREDS_PSW")]) {
             sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
-            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${rstudioVersion}.tar.gz ."
+            sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}.tar.gz ."
             sh "pip install --user --upgrade twine setuptools wheel"
             sh """python -m twine upload \
                -u ${PYPI_CREDS_USR} \
                -p ${PYPI_CREDS_PSW} \
                rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl \
-               rsp-jupyter-${rstudioVersion}.tar.gz \
+               rsp_jupyter-${rstudioVersion}.tar.gz \
                """  
           }
         }

@@ -17,7 +17,7 @@ else:
 print('setup.py using python', sys.version_info[0])
 print('ipython_dependency:', ipython_dependency)
 
-setup(name='rsp-jupyter',
+setup(name='rsp_jupyter',
       version='{major}.{minor}.{patch}'.format(major=os.environ['RSTUDIO_VERSION_MAJOR'], 
                                                minor=os.environ['RSTUDIO_VERSION_MINOR'],
                                                patch=os.environ['RSTUDIO_VERSION_PATCH']),
@@ -31,7 +31,7 @@ setup(name='rsp-jupyter',
       author='RStudio',
       author_email='ide@rstudio.com',
       license='GPL-2.0',
-      packages=['rsp-jupyter'],
+      packages=['rsp_jupyter'],
       install_requires=[
           'notebook'
       ] + ipython_dependency,
