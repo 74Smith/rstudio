@@ -113,6 +113,7 @@ struct ControlOptions
    static const SlurmOption Jobs;
    static const SlurmOption Node;
    static const SlurmOption Show;
+   static const SlurmOption Suspend;
 };
 
 struct QueueOptions

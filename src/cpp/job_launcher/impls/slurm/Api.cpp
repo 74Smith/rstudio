@@ -335,6 +335,12 @@ void Api::controlJob(uint64_t requestId, int operation, const JobPtr& pJob)
          slurmApi_->cancelJob(pJob->id, pJob->user, onResult);
          return;
       }
+      case JobOperation::Suspend:
+      {
+         // Suspending jobs must be done as an admin user.
+         slurmApi_->suspendJob(pJob->id, onResult);
+         return;
+      }
       case JobOperation::Stop:
       {
          slurmApi_->stopJob(pJob->id, pJob->user, onResult);

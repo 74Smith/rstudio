@@ -300,6 +300,29 @@ void SlurmApi::cancelJob(
    doCancelJob(id, username, onResult, "PENDING");
 }
 
+void SlurmApi::suspendJob(
+   const std::string& id,
+   const ControlResponseHandler& onResult)
+{
+   SlurmCommand suspendCmd = SlurmCommand::Control;
+   suspendCmd.args.push_back(ControlOptions::Suspend.toString());
+   suspendCmd.args.push_back(id);
+
+   Error error = doExecCmd(
+      suspendCmd,
+      "*",
+      [id, onResult](const std::string& str, Error error)
+      {
+         if (!str.empty())
+         {
+            util::debugLog([id, str]()
+            { return "Suspend command returned string for job " + id + ": " + str; });
+         }
+
+         onResult(error);
+      });
+}
+
 void SlurmApi::stopJob(
    const std::string& id,
    const std::string& username,
