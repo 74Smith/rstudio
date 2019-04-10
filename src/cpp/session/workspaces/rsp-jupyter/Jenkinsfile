@@ -126,7 +126,7 @@ try {
           publishArtifacts()
         }
         stage('PyPI upload') {
-          withCredentials([usernamePassword(credentialsId: 'pypi', usernameVariable: "PYPI_CREDS_USR", passwordVariable: "PYPI_CREDS_PSW")])
+          withCredentials([usernamePassword(credentialsId: 'pypi', usernameVariable: "PYPI_CREDS_USR", passwordVariable: "PYPI_CREDS_PSW")]) {
             sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp_jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
             sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${rstudioVersion}.tar.gz ."
             sh "pip install --user --upgrade twine setuptools wheel"
