@@ -79,25 +79,25 @@ def publishArtifacts() {
 
 try {
   node(nodename) {
-      timestamps {
-        checkout scm
-        gitClean()
+    timestamps {
+      checkout scm
+      gitClean()
 
-        // If we want to link to the commit, we need to drop down to shell. This
-        // means that we need to be inside a `node` and after checking-out code.
-        // https://issues.jenkins-ci.org/browse/JENKINS-26100 suggests this workaround.
-        gitSHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
-        shortSHA = gitSHA.take(6)
+      // If we want to link to the commit, we need to drop down to shell. This
+      // means that we need to be inside a `node` and after checking-out code.
+      // https://issues.jenkins-ci.org/browse/JENKINS-26100 suggests this workaround
+      gitSHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
+      shortSHA = gitSHA.take(6)
 
-        // make a nicer slack message
-        rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
-        if (params.RSTUDIO_VERSION_SUFFIX != 0) {
-          rstudioVersion = "${rstudioVersion}-${params.RSTUDIO_VERSION_SUFFIX}"
-        }
+      // make a nicer slack message
+      rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
+      if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+        rstudioVersion = "${rstudioVersion}-${params.RSTUDIO_VERSION_SUFFIX}"
+      }
 
-        messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
+      messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
-        dir('src/cpp/session/workspaces/rsp-jupyter') {  
+      dir('src/cpp/session/workspaces/rsp-jupyter') {  
         stage('Docker build') {
           parallel(
             'python2.7': {
