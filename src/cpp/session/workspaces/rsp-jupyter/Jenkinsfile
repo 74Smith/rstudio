@@ -79,7 +79,6 @@ def publishArtifacts() {
 
 try {
   node(nodename) {
-    dir('src/cpp/session/workspaces/rsp-jupyter') {  
       timestamps {
         checkout scm
         gitClean()
@@ -98,6 +97,7 @@ try {
 
         messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
+        dir('src/cpp/session/workspaces/rsp-jupyter') {  
         stage('Docker build') {
           parallel(
             'python2.7': {
