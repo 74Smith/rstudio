@@ -117,8 +117,20 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
          workingDir = this.session.working_dir;
       }
 
+      // infer path (needed for Jupyter notebook launches)
+      let path = "";
+      if (this.project && !this.project.id) {
+         path = this.project.path;
+      }
+      
+      // infer name (needed for Jupyter notebook launches)
+      let name = "";
+      if (this.project && !this.project.id) {
+         name = this.project.name;
+      }
+      
       const sessionLauncher = new SessionLauncher(this.props.remote, workbench, params, 
-         this.props.display.model.username, projectId, workingDir);
+         this.props.display.model.username, projectId, workingDir, path, name);
 
       if (this.session === null) {
          sessionLauncher.launch();
@@ -166,11 +178,25 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       if (this.modal.current !== null &&
           this.body.current !== null) {
          this.project = project;
+         const isJupyterProject = project && !project.id;
+
+         // filter available workbenches based on project type
+         // if this is an RStudio project, then we can only launch with RStudio
+         // otherwise, if this is a Jupyter notebook, we can only launch with Jupyter Notebook
+         let allowedWorkbenches = [];
+         if (project === null) {
+            allowedWorkbenches = workbenches;
+         } else if (!isJupyterProject) {
+            allowedWorkbenches = ["RStudio"];
+         } else {
+            allowedWorkbenches = workbenches.filter(value => value.startsWith("Jupyter"));
+         }
+                                                 
          this.launcher = launcherUi(this.body.current, "..", {
             "default_names": defaultNames,
             "launch_spec": null,
             "show_clusters": ShowClusterType.Interactive,
-            "workbenches": project === null ? workbenches : ["RStudio"], // only R sessions may have a project
+            "workbenches": allowedWorkbenches
          });
          $(this.modal.current).modal("show");
       }

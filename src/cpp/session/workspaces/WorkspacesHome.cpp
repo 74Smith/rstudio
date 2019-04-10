@@ -18,6 +18,8 @@
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 
+#include <core/collection/MruList.hpp>
+
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
@@ -47,6 +49,15 @@ namespace workspaces {
 namespace home {
 
 namespace {
+
+collection::MruList notebookMru()
+{
+   FilePath mruPath = options().userScratchPath()
+                               .complete(kMonitoredPath)
+                               .complete(kListsPath)
+                               .complete("notebooks");
+   return collection::MruList(mruPath, 10);
+}
 
 bool sessionNotExecuting(const json::Value& sessionJsonValue)
 {
@@ -556,6 +567,26 @@ private:
       amendProjectsWithOwner(sharedProjectsJson, &projectsJson);
       modelJson["projects"] = projectsJson;
 
+      // recent Jupyter notebooks
+      json::Array notebooksJson;
+      collection::MruList notebookMruList = notebookMru();
+      error = notebookMruList.initialize();
+      if (error)
+         LOG_ERROR(error);
+      for (const std::string& notebook : notebookMruList.contents())
+      {
+         FilePath notebookPath = options().userHomePath().complete(notebook);
+         FilePath notebookDir = notebookPath.parent();
+         std::string aliasedDir = FilePath::createAliasedPath(notebookDir, options().userHomePath());
+
+         json::Object notebookJson;
+         notebookJson["name"] = notebookPath.filename();
+         notebookJson["path"] = aliasedDir;
+         notebookJson["last_used"] = static_cast<double>(notebookPath.lastWriteTime()) * 1000.0;
+
+         notebooksJson.push_back(notebookJson);
+      }
+      modelJson["notebooks"] = notebooksJson;
 
       // recently published
       json::Array recentlyPublishedJson;
@@ -682,8 +713,15 @@ void newSessionRequestHandler(
 
    // allocate the new session
    std::string newSessionURL;
-   core::Error error = api::createNewSession(
-         hostPageUrl, kProjectNoneId, "~", json::Value(), "rstudio", &newSessionURL, nullptr);
+   core::Error error = api::createNewSession(hostPageUrl,
+                                             kProjectNoneId,
+                                             "~",
+                                             json::Value(),
+                                             "RStudio",
+                                             std::string(),
+                                             std::string(),
+                                             &newSessionURL,
+                                             nullptr);
    if (error)
    {
       pResponse->setError(error);
@@ -715,6 +753,7 @@ void newSessionUrlRequestHandler(
    std::string projectId(kProjectNone);
    std::string workingDir("~");
    std::string workbench("rstudio");
+   std::string path, name;
    json::Value launchParams;
 
    // read session creation parameters if present 
@@ -746,13 +785,27 @@ void newSessionUrlRequestHandler(
       {
          workbench = it->second.get_str();
       }
+
+      error = json::getOptionalParam(paramObj, "path", std::string(), &path);
+      if (error)
+      {
+         showErrorPage(error, request, *pResponse);
+         return;
+      }
+
+      error = json::getOptionalParam(paramObj, "name", std::string(), &name);
+      if (error)
+      {
+         showErrorPage(error, request, *pResponse);
+         return;
+      }
    }
 
    // allocate the new session
    std::string newSessionURL;
    std::string newSessionId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, launchParams, workbench, &newSessionURL, &newSessionId);
+         workingDir, launchParams, workbench, path, name, &newSessionURL, &newSessionId);
    if (error)
    {
       showErrorPage(error, request, *pResponse);
@@ -810,6 +863,24 @@ void deleteSessionDirRequestHandler(
       return;
    }
 
+   pResponse->setStatusCode(http::status::Ok);
+}
+
+void writeNotebookPathHandler(
+         const core::http::Request& request, core::http::Response* pResponse)
+{
+   std::string notebookPath = request.queryParamValue("path");
+
+   collection::MruList notebookMruList = notebookMru();
+   Error error = notebookMruList.initialize();
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+
+   notebookMruList.prepend(notebookPath);
    pResponse->setStatusCode(http::status::Ok);
 }
 

@@ -738,6 +738,9 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeDeleteSessionDir,
                                      home::deleteSessionDirRequestHandler);
 
+      httpServer_.addBlockingHandler(kWorkspacesHomeWriteNotebookPath,
+                                     home::writeNotebookPathHandler);
+
       httpServer_.addHandler(kWorkspacesHomeShutdownSessions,
                              home::shutdownSessionsRequestHandler);
 

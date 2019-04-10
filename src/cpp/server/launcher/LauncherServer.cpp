@@ -20,7 +20,8 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixUser.hpp>
-#include <server/launcher/LauncherConstants.hpp>
+
+#include <server_core/launcher/LauncherConstants.hpp>
 
 using namespace rstudio::core;
 

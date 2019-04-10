@@ -119,6 +119,7 @@ const exampleModel: IModel = {
     "launcher_sessions" : true,
     "new_project_url" : "http://localhost:8787/s/d5de8cfc78a317e3556d7/?action=new_project",
     "new_session_url" : "http://localhost:8787/s/57ea13c286bd33c286bd3/workspaces/new_session",
+    "notebooks" : [ ],
     "open_project_url" : "http://localhost:8787/s/d5de8cfc78a317e3556d7/?action=open_project",
     "projects" : [ ],
     "recently_published" : [

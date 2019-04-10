@@ -42,7 +42,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
-#include <server/launcher/LauncherConstants.hpp>
+#include <server_core/launcher/LauncherConstants.hpp>
 
 #include "ServerREnvironment.hpp"
 
