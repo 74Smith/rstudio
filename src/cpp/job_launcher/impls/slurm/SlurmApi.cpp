@@ -291,45 +291,6 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
    return Success();
 }
 
-Error SlurmApi::getNodes(
-   const JobPtr& pJob,
-   const GetNodeHandler& onResult)
-{
-   SlurmCommand showNodeCmd = SlurmCommand::Control;
-   showNodeCmd.args.push_back(ControlOptions::Show.toString());
-   showNodeCmd.args.push_back(ControlOptions::Node.toString(pJob->host));
-
-   return doExecCmd(
-      showNodeCmd,
-      "*",
-      [=](const std::string& responseStr, Error error)
-   {
-      std::vector<std::string> emptyVec;
-      if (error)
-         return onResult(emptyVec, error);
-
-      NodeList nodeList;
-      error = parseSlurmNodes(responseStr, &nodeList);
-      if (error)
-         return onResult(emptyVec, error);
-      else if (nodeList.empty())
-      {
-         LOG_ERROR_MESSAGE("No nodes returned from 'scontrol show nodes' for job " + pJob->id);
-         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
-      }
-      else if (nodeList.size() > 1)
-      {
-         LOG_ERROR_MESSAGE("Multiple nodes returned from 'scontrol show nodes' for job " + pJob->id + " when 1 was expected.");
-         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
-      }
-
-      onResult(
-         { nodeList.begin()->second.find(NodeField::Address)->second },
-         Success());
-   });
-
-}
-
 void SlurmApi::cancelJob(
    const std::string& id,
    const std::string& username,
@@ -357,6 +318,45 @@ void SlurmApi::killJob(
    // jobs that are suspended. We shouldn't get here if the job hasn't left PENDING and it shouldn't
    // have an effect if the job is already finished.
    doCancelJob(id, username, onResult);
+}
+
+Error SlurmApi::getNodes(
+   const JobPtr& pJob,
+   const GetNodeHandler& onResult)
+{
+   SlurmCommand showNodeCmd = SlurmCommand::Control;
+   showNodeCmd.args.push_back(ControlOptions::Show.toString());
+   showNodeCmd.args.push_back(ControlOptions::Node.toString(pJob->host));
+
+   return doExecCmd(
+      showNodeCmd,
+      "*",
+      [=](const std::string& responseStr, Error error)
+      {
+         std::vector<std::string> emptyVec;
+         if (error)
+            return onResult(emptyVec, error);
+
+         NodeList nodeList;
+         error = parseSlurmNodes(responseStr, &nodeList);
+         if (error)
+            return onResult(emptyVec, error);
+         else if (nodeList.empty())
+         {
+            LOG_ERROR_MESSAGE("No nodes returned from 'scontrol show nodes' for job " + pJob->id);
+            return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+         }
+         else if (nodeList.size() > 1)
+         {
+            LOG_ERROR_MESSAGE("Multiple nodes returned from 'scontrol show nodes' for job " + pJob->id + " when 1 was expected.");
+            return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+         }
+
+         onResult(
+            { nodeList.begin()->second.find(NodeField::Address)->second },
+            Success());
+      });
+
 }
 
 Error SlurmApi::getJob(
