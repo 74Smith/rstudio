@@ -18,10 +18,9 @@ print('setup.py using python', sys.version_info[0])
 print('ipython_dependency:', ipython_dependency)
 
 setup(name='rsp-jupyter',
-      version='{major}.{minor}.{patch}-{suffix}'.format(major=os.environ['RSTUDIO_VERSION_MAJOR'], 
-                                                        minor=os.environ['RSTUDIO_VERSION_MINOR'],
-                                                        patch=os.environ['RSTUDIO_VERSION_PATCH'],
-                                                        suffix=os.environ['RSTUDIO_VERSION_SUFFIX']),
+      version='{major}.{minor}.{patch}'.format(major=os.environ['RSTUDIO_VERSION_MAJOR'], 
+                                               minor=os.environ['RSTUDIO_VERSION_MINOR'],
+                                               patch=os.environ['RSTUDIO_VERSION_PATCH']),
       description='Jupyter Notebook integration with RStudio Server Pro',
       long_description=readme(),
       long_description_content_type='text/markdown',

@@ -91,10 +91,6 @@ try {
 
       // make a nicer slack message
       rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
-      if (params.RSTUDIO_VERSION_SUFFIX != 0) {
-        rstudioVersion = "${rstudioVersion}-${params.RSTUDIO_VERSION_SUFFIX}"
-      }
-
       messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
       environment {
@@ -134,14 +130,14 @@ try {
           publishArtifacts()
         }
         stage('PyPI upload') {
-          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl ."
-          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${RELEASE_VERSION}.tar.gz ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${rstudioVersion}-py2.py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/rsp-jupyter/rsp-jupyter-${rstudioVersion}.tar.gz ."
           sh "pip install --user --upgrade twine setuptools wheel"
           sh """python -m twine upload \
              -u ${PYPI_CREDS_USR} \
              -p ${PYPI_CREDS_PSW} \
-             rsp-jupyter-${RELEASE_VERSION}-py2.py3-none-any.whl \
-             rsp-jupyter-${RELEASE_VERSION}.tar.gz \
+             rsp-jupyter-${rstudioVersion}-py2.py3-none-any.whl \
+             rsp-jupyter-${rstudioVersion}.tar.gz \
              """
         }
       }
