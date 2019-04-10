@@ -609,14 +609,6 @@ void Api::controlJob(uint64_t requestId,
       }
       case JobOperation::Kill:
       {
-         if (pJob->status != Job::Status::Running && pJob->status != Job::Status::Suspended)
-         {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be running or suspended to kill it"));
-            return;
-         }
-
          error = process_spawning::killProcess(pid, SIGKILL, true);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Killed);
@@ -625,14 +617,6 @@ void Api::controlJob(uint64_t requestId,
       }
       case JobOperation::Resume:
       {
-         if (pJob->status != Job::Status::Suspended)
-         {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be suspended to resume it"));
-            return;
-         }
-
          error = process_spawning::killProcess(pid, SIGCONT, true);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
@@ -642,6 +626,7 @@ void Api::controlJob(uint64_t requestId,
       default:
       {
          // unsupported operation
+         BOOST_ASSERT(false);
          comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Operation not supported"));
