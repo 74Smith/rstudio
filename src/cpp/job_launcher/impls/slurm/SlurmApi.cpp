@@ -701,7 +701,7 @@ void SlurmApi::doCancelJob(
    Error error = doExecCmd(
       cancelCommand,
       username,
-      [id, username, onResult](const std::string&, Error error)
+      [onResult](const std::string&, Error error)
       {
          if (error)
             onResult(error);
