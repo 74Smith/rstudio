@@ -22,10 +22,11 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-const SlurmCommand SlurmCommand::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
 const SlurmCommand SlurmCommand::Batch       = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
+const SlurmCommand SlurmCommand::Cancel      = SlurmCommand("scancel");
 const SlurmCommand SlurmCommand::Control     = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
 const SlurmCommand SlurmCommand::Queue       = SlurmCommand("squeue", { "--noheader", "--state=all" });
+const SlurmCommand SlurmCommand::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
 
 const SlurmOption BatchOptions::Comment      = SlurmOption("--comment");
 const SlurmOption BatchOptions::CpuCount     = SlurmOption("--cpus-per-task");
@@ -36,6 +37,8 @@ const SlurmOption BatchOptions::Output       = SlurmOption("--output");
 const SlurmOption BatchOptions::Partitions   = SlurmOption("--partition");
 const SlurmOption BatchOptions::User         = SlurmOption("--uid");
 const SlurmOption BatchOptions::WorkingDir   = SlurmOption("--chdir");
+
+const SlurmOption CancelOptions::State       = SlurmOption("--state");
 
 const SlurmOption ControlOptions::Config     = SlurmOption("config");
 const SlurmOption ControlOptions::Jobs       = SlurmOption("job");

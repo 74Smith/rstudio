@@ -325,6 +325,46 @@ Error SlurmApi::getNodes(
 
 }
 
+void SlurmApi::cancelJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult)
+{
+   SlurmCommand cancelCommand = SlurmCommand::Cancel;
+   cancelCommand.args.push_back(id);
+   cancelCommand.args.push_back(CancelOptions::State.toString("PENDING")); // Only pending jobs may be cancelled.
+
+   SharedThis instance = shared_from_this();
+   Error error = doExecCmd(
+      cancelCommand,
+      username,
+      [instance, id, username, onResult](const std::string&, Error error)
+      {
+         if (error)
+            return onResult(error);
+
+         // Slurm doesn't return an error if it fails to cancel the job because the state didn't match.
+         // Check the state to be sure.
+         instance->getJob(id, username,
+         [id, onResult](const JobDesc& job, Error error)
+         {
+            if (error)
+               return onResult(error);
+
+            if (job.find(JobField::State)->second != "CANCELLED")
+            {
+               LOG_ERROR_MESSAGE("Failed to cancel job " + id);
+               onResult(Error(errc::UnknownError, ERROR_LOCATION));
+            }
+            else
+               onResult(Success());
+         });
+      });
+
+   if (error)
+      onResult(error);
+}
+
 Error SlurmApi::getJob(
    const std::string& id,
    const std::string& username,

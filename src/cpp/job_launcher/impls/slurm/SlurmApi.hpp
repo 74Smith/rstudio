@@ -47,6 +47,7 @@ typedef ControlResp NodeDesc;
 typedef std::map<std::string, JobDesc> JobList;
 typedef std::map<std::string, NodeDesc> NodeList;
 
+typedef boost::function<void(core::Error error)> ControlResponseHandler;
 typedef boost::function<void(const std::vector<std::string>& addresses, core::Error error)> GetNodeHandler;
 typedef boost::function<void(const JobDesc& job, core::Error error)> GetJobHandler;
 typedef boost::function<void(const JobList& jobs, core::Error error)> GetJobsHandler;
@@ -63,6 +64,10 @@ public:
       slurmTz_(slurmTz),
       ioService_(ioService),
       supervisor_(supervisor) { };
+
+   void cancelJob(const std::string& id,
+                  const std::string& username,
+                  const ControlResponseHandler& onResult);
 
    core::Error getNodes(const JobPtr& pJob,
                         const GetNodeHandler& onResult);

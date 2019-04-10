@@ -42,9 +42,10 @@ struct SlurmCommand
    std::vector<std::string> args;
    std::string stdin;
 
-   static const SlurmCommand Partitions;
    static const SlurmCommand Batch;
+   static const SlurmCommand Cancel;
    static const SlurmCommand Control;
+   static const SlurmCommand Partitions;
    static const SlurmCommand Queue;
 
    std::string formatAsString() const;
@@ -53,6 +54,7 @@ struct SlurmCommand
 struct SlurmOption
 {
    friend class BatchOptions;
+   friend class CancelOptions;
    friend class ControlOptions;
    friend class QueueOptions;
 
@@ -98,6 +100,11 @@ struct BatchOptions
    static const SlurmOption Partitions;
    static const SlurmOption User;
    static const SlurmOption WorkingDir;
+};
+
+struct CancelOptions
+{
+   static const SlurmOption State;
 };
 
 struct ControlOptions

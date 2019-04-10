@@ -70,6 +70,8 @@ protected:
 
    void submitJob(uint64_t requestId, const std::string& username, JobPtr pJob) override;
 
+   void controlJob(uint64_t requestId, int operation, const JobPtr& pJob) override;
+
    boost::shared_ptr<OutputStream> createJobOutputStream(uint64_t requestId,
                                                          int outputType,
                                                          const JobPtr& pJob) override;

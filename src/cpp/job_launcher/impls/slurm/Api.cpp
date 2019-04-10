@@ -308,6 +308,45 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
             error.summary()));
 }
 
+void Api::controlJob(uint64_t requestId, int operation, const JobPtr& pJob)
+{
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+
+   auto onResult = [instance, requestId](const Error& error)
+   {
+      if (error)
+      {
+         LOG_ERROR(error);
+         instance->comms_->sendResponse(ErrorResponse(requestId, instance->nextResponseId(),
+                                                      ResponseError::JobControlFailure,
+                                                      "Failed to perform operation"));
+      }
+      else
+         instance->comms_->sendResponse(JobControlResponse(requestId, instance->nextResponseId(),
+                                                           "Job command completed successfully", true));
+   };
+
+   switch (operation)
+   {
+      case JobOperation::Cancel:
+      {
+         slurmApi_->cancelJob(pJob->id, pJob->user, onResult);
+         return;
+      }
+      default:
+      {
+         // unsupported operation
+         BOOST_ASSERT(false);
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Operation not supported"));
+         return;
+      }
+   }
+}
+
 boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
                                                            int outputType,
                                                            const JobPtr& pJob)
