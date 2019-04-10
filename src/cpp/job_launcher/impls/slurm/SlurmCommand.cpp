@@ -43,6 +43,7 @@ const SlurmOption CancelOptions::State       = SlurmOption("--state");
 const SlurmOption ControlOptions::Config     = SlurmOption("config");
 const SlurmOption ControlOptions::Jobs       = SlurmOption("job");
 const SlurmOption ControlOptions::Node       = SlurmOption("node");
+const SlurmOption ControlOptions::Resume     = SlurmOption("resume");
 const SlurmOption ControlOptions::Show       = SlurmOption("show");
 const SlurmOption ControlOptions::Suspend    = SlurmOption("suspend");
 

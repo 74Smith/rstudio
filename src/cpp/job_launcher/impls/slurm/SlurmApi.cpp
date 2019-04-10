@@ -323,6 +323,30 @@ void SlurmApi::suspendJob(
       });
 }
 
+void SlurmApi::resumeJob(
+   const std::string& id,
+   const ControlResponseHandler& onResult)
+{
+   SlurmCommand resumeCmd = SlurmCommands::Control;
+   resumeCmd.args.push_back(ControlOptions::Resume.toString());
+   resumeCmd.args.push_back(id);
+
+   Error error = doExecCmd(
+      resumeCmd,
+      "*",
+      [id, onResult](const std::string& str, Error error)
+      {
+         if (!str.empty())
+         {
+            util::debugLog([id, str]()
+                           { return "Resume command returned string for job " + id + ": " + str; });
+         }
+
+         onResult(error);
+      });
+
+}
+
 void SlurmApi::stopJob(
    const std::string& id,
    const std::string& username,

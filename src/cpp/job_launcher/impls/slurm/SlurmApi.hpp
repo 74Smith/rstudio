@@ -72,6 +72,9 @@ public:
    void suspendJob(const std::string& id,
                    const ControlResponseHandler& onResult);
 
+   void resumeJob(const std::string& id,
+                  const ControlResponseHandler& onResult);
+
    void stopJob(const std::string& id,
                 const std::string& username,
                 const ControlResponseHandler& onResult);
