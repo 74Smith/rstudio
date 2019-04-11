@@ -804,28 +804,12 @@ void Api::controlJob(uint64_t requestId,
    {
       case JobOperation::Cancel:
       {
-         if (pJob->status != Job::Status::Pending)
-         {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be pending to cancel it"));
-            return;
-         }
-
          kubernetesApi_->fullyDeleteJob(pJob->id, onSuccess, onError);
 
          return;
       }
       case JobOperation::Suspend:
       {
-         if (pJob->status != Job::Status::Running)
-         {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be running to suspend it"));
-            return;
-         }
-
          fetchPod(
           [=](const std::string& podName)
           {
@@ -849,14 +833,6 @@ void Api::controlJob(uint64_t requestId,
       }
       case JobOperation::Resume:
       {
-         if (pJob->status != Job::Status::Suspended)
-         {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be suspended to resume it"));
-            return;
-         }
-
          fetchPod(
           [=](const std::string& podName)
           {
@@ -880,14 +856,6 @@ void Api::controlJob(uint64_t requestId,
       }
       case JobOperation::Stop:
       {
-         if (pJob->status != Job::Status::Running)
-         {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be running to stop it"));
-            return;
-         }
-
          fetchPod(
           [=](const std::string& podName)
           {
@@ -898,14 +866,6 @@ void Api::controlJob(uint64_t requestId,
       }
       case JobOperation::Kill:
       {
-         if (pJob->status != Job::Status::Running)
-         {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be running to kill it"));
-            return;
-         }
-
          kubernetesApi_->fullyDeleteJob(pJob->id, onSuccess, onError);
 
          return;
@@ -913,6 +873,7 @@ void Api::controlJob(uint64_t requestId,
       default:
       {
          // unsupported operation
+         BOOST_ASSERT(false);
          comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Operation not supported"));

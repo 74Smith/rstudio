@@ -47,6 +47,7 @@ typedef ControlResp NodeDesc;
 typedef std::map<std::string, JobDesc> JobList;
 typedef std::map<std::string, NodeDesc> NodeList;
 
+typedef boost::function<void(core::Error error)> ControlResponseHandler;
 typedef boost::function<void(const std::vector<std::string>& addresses, core::Error error)> GetNodeHandler;
 typedef boost::function<void(const JobDesc& job, core::Error error)> GetJobHandler;
 typedef boost::function<void(const JobList& jobs, core::Error error)> GetJobsHandler;
@@ -63,6 +64,24 @@ public:
       slurmTz_(slurmTz),
       ioService_(ioService),
       supervisor_(supervisor) { };
+
+   void cancelJob(const std::string& id,
+                  const std::string& username,
+                  const ControlResponseHandler& onResult);
+
+   void suspendJob(const std::string& id,
+                   const ControlResponseHandler& onResult);
+
+   void resumeJob(const std::string& id,
+                  const ControlResponseHandler& onResult);
+
+   void stopJob(const std::string& id,
+                const std::string& username,
+                const ControlResponseHandler& onResult);
+
+   void killJob(const std::string& id,
+                const std::string& username,
+                const ControlResponseHandler& onResult);
 
    core::Error getNodes(const JobPtr& pJob,
                         const GetNodeHandler& onResult);
@@ -99,6 +118,11 @@ private:
    core::system::AsioProcessSupervisor& supervisor_;
 
    boost::shared_ptr<boost::asio::deadline_timer> jobStreamTimer_;
+
+   void doCancelJob(const std::string& id,
+                    const std::string& username,
+                    const ControlResponseHandler& onResult,
+                    const std::string& stateFilter = "");
 
    core::Error getJobSummary(
       const std::string& username,

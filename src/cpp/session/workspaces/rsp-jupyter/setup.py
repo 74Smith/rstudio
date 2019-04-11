@@ -17,16 +17,10 @@ else:
 print('setup.py using python', sys.version_info[0])
 print('ipython_dependency:', ipython_dependency)
 
-with open('version.txt', 'r') as f:
-    VERSION = f.read().strip()
-
-BUILD = os.environ.get('BUILD_NUMBER', '9999')
-
-setup(name='rsp-jupyter',
-      version='{major}.{minor}.{patch}-{suffix}'.format(major=os.environ['RSTUDIO_VERSION_MAJOR'], 
-                                                        minor=os.environ['RSTUDIO_VERSION_MINOR'],
-                                                        patch=os.environ['RSTUDIO_VERSION_PATCH'],
-                                                        suffix=os.environ['RSTUDIO_VERSION_SUFFIX']),
+setup(name='rsp_jupyter',
+      version='{major}.{minor}.{patch}'.format(major=os.environ['RSTUDIO_VERSION_MAJOR'], 
+                                               minor=os.environ['RSTUDIO_VERSION_MINOR'],
+                                               patch=os.environ['RSTUDIO_VERSION_PATCH']),
       description='Jupyter Notebook integration with RStudio Server Pro',
       long_description=readme(),
       long_description_content_type='text/markdown',
@@ -37,7 +31,7 @@ setup(name='rsp-jupyter',
       author='RStudio',
       author_email='ide@rstudio.com',
       license='GPL-2.0',
-      packages=['rsp-jupyter'],
+      packages=['rsp_jupyter'],
       install_requires=[
           'notebook'
       ] + ipython_dependency,
