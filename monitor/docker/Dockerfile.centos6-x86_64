@@ -5,7 +5,6 @@ RUN set -x \
 
 RUN yum install -y \
     bzip2-devel \
-    cmake \
     gcc \
     gcc-c++ \
     libuuid-devel \
@@ -26,6 +25,10 @@ ENV PATH="/opt/rh/devtoolset-2/root/usr/bin:${PATH}"
 ENV CC="/opt/rh/devtoolset-2/root/usr/bin/gcc"
 ENV CXX="/opt/rh/devtoolset-2/root/usr/bin/c++"
 ENV CPP="/opt/rh/devtoolset-2/root/usr/bin/cpp"
+
+# install cmake
+COPY package/linux/install-dependencies /tmp/
+RUN bash /tmp/install-dependencies
 
 ## run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
 ## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15

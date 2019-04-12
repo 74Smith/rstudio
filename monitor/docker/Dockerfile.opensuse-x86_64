@@ -6,7 +6,6 @@ RUN zypper --non-interactive addrepo http://download.opensuse.org/repositories/s
 # refresh repos and install required packages
 RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     zypper --non-interactive install -y \
-    cmake \
     fakeroot \
     gcc \
     gcc-c++ \
@@ -28,6 +27,10 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     wget \
     zlib-devel \
     libuser-devel
+
+# install cmake
+COPY package/linux/install-dependencies /tmp/
+RUN bash /tmp/install-dependencies
 
 ## run install-boost twice - boost exits 1 even though it has installed good enough for our uses.
 ## https://github.com/rstudio/rstudio/blob/master/vagrant/provision-primary-user.sh#L12-L15
