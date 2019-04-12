@@ -1,7 +1,7 @@
 /*
  * ActivationContext.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -109,7 +109,9 @@ std::string ActivationContext::getLicenseField(const std::string& name,
 
    int bufferSize = getFeatureValue(featureName.c_str(), nullptr, 0);
    std::vector<PLATFORM_CHAR> buffer(bufferSize);
-   HRESULT hr = getFeatureValue(featureName.c_str(), &(buffer[0]), buffer.size());
+   HRESULT hr = getFeatureValue(featureName.c_str(),
+                                &(buffer[0]),
+                                gsl::narrow_cast<int>(buffer.size()));
    if (hr == LIC_OK)
    {
       PLATFORM_STR result(buffer.begin(), buffer.end() - 1);
@@ -185,7 +187,8 @@ std::string ActivationContext::computeActivatedStatus(bool toLower)
 
 int ActivationContext::computeDaysLeft()
 {
-   std::time_t msLeft = expirationTime() - date_time::millisecondsSinceEpoch();
+   std::time_t msLeft =
+         gsl::narrow_cast<std::time_t>(expirationTime() - date_time::millisecondsSinceEpoch());
 
    // special case when we're exactly expired
    if (msLeft == 0)

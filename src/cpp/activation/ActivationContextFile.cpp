@@ -14,6 +14,9 @@
  */
 
 #include "ActivationContextFile.hpp"
+
+#include <gsl/gsl>
+
 #include "LicenseFileKey.hpp"
 #include "LicenseFileTrial.hpp"
 
@@ -163,13 +166,13 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
    // size of required buffer including terminating \0
    if (bufSize == 0)
    {
-      return value.size() + 1;
+      return gsl::narrow_cast<HRESULT>(value.size() + 1);
    }
 
    // if the buffer's too small to hold the value, return the required buffer size
    if (static_cast<size_t>(bufSize) < value.size())
    {
-      return value.size() + 1;
+      return gsl::narrow_cast<HRESULT>(value.size() + 1);
    }
 
    // fill in the buffer from the string data

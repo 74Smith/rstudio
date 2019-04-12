@@ -1,7 +1,7 @@
 /*
  * LicenseFile.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,9 @@
  */
 
 #include "ActivationContextFile.hpp"
+
+#include <gsl/gsl>
+
 #include "LicenseFileKey.hpp"
 #include "LicenseFileTrial.hpp"
 
@@ -202,7 +205,7 @@ HRESULT LicenseFile::isGenuine()
       return LF_E_HMAC;
    }
    std::string signature;
-   core::system::crypto::base64Encode(&s[0], s.size(), &signature);
+   core::system::crypto::base64Encode(&s[0], gsl::narrow_cast<int>(s.size()), &signature);
    if (signature != signature_)
    {
       return LF_E_SIGNATURE;

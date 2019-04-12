@@ -1,7 +1,7 @@
 /*
  * Activation.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -60,7 +60,7 @@ bool isNearToExpiration(boost::posix_time::ptime expiration, int warningWindowDa
    bool nearToExpiration = (timeUntilExpires < hours(warningWindowDays * 24));
 
    // ensure fractional days below 1 are reported as 1
-   int daysLeft = timeUntilExpires.hours() / 24;
+   int daysLeft = gsl::narrow_cast<int>(timeUntilExpires.hours() / 24);
    *pDaysLeft = std::max(daysLeft, 1);
 
    return nearToExpiration;
@@ -219,7 +219,7 @@ LicenseState parseLicenseState(const std::string& output)
    double exp;
    error = json::readObject(statusJson, "expiration", &exp);
    if (!error)
-      expiration = timeFromMillisecondsSinceEpoch(exp);
+      expiration = timeFromMillisecondsSinceEpoch(gsl::narrow_cast<int64_t>(exp));
 
    // read the status
    std::string status;

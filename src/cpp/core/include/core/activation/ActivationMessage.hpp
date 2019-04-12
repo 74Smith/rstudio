@@ -1,7 +1,7 @@
 /*
  * ActivationMessage.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,6 +18,7 @@
 
 #include <string>
 #include <vector>
+#include <gsl/gsl>
 
 #include <boost/function.hpp>
 
@@ -40,7 +41,9 @@ inline core::Error sig(const std::string& m, std::string* pSig)
    if (error)
       return error;
 
-   return core::system::crypto::base64Encode(&s[0], s.size(), pSig);
+   return core::system::crypto::base64Encode(&s[0],
+                                             gsl::narrow_cast<int>(s.size()),
+                                             pSig);
 }
 
 } // namespace activation

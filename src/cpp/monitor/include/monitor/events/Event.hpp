@@ -1,7 +1,7 @@
 /*
  * Event.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -17,6 +17,7 @@
 #define MONITOR_EVENTS_EVENT_HPP
 
 #include <iosfwd>
+#include <gsl/gsl>
 
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <core/DateTime.hpp>
@@ -70,7 +71,7 @@ public:
    PidType pid() const { return pid_; }
    boost::posix_time::ptime timestamp() const
    {
-      return core::date_time::timeFromMillisecondsSinceEpoch(timestamp_);
+      return core::date_time::timeFromMillisecondsSinceEpoch(gsl::narrow_cast<int64_t>(timestamp_));
    }
    std::string data() const { return data_; }
 

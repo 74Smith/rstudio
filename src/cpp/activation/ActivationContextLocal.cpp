@@ -1,7 +1,7 @@
 /*
  * ActivationContextLocal.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,8 @@
  */
 
 #include "ActivationContextLocal.hpp"
+
+#include <gsl/gsl>
 
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
@@ -255,7 +257,7 @@ std::string ActivationContextLocal::getProductKey()
    PLATFORM_STR key;
    int pkeySize = ::TA_GetPKey(handle(), nullptr, 0);
    std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
-   HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
+   HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), gsl::narrow_cast<int>(pkeyBuffer.size()));
    if (hr == TA_OK)
    {
       std::copy(pkeyBuffer.begin(),
@@ -513,7 +515,9 @@ bool ActivationContextLocal::hasProductKey()
    if (pkeySize > 0)
    {
       std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
-      HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
+      HRESULT hr = ::TA_GetPKey(handle(),
+                                &(pkeyBuffer[0]),
+                                gsl::narrow_cast<int>(pkeyBuffer.size()));
       if (hr == TA_OK)
       {
          // we have a product key, already initialized
