@@ -252,7 +252,6 @@ void timestampsFromFile(const FilePath& logFilePath,
                         boost::posix_time::ptime* pEndTime)
 {
    // read the timestamp for the first and last records in the file
-   //boost::iostreams::mapped_file_source file(logFilePath.absolutePath());
    boost::iostreams::file_source file(logFilePath.absolutePath(), std::ios_base::in | std::ios_base::binary);
    boost::iostreams::filtering_istream filter;
 
