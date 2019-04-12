@@ -85,6 +85,11 @@ public:
       return auditDataPath().childPath(kAuditRSessionsDir);
    }
 
+   int auditRConsoleUserLimitMonths() const
+   {
+      return auditRConsoleUserLimitMonths_;
+   }
+
    int auditRConsoleUserLimitMb() const
    {
       return auditRConsoleUserLimitMb_;
@@ -98,6 +103,11 @@ public:
    AuditRecordFormat auditRConsoleRecordFormat() const
    {
       return auditRConsoleRecordFormat_;
+   }
+
+   int auditRSessionsLimitMonths() const
+   {
+      return auditRSessionsLimitMonths_;
    }
 
    int auditRSessionsLimitMb() const
@@ -148,10 +158,12 @@ private:
    std::string graphitePort_;
    std::string graphiteClientId_;
    std::string auditRConsole_;
+   int auditRConsoleUserLimitMonths_;
    int auditRConsoleUserLimitMb_;
    bool auditRConsoleCompress_;
    AuditRecordFormat auditRConsoleRecordFormat_;
    bool auditRSessions_;
+   int auditRSessionsLimitMonths_;
    int auditRSessionsLimitMb_;
    AuditRecordFormat auditRSessionsRecordFormat_;
    int intervalSeconds_;

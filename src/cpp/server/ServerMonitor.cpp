@@ -164,6 +164,7 @@ void registerMonitorProcess()
    args.push_back(monitorInterval());
    forwardOption(kAuditDataPath, &args);
    forwardOption(kAuditRConsole, &args);
+   forwardOption(kAuditRConsoleUserLimitMonths, &args);
    forwardOption(kAuditRConsoleUserLimitMb, &args);
    forwardOption(kAuditRConsoleCompress, &args);
    forwardOption(kAuditRConsoleFormat, &args);
@@ -180,7 +181,7 @@ void registerMonitorProcess()
       forwardOption(kAuditRSessions, &args);
    }
 
-
+   forwardOption(kAuditRSessionsLimitMonths, &args);
    forwardOption(kAuditRSessionsLimitMb, &args);
    forwardOption(kAuditRSessionsFormat, &args);
 

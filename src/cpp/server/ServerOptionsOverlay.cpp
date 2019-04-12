@@ -459,6 +459,11 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kAuditRConsole])
                                   ->default_value(kAuditRConsoleNone),
           "audit r console activity (none, input, or all)")
+         (kAuditRConsoleUserLimitMonths,
+          value<std::string>(&overlayOptions_[kAuditRConsoleUserLimitMonths])
+            ->default_value(
+               safe_convert::numberToString(kAuditRConsoleUserLimitMonthsDefault)),
+          "number of months of user console data to retain in the audit directory")
          (kAuditRConsoleUserLimitMb,
           value<std::string>(&overlayOptions_[kAuditRConsoleUserLimitMb])
             ->default_value(
@@ -477,6 +482,11 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kAuditRSessions])
                                   ->default_value("0"),
           "audit r session activity")
+         (kAuditRSessionsLimitMonths,
+          value<std::string>(&overlayOptions_[kAuditRSessionsLimitMonths])
+            ->default_value(
+               safe_convert::numberToString(kAuditRSessionsLimitMonthsDefault)),
+          "number of months of session action data to retain in the audit directory")
          (kAuditRSessionsLimitMb,
           value<std::string>(&overlayOptions_[kAuditRSessionsLimitMb])
             ->default_value(
