@@ -36,6 +36,9 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/ServerProcessSupervisor.hpp>
 
+#include "monitor/audit/AuditConstants.hpp"
+#include "ServerMonitor.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -59,6 +62,17 @@ void ensureLauncherPermitted()
    }
 }
 
+void warnSessionAuditingEnabled()
+{
+   if (core::activation::users() > 0 && !getServerBoolOption(kAuditRSessions))
+   {
+      LOG_WARNING_MESSAGE("Your license is configured for named user licensing, but"
+                          " session auditing is not enabled via the " kAuditRSessions
+                          " setting in rserver.conf. You should enable it to continue"
+                          " using the product.");
+   }
+}
+
 bool updateLicenseState()
 {
    core::activation::LicenseManager lmInfo;
@@ -78,6 +92,7 @@ bool updateLicenseState()
 void onLicenseAcquired()
 {
    ensureLauncherPermitted();
+   warnSessionAuditingEnabled();
 }
 
 void acquireLicense()

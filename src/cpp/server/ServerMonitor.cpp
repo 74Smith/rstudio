@@ -9,6 +9,7 @@
 
 #include "ServerMonitor.hpp"
 
+#include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 
@@ -166,7 +167,20 @@ void registerMonitorProcess()
    forwardOption(kAuditRConsoleUserLimitMb, &args);
    forwardOption(kAuditRConsoleCompress, &args);
    forwardOption(kAuditRConsoleFormat, &args);
-   forwardOption(kAuditRSessions, &args);
+
+   // if we are using named user licensing, we want to turn on
+   // r session auditing by default
+   if (core::activation::users() > 0)
+   {
+      args.push_back("--" kAuditRSessions);
+      args.push_back("1");
+   }
+   else
+   {
+      forwardOption(kAuditRSessions, &args);
+   }
+
+
    forwardOption(kAuditRSessionsLimitMb, &args);
    forwardOption(kAuditRSessionsFormat, &args);
 
