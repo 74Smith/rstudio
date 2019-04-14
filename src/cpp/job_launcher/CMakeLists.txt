@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2017-18 by RStudio, Inc.
+# Copyright (C) 2017-19 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -44,6 +44,7 @@ set (JOB_LAUNCHER_EXE_SOURCE_FILES
 include_directories(
    ${JOB_LAUNCHER_SOURCE_DIR}/include
    ${TESTS_INCLUDE_DIR}
+   ${EXT_SOURCE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
    ${SERVER_CORE_SOURCE_DIR}/include
