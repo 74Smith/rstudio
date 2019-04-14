@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-18 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -44,6 +44,7 @@ include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
    ${SERVER_CORE_SOURCE_DIR}/include
+   ${EXT_SOURCE_DIR}
    ${MONITOR_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
    ${CMAKE_CURRENT_BINARY_DIR}
