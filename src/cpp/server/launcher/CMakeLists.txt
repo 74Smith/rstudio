@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-12 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, Inc.
 #
 
 project (LAUNCHER)
@@ -30,6 +30,7 @@ include_directories(
    ${SERVER_CORE_SOURCE_DIR}/include
    ${MONITOR_SOURCE_DIR}/include
    ${PAM_INCLUDE_DIR}
+   ${EXT_SOURCE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
 )
 

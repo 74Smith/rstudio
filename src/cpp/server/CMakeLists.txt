@@ -190,6 +190,7 @@ include_directories(
    ${SERVER_SYSTEM_INCLUDE_DIRS}
    ${CORE_INCLUDE_DIRS}
    ${MONITOR_SOURCE_DIR}/include
+   ${EXT_SOURCE_DIR}
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
    ${JOB_LAUNCHER_SOURCE_DIR}/include
