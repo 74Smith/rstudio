@@ -65,6 +65,8 @@ public:
       ioService_(ioService),
       supervisor_(supervisor) { };
 
+   boost::asio::io_service& ioService() { return ioService_; }
+
    void cancelJob(const std::string& id,
                   const std::string& username,
                   const ControlResponseHandler& onResult);

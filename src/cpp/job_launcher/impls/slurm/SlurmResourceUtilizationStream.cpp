@@ -1,0 +1,133 @@
+/*
+* SlurmResourceUtilizationStream.cpp
+*
+* Copyright (C) 2019 by RStudio, Inc.
+*
+* Unless you have received this program directly from RStudio pursuant
+* to the terms of a commercial license agreement with RStudio, then
+* this program is licensed to you under the terms of version 3 of the
+* GNU Affero General Public License. This program is distributed WITHOUT
+* ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+* MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+* AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+*
+*/
+
+#include "SlurmResourceUtilizationStream.hpp"
+
+#include <boost/algorithm/string.hpp>
+#include <boost/regex.hpp>
+
+#include <core/SafeConvert.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace job_launcher {
+namespace impls {
+namespace slurm {
+
+namespace {
+
+static std::map<std::string, double> kMemoryUnitConversion =
+   {
+      {"", std::pow(1024, -2)}, {"K", std::pow(1024, -1)}, {"M", 1.0}, {"G", 1024},
+      {"T", std::pow(1024, 2)}, {"P", std::pow(1024, 3)}, {"E", std::pow(1024, 4)}
+   };
+} // anonymous namespace
+
+SlurmResourceUtilizationStream::SlurmResourceUtilizationStream(
+   const std::string& jobId,
+   uint64_t requestId,
+   rstudio::job_launcher::impls::slurm::SlurmApiPtr& api,
+   rstudio::job_launcher::impls::OnResourceStreamDataFunc onData) :
+      ResourceUtilizationStream(requestId, api->ioService(), onData),
+      jobId_(jobId),
+      api_(api),
+      timer_(api->ioService())
+{
+
+}
+
+Error SlurmResourceUtilizationStream::init()
+{
+   getMetrics();
+   return Success();
+}
+
+void SlurmResourceUtilizationStream::startTimer(const boost::posix_time::seconds& seconds)
+{
+
+}
+
+void SlurmResourceUtilizationStream::onTimerCallback(
+   const boost::weak_ptr<SlurmResourceUtilizationStream>& instance,
+   const boost::system::error_code& ec)
+{
+
+}
+
+void SlurmResourceUtilizationStream::onError(const Error& error)
+{
+
+}
+
+void SlurmResourceUtilizationStream::getMetrics()
+{
+
+}
+
+void SlurmResourceUtilizationStream::emitResourceUtilization(
+   const std::string& cpuTime,
+   const std::string& virtualMemory,
+   const std::string& residentMemory)
+{
+   json::Object resourceUtil;
+
+   // TODO: it may be possible to calculate CPU Utilization by getting job run time and evaluating
+   // cpuTime/(numCpus * jobRunTime) - this should give a % <= 100, as seen on windows. For a linux
+   // style CPU utilization (where the max % = 100 * numCpus), just omit the numCpus.
+
+   if (!cpuTime.empty())
+   {
+      double cpuSeconds = 0.0;
+      std::vector<std::string> timeSplit;
+      boost::split(timeSplit, cpuTime, boost::is_any_of(":."));
+      if (timeSplit.size() >= 3)
+      {
+         // Add hours, minutes
+         const int lastEle = timeSplit.size() - 1;
+         const int highestPow = timeSplit.size() - 2;
+         for (int i = 0; i < lastEle; ++i)
+         {
+            cpuSeconds += safe_convert::stringTo(timeSplit[i], 0.0) * std::pow(60, highestPow - i);
+         }
+
+         cpuSeconds += safe_convert::stringTo(timeSplit[lastEle], 0.0) / 1000.0;
+      }
+
+      resourceUtil[ResourceUtilizationStream::Type::CpuTime] = cpuSeconds;
+   }
+
+   static const boost::regex memUnitRe("^([\\d]+))([EPGTMK]?)$");
+   boost::smatch virtMatches;
+   if (boost::regex_match(virtualMemory, virtMatches, memUnitRe) && (virtMatches.size() == 3))
+   {
+      resourceUtil[ResourceUtilizationStream::Type::VirtualMemory] =
+         safe_convert::stringTo(virtMatches[1], 0.0) * kMemoryUnitConversion[virtMatches[2]];
+   }
+
+   boost::smatch resMatches;
+   if (boost::regex_match(residentMemory, resMatches, memUnitRe) && (resMatches.size() == 3))
+   {
+      resourceUtil[ResourceUtilizationStream::Type::ResidentMemory] =
+         safe_convert::stringTo(resMatches[1], 0.0) * kMemoryUnitConversion[resMatches[2]];
+   }
+
+   reportMetrics(resourceUtil, false);
+}
+
+} // namespace slurm
+} // namespace impls
+} // namespace job_launcher
+} // namespace rstudio
