@@ -457,6 +457,23 @@ Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList)
    return Success();
 }
 
+Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric)
+{
+   SlurmMetric metrics;
+   std::vector<std::string> splitVec;
+   boost::split(splitVec, metricsStr, boost::is_any_of("|"));
+   if (splitVec.size() != 3)
+   {
+      return Error(errc::InvalidResponse, ERROR_LOCATION);
+   }
+
+   metrics.cpuTime = splitVec[0];
+   metrics.virtualMemory = splitVec[1];
+   metrics.residentMemory = splitVec[2];
+
+   return Success();
+}
+
 // This function does not handle an empty string input.
 Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc)
 {

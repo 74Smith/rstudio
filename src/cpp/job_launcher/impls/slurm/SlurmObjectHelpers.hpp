@@ -34,6 +34,8 @@ boost::optional<int> parseExitCode(const std::string& exitCode);
 
 core::Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList);
 
+core::Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric);
+
 core::Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, bool shortFormat, JobDesc* pSummary);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, JobDesc* pSummary);

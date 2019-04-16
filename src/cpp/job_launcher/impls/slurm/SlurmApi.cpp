@@ -406,6 +406,28 @@ Error SlurmApi::getNodes(
 
 }
 
+Error SlurmApi::getMetrics(
+   const std::string& id,
+   const std::string& username,
+   const GetMetricsHandler& onResult)
+{
+   SlurmCommand statCmd = SlurmCommands::Stat;
+   statCmd.args.push_back(StatOptions::Job.toString(id));
+
+   return doExecCmd(
+      statCmd,
+      username,
+      [onResult](const std::string& result, Error error)
+      {
+         SlurmMetric metrics;
+         if (error)
+            return onResult(metrics, error);
+
+         error = parseSlurmMetrics(result, &metrics);
+         onResult(metrics, error);
+      });
+}
+
 Error SlurmApi::getJob(
    const std::string& id,
    const std::string& username,

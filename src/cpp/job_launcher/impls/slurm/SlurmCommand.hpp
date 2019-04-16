@@ -54,6 +54,7 @@ struct SlurmCommands
    static const SlurmCommand Control;
    static const SlurmCommand Partitions;
    static const SlurmCommand Queue;
+   static const SlurmCommand Stat;
 };
 
 struct SlurmOption
@@ -62,6 +63,7 @@ struct SlurmOption
    friend class CancelOptions;
    friend class ControlOptions;
    friend class QueueOptions;
+   friend class StatOptions;
 
    const std::string& toString() const
    {
@@ -129,6 +131,11 @@ struct QueueOptions
    static const SlurmOption Stream;
    static const SlurmOption User;
    static const SlurmOption JobId;
+};
+
+struct StatOptions
+{
+   static const SlurmOption Job;
 };
 
 
