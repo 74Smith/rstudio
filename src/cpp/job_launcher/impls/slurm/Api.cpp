@@ -32,6 +32,7 @@
 #include "SlurmCommand.hpp"
 #include "SlurmError.hpp"
 #include "SlurmObjectHelpers.hpp"
+#include "SlurmResourceUtilizationStream.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -409,6 +410,37 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
          boost::bind(&ApiBase::onOutputErrorCallback,
                      boost::weak_ptr<ApiBase>(shared_from_this()),
                         requestId, pJob->id)));
+}
+
+boost::shared_ptr<ResourceUtilizationStream> Api::createJobResourceUtilizationStream(
+   uint64_t requestId,
+   const JobPtr& pJob)
+{
+   boost::shared_ptr<ResourceUtilizationStream> stream;
+
+   // check to make sure the job is running before attempting to create the stream
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   if (pJob->status != Job::Status::Running)
+   {
+      jobLock.unlock();
+
+      util::debugLog([&]() { return "Not creating stream for job " + pJob->id +
+                                    " - job is not running"; });
+
+      sendJobNotRunningError(requestId);
+
+      return stream;
+   }
+
+   util::debugLog([&]() { return "Creating stream for job " + pJob->id; });
+
+   stream.reset(new SlurmResourceUtilizationStream(
+      pJob->id, requestId, slurmApi_,
+      boost::bind(&ApiBase::onResourceDataCallback,
+                  boost::weak_ptr<ApiBase>(shared_from_this()),
+                  requestId, pJob->id, _1, _2, _3)));
+
+   return stream;
 }
 
 void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
