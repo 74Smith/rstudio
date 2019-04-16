@@ -95,15 +95,18 @@ void SlurmResourceUtilizationStream::emitResourceUtilization(
       boost::split(timeSplit, cpuTime, boost::is_any_of(":."));
       if (timeSplit.size() >= 3)
       {
-         // Add hours, minutes
-         const int lastEle = timeSplit.size() - 1;
-         const int highestPow = timeSplit.size() - 2;
+         // Add hours, minutes, etc.
+         int lastEle = timeSplit.size();
+         if (cpuTime.find('.') != std::string::npos)
+            --lastEle;
+         const int highestPow = lastEle - 1;
          for (int i = 0; i < lastEle; ++i)
          {
             cpuSeconds += safe_convert::stringTo(timeSplit[i], 0.0) * std::pow(60, highestPow - i);
          }
 
-         cpuSeconds += safe_convert::stringTo(timeSplit[lastEle], 0.0) / 1000.0;
+         if (lastEle < timeSplit.size())
+            cpuSeconds += safe_convert::stringTo(timeSplit[lastEle], 0.0) / 1000.0;
       }
 
       resourceUtil[ResourceUtilizationStream::Type::CpuTime] = cpuSeconds;
