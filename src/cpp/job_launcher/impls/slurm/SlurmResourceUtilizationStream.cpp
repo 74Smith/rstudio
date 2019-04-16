@@ -55,26 +55,54 @@ Error SlurmResourceUtilizationStream::init()
    return Success();
 }
 
+void SlurmResourceUtilizationStream::cleanup()
+{
+   timer_.cancel();
+}
+
 void SlurmResourceUtilizationStream::startTimer(const boost::posix_time::seconds& seconds)
 {
-
+   timer_.expires_from_now(seconds);
+   timer_.async_wait(boost::bind(&SlurmResourceUtilizationStream::onTimerCallback,
+                                 boost::weak_ptr<SlurmResourceUtilizationStream>(shared_from_this()),
+                                 boost::asio::placeholders::error));
 }
 
 void SlurmResourceUtilizationStream::onTimerCallback(
    const boost::weak_ptr<SlurmResourceUtilizationStream>& instance,
    const boost::system::error_code& ec)
 {
+   if (ec == boost::asio::error::operation_aborted)
+      return;
 
+   if (SharedThis lockedInstance = instance.lock())
+      lockedInstance->getMetrics();
 }
 
 void SlurmResourceUtilizationStream::onError(const Error& error)
 {
+   LOG_ERROR(error);
 
+   // end the stream.
+   reportMetrics(json::Object(), true);
 }
 
 void SlurmResourceUtilizationStream::getMetrics()
 {
+   SharedThis instance = shared_from_this();
+   Error error = api_->getMetrics(jobId_, "*",
+      [instance](const SlurmMetric& metrics, Error error)
+      {
+         if (error)
+            instance->onError(error);
+         else
+            instance->emitResourceUtilization(metrics.cpuTime,
+                                              metrics.virtualMemory,
+                                              metrics.residentMemory);
+      });
 
+   if (error)
+      onError(error);
 }
 
 void SlurmResourceUtilizationStream::emitResourceUtilization(
@@ -96,11 +124,11 @@ void SlurmResourceUtilizationStream::emitResourceUtilization(
       if (timeSplit.size() >= 3)
       {
          // Add hours, minutes, etc.
-         int lastEle = timeSplit.size();
+         size_t lastEle = timeSplit.size();
          if (cpuTime.find('.') != std::string::npos)
             --lastEle;
-         const int highestPow = lastEle - 1;
-         for (int i = 0; i < lastEle; ++i)
+         const size_t highestPow = lastEle - 1;
+         for (size_t i = 0; i < lastEle; ++i)
          {
             cpuSeconds += safe_convert::stringTo(timeSplit[i], 0.0) * std::pow(60, highestPow - i);
          }

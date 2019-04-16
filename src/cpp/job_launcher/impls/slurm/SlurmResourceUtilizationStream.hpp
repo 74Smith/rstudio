@@ -44,6 +44,9 @@ public:
 
    core::Error init() override;
 
+protected:
+   void cleanup() override;
+
 private:
    typedef boost::shared_ptr<SlurmResourceUtilizationStream> SharedThis;
 
