@@ -280,10 +280,16 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
       statusMessage += "Reason: " + reasonField->second;
    }
 
-   // Jobs that were canceled with a non-zero exit code were actually killed.
-   const boost::optional<int> exitCode = parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second);
-   if ((status == Job::Status::Canceled) && (exitCode != 0))
+   boost::optional<int> exitCode, signal;
+   parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second, &exitCode, &signal);
+
+   // Jobs that were canceled with a non-zero signal were actually killed.
+   if ((status == Job::Status::Canceled) && ((exitCode != 0) || (signal != 0)))
       status = Job::Status::Killed;
+
+   // Jobs that exited with a non-zero exit code are finished, not failed.
+   if ((status == Job::Status::Failed) && (signal == 0))
+      status = Job::Status::Finished;
 
    *pStatus = status;
    *pStatusMessage = statusMessage;
@@ -615,7 +621,6 @@ Error SlurmApi::streamJobs(const std::string& username,
                            StopStreamFlag cancelFlag,
                            boost::shared_ptr<boost::mutex> flagMutex)
 {
-
    SharedThis instance(shared_from_this());
 
    // Get long format

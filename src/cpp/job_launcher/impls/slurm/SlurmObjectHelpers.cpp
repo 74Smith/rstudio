@@ -395,41 +395,36 @@ bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath)
    return boost::regex_match(filePath, expr);
 }
 
-boost::optional<int> parseExitCode(const std::string& exitCode)
+void parseExitCode(
+   const std::string& exitCode,
+   boost::optional<int>* pExitCode,
+   boost::optional<int>* pSignal)
 {
    // ExitCode is in the from "script:signal". We want whichever is non-zero.
    // Depending on the source (squeue vs. sbatch) it may already be whichever is non-zero.
+   boost::optional<int> ecInt, signal;
    std::vector<std::string> splitVec;
    boost::split(splitVec, exitCode, boost::is_any_of(":"));
 
    if (splitVec.size() == 1)
-      return safe_convert::stringTo<int>(splitVec[0]);
+      ecInt = safe_convert::stringTo<int>(splitVec[0]);
    else if (splitVec.size() == 2)
    {
-      if (splitVec[0] == "0")
-         return safe_convert::stringTo<int>(splitVec[1]);
-      else if (splitVec[1] == "0")
-         return safe_convert::stringTo<int>(splitVec[0]);
-      else
+      ecInt = safe_convert::stringTo<int>(splitVec[1]);
+      signal = safe_convert::stringTo<int>(splitVec[0]);
+      if (ecInt && signal && (ecInt != 0) && (signal != 0))
       {
          // Both values are non-zero, this is unexpected. Return the script exit code.
-         BOOST_ASSERT(false);
-         LOG_ERROR_MESSAGE("Exit code is non-zero for both script and signal values: " + exitCode);
-         return safe_convert::stringTo<int>(splitVec[0]);
+         util::debugLog([exitCode]() { return "Exit code is non-zero for both script and signal values: " + exitCode; });
       }
-   }
-   else if (splitVec.empty())
-   {
-      BOOST_ASSERT(false);
-      LOG_ERROR_MESSAGE("No exit code was found.");
    }
    else
    {
-      BOOST_ASSERT(false);
-      LOG_ERROR_MESSAGE("Exit code had unexpected format: " + exitCode);
+      util::debugLog([exitCode]() { return "Exit code had unexpected format: " + exitCode; });
    }
 
-   return boost::optional<int>();
+   *pExitCode = ecInt;
+   *pSignal = signal;
 }
 
 Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList)
@@ -670,7 +665,11 @@ Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJ
       pJob->workingDirectory = slurmJob.find(JobField::WorkingDir)->second;
 
    if (Job::Status::isTerminal(pJob->status))
-      pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
+   {
+      boost::optional<int> exitCode, signal;
+      parseExitCode(slurmJob.find(JobField::ExitCode)->second, &exitCode, &signal);
+      pJob->exitCode = (signal && (signal != 0)) ? signal : exitCode;
+   }
 
    if (pJob->host.empty() && !slurmJob.find(JobField::NodeList)->second.empty())
       pJob->host = slurmJob.find(JobField::NodeList)->second;
@@ -728,7 +727,11 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    JobState::toJobStatus(slurmJob, pJob);
 
    if (Job::Status::isTerminal(pJob->status))
-      pJob->exitCode = parseExitCode(slurmJob.find(JobField::ExitCode)->second);
+   {
+      boost::optional<int> exitCode, signal;
+      parseExitCode(slurmJob.find(JobField::ExitCode)->second, &exitCode, &signal);
+      pJob->exitCode = (signal && (signal != 0)) ? signal : exitCode;
+   }
 
    pJob->command = slurmJob.find(JobField::Command)->second;
    pJob->exe = slurmJob.find(JobField::Exe)->second;

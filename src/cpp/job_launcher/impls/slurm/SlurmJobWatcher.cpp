@@ -82,7 +82,7 @@ Error SlurmJobWatcher::initialize()
    {
       if (!error)
       {
-         // If there was no error, get each job individually and add or update the job.
+         // If there was no error, add or update each job.
          for (auto summary: summaries)
          {
             JobPtr existingJob = instance->jobRepository_->getJobById(
@@ -92,12 +92,10 @@ Error SlurmJobWatcher::initialize()
             // No existing job means we need to get the full job description.
             // No name means the name (or some other field) was truncated and we need to get the
             // detailed job description.
-            if (!!existingJob &&
-                (summary.second.find(JobField::Name) != summary.second.end()))
-            {
-               instance->updateJob(summary.second, existingJob);
-            }
-            else
+            // A failure to update the job means we need to get the full job descritpion.
+            if (!existingJob ||
+                (summary.second.find(JobField::Name) == summary.second.end()) ||
+                !instance->updateJob(summary.second, existingJob))
             {
                error = instance->slurmApi_->getJob(summary.first, "*", onGetJob);
                if (error)
@@ -111,7 +109,7 @@ Error SlurmJobWatcher::initialize()
    return slurmApi_->streamJobs("*", onJobsChunk, cancelStreamFlag_, mutex_);
 }
 
-void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
+bool SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
 {
    // We don't currently have the job, so update
    if (!pExistingJob)
@@ -145,7 +143,7 @@ void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
       {
          LOG_ERROR_MESSAGE("Failed to get job status for job " + pExistingJob->id);
          LOG_ERROR(error);
-         return;
+         return false;
       }
 
       boost::posix_time::ptime lastUpdateTime;
@@ -154,7 +152,7 @@ void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
       {
          LOG_ERROR_MESSAGE("Failed to get last update time for job " + pExistingJob->id);
          LOG_ERROR(error);
-         return;
+         return false;
       }
 
       // If the job is newly terminal we need the detailed job description to get the exit code.
@@ -162,7 +160,17 @@ void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
       if (isTerminal &&
           !Job::Status::isTerminal(pExistingJob->status))
       {
-         pExistingJob->exitCode = parseExitCode(job.find(JobField::ExitCode)->second);
+         boost::optional<int> exitCode, signal;
+         parseExitCode(job.find(JobField::ExitCode)->second, &exitCode, &signal);
+
+         // We're in a failed job state with a non-zero exit code so we need to determine if the job
+         // actually failed (i.e. received a signal) or just finished (i.e. non-zero exit code), so
+         // we may need to get the detailed job description
+         if ((status == Job::Status::Failed) && (exitCode != 0) && !signal)
+            return false;
+
+         // Set the exit code.
+         pExistingJob->exitCode = (signal && (signal != 0)) ? signal : exitCode;
 
          // Even if slurm tells us nothing has updated recently, this is the first time we're seeing
          // the job exit status, so update the lastUpdateTime to have the changes pushed to the stream.
@@ -191,6 +199,9 @@ void SlurmJobWatcher::updateJob(const JobDesc& job, JobPtr pExistingJob)
       if (isTerminal)
          jobPruner_->scheduleJobPruning(jobLock, pExistingJob);
    }
+
+   // Successfully updated the job.
+   return true;
 }
 
 } // namespace slurm
