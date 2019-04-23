@@ -30,18 +30,22 @@ gather_info () {
   add_label "R Installation"
   echo "which R: $(which R)"
   echo "which gcc: $(which gcc)"
-  R_HOME=$(R RHOME)
-  echo "R_HOME: $R_HOME"
-  R --version
+  if [[ "$(which R 2> /dev/null)" ]]; then
+    R_HOME=$(R RHOME)
+    echo "R_HOME: $R_HOME"
+    R --version
 
-  add_label "R config files"
-  R_CONFIG_DIR="$(echo $R_HOME | cut -d '"' -f2)/etc"
-  for f in $(ls $R_CONFIG_DIR)
-  do
-    echo "$R_CONFIG_DIR/$f"
-    cat $R_CONFIG_DIR/$f
-    echo ""
-  done
+    add_label "R config files"
+    R_CONFIG_DIR="$(echo $R_HOME | cut -d '"' -f2)/etc"
+    for f in $(ls $R_CONFIG_DIR)
+    do
+      echo "$R_CONFIG_DIR/$f"
+      cat $R_CONFIG_DIR/$f
+      echo ""
+    done
+  else
+    echo "R not found."
+  fi
 
   add_label "RStudio Server"
   echo "Status of rstudio-server package:"
