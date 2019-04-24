@@ -410,8 +410,8 @@ void parseExitCode(
       ecInt = safe_convert::stringTo<int>(splitVec[0]);
    else if (splitVec.size() == 2)
    {
-      ecInt = safe_convert::stringTo<int>(splitVec[1]);
-      signal = safe_convert::stringTo<int>(splitVec[0]);
+      ecInt = safe_convert::stringTo<int>(splitVec[0]);
+      signal = safe_convert::stringTo<int>(splitVec[1]);
       if (ecInt && signal && (ecInt != 0) && (signal != 0))
       {
          // Both values are non-zero, this is unexpected. Return the script exit code.
@@ -730,7 +730,7 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    {
       boost::optional<int> exitCode, signal;
       parseExitCode(slurmJob.find(JobField::ExitCode)->second, &exitCode, &signal);
-      pJob->exitCode = (signal && (signal != 0)) ? signal : exitCode;
+      pJob->exitCode = (signal && (*signal != 0)) ? signal : exitCode;
    }
 
    pJob->command = slurmJob.find(JobField::Command)->second;

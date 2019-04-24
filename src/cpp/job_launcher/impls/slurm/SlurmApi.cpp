@@ -280,16 +280,19 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
       statusMessage += "Reason: " + reasonField->second;
    }
 
-   boost::optional<int> exitCode, signal;
-   parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second, &exitCode, &signal);
+   if ((status == Job::Status::Canceled) || (status == Job::Status::Failed))
+   {
+      boost::optional<int> exitCode, signal;
+      parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second, &exitCode, &signal);
 
-   // Jobs that were canceled with a non-zero signal were actually killed.
-   if ((status == Job::Status::Canceled) && ((exitCode != 0) || (signal != 0)))
-      status = Job::Status::Killed;
+      // Jobs that were canceled with a non-zero signal were actually killed.
+      if ((status == Job::Status::Canceled) && ((*exitCode != 0) || (signal && (*signal != 0))))
+         status = Job::Status::Killed;
 
-   // Jobs that exited with a non-zero exit code are finished, not failed.
-   if ((status == Job::Status::Failed) && (signal == 0))
-      status = Job::Status::Finished;
+      // Jobs that failed with a non-zero exit code (i.e. zero signal) are finished, not failed.
+      if ((status == Job::Status::Failed) && signal && (*signal == 0))
+         status = Job::Status::Finished;
+   }
 
    *pStatus = status;
    *pStatusMessage = statusMessage;
