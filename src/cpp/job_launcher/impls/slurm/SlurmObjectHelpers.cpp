@@ -767,7 +767,7 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, Slurm
       cmd = &pJob->exe;
    else
       cmd = &pJob->command;
-   pSlurmJob->stdin = "#!/bin/sh\nsrun " + *cmd;
+   pSlurmJob->stdin = "#!/bin/sh\n" + *cmd;
 
    for (std::string arg: pJob->args)
       pSlurmJob->stdin += " " + arg;
