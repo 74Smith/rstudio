@@ -379,15 +379,11 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
    // based on outputType parameter
    FilePath stdout, stderr;
 
-   if (outputType == JobOutputType::Stdout)
-      stderr = FilePath();
-   else
+   if ((outputType == JobOutputType::Stderr) || (outputType == JobOutputType::Both))
       stderr = (pJob->stderrFile[0] == '/') ?
                FilePath(pJob->stderrFile) :
                FilePath(pJob->workingDirectory).childPath(pJob->stderrFile);
-   if (outputType == JobOutputType::Stderr)
-      stdout = FilePath();
-   else
+   if ((outputType == JobOutputType::Stdout) || (outputType == JobOutputType::Both))
       stdout = (pJob->stdoutFile[0] == '/') ?
                FilePath(pJob->stdoutFile) :
                FilePath(pJob->workingDirectory).childPath(pJob->stdoutFile);
