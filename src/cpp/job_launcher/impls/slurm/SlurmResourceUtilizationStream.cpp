@@ -140,7 +140,7 @@ void SlurmResourceUtilizationStream::emitResourceUtilization(
       resourceUtil[ResourceUtilizationStream::Type::CpuTime] = cpuSeconds;
    }
 
-   static const boost::regex memUnitRe("^([\\d]+))([EPGTMK]?)$");
+   static const boost::regex memUnitRe("^([\\d]+)([EPGTMK]?)\n?$");
    boost::smatch virtMatches;
    if (boost::regex_match(virtualMemory, virtMatches, memUnitRe) && (virtMatches.size() == 3))
    {

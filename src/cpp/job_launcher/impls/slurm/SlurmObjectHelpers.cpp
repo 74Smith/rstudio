@@ -466,6 +466,7 @@ Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric
    metrics.virtualMemory = splitVec[1];
    metrics.residentMemory = splitVec[2];
 
+   *pSlurmMetric = metrics;
    return Success();
 }
 

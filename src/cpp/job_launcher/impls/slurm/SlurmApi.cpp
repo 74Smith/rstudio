@@ -421,7 +421,7 @@ Error SlurmApi::getMetrics(
    const GetMetricsHandler& onResult)
 {
    SlurmCommand statCmd = SlurmCommands::Stat;
-   statCmd.args.push_back(StatOptions::Job.toString(id));
+   statCmd.args.push_back(StatOptions::Job.toString(id + ".batch"));
 
    return doExecCmd(
       statCmd,
