@@ -284,15 +284,15 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 In order for the Slurm plugin to run correctly, the following assumptions about the Slurm cluster must be true:
 
 * The Slurm service account (specified in the main configuration file) must have full cluster-admin privileges.
-* The Slurm control machine (the one running `slurmctld`), the RStudio Launcher host machine, and all machines connected to the cluster must have a shared home directory.
-* The RStudio Launcher host machine has the following properties:
+* The Slurm control machine (the one running `slurmctld`), the RStudio Launcher host machine, and all Slurm nodes must have a shared home directory.
+* The RStudio Launcher host machine must have the following properties:
   * the Slurm executables installed (e.g. `sinfo`, `scontrol`, etc.)
   * the same `slurm.conf` file as the desired Slurm cluster
-  * network connectivity to the machine running `slurmctld` (i.e. the RStudio Launcher host machine can resolve the IP or hostname of the Slurm control machine and connect via the `slurmctld` port configured in slurm.conf).
+  * network connectivity to the machine running `slurmctld` (i.e. the RStudio Launcher host machine can resolve the IP or hostname of the Slurm control machine and connect via the `slurmctld` port configured in `slurm.conf`)
   * properly configured and running Slurm plugins, as required (e.g. if using [MUNGE](https://dun.github.io/munge/) as an authentication service, `munged` must be running under the same user on all machines connected to the slurm cluster)
   * properly configured users and groups (i.e. all users with the same name have the same UID, group, group ID on all machines connected to the cluster)
 
-For more information about configuring and running a Slurm cluster, please see the [Slurm documenation](https://slurm.schedmd.com/quickstart.html). Information about available Slurm plugins can also be found in the Slurm documentation in the relevant section. For example, here is the documentaiont about [Slurm Accounting](https://slurm.schedmd.com/accounting.html) which also includes information about the available plugins and how to use them.
+For more information about configuring and running a Slurm cluster, please see the [Slurm documenation](https://slurm.schedmd.com/quickstart.html). Information about available Slurm plugins can also be found in the Slurm documentation in the relevant section. For example, here is the documentation about [Slurm Accounting](https://slurm.schedmd.com/accounting.html) which also includes information about the available plugins and how to use them.
 
 Below is an example of a launcher configuration which might be used in this scenario:
 
@@ -320,6 +320,13 @@ slurmServiceUser=slurm
 job-expiry-hours=48
 ```
 
+##### Using the Slurm Launcher Plugin with RSP
+
+To support launching RSP R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirments listed in the [Slurm Cluster Requirements] section:
+
+* The RSP host must have network access to every Slurm node that may run an R Session via any TCP port
+* Slurm nodes must have network access to the RSP host via the `launcher-sessions-callback-access` in order to support launcher jobs via the session, as described in the [RSP Launcher Configuration documentation](https://docs.rstudio.com/ide/server-pro/latest/job-launcher.html#configuration-2)
+* To encorporate R Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run R Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
 
 ##### Additional Considerations
 This section lists notable considerations related to the use of the Slurm Plugin.
