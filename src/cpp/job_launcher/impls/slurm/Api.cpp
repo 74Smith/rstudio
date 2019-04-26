@@ -75,7 +75,14 @@ Error Api::init() {
                                const http::ErrorHandler& onError)
                     {
                         boost::unique_lock<boost::mutex> lock = pJob->lock();
-                        Error error = instance->slurmApi_->removeJob(pJob);
+
+                        // Get the default output file location for the user.
+                        std::vector<group::Group> groups;
+                        instance->getUserGroups(0, pJob->user, &groups); // no request id here
+
+                        Error error = instance->slurmApi_->removeJob(
+                           pJob,
+                           instance->userProfiles_->defaultOutputDir(groups, pJob->user));
                         if (error)
                            onError(error);
                         else
@@ -194,6 +201,8 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
    if (!getUserGroups(requestId, username, &groups))
       return;
 
+   std::string defaultOutputDir = userProfiles_->defaultOutputDir(groups, username);
+
    double cpuLimit = userProfiles_->cpuLimit(groups, username);
    double memoryLimit = userProfiles_->memoryLimit(groups, username);
 
@@ -249,6 +258,7 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
    Error error = slurmApi_->submitJob(
       pJob,
       username,
+      defaultOutputDir,
       [instance, pJob, requestId](Error error)
    {
       if (error)

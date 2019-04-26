@@ -588,25 +588,23 @@ Error SlurmApi::getPartitions(
    });
 }
 
-Error SlurmApi::removeJob(JobPtr pJob)
+Error SlurmApi::removeJob(JobPtr pJob, const std::string& defaultOutputDir)
 {
    util::debugLog([&pJob]() { return "Deleting job files for job: " + pJob->id; });
 
-   const FilePath workingDir(pJob->workingDirectory);
-
-   FilePath outputFile, errorFile;
-   if (isDefaultSlurmOutputFile(pJob, pJob->stdoutFile))
+   FilePath outputFile, errorFile, defOutputPath(defaultOutputDir);
+   if (isDefaultSlurmOutputFile(pJob, defaultOutputDir, pJob->stdoutFile))
    {
-      if (pJob->stdoutFile[0] != '/')
-         outputFile = workingDir.childPath(pJob->stdoutFile);
+      if (!FilePath::isRootPath(pJob->stdoutFile))
+         outputFile = defOutputPath.childPath(pJob->stdoutFile);
       else
          outputFile = FilePath(pJob->stdoutFile);
    }
 
-   if (isDefaultSlurmOutputFile(pJob, pJob->stderrFile))
+   if (isDefaultSlurmOutputFile(pJob, defaultOutputDir, pJob->stderrFile))
    {
-      if (pJob->stderrFile[0] != '/')
-         errorFile = workingDir.childPath(pJob->stderrFile);
+      if (!FilePath::isRootPath(pJob->stderrFile))
+         errorFile = defOutputPath.childPath(pJob->stderrFile);
       else
          errorFile = FilePath(pJob->stderrFile);
    }
@@ -677,11 +675,17 @@ Error SlurmApi::streamJobs(const std::string& username,
 Error SlurmApi::submitJob(
    JobPtr pJob,
    const std::string& username,
+   const std::string& defaultOutputDir,
    const SubmitJobHandler& onResult)
 {
    SlurmCommand submitJobCommand;
    auto fullJobName = boost::make_shared<std::string>();
-   jobToSlurmCommand(pJob, username != pJob->user, fullJobName.get(), &submitJobCommand);
+   jobToSlurmCommand(
+      pJob,
+      username != pJob->user,
+      defaultOutputDir,
+      fullJobName.get(),
+      &submitJobCommand);
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
 

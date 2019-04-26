@@ -36,18 +36,20 @@ public:
 
    core::Error load(const std::string& file);
 
-   double defaultCpu(const std::vector<core::system::group::Group> groups,
+   double defaultCpu(const std::vector<core::system::group::Group>& groups,
                      const std::string& userName) const;
 
-   double defaultMemory(const std::vector<core::system::group::Group> groups,
-                        const std::string& userName);
+   double defaultMemory(const std::vector<core::system::group::Group>& groups,
+                        const std::string& userName) const;
 
-   double cpuLimit(const std::vector<core::system::group::Group> groups,
+   double cpuLimit(const std::vector<core::system::group::Group>& groups,
                    const std::string& userName) const;
 
-   double memoryLimit(const std::vector<core::system::group::Group> groups,
-                      const std::string& userName);
+   double memoryLimit(const std::vector<core::system::group::Group>& groups,
+                      const std::string& userName) const;
 
+   std::string defaultOutputDir(const std::vector<core::system::group::Group>& groups,
+                                const std::string& userName) const;
 
 private:
    core::ConfigProfile profile_;

@@ -31,7 +31,6 @@ namespace impls {
 namespace slurm {
 namespace command_utils {
 
-namespace {
 Error
 getUserHomeDir(const std::string& username, FilePath* pHomeDir)
 {
@@ -53,14 +52,11 @@ getUserHomeDir(const std::string& username, FilePath* pHomeDir)
    return Success();
 }
 
-
 std::string getRealUser(const std::string& username)
 {
    const Options& opts = options();
    return (username == "*") ? opts.slurmServiceUser() : username;
 }
-
-} // anonymous namespace
 
 Error
 runCommand(const std::string& command,
