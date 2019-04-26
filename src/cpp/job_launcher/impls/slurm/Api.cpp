@@ -162,7 +162,7 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
 
       std::string memoryLimitStr, memoryDefaultStr;
       double memoryLimit = instance->userProfiles_->memoryLimit(groups, username);
-      double defaultMemory = instance->userProfiles_->memoryLimit(groups, username);
+      double defaultMemory = instance->userProfiles_->defaultMemory(groups, username);
       if (memoryLimit != 0.0)
          memoryLimitStr = safe_convert::numberToString(memoryLimit);
       if (defaultMemory != 0.0)
