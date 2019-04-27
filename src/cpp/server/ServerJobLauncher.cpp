@@ -1143,6 +1143,10 @@ void constructJob(const std::string& sessionUrl,
    if (!launchParams.limits().empty())
       pJob->resourceLimits = launchParams.limits();
 
+   // set the queues if defined
+   if (!launchParams.queues().empty())
+      pJob->queues = launchParams.queues();
+
    if (isContainerSession)
    {
       // enable stderr logging since containers have an ephemeral syslog
