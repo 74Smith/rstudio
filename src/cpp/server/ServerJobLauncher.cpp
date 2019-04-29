@@ -64,6 +64,8 @@
 #define kLauncherEnvFile           "/etc/rstudio/launcher-env"
 #define kLauncherPortsFile         "/etc/rstudio/launcher-ports"
 
+#define kInvalidPropertyError      "invalidProperty"
+
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 
@@ -118,9 +120,13 @@ Error parseJobTypeString(const std::string& jobType,
    else if (jobTypeLower == "session")
       *pScope = JobTypeScope::SESSION;
    else
-      return systemError(boost::system::errc::protocol_error,
-                         "JobType must be one of 'any', 'adhoc', or 'session'",
-                         ERROR_LOCATION);
+   {
+      Error error = systemError(boost::system::errc::protocol_error,
+                                "JobType must be one of 'any', 'adhoc', or 'session'",
+                                ERROR_LOCATION);
+      error.addProperty(kInvalidPropertyError, 1);
+      return error;
+   }
    return Success();
 }
 
@@ -140,9 +146,13 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
    else if (workbenchTypeLower == "jupyter notebook")
       *pScope = WorkbenchScope::JUPYTER_NOTEBOOK;
    else
-      return systemError(boost::system::errc::protocol_error,
-                         "WorkbenchType must be one of 'any', 'rstudio', 'jupyterlab', or 'jupyter notebook'",
-                         ERROR_LOCATION);
+   {
+      Error error = systemError(boost::system::errc::protocol_error,
+                                "WorkbenchType must be one of 'any', 'rstudio', 'jupyterlab', or 'jupyter notebook'",
+                                ERROR_LOCATION);
+      error.addProperty(kInvalidPropertyError, 1);
+      return error;
+   }
    return Success();
 }
 
@@ -375,9 +385,11 @@ Error parseEnvironmentString(const std::string& environmentStr,
       size_t pos = envVarStr.find('=');
       if (pos == std::string::npos)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "Invalid environment variable: " + envVarStr,
-                            ERROR_LOCATION);
+         Error error = systemError(boost::system::errc::protocol_error,
+                                   "Invalid environment variable: " + envVarStr,
+                                   ERROR_LOCATION);
+         error.addProperty(kInvalidPropertyError, 1);
+         return error;
       }
 
       pEnv->emplace_back(envVarStr.substr(0, pos), envVarStr.substr(pos+1));
@@ -425,6 +437,10 @@ Error parseLauncherEnvironmentFile()
    // if we successfully parsed the file as DCF format, then return success
    if (!error)
       return Success();
+
+   // if the file is DCF but improperly constructed, return the error
+   if (!error.getProperty(kInvalidPropertyError).empty())
+      return error;
 
    // otherwise, we will attempt to read the file in its legacy format
    core::system::Options env;
@@ -512,6 +528,10 @@ Error parseLauncherPortsFile()
    // if we successfully parsed the file as DCF format, then return success
    if (!error)
       return Success();
+
+   // if the file is DCF but improperly constructed, return the error
+   if (!error.getProperty(kInvalidPropertyError).empty())
+      return error;
 
    // otherwise, we will attempt to read the file in its legacy format
    ExposedPorts ports;
@@ -1491,15 +1511,24 @@ Error initialize()
    // container configuration files
    Error error = parseLauncherMountsFile();
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not parse " kLauncherMountsFile " file");
       return error;
+   }
 
    error = parseLauncherEnvironmentFile();
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not parse " kLauncherEnvFile " file");
       return error;
+   }
 
    error = parseLauncherPortsFile();
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not parse " kLauncherPortsFile " file");
       return error;
+   }
 
    // parse allowed container images
    error = parseLauncherSessionsContainerImages();
