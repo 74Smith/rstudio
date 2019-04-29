@@ -78,7 +78,7 @@ Error scanRVersions()
    {
       // create an R version scanner to scan for versions available on this system
       s_scanner.reset(
-               new RVersionsScanner(true,
+               new RVersionsScanner(getServerBoolOption(kServerRVersionsScan),
                                     options().rsessionWhichR(),
                                     options().rldpathPath(),
                                     options().rsessionLdLibraryPath(),
