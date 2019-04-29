@@ -173,7 +173,7 @@ If you wish for RStudio to automatically roll the log files once the maximum siz
 audit-r-sessions-limit-months=13
 ```
 
-This will cause log files to be rolled over once the maximum size is reached, and only thirteen months of data will be kept. We do not recommend you change this setting is using named user licenses.
+This will cause log files to be rolled over once the maximum size is reached, and only thirteen months of data will be kept. We do not recommend you change this setting if using named user licenses.
 
 Note that if the month limit is not set, then log files will not be rolled automatically. This means that you should either create a scheduled (e.g. cron) job to periodically move the file off the server onto auxiliary storage and/or ensure that the volume that it is stored on has sufficient capacity. 
 
