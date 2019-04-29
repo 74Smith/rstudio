@@ -128,6 +128,8 @@ bool getServerBoolOption(const std::string& name);
 
 int getServerIntOption(const std::string& name, int defaultValue);
 
+bool isOptionDefault(const std::string& name);
+
 } // namespace server
 } // namespace rstuido
 

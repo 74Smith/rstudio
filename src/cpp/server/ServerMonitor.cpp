@@ -170,8 +170,10 @@ void registerMonitorProcess()
    forwardOption(kAuditRConsoleFormat, &args);
 
    // if we are using named user licensing, we want to turn on
-   // r session auditing by default
-   if (core::activation::users() > 0)
+   // r session auditing by default, but only if the option has
+   // not been explicitly disabled
+   if (core::activation::users() > 0 &&
+       isOptionDefault(kAuditRSessions))
    {
       args.push_back("--" kAuditRSessions);
       args.push_back("1");

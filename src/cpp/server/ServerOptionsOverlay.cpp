@@ -40,12 +40,17 @@
 
 #include "ServerJobLauncher.hpp"
 
+#define kDefaultOptionValue "DEFAULT"
+
 using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
 
 namespace {
+
+// stores entries indicating if a particular option has not been changed from its default
+std::map<std::string, bool> s_defaultedOptions;
 
 bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
 {
@@ -64,6 +69,15 @@ bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
    }
 
    return true;
+}
+
+void resolveOptionsDefaults(std::map<std::string, std::string>& overlayOptions)
+{
+   if (getServerStringOption(kAuditRSessions) == kDefaultOptionValue)
+   {
+      overlayOptions[kAuditRSessions] = "0";
+      s_defaultedOptions.insert({kAuditRSessions, true});
+   }
 }
 
 } // anonymous namespace
@@ -105,6 +119,16 @@ int getServerIntOption(const std::string& name, int defaultValue)
    std::string optionValue = server::options().getOverlayOption(name);
    boost::algorithm::trim(optionValue);
    return safe_convert::stringTo<int>(optionValue, defaultValue);
+}
+
+bool isOptionDefault(const std::string& name)
+{
+   const auto& iter = s_defaultedOptions.find(name);
+
+   if (iter == s_defaultedOptions.end())
+      return false;
+
+   return iter->second;
 }
 
 void Options::addOverlayOptions(
@@ -480,7 +504,7 @@ void Options::addOverlayOptions(
 
          (kAuditRSessions,
           value<std::string>(&overlayOptions_[kAuditRSessions])
-                                  ->default_value("0"),
+                                  ->default_value(kDefaultOptionValue),
           "audit r session activity")
          (kAuditRSessionsLimitMonths,
           value<std::string>(&overlayOptions_[kAuditRSessionsLimitMonths])
@@ -506,6 +530,8 @@ void Options::addOverlayOptions(
 bool Options::validateOverlayOptions(std::string* pErrMsg,
                                      std::ostream& osWarnings)
 {
+   resolveOptionsDefaults(overlayOptions_);
+
    bool sslEnabled = getServerBoolOption(kSslEnabled);
 
    if (sslEnabled)
