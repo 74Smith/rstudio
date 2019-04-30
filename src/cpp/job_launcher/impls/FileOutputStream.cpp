@@ -46,7 +46,34 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
    stdoutExited_(false),
    stderrExited_(false),
    exitMask_(0),
-   outputWritten_(false)
+   outputWritten_(false),
+   keepAliveSeconds_(0),
+   ioService_(NULL)
+{
+}
+
+FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
+                                   bool stream,
+                                   const std::string& user,
+                                   const FilePath& stdoutFile,
+                                   const FilePath& stderrFile,
+                                   unsigned int streamKeepAliveSeconds,
+                                   boost::asio::io_service& ioService,
+                                   OnOutputStreamDataFunc onData,
+                                   OnOutputStreamErrorFunc onError) :
+   OutputStream(onData, onError),
+   supervisor_(supervisor),
+   stream_(stream),
+   user_(user),
+   stdoutFile_(stdoutFile),
+   stderrFile_(stderrFile),
+   stopping_(false),
+   stdoutExited_(false),
+   stderrExited_(false),
+   exitMask_(0),
+   outputWritten_(false),
+   keepAliveSeconds_(streamKeepAliveSeconds),
+   ioService_(&ioService)
 {
 }
 
@@ -215,8 +242,20 @@ void FileOutputStream::cleanup()
 
 void FileOutputStream::endStream()
 {
-   stopChildProcesses();
-   completeStream();
+   if ((keepAliveSeconds_ > 0) && (ioService_ != NULL))
+   {
+      boost::asio::deadline_timer waitTimer(*ioService_, boost::posix_time::seconds(keepAliveSeconds_));
+      waitTimer.async_wait([=](const boost::system::error_code&)
+      {
+         stopChildProcesses();
+         completeStream();
+      });
+}
+   else
+   {
+      stopChildProcesses();
+      completeStream();
+   }
 }
 
 void FileOutputStream::stopChildProcesses()
