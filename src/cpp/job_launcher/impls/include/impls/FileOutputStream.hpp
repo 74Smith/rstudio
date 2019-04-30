@@ -64,6 +64,8 @@ protected:
    void cleanup() override;
 
 private:
+   typedef boost::shared_ptr<FileOutputStream> SharedThis;
+
    core::system::AsioProcessSupervisor& supervisor_;
    bool stream_;
    std::string user_;

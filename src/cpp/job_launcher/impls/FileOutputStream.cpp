@@ -244,11 +244,15 @@ void FileOutputStream::endStream()
 {
    if ((keepAliveSeconds_ > 0) && (ioService_ != NULL))
    {
-      boost::asio::deadline_timer waitTimer(*ioService_, boost::posix_time::seconds(keepAliveSeconds_));
-      waitTimer.async_wait([=](const boost::system::error_code&)
+      SharedThis instance = shared_from_this();
+      boost::shared_ptr<boost::asio::deadline_timer> waitTimer(
+         new boost::asio::deadline_timer(
+            *ioService_,
+            boost::posix_time::seconds(keepAliveSeconds_)));
+      waitTimer->async_wait([instance, waitTimer](const boost::system::error_code&)
       {
-         stopChildProcesses();
-         completeStream();
+         instance->stopChildProcesses();
+         instance->completeStream();
       });
 }
    else
