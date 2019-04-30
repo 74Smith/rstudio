@@ -417,7 +417,11 @@ Error formatUserStoragePath(
    Error error = command_utils::getUserHomeDir(user, &userHomeDir);
    if (error)
       return error;
-   formattedPath = boost::regex_replace(formattedPath, homeTemplate, userHomeDir.absolutePath());
+
+   if (boost::starts_with(formattedPath, "~"))
+      formattedPath = userHomeDir.absolutePath() + formattedPath.substr(1);
+   else
+      formattedPath = boost::regex_replace(formattedPath, homeTemplate, userHomeDir.absolutePath());
 
    *pFormattedPath = formattedPath;
 
