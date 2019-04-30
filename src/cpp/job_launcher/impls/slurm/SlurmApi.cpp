@@ -280,10 +280,19 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
       statusMessage += "Reason: " + reasonField->second;
    }
 
-   // Jobs that were canceled with a non-zero exit code were actually killed.
-   const boost::optional<int> exitCode = parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second);
-   if ((status == Job::Status::Canceled) && (exitCode != 0))
-      status = Job::Status::Killed;
+   if ((status == Job::Status::Canceled) || (status == Job::Status::Failed))
+   {
+      boost::optional<int> exitCode, signal;
+      parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second, &exitCode, &signal);
+
+      // Jobs that were canceled with a non-zero signal were actually killed.
+      if ((status == Job::Status::Canceled) && ((*exitCode != 0) || (signal && (*signal != 0))))
+         status = Job::Status::Killed;
+
+      // Jobs that failed with a non-zero exit code (i.e. zero signal) are finished, not failed.
+      if ((status == Job::Status::Failed) && signal && (*signal == 0))
+         status = Job::Status::Finished;
+   }
 
    *pStatus = status;
    *pStatusMessage = statusMessage;
@@ -404,6 +413,28 @@ Error SlurmApi::getNodes(
             Success());
       });
 
+}
+
+Error SlurmApi::getMetrics(
+   const std::string& id,
+   const std::string& username,
+   const GetMetricsHandler& onResult)
+{
+   SlurmCommand statCmd = SlurmCommands::Stat;
+   statCmd.args.push_back(StatOptions::Job.toString(id + ".batch"));
+
+   return doExecCmd(
+      statCmd,
+      username,
+      [onResult](const std::string& result, Error error)
+      {
+         SlurmMetric metrics;
+         if (error)
+            return onResult(metrics, error);
+
+         error = parseSlurmMetrics(result, &metrics);
+         onResult(metrics, error);
+      });
 }
 
 Error SlurmApi::getJob(
@@ -593,7 +624,6 @@ Error SlurmApi::streamJobs(const std::string& username,
                            StopStreamFlag cancelFlag,
                            boost::shared_ptr<boost::mutex> flagMutex)
 {
-
    SharedThis instance(shared_from_this());
 
    // Get long format

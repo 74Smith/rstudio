@@ -37,8 +37,11 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
+// Forward declarations:
 struct SlurmCommand;
+struct SlurmMetric;
 
+// Typedefs:
 typedef std::map<std::string, std::string> ControlResp;
 
 typedef ControlResp JobDesc;
@@ -51,6 +54,7 @@ typedef boost::function<void(core::Error error)> ControlResponseHandler;
 typedef boost::function<void(const std::vector<std::string>& addresses, core::Error error)> GetNodeHandler;
 typedef boost::function<void(const JobDesc& job, core::Error error)> GetJobHandler;
 typedef boost::function<void(const JobList& jobs, core::Error error)> GetJobsHandler;
+typedef boost::function<void(const SlurmMetric& metrics, core::Error error)> GetMetricsHandler;
 typedef boost::function<void(const std::vector<std::string>& partitions, core::Error error)> GetPartitionsHandler;
 typedef boost::function<void(core::Error error)> SubmitJobHandler;
 typedef boost::shared_ptr<bool> StopStreamFlag;
@@ -64,6 +68,8 @@ public:
       slurmTz_(slurmTz),
       ioService_(ioService),
       supervisor_(supervisor) { };
+
+   boost::asio::io_service& ioService() { return ioService_; }
 
    void cancelJob(const std::string& id,
                   const std::string& username,
@@ -82,6 +88,10 @@ public:
    void killJob(const std::string& id,
                 const std::string& username,
                 const ControlResponseHandler& onResult);
+
+   core::Error getMetrics(const std::string& id,
+                          const std::string& username,
+                          const GetMetricsHandler& onResult);
 
    core::Error getNodes(const JobPtr& pJob,
                         const GetNodeHandler& onResult);
@@ -215,6 +225,13 @@ public:
 private:
    static const std::map<std::string, std::string> stateMap_;
    static const std::map<std::string, std::string> stateMessageMap_;
+};
+
+struct SlurmMetric
+{
+   std::string cpuTime;
+   std::string virtualMemory;
+   std::string residentMemory;
 };
 
 

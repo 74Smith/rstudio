@@ -43,12 +43,10 @@ Vagrant.configure("2") do |config|
         control.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
         control.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"
         control.vm.provision "shell", path: "provisioners/install_rstudio.sh"
+        control.vm.provision "shell", path: "provisioners/stop_rserver.sh"
 
-        control.vm.provision "shell", path: "provisioners/configure_ctrl_ssh.sh"
         control.vm.provision "start_slurmctld", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_slurmctld.sh' slurm"
         control.vm.provision "start_slurmd", type: "shell", path: "provisioners/start_slurmd.sh"
-        control.vm.provision "replace_slurm", type: "shell", path: "provisioners/replace_slurm_exe.sh", run: "never"
-        control.vm.provision "start_job_launcher", type: "shell", path: "provisioners/start_job_launcher.sh"
 
         control.vm.provider "virtualbox" do |vb, override|
             override.vm.box = "ubuntu/xenial64"
@@ -64,6 +62,39 @@ Vagrant.configure("2") do |config|
                 "Name" => "Slurm Control"
             }
             aws.private_ip_address = "10.0.1.13"
+        end
+    end
+
+    config.vm.define "rsp" do |rsp|
+        rsp.vm.provision "shell" do |sh|
+            sh.inline = "echo '127.0.0.1 rsp' >> /etc/hosts
+                        echo rsp > /etc/hostname
+                        hostname `cat /etc/hostname`"
+        end
+        rsp.vm.provision "shell", path: "provisioners/install_slurm.sh"
+        rsp.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
+        rsp.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"
+        rsp.vm.provision "shell", path: "provisioners/install_rstudio.sh"
+        
+        rsp.vm.provision "shell", path: "provisioners/configure_ctrl_ssh.sh"
+        rsp.vm.provision "replace_slurm", type: "shell", path: "provisioners/replace_slurm_exe.sh", run: "never"
+
+        rsp.vm.provider "virtualbox" do |vb, override|
+            override.vm.box = "ubuntu/xenial64"
+            override.vm.hostname = "rsp"
+            override.vm.network "private_network", ip: "10.0.0.8"
+            override.vm.provision "start_job_launcher", type: "shell", path: "provisioners/start_job_launcher.sh"
+        end
+
+        rsp.vm.provider "aws" do |aws, override|
+            override.vm.box = "aws"
+            aws.instance_type = "t2.nano"
+            override.vm.provision "shell" , inline: "cat /rstudio/aws_hosts >> /etc/hosts"
+            override.vm.provision "start_job_launcher", type: "shell", path: "provisioners/start_job_launcher.sh"
+            aws.tags = {
+                "Name" => "Slurm RSP"
+            }
+            aws.private_ip_address = "10.0.1.18"
         end
     end
 

@@ -22,11 +22,12 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-const SlurmCommand SlurmCommands::Batch       = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
-const SlurmCommand SlurmCommands::Cancel      = SlurmCommand("scancel");
-const SlurmCommand SlurmCommands::Control     = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
-const SlurmCommand SlurmCommands::Queue       = SlurmCommand("squeue", { "--noheader", "--state=all" });
-const SlurmCommand SlurmCommands::Partitions  = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
+const SlurmCommand SlurmCommands::Batch         = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
+const SlurmCommand SlurmCommands::Cancel        = SlurmCommand("scancel");
+const SlurmCommand SlurmCommands::Control       = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
+const SlurmCommand SlurmCommands::Queue         = SlurmCommand("squeue", { "--noheader", "--state=all" });
+const SlurmCommand SlurmCommands::Partitions    = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
+const SlurmCommand SlurmCommands::Stat          = SlurmCommand("sstat", { "--noheader", "--format=AveCpu,AveVMSize,AveRSS", "--parsable2" });
 
 const SlurmOption BatchOptions::Comment      = SlurmOption("--comment");
 const SlurmOption BatchOptions::CpuCount     = SlurmOption("--cpus-per-task");
@@ -52,6 +53,8 @@ const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobFiel
 const SlurmOption QueueOptions::LongFormat   = SlurmOption("--Format=jobid,name:500,username,state,reason:50,submittime,eligibletime,lastschedeval,starttime,endtime,exit_code:10,nodelist");
 const SlurmOption QueueOptions::User         = SlurmOption("--user");
 const SlurmOption QueueOptions::JobId        = SlurmOption("--jobs");
+
+const SlurmOption StatOptions::Job           = SlurmOption("--job");
 
 std::string SlurmCommand::formatAsString() const
 {

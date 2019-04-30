@@ -30,9 +30,13 @@ namespace slurm {
 struct SlurmCommand;
 
 bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath);
-boost::optional<int> parseExitCode(const std::string& exitCode);
+void parseExitCode(const std::string& exitCode,
+                   boost::optional<int>* pExitCode,
+                   boost::optional<int>* pSignal);
 
 core::Error parseSlurmNodes(const std::string& nodesStr, NodeList* pNodeList);
+
+core::Error parseSlurmMetrics(const std::string& metricsStr, SlurmMetric* pSlurmMetric);
 
 core::Error parseSlurmJob(const std::string& jobStr, JobDesc* pJobDesc);
 core::Error parseSlurmJobSummary(const std::string& summaryStr, bool shortFormat, JobDesc* pSummary);

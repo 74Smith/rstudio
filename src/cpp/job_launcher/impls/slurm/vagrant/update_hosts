@@ -5,7 +5,7 @@ if [[ -z $1 ]]; then
 fi
 
 if [[ $1 == "aws" ]]; then
-    for MACHINE in {"control","node1","node2","node3","slurmnfs"}; do
+    for MACHINE in {"control","node1","node2","node3","slurmnfs","rsp"}; do
         EIP=$(cat .vagrant/machines/$MACHINE/aws/elastic_ip | rev | cut -d '"' -f 2 | rev)
         sudo sh -c "echo $EIP    $MACHINE >> /etc/hosts"
     done

@@ -101,11 +101,11 @@ fi
 echo "Done"
 
 # Set up some variables needed later.
-HOST="control"
+HOST="rsp"
 if [[ $PROVISIONER == "aws" ]]; then
-    CONTROL_IP=$(cat .vagrant/machines/$HOST/aws/elastic_ip | rev | cut -d '"' -f 2 | rev)
+    RSP_IP=$(cat .vagrant/machines/$HOST/aws/elastic_ip | rev | cut -d '"' -f 2 | rev)
 else
-    CONTROL_IP="10.0.0.3"
+    RSP_IP="10.0.0.3"
 fi
 echo "Done."
 
@@ -122,7 +122,7 @@ echo "Done."
 
 # Configure HTTPS
 echo "Configuring HTTPS for RSP..."
-./provisioners/create_cert.sh $HOST $KEYFILE $CONTROL_IP
+./provisioners/create_cert.sh $HOST $KEYFILE $RSP_IP
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     exit $STATUS
@@ -130,7 +130,7 @@ fi
 echo "Done."
 
 echo "Adding ca certificate to each node and localhost..."
-for NODE in {"node1","node2","node3"}; do
+for NODE in {"control","node1","node2","node3"}; do
     echo "Starting $NODE..."
     ./provisioners/add_ca_cert.sh $NODE $KEYFILE
     STATUS=$?

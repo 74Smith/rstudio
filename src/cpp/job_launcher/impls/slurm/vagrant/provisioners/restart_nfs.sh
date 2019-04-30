@@ -9,7 +9,7 @@ fi
 
 # replace user home directories on slurm machines
 echo "Restarting NFS on other machines..."
-for node in {"control","node1","node2","node3"}; do
+for node in {"control","node1","node2","node3","rsp"}; do
     if [[ -z $1 ]]; then
         PKEY_PATH="/rstudio/.vagrant/machines/$node/virtualbox/private_key"
     fi

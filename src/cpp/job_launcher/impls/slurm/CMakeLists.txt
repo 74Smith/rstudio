@@ -28,6 +28,7 @@ set (SLURM_LAUNCHER_SOURCE_FILES
    SlurmError.cpp
    SlurmJobWatcher.cpp
    SlurmObjectHelpers.cpp
+   SlurmResourceUtilizationStream.cpp
    UserProfiles.cpp
 )
 

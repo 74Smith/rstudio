@@ -68,7 +68,7 @@ echo "Done."
 
 # Clean up hosts
 echo "Removing cluster entries from /etc/hosts..."
-for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
+for MACHINE in {"slurmnfs","node1","node2","node3","control","rsp"}; do
     sudo sh -c "sed /$MACHINE/d /etc/hosts > /etc/hosts.bak"
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then
@@ -99,7 +99,7 @@ echo "Done."
 
 # Remove the vagrant machines from known hosts for root.
 echo "Cleaning up known hosts..."
-for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
+for MACHINE in {"slurmnfs","node1","node2","node3","control","rsp"}; do
     sudo ssh-keygen -f "/root/.ssh/known_hosts" -R $MACHINE
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then
@@ -108,7 +108,7 @@ for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
 done
 
 HOME_DIR=~
-for MACHINE in {"slurmnfs","node1","node2","node3","control"}; do
+for MACHINE in {"slurmnfs","node1","node2","node3","control","rsp"}; do
     ssh-keygen -f "$HOME_DIR/.ssh/known_hosts" -R $MACHINE
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then

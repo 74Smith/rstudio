@@ -40,6 +40,14 @@ typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
 class ResourceUtilizationStream
 {
 public:
+   struct Type
+   {
+      static constexpr const char* CpuPercent = "cpuPercent";
+      static constexpr const char* CpuTime = "cpuTime";
+      static constexpr const char* ResidentMemory = "residentMemory";
+      static constexpr const char* VirtualMemory = "virtualMemory";
+   };
+
    ResourceUtilizationStream(uint64_t requestId,
                              boost::asio::io_service& ioService,
                              OnResourceStreamDataFunc onData);
