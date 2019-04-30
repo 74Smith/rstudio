@@ -19,7 +19,7 @@
 // Default values
 #define kConfDefaultFile "/etc/rstudio/launcher.slurm.conf"
 #define kProfilesDefaultFile "/etc/rstudio/launcher.slurm.profiles.conf"
-#define kDefaultStoragePath "{HOME}/slurm-data"
+#define kDefaultStoragePath "~/slurm-data"
 #define kNoDefault ""
 
 
