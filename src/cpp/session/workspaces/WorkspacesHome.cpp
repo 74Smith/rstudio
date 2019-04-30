@@ -446,8 +446,9 @@ private:
       json::Object result = modelJson;
       if (json::parse(response.body(), &rpcResult) && rpcResult.type() == json::ObjectType) 
       {
-         auto it = rpcResult.get_obj().find("jobs");
-         if (it != rpcResult.get_obj().end())
+         json::Object obj = rpcResult.get_obj();
+         auto it = obj.find("jobs");
+         if (it != obj.end())
          {
             json::Value jobsValue = (*it).value();
             result["jobs"] = jobsValue;
