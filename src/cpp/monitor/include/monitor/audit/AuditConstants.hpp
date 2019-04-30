@@ -16,28 +16,32 @@
 #ifndef AUDIT_CONSTANTS_HPP
 #define AUDIT_CONSTANTS_HPP
 
-#define kAuditDataPath                     "audit-data-path"
-#define kAuditDefaultDataPath              "/var/lib/rstudio-server/audit"
+#define kAuditDataPath                       "audit-data-path"
+#define kAuditDefaultDataPath                "/var/lib/rstudio-server/audit"
 
-#define kAuditRConsoleDir                  "r-console"
-#define kAuditRConsole                     "audit-r-console"
-#define kAuditRConsoleNone                 "none"
-#define kAuditRConsoleInput                "input"
-#define kAuditRConsoleAll                  "all"
+#define kAuditRConsoleDir                    "r-console"
+#define kAuditRConsole                       "audit-r-console"
+#define kAuditRConsoleNone                   "none"
+#define kAuditRConsoleInput                  "input"
+#define kAuditRConsoleAll                    "all"
 
-#define kAuditRSessionsDir                 "r-sessions"
-#define kAuditRSessions                    "audit-r-sessions"
-#define kAuditRSessionsFormat              "audit-r-sessions-format"
-#define kAuditRSessionsLimitMb             "audit-r-sessions-limit-mb"
-#define kAuditRSessionsLimitMbDefault      1024
+#define kAuditRSessionsDir                   "r-sessions"
+#define kAuditRSessions                      "audit-r-sessions"
+#define kAuditRSessionsFormat                "audit-r-sessions-format"
+#define kAuditRSessionsLimitMonths           "audit-r-sessions-limit-months"
+#define kAuditRSessionsLimitMb               "audit-r-sessions-limit-mb"
+#define kAuditRSessionsLimitMonthsDefault    13
+#define kAuditRSessionsLimitMbDefault        1024
 
-#define kAuditRConsoleUserLimitMb          "audit-r-console-user-limit-mb"
-#define kAuditRConsoleUserLimitMbDefault   50
-#define kAuditRConsoleCompress             "audit-r-console-compress"
-#define kAuditRConsoleFormat               "audit-r-console-format"
+#define kAuditRConsoleUserLimitMonths        "audit-r-console-user-limit-months"
+#define kAuditRConsoleUserLimitMb            "audit-r-console-user-limit-mb"
+#define kAuditRConsoleUserLimitMonthsDefault 0
+#define kAuditRConsoleUserLimitMbDefault     50
+#define kAuditRConsoleCompress               "audit-r-console-compress"
+#define kAuditRConsoleFormat                 "audit-r-console-format"
 
-#define kAuditFormatCsv                    "csv"
-#define kAuditFormatJson                   "json"
+#define kAuditFormatCsv                      "csv"
+#define kAuditFormatJson                     "json"
 
 #endif // AUDIT_CONSTANTS_HPP
 

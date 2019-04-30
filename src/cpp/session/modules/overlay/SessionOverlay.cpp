@@ -18,6 +18,7 @@
 #include <server_core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
+#include <core/http/URL.hpp>
 #include <server_core/SocketRpc.hpp>
 
 #include "SessionCollabEdit.hpp"
@@ -30,6 +31,9 @@
 #include "TutorialApi.hpp"
 #include "JobLauncher.hpp"
 
+#include <monitor/MonitorClient.hpp>
+
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionServerRpc.hpp>
 
@@ -43,6 +47,14 @@ namespace overlay {
 
 namespace {
 
+// io_service for performing monitor work on the thread
+boost::asio::io_service s_ioService;
+
+void monitorWorkerThreadFunc()
+{
+   boost::asio::io_service::work work(s_ioService);
+   s_ioService.run();
+}
 
 } // anonymous namespace
 
@@ -120,6 +132,59 @@ int verifyInstallation()
    }
 
    return EXIT_SUCCESS;
+}
+
+void initMonitorClient()
+{
+   // construct the HTTP path to rserver
+   // we will send all traffic directly to it, which will proxy through to the local
+   // unix domain socket of the monitor for us
+   std::string serverAddress = options().getOverlayOption(kRServerAddress);
+
+   if (serverAddress.empty())
+   {
+      // considering we are running as a launcher session, the server address should never
+      // be empty (except for misconfiguration)
+      //
+      // we will simply fallback to creating a regular unix domain monitor client,
+      // though the data is not likely to reach its destination
+      monitor::initializeMonitorClient(kMonitorSocketPath,
+                                       core::system::getenv(kRstudioRpcCookieEnvVar),
+                                       s_ioService,
+                                       false);
+   }
+   else
+   {
+      http::URL url(serverAddress);
+
+      if (!url.isValid())
+      {
+         // not a valid url - we assume this is just a hostname or IP address
+         std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
+         monitor::initializeMonitorClient(serverAddress,
+                                          tcpPort,
+                                          false,
+                                          "/monitor",
+                                          core::system::getenv(kRstudioRpcCookieEnvVar),
+                                          s_ioService);
+      }
+      else
+      {
+         // valid url - use the host but use the monitor port instead of the session port
+         monitor::initializeMonitorClient(url.hostname(),
+                                          url.portStr(),
+                                          url.protocol() == "https",
+                                          url.path() + "/monitor",
+                                          core::system::getenv(kRstudioRpcCookieEnvVar),
+                                          s_ioService);
+      }
+   }
+
+   // start the monitor work thread
+   // we handle monitor http calls in a separate thread to ensure that calls
+   // to the monitor (which are likely across machines and thus very expensive)
+   // do not hamper the liveliness of the session as a whole
+   core::thread::safeLaunchThread(monitorWorkerThreadFunc);
 }
 
 // NOTE: When adding new overlay methods for RStudio Server Pro, be sure
