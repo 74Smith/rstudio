@@ -141,12 +141,13 @@ int main(int argc, char * const argv[])
       // audit options
       AuditOptions auditOptions;
       auditOptions.auditRConsole = monitor::options().auditRConsole();
-      auditOptions.auditRConsoleUserLimitMb =
-                           monitor::options().auditRConsoleUserLimitMb();
+      auditOptions.auditRConsoleUserLimitMonths = monitor::options().auditRConsoleUserLimitMonths();
+      auditOptions.auditRConsoleUserLimitMb = monitor::options().auditRConsoleUserLimitMb();
       auditOptions.auditRConsoleCompress = monitor::options().auditRConsoleCompress();
       auditOptions.auditRConsoleFormat = monitor::options().auditRConsoleRecordFormat();
       auditOptions.rConsolePath = monitor::options().rConsolePath();
       auditOptions.auditRSessions = monitor::options().auditRSessions();
+      auditOptions.auditRSessionsLimitMonths = monitor::options().auditRSessionsLimitMonths();
       auditOptions.auditRSessionsLimitMb = monitor::options().auditRSessionsLimitMb();
       auditOptions.auditRSessionsFormat = monitor::options().auditRSessionsRecordFormat();
       auditOptions.rSessionsPath = monitor::options().rSessionsPath();

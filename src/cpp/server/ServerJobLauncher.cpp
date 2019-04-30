@@ -53,6 +53,8 @@
 #include <session/projects/SessionProjectSharing.hpp>
 #include <session/SessionRoute.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include "load_balancer/LoadBalancer.hpp"
 #include "ServerActivation.hpp"
 #include "ServerJobLauncherRpc.hpp"
@@ -1033,6 +1035,9 @@ void setProfile(const std::string& sessionUrl,
    // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
    core::system::unsetenv(&pProfile->config.environment, kServerRpcSecretEnvVar);
 
+   // remove monitor secret as we will use auth cookie instead (like session rpcs)
+   core::system::unsetenv(&pProfile->config.environment, kMonitorSharedSecretEnvVar);
+
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
    // because it is only applicable to the job launcher session and users should always be able
@@ -1300,8 +1305,12 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
       }
 
       // extract session url (needed when creating Jupyter sessions to set base url)
-      error = json::readObject(req.kwparams,
-                               "session_url", &sessionUrl);
+      // note: session_url is not specified if implicitly relaunching a session
+      // but since it is only needed for Jupyter sessions, that's okay
+      error = json::getOptionalParam(req.kwparams,
+                                     "session_url",
+                                     std::string(),
+                                     &sessionUrl);
       if (error)
          return error;
    }

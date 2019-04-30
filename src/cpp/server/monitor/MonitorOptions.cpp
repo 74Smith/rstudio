@@ -89,6 +89,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kAuditRConsole,
      value<std::string>(&auditRConsole_)->default_value(kAuditRConsoleNone),
      "enable auditing of commands entered at the R console")
+     (kAuditRConsoleUserLimitMonths,
+      value<int>(&auditRConsoleUserLimitMonths_)
+                   ->default_value(kAuditRConsoleUserLimitMonthsDefault),
+      "number of months of user console data to retain in the audit directory")
      (kAuditRConsoleUserLimitMb,
      value<int>(&auditRConsoleUserLimitMb_)
                     ->default_value(kAuditRConsoleUserLimitMbDefault),
@@ -102,6 +106,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kAuditRSessions,
      value<bool>(&auditRSessions_)->default_value(false),
      "enable auditing of session actions")
+     (kAuditRSessionsLimitMonths,
+      value<int>(&auditRSessionsLimitMonths_)
+                  ->default_value(kAuditRSessionsLimitMonthsDefault),
+      "number of months of session action data to retain in the audit directory")
      (kAuditRSessionsLimitMb,
      value<int>(&auditRSessionsLimitMb_)
                   ->default_value(kAuditRSessionsLimitMbDefault),
