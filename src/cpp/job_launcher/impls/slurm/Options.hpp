@@ -34,6 +34,7 @@ class Options : public OptionsBase
 public:
    virtual ~Options() {}
 
+   unsigned int keepOutputStreamOpenSeconds() { return keepOSOpenSeconds_; }
    const std::string& slurmServiceUser() const { return slurmServiceUser_; }
    const std::string& profileConfig() const { return profileConfig_; }
 
@@ -45,12 +46,12 @@ protected:
       std::ostream& osWarnings,
       boost::program_options::options_description& program) override;
 
-private:
-   Options() : OptionsBase(kConfDefaultFile) {}
+private:Options() : OptionsBase(kConfDefaultFile) {}
    friend Options& options();
    // COPYING: boost::noncopyable
 
    // General options
+   unsigned int keepOSOpenSeconds_;
    std::string slurmServiceUser_;
    std::string profileConfig_;
 };
