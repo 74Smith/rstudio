@@ -256,8 +256,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             options.table_layout = true;
             options.textbox_class = "gwt-TextBox";
             options.textbox_error_class = "gwt-TextBox " + styles.inputerror();
-   
-            launcherUi_ = LauncherUi.launcherUi(launcherPanel.getElement(), "", input, options);
+
+            launcherUi_ = LauncherUi.launcherUi(launcherPanel.getElement(), "../..", input, options);
          });
       }
       return container;

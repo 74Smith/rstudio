@@ -383,6 +383,75 @@ void ApiBase::handleControlJob(boost::shared_ptr<JobControlRequest> request)
    if (!getJob(requestId, jobId, username, &pJob))
       return;
 
+   // Validate that the action is valid based on the job state.
+   switch (operation)
+   {
+      case JobOperation::Cancel:
+      {
+         if (pJob->status != Job::Status::Pending)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be pending to cancel it"));
+            return;
+         }
+         break;
+      }
+      case JobOperation::Suspend:
+      {
+         if (pJob->status != Job::Status::Running)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to suspend it"));
+            return;
+         }
+         break;
+      }
+      case JobOperation::Resume:
+      {
+         if (pJob->status != Job::Status::Suspended)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be suspended to resume it"));
+            return;
+         }
+         break;
+      }
+      case JobOperation::Stop:
+      {
+         if (pJob->status != Job::Status::Running)
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to stop it"));
+            return;
+         }
+         break;
+      }
+      case JobOperation::Kill:
+      {
+         if ((pJob->status != Job::Status::Running) && (pJob->status != Job::Status::Suspended))
+         {
+            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to kill it"));
+            return;
+         }
+         break;
+      }
+      default:
+      {
+         // unsupported operation
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Operation not supported"));
+         return;
+      }
+   }
+
+
    controlJob(requestId, operation, pJob);
 }
 

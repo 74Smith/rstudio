@@ -28,6 +28,8 @@ namespace slurm {
 
 struct SlurmCommand
 {
+   friend class SlurmCommands;
+
    SlurmCommand() {};
 
    SlurmCommand(const std::string& command) :
@@ -42,17 +44,22 @@ struct SlurmCommand
    std::vector<std::string> args;
    std::string stdin;
 
-   static const SlurmCommand Partitions;
-   static const SlurmCommand Batch;
-   static const SlurmCommand Control;
-   static const SlurmCommand Queue;
-
    std::string formatAsString() const;
+};
+
+struct SlurmCommands
+{
+   static const SlurmCommand Batch;
+   static const SlurmCommand Cancel;
+   static const SlurmCommand Control;
+   static const SlurmCommand Partitions;
+   static const SlurmCommand Queue;
 };
 
 struct SlurmOption
 {
    friend class BatchOptions;
+   friend class CancelOptions;
    friend class ControlOptions;
    friend class QueueOptions;
 
@@ -100,12 +107,19 @@ struct BatchOptions
    static const SlurmOption WorkingDir;
 };
 
+struct CancelOptions
+{
+   static const SlurmOption State;
+};
+
 struct ControlOptions
 {
    static const SlurmOption Config;
    static const SlurmOption Jobs;
    static const SlurmOption Node;
+   static const SlurmOption Resume;
    static const SlurmOption Show;
+   static const SlurmOption Suspend;
 };
 
 struct QueueOptions

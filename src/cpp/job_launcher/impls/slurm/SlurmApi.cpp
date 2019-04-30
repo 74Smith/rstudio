@@ -280,17 +280,98 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
       statusMessage += "Reason: " + reasonField->second;
    }
 
+   // Jobs that were canceled with a non-zero exit code were actually killed.
+   const boost::optional<int> exitCode = parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second);
+   if ((status == Job::Status::Canceled) && (exitCode != 0))
+      status = Job::Status::Killed;
+
    *pStatus = status;
    *pStatusMessage = statusMessage;
 
    return Success();
 }
 
+void SlurmApi::cancelJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult)
+{
+   // Only pending jobs can be canceled.
+   doCancelJob(id, username, onResult, "PENDING");
+}
+
+void SlurmApi::suspendJob(
+   const std::string& id,
+   const ControlResponseHandler& onResult)
+{
+   SlurmCommand suspendCmd = SlurmCommands::Control;
+   suspendCmd.args.push_back(ControlOptions::Suspend.toString());
+   suspendCmd.args.push_back(id);
+
+   Error error = doExecCmd(
+      suspendCmd,
+      "*",
+      [id, onResult](const std::string& str, Error error)
+      {
+         if (!str.empty())
+         {
+            util::debugLog([id, str]()
+            { return "Suspend command returned string for job " + id + ": " + str; });
+         }
+
+         onResult(error);
+      });
+}
+
+void SlurmApi::resumeJob(
+   const std::string& id,
+   const ControlResponseHandler& onResult)
+{
+   SlurmCommand resumeCmd = SlurmCommands::Control;
+   resumeCmd.args.push_back(ControlOptions::Resume.toString());
+   resumeCmd.args.push_back(id);
+
+   Error error = doExecCmd(
+      resumeCmd,
+      "*",
+      [id, onResult](const std::string& str, Error error)
+      {
+         if (!str.empty())
+         {
+            util::debugLog([id, str]()
+                           { return "Resume command returned string for job " + id + ": " + str; });
+         }
+
+         onResult(error);
+      });
+
+}
+
+void SlurmApi::stopJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult)
+{
+   // Only running jobs can be stopped.
+   doCancelJob(id, username, onResult, "RUNNING");
+}
+
+void SlurmApi::killJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult)
+{
+   // You can't filter cancel on multiple states, and we want to cancel jobs that are running and
+   // jobs that are suspended. We shouldn't get here if the job hasn't left PENDING and it shouldn't
+   // have an effect if the job is already finished.
+   doCancelJob(id, username, onResult);
+}
+
 Error SlurmApi::getNodes(
    const JobPtr& pJob,
    const GetNodeHandler& onResult)
 {
-   SlurmCommand showNodeCmd = SlurmCommand::Control;
+   SlurmCommand showNodeCmd = SlurmCommands::Control;
    showNodeCmd.args.push_back(ControlOptions::Show.toString());
    showNodeCmd.args.push_back(ControlOptions::Node.toString(pJob->host));
 
@@ -298,30 +379,30 @@ Error SlurmApi::getNodes(
       showNodeCmd,
       "*",
       [=](const std::string& responseStr, Error error)
-   {
-      std::vector<std::string> emptyVec;
-      if (error)
-         return onResult(emptyVec, error);
-
-      NodeList nodeList;
-      error = parseSlurmNodes(responseStr, &nodeList);
-      if (error)
-         return onResult(emptyVec, error);
-      else if (nodeList.empty())
       {
-         LOG_ERROR_MESSAGE("No nodes returned from 'scontrol show nodes' for job " + pJob->id);
-         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
-      }
-      else if (nodeList.size() > 1)
-      {
-         LOG_ERROR_MESSAGE("Multiple nodes returned from 'scontrol show nodes' for job " + pJob->id + " when 1 was expected.");
-         return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
-      }
+         std::vector<std::string> emptyVec;
+         if (error)
+            return onResult(emptyVec, error);
 
-      onResult(
-         { nodeList.begin()->second.find(NodeField::Address)->second },
-         Success());
-   });
+         NodeList nodeList;
+         error = parseSlurmNodes(responseStr, &nodeList);
+         if (error)
+            return onResult(emptyVec, error);
+         else if (nodeList.empty())
+         {
+            LOG_ERROR_MESSAGE("No nodes returned from 'scontrol show nodes' for job " + pJob->id);
+            return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+         }
+         else if (nodeList.size() > 1)
+         {
+            LOG_ERROR_MESSAGE("Multiple nodes returned from 'scontrol show nodes' for job " + pJob->id + " when 1 was expected.");
+            return onResult(emptyVec, Error(errc::InvalidResponse, ERROR_LOCATION));
+         }
+
+         onResult(
+            { nodeList.begin()->second.find(NodeField::Address)->second },
+            Success());
+      });
 
 }
 
@@ -330,7 +411,7 @@ Error SlurmApi::getJob(
    const std::string& username,
    const GetJobHandler& onResult)
 {
-   SlurmCommand getJobCmd = SlurmCommand::Control;
+   SlurmCommand getJobCmd = SlurmCommands::Control;
    getJobCmd.args.push_back(ControlOptions::Show.toString());
    getJobCmd.args.push_back(ControlOptions::Jobs.toString(id));
 
@@ -396,7 +477,7 @@ Error SlurmApi::getJobs(
          const size_t jobSummariesCount = jobSummaries.size();
          for (auto jobSummary: jobSummaries)
          {
-            SlurmCommand jobsCmd = SlurmCommand::Control;
+            SlurmCommand jobsCmd = SlurmCommands::Control;
             jobsCmd.args.push_back(ControlOptions::Show.toString());
             jobsCmd.args.push_back(ControlOptions::Jobs.toString(jobSummary.first));
 
@@ -438,7 +519,7 @@ Error SlurmApi::getJobs(
 
 Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
 {
-   SlurmCommand jobsCmd = SlurmCommand::Control;
+   SlurmCommand jobsCmd = SlurmCommands::Control;
    jobsCmd.args.push_back(ControlOptions::Show.toString());
    jobsCmd.args.push_back(ControlOptions::Jobs.toString());
 
@@ -462,7 +543,7 @@ Error SlurmApi::getPartitions(
    const GetPartitionsHandler& onResult)
 {
    return doExecCmd(
-      SlurmCommand::Partitions,
+      SlurmCommands::Partitions,
       username,
       [=](const std::string& cmdResult, Error error)
    {
@@ -651,6 +732,37 @@ Error SlurmApi::submitJob(
    });
 }
 
+void SlurmApi::doCancelJob(
+   const std::string& id,
+   const std::string& username,
+   const ControlResponseHandler& onResult,
+   const std::string& stateFilter)
+{
+   SlurmCommand cancelCommand = SlurmCommands::Cancel;
+   cancelCommand.args.push_back(id);
+   if (!stateFilter.empty())
+   {
+      cancelCommand.args.push_back(CancelOptions::State.toString(stateFilter));
+   }
+
+   Error error = doExecCmd(
+      cancelCommand,
+      username,
+      [id, onResult](const std::string& str, Error error)
+      {
+         if (!str.empty())
+         {
+            util::debugLog([id, str]()
+                           { return "Cancel command returned string for job " + id + ": " + str; });
+         }
+
+         onResult(error);
+      });
+
+   if (error)
+      onResult(error);
+}
+
 Error SlurmApi::getJobSummary(const std::string& username,
                               const GetJobsHandler& onResult)
 {
@@ -670,7 +782,7 @@ Error SlurmApi::getJobSummary(const std::string& id,
                               bool shortFormat,
                               const GetJobsHandler& onResult)
 {
-   SlurmCommand queueCmd = SlurmCommand::Queue;
+   SlurmCommand queueCmd = SlurmCommands::Queue;
    queueCmd.args.push_back(shortFormat ?
        QueueOptions::ShortFormat.toString() :
        QueueOptions::LongFormat.toString());
@@ -711,7 +823,7 @@ Error SlurmApi::getJobSummarySync(const std::string& id,
                                   bool shortFormat,
                                   JobList* pJobSummaries)
 {
-   SlurmCommand queueCmd = SlurmCommand::Queue;
+   SlurmCommand queueCmd = SlurmCommands::Queue;
    queueCmd.args.push_back(shortFormat ?
                            QueueOptions::ShortFormat.toString() :
                            QueueOptions::LongFormat.toString());

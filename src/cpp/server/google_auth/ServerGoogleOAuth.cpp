@@ -15,6 +15,7 @@
 
 #include "ServerGoogleOAuth.hpp"
 
+#include <boost/algorithm/string.hpp>
 #include <boost/format.hpp>
 
 #include <core/Error.hpp>
@@ -181,7 +182,8 @@ void removeUserIdentifier(const http::Request& request,
    core::http::secure_cookie::remove(request,
                                      kUserIdentifier,
                                      "/",
-                                     pResponse);
+                                     pResponse,
+                                     boost::algorithm::starts_with(request.absoluteUri(), "https"));
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
