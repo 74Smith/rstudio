@@ -231,8 +231,8 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | scratch-path         | Scratch directory where the plugin writes temporary state.                                                                                                                                                                       | **N**                  | /var/lib/rstudio-launcher                 |
 | job-expiry-hours     | Number of hours before completed jobs are removed from the system.                                                                                                                                                               | **N**                  | 24                                        |
 | profile-config       | Path to the user and group profiles configuration file (explained in more detail below).                                                                                                                                         | **N**                  | /etc/rstudio/launcher.slurm.profiles.conf |
-| slurm-service-user   | The user to run slurm service commands as. This user must have privileges to query the slurm cluster. If using SSH, this user must also have an identity file configued in the appropriate location.                           | **Y**                  |                                           |
-| user-storage-path    | The default location to store slurm job output. Can be templated with `{HOME}` or `{USER}`. Users must have write access to the confgured location.                                                                              | **N**                  | {HOME}/slurm-data                         |
+| slurm-service-user   | The user to run slurm service commands as. This user must have privileges to query the slurm cluster. If using SSH, this user must also have an identity file configued in the appropriate location.                             | **Y**                  |                                           |
+| user-storage-path    | The default location to store slurm job output. Can be templated with `{HOME}` or `{USER}`. Users must have write access to the confgured location. Paths beggining with `~` will be correctly evaluated.                        | **N**                  | ~/slurm-data                         |
 
 ##### User and Group Profiles
 
@@ -319,7 +319,7 @@ type=Slurm
 ```ini
 slurmServiceUser=slurm
 job-expiry-hours=48
-user-storage-path={HOME}/slurm-data
+user-storage-path=~/slurm-data
 ```
 
 ##### Using the Slurm Launcher Plugin with RSP
