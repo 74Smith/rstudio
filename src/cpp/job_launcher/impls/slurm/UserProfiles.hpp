@@ -48,9 +48,6 @@ public:
    double memoryLimit(const std::vector<core::system::group::Group>& groups,
                       const std::string& userName) const;
 
-   std::string defaultOutputDir(const std::vector<core::system::group::Group>& groups,
-                                const std::string& userName) const;
-
 private:
    core::ConfigProfile profile_;
 };

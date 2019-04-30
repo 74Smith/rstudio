@@ -108,7 +108,7 @@ public:
    core::Error getPartitions(const std::string& username,
                              const GetPartitionsHandler& onResult);
 
-   core::Error removeJob(JobPtr pJob, const std::string& defaultOutputDir);
+   core::Error removeJob(JobPtr pJob);
 
    core::Error streamJobs(const std::string& username,
                           const GetJobsHandler& onJobsChunk,
@@ -117,7 +117,6 @@ public:
 
    core::Error submitJob(JobPtr pJob,
                          const std::string& username,
-                         const std::string& defaultOutputDir,
                          const SubmitJobHandler& onSubmit);
 
 private:

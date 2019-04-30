@@ -29,7 +29,12 @@ namespace slurm {
 
 struct SlurmCommand;
 
-bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& defaultOutputDir, const std::string& filePath);
+core::Error formatUserStoragePath(
+   const std::string& user,
+   const std::string& userStoragePath,
+   std::string* pFormattedPath);
+
+bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath);
 void parseExitCode(const std::string& exitCode,
                    boost::optional<int>* pExitCode,
                    boost::optional<int>* pSignal);

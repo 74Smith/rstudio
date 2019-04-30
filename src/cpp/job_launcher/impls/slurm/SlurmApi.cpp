@@ -588,28 +588,33 @@ Error SlurmApi::getPartitions(
    });
 }
 
-Error SlurmApi::removeJob(JobPtr pJob, const std::string& defaultOutputDir)
+Error SlurmApi::removeJob(JobPtr pJob)
 {
    util::debugLog([&pJob]() { return "Deleting job files for job: " + pJob->id; });
 
-   FilePath outputFile, errorFile, defOutputPath(defaultOutputDir);
-   if (isDefaultSlurmOutputFile(pJob, defaultOutputDir, pJob->stdoutFile))
+   std::string userStoragePathStr;
+   Error error = formatUserStoragePath(pJob->user, options().userStoragePath(), &userStoragePathStr);
+   if (error)
+      return error;
+
+   FilePath outputFile, errorFile, userStoragePath(userStoragePathStr);
+   if (isDefaultSlurmOutputFile(pJob, pJob->stdoutFile))
    {
       if (!FilePath::isRootPath(pJob->stdoutFile))
-         outputFile = defOutputPath.childPath(pJob->stdoutFile);
+         outputFile = userStoragePath.childPath(pJob->stdoutFile);
       else
          outputFile = FilePath(pJob->stdoutFile);
    }
 
-   if (isDefaultSlurmOutputFile(pJob, defaultOutputDir, pJob->stderrFile))
+   if (isDefaultSlurmOutputFile(pJob, pJob->stderrFile))
    {
       if (!FilePath::isRootPath(pJob->stderrFile))
-         errorFile = defOutputPath.childPath(pJob->stderrFile);
+         errorFile = userStoragePath.childPath(pJob->stderrFile);
       else
          errorFile = FilePath(pJob->stderrFile);
    }
 
-   Error error = removeOutputFile(outputFile, pJob->user);
+   error = removeOutputFile(outputFile, pJob->user);
    if (error)
       return error;
 
@@ -675,15 +680,20 @@ Error SlurmApi::streamJobs(const std::string& username,
 Error SlurmApi::submitJob(
    JobPtr pJob,
    const std::string& username,
-   const std::string& defaultOutputDir,
    const SubmitJobHandler& onResult)
 {
    SlurmCommand submitJobCommand;
+
+   std::string userStoragePath;
+   Error error = formatUserStoragePath(pJob->user, options().userStoragePath(), &userStoragePath);
+   if (error)
+      return error;
+
    auto fullJobName = boost::make_shared<std::string>();
    jobToSlurmCommand(
       pJob,
       username != pJob->user,
-      defaultOutputDir,
+      userStoragePath,
       fullJobName.get(),
       &submitJobCommand);
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();

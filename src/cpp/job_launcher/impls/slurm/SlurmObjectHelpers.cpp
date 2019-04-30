@@ -30,6 +30,8 @@
 #include <launcher/Util.hpp>
 
 #include "Constants.hpp"
+#include "CommandUtils.hpp"
+#include "Options.hpp"
 #include "SlurmApi.hpp"
 #include "SlurmCommand.hpp"
 #include "SlurmError.hpp"
@@ -401,14 +403,43 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 
 } // anonymous namespace
 
+Error formatUserStoragePath(
+   const std::string& user,
+   const std::string& userStoragePath,
+   std::string* pFormattedPath)
+{
+   static const boost::regex userTemplate("{USER}");
+   static const boost::regex homeTemplate("{HOME}");
+
+   std::string formattedPath = boost::regex_replace(userStoragePath, userTemplate, user);
+
+   FilePath userHomeDir;
+   Error error = command_utils::getUserHomeDir(user, &userHomeDir);
+   if (error)
+      return error;
+   formattedPath = boost::regex_replace(formattedPath, homeTemplate, userHomeDir.absolutePath());
+
+   *pFormattedPath = formattedPath;
+
+   return Success();
+}
+
 bool isDefaultSlurmOutputFile(
    const JobPtr& pJob,
-   const std::string& defaultOutputDir,
    const std::string& filePath)
 {
    // We know whether a file is default based on whether it has the same location & name we would
    // generate if none were specified.
-   const boost::regex expr("(?:" + defaultOutputDir + "/?)?" +
+   std::string formattedPath;
+   Error error = formatUserStoragePath(pJob->user, options().userStoragePath(), &formattedPath);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Failed to get user storage path.");
+      return false;
+   }
+
+   const boost::regex expr("(?:" + formattedPath + "/?)?" +
                            formatFilePath("", pJob->name) + "-" + pJob->id + ".(?:out|err)");
    return boost::regex_match(filePath, expr);
 }

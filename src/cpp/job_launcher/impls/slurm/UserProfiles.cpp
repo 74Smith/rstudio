@@ -139,30 +139,6 @@ double UserProfiles::memoryLimit(const std::vector<group::Group>& groups,
    return maxMemory;
 }
 
-std::string UserProfiles::defaultOutputDir(const std::vector<group::Group>& groups,
-                                           const std::string& userName) const
-{
-   std::string outputDir;
-   if (userName != "*")
-   {
-      Error error = profile_.getParam(
-         kDefaultOutputDir,
-         &outputDir,
-         createUserProfileLevels(groups, userName));
-      if (error)
-         LOG_ERROR(error);
-   }
-
-   if (outputDir.empty())
-   {
-      FilePath homeDir;
-      command_utils::getUserHomeDir(command_utils::getRealUser(userName), &homeDir);
-      outputDir = homeDir.absolutePath();
-   }
-
-   return outputDir;
-}
-
 } // namespace slurm
 } // namespace impls
 } // namespace job_launcher
