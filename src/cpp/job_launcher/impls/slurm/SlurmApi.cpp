@@ -700,6 +700,7 @@ Error SlurmApi::submitJob(
    return doExecCmd(
       submitJobCommand,
       username,
+      pJob->environment,
       [=](const std::string& cmdResult, Error error)
    {
 
@@ -881,6 +882,14 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
                           const std::string& username,
                           const CommandResultHandler& onResult)
 {
+   return doExecCmd(command, username, std::vector<std::pair<std::string, std::string> >(), onResult);
+}
+
+Error SlurmApi::doExecCmd(const SlurmCommand& command,
+                          const std::string& username,
+                          const std::vector<std::pair<std::string, std::string> >& environment,
+                          const CommandResultHandler& onResult)
+{
    boost::shared_ptr<std::string> cmdResult = boost::make_shared<std::string>();
    boost::shared_ptr<std::string> errorStr = boost::make_shared<std::string>();
 
@@ -918,7 +927,7 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
       onResult(*cmdResult, err);
    };
 
-   return command_utils::runCommandAsync(supervisor_, command, username, callbacks);
+   return command_utils::runCommandAsync(supervisor_, command, username, environment, callbacks);
 }
 void SlurmApi::onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
                           const boost::system::error_code& ec,
