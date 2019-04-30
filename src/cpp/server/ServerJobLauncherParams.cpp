@@ -35,12 +35,14 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
                                    const std::string& containerImage,
                                    const std::string& name,
                                    const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
-                                   const std::vector<rstudio::job_launcher::impls::ResourceLimit> limits) :
+                                   const std::vector<rstudio::job_launcher::impls::ResourceLimit>& limits,
+                                   const std::vector<std::string>& queues) :
    cluster_(cluster),
    containerImage_(containerImage),
    name_(name),
    constraints_(constraints),
-   limits_(limits)
+   limits_(limits),
+   queues_(queues)
 {
 }
 
@@ -65,6 +67,13 @@ rapid_json::Object LaunchParameters::toJson() const
    }
    result["resource_limits"] = limitsArray;
 
+   rapid_json::Array queuesArray;
+   for (const std::string& queue: queues_)
+   {
+      queuesArray.push_back(queue);
+   }
+   result["queues"] = queuesArray;
+
    return result;
 }
 
@@ -73,11 +82,13 @@ Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchP
    // read values
    rapid_json::Array constraints;
    rapid_json::Array limits;
+   rapid_json::Array queues;
    Error error = rapid_json::readObject(params,
          "cluster",               &(pOut->cluster_),
          "name",                  &(pOut->name_),
          "resource_limits",       &limits,
-         "placement_constraints", &constraints);
+         "placement_constraints", &constraints,
+         "queues",                &queues);
 
    if (error)
       return error;
@@ -87,7 +98,7 @@ Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchP
       return error;
 
    // convert values to types
-   for (size_t i = 0; i < limits.size(); i++)
+   for (size_t i = 0; i < limits.size(); ++i)
    {
       // ignore non-objects
       if (limits[i].type() != rapid_json::ObjectType)
@@ -111,7 +122,7 @@ Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchP
       }
    }
    
-   for (size_t i = 0; i < constraints.size(); i++)
+   for (size_t i = 0; i < constraints.size(); ++i)
    {
       if (constraints[i].type() != rapid_json::ObjectType)
       {
@@ -132,6 +143,14 @@ Error LaunchParameters::fromJson(const core::rapid_json::Object &params, LaunchP
       {
          pOut->constraints_.push_back(constraint);
       }
+   }
+
+   for (size_t i = 0; i < queues.size(); ++i)
+   {
+      if (queues[i].type() != rapidjson::kStringType)
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+      pOut->queues_.emplace_back(queues[i].get_str());
    }
 
    return Success();
@@ -166,6 +185,11 @@ std::vector<rstudio::job_launcher::impls::ResourceLimit> LaunchParameters::limit
 std::string LaunchParameters::name() const
 {
    return name_;
+}
+
+std::vector<std::string> LaunchParameters::queues() const
+{
+   return queues_;
 }
 
 } // namespace job_launcher
