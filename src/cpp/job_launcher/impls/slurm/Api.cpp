@@ -75,11 +75,6 @@ Error Api::init() {
                                const http::ErrorHandler& onError)
                     {
                         boost::unique_lock<boost::mutex> lock = pJob->lock();
-
-                        // Get the default output file location for the user.
-                        std::vector<group::Group> groups;
-                        instance->getUserGroups(0, pJob->user, &groups); // no request id here
-
                         Error error = instance->slurmApi_->removeJob(pJob);
                         if (error)
                            onError(error);
