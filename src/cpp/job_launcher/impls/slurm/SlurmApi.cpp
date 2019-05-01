@@ -705,9 +705,35 @@ Error SlurmApi::submitJob(
       }
    }
 
-   error = userStorageFilePath.ensureDirectory();
-   if (error)
-      return error;
+   if (!userStorageFilePath.exists())
+   {
+      std::string absUserStoragePath = userStorageFilePath.absolutePath();
+      ProcessResult result;
+      error = command_utils::runCommand(
+         "mkdir",
+         pJob->user,
+         { "-p", absUserStoragePath },
+         &result);
+
+      if (error)
+         return error;
+
+      if (result.exitStatus != 0)
+      {
+         LOG_ERROR_MESSAGE("Failed to create the output directory " +
+                           absUserStoragePath +
+                           " with exit status: " +
+                           safe_convert::numberToString(result.exitStatus));
+         if (!result.stdErr.empty())
+            LOG_ERROR_MESSAGE("mkdir error output: " + result.stdErr);
+
+         return systemError(result.exitStatus, ERROR_LOCATION);
+      }
+
+      if (!result.stdErr.empty())
+         util::debugLog([result, absUserStoragePath]()
+            { return "mkdir error output for directory " + absUserStoragePath + ": " + result.stdErr; });
+   }
 
    auto fullJobName = boost::make_shared<std::string>();
    jobToSlurmCommand(
