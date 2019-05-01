@@ -768,10 +768,12 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, Slurm
       cmd = &pJob->exe;
    else
       cmd = &pJob->command;
-   pSlurmJob->stdin = "#!/bin/sh\n" + *cmd + "\necho \"" kStreamEndMagic "\"";
+   pSlurmJob->stdin = "#!/bin/sh\n" + *cmd;
 
    for (std::string arg: pJob->args)
       pSlurmJob->stdin += " " + arg;
+
+   pSlurmJob->stdin += "\necho \"" kStreamEndMagic "\"";
 
    if (!pJob->stdin.empty())
       pSlurmJob->stdin +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
