@@ -768,7 +768,7 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, Slurm
       cmd = &pJob->exe;
    else
       cmd = &pJob->command;
-   pSlurmJob->stdin = "#!/bin/sh\n" + *cmd;
+   pSlurmJob->stdin = "#!/bin/sh\n" + *cmd + "\necho " kStreamEndMagic;
 
    for (std::string arg: pJob->args)
       pSlurmJob->stdin += " " + arg;
