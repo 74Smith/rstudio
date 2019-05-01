@@ -21,5 +21,7 @@
 #define kProfilesDefaultFile "/etc/rstudio/launcher.slurm.profiles.conf"
 #define kNoDefault ""
 
+#define kStreamEndMagic "\n_RSTUDIO_SLURM_JOB_END_"
+
 
 #endif
