@@ -689,6 +689,26 @@ Error SlurmApi::submitJob(
    if (error)
       return error;
 
+   // Attempt to create the path, if it doesn't exist.
+   FilePath userStorageFilePath(userStoragePath);
+   if (!FilePath::isRootPath(userStoragePath))
+   {
+      if (!pJob->workingDirectory.empty())
+         userStorageFilePath = FilePath(pJob->workingDirectory).childPath(userStoragePath);
+      else
+      {
+         error = command_utils::getUserHomeDir(pJob->user, &userStorageFilePath);
+         if (error)
+            return error;
+
+         userStorageFilePath = userStorageFilePath.childPath(userStoragePath);
+      }
+   }
+
+   error = userStorageFilePath.ensureDirectory();
+   if (error)
+      return error;
+
    auto fullJobName = boost::make_shared<std::string>();
    jobToSlurmCommand(
       pJob,
