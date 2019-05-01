@@ -53,8 +53,8 @@ There should be one [cluster] section in the configuration file per cluster to c
 | Config Option | Description                                                    | Required (Y/N) | Default Value 					  |
 | ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
 | name          | Friendly name of the cluster                                   | **Y**          |               				          | 
-| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local`, `Kubernetes`<!--, or `Slurm`--> |
-| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local`, `Kubernetes`<!--, or `Slurm`-->, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
+| type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local`, `Kubernetes`, or `Slurm` |
+| exe           | Path to the plugin executable for this cluster                 | **N**          | If using an RStudio plugin like `Local`, `Kubernetes`, or `Slurm`, this will be inferrered from the value of `type`. If using a custom plugin, you must provide its executable path in this option. |
 | config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
 | allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
 
@@ -216,7 +216,7 @@ kubectl create clusterrolebinding job-launcher-list-clusters \
   --group=system:serviceaccounts:rstudio
 ```
 
-<!--
+
 #### Slurm Plugin
 
 The Slurm Job Launcher Plugin provides the capability to launch executables on a Slurm cluster. It is recommended not to change the default values which come from the Job Launcher itself and only configure required fields as outlined below.
@@ -232,13 +232,6 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | job-expiry-hours     | Number of hours before completed jobs are removed from the system.                                                                                                                                                               | **N**                  | 24                                        |
 | profile-config       | Path to the user and group profiles configuration file (explained in more detail below).                                                                                                                                         | **N**                  | /etc/rstudio/launcher.slurm.profiles.conf |
 | slurm-service-user   | The user to run slurm service commands as. This user must have privileges to query the slurm cluster. If using SSH, this user must also have an identity file configued in the appropriate location.                             | **Y**                  |                                           |
-| use-ssh              | Enables/disables the use of SSH to connect to the slurm cluster. Can be 1 (enabled) or 0 (disabled).                                                                                                                             | **N**                  | 0                                         |
-| ssh-command          | Sets the ssh process to use. The default is `setsid ssh` because `setsid` starts the child process without a controlling terminal, which prevents ssh from waiting for input from stdin when the credentails are invalid.        | **N**                  | setsid ssh                                |
-| ssh-host             | The host to connect to when using SSH to connect to the slurm cluster.                                                                                                                                                           | **Y** (When using SSH) |                                           |
-| ssh-port             | The port to user for SSH connections when using SSH to connect to the slurm cluster.                                                                                                                                             | **N**                  | SSH Default Port                          |
-| ssh-key-path         | The path to the SSH identity file to use for SSH connections when using SSH to connect to the slurm cluster. If not running SSH as root, this should be a relative path to the identity file from each user's home directory.    | **N**                  | .ssh/id_slurm                             |
-| run-ssh-as-root      | Whether (1) or not (0) to run SSH as the root user. This requires the configuration of only one identity file, but is significantly less secure. Use with caution.                                                               | **N**                  | 0                                         |
-| root-user            | The root user to use when running SSH as the root user.                                                                                                                                                                          | **N**                  | root                                      |
 
 ##### User and Group Profiles
 
@@ -291,21 +284,15 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 In order for the Slurm plugin to run correctly, the following assumptions about the Slurm cluster must be true:
 
 * The Slurm service account (specified in the main configuration file) must have full cluster-admin privileges.
-* The Slurm control machine (the one running `slurmctld`) and all machines connected to the cluster must have a shared home directory.
+* The Slurm control machine (the one running `slurmctld`), the RStudio Launcher host machine, and all Slurm nodes must have a shared home directory.
+* The RStudio Launcher host machine must have the following properties:
+  * the Slurm executables installed (e.g. `sinfo`, `scontrol`, etc.)
+  * the same `slurm.conf` file as the desired Slurm cluster
+  * network connectivity to the machine running `slurmctld` (i.e. the RStudio Launcher host machine can resolve the IP or hostname of the Slurm control machine and connect via the `slurmctld` port configured in `slurm.conf`)
+  * properly configured and running Slurm plugins, as required (e.g. if using [MUNGE](https://dun.github.io/munge/) as an authentication service, `munged` must be running under the same user on all machines connected to the slurm cluster)
+  * properly configured users and groups (i.e. all users with the same name have the same UID, group, group ID on all machines connected to the cluster)
 
-Additionally, the Job Launcher and the Slurm launcher plugin can either be run with or without the use of SSH to connect to the desired Slurm cluster.
-
-###### Running Without SSH
-
-To use the Slurm launcher plugin without SSH, simply choose a machine which is connected to the desired Slurm cluster, configure the launcher and plugin as desired, and start the job launcher. A machine which is connected to the desired Slurm cluster has the following properties:
-
-* the Slurm executables installed (e.g. `sinfo`, `scontrol`, etc.)
-* the same `slurm.conf` file as the desired Slurm cluster
-* network connectivity to the machine running `slurmctld`
-* properly configured and running Slurm plugins, as required (e.g. if using [MUNGE](https://dun.github.io/munge/) as an authentication service, `munged` must be running under the same user on all machines connected to the slurm cluster)
-* properly configured users and groups (i.e. all users with the same name have the same UID, group, group ID on all machines connected to the cluster)
-
-For more information about configuring and running a Slurm cluster, please see the [Slurm documenation](https://slurm.schedmd.com/quickstart.html). Information about available Slurm plugins can also be found in the Slurm documentation in the relevant section. For example, here is the documentaiont about [Slurm Accounting](https://slurm.schedmd.com/accounting.html) which also includes information about the available plugins and how to use them.
+For more information about configuring and running a Slurm cluster, please see the [Slurm documenation](https://slurm.schedmd.com/quickstart.html). Information about available Slurm plugins can also be found in the Slurm documentation in the relevant section. For example, here is the documentation about [Slurm Accounting](https://slurm.schedmd.com/accounting.html) which also includes information about the available plugins and how to use them.
 
 Below is an example of a launcher configuration which might be used in this scenario:
 
@@ -330,54 +317,22 @@ type=Slurm
 
 ```ini
 slurmServiceUser=slurm
+job-expiry-hours=48
 ```
 
-###### Running With SSH
+##### Using the Slurm Launcher Plugin with RSP
 
-To use the Slurm launcher plugin with SSH configure the Slurm launcher plugin to connect to a machine which is connected to the desired Slurm cluster via SSH, then start the Job Launcher. For more information about what is needed to connect a machine to the slurm cluster, see the "Running Without SSH" section.
+To support launching RSP R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirments listed in the [Slurm Cluster Requirements] section:
 
-To configure the Slurm launcher plugin for SSH do the following:
-
-* ensure that users and groups are properly configured across the machine running the Job Launcher and all the Slurm cluster machines (i.e. each user has the same UID and belongs to the same group with the same GID across all machines)
-* choose a machine connected to the Slurm cluster. Configure the Slurm launcher plugin to communicate with that machine by setting `use-ssh=1` and `ssh-host=<ip address or hostname>` in **/etc/rstudio/launcher.slurm.conf**
-* configure SSH to the same machine for each user, so that the SSH identity file is in the same location, relative to each user's home directory. If not using the default file name and location (**~/.ssh/id_slurm**), add `ssh-key-path=<relative/path/to/id/file>` to **/etc/rstudio/launcher.slurm.conf**. For example, if the identity file can be found at **~/.ssh/rstudio_launcher/id_slurm** for each user, the configuration file line should be `ssh-key-path=.ssh/rstudio_launcher/id_slurm`
-* alternately, it is possible to avoid setting up SSH for each user by setting `run-ssh-as-root=1` and configuring SSH for the root user. This is not recommended, however, as it is less secure than configuring SSH for each user
-* if not using the default SSH port (22), set `ssh-port` to the SSH port being used in **/etc/rstudio/launcher.slurm.conf**
-
-Below is an example of a launcher configuration which might be used in this scenario:
-
-**/etc/rstudio/launcher.conf**
-
-```ini
-[server]
-address=127.0.0.1
-port=5559
-server-user=rstudio-server
-admin-group=devops
-authorization-enabled=1
-thread-pool-size=4
-enable-debug-logging=1
-
-[cluster]
-name=Slurm
-type=Slurm
-```
-
-**/etc/rstudio/launcher.slurm.conf**
-
-```ini
-slurmServiceUser=slurm
-use-ssh=1
-ssh-host=192.168.1.22
-ssh-port=2222
-ssh-key-path=.ssh/rstudio_launcher/id_slurm
-```
+* The RSP host must have network access to every Slurm node that may run an R Session via any TCP port
+* Slurm nodes must have network access to the RSP host via the `launcher-sessions-callback-access` in order to support launcher jobs via the session, as described in the [RSP Launcher Configuration documentation](https://docs.rstudio.com/ide/server-pro/latest/job-launcher.html#configuration-2)
+* To encorporate R Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run R Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
 
 ##### Additional Considerations
 This section lists notable considerations related to the use of the Slurm Plugin.
 
 * Slurm does not provide a time zone for any time values which it returns. All times related to slurm jobs returned from the launcher will have the same time zone as the configured Slurm cluster.
--->
+
 ## Running the Service
 
 Once configured, you can run the Job Launcher via service by executing the command `sudo rstudio-launcher start`. The Launcher service needs root privilege for performing authentication and authorization, as well as providing any child plugin processes with root privilege (as needed). After initial setup, the Job Launcher lowers its privilege to the server user (see [Configuration Options] for more information).

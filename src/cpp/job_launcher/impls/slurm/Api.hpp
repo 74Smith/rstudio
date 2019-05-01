@@ -75,6 +75,10 @@ protected:
                                                          int outputType,
                                                          const JobPtr& pJob) override;
 
+   boost::shared_ptr<ResourceUtilizationStream>
+   createJobResourceUtilizationStream(uint64_t requestId,
+                                      const JobPtr& pJob) override;
+
    void getJobNetwork(uint64_t requestId, const JobPtr& pJob) override;
 
 private:

@@ -89,10 +89,10 @@ void LocalResourceUtilizationStream::onTimer(const boost::system::error_code& ec
    {
       // stream collection was successful - write the response to the framework
       json::Object resourceUtilPayload;
-      resourceUtilPayload["cpuPercent"] = cpuPercent;
-      resourceUtilPayload["cpuTime"] = cpuSeconds;
-      resourceUtilPayload["virtualMemory"] = virtualMemMb;
-      resourceUtilPayload["residentMemory"] = physicalMemMb;
+      resourceUtilPayload[ResourceUtilizationStream::Type::CpuPercent] = cpuPercent;
+      resourceUtilPayload[ResourceUtilizationStream::Type::CpuTime] = cpuSeconds;
+      resourceUtilPayload[ResourceUtilizationStream::Type::VirtualMemory] = virtualMemMb;
+      resourceUtilPayload[ResourceUtilizationStream::Type::ResidentMemory] = physicalMemMb;
 
       reportMetrics(resourceUtilPayload, false);
 

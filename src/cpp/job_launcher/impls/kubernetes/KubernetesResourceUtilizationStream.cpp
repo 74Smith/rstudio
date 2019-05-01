@@ -156,7 +156,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
 }
 
 void KubernetesResourceUtilizationStream::emitResourceUtilization(const std::string& cpu,
-                                                                   const std::string& memory)
+                                                                  const std::string& memory)
 {
    json::Object resourceUtil;
 
@@ -168,13 +168,13 @@ void KubernetesResourceUtilizationStream::emitResourceUtilization(const std::str
       double value = safe_convert::stringTo(cpu.substr(0, index), 0.0);
 
       // divide by 10 (1/1000 * 100 per cent)
-      resourceUtil["cpuPercent"] = value / 10.0;
+      resourceUtil[ResourceUtilizationStream::Type::CpuPercent] = value / 10.0;
    }
    else
    {
       // if not measured in millicpu, we are measured in terms of fractions of a whole cpu
       double value = safe_convert::stringTo(cpu, 0.0);
-      resourceUtil["cpuPercent"] = value * 100.0;
+      resourceUtil[ResourceUtilizationStream::Type::CpuPercent] = value * 100.0;
    }
 
    // convert the memory to megabytes
@@ -194,7 +194,7 @@ void KubernetesResourceUtilizationStream::emitResourceUtilization(const std::str
          memoryBytes *= getKubernetesMultiplier(multiplierStr);
       }
 
-      resourceUtil["virtualMemory"] = memoryBytes / 1024.0 / 1024.0;
+      resourceUtil[ResourceUtilizationStream::Type::VirtualMemory] = memoryBytes / 1024.0 / 1024.0;
    }
    else
    {

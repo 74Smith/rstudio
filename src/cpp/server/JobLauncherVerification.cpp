@@ -350,12 +350,14 @@ Error launchSession(const std::string& cluster,
    // for test jobs, we will not use any constraints or resource limits
    std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints;
    std::vector<rstudio::job_launcher::impls::ResourceLimit> limits;
+   std::vector<std::string> queues;
 
    job_launcher::LaunchParameters launchParams(cluster,
                                                image,
                                                "Session Test Job",
                                                constraints,
-                                               limits);
+                                               limits,
+                                               queues);
 
    core::system::Options extraArgs;
    extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));

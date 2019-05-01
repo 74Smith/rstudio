@@ -32,7 +32,8 @@ public:
                     const std::string& containerImage,
                     const std::string& name,
                     const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
-                    const std::vector<rstudio::job_launcher::impls::ResourceLimit> limits);
+                    const std::vector<rstudio::job_launcher::impls::ResourceLimit>& limits,
+                    const std::vector<std::string>& queues);
 
    core::json::Object toJson() const;
    static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
@@ -42,6 +43,7 @@ public:
    std::string name() const;
    std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints() const;
    std::vector<rstudio::job_launcher::impls::ResourceLimit> limits() const;
+   std::vector<std::string> queues() const;
    
 private:
    void applyDefaults();
@@ -51,6 +53,7 @@ private:
    std::string name_;
    std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints_;
    std::vector<rstudio::job_launcher::impls::ResourceLimit> limits_;
+   std::vector<std::string> queues_;
 };
 
 } // namespace job_launcher

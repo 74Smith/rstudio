@@ -47,6 +47,10 @@ int verifyInstallation()
 {
    return EXIT_SUCCESS;
 }
+   
+void initMonitorClient()
+{
+}
 
 void initMonitorClient()
 {

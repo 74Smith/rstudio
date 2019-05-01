@@ -280,10 +280,19 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
       statusMessage += "Reason: " + reasonField->second;
    }
 
-   // Jobs that were canceled with a non-zero exit code were actually killed.
-   const boost::optional<int> exitCode = parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second);
-   if ((status == Job::Status::Canceled) && (exitCode != 0))
-      status = Job::Status::Killed;
+   if ((status == Job::Status::Canceled) || (status == Job::Status::Failed))
+   {
+      boost::optional<int> exitCode, signal;
+      parseExitCode(slurmJobDesc.find(JobField::ExitCode)->second, &exitCode, &signal);
+
+      // Jobs that were canceled with a non-zero signal were actually killed.
+      if ((status == Job::Status::Canceled) && ((*exitCode != 0) || (signal && (*signal != 0))))
+         status = Job::Status::Killed;
+
+      // Jobs that failed with a non-zero exit code (i.e. zero signal) are finished, not failed.
+      if ((status == Job::Status::Failed) && signal && (*signal == 0))
+         status = Job::Status::Finished;
+   }
 
    *pStatus = status;
    *pStatusMessage = statusMessage;
@@ -404,6 +413,28 @@ Error SlurmApi::getNodes(
             Success());
       });
 
+}
+
+Error SlurmApi::getMetrics(
+   const std::string& id,
+   const std::string& username,
+   const GetMetricsHandler& onResult)
+{
+   SlurmCommand statCmd = SlurmCommands::Stat;
+   statCmd.args.push_back(StatOptions::Job.toString(id + ".batch"));
+
+   return doExecCmd(
+      statCmd,
+      username,
+      [onResult](const std::string& result, Error error)
+      {
+         SlurmMetric metrics;
+         if (error)
+            return onResult(metrics, error);
+
+         error = parseSlurmMetrics(result, &metrics);
+         onResult(metrics, error);
+      });
 }
 
 Error SlurmApi::getJob(
@@ -593,7 +624,6 @@ Error SlurmApi::streamJobs(const std::string& username,
                            StopStreamFlag cancelFlag,
                            boost::shared_ptr<boost::mutex> flagMutex)
 {
-
    SharedThis instance(shared_from_this());
 
    // Get long format
@@ -670,6 +700,7 @@ Error SlurmApi::submitJob(
    return doExecCmd(
       submitJobCommand,
       username,
+      pJob->environment,
       [=](const std::string& cmdResult, Error error)
    {
 
@@ -851,6 +882,14 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
                           const std::string& username,
                           const CommandResultHandler& onResult)
 {
+   return doExecCmd(command, username, std::vector<std::pair<std::string, std::string> >(), onResult);
+}
+
+Error SlurmApi::doExecCmd(const SlurmCommand& command,
+                          const std::string& username,
+                          const std::vector<std::pair<std::string, std::string> >& environment,
+                          const CommandResultHandler& onResult)
+{
    boost::shared_ptr<std::string> cmdResult = boost::make_shared<std::string>();
    boost::shared_ptr<std::string> errorStr = boost::make_shared<std::string>();
 
@@ -888,7 +927,7 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
       onResult(*cmdResult, err);
    };
 
-   return command_utils::runCommandAsync(supervisor_, command, username, callbacks);
+   return command_utils::runCommandAsync(supervisor_, command, username, environment, callbacks);
 }
 void SlurmApi::onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
                           const boost::system::error_code& ec,
