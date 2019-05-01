@@ -17,6 +17,8 @@
 
 #include <boost/regex.hpp>
 
+#include <launcher/Util.hpp>
+
 #include "Constants.hpp"
 
 using namespace rstudio::core;
@@ -43,20 +45,26 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
 void SlurmFileOutputStream::endStream()
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
-   if (streamFinished_)
-      doEndStream();
-   else
+   if (!streamFinished_ && (keepAliveSeconds_ > 0))
    {
       SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
-      streamEndSignal_.timed_wait<boost::posix_time::seconds>(
+      bool finished = streamEndSignal_.timed_wait<boost::posix_time::seconds>(
          lock,
          boost::posix_time::seconds(keepAliveSeconds_),
          [instance]()
          {
-            instance->doEndStream();
-            return true;
+            return instance->streamFinished_;
          });
+
+      if (!finished)
+         util::debugLog([]() { return "Timed out while waiting for job output stream to complete."; });
    }
+   else if (!streamFinished_)
+   {
+      streamEndSignal_.wait(lock);
+   }
+
+   doEndStream();
 }
 
 void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string& output)
