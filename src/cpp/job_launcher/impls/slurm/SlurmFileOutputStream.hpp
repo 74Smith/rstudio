@@ -42,6 +42,9 @@ public:
 
    void endStream() override;
 
+protected:
+   void emitOutput(ProcessOutputType type, const std::string& output) override;
+
 private:
    typedef boost::shared_ptr<SlurmFileOutputStream> SharedThis;
 

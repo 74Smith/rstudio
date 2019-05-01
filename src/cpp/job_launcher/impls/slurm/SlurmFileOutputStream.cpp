@@ -15,6 +15,10 @@
 
 #include "SlurmFileOutputStream.hpp"
 
+#include <boost/regex.hpp>
+
+#include "Constants.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -49,6 +53,18 @@ void SlurmFileOutputStream::endStream()
          // Ignore the error code, we want to stop the stream regardless.
          instance->doEndStream();
       });
+}
+
+void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string& output)
+{
+   boost::regex streamEndExpr(kStreamEndMagic "$");
+
+   if ((type != ProcessOutputType::Stderr) && boost::regex_search(output, streamEndExpr))
+   {
+      doEmitOutput(type, output.substr(0, output.length() - strlen(kStreamEndMagic)));
+   }
+   else
+      doEmitOutput(type, output);
 }
 
 } // namespace slurm
