@@ -32,27 +32,31 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              const core::FilePath& stdoutFile,
                                              const core::FilePath& stderrFile,
                                              unsigned int streamKeepAliveSeconds,
-                                             boost::asio::io_service& ioService,
                                              OnOutputStreamDataFunc onData,
                                              OnOutputStreamErrorFunc onError) :
    FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, onData, onError),
    keepAliveSeconds_(streamKeepAliveSeconds),
-   ioService_(ioService)
+   streamFinished_(false)
 {
 }
 
 void SlurmFileOutputStream::endStream()
 {
-   SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
-   keepAliveTimer_.reset(
-      new boost::asio::deadline_timer(ioService_, boost::posix_time::seconds(keepAliveSeconds_)));
-
-   keepAliveTimer_->async_wait(
-      [instance](const boost::system::error_code&)
-      {
-         // Ignore the error code, we want to stop the stream regardless.
-         instance->doEndStream();
-      });
+   boost::unique_lock<boost::mutex> lock(mutex_);
+   if (streamFinished_)
+      doEndStream();
+   else
+   {
+      SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
+      streamEndSignal_.timed_wait<boost::posix_time::seconds>(
+         lock,
+         boost::posix_time::seconds(keepAliveSeconds_),
+         [instance]()
+         {
+            instance->doEndStream();
+            return true;
+         });
+   }
 }
 
 void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string& output)
@@ -62,6 +66,10 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
    if ((type != ProcessOutputType::Stderr) && boost::regex_search(output, streamEndExpr))
    {
       doEmitOutput(type, output.substr(0, output.length() - strlen(kStreamEndMagic)));
+
+      boost::unique_lock<boost::mutex> lock(mutex_);
+      streamFinished_ = true;
+      streamEndSignal_.notify_all();
    }
    else
       doEmitOutput(type, output);
