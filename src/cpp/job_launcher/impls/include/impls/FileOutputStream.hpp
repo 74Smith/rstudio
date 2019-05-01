@@ -53,6 +53,7 @@ public:
 protected:
    void cleanup() override;
    void doEndStream();
+   virtual void emitOutput(ProcessOutputType type, const std::string& output);
 
 private:
    typedef boost::shared_ptr<FileOutputStream> SharedThis;
@@ -74,7 +75,6 @@ private:
 
    std::atomic<bool> outputWritten_;
 
-   void emitOutput(ProcessOutputType type, const std::string& output);
    static void reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,
                                     ProcessOutputType outputType, const std::string& output);
    static void onExitCallback(const boost::weak_ptr<FileOutputStream>& weak,
