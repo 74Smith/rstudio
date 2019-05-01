@@ -168,6 +168,11 @@ private:
                          const std::string& username,
                          const CommandResultHandler& onResult);
 
+   core::Error doExecCmd(const SlurmCommand& command,
+                         const std::string& username,
+                         const std::vector<std::pair<std::string, std::string> >& environment,
+                         const CommandResultHandler& onResult);
+
    static void onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
                              const boost::system::error_code& ec,
                              const std::string& username,
