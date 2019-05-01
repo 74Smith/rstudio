@@ -21,7 +21,6 @@
 
 #include <core/SafeConvert.hpp>
 
-#include <impls/FileOutputStream.hpp>
 #include <impls/ProcessSpawning.hpp>
 
 #include <launcher/Util.hpp>
@@ -31,6 +30,7 @@
 #include "Options.hpp"
 #include "SlurmCommand.hpp"
 #include "SlurmError.hpp"
+#include "SlurmFileOutputStream.hpp"
 #include "SlurmObjectHelpers.hpp"
 #include "SlurmResourceUtilizationStream.hpp"
 
@@ -394,7 +394,7 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
 
    // create a new stream
    return boost::shared_ptr<OutputStream>(
-      new FileOutputStream(
+      new SlurmFileOutputStream(
          supervisor_,
          streamingMode,
          pJob->user,

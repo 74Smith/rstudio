@@ -45,16 +45,6 @@ public:
                     OnOutputStreamDataFunc onData,
                     OnOutputStreamErrorFunc onError);
 
-   FileOutputStream(core::system::AsioProcessSupervisor& supervisor,
-                    bool stream,
-                    const std::string& user,
-                    const core::FilePath& stdoutFile,
-                    const core::FilePath& stderrFile,
-                    unsigned int streamKeepAliveSeconds,
-                    boost::asio::io_service& ioService,
-                    OnOutputStreamDataFunc onData,
-                    OnOutputStreamErrorFunc onError);
-
    virtual ~FileOutputStream() {}
 
    core::Error init() override;
@@ -62,6 +52,7 @@ public:
 
 protected:
    void cleanup() override;
+   void doEndStream();
 
 private:
    typedef boost::shared_ptr<FileOutputStream> SharedThis;
@@ -82,9 +73,6 @@ private:
    int exitMask_;
 
    std::atomic<bool> outputWritten_;
-
-   unsigned int keepAliveSeconds_;
-   boost::asio::io_service* ioService_;
 
    void emitOutput(ProcessOutputType type, const std::string& output);
    static void reportOutputCallback(const boost::weak_ptr<FileOutputStream>& weak,

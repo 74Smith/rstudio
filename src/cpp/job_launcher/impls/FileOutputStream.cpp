@@ -46,34 +46,7 @@ FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
    stdoutExited_(false),
    stderrExited_(false),
    exitMask_(0),
-   outputWritten_(false),
-   keepAliveSeconds_(0),
-   ioService_(NULL)
-{
-}
-
-FileOutputStream::FileOutputStream(AsioProcessSupervisor& supervisor,
-                                   bool stream,
-                                   const std::string& user,
-                                   const FilePath& stdoutFile,
-                                   const FilePath& stderrFile,
-                                   unsigned int streamKeepAliveSeconds,
-                                   boost::asio::io_service& ioService,
-                                   OnOutputStreamDataFunc onData,
-                                   OnOutputStreamErrorFunc onError) :
-   OutputStream(onData, onError),
-   supervisor_(supervisor),
-   stream_(stream),
-   user_(user),
-   stdoutFile_(stdoutFile),
-   stderrFile_(stderrFile),
-   stopping_(false),
-   stdoutExited_(false),
-   stderrExited_(false),
-   exitMask_(0),
-   outputWritten_(false),
-   keepAliveSeconds_(streamKeepAliveSeconds),
-   ioService_(&ioService)
+   outputWritten_(false)
 {
 }
 
@@ -242,24 +215,13 @@ void FileOutputStream::cleanup()
 
 void FileOutputStream::endStream()
 {
-   if ((keepAliveSeconds_ > 0) && (ioService_ != NULL))
-   {
-      SharedThis instance = shared_from_this();
-      boost::shared_ptr<boost::asio::deadline_timer> waitTimer(
-         new boost::asio::deadline_timer(
-            *ioService_,
-            boost::posix_time::seconds(keepAliveSeconds_)));
-      waitTimer->async_wait([instance, waitTimer](const boost::system::error_code&)
-      {
-         instance->stopChildProcesses();
-         instance->completeStream();
-      });
+   doEndStream();
 }
-   else
-   {
-      stopChildProcesses();
-      completeStream();
-   }
+
+void FileOutputStream::doEndStream()
+{
+   stopChildProcesses();
+   completeStream();
 }
 
 void FileOutputStream::stopChildProcesses()
