@@ -82,8 +82,7 @@ def s3_upload(type, flavor, os, arch) {
 
 def sentry_upload(type, flavor) {
   withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
-    def buildFolder = "package/linux/build-${flavor.capitalize()}-${type}"
-    sh 'cd ${buildFolder}/src/cpp && sentry-cli --auth-token ${SENTRY_API_KEY} upload-dif --org rstudio --project ide-backend -t elf .'
+    sh "cd package/linux/build-${flavor.capitalize()}-${type}/src/cpp && /usr/local/bin/sentry-cli --auth-token ${SENTRY_API_KEY} upload-dif --org rstudio --project ide-backend -t elf ."
   }
 }
 
@@ -231,7 +230,7 @@ try {
           trigger_external_build('IDE/macos-v1.3')
           trigger_external_build('IDE/windows-v1.3')
         }
-        else if (env.JOB_NAME == 'IDE/open-source-pipeline/v1.2') {
+        else if (env.JOB_NAME == 'IDE/open-source-pipeline/v1.2-patch') {
           trigger_external_build('IDE/macos-v1.2')
           trigger_external_build('IDE/windows-v1.2')
         }
