@@ -55,7 +55,7 @@ core::ProgramStatus Options::readImpl(
 
    program.add_options()
       ("max-output-stream-seconds",
-       value<unsigned int>(&keepOSOpenSeconds_)->default_value(0),
+       value<unsigned int>(&maxOutputStreamSeconds_)->default_value(0),
        "the maximum amount of time to keep the output stream open after the job finishes, in seconds")
       ("slurm-service-user",
        value<std::string>(&slurmServiceUser_)->default_value(kNoDefault),
