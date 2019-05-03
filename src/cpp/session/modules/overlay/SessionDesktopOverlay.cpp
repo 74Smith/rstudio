@@ -52,10 +52,6 @@ void initMonitorClient()
 {
 }
 
-void initMonitorClient()
-{
-}
-
 } // namespace overlay
 } // namespace modules
 } // namespace session
