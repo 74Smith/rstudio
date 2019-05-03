@@ -143,8 +143,8 @@ private:
 const static std::string kQuitSessionEndpoint = std::string("/rpc/") + kQuitSession;
 const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 
-boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)");
-boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)$");
+boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)\n");
+boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 
 boost::mutex s_mutex;
 std::set<std::string> s_quittingSessions;
