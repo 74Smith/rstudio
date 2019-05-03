@@ -17,6 +17,7 @@
 #define LAUNCHER_IMPLS_SLURM_COMMAND_UTILS_HPP
 
 #include <core/Error.hpp>
+#include <core/FilePath.hpp>
 
 #include <impls/ProcessSpawning.hpp>
 
@@ -28,6 +29,11 @@ namespace slurm {
 struct SlurmCommand;
 
 namespace command_utils {
+
+core::Error
+getUserHomeDir(const std::string& username, core::FilePath* pHomeDir);
+
+std::string getRealUser(const std::string& username);
 
 core::Error
 runCommand(const std::string& command,

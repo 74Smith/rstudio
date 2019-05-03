@@ -40,6 +40,7 @@ namespace slurm {
 #define kMemoryDefault                "default-mem-mb"
 #define kCpuLimit                     "max-cpus"
 #define kMemoryLimit                  "max-mem-mb"
+#define kDefaultOutputDir             "default-output-dir"
 
 UserProfiles::UserProfiles()
 {
@@ -50,10 +51,12 @@ UserProfiles::UserProfiles()
                          {1, "@"},
                          {2, std::string()}});
 
+   std::string empty;
    profile_.addParams(kCpuDefault, 0.0,
                       kMemoryDefault, 0.0,
                       kCpuLimit, 0.0,
-                      kMemoryLimit, 0.0);
+                      kMemoryLimit, 0.0,
+                      kDefaultOutputDir, empty);
 }
 
 Error UserProfiles::load(const std::string& file)
@@ -68,7 +71,7 @@ Error UserProfiles::load(const std::string& file)
    return Success();
 }
 
-double UserProfiles::defaultCpu(const std::vector<group::Group> groups,
+double UserProfiles::defaultCpu(const std::vector<group::Group>& groups,
                                 const std::string& userName) const
 {
    if (userName == "*")
@@ -85,8 +88,8 @@ double UserProfiles::defaultCpu(const std::vector<group::Group> groups,
    return defaultCpu;
 }
 
-double UserProfiles::defaultMemory(const std::vector<group::Group> groups,
-                                   const std::string& userName)
+double UserProfiles::defaultMemory(const std::vector<group::Group>& groups,
+                                   const std::string& userName) const
 {
    double defaultMemory = 0.0;
    if (userName != "*")
@@ -102,7 +105,7 @@ double UserProfiles::defaultMemory(const std::vector<group::Group> groups,
    return defaultMemory;
 }
 
-double UserProfiles::cpuLimit(const std::vector<group::Group> groups,
+double UserProfiles::cpuLimit(const std::vector<group::Group>& groups,
                               const std::string& userName) const
 {
    if (userName == "*")
@@ -119,8 +122,9 @@ double UserProfiles::cpuLimit(const std::vector<group::Group> groups,
    return defaultCpu;
 }
 
-double UserProfiles::memoryLimit(const std::vector<group::Group> groups,
-                                 const std::string& userName) {
+double UserProfiles::memoryLimit(const std::vector<group::Group>& groups,
+                                 const std::string& userName) const
+{
    double maxMemory = 0.0;
    if (userName != "*")
    {

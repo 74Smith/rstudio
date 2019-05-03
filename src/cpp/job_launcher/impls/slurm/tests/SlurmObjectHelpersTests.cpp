@@ -553,7 +553,7 @@ test_context("SlurmObjectHelpersTests")
 
       SlurmCommand command;
       std::string fullName;
-      Error error = jobToSlurmCommand(job, false, &fullName, &command);
+      Error error = jobToSlurmCommand(job, false, "", &fullName, &command);
 
       REQUIRE(!error);
 
@@ -610,7 +610,7 @@ test_context("SlurmObjectHelpersTests")
 
       SlurmCommand command;
       std::string fullName;
-      Error error = jobToSlurmCommand(job, true, &fullName, &command);
+      Error error = jobToSlurmCommand(job, true, "", &fullName, &command);
 
       REQUIRE(!error);
       if (!error)
