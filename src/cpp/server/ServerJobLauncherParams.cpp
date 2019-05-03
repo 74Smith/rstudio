@@ -67,7 +67,7 @@ json::Object LaunchParameters::toJson() const
    }
    result["resource_limits"] = limitsArray;
 
-   rapid_json::Array queuesArray;
+   json::Array queuesArray;
    for (const std::string& queue: queues_)
    {
       queuesArray.push_back(queue);
