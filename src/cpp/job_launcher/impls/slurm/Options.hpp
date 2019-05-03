@@ -46,7 +46,8 @@ protected:
       std::ostream& osWarnings,
       boost::program_options::options_description& program) override;
 
-private:Options() : OptionsBase(kConfDefaultFile) {}
+private:
+   Options() : OptionsBase(kConfDefaultFile) {}
    friend Options& options();
    // COPYING: boost::noncopyable
 
