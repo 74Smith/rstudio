@@ -132,15 +132,10 @@ void FileOutputStream::reportOutputCallback(const boost::weak_ptr<FileOutputStre
    }
 }
 
-void FileOutputStream::doEmitOutput(ProcessOutputType outputType, const std::string& output)
+void FileOutputStream::emitOutput(ProcessOutputType outputType, const std::string& output)
 {
    outputWritten_ = true;
    reportOutput(outputType, output);
-}
-
-void FileOutputStream::emitOutput(ProcessOutputType outputType, const std::string& output)
-{
-   doEmitOutput(outputType, output);
 }
 
 void FileOutputStream::onExitCallback(const boost::weak_ptr<FileOutputStream>& weak,
@@ -219,11 +214,6 @@ void FileOutputStream::cleanup()
 }
 
 void FileOutputStream::endStream()
-{
-   doEndStream();
-}
-
-void FileOutputStream::doEndStream()
 {
    stopChildProcesses();
    completeStream();

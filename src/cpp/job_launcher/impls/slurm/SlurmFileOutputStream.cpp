@@ -55,19 +55,14 @@ void SlurmFileOutputStream::endStream()
             ioService_,
             boost::posix_time::seconds(options().maxOutputStreamSeconds())));
       streamEndTimer_->async_wait(
-         [instance](const boost::system::error_code&)
-         {
-            boost::unique_lock<boost::mutex> lock(instance->mutex_);
-            if (!instance->streamFinished_)
-               util::debugLog([]()
-                              { return "Output Stream timed out while waiting for last line."; });
-
-            instance->doEndStream();
-         });
+         boost::bind(
+            &SlurmFileOutputStream::endStreamCallback,
+            instance,
+            boost::asio::placeholders::error));
    }
    else
    {
-      doEndStream();
+      FileOutputStream::endStream();
    }
 }
 
@@ -77,7 +72,7 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
 
    if ((type != ProcessOutputType::Stderr) && boost::regex_search(output, streamEndExpr))
    {
-      doEmitOutput(type, output.substr(0, output.length() - strlen(kStreamEndMagic)));
+      FileOutputStream::emitOutput(type, output.substr(0, output.length() - strlen(kStreamEndMagic)));
 
       boost::unique_lock<boost::mutex> lock(mutex_);
       streamFinished_ = true;
@@ -85,7 +80,18 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
          streamEndTimer_->cancel();
    }
    else
-      doEmitOutput(type, output);
+      FileOutputStream::emitOutput(type, output);
+}
+
+void SlurmFileOutputStream::endStreamCallback(const boost::system::error_code&)
+{
+   boost::unique_lock<boost::mutex> lock(mutex_);
+   if (!streamFinished_)
+      util::debugLog([]()
+                     { return "Output Stream timed out while waiting for last line."; });
+
+   FileOutputStream::endStream();
+
 }
 
 } // namespace slurm

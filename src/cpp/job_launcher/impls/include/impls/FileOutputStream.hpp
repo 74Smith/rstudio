@@ -52,8 +52,6 @@ public:
 
 protected:
    void cleanup() override;
-   void doEndStream();
-   void doEmitOutput(ProcessOutputType type, const std::string& output);
 
    virtual void emitOutput(ProcessOutputType type, const std::string& output);
 

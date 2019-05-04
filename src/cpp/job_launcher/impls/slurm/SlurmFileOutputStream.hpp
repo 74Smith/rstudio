@@ -53,6 +53,8 @@ private:
    boost::shared_ptr<boost::asio::deadline_timer> streamEndTimer_;
    bool streamFinished_;
 
+   void endStreamCallback(const boost::system::error_code& ec);
+
 };
 
 } // namespace slurm
