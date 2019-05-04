@@ -20,6 +20,7 @@
 #include <launcher/Util.hpp>
 
 #include "Constants.hpp"
+#include "Options.hpp"
 
 using namespace rstudio::core;
 
@@ -33,11 +34,11 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
                                              const std::string& user,
                                              const core::FilePath& stdoutFile,
                                              const core::FilePath& stderrFile,
-                                             unsigned int streamKeepAliveSeconds,
+                                             boost::asio::io_service& ioService,
                                              OnOutputStreamDataFunc onData,
                                              OnOutputStreamErrorFunc onError) :
    FileOutputStream(supervisor, stream, user, stdoutFile, stderrFile, onData, onError),
-   keepAliveSeconds_(streamKeepAliveSeconds),
+   ioService_(ioService),
    streamFinished_(false)
 {
 }
@@ -45,26 +46,29 @@ SlurmFileOutputStream::SlurmFileOutputStream(core::system::AsioProcessSupervisor
 void SlurmFileOutputStream::endStream()
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
-   if (!streamFinished_ && (keepAliveSeconds_ > 0))
+   SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
+
+   if (!streamFinished_)
    {
-      SharedThis instance = boost::static_pointer_cast<SlurmFileOutputStream>(shared_from_this());
-      bool finished = streamEndSignal_.timed_wait<boost::posix_time::seconds>(
-         lock,
-         boost::posix_time::seconds(keepAliveSeconds_),
-         [instance]()
+      streamEndTimer_.reset(
+         new boost::asio::deadline_timer(
+            ioService_,
+            boost::posix_time::seconds(options().maxOutputStreamSeconds())));
+      streamEndTimer_->async_wait(
+         [instance](const boost::system::error_code&)
          {
-            return instance->streamFinished_;
+            boost::unique_lock<boost::mutex> lock(instance->mutex_);
+            if (!instance->streamFinished_)
+               util::debugLog([]()
+                              { return "Output Stream timed out while waiting for last line."; });
+
+            instance->doEndStream();
          });
-
-      if (!finished)
-         util::debugLog([]() { return "Timed out while waiting for job output stream to complete."; });
    }
-   else if (!streamFinished_)
+   else
    {
-      streamEndSignal_.wait(lock);
+      doEndStream();
    }
-
-   doEndStream();
 }
 
 void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string& output)
@@ -77,7 +81,8 @@ void SlurmFileOutputStream::emitOutput(ProcessOutputType type, const std::string
 
       boost::unique_lock<boost::mutex> lock(mutex_);
       streamFinished_ = true;
-      streamEndSignal_.notify_all();
+      if (streamEndTimer_.get() != nullptr)
+         streamEndTimer_->cancel();
    }
    else
       doEmitOutput(type, output);

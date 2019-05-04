@@ -18,7 +18,7 @@
 
 #include <impls/FileOutputStream.hpp>
 
-#include <boost/thread/condition_variable.hpp>
+#include <boost/asio.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -33,7 +33,7 @@ public:
                          const std::string& user,
                          const core::FilePath& stdoutFile,
                          const core::FilePath& stderrFile,
-                         unsigned int streamKeepAliveSeconds,
+                         boost::asio::io_service& ioService,
                          OnOutputStreamDataFunc onData,
                          OnOutputStreamErrorFunc onError);
 
@@ -49,8 +49,8 @@ private:
 
    boost::mutex mutex_;
 
-   unsigned int keepAliveSeconds_;
-   boost::condition_variable streamEndSignal_;
+   boost::asio::io_service& ioService_;
+   boost::shared_ptr<boost::asio::deadline_timer> streamEndTimer_;
    bool streamFinished_;
 
 };
