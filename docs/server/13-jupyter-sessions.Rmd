@@ -62,3 +62,23 @@ When running Jupyter sessions in containers, such as by using the Kubernetes Job
 
 For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any Jupyter session images you intend to create. This will allow you to use that one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add/modify Jupyter versions or add additional versions of Python if desired. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
+### Installing the Jupyter Notebook Plugin
+
+RStudio Server Pro can further integrate with Jupyter Notebooks by utilizing the `rsp-jupyter` Jupyter Notebook plugin. This plugin will automatically track and write recently opened notebooks to the RSP homepage under the *Recent Projects* section, and also provides an easy way for users to leave their notebooks and return to the homepage.
+
+If running RSP in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
+
+```
+pip install rsp_jupyter
+jupyter-nbextension install --sys-prefix --py rsp_jupyter
+jupyter-nbextension enable --sys-prefix --py rsp_jupyter
+```
+
+If you need to uninstall the plugin for whatever reason, run the following command:
+
+```
+jupyter-nbextension uninstall --sys-prefix --py rsp_jupyter
+```
+
+To upgrade the plugin, you must first uninstall and then reinstall it.
+
