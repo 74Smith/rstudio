@@ -61,9 +61,10 @@ const char * const kSignOut = "/auth-sign-out";
 const char * const kRefreshCredentialsAndContinue = "/auth-refresh-credentials";
 
 
-std::string getUserIdentifier(const core::http::Request& request)
+std::string getUserIdentifier(const core::http::Request& request,
+                              http::Response* pResponse)
 {
-   return s_handler.getUserIdentifier(request);
+   return s_handler.getUserIdentifier(request, pResponse);
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)

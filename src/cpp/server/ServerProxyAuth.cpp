@@ -38,9 +38,19 @@ namespace proxy_auth {
 
 namespace {
 
+const char * const kUserId = "user-id";
+
 void redirectToSignInPage(const http::Request& request,
                           http::Response* pResponse)
 {
+   // clear any existing auth cookie to ensure that invalid auth cookies
+   // are not resent continuously by the browser
+   core::http::secure_cookie::remove(request,
+                                     kUserId,
+                                     "/",
+                                     pResponse,
+                                     boost::algorithm::starts_with(request.absoluteUri(), "https"));
+
    pResponse->setMovedTemporarily(
                      request,
                      server::getServerStringOption(kAuthProxySignInUrl));
@@ -78,7 +88,8 @@ bool parseHeaderRewriteRule(std::string rule,
    return true;
 }
 
-std::string getUserIdentifier(const core::http::Request& request)
+std::string getUserIdentifier(const core::http::Request& request,
+                              http::Response* pResponse = nullptr)
 {
    // get the header
    std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
@@ -97,7 +108,45 @@ std::string getUserIdentifier(const core::http::Request& request)
 
    // take content prior to any slash
    std::size_t pos = usernameHeader.find_first_of('/');
-   return usernameHeader.substr(0, pos);
+   std::string proxyUsername = usernameHeader.substr(0, pos);
+
+   int authTimeoutMinutes = server::options().authTimeoutMinutes();
+   if (authTimeoutMinutes == 0)
+   {
+      // legacy auth - no timeout indicates that we have no need of an auth cookie
+      // for determining activity timeouts
+      return proxyUsername;
+   }
+
+   if (request.cookieValue(kUserId).empty() &&
+       pResponse != nullptr)
+   {
+      // this request was presented without an auth cookie so we need to
+      // generate a new one for the user - this auth cookie will be used
+      // to ensure that we can periodically force the user to relogin
+      boost::optional<boost::posix_time::time_duration> expiry = boost::posix_time::minutes(authTimeoutMinutes);
+      core::http::secure_cookie::set(kUserId,
+                                     proxyUsername,
+                                     request,
+                                     *expiry,
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     options().getOverlayOption("ssl-enabled") == "1");
+   }
+   else
+   {
+      // this request was presented with a previously generated auth cookie
+      // ensure that the proxy username matches the supplied auth cookie
+      // if not, we need to force the user to log back in, because the cookie
+      // has expired due to timeout
+      std::string cookieUsername = core::http::secure_cookie::readSecureCookie(request, kUserId);
+      if (cookieUsername != proxyUsername)
+         return std::string();
+   }
+
+   // usernames match - auth granted
+   return proxyUsername;
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -187,7 +236,7 @@ bool isMessageSigned(const http::Request& request)
 bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
-   std::string userIdentifier = getUserIdentifier(request);
+   std::string userIdentifier = getUserIdentifier(request, pResponse);
    if (userIdentifier.empty())
    {
       redirectToSignInPage(request, pResponse);

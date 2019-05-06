@@ -341,30 +341,55 @@ void setUserIdentifier(const std::string& userIdentifier,
                        const http::Request& request,
                        http::Response* pResponse)
 {
-   // the user will always need to login again after this many days
-   // (even if they keep their browser open and/or specify that they
-   // should stay signed in)
    int staySignedInDays = server::options().authStaySignedInDays();
+   int authTimeoutMinutes = server::options().authTimeoutMinutes();
 
-   // optional persistance beyond the browser session
-   boost::optional<boost::gregorian::days> expiry;
-   if (staySignedIn)
-      expiry = boost::gregorian::days(staySignedInDays);
+   if (authTimeoutMinutes == 0)
+   {
+      // legacy auth expiration - users do not idle
+      // and stay signed in for multiple days
+      // not very secure, but maintained for those users that want this
+      // optional persistance beyond the browser session
+      boost::optional<boost::gregorian::days> expiry;
+      if (staySignedIn)
+         expiry = boost::gregorian::days(staySignedInDays);
+      else
+         expiry = boost::none;
+
+      // set the cookie
+      core::http::secure_cookie::set(kUserIdentifier,
+                                     userIdentifier,
+                                     request,
+                                     boost::posix_time::hours(24 * staySignedInDays),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     options().getOverlayOption("ssl-enabled") == "1");
+
+      // add cross site request forgery detection cookie
+      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+   }
    else
-      expiry = boost::none;
+   {
+      // new auth expiration - users are forced to sign in
+      // after being idle for authTimeoutMinutes amount
+      boost::optional<boost::posix_time::time_duration> expiry;
+      if (staySignedIn)
+         expiry = boost::posix_time::minutes(authTimeoutMinutes);
+      else
+         expiry = boost::none;
 
-   // set the cookie
-   core::http::secure_cookie::set(kUserIdentifier,
-                                  userIdentifier,
-                                  request,
-                                  boost::posix_time::hours(24 * staySignedInDays),
-                                  expiry,
-                                  "/",
-                                  pResponse,
-                                  options().getOverlayOption("ssl-enabled") == "1");
+      core::http::secure_cookie::set(kUserIdentifier,
+                                     userIdentifier,
+                                     request,
+                                     boost::posix_time::minutes(authTimeoutMinutes),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     options().getOverlayOption("ssl-enabled") == "1");
 
-   // add cross site request forgery detection cookie
-   core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+   }
 }
 
 void handleGoogleUserEmailResponse(
@@ -589,7 +614,7 @@ Error initialize()
 
       // register ourselves as the auth handler
       server::auth::handler::Handler gaHandler;
-      gaHandler.getUserIdentifier = getUserIdentifier;
+      gaHandler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
       gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
       gaHandler.mainPageFilter = mainPageFilter;
       gaHandler.signInThenContinue = signInThenContinue;

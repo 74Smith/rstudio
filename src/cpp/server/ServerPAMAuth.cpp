@@ -253,26 +253,55 @@ void setSignInCookies(const core::http::Request& request,
                       core::http::Response* pResponse)
 {
    int staySignedInDays = server::options().authStaySignedInDays();
-   boost::optional<boost::gregorian::days> expiry;
-   if (persist && canStaySignedIn())
-      expiry = boost::gregorian::days(staySignedInDays);
+   int authTimeoutMinutes = server::options().authTimeoutMinutes();
+
+   if (authTimeoutMinutes == 0)
+   {
+      // legacy auth expiration - users do not idle
+      // and stay signed in for multiple days
+      // not very secure, but maintained for those users that want this
+      boost::optional<boost::gregorian::days> expiry;
+      if (persist && canStaySignedIn())
+         expiry = boost::gregorian::days(staySignedInDays);
+      else
+         expiry = boost::none;
+
+      core::http::secure_cookie::set(kUserId,
+                                     username,
+                                     request,
+                                     boost::posix_time::time_duration(24*staySignedInDays,
+                                                                      0,
+                                                                      0,
+                                                                      0),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     options().getOverlayOption("ssl-enabled") == "1");
+
+      // add cross site request forgery detection cookie
+      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+   }
    else
-      expiry = boost::none;
+   {
+      // new auth expiration - users are forced to sign in
+      // after being idle for authTimeoutMinutes amount
+      boost::optional<boost::posix_time::time_duration> expiry;
+      if (persist)
+         expiry = boost::posix_time::minutes(authTimeoutMinutes);
+      else
+         expiry = boost::none;
 
-   core::http::secure_cookie::set(kUserId,
-                                  username,
-                                  request,
-                                  boost::posix_time::time_duration(24*staySignedInDays,
-                                                                   0,
-                                                                   0,
-                                                                   0),
-                                  expiry,
-                                  "/",
-                                  pResponse,
-                                  options().getOverlayOption("ssl-enabled") == "1");
+      core::http::secure_cookie::set(kUserId,
+                                     username,
+                                     request,
+                                     boost::posix_time::minutes(authTimeoutMinutes),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     options().getOverlayOption("ssl-enabled") == "1");
 
-   // add cross site request forgery detection cookie
-   core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+   }
 }
 
 void doSignIn(const http::Request& request,
@@ -447,7 +476,7 @@ Error initialize()
 {
    // register ourselves as the auth handler
    server::auth::handler::Handler pamHandler;
-   pamHandler.getUserIdentifier = getUserIdentifier;
+   pamHandler.getUserIdentifier = boost::bind(getUserIdentifier, _1);
    pamHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
    pamHandler.mainPageFilter = mainPageFilter;
    pamHandler.signInThenContinue = signInThenContinue;

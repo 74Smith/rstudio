@@ -154,6 +154,11 @@ public:
       return authStaySignedInDays_;
    }
 
+   int authTimeoutMinutes()
+   {
+      return authTimeoutMinutes_;
+   }
+
    bool authEncryptPassword()
    {
       return authEncryptPassword_;
@@ -286,6 +291,7 @@ private:
    bool authNone_;
    bool authValidateUsers_;
    int authStaySignedInDays_;
+   int authTimeoutMinutes_;
    bool authEncryptPassword_;
    std::string authLoginPageHtml_;
    std::string authRequiredUserGroup_;

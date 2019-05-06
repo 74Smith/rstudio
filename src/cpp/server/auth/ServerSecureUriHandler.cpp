@@ -52,7 +52,7 @@ public:
    // provide http::UriHandlerFunction concept
    void operator()(const http::Request& request, http::Response *pResponse)
    {
-      std::string userIdentifier = handler::getUserIdentifier(request);
+      std::string userIdentifier = handler::getUserIdentifier(request, pResponse);
       if (userIdentifier.empty())
       {
          unauthorizedResponseFunction_(request, pResponse);
@@ -89,7 +89,8 @@ public:
    void operator()(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
       std::string userIdentifier = handler::getUserIdentifier(
-                                                   pConnection->request());
+                                                   pConnection->request(),
+                                                   &pConnection->response());
       if (userIdentifier.empty())
       {
          unauthorizedResponseFunction_(pConnection);
