@@ -27,9 +27,15 @@
 
 #include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpBlockingClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/TcpIpBlockingClientSsl.hpp>
 
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
+
+#include <server_core/SocketRpc.hpp>
 
 #include "http/Constants.hpp"
 
@@ -62,7 +68,8 @@ void stderrErrorHandler(const Error& error)
    std::cerr << core::log::errorAsLogEntry(error) << std::endl;
 }
 
-void createMonitorRequest(const std::string& sharedSecret,
+void createMonitorRequest(const std::string& auth,
+                          bool useSharedSecret,
                           const std::string& uri,
                           const core::json::Value& bodyJson,
                           core::http::Request* pRequest)
@@ -71,22 +78,40 @@ void createMonitorRequest(const std::string& sharedSecret,
    pRequest->setUri(uri);
    pRequest->setHeader("Accept", "*/*");
    pRequest->setHeader("Connection", "close");
-   pRequest->setHeader(kMonitorSharedSecretHeader, sharedSecret);
+
+   if (useSharedSecret)
+      pRequest->setHeader(kMonitorSharedSecretHeader, auth);
+   else
+      pRequest->setHeader(kRstudioRpcCookieHeader, auth);
 
    std::ostringstream ostr;
    json::write(bodyJson, ostr);
    pRequest->setBody(ostr.str());
 }
 
+void createMonitorRequest(const std::string& tcpAddress,
+                          const std::string& auth,
+                          bool useSharedSecret,
+                          const std::string& uri,
+                          const core::json::Value& bodyJson,
+                          core::http::Request* pRequest)
+{
+   // add additional Host header (needed for TCP connections)
+   pRequest->setHost(tcpAddress);
+
+   createMonitorRequest(auth, useSharedSecret, uri, bodyJson, pRequest);
+}
+
 void sendMonitorRequestImpl(const std::string& metricsSocket,
-                            const std::string& sharedSecret,
+                            const std::string& auth,
+                            bool useSharedSecret,
                             const std::string& uri,
                             const core::json::Value& bodyJson,
                             const core::http::ErrorHandler& errorHandler =
                                                               logErrorHandler)
 {
    core::http::Request request;
-   createMonitorRequest(sharedSecret, uri, bodyJson, &request);
+   createMonitorRequest(auth, useSharedSecret, uri, bodyJson, &request);
    core::http::Response response;
    Error error = core::http::sendRequest(FilePath(metricsSocket),
                                          request,
@@ -96,9 +121,74 @@ void sendMonitorRequestImpl(const std::string& metricsSocket,
 
 }
 
+void sendMonitorRequestImpl(const std::string& tcpAddress,
+                            const std::string& tcpPort,
+                            bool useSsl,
+                            const std::string& auth,
+                            bool useSharedSecret,
+                            const std::string& uri,
+                            const core::json::Value& bodyJson,
+                            const core::http::ErrorHandler& errorHandler =
+                                                              logErrorHandler)
+{
+   core::http::Request request;
+   createMonitorRequest(tcpAddress, auth, useSharedSecret, uri, bodyJson, &request);
+   core::http::Response response;
+
+   Error error;
+
+   if (useSsl)
+   {
+      error = core::http::sendSslRequest(tcpAddress,
+                                         tcpPort,
+                                         true,
+                                         request,
+                                         &response);
+   }
+   else
+   {
+      error = core::http::sendRequest(tcpAddress,
+                                      tcpPort,
+                                      request,
+                                      &response);
+   }
+
+   if (error)
+      errorHandler(error);
+
+}
+
+void sendMonitorRequestImpl(const SyncClient& client,
+                            const std::string& uri,
+                            const core::json::Value& bodyJson,
+                            const core::http::ErrorHandler& errorHandler = logErrorHandler)
+{
+   if (client.tcpAddress().empty())
+   {
+      sendMonitorRequestImpl(client.metricsSocket(),
+                             client.auth(),
+                             client.useSharedSecret(),
+                             uri,
+                             bodyJson,
+                             errorHandler);
+   }
+   else
+   {
+      sendMonitorRequestImpl(client.tcpAddress(),
+                             client.tcpPort(),
+                             client.useSsl(),
+                             client.auth(),
+                             client.useSharedSecret(),
+                             client.prefixUri() + uri,
+                             bodyJson,
+                             errorHandler);
+   }
+}
+
 void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
                                  const std::string& metricsSocket,
-                                 const std::string& sharedSecret,
+                                 const std::string& auth,
+                                 bool useSharedSecret,
                                  const std::string& uri,
                                  const core::json::Value& bodyJson,
                                  const core::http::ErrorHandler& errorHandler =
@@ -108,9 +198,60 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
        new core::http::LocalStreamAsyncClient(ioService, streamPath, true));
 
-   createMonitorRequest(sharedSecret, uri, bodyJson, &(pClient->request()));
+   createMonitorRequest(auth, useSharedSecret, uri, bodyJson, &(pClient->request()));
 
    pClient->execute(responseHandler, errorHandler);
+}
+
+void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
+                                 const std::string& tcpAddress,
+                                 const std::string& tcpPort,
+                                 bool useSsl,
+                                 const std::string& auth,
+                                 bool useSharedSecret,
+                                 const std::string& uri,
+                                 const core::json::Value& bodyJson,
+                                 const core::http::ErrorHandler& errorHandler =
+                                                             logErrorHandler)
+{
+   boost::shared_ptr<core::http::IAsyncClient> pClient;
+   if (useSsl)
+       pClient.reset(new core::http::TcpIpAsyncClientSsl(ioService, tcpAddress, tcpPort, true));
+   else
+      pClient.reset(new core::http::TcpIpAsyncClient(ioService, tcpAddress, tcpPort));
+
+   createMonitorRequest(tcpAddress, auth, useSharedSecret, uri, bodyJson, &(pClient->request()));
+
+   pClient->execute(responseHandler, errorHandler);
+}
+
+void sendMonitorRequestAsyncImpl(const AsyncClient& client,
+                                 const std::string& uri,
+                                 const core::json::Value& bodyJson,
+                                 const core::http::ErrorHandler& errorHandler = logErrorHandler)
+{
+   if (client.tcpAddress().empty())
+   {
+      sendMonitorRequestAsyncImpl(client.ioService(),
+                                  client.metricsSocket(),
+                                  client.auth(),
+                                  client.useSharedSecret(),
+                                  uri,
+                                  bodyJson,
+                                  errorHandler);
+   }
+   else
+   {
+      sendMonitorRequestAsyncImpl(client.ioService(),
+                                  client.tcpAddress(),
+                                  client.tcpPort(),
+                                  client.useSsl(),
+                                  client.auth(),
+                                  client.useSharedSecret(),
+                                  client.prefixUri() + uri,
+                                  bodyJson,
+                                  errorHandler);
+   }
 }
 
 template<typename T>
@@ -126,29 +267,55 @@ json::Value createLogMetricsJson(const T& metrics)
 }
 
 template <typename T>
-void sendMetricsImpl(const std::string& metricsSocket,
-                     const std::string& sharedSecret,
+void sendMetricsImpl(const SyncClient& client,
                      const std::string& uri,
                      const T& metrics)
 {
-   sendMonitorRequestImpl(metricsSocket,
-                          sharedSecret,
-                          uri,
-                          createLogMetricsJson(metrics));
+   if (client.tcpAddress().empty())
+   {
+      sendMonitorRequestImpl(client.metricsSocket(),
+                             client.auth(),
+                             client.useSharedSecret(),
+                             uri,
+                             createLogMetricsJson(metrics));
+   }
+   else
+   {
+      sendMonitorRequestImpl(client.tcpAddress(),
+                             client.tcpPort(),
+                             client.useSsl(),
+                             client.auth(),
+                             client.useSharedSecret(),
+                             client.prefixUri() + uri,
+                             createLogMetricsJson(metrics));
+   }
 }
 
 template <typename T>
-void sendMetricsAsyncImpl(boost::asio::io_service& ioService,
-                          const std::string& metricsSocket,
-                          const std::string& sharedSecret,
+void sendMetricsAsyncImpl(const AsyncClient& client,
                           const std::string& uri,
                           const T& metrics)
 {
-   sendMonitorRequestAsyncImpl(ioService,
-                               metricsSocket,
-                               sharedSecret,
-                               uri,
-                               createLogMetricsJson(metrics));
+   if (client.tcpAddress().empty())
+   {
+      sendMonitorRequestAsyncImpl(client.ioService(),
+                                  client.metricsSocket(),
+                                  client.auth(),
+                                  client.useSharedSecret(),
+                                  uri,
+                                  createLogMetricsJson(metrics));
+   }
+   else
+   {
+      sendMonitorRequestAsyncImpl(client.ioService(),
+                                  client.tcpAddress(),
+                                  client.tcpPort(),
+                                  client.useSsl(),
+                                  client.auth(),
+                                  client.useSharedSecret(),
+                                  client.prefixUri() + uri,
+                                  createLogMetricsJson(metrics));
+   }
 }
 
 core::json::Object logEntryAsJson(const std::string& programIdentity,
@@ -168,8 +335,7 @@ void SyncClient::logMessage(const std::string& programIdentity,
                             core::system::LogLevel level,
                             const std::string& message)
 {
-   sendMonitorRequestImpl(metricsSocket(),
-                          sharedSecret(),
+   sendMonitorRequestImpl(*this,
                           kMonitorLog,
                           logEntryAsJson(programIdentity,
                                          level,
@@ -179,8 +345,7 @@ void SyncClient::logMessage(const std::string& programIdentity,
 
 void SyncClient::sendMetrics(const std::vector<metrics::Metric>& metrics)
 {
-   sendMetricsImpl(metricsSocket(),
-                   sharedSecret(),
+   sendMetricsImpl(*this,
                    kMonitorLogMetrics,
                    metrics);
 }
@@ -188,8 +353,7 @@ void SyncClient::sendMetrics(const std::vector<metrics::Metric>& metrics)
 void SyncClient::sendMultiMetrics(
                         const std::vector<metrics::MultiMetric>& metrics)
 {
-   sendMetricsImpl(metricsSocket(),
-                   sharedSecret(),
+   sendMetricsImpl(*this,
                    kMonitorLogMultiMetrics,
                    metrics);
 }
@@ -198,9 +362,7 @@ void AsyncClient::logMessage(const std::string& programIdentity,
                              core::system::LogLevel level,
                              const std::string& message)
 {
-   sendMonitorRequestAsyncImpl(ioService(),
-                               metricsSocket(),
-                               sharedSecret(),
+   sendMonitorRequestAsyncImpl(*this,
                                kMonitorLog,
                                logEntryAsJson(programIdentity,
                                               level,
@@ -210,9 +372,7 @@ void AsyncClient::logMessage(const std::string& programIdentity,
 
 void AsyncClient::sendMetrics(const std::vector<metrics::Metric>& metrics)
 {
-   sendMetricsAsyncImpl(ioService(),
-                        metricsSocket(),
-                        sharedSecret(),
+   sendMetricsAsyncImpl(*this,
                         kMonitorLogMetrics,
                         metrics);
 }
@@ -220,45 +380,38 @@ void AsyncClient::sendMetrics(const std::vector<metrics::Metric>& metrics)
 void AsyncClient::sendMultiMetrics(
                               const std::vector<metrics::MultiMetric>& metrics)
 {
-   sendMetricsAsyncImpl(ioService(),
-                        metricsSocket(),
-                        sharedSecret(),
+   sendMetricsAsyncImpl(*this,
                         kMonitorLogMultiMetrics,
                         metrics);
 }
 
 void SyncClient::logEvent(const Event& event)
 {
-   sendMonitorRequestImpl(metricsSocket(),
-                          sharedSecret(),
+   sendMonitorRequestImpl(*this,
                           kMonitorLogEvent,
                           monitor::eventToJson(event));
 }
 
 void AsyncClient::logEvent(const Event& event)
 {
-   sendMonitorRequestAsyncImpl(ioService(),
-                               metricsSocket(),
-                               sharedSecret(),
+   sendMonitorRequestAsyncImpl(*this,
                                kMonitorLogEvent,
                                monitor::eventToJson(event));
 }
 
 void SyncClient::logConsoleAction(const audit::ConsoleAction& action)
 {
-   sendMonitorRequestImpl(metricsSocket(),
-                          sharedSecret(),
+   sendMonitorRequestImpl(*this,
                           kMonitorLogConsoleAction,
                           monitor::audit::consoleActionToJson(action));
 }
 
 void AsyncClient::logConsoleAction(const audit::ConsoleAction& action)
 {
-   sendMonitorRequestAsyncImpl(ioService(),
-                               metricsSocket(),
-                               sharedSecret(),
+   sendMonitorRequestAsyncImpl(*this,
                                kMonitorLogConsoleAction,
                                monitor::audit::consoleActionToJson(action));
+
 }
 
 } // namespace monitor

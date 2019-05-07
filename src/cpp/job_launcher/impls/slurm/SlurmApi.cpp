@@ -592,26 +592,29 @@ Error SlurmApi::removeJob(JobPtr pJob)
 {
    util::debugLog([&pJob]() { return "Deleting job files for job: " + pJob->id; });
 
-   const FilePath workingDir(pJob->workingDirectory);
+   std::string userStoragePathStr;
+   Error error = formatUserStoragePath(pJob->user, options().userStoragePath(), &userStoragePathStr);
+   if (error)
+      return error;
 
-   FilePath outputFile, errorFile;
+   FilePath outputFile, errorFile, userStoragePath(userStoragePathStr);
    if (isDefaultSlurmOutputFile(pJob, pJob->stdoutFile))
    {
-      if (pJob->stdoutFile[0] != '/')
-         outputFile = workingDir.childPath(pJob->stdoutFile);
+      if (!FilePath::isRootPath(pJob->stdoutFile))
+         outputFile = userStoragePath.childPath(pJob->stdoutFile);
       else
          outputFile = FilePath(pJob->stdoutFile);
    }
 
    if (isDefaultSlurmOutputFile(pJob, pJob->stderrFile))
    {
-      if (pJob->stderrFile[0] != '/')
-         errorFile = workingDir.childPath(pJob->stderrFile);
+      if (!FilePath::isRootPath(pJob->stderrFile))
+         errorFile = userStoragePath.childPath(pJob->stderrFile);
       else
          errorFile = FilePath(pJob->stderrFile);
    }
 
-   Error error = removeOutputFile(outputFile, pJob->user);
+   error = removeOutputFile(outputFile, pJob->user);
    if (error)
       return error;
 
@@ -680,8 +683,65 @@ Error SlurmApi::submitJob(
    const SubmitJobHandler& onResult)
 {
    SlurmCommand submitJobCommand;
+
+   std::string userStoragePath;
+   Error error = formatUserStoragePath(pJob->user, options().userStoragePath(), &userStoragePath);
+   if (error)
+      return error;
+
+   // Attempt to create the path, if it doesn't exist.
+   FilePath userStorageFilePath(userStoragePath);
+   if (!FilePath::isRootPath(userStoragePath))
+   {
+      if (!pJob->workingDirectory.empty())
+         userStorageFilePath = FilePath(pJob->workingDirectory).childPath(userStoragePath);
+      else
+      {
+         error = command_utils::getUserHomeDir(pJob->user, &userStorageFilePath);
+         if (error)
+            return error;
+
+         userStorageFilePath = userStorageFilePath.childPath(userStoragePath);
+      }
+   }
+
+   if (!userStorageFilePath.exists())
+   {
+      std::string absUserStoragePath = userStorageFilePath.absolutePath();
+      ProcessResult result;
+      error = command_utils::runCommand(
+         "mkdir",
+         pJob->user,
+         { "-p", absUserStoragePath },
+         &result);
+
+      if (error)
+         return error;
+
+      if (result.exitStatus != 0)
+      {
+         LOG_ERROR_MESSAGE("Failed to create the output directory " +
+                           absUserStoragePath +
+                           " with exit status: " +
+                           safe_convert::numberToString(result.exitStatus));
+         if (!result.stdErr.empty())
+            LOG_ERROR_MESSAGE("mkdir error output: " + result.stdErr);
+
+         return systemError(result.exitStatus, ERROR_LOCATION);
+      }
+
+      if (!result.stdErr.empty())
+         util::debugLog([result, absUserStoragePath]()
+            { return "mkdir error output for directory " + absUserStoragePath + ": " + result.stdErr; });
+   }
+
    auto fullJobName = boost::make_shared<std::string>();
-   jobToSlurmCommand(pJob, username != pJob->user, fullJobName.get(), &submitJobCommand);
+   jobToSlurmCommand(
+      pJob,
+      username != pJob->user,
+      userStoragePath,
+      fullJobName.get(),
+      &submitJobCommand);
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
 
@@ -700,6 +760,7 @@ Error SlurmApi::submitJob(
    return doExecCmd(
       submitJobCommand,
       username,
+      pJob->environment,
       [=](const std::string& cmdResult, Error error)
    {
 
@@ -881,6 +942,14 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
                           const std::string& username,
                           const CommandResultHandler& onResult)
 {
+   return doExecCmd(command, username, std::vector<std::pair<std::string, std::string> >(), onResult);
+}
+
+Error SlurmApi::doExecCmd(const SlurmCommand& command,
+                          const std::string& username,
+                          const std::vector<std::pair<std::string, std::string> >& environment,
+                          const CommandResultHandler& onResult)
+{
    boost::shared_ptr<std::string> cmdResult = boost::make_shared<std::string>();
    boost::shared_ptr<std::string> errorStr = boost::make_shared<std::string>();
 
@@ -918,7 +987,7 @@ Error SlurmApi::doExecCmd(const SlurmCommand& command,
       onResult(*cmdResult, err);
    };
 
-   return command_utils::runCommandAsync(supervisor_, command, username, callbacks);
+   return command_utils::runCommandAsync(supervisor_, command, username, environment, callbacks);
 }
 void SlurmApi::onStreamJobsCallback(const boost::weak_ptr<SlurmApi>& instance,
                           const boost::system::error_code& ec,

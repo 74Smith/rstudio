@@ -26,6 +26,8 @@
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
@@ -36,6 +38,7 @@
 #include "ServerSessionRpc.hpp"
 #include "ServerJobLauncher.hpp"
 
+#define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
 using namespace rstudio::core;
@@ -1702,6 +1705,39 @@ void getSessionResourceUtilization(const std::string& username,
     }, onError);
 }
 
+void proxyMonitorRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // create connection to local monitor socket
+   FilePath streamPath(kMonitorSocketPath);
+   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
+       new core::http::LocalStreamAsyncClient(pConnection->ioService(), streamPath, true));
+
+   auto onSuccess = [=](const http::Response& response)
+   {
+      pConnection->response().assign(response);
+      pConnection->writeResponse();
+   };
+
+   auto onFailure = [=](const Error& error)
+   {
+      LOG_ERROR(error);
+      pConnection->response().setStatusCode(http::status::InternalServerError);
+      pConnection->writeResponse();
+   };
+
+   pClient->request().assign(pConnection->request());
+
+   // rewrite the URI to send to the monitor to not include the /monitor URI prefix
+   std::string newUri = boost::replace_first_copy(pConnection->request().uri(), "/monitor", "");
+   pClient->request().setUri(newUri);
+
+   // stamp the monitor shared secret on the request so it is authorized
+   pClient->request().setHeader(kMonitorSharedSecretHeader, server::options().monitorSharedSecret());
+
+   // proxy the request
+   pClient->execute(onSuccess, onFailure);
+}
+
 } // anonymous namespace
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -1775,6 +1811,12 @@ Error initialize()
                                     boost::bind(&stopResourceUtilizationStream, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_resource_utilization",
                                     boost::bind(&getSessionResourceUtilization, _1, _2));
+
+   // forward monitor calls to the monitor process
+   // distributed sessions cannot connect to the monitor directly as it runs over Unix domain socket
+   // so they send the request to us first, and we must proxy it
+   session_rpc::addHttpProxyHandler("/monitor",
+                                    boost::bind(&proxyMonitorRequest, _2));
 
    // special test RPC endpoint for connectivity testing
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/test",

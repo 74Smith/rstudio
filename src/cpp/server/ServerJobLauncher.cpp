@@ -52,6 +52,8 @@
 #include <session/projects/SessionProjectSharing.hpp>
 #include <session/SessionRoute.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include "load_balancer/LoadBalancer.hpp"
 #include "ServerActivation.hpp"
 #include "ServerJobLauncherRpc.hpp"
@@ -62,6 +64,8 @@
 #define kLauncherMountsFile        "/etc/rstudio/launcher-mounts"
 #define kLauncherEnvFile           "/etc/rstudio/launcher-env"
 #define kLauncherPortsFile         "/etc/rstudio/launcher-ports"
+
+#define kInvalidPropertyError      "invalidProperty"
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -118,9 +122,13 @@ Error parseJobTypeString(const std::string& jobType,
    else if (jobTypeLower == "session")
       *pScope = JobTypeScope::SESSION;
    else
-      return systemError(boost::system::errc::protocol_error,
-                         "JobType must be one of 'any', 'adhoc', or 'session'",
-                         ERROR_LOCATION);
+   {
+      Error error = systemError(boost::system::errc::protocol_error,
+                                "JobType must be one of 'any', 'adhoc', or 'session'",
+                                ERROR_LOCATION);
+      error.addProperty(kInvalidPropertyError, 1);
+      return error;
+   }
    return Success();
 }
 
@@ -140,9 +148,13 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
    else if (workbenchTypeLower == "jupyter notebook")
       *pScope = WorkbenchScope::JUPYTER_NOTEBOOK;
    else
-      return systemError(boost::system::errc::protocol_error,
-                         "WorkbenchType must be one of 'any', 'rstudio', 'jupyterlab', or 'jupyter notebook'",
-                         ERROR_LOCATION);
+   {
+      Error error = systemError(boost::system::errc::protocol_error,
+                                "WorkbenchType must be one of 'any', 'rstudio', 'jupyterlab', or 'jupyter notebook'",
+                                ERROR_LOCATION);
+      error.addProperty(kInvalidPropertyError, 1);
+      return error;
+   }
    return Success();
 }
 
@@ -375,9 +387,11 @@ Error parseEnvironmentString(const std::string& environmentStr,
       size_t pos = envVarStr.find('=');
       if (pos == std::string::npos)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "Invalid environment variable: " + envVarStr,
-                            ERROR_LOCATION);
+         Error error = systemError(boost::system::errc::protocol_error,
+                                   "Invalid environment variable: " + envVarStr,
+                                   ERROR_LOCATION);
+         error.addProperty(kInvalidPropertyError, 1);
+         return error;
       }
 
       pEnv->emplace_back(envVarStr.substr(0, pos), envVarStr.substr(pos+1));
@@ -425,6 +439,10 @@ Error parseLauncherEnvironmentFile()
    // if we successfully parsed the file as DCF format, then return success
    if (!error)
       return Success();
+
+   // if the file is DCF but improperly constructed, return the error
+   if (!error.getProperty(kInvalidPropertyError).empty())
+      return error;
 
    // otherwise, we will attempt to read the file in its legacy format
    core::system::Options env;
@@ -512,6 +530,10 @@ Error parseLauncherPortsFile()
    // if we successfully parsed the file as DCF format, then return success
    if (!error)
       return Success();
+
+   // if the file is DCF but improperly constructed, return the error
+   if (!error.getProperty(kInvalidPropertyError).empty())
+      return error;
 
    // otherwise, we will attempt to read the file in its legacy format
    ExposedPorts ports;
@@ -1013,6 +1035,9 @@ void setProfile(const std::string& sessionUrl,
    // remove rpc key as we want to keep it secret from users (use the auth cookie instead)
    core::system::unsetenv(&pProfile->config.environment, kServerRpcSecretEnvVar);
 
+   // remove monitor secret as we will use auth cookie instead (like session rpcs)
+   core::system::unsetenv(&pProfile->config.environment, kMonitorSharedSecretEnvVar);
+
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
    // because it is only applicable to the job launcher session and users should always be able
@@ -1142,6 +1167,10 @@ void constructJob(const std::string& sessionUrl,
       pJob->placementConstraints = launchParams.constraints();
    if (!launchParams.limits().empty())
       pJob->resourceLimits = launchParams.limits();
+
+   // set the queues if defined
+   if (!launchParams.queues().empty())
+      pJob->queues = launchParams.queues();
 
    if (isContainerSession)
    {
@@ -1279,8 +1308,12 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
       }
 
       // extract session url (needed when creating Jupyter sessions to set base url)
-      error = rapid_json::readObject(req.kwparams,
-                                     "session_url", &sessionUrl);
+      // note: session_url is not specified if implicitly relaunching a session
+      // but since it is only needed for Jupyter sessions, that's okay
+      error = rapid_json::getOptionalParam(req.kwparams,
+                                           "session_url",
+                                           std::string(),
+                                           &sessionUrl);
       if (error)
          return error;
    }
@@ -1490,15 +1523,24 @@ Error initialize()
    // container configuration files
    Error error = parseLauncherMountsFile();
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not parse " kLauncherMountsFile " file");
       return error;
+   }
 
    error = parseLauncherEnvironmentFile();
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not parse " kLauncherEnvFile " file");
       return error;
+   }
 
    error = parseLauncherPortsFile();
    if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not parse " kLauncherPortsFile " file");
       return error;
+   }
 
    // parse allowed container images
    error = parseLauncherSessionsContainerImages();

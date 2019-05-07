@@ -26,7 +26,6 @@
 #include <impls/ProcessSpawning.hpp>
 #include <impls/Util.hpp>
 
-#include "CommandUtils.hpp"
 #include "Constants.hpp"
 
 using namespace rstudio::core;
@@ -62,7 +61,10 @@ core::ProgramStatus Options::readImpl(
        "the user to run slurm service commands as")
       ("profile-config",
        value<std::string>(&profileConfig_)->default_value(kProfilesDefaultFile),
-       "the user to run slurm service commands as");
+       "the user to run slurm service commands as")
+      ("user-storage-path",
+       value<std::string>(&userStoragePath_)->default_value(kDefaultStoragePath),
+       "the default storage path for slurm user output");
 
    program_options::OptionsDescription optionsDesc("rstudio-slurm-launcher", configFile);
 

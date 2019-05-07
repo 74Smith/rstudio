@@ -29,6 +29,11 @@ namespace slurm {
 
 struct SlurmCommand;
 
+core::Error formatUserStoragePath(
+   const std::string& user,
+   const std::string& userStoragePath,
+   std::string* pFormattedPath);
+
 bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath);
 void parseExitCode(const std::string& exitCode,
                    boost::optional<int>* pExitCode,
@@ -54,7 +59,8 @@ core::Error getLastUpdateTime(const JobDesc& slurmJob,
 core::Error updateJobInfo(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr pJob);
 core::Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* ppJob);
 
-core::Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, SlurmCommand* pSlurmJob);
+core::Error jobToSlurmCommand(JobPtr pJob, bool setUser, const std::string& defaultOutputDir,
+                              std::string* pFullName, SlurmCommand* pSlurmJob);
 
 } // namespace slurm
 } // namespace impls

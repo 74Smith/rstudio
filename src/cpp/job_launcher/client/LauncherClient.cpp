@@ -112,7 +112,7 @@ bool handleNotFoundResponse(const std::string& jobId,
 
 } // anonymous namespace
 
-const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)";
+const char* s_portRegex = "Listener bound to address [\\S]+ port ([\\d]+)\n";
 const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
 
 LauncherClient::LauncherClient(boost::asio::io_service& ioService_,

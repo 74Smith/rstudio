@@ -37,6 +37,7 @@ public:
    unsigned int maxOutputStreamSeconds() { return maxOutputStreamSeconds_; }
    const std::string& slurmServiceUser() const { return slurmServiceUser_; }
    const std::string& profileConfig() const { return profileConfig_; }
+   const std::string& userStoragePath() const { return userStoragePath_; }
 
 protected:
    core::ProgramStatus readImpl(
@@ -55,6 +56,7 @@ private:
    unsigned int maxOutputStreamSeconds_;
    std::string slurmServiceUser_;
    std::string profileConfig_;
+   std::string userStoragePath_;
 };
 
 } // namespace slurm

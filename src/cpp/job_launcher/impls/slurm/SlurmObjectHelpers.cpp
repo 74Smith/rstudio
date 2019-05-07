@@ -21,14 +21,17 @@
 #include <boost/range/algorithm/replace_if.hpp>
 #include <boost/regex.hpp>
 
+#include <core/FilePath.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/zlib/zlib.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/System.hpp>
+#include <core/zlib/zlib.hpp>
 
 #include <launcher/Util.hpp>
 
 #include "Constants.hpp"
+#include "CommandUtils.hpp"
+#include "Options.hpp"
 #include "SlurmApi.hpp"
 #include "SlurmCommand.hpp"
 #include "SlurmError.hpp"
@@ -72,9 +75,23 @@ bool containsField(const std::string& responseType,
    return hasField;
 }
 
-inline std::string& replaceSpecialChars(std::string& value)
+inline std::string formatFilePath(const std::string& defaultRootPath, const std::string& value)
 {
-   return boost::replace_if(value, boost::is_any_of("$`\n/\r"), ' ');
+   const auto toReplace =  boost::is_any_of("$`\n/\r");
+   if (FilePath::isRootPath(value))
+   {
+      FilePath filePath(value);
+      FilePath parent = filePath.parent();
+      std::string file = filePath.filename();
+      boost::replace_if(file, toReplace, ' ');
+      return parent.childPath(file).absolutePath();
+   }
+   else
+   {
+      std::string valueCpy = value;
+      return FilePath(defaultRootPath).childPath(
+         boost::replace_if(valueCpy, toReplace, ' ')).absolutePath();
+   }
 }
 
 std::string& escapeValue(std::string& value)
@@ -386,12 +403,48 @@ Error parseLongSummary(const std::string& jobStr, JobDesc* pJob)
 
 } // anonymous namespace
 
-bool isDefaultSlurmOutputFile(const JobPtr& pJob, const std::string& filePath)
+Error formatUserStoragePath(
+   const std::string& user,
+   const std::string& userStoragePath,
+   std::string* pFormattedPath)
+{
+   static const boost::regex userTemplate("{USER}");
+   static const boost::regex homeTemplate("{HOME}");
+
+   std::string formattedPath = boost::regex_replace(userStoragePath, userTemplate, user);
+
+   FilePath userHomeDir;
+   Error error = command_utils::getUserHomeDir(user, &userHomeDir);
+   if (error)
+      return error;
+
+   if (boost::starts_with(formattedPath, "~"))
+      formattedPath = userHomeDir.absolutePath() + formattedPath.substr(1);
+   else
+      formattedPath = boost::regex_replace(formattedPath, homeTemplate, userHomeDir.absolutePath());
+
+   *pFormattedPath = formattedPath;
+
+   return Success();
+}
+
+bool isDefaultSlurmOutputFile(
+   const JobPtr& pJob,
+   const std::string& filePath)
 {
    // We know whether a file is default based on whether it has the same location & name we would
    // generate if none were specified.
-   const boost::regex expr("(?:" + pJob->workingDirectory + "/)?" +
-                           replaceSpecialChars(pJob->name) + "-" + pJob->id + ".(?:out|err)");
+   std::string formattedPath;
+   Error error = formatUserStoragePath(pJob->user, options().userStoragePath(), &formattedPath);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Failed to get user storage path.");
+      return false;
+   }
+
+   const boost::regex expr("(?:" + formattedPath + "/?)?" +
+                           formatFilePath("", pJob->name) + "-" + pJob->id + ".(?:out|err)");
    return boost::regex_match(filePath, expr);
 }
 
@@ -757,7 +810,12 @@ Error slurmJobToJob(const JobDesc& slurmJob, SlurmTimeZonePtr slurmTz, JobPtr* p
    return Success();
 }
 
-Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, SlurmCommand* pSlurmJob)
+Error jobToSlurmCommand(
+   JobPtr pJob,
+   bool setUser,
+   const std::string& defaultOutputDir,
+   std::string* pFullName,
+   SlurmCommand* pSlurmJob)
 {
    assert(pSlurmJob);
    *pSlurmJob = SlurmCommands::Batch;
@@ -840,19 +898,17 @@ Error jobToSlurmCommand(JobPtr pJob, bool setUser, std::string* pFullName, Slurm
 
    std::string outputFile, errorFile;
    if (!pJob->stdoutFile.empty())
-      outputFile = pJob->stdoutFile;
+      outputFile = formatFilePath(defaultOutputDir, pJob->stdoutFile);
    else
-      outputFile = pJob->name + kDefaultOutputFilePostfix;
+      outputFile = formatFilePath(defaultOutputDir, pJob->name + kDefaultOutputFilePostfix);
 
    if (!pJob->stderrFile.empty())
-      errorFile = pJob->stderrFile;
+      errorFile = formatFilePath(defaultOutputDir, pJob->stderrFile);
    else
-      errorFile = pJob->name + kDefaultErrorFilePostfix;
+      errorFile = formatFilePath(defaultOutputDir, pJob->name + kDefaultErrorFilePostfix);
 
-   pSlurmJob->args.push_back(
-      BatchOptions::Output.toString(replaceSpecialChars(outputFile)));
-   pSlurmJob->args.push_back(
-      BatchOptions::Error.toString(replaceSpecialChars(errorFile)));
+   pSlurmJob->args.push_back(BatchOptions::Output.toString(outputFile));
+   pSlurmJob->args.push_back(BatchOptions::Error.toString(errorFile));
 
    return Success();
 }

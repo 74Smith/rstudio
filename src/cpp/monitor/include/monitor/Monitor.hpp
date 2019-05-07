@@ -52,12 +52,14 @@ enum AuditRecordFormat
 struct AuditOptions
 {
    std::string auditRConsole;
+   int auditRConsoleUserLimitMonths;
    int auditRConsoleUserLimitMb;
    bool auditRConsoleCompress;
    AuditRecordFormat auditRConsoleFormat;
    core::FilePath rConsolePath;
 
    bool auditRSessions;
+   int auditRSessionsLimitMonths;
    int auditRSessionsLimitMb;
    AuditRecordFormat auditRSessionsFormat;
    core::FilePath rSessionsPath;
