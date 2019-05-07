@@ -303,7 +303,11 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
    }
    else
    {
-      pContext->connection()->writeResponse(response);
+      // ensure authorization cookies that were automatically refreshed as part of this
+      // request are stamped on the response
+      pContext->connection()->writeResponse(response,
+                                            true,
+                                            getAuthCookies(pContext->connection()->response()));
    }
 
    if (pContext->requestType() == RequestType::ClientInit)

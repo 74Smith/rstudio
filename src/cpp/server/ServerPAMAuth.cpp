@@ -23,6 +23,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 
+#include <core/http/Cookie.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
@@ -38,6 +39,7 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -75,8 +77,6 @@ void assumeRootPriv()
        }
     }
 }
-
-const char * const kUserId = "user-id";
 
 // It's important that URIs be in the root directory, so the cookie
 // gets set/unset at the correct scope!
@@ -124,7 +124,7 @@ std::string getUserIdentifier(const core::http::Request& request)
    if (server::options().authNone())
       return core::system::username();
    else
-      return core::http::secure_cookie::readSecureCookie(request, kUserId);
+      return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -202,7 +202,7 @@ void signIn(const http::Request& request,
             http::Response* pResponse)
 {
    core::http::secure_cookie::remove(request,
-      kUserId,
+      kUserIdCookie,
       "/",
       pResponse,
       boost::algorithm::starts_with(request.absoluteUri(), "https"));
@@ -266,7 +266,7 @@ void setSignInCookies(const core::http::Request& request,
       else
          expiry = boost::none;
 
-      core::http::secure_cookie::set(kUserId,
+      core::http::secure_cookie::set(kUserIdCookie,
                                      username,
                                      request,
                                      boost::posix_time::time_duration(24*staySignedInDays,
@@ -291,7 +291,8 @@ void setSignInCookies(const core::http::Request& request,
       else
          expiry = boost::none;
 
-      core::http::secure_cookie::set(kUserId,
+      // set the secure user id cookie
+      core::http::secure_cookie::set(kUserIdCookie,
                                      username,
                                      request,
                                      boost::posix_time::minutes(authTimeoutMinutes),
@@ -299,6 +300,17 @@ void setSignInCookies(const core::http::Request& request,
                                      "/",
                                      pResponse,
                                      options().getOverlayOption("ssl-enabled") == "1");
+
+      // set a cookie indicating whether or not we should persist the auth cookie
+      // when it is automatically refreshed
+      core::http::Cookie persistCookie(request,
+                                       kPersistAuthCookie,
+                                       persist ? "1" : "0",
+                                       "/",
+                                       true,
+                                       options().getOverlayOption("ssl-enabled") == "1");
+      persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
+      pResponse->addCookie(persistCookie);
 
       core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
    }
@@ -418,7 +430,7 @@ void signOut(const http::Request& request,
    }
 
    core::http::secure_cookie::remove(request,
-      kUserId,
+      kUserIdCookie,
       "/",
       pResponse,
       boost::algorithm::starts_with(request.absoluteUri(), "https"));
@@ -485,6 +497,7 @@ Error initialize()
    pamHandler.signOut = signOut;
    if (canSetSignInCookies())
       pamHandler.setSignInCookies = setSignInCookies;
+   pamHandler.refreshAuthCookies = setSignInCookies;
    auth::handler::registerHandler(pamHandler);
 
    // add pam-specific auth handlers

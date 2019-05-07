@@ -192,7 +192,7 @@ void httpServerAddHandlers()
    // establish json-rpc handlers
    using namespace server::auth;
    using namespace server::session_proxy;
-   uri_handlers::add("/rpc", secureAsyncJsonRpcHandler(proxyRpcRequest));
+   uri_handlers::add("/rpc", secureAsyncJsonRpcHandlerEx(proxyRpcRequest));
    uri_handlers::add("/events", secureAsyncJsonRpcHandler(proxyEventsRequest));
 
    // establish content handlers

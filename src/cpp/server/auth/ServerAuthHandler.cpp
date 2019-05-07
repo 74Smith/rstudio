@@ -20,6 +20,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <server/ServerConstants.hpp>
+#include <server/ServerOptions.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerSecureUriHandler.hpp>
@@ -135,6 +137,18 @@ void setSignInCookies(const core::http::Request& request,
 void signOut(const http::Request& request, http::Response* pResponse)
 {
    s_handler.signOut(request, pResponse);
+}
+
+void refreshAuthCookies(const std::string& userIdentifier,
+                        const http::Request& request,
+                        http::Response* pResponse)
+{
+   if (server::options().authTimeoutMinutes() > 0 &&
+       !s_handler.refreshAuthCookies.empty())
+   {
+      bool persist = request.cookieValue(kPersistAuthCookie) == "1" ? true : false;
+      s_handler.refreshAuthCookies(request, userIdentifier, persist, pResponse);
+   }
 }
 
 } // namespace handler

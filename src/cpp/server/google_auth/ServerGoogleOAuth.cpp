@@ -26,6 +26,7 @@
 #include <core/text/TemplateFilter.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
+#include <core/http/Cookie.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/CSRFToken.hpp>
@@ -34,6 +35,7 @@
 
 #include <monitor/MonitorClient.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
@@ -336,9 +338,9 @@ void handleGoogleJsonResponse(
    }
 }
 
-void setUserIdentifier(const std::string& userIdentifier,
+void setUserIdentifier(const http::Request& request,
+                       const std::string& userIdentifier,
                        bool staySignedIn,
-                       const http::Request& request,
                        http::Response* pResponse)
 {
    int staySignedInDays = server::options().authStaySignedInDays();
@@ -379,6 +381,7 @@ void setUserIdentifier(const std::string& userIdentifier,
       else
          expiry = boost::none;
 
+      // set the secure user id cookie
       core::http::secure_cookie::set(kUserIdentifier,
                                      userIdentifier,
                                      request,
@@ -387,6 +390,17 @@ void setUserIdentifier(const std::string& userIdentifier,
                                      "/",
                                      pResponse,
                                      options().getOverlayOption("ssl-enabled") == "1");
+
+      // set a cookie indicating whether or not we should persist the auth cookie
+      // when it is automatically refreshed
+      core::http::Cookie persistCookie(request,
+                                       kPersistAuthCookie,
+                                       staySignedIn ? "1" : "0",
+                                       "/",
+                                       true,
+                                       options().getOverlayOption("ssl-enabled") == "1");
+      persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
+      pResponse->addCookie(persistCookie);
 
       core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
    }
@@ -414,9 +428,9 @@ void handleGoogleUserEmailResponse(
 
          // set login cookie
          http::Response response;
-         setUserIdentifier(email,
+         setUserIdentifier(pConn->request(),
+                           email,
                            authState.staySignedIn,
-                           pConn->request(),
                            &response);
 
          // redirect
@@ -621,6 +635,7 @@ Error initialize()
       gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
       gaHandler.signIn = signIn;
       gaHandler.signOut = signOut;
+      gaHandler.refreshAuthCookies = setUserIdentifier;
       auth::handler::registerHandler(gaHandler);
 
       // add google specific handlers

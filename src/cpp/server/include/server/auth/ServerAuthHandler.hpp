@@ -74,6 +74,11 @@ struct Handler
                         const std::string&,
                         bool,
                         core::http::Response*)> setSignInCookies;
+
+   boost::function<void(const core::http::Request&,
+                        const std::string&,
+                        bool,
+                        core::http::Response*)> refreshAuthCookies;
 };
 
 // register the auth handler
@@ -92,6 +97,13 @@ void setSignInCookies(const core::http::Request& request,
 // sign out
 void signOut(const core::http::Request& request,
              core::http::Response* pResponse);
+
+// refreshes the auth cookie silently (without user intervention)
+// invoked when the user performs an active action against the system
+// which "resets" his idle time, generating a new auth cookie
+void refreshAuthCookies(const std::string& userIdentifier,
+                        const core::http::Request& request,
+                        core::http::Response* pResponse);
 
 } // namespace handler
 } // namespace auth
