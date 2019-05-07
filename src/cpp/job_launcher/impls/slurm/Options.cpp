@@ -53,6 +53,9 @@ core::ProgramStatus Options::readImpl(
    using namespace boost::program_options;
 
    program.add_options()
+      ("max-output-stream-seconds",
+       value<unsigned int>(&maxOutputStreamSeconds_)->default_value(30),
+       "the maximum amount of time to keep the output stream open after the job finishes, in seconds")
       ("slurm-service-user",
        value<std::string>(&slurmServiceUser_)->default_value(kNoDefault),
        "the user to run slurm service commands as")
