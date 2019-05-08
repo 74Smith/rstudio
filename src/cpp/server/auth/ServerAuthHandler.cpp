@@ -436,7 +436,7 @@ Error initialize()
       return overlay::initialize();
    }
 
-   // the file lock could not be required
+   // the file lock could not be acquired
    return systemError(boost::system::errc::resource_unavailable_try_again,
                       "Could not acquire revocaction list file lock",
                       ERROR_LOCATION);
