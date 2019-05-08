@@ -63,18 +63,6 @@ boost::posix_time::ptime cookieExpiration(const std::string& cookie)
    return boost::posix_time::second_clock::universal_time();
 }
 
-struct RevokedCookie
-{
-   RevokedCookie(const std::string& cookie)
-   {
-      this->cookie = cookie;
-      this->expiration = cookieExpiration(cookie);
-   }
-
-   std::string cookie;
-   boost::posix_time::ptime expiration;
-};
-
 // map of last user sign in times to prevent users from creating
 // inordinate amounts of revocation entries
 std::map<std::string, boost::posix_time::ptime> s_loginTimes;
@@ -105,30 +93,6 @@ void updateCredentialsNotSupported(
 
    // write response
    pConnection->writeResponse();
-}
-
-void insertRevokedCookie(const RevokedCookie& cookie)
-{
-   // do not insert the cookie if it is already expired
-   if (cookie.expiration <= boost::posix_time::second_clock::universal_time())
-      return;
-
-   LOCK_MUTEX(s_mutex)
-   {
-      for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end(); ++it)
-      {
-         const RevokedCookie& other = *it;
-         if (other.expiration > cookie.expiration)
-         {
-            s_revokedCookies.insert(it, cookie);
-            return;
-         }
-      }
-
-      // no elements were greater - insert at the end
-      s_revokedCookies.insert(s_revokedCookies.end(), cookie);
-   }
-   END_LOCK_MUTEX
 }
 
 bool isCookieRevoked(const std::string& cookie)
@@ -188,6 +152,14 @@ Error readRevocationList(std::vector<std::string>* pEntries)
 const char * const kSignIn = "/auth-sign-in";
 const char * const kSignOut = "/auth-sign-out";
 const char * const kRefreshCredentialsAndContinue = "/auth-refresh-credentials";
+
+void onCookieRevoked(const std::string& cookie);
+
+RevokedCookie::RevokedCookie(const std::string& cookie)
+{
+   this->cookie = cookie;
+   this->expiration = cookieExpiration(cookie);
+}
 
 std::string getUserIdentifier(const core::http::Request& request,
                               http::Response* pResponse)
@@ -313,6 +285,30 @@ void refreshAuthCookies(const std::string& userIdentifier,
    }
 }
 
+void insertRevokedCookie(const RevokedCookie& cookie)
+{
+   // do not insert the cookie if it is already expired
+   if (cookie.expiration <= boost::posix_time::second_clock::universal_time())
+      return;
+
+   LOCK_MUTEX(s_mutex)
+   {
+      for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end(); ++it)
+      {
+         const RevokedCookie& other = *it;
+         if (other.expiration > cookie.expiration)
+         {
+            s_revokedCookies.insert(it, cookie);
+            return;
+         }
+      }
+
+      // no elements were greater - insert at the end
+      s_revokedCookies.insert(s_revokedCookies.end(), cookie);
+   }
+   END_LOCK_MUTEX
+}
+
 void invalidateAuthCookie(const std::string& cookie,
                           ExponentialBackoffPtr backoffPtr)
 {
@@ -368,6 +364,8 @@ void invalidateAuthCookie(const std::string& cookie,
    // checking incoming requests to see if the cookie presented has been revoked
    // because it is too expensive to hit the disk every time
    insertRevokedCookie(RevokedCookie(cookie));
+
+   onCookieRevoked(cookie);
 }
 
 Error initialize()
@@ -435,7 +433,7 @@ Error initialize()
          return error;
       }
 
-      return Success();
+      return overlay::initialize();
    }
 
    // the file lock could not be required

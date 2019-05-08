@@ -82,6 +82,14 @@ struct Handler
                         core::http::Response*)> refreshAuthCookies;
 };
 
+struct RevokedCookie
+{
+   RevokedCookie(const std::string& cookie);
+
+   std::string cookie;
+   boost::posix_time::ptime expiration;
+};
+
 // register the auth handler
 void registerHandler(const Handler& handler);
 
@@ -103,6 +111,8 @@ void signOut(const core::http::Request& request,
 // used to prevent inordinate generation of expired tokens
 bool isUserSignInThrottled(const std::string& user);
 
+void insertRevokedCookie(const RevokedCookie& cookie);
+
 // refreshes the auth cookie silently (without user intervention)
 // invoked when the user performs an active action against the system
 // which "resets" his idle time, generating a new auth cookie
@@ -114,6 +124,12 @@ void invalidateAuthCookie(const std::string& cookie,
                           core::ExponentialBackoffPtr backoffPtr = core::ExponentialBackoffPtr());
 
 core::Error initialize();
+
+namespace overlay {
+
+core::Error initialize();
+
+} // namespace overlay
 
 } // namespace handler
 } // namespace auth

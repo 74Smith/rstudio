@@ -71,6 +71,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
+   auth/ServerAuthHandlerOverlay.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    jupyter/Jupyter.cpp
