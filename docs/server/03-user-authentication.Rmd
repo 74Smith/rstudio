@@ -83,6 +83,8 @@ When logging in using PAM authentication users have an option to stay signed in 
 auth-stay-signed-in-days=7
 ```
 
+> In RSP v1.3, this setting is deprecated in favor of the `auth-timeout-minutes` setting for additional security. See [Authorization Timeout] for more information.
+
 You can entirely prevent this option from being shown by using the `auth-stay-signed-in` setting. For example:
 
 */etc/rstudio/rserver.conf*
@@ -413,4 +415,14 @@ Note that the very last item in the log file entry is `"jsmith"`. This is the us
 
 **Important Note**: Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
 
+## Authorization Timeout
 
+By default, user authorization will expire after 30 minutes of inactivity, requiring the user to sign in again to continue using their sessions. This is configurable by changing the `auth-timeout-minutes` setting in */etc/rstudio/rserver.conf*. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```
+auth-timeout-minutes=60
+```
+
+This setting supersedes the `auth-stay-signed-in-days` setting discussed in [Managing PAM Login Lifetimes], as it provides additional security by ensuring that users that are not actively using the system do not stay logged in. However, if you wish to allow users to stay logged in for many days at a time and disable the authorization timeout completely, set `auth-timeout-minutes` to 0, which will cause the `auth-stay-signed-in-days` setting's behavior to be used instead.
