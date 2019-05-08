@@ -24,6 +24,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/FileMode.hpp>
+#include <core/Thread.hpp>
 
 #include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
@@ -74,9 +75,17 @@ struct RevokedCookie
    boost::posix_time::ptime expiration;
 };
 
+// map of last user sign in times to prevent users from creating
+// inordinate amounts of revocation entries
+std::map<std::string, boost::posix_time::ptime> s_loginTimes;
+
 // sorted array of revoked cookies, where the first to expire appears as the first element
 // allows for quickly removing the first element
 std::deque<RevokedCookie> s_revokedCookies;
+
+// mutex for providing concurrent access to internal structures
+// necessary because auth happens on the thread pool
+boost::mutex s_mutex;
 
 // global auth handler
 Handler s_handler;
@@ -104,41 +113,49 @@ void insertRevokedCookie(const RevokedCookie& cookie)
    if (cookie.expiration <= boost::posix_time::second_clock::universal_time())
       return;
 
-   for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end(); ++it)
+   LOCK_MUTEX(s_mutex)
    {
-      const RevokedCookie& other = *it;
-      if (other.expiration > cookie.expiration)
+      for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end(); ++it)
       {
-         s_revokedCookies.insert(it, cookie);
-         return;
+         const RevokedCookie& other = *it;
+         if (other.expiration > cookie.expiration)
+         {
+            s_revokedCookies.insert(it, cookie);
+            return;
+         }
       }
-   }
 
-   // no elements were greater - insert at the end
-   s_revokedCookies.insert(s_revokedCookies.end(), cookie);
+      // no elements were greater - insert at the end
+      s_revokedCookies.insert(s_revokedCookies.end(), cookie);
+   }
+   END_LOCK_MUTEX
 }
 
 bool isCookieRevoked(const std::string& cookie)
 {
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
 
-   // check for cookie in revocation list, deleting expired elements as we go
-   for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end();)
+   LOCK_MUTEX(s_mutex)
    {
-      const RevokedCookie& other = *it;
-      if (other.cookie == cookie)
-         return true;
+      // check for cookie in revocation list, deleting expired elements as we go
+      for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end();)
+      {
+         const RevokedCookie& other = *it;
+         if (other.cookie == cookie)
+            return true;
 
-      if (other.expiration <= now)
-      {
-         it = s_revokedCookies.erase(it);
-         continue;
-      }
-      else
-      {
-         ++it;
+         if (other.expiration <= now)
+         {
+            it = s_revokedCookies.erase(it);
+            continue;
+         }
+         else
+         {
+            ++it;
+         }
       }
    }
+   END_LOCK_MUTEX
 
    return false;
 }
@@ -249,6 +266,39 @@ void setSignInCookies(const core::http::Request& request,
 void signOut(const http::Request& request, http::Response* pResponse)
 {
    s_handler.signOut(request, pResponse);
+}
+
+bool isUserSignInThrottled(const std::string& user)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      auto it = s_loginTimes.find(user);
+
+      boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+      if (it == s_loginTimes.end())
+      {
+         s_loginTimes.insert({user, now});
+         return false;
+      }
+
+      if (it->second >
+          now - boost::posix_time::seconds(5))
+      {
+         // user is trying to sign back in too quickly
+         // prevent the request
+         return true;
+      }
+      else
+      {
+         // user is fine to sign in - update their last sign in time to now
+         it->second = now;
+      }
+
+      return false;
+   }
+   END_LOCK_MUTEX
+
+   return false;
 }
 
 void refreshAuthCookies(const std::string& userIdentifier,

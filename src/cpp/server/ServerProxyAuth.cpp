@@ -140,6 +140,14 @@ std::string getUserIdentifier(const core::http::Request& request,
       //
       // note: we do not persist the auth cookie for proxy auth because
       // we want to force users to use their company auth if they end their browser session
+
+      // ensure user is not throttled from logging in before generating a new token
+      if (auth::handler::isUserSignInThrottled(proxyUsername))
+      {
+         redirectToSignInPage(request, pResponse);
+         return std::string();
+      }
+
       setAuthCookie(request, proxyUsername, pResponse);
    }
    else

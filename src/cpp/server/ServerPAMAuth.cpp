@@ -323,8 +323,6 @@ void doSignIn(const http::Request& request,
    if (appUri.empty())
       appUri = "/";
 
-
-
    bool persist = false;
    std::string username, password;
 
@@ -372,6 +370,17 @@ void doSignIn(const http::Request& request,
    username = auth::handler::userIdentifierToLocalUsername(username);
 
    onUserUnauthenticated(username);
+
+   // ensure user is not throttled from logging in
+   if (auth::handler::isUserSignInThrottled(username))
+   {
+      pResponse->setMovedTemporarily(
+            request,
+            applicationSignInURL(request,
+                                 appUri,
+                                 kErrorServer));
+      return;
+   }
 
    if ( pamLogin(username, password) && server::auth::validateUser(username))
    {

@@ -431,6 +431,13 @@ void handleGoogleUserEmailResponse(
       std::string localUsername = userIdentifierToLocalUsername(email);
       if (server::auth::validateUser(localUsername))
       {
+         // ensure user is not throttled from logging in
+         if (auth::handler::isUserSignInThrottled(localUsername))
+         {
+            writeError(pConn, authState, kErrorServer);
+            return;
+         }
+
          // notify monitor of login
          using namespace monitor;
          client().logEvent(Event(kAuthScope,

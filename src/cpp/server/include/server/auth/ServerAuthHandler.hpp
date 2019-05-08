@@ -99,6 +99,10 @@ void setSignInCookies(const core::http::Request& request,
 void signOut(const core::http::Request& request,
              core::http::Response* pResponse);
 
+// checks whether the user is attempting to sign in again too rapidly
+// used to prevent inordinate generation of expired tokens
+bool isUserSignInThrottled(const std::string& user);
+
 // refreshes the auth cookie silently (without user intervention)
 // invoked when the user performs an active action against the system
 // which "resets" his idle time, generating a new auth cookie
