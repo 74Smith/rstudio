@@ -429,11 +429,24 @@ void signOut(const http::Request& request,
       onUserUnauthenticated(username, true);
    }
 
+   // instruct browser to clear the user's auth cookies
    core::http::secure_cookie::remove(request,
       kUserIdCookie,
       "/",
       pResponse,
       boost::algorithm::starts_with(request.absoluteUri(), "https"));
+
+   if (options().authTimeoutMinutes() > 0)
+   {
+      core::http::secure_cookie::remove(request,
+                                        kPersistAuthCookie,
+                                        "/",
+                                        pResponse,
+                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
+   }
+
+   // invalidate the auth cookie so that it can no longer be used
+   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    pResponse->setMovedTemporarily(request, auth::handler::kSignIn);
 }

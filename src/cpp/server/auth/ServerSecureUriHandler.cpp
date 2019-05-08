@@ -194,20 +194,21 @@ http::UriHandlerFunction secureUploadHandler(SecureUriHandlerFunction handler)
 
 http::AsyncUriHandlerFunction secureAsyncHttpHandler(
                                     SecureAsyncUriHandlerFunction handler,
-                                    bool authenticate)
+                                    bool authenticate,
+                                    bool refreshAuthCookies)
 {
    if (authenticate)
    {
        // try to recover from auth failure by silently refreshing credentials
        return AsyncUriHandler(makeExtendedAsyncUriHandler(handler),
                               auth::handler::refreshCredentialsThenContinue,
-                              true);
+                              refreshAuthCookies);
    }
    else
    {
       return AsyncUriHandler(makeExtendedAsyncUriHandler(handler),
                              boost::bind(asyncSetError, setHttpError, _1),
-                             true);
+                             refreshAuthCookies);
    }
 }
 

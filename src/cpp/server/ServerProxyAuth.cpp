@@ -292,6 +292,18 @@ void signIn(const http::Request& request, http::Response* pResponse)
 
 void signOut(const http::Request& request, http::Response* pResponse)
 {
+   if (options().authTimeoutMinutes() > 0)
+   {
+      core::http::secure_cookie::remove(request,
+                                        kUserIdCookie,
+                                        "/",
+                                        pResponse,
+                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
+   }
+
+   // invalidate the auth cookie so that it can no longer be used
+   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
+
    redirectToSignInPage(request, pResponse);
 }
 

@@ -18,13 +18,22 @@
 
 #include <server/auth/ServerAuthHandler.hpp>
 
+#include <boost/algorithm/string.hpp>
+
+#include <core/FileLock.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/system/FileMode.hpp>
 
 #include <server/ServerConstants.hpp>
+#include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerSecureUriHandler.hpp>
+
+#include <session/SessionScopes.hpp>
 
 using namespace rstudio::core;
 
@@ -34,6 +43,40 @@ namespace auth {
 namespace handler {
 
 namespace {
+
+FilePath s_revocationList;
+FilePath s_revocationLockFile;
+
+boost::posix_time::ptime cookieExpiration(const std::string& cookie)
+{
+   std::vector<std::string> cookieParts;
+   boost::algorithm::split(cookieParts, cookie, boost::is_any_of("|"));
+
+   if (cookieParts.size() > 1)
+   {
+      std::string expiration = cookieParts[1];
+      std::string expirationStr = http::util::urlDecode(expiration);
+      return http::util::parseHttpDate(expirationStr);
+   }
+
+   return boost::posix_time::second_clock::universal_time();
+}
+
+struct RevokedCookie
+{
+   RevokedCookie(const std::string& cookie)
+   {
+      this->cookie = cookie;
+      this->expiration = cookieExpiration(cookie);
+   }
+
+   std::string cookie;
+   boost::posix_time::ptime expiration;
+};
+
+// sorted array of revoked cookies, where the first to expire appears as the first element
+// allows for quickly removing the first element
+std::deque<RevokedCookie> s_revokedCookies;
 
 // global auth handler
 Handler s_handler;
@@ -55,6 +98,73 @@ void updateCredentialsNotSupported(
    pConnection->writeResponse();
 }
 
+void insertRevokedCookie(const RevokedCookie& cookie)
+{
+   // do not insert the cookie if it is already expired
+   if (cookie.expiration <= boost::posix_time::second_clock::universal_time())
+      return;
+
+   for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end(); ++it)
+   {
+      const RevokedCookie& other = *it;
+      if (other.expiration > cookie.expiration)
+      {
+         s_revokedCookies.insert(it, cookie);
+         return;
+      }
+   }
+
+   // no elements were greater - insert at the end
+   s_revokedCookies.insert(s_revokedCookies.end(), cookie);
+}
+
+bool isCookieRevoked(const std::string& cookie)
+{
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+
+   // check for cookie in revocation list, deleting expired elements as we go
+   for (auto it = s_revokedCookies.begin(); it != s_revokedCookies.end();)
+   {
+      const RevokedCookie& other = *it;
+      if (other.cookie == cookie)
+         return true;
+
+      if (other.expiration <= now)
+      {
+         it = s_revokedCookies.erase(it);
+         continue;
+      }
+      else
+      {
+         ++it;
+      }
+   }
+
+   return false;
+}
+
+Error readRevocationList(std::vector<std::string>* pEntries)
+{
+   // read the current revocation list
+   Error error = readStringVectorFromFile(s_revocationList, pEntries);
+   if (error)
+      return error;
+
+   // remove stale entries from the list
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   for (int i = pEntries->size() - 1; i >= 0; i--)
+   {
+      const std::string& cookie = pEntries->at(i);
+
+      boost::posix_time::ptime expirationDate = cookieExpiration(cookie);
+
+      if (expirationDate <= now)
+         pEntries->erase(pEntries->begin() + i);
+   }
+
+   return Success();
+}
+
 } // anonymous namespace
 
 // uri constants
@@ -62,10 +172,12 @@ const char * const kSignIn = "/auth-sign-in";
 const char * const kSignOut = "/auth-sign-out";
 const char * const kRefreshCredentialsAndContinue = "/auth-refresh-credentials";
 
-
 std::string getUserIdentifier(const core::http::Request& request,
                               http::Response* pResponse)
 {
+   if (isCookieRevoked(request.cookieValue(kUserIdCookie)))
+      return std::string();
+
    return s_handler.getUserIdentifier(request, pResponse);
 }
 
@@ -149,6 +261,137 @@ void refreshAuthCookies(const std::string& userIdentifier,
       bool persist = request.cookieValue(kPersistAuthCookie) == "1" ? true : false;
       s_handler.refreshAuthCookies(request, userIdentifier, persist, pResponse);
    }
+}
+
+void invalidateAuthCookie(const std::string& cookie,
+                          ExponentialBackoffPtr backoffPtr)
+{
+   if (cookie.empty())
+      return;
+
+   // create a file lock to gain exclusive access to the revocation list
+   boost::shared_ptr<FileLock> lock = FileLock::createDefault();
+   ScopedFileLock fileLock(lock, s_revocationLockFile);
+   Error error = fileLock.error();
+   if (error)
+   {
+      // if we could not acquire the lock, some other rserver process has
+      // attempt to retry the operation on an exponential backoff timer
+      if (!backoffPtr)
+      {
+         backoffPtr = boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+                                                             boost::posix_time::seconds(1),
+                                                             boost::posix_time::seconds(15),
+                                                             boost::bind(invalidateAuthCookie, cookie, backoffPtr));
+      }
+
+      bool keepTrying = backoffPtr->next();
+      if (!keepTrying)
+      {
+         LOG_ERROR_MESSAGE("Could not invalidate user auth cookie - could not acquire revocation list lockfile");
+         LOG_ERROR(error);
+      }
+   }
+
+   // read the current revocation list
+   std::vector<std::string> revokedCookies;
+   error = readRevocationList(&revokedCookies);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not invalidate user auth cookie - could not read revocation list");
+      LOG_ERROR(error);
+      return;
+   }
+
+   // add the new entry
+   revokedCookies.push_back(cookie);
+
+   // write the new contents to file
+   error = writeStringVectorToFile(s_revocationList, revokedCookies);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not invalidate user auth cookie - could not write to revocation list");
+      LOG_ERROR(error);
+   }
+
+   // store the revoked cookie in memory - we only check the memory cache when
+   // checking incoming requests to see if the cookie presented has been revoked
+   // because it is too expensive to hit the disk every time
+   insertRevokedCookie(RevokedCookie(cookie));
+}
+
+Error initialize()
+{
+   // initialize by loading the current contents of the revocation list into memory
+   FilePath sharedStoragePath(options().getOverlayOption(kSessionSharedStoragePath));
+   s_revocationList = sharedStoragePath.childPath("revocation-list");
+   s_revocationLockFile = sharedStoragePath.childPath("revocation-list.lock");
+
+   // create a file lock to gain exclusive access to the revocation list
+   boost::shared_ptr<FileLock> lock = FileLock::createDefault();
+   int numTries = 0;
+
+   while (numTries < 30)
+   {
+      ScopedFileLock fileLock(lock, s_revocationLockFile);
+      Error error = fileLock.error();
+      if (error)
+      {
+         // if we could not acquire the lock, some other rserver process has
+         // keep trying for some time before giving up
+         ++numTries;
+         boost::this_thread::sleep(boost::posix_time::seconds(1));
+         continue;
+      }
+
+      // successfully acquired lock
+      // create file if it does not exist
+      if (!s_revocationList.exists())
+      {
+         error = s_revocationList.ensureFile();
+         if (error)
+         {
+            LOG_ERROR_MESSAGE("Could not create revocation list");
+            return error;
+         }
+
+         // ensure that only the server user can read/write to it, so other users of the system
+         // cannot muck with the contents!
+         error = core::system::changeFileMode(s_revocationList, core::system::UserReadWriteMode);
+         if (error)
+         {
+            LOG_ERROR_MESSAGE("Could not set revocation file permissions");
+            return error;
+         }
+      }
+
+      // read the current revocation list into memory
+      std::vector<std::string> revokedCookies;
+      error = readRevocationList(&revokedCookies);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not read revocation list");
+         return error;
+      }
+
+      for (const std::string& cookie : revokedCookies)
+         insertRevokedCookie(RevokedCookie(cookie));
+
+      // write the contents back out to file as stale entries have been removed
+      error = writeStringVectorToFile(s_revocationList, revokedCookies);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not write to revocation list");
+         return error;
+      }
+
+      return Success();
+   }
+
+   // the file lock could not be required
+   return systemError(boost::system::errc::resource_unavailable_try_again,
+                      "Could not acquire revocaction list file lock",
+                      ERROR_LOCATION);
 }
 
 } // namespace handler

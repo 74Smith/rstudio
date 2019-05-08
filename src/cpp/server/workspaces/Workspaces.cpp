@@ -107,7 +107,7 @@ Error initialize()
       // proxy /workspaces through to user owned rworkspaces executable
       uri_handlers::add(
          kWorkspacesPath,
-         auth::secureAsyncHttpHandler(session_proxy::proxyContentRequest, true));
+         auth::secureAsyncHttpHandler(session_proxy::proxyContentRequest, true, false));
 
       // session profile filter to change the target executable whenever
       // a request for workspacesSessionScope comes through

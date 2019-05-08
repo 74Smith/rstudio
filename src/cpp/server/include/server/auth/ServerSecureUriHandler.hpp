@@ -72,7 +72,8 @@ core::http::UriHandlerFunction secureUploadHandler(
 
 core::http::AsyncUriHandlerFunction secureAsyncHttpHandler(
                                     SecureAsyncUriHandlerFunction handler,
-                                    bool authenticate = false);
+                                    bool authenticate = false,
+                                    bool refreshAuthCookies = true);
 
 core::http::AsyncUriHandlerFunction secureAsyncJsonRpcHandler(
                                     SecureAsyncUriHandlerFunction handler);

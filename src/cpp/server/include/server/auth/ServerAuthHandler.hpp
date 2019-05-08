@@ -20,6 +20,7 @@
 
 #include <boost/function.hpp>
 
+#include <core/ExponentialBackoff.hpp>
 #include <core/http/UriHandler.hpp>
 #include <core/http/AsyncUriHandler.hpp>
 
@@ -104,6 +105,11 @@ void signOut(const core::http::Request& request,
 void refreshAuthCookies(const std::string& userIdentifier,
                         const core::http::Request& request,
                         core::http::Response* pResponse);
+
+void invalidateAuthCookie(const std::string& cookie,
+                          core::ExponentialBackoffPtr backoffPtr = core::ExponentialBackoffPtr());
+
+core::Error initialize();
 
 } // namespace handler
 } // namespace auth

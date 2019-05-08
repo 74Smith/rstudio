@@ -186,6 +186,15 @@ void removeUserIdentifier(const http::Request& request,
                                      "/",
                                      pResponse,
                                      boost::algorithm::starts_with(request.absoluteUri(), "https"));
+
+   if (options().authTimeoutMinutes() > 0)
+   {
+      core::http::secure_cookie::remove(request,
+                                        kPersistAuthCookie,
+                                        "/",
+                                        pResponse,
+                                        boost::algorithm::starts_with(request.absoluteUri(), "https"));
+   }
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -251,6 +260,9 @@ void signOut(const core::http::Request& request,
 
    // clear cookies
    removeUserIdentifier(request, pResponse);
+
+   // invalidate the auth cookie so that it can no longer be used
+   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    // redirect to login page
    redirectToLoginPage(request,
