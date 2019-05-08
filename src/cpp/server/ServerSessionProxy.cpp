@@ -38,6 +38,7 @@
 #include <core/WaitUtils.hpp>
 #include <core/RegexUtils.hpp>
 
+#include <core/http/CSRFToken.hpp>
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/http/Request.hpp>
@@ -726,7 +727,8 @@ http::Headers getAuthCookies(const http::Response& response)
    for (const http::Header& cookie : response.getCookies())
    {
       if ((cookie.value.find(kUserIdCookie) != std::string::npos) ||
-          (cookie.value.find(kPersistAuthCookie) != std::string::npos))
+          (cookie.value.find(kPersistAuthCookie) != std::string::npos) ||
+          (cookie.value.find(kCSRFTokenCookie) != std::string::npos))
          authCookies.push_back(cookie);
    }
    return authCookies;

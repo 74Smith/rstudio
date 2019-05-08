@@ -250,8 +250,11 @@ void publicKey(const http::Request&,
 void setSignInCookies(const core::http::Request& request,
                       const std::string& username,
                       bool persist,
-                      core::http::Response* pResponse)
+                      core::http::Response* pResponse,
+                      bool reuseCsrf = false)
 {
+   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
+
    int staySignedInDays = server::options().authStaySignedInDays();
    int authTimeoutMinutes = server::options().authTimeoutMinutes();
 
@@ -279,7 +282,7 @@ void setSignInCookies(const core::http::Request& request,
                                      options().getOverlayOption("ssl-enabled") == "1");
 
       // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
    }
    else
    {
@@ -312,7 +315,7 @@ void setSignInCookies(const core::http::Request& request,
       persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
       pResponse->addCookie(persistCookie);
 
-      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
    }
 }
 
@@ -518,8 +521,8 @@ Error initialize()
    pamHandler.signIn = signIn;
    pamHandler.signOut = signOut;
    if (canSetSignInCookies())
-      pamHandler.setSignInCookies = setSignInCookies;
-   pamHandler.refreshAuthCookies = setSignInCookies;
+      pamHandler.setSignInCookies = boost::bind(setSignInCookies, _1, _2, _3, _4, false);
+   pamHandler.refreshAuthCookies = boost::bind(setSignInCookies, _1, _2, _3, _4, true);
    auth::handler::registerHandler(pamHandler);
 
    // add pam-specific auth handlers

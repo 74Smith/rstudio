@@ -353,8 +353,11 @@ void handleGoogleJsonResponse(
 void setUserIdentifier(const http::Request& request,
                        const std::string& userIdentifier,
                        bool staySignedIn,
-                       http::Response* pResponse)
+                       http::Response* pResponse,
+                       bool reuseCsrf = false)
 {
+   std::string csrfToken = reuseCsrf ? request.cookieValue(kCSRFTokenCookie) : std::string();
+
    int staySignedInDays = server::options().authStaySignedInDays();
    int authTimeoutMinutes = server::options().authTimeoutMinutes();
 
@@ -381,7 +384,7 @@ void setUserIdentifier(const http::Request& request,
                                      options().getOverlayOption("ssl-enabled") == "1");
 
       // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
    }
    else
    {
@@ -414,7 +417,7 @@ void setUserIdentifier(const http::Request& request,
       persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
       pResponse->addCookie(persistCookie);
 
-      core::http::setCSRFTokenCookie(request, expiry, "", pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
    }
 }
 
@@ -654,7 +657,7 @@ Error initialize()
       gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
       gaHandler.signIn = signIn;
       gaHandler.signOut = signOut;
-      gaHandler.refreshAuthCookies = setUserIdentifier;
+      gaHandler.refreshAuthCookies = boost::bind(setUserIdentifier, _1, _2, _3, _4, true);
       auth::handler::registerHandler(gaHandler);
 
       // add google specific handlers
