@@ -173,7 +173,9 @@ Error initialize()
          // invalid session scope via immediate process exit
          std::cerr << "Invalid session scope "
                    << safe_convert::numberToString(options().scopeState())
-                   <<  std::endl;
+                   << " - is the user's home drive properly mounted and writeable by both "
+                   << "RStudio Server and the session?"
+                   << std::endl;
          ::_exit(SESSION_EXIT_CODE_OFFSET + options().scopeState());
       }
       else
