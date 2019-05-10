@@ -1,7 +1,7 @@
 #
 # CMakeOverlay.txt
 #
-# Copyright (C) 2009-17 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, Inc.
 #
 
 
@@ -14,16 +14,15 @@ if (RSTUDIO_SERVER)
       ${ACLS_SOURCE_DIR}/include
    )
 
+   # configure and install run scripts
+
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rsession-run.in
+                  ${CMAKE_CURRENT_BINARY_DIR}/rsession-run)
+   install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/rsession-run
+           DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/jupyter-session-run.in
+                  ${CMAKE_CURRENT_BINARY_DIR}/jupyter-session-run)
+   install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/jupyter-session-run
+           DESTINATION ${RSTUDIO_INSTALL_BIN})
 endif()
-
-# configure and install run scripts
-
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rsession-run.in
-               ${CMAKE_CURRENT_BINARY_DIR}/rsession-run)
-install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/rsession-run
-        DESTINATION ${RSTUDIO_INSTALL_BIN})
-
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/jupyter-session-run.in
-               ${CMAKE_CURRENT_BINARY_DIR}/jupyter-session-run)
-install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/jupyter-session-run
-        DESTINATION ${RSTUDIO_INSTALL_BIN})
