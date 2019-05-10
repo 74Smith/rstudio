@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-15 by RStudio, Inc.
+# Copyright (C) 2009-19 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -71,6 +71,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
    )
 endif()
 
-if(NOT RSTUDIO_SESSION_WIN64)
+if(NOT RSTUDIO_SESSION_WIN32)
    install(TARGETS filebase DESTINATION ${RSTUDIO_INSTALL_BIN})
 endif()

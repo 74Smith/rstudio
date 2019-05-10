@@ -831,8 +831,10 @@ Error jobToSlurmCommand(
    for (std::string arg: pJob->args)
       pSlurmJob->stdin += " " + arg;
 
+
    if (!pJob->stdin.empty())
       pSlurmJob->stdin +=  kStdinEscapeStart + pJob->stdin + kStdinEscapeEnd;
+   pSlurmJob->stdin += "\necho \"" kStreamEndMagic "\"";
 
    // We give the name a prefix, a unique portion and compress it.
    Error error = makeJobName(pJob, pFullName);
