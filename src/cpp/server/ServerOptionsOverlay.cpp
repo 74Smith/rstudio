@@ -398,6 +398,10 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kAuthPamSessionsClose])
                                ->default_value("0"),
           "close PAM session when R session exits")
+       (kAuthSignInThrottleSeconds,
+          value<std::string>(&overlayOptions_[kAuthSignInThrottleSeconds])
+                               ->default_value("5"),
+          "minimum amount of time a user must wait before attempting to sign in again")
        (kLauncherPath,
         value<std::string>(&overlayOptions_[kLauncherPath])
                                       ->default_value("bin/rserver-launcher"),

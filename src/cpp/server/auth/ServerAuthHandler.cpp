@@ -254,7 +254,7 @@ bool isUserSignInThrottled(const std::string& user)
       }
 
       if (it->second >
-          now - boost::posix_time::seconds(5))
+          now - boost::posix_time::seconds(getServerIntOption(kAuthSignInThrottleSeconds, 5)))
       {
          // user is trying to sign back in too quickly
          // prevent the request
@@ -438,7 +438,7 @@ Error initialize()
 
    // the file lock could not be acquired
    return systemError(boost::system::errc::resource_unavailable_try_again,
-                      "Could not acquire revocaction list file lock",
+                      "Could not acquire revocation list file lock",
                       ERROR_LOCATION);
 }
 

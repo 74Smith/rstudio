@@ -705,18 +705,16 @@ bool validateUser(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    }
 }
 
-bool shouldRefreshCredentials(const std::string& uri)
+bool shouldRefreshCredentials(const http::Request& request)
 {
    // determines whether or not credentials should automatically
    // be refreshed for the given RPC URI - in most cases, an RPC
    // is the direct result of a user action so credentials should
    // be refreshed, but in some cases RPCs are fired automatically
    // on a timer, and thus should not renew credentials
-   if (boost::algorithm::ends_with(uri, "set_workbench_metrics") ||
-       boost::algorithm::ends_with(uri, "set_client_state"))
-      return false;
-
-   return true;
+   //
+   // we will only not refresh credentials if explicitly told not to
+   return (request.headerValue(kRStudioRpcRefreshAuthCreds) != "0");
 }
 
 } // anonymous namespace
@@ -802,7 +800,7 @@ void proxyRpcRequest(
    }
 
    // refresh auth credentials automatically if this RPC is the result of a user action
-   bool refreshCredentials = shouldRefreshCredentials(ptrConnection->request().uri());
+   bool refreshCredentials = shouldRefreshCredentials(ptrConnection->request());
    if (refreshCredentials)
    {
       auth::handler::refreshAuthCookies(userIdentifier,
