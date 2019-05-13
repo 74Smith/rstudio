@@ -13,6 +13,10 @@
  *
  */
 
+#include <server_core/system/User.hpp>
+
+#include <core/system/LibraryLoader.hpp>
+
 #include <cstring>
 #include <memory>
 
@@ -20,8 +24,6 @@
 #include <libuser/user.h>
 #include <libuser/entity.h>
 #endif
-
-#include <server_core/system/User.hpp>
 
 namespace rstudio {
 namespace server_core {
@@ -39,10 +41,372 @@ namespace {
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 
 typedef std::unique_ptr<GValueArray, decltype(&g_value_array_free)> GValueArrayPtr;
-typedef std::unique_ptr<lu_context_t, decltype(&lu_end)> LuContextPtr;
-typedef std::unique_ptr<lu_ent_t, decltype(&lu_ent_free)> LuEntPtr;
+typedef std::unique_ptr<struct lu_ent, decltype(&lu_ent_free)> LuEntPtr;
 
-GValueArrayPtr createGValueArrayId(id_t value)
+class LibUser
+{
+public:
+   LibUser() :
+      pHandle_(nullptr),
+      pContext_(nullptr)
+   {
+   }
+
+   ~LibUser()
+   {
+      // free libuser context
+      if (pContext_)
+         lu_end(pContext_);
+
+      // free shared library
+      if (pHandle_)
+         core::system::closeLibrary(pHandle_);
+   }
+
+   // library initialization
+   Error initialize()
+   {
+      // load libuser
+      Error error = core::system::loadLibrary("libuser.so", &pHandle_);
+      if (error)
+         return error;
+
+      // load all needed functions
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_end",
+                                       reinterpret_cast<void**>(&lu_end));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_ent_free",
+                                       reinterpret_cast<void**>(&lu_ent_free));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_ent_new",
+                                       reinterpret_cast<void**>(&lu_ent_new));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_ent_set",
+                                       reinterpret_cast<void**>(&lu_ent_set));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_error_free",
+                                       reinterpret_cast<void**>(&lu_error_free));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_group_add",
+                                       reinterpret_cast<void**>(&lu_group_add));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_group_default",
+                                       reinterpret_cast<void**>(&lu_group_default));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_group_delete",
+                                       reinterpret_cast<void**>(&lu_group_delete));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_group_lookup_id",
+                                       reinterpret_cast<void**>(&lu_group_lookup_id));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_group_lookup_name",
+                                       reinterpret_cast<void**>(&lu_group_lookup_name));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_prompt_console_quiet",
+                                       reinterpret_cast<void**>(&lu_prompt_console_quiet));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_value_init_set_id",
+                                       reinterpret_cast<void**>(&lu_value_init_set_id));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_start",
+                                       reinterpret_cast<void**>(&lu_start));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_strerror",
+                                       reinterpret_cast<void**>(&lu_strerror));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_user_add",
+                                       reinterpret_cast<void**>(&lu_user_add));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_user_default",
+                                       reinterpret_cast<void**>(&lu_user_default));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_user_delete",
+                                       reinterpret_cast<void**>(&lu_user_delete));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_user_lookup_id",
+                                       reinterpret_cast<void**>(&lu_user_lookup_id));
+      if (error)
+          return error;
+
+      error = core::system::loadSymbol(pHandle_,
+                                       "lu_user_lookup_name",
+                                       reinterpret_cast<void**>(&lu_user_lookup_name));
+      if (error)
+          return error;
+
+      // invoke lu_start to initialize the library
+      struct lu_error* err = nullptr;
+      pContext_ = lu_start(nullptr,
+                           (lu_entity_type)0,
+                           nullptr,
+                           nullptr,
+                           lu_prompt_console_quiet,
+                           nullptr,
+                           &err);
+
+      if (!pContext_)
+      {
+         // could not create context
+         std::string errorStr = lu_strerror(err);
+         int errorCode = err->code;
+
+         lu_error_free(&err);
+         return systemError(errorCode, errorStr, ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   // public method interface to the underlying function pointers
+   LuEntPtr EntNew() const
+   {
+      struct lu_ent* ent = lu_ent_new();
+      return LuEntPtr(ent, lu_ent_free);
+   }
+
+   void EntSet(const LuEntPtr& pEnt,
+               const char* attr,
+               const GValueArray* values)
+   {
+      lu_ent_set(pEnt.get(), attr, values);
+   }
+
+   Error GroupAdd(const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+
+      if (!lu_group_add(pContext_, pEnt.get(), &luError))
+      {
+         // could not create group
+         std::string errorStr = lu_strerror(luError);
+         int errorCode = luError->code;
+
+         lu_error_free(&luError);
+         return systemError(errorCode, errorStr, ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   void GroupDefault(const char* name,
+                     gboolean systemAccount,
+                     const LuEntPtr& pEnt)
+   {
+      lu_group_default(pContext_, name, systemAccount, pEnt.get());
+   }
+
+
+   Error GroupDelete(const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+
+      if (!lu_group_delete(pContext_, pEnt.get(), &luError))
+      {
+         // could not delete existing group
+         std::string errorStr = lu_strerror(luError);
+         int errorCode = luError->code;
+
+         lu_error_free(&luError);
+         return systemError(errorCode, errorStr, ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   bool GroupLookupId(gid_t gid,
+                      const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+      return lu_group_lookup_id(pContext_, gid, pEnt.get(), &luError);
+   }
+
+   bool GroupLookupName(const char* name,
+                        const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+      return lu_group_lookup_name(pContext_, name, pEnt.get(), &luError);
+   }
+
+   void ValueInitSetId(GValue* value,
+                       id_t id) const
+   {
+      lu_value_init_set_id(value, id);
+   }
+
+   Error UserAdd(const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+
+      if (!lu_user_add(pContext_, pEnt.get(), &luError))
+      {
+         // could not create user
+         std::string errorStr = lu_strerror(luError);
+         int errorCode = luError->code;
+
+         lu_error_free(&luError);
+         return systemError(errorCode, errorStr, ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   void UserDefault(const char* name,
+                    gboolean systemAccount,
+                    const LuEntPtr& pEnt)
+   {
+      lu_user_default(pContext_, name, systemAccount, pEnt.get());
+   }
+
+   Error UserDelete(const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+
+      if (!lu_user_delete(pContext_, pEnt.get(), &luError))
+      {
+         // could not delete user
+         std::string errorStr = lu_strerror(luError);
+         int errorCode = luError->code;
+
+         lu_error_free(&luError);
+         return systemError(errorCode, errorStr, ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   bool UserLookupId(uid_t uid,
+                     const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+      return lu_user_lookup_id(pContext_, uid, pEnt.get(), &luError);
+   }
+
+   bool UserLookupName(const char* name,
+                       const LuEntPtr& pEnt)
+   {
+      struct lu_error* luError = nullptr;
+      return !lu_user_lookup_name(pContext_, name, pEnt.get(), &luError);
+   }
+
+private:
+   // libuser function pointers
+   void (*lu_end)(struct lu_context* ctx);
+   struct lu_ent* (*lu_ent_new)();
+   void (*lu_ent_free)(struct lu_ent* ent);
+   void (*lu_ent_set)(struct lu_ent* ent,
+                      const char* attr,
+                      const GValueArray* values);
+   void (*lu_error_free)(struct lu_error** error);
+   gboolean (*lu_group_add)(struct lu_context* context,
+                            struct lu_ent* ent,
+                            struct lu_error** error);
+   gboolean (*lu_group_default)(struct lu_context* ctx,
+                                const char* name,
+                                gboolean system_account,
+                                struct lu_ent* ent);
+   gboolean (*lu_group_delete)(struct lu_context* context,
+                               struct lu_ent* ent,
+                               struct lu_error** error);
+   gboolean (*lu_group_lookup_id)(struct lu_context* context,
+                                  gid_t gid,
+                                  struct lu_ent* ent,
+                                  struct lu_error** error);
+   gboolean (*lu_group_lookup_name)(struct lu_context* context,
+                                    const char* name,
+                                    struct lu_ent* ent,
+                                    struct lu_error** error);
+   gboolean (*lu_prompt_console_quiet)(lu_prompt* prompts,
+                                       int count,
+                                       gpointer callback_data,
+                                       struct lu_error** error);
+   void (*lu_value_init_set_id)(GValue* value,
+                                id_t id);
+   struct lu_context* (*lu_start)(const char* authname,
+                                  lu_entity_type auth_type,
+                                  const char* modules,
+                                  const char* create_modules,
+                                  lu_prompt_fn* prompter,
+                                  gpointer callback_data,
+                                  struct lu_error** error);
+   const char* (*lu_strerror)(struct lu_error* error);
+   gboolean (*lu_user_add)(struct lu_context* context,
+                           struct lu_ent* ent,
+                           struct lu_error** error);
+   gboolean (*lu_user_default)(struct lu_context* ctx,
+                               const char* name,
+                               gboolean system_account,
+                               struct lu_ent* ent);
+   gboolean (*lu_user_delete)(struct lu_context* context,
+                              struct lu_ent* ent,
+                              struct lu_error** error);
+   gboolean (*lu_user_lookup_id)(struct lu_context* context,
+                                 uid_t uid,
+                                 struct lu_ent* ent,
+                                 struct lu_error** error);
+   gboolean (*lu_user_lookup_name)(struct lu_context* context,
+                                   const char* name,
+                                   struct lu_ent* ent,
+                                   struct lu_error** error);
+
+   // data members
+   void* pHandle_;
+   struct lu_context* pContext_;
+};
+
+GValueArrayPtr createGValueArrayId(const LibUser& lib,
+                                   id_t value)
 {
    GValueArray* array = g_value_array_new(1);
    if (!array)
@@ -51,7 +415,7 @@ GValueArrayPtr createGValueArrayId(id_t value)
    GValue gVal;
    memset(&gVal, 0, sizeof(gVal));
 
-   lu_value_init_set_id(&gVal, value);
+   lib.ValueInitSetId(&gVal, value);
 
    g_value_array_append(array, &gVal);
 
@@ -59,160 +423,38 @@ GValueArrayPtr createGValueArrayId(id_t value)
    return pArray;
 }
 
-Error deleteUserImpl(lu_context_t* context,
-                     lu_ent_t* userEntry)
+Error deleteUser(LibUser& libUser,
+                 uint32_t uid)
 {
-   lu_error_t* error = nullptr;
+   LuEntPtr pExistingUserEntry = libUser.EntNew();
+   if (!pExistingUserEntry)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   if (!lu_user_delete(context, userEntry, &error))
-   {
-      // could not delete existing user
-      std::string errorStr = lu_strerror(error);
-      int errorCode = error->code;
+   // check to see if user exists
+   // if so, delete the existing user before recreating
+   if (libUser.UserLookupId(uid, pExistingUserEntry))
+      return libUser.UserDelete(pExistingUserEntry);
 
-      lu_error_free(&error);
-      return systemError(errorCode, errorStr, ERROR_LOCATION);
-   }
-
+   // user does not exist - successful
    return Success();
 }
 
-Error deleteGroupImpl(lu_context_t* context,
-                      lu_ent_t* groupEntry)
+Error deleteGroup(LibUser& libUser,
+                  uint32_t gid)
 {
-   lu_error_t* error = nullptr;
+   LuEntPtr pGroupEntry = libUser.EntNew();
+   if (!pGroupEntry)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   if (!lu_group_delete(context, groupEntry, &error))
-   {
-      // could not delete existing group
-      std::string errorStr = lu_strerror(error);
-      int errorCode = error->code;
+   // check to see if we need to create the group
+   if (libUser.GroupLookupId(gid, pGroupEntry))
+      return libUser.GroupDelete(pGroupEntry);
 
-      lu_error_free(&error);
-      return systemError(errorCode, errorStr, ERROR_LOCATION);
-   }
-
-   return Success();
-}
-
-Error initializeContext(lu_context_t** pOutContext)
-{
-   lu_error_t* error = nullptr;
-   *pOutContext = lu_start(nullptr, (lu_entity_type)0, nullptr, nullptr,
-                                    lu_prompt_console_quiet, nullptr, &error);
-
-   if (!*pOutContext)
-   {
-      // could not create context
-      std::string errorStr = lu_strerror(error);
-      int errorCode = error->code;
-
-      lu_error_free(&error);
-      return systemError(errorCode, errorStr, ERROR_LOCATION);
-   }
-
+   // group does not exist - delete success
    return Success();
 }
 
 } // anonymous namespace
-
-Error deleteUser(const std::string& username)
-{
-   lu_error_t* luError = nullptr;
-
-   lu_context_t* context;
-   Error error = initializeContext(&context);
-   if (error)
-      return error;
-   LuContextPtr pContext(context, lu_end);
-
-   // check to see if user exists
-   // if so, delete the existing user before recreating
-   lu_ent_t* existingUserEntry = lu_ent_new();
-   LuEntPtr pExistingUserEntry(existingUserEntry, lu_ent_free);
-
-   if (lu_user_lookup_name(context, username.c_str(), existingUserEntry, &luError))
-   {
-      return deleteUserImpl(context, existingUserEntry);
-   }
-
-   // user does not exist - successful
-   return Success();
-}
-
-Error deleteUser(uint32_t uid)
-{
-   lu_error_t* luError = nullptr;
-
-   lu_context_t* context;
-   Error error = initializeContext(&context);
-   if (error)
-      return error;
-   LuContextPtr pContext(context, lu_end);
-
-   // check to see if user exists
-   // if so, delete the existing user before recreating
-   lu_ent_t* existingUserEntry = lu_ent_new();
-   LuEntPtr pExistingUserEntry(existingUserEntry, lu_ent_free);
-
-   if (lu_user_lookup_id(context, uid, existingUserEntry, &luError))
-   {
-      return deleteUserImpl(context, existingUserEntry);
-   }
-
-   // user does not exist - successful
-   return Success();
-}
-
-Error deleteGroup(const std::string& groupName)
-{
-   lu_error_t* luError = nullptr;
-
-   lu_context_t* context;
-   Error error = initializeContext(&context);
-   if (error)
-      return error;
-   LuContextPtr pContext(context, lu_end);
-
-   // check to see if we need to create the group
-   lu_ent_t* groupEntry = lu_ent_new();
-   LuEntPtr pGroupEntry(groupEntry, lu_ent_free);
-   if (!pGroupEntry)
-      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
-
-   if (lu_group_lookup_name(context, groupName.c_str(), groupEntry, &luError))
-   {
-      return deleteGroupImpl(context, groupEntry);
-   }
-
-   // group does not exist - delete success
-   return Success();
-}
-
-Error deleteGroup(uint32_t gid)
-{
-   lu_error_t* luError = nullptr;
-
-   lu_context_t* context;
-   Error error = initializeContext(&context);
-   if (error)
-      return error;
-   LuContextPtr pContext(context, lu_end);
-
-   // check to see if we need to create the group
-   lu_ent_t* groupEntry = lu_ent_new();
-   LuEntPtr pGroupEntry(groupEntry, lu_ent_free);
-   if (!pGroupEntry)
-      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
-
-   if (lu_group_lookup_id(context, (gid_t)gid, groupEntry, &luError))
-   {
-      return deleteGroupImpl(context, groupEntry);
-   }
-
-   // group does not exist - delete success
-   return Success();
-}
 
 Error createUser(const std::string& username,
                  uint32_t uid,
@@ -224,76 +466,53 @@ Error createUser(const std::string& username,
    // run the older library where it must be invoked by the user
    g_type_init();
 
-   lu_error_t* luError = nullptr;
+   LibUser libUser;
+   Error error = libUser.initialize();
+   if (error)
+      return error;
 
-   GValueArrayPtr gUids = createGValueArrayId(uid);
-   GValueArrayPtr gGids = createGValueArrayId(gid);
+   GValueArrayPtr gUids = createGValueArrayId(libUser, uid);
+   GValueArrayPtr gGids = createGValueArrayId(libUser, gid);
 
    if (!gUids || !gGids)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   // initialize libuser
-   lu_context_t* context;
-   Error error = initializeContext(&context);
-   if (error)
-      return error;
-   LuContextPtr pContext(context, lu_end);
-
    if (overrideExisting)
    {
-      error = deleteGroup(gid);
+      error = deleteGroup(libUser, gid);
       if (error)
          return error;
    }
 
    // create group
-   lu_ent_t* groupEntry = lu_ent_new();
-   LuEntPtr pGroupEntry(groupEntry, lu_ent_free);
+   LuEntPtr pGroupEntry = libUser.EntNew();
    if (!pGroupEntry)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   lu_group_default(context, username.c_str(), false, groupEntry);
-   lu_ent_set(groupEntry, LU_GIDNUMBER, gGids.get());
+   libUser.GroupDefault(username.c_str(), false, pGroupEntry);
+   libUser.EntSet(pGroupEntry, LU_GIDNUMBER, gGids.get());
 
-   if (!lu_group_add(context, groupEntry, &luError))
-   {
-      // could not create group
-      std::string errorStr = lu_strerror(luError);
-      int errorCode = luError->code;
-
-      lu_error_free(&luError);
-
-      return systemError(errorCode, errorStr, ERROR_LOCATION);
-   }
+   error = libUser.GroupAdd(pGroupEntry);
+   if (error)
+      return error;
 
    if (overrideExisting)
    {
-      error = deleteUser(uid);
+      error = deleteUser(libUser, uid);
       if (error)
          return error;
    }
 
    // create user
-   lu_ent_t* userEntry = lu_ent_new();
-   LuEntPtr pUserEntry(userEntry, lu_ent_free);
+   LuEntPtr pUserEntry = libUser.EntNew();
    if (!pUserEntry)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   lu_user_default(context, username.c_str(), false, userEntry);
-   lu_ent_set(userEntry, LU_UIDNUMBER, gUids.get());
-   lu_ent_set(userEntry, LU_GIDNUMBER, gGids.get());
-   if (!lu_user_add(context, userEntry, &luError))
-   {
-      // could not create user
-      std::string errorStr = lu_strerror(luError);
-      int errorCode = luError->code;
+   libUser.UserDefault(username.c_str(), false, pUserEntry);
+   libUser.EntSet(pUserEntry, LU_UIDNUMBER, gUids.get());
+   libUser.EntSet(pUserEntry, LU_GIDNUMBER, gGids.get());
 
-      lu_error_free(&luError);
-
-      return systemError(errorCode, errorStr, ERROR_LOCATION);
-   }
-
-   return Success();
+   return libUser.UserAdd(pUserEntry);
 }
 
 #pragma GCC diagnostic pop
