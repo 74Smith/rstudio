@@ -26,6 +26,7 @@ set (SLURM_LAUNCHER_SOURCE_FILES
    SlurmApi.cpp
    SlurmCommand.cpp
    SlurmError.cpp
+   SlurmFileOutputStream.cpp
    SlurmJobWatcher.cpp
    SlurmObjectHelpers.cpp
    SlurmResourceUtilizationStream.cpp

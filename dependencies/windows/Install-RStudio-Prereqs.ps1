@@ -66,10 +66,10 @@ refreshenv
 choco install -y cmake --installargs 'ADD_CMAKE_TO_PATH=""System""' --fail-on-error-output
 refreshenv
 choco install -y jdk8
-choco install -y ant --version 1.10.5
-choco install -y 7zip --version 18.5.0.20180730
+choco install -y -i ant
+choco install -y 7zip
 choco install -y git
-choco install -y ninja --version 1.7.2
+choco install -y ninja
 choco install -y windows-sdk-10.1 --version 10.1.17134.12
 choco install -y visualstudio2017buildtools --version 15.8.2.0
 choco install -y visualstudio2017-workload-vctools --version 1.3.0
@@ -78,9 +78,6 @@ choco install -y activeperl
 
 # cpack (an alias from chocolatey) and cmake's cpack conflict.
 Remove-Item -Force 'C:\ProgramData\chocolatey\bin\cpack.exe'
-
-# register msdia DLL (needed for uploading debug symbols to Sentry)
-regsvr32 /s "C:\Program Files (x86)\Microsoft Visual Studio\2017\BuildTools\DIA SDK\bin\msdia140.dll"
 
 [System.Net.ServicePointManager]::SecurityProtocol = $securityProtocolSettingsOriginal
 

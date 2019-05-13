@@ -22,5 +22,8 @@
 #define kDefaultStoragePath "~/slurm-data"
 #define kNoDefault ""
 
+// This is the md5 sum of the string _RSTUDIO_LAUNCHER_SLURM_JOB_END_07a72c6f-f164-4a57-a88e-6915815052ff
+#define kStreamEndMagic "\na517ba9a76e048d9907316b37bad4c1a"
+
 
 #endif
