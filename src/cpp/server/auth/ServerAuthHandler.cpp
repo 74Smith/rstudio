@@ -147,19 +147,6 @@ Error readRevocationList(std::vector<std::string>* pEntries)
 
 } // anonymous namespace
 
-namespace overlay {
-
-Error initialize()
-{
-   return Success();
-}
-
-} // namespace overlay
-
-void onCookieRevoked(const std::string& cookie)
-{
-}
-
 // uri constants
 const char * const kSignIn = "/auth-sign-in";
 const char * const kSignOut = "/auth-sign-out";

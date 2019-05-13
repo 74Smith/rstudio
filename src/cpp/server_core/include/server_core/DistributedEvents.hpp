@@ -68,7 +68,8 @@ enum DistEvtType
    DistEvtSuspendSessions,
    DistEvtLauncherJobStatusChanged,
    DistEvtLauncherJobOutput,
-   DistEvtLauncherJobResourceUtilization
+   DistEvtLauncherJobResourceUtilization,
+   DistEvtRevokedCookie
 };
 
 class DistributedEvent
