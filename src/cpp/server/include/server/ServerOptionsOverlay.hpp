@@ -63,7 +63,6 @@
 #define kAuthProxyUserHeader                       "auth-proxy-user-header"
 #define kAuthProxyUserHeaderRewrite                "auth-proxy-user-header-rewrite"
 #define kAuthProxyRequireHmac                      "auth-proxy-require-hmac"
-#define kAuthSignInThrottleSeconds                 "auth-sign-in-throttle-seconds"
 
 #define kAuthPamSessionsEnabled                    "auth-pam-sessions-enabled"
 #define kAuthPamSessionsProfile                    "auth-pam-sessions-profile"

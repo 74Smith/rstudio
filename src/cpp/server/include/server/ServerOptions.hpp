@@ -179,6 +179,11 @@ public:
       return authMinimumUserId_;
    }
 
+   int authSignInThrottleSeconds()
+   {
+      return authSignInThrottleSeconds_;
+   }
+
    std::string authPamHelperPath() const
    {
       return std::string(authPamHelperPath_.c_str());
@@ -297,6 +302,7 @@ private:
    std::string authRequiredUserGroup_;
    unsigned int authMinimumUserId_;
    std::string authPamHelperPath_;
+   int authSignInThrottleSeconds_;
    std::string rsessionWhichR_;
    std::string rsessionPath_;
    std::string rldpathPath_;

@@ -29,7 +29,6 @@
 #include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
-#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerSecureUriHandler.hpp>
@@ -254,7 +253,7 @@ bool isUserSignInThrottled(const std::string& user)
       }
 
       if (it->second >
-          now - boost::posix_time::seconds(getServerIntOption(kAuthSignInThrottleSeconds, 5)))
+          now - boost::posix_time::seconds(options().authSignInThrottleSeconds()))
       {
          // user is trying to sign back in too quickly
          // prevent the request

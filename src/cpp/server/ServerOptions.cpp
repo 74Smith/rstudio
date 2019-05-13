@@ -309,7 +309,10 @@ ProgramStatus Options::read(int argc,
       ("auth-pam-requires-priv",
         value<bool>(&dep.authPamRequiresPriv)->default_value(
                                                    dep.authPamRequiresPriv),
-        "deprecated: will always be true");
+        "deprecated: will always be true")
+      ("auth-sign-in-throttle-seconds",
+        value<int>(&authSignInThrottleSeconds_)->default_value(5),
+        "minimum amount of time a user must wait before attempting to sign in again");
 
    options_description monitor("monitor");
    monitor.add_options()
