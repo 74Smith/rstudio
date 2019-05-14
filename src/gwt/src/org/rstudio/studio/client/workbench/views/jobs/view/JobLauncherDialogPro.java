@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import com.google.gwt.aria.client.Roles;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
@@ -44,7 +45,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                String code,
                                OperationWithInput<LauncherJob> operation)
    {
-      super(caption, operation);
+      super(caption, Roles.getDialogRole(), operation);
 
       String jobName;
       if (source == JobLauncherDialog.JobSource.Script)

@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.workbench;
 
+import com.google.gwt.aria.client.Roles;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import org.rstudio.core.client.StringUtil;
@@ -87,7 +88,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             OperationWithInput<Result> operation,
             GeneralPrefs prefs)
    {
-      super("New R Session", operation);
+      super("New R Session", Roles.getDialogRole(), operation);
       workbenchContext_ = workbenchContext;
       projectOpener_ = projectOpener;
       generalPrefs_ = prefs;
