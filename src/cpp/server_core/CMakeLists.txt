@@ -43,8 +43,6 @@ set(SERVER_CORE_INCLUDE_DIRS ${SERVER_CORE_INCLUDE_DIRS} include)
 
 # pro-only library includes
 if(NOT APPLE)
-    find_library(LIBUSER_LIBRARIES user)
-
     find_package(PkgConfig REQUIRED)
     pkg_search_module(GLIB REQUIRED glib-2.0)
     pkg_search_module(GOBJECT REQUIRED gobject-2.0)
@@ -57,7 +55,6 @@ if(NOT APPLE)
     set (SERVER_CORE_SYSTEM_LIBRARIES
        ${GOBJECT_LIBRARIES}
        ${GLIB_LIBRARIES}
-       ${LIBUSER_LIBRARIES}
     )
 endif()
 
