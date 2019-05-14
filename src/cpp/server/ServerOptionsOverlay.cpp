@@ -620,7 +620,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             }
          }
       }
-   }
+   }   
 
    // verify that only one type of custom auth is in effect
    if (getServerBoolOption(kAuthProxy) &&
@@ -784,6 +784,25 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             return false;
          }
       }
+   }
+
+   // fixup revocation list default path
+   if (server::options().authRevocationListDir() == "/var/run/rstudio-server")
+   {
+      // the default /var/run location was specified - the default for pro
+      // should be the shared storage path
+      server::options().authRevocationListDir_ = sharedStorageDir;
+   }
+
+   // check appropriate usage of revocation list in load balanced environment
+   FilePath revocationListDir(server::options().authRevocationListDir());
+   if (!revocationListDir.isWithin(FilePath(sharedStorageDir)) &&
+       load_balancer::isLoadBalanced())
+   {
+      LOG_WARNING_MESSAGE("auth-revocation-list-dir should be within the shared storage path "
+                          "when load balancing is enabled. Otherwise, ensure it is mounted to "
+                          "some commond network storage that is accessible by all server processes "
+                          "or authorization will not work correctly.");
    }
 
    // validation of launcher settings
