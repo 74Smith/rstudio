@@ -1,7 +1,7 @@
 /*
  * OpenSharedProjectDialog.java
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import com.google.gwt.aria.client.Roles;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialogBase;
 import org.rstudio.core.client.widget.ProgressIndicator;
@@ -45,6 +46,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
          boolean newSessionOption,
          ProgressOperationWithInput<OpenProjectParams> onCompleted)
    {
+      super(Roles.getDialogRole());
       context_ = context;
       context_.setCallbacks(this);
       server_ = server;

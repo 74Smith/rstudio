@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.ui;
 
+import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.DivElement;
 import com.google.gwt.resources.client.CssResource;
@@ -58,7 +59,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
                                       String jobName,
                                       OperationWithInput<ResumeLauncherSessionDialog.Result> operation)
    {
-      super(caption, operation);
+      super(caption, Roles.getDialogRole(), operation);
       sharedInit(okButtonCaption, jobName, null);
    }
    
@@ -70,7 +71,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
                                       LaunchSpec launchSpec,
                                       OperationWithInput<ResumeLauncherSessionDialog.Result> operation)
    {
-      super(caption, operation);
+      super(caption, Roles.getDialogRole(), operation);
 
       sharedInit(okButtonCaption, launchSpec.name, launchSpec);
    }
