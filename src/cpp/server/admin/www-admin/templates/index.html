@@ -61,7 +61,6 @@
          action="../auth-update-credentials">
    </form>
 
-
    <script>
       $(document).ready(function () {
       
@@ -78,6 +77,25 @@
         setInterval(function() {
           $("#update-credentials-form").submit();
         }, 300000);
+
+        // setup timer to handle checking for expired authorization every 30 seconds
+        // if we are unauthorized, we will get a redirect to the sign in page
+        // indicating our auth is expired, and we should reload the page to be redirected
+        // to the correct sign in page
+        setInterval(function() {
+           var xhr = new XMLHttpRequest();
+           var url = 'ping';
+           xhr.open('GET', url, true);
+           xhr.onload = function() {
+              if (xhr.status === 200) {
+                 // note - does not work on IE, too bad
+                 if (xhr.responseURL && xhr.responseURL.indexOf("auth-sign-in") != -1) {
+                    location.reload(true);
+                 }
+              }
+           };
+           xhr.send();
+        }, 30000);
    </script>
 </body>
 
