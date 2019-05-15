@@ -90,7 +90,7 @@
          // get session information for the row
          var row = table.childNodes[i];
          var sessionId = row.childNodes[0].innerText;
-         var username = row.childNodes[2].innerText; 
+         var username = row.childNodes[3].innerText;
 
          var onComplete = function(response, sessionId) {
             
@@ -108,19 +108,19 @@
                   var memory = utilization.residentMemory || utilization.virtualMemory;
                   
                   if (typeof cpuTime === 'number')
-                     callbackRow.childNodes[4].innerText = formatSeconds(cpuTime);
-                  else
-                     callbackRow.childNodes[4].innerText = "N/A";
-
-                  if (typeof cpuPercent === 'number')
-                     callbackRow.childNodes[5].innerText = cpuPercent.toFixed(2) + "%";
+                     callbackRow.childNodes[5].innerText = formatSeconds(cpuTime);
                   else
                      callbackRow.childNodes[5].innerText = "N/A";
 
-                  if (typeof memory === 'number')
-                     callbackRow.childNodes[6].innerText = memory.toFixed(2) + "m";
+                  if (typeof cpuPercent === 'number')
+                     callbackRow.childNodes[6].innerText = cpuPercent.toFixed(2) + "%";
                   else
                      callbackRow.childNodes[6].innerText = "N/A";
+
+                  if (typeof memory === 'number')
+                     callbackRow.childNodes[7].innerText = memory.toFixed(2) + "m";
+                  else
+                     callbackRow.childNodes[7].innerText = "N/A";
 
                   break;
                }

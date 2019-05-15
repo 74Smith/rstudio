@@ -114,6 +114,7 @@ void activeLauncherSessionInfoToAdminSessionInfo(const std::vector<server_core::
       sessionInfo.project = session.project;
       sessionInfo.sessionId = session.sessionId;
       sessionInfo.startTime = session.startTime;
+      sessionInfo.workbench = session.workbench;
 
       pSessions->push_back(sessionInfo);
    }

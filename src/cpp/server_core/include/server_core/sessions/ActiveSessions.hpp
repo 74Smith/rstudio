@@ -12,6 +12,7 @@
 
 #include <core/http/AsyncConnection.hpp>
 #include <core/json/Json.hpp>
+#include <core/system/System.hpp>
 
 namespace rstudio {
 namespace server_core {
@@ -32,6 +33,7 @@ struct SessionInfo
    std::string username;
    std::string project;
    std::string sessionId;
+   std::string workbench;
 };
 
 core::Error getActiveSessions(std::vector<SessionInfo>* pSessions);
