@@ -19,10 +19,12 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/PosixUser.hpp>
 
+#include <server/jupyter/Jupyter.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerSessionManager.hpp>
+#include <server/ServerSessionProxy.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -215,7 +217,8 @@ Error fetchClusters(std::set<std::string>* pClusters,
 }
 
 Error verifyClusterMounts(const std::set<std::string>& containerClusters,
-                          const std::vector<job_launcher::MountConfigEntry>& mounts)
+                          const std::vector<job_launcher::MountConfigEntry>& mounts,
+                          job_launcher::WorkbenchScope scope)
 {
    bool containersRunAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
    std::string homeMountPath = containersRunAsRoot ? "/root" : "/home";
@@ -228,7 +231,7 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
          if ((mount.jobScope == job_launcher::JobTypeScope::ANY ||
               mount.jobScope == job_launcher::JobTypeScope::SESSION) &&
              (mount.workbenchScope == job_launcher::WorkbenchScope::ANY ||
-              mount.workbenchScope == job_launcher::WorkbenchScope::RSTUDIO) &&
+              mount.workbenchScope == scope) &&
              (mount.cluster.empty() || mount.cluster == cluster) &&
              (mount.mount.mountPath.find(homeMountPath) != std::string::npos))
          {
@@ -239,8 +242,24 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
 
       if (!hasHomeMount)
       {
+         std::string workbenchStr;
+         switch (scope)
+         {
+            case job_launcher::WorkbenchScope::ANY:
+            case job_launcher::WorkbenchScope::RSTUDIO:
+               workbenchStr = "RStudio";
+               break;
+            case job_launcher::WorkbenchScope::JUPYTER_LAB:
+               workbenchStr = "JupyterLab";
+               break;
+            case job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK:
+               workbenchStr = "Jupyter Notebook";
+               break;
+         }
+
          return systemError(boost::system::errc::protocol_error,
                             "No home directory mount configured for cluster " + cluster +
+                               " and workbench " + workbenchStr +
                                " - you must configure a home directory mount in /etc/rstudio/launcher-mounts"
                                " for sessions to properly load user home directories",
                             ERROR_LOCATION);
@@ -361,7 +380,8 @@ Error launchSession(const std::string& cluster,
                                                queues);
 
    core::system::Options extraArgs;
-   extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
+   if (!context.scope.isJupyter())
+      extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
 
    r_util::SessionLaunchProfile profile = createSessionLaunchProfile(context, extraArgs);
    std::vector<std::string> args = session_launcher::getJobLauncherArgs();
@@ -392,16 +412,18 @@ Error launchSession(const std::string& cluster,
 
    doJobLauncherOperations(workItem);
 
+   std::string scopeStr = !context.scope.isJupyter() ? "R" :
+                             context.scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
    if (!error)
    {
-      std::cout << "Launched session job for cluster " << cluster;
+      std::cout << "Launched " << scopeStr << " session job for cluster " << cluster;
       if (!image.empty())
          std::cout << " and image " << image;
       std::cout << std::endl;
    }
    else
    {
-      std::cout << "Failed to launch session job for cluster " << cluster;
+      std::cout << "Failed to launch " << scopeStr << " session job for cluster " << cluster;
       if (!image.empty())
          std::cout << " and image " << image;
       std::cout << std::endl;
@@ -483,6 +505,51 @@ Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
        else if (status == rstudio::job_launcher::impls::Job::Status::Finished)
        {
           std::cout << "Job has finished running " << std::endl;
+          return false;
+       }
+       else if (rstudio::job_launcher::impls::Job::Status::isTerminal(status))
+       {
+          error = systemError(boost::system::errc::protocol_error,
+                              "Job transitioned to unexpected terminal state: " + status,
+                              ERROR_LOCATION);
+          return false;
+       }
+       else
+       {
+          std::cout << "Job transitioned to status " << status;
+          if (!statusMessage.empty())
+             std::cout << " with status message: " << statusMessage;
+          std::cout << std::endl;
+       }
+
+       // keep streaming
+       return true;
+    },
+    [workItem, &error](const Error& err)
+    {
+       error = err;
+    });
+
+   if (error)
+      return error;
+
+   doJobLauncherOperations(workItem);
+   return error;
+}
+
+Error waitForJupyterJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   Error error = Success();
+   auto workItem = createJobLauncherWork();
+
+   std::cout << "Waiting for job to run..." << std::endl;
+
+   error = s_launcherClient->getJobStatus(pJob->id, pJob->user,
+    [workItem, &error](const std::string& status, const std::string& statusMessage)
+    {
+       if (status == rstudio::job_launcher::impls::Job::Status::Running)
+       {
+          std::cout << "Job is running" << std::endl;
           return false;
        }
        else if (rstudio::job_launcher::impls::Job::Status::isTerminal(status))
@@ -648,6 +715,83 @@ std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
    return allOutput;
 }
 
+Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
+                   const std::string& strMatch,
+                   std::string* pOutput)
+{
+   auto workItem = createJobLauncherWork();
+
+   std::cout << "Fetching job output..." << std::endl;
+
+   Error error;
+   std::string jobOutput, jobErr;
+   s_launcherClient->getJobOutput(pJob->id, pJob->user,
+    [workItem, pOutput, strMatch, &error, &jobOutput, &jobErr](const json::Object& outputObj)
+    {
+       if (outputObj.empty())
+       {
+          error = systemError(boost::system::errc::protocol_error,
+                              "Jupyter Session failed to run",
+                              ERROR_LOCATION);
+          *pOutput = jobErr;
+          return false;
+       }
+
+       std::string outputType, output;
+       error = json::readObject(outputObj, "outputType", &outputType, "output", &output);
+       if (error)
+       {
+          LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
+                            json::write(outputObj));
+          return false;
+       }
+
+       if (outputType == "stdout" ||
+           outputType == "mixed")
+       {
+          jobOutput += output;
+       }
+       else
+       {
+          jobErr += output;
+       }
+
+       if (jobOutput.find(strMatch) != std::string::npos ||
+           jobErr.find(strMatch) != std::string::npos)
+       {
+          // job output matches - stop streaming
+          return false;
+       }
+
+       // keep streaming
+       return true;
+    },
+    [workItem, &error](const Error& err)
+    {
+       error = err;
+    });
+
+   doJobLauncherOperations(workItem);
+
+   return error;
+}
+
+void killJupyterJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   auto workItem = createJobLauncherWork();
+
+   s_launcherClient->commandJob(pJob->id, pJob->user, rstudio::job_launcher::client::JobOperationKill,
+    [workItem]()
+    {
+    },
+    [workItem](const Error& error)
+    {
+       LOG_ERROR(error);
+    });
+
+   doJobLauncherOperations(workItem);
+}
+
 Error verifySession(const std::string& cluster,
                     const std::string& image)
 {
@@ -688,6 +832,45 @@ Error verifySession(const std::string& cluster,
       LOG_ERROR(err);
 
    return error;
+}
+
+Error verifyJupyterSession(const std::string& cluster,
+                           const std::string& image,
+                           job_launcher::WorkbenchScope workbenchScope)
+{
+   std::string sessionId = r_util::generateScopeId();
+
+   r_util::SessionScope scope;
+   if (workbenchScope == job_launcher::WorkbenchScope::JUPYTER_LAB)
+      scope = r_util::SessionScope::jupyterLabSession(sessionId);
+   else
+      scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
+
+   rstudio::job_launcher::impls::JobPtr pJob;
+   r_util::SessionContext context(s_userInfo.username, scope);
+
+   Error error = launchSession(cluster, image, context, &pJob);
+   if (error)
+      return error;
+
+   error = waitForJupyterJob(pJob);
+   if (error)
+      return error;
+
+   std::string errMsg;
+   error = hasJobOutput(pJob, "The Jupyter Notebook is running", &errMsg);
+   if (error)
+   {
+      std::cout << "Jupyter session failed to run. Job output: " << std::endl <<
+                   "---------------------------------------------------"
+                << std::endl << errMsg << std::endl;
+      return error;
+   }
+   else
+      std::cout << "Jupyter session is running successfully" << std::endl;
+
+   killJupyterJob(pJob);
+   return Success();
 }
 
 Error verifyAdhocJob(const std::string& cluster,
@@ -790,6 +973,55 @@ Error verifySessionJobs(const std::set<std::string>& sessionClusters,
    }
 
    stopServerThread();
+
+   return Success();
+}
+
+Error verifyJupyterSessionJobs(const std::set<std::string>& sessionClusters,
+                               const std::set<std::string>& containerClusters,
+                               job_launcher::WorkbenchScope scope)
+{
+   for (const std::string& cluster : sessionClusters)
+   {
+      // determine if we should start a container for this job
+      bool useContainer = (containerClusters.count(cluster) > 0);
+
+      if (useContainer)
+      {
+         // determine which images we should launch test jobs for
+         std::set<std::string> imagesToLaunch;
+         std::string defaultImage = jupyter::options().defaultSessionContainerImage();
+         if (!defaultImage.empty())
+            imagesToLaunch.insert(defaultImage);
+
+         std::set<std::string> sessionImages = jupyter::sessionContainerImages();
+         for (const std::string& sessionImage : sessionImages)
+            imagesToLaunch.insert(sessionImage);
+
+         if (imagesToLaunch.size() == 0)
+         {
+            std::cout << "Cluster " << cluster << " does not have any Jupyter session images explicitly configured"
+                         " in /etc/rstudio/jupyter.conf - Skipping launch of test"
+                         " job since we do not know which images we can use" << std::endl;
+            continue;
+         }
+
+         // verify sessions for each configured session image
+         for (const std::string& image : imagesToLaunch)
+         {
+            Error error = verifyJupyterSession(cluster, image, scope);
+            if (error)
+               return error;
+         }
+      }
+      else
+      {
+         // verify non-container session
+         Error error = verifyJupyterSession(cluster, std::string(), scope);
+         if (error)
+            return error;
+      }
+   }
 
    return Success();
 }
@@ -903,7 +1135,13 @@ Error verifyJobLauncher()
       }
 
       // ensure we have a home directory mount for each session cluster
-      error = verifyClusterMounts(containerClusters, mounts);
+      std::set<std::string> sessionContainerClusters;
+      std::set_intersection(sessionClusters.begin(),
+                            sessionClusters.end(),
+                            containerClusters.begin(),
+                            containerClusters.end(),
+                            std::inserter(sessionContainerClusters, sessionContainerClusters.begin()));
+      error = verifyClusterMounts(sessionContainerClusters, mounts, job_launcher::WorkbenchScope::RSTUDIO);
       if (error)
          return error;
    }
@@ -922,6 +1160,82 @@ Error verifyJobLauncher()
       error = verifyAdhocJobs(adhocClusters, containerClusters);
       if (error)
          return error;
+   }
+
+   // check Jupyter configuration
+   bool labsEnabled = jupyter::options().labsEnabled();
+   bool notebooksEnabled = jupyter::options().notebooksEnabled();
+
+   if (labsEnabled || notebooksEnabled)
+   {
+      std::vector<std::string> jupyterVec = jupyter::sessionClusters();
+      std::set<std::string> jupyterClusters;
+      if (jupyterVec.empty())
+      {
+         // all clusters can be used to launch Jupyter jobs
+         jupyterClusters = clusters;
+      }
+      else
+      {
+         std::copy(jupyterVec.begin(), jupyterVec.end(), std::inserter(jupyterClusters, jupyterClusters.begin()));
+      }
+
+      if (jupyterClusters.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Jupyter sessions are enabled, but no clusters are defined to run them",
+                            ERROR_LOCATION);
+      }
+
+      if (!containerClusters.empty())
+      {
+         // ensure we have a home mount for Jupyter sessions
+         std::vector<job_launcher::MountConfigEntry> mounts = job_launcher::getConfiguredMounts();
+         if (mounts.empty())
+         {
+            return systemError(boost::system::errc::protocol_error,
+                               "At least one cluster is configured to launch Jupyter session jobs"
+                                  " but no mounts are configured in /etc/rstudio/launcher-mounts."
+                                  " A home directory mount must be configured",
+                               ERROR_LOCATION);
+         }
+
+         std::set<std::string> jupyterContainerClusters;
+         std::set_intersection(jupyterClusters.begin(),
+                               jupyterClusters.end(),
+                               containerClusters.begin(),
+                               containerClusters.end(),
+                               std::inserter(jupyterContainerClusters, jupyterContainerClusters.begin()));
+
+         if (labsEnabled)
+         {
+            error = verifyClusterMounts(jupyterContainerClusters, mounts, job_launcher::WorkbenchScope::JUPYTER_LAB);
+            if (error)
+               return error;
+         }
+
+         if (notebooksEnabled)
+         {
+            error = verifyClusterMounts(jupyterContainerClusters, mounts, job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK);
+            if (error)
+               return error;
+         }
+      }
+
+      // attempt to launch Jupyter sessions
+      if (labsEnabled)
+      {
+         error = verifyJupyterSessionJobs(jupyterClusters, containerClusters, job_launcher::WorkbenchScope::JUPYTER_LAB);
+         if (error)
+            return error;
+      }
+
+      if (notebooksEnabled)
+      {
+         error = verifyJupyterSessionJobs(jupyterClusters, containerClusters, job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK);
+         if (error)
+            return error;
+      }
    }
 
    std::cout << "No errors" << std::endl;

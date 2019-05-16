@@ -82,3 +82,7 @@ jupyter-nbextension uninstall --sys-prefix --py rsp_jupyter
 
 To upgrade the plugin, you must first uninstall and then reinstall it.
 
+## Troubleshooting
+
+If you experience issues related to running Jupyter sessions, you can use the Launcher verification tool which will attempt to launch both RStudio and Jupyter launcher sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](#troubleshooting-1) section for the Job Launcher integration documentation.
+

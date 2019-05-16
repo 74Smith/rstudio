@@ -585,7 +585,8 @@ void replaceArg(const std::string& argName,
    }
 }
 
-Error getIsContainerSession(const LaunchParameters& launchParams,
+Error getIsContainerSession(const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
+                            const LaunchParameters& launchParams,
                             const std::string& username,
                             const boost::function<void(bool)>& onSuccess,
                             const http::ErrorHandler& onError)
@@ -608,7 +609,7 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
 
    // container not explicitly specified and possibly should use containers if we can
    // need to query the cluster to determine if containers are permissible
-   return launcherClient()->getCluster(launchParams.cluster(), username,
+   return launcherClient->getCluster(launchParams.cluster(), username,
     [=](const rapid_json::Object& cluster) mutable
     {
        bool supportsContainers;
@@ -794,18 +795,6 @@ void getLauncherSessions(const std::string& username,
       onError(error);
       return;
    }
-}
-
-Error getIsContainerSession(const std::string& sessionId,
-                            const std::string& username,
-                            const boost::function<void (bool)>& onSuccess,
-                            const http::ErrorHandler& onError)
-{
-   return launcherClient()->getSessionJob(sessionId, username, true,
-    [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-    {
-       onSuccess(pJob->container && !pJob->container.get().image.empty());
-    }, onError);
 }
 
 void applyConfiguredMounts(JobTypeScope jobScope,
@@ -1251,7 +1240,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       return error;
 
    // determine if this session is containerized
-   return getIsContainerSession(launchParams, profile.context.username,
+   return getIsContainerSession(launcherClient, launchParams, profile.context.username,
     [=](bool isContainerSession) mutable
     {
        std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
