@@ -283,7 +283,6 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          alteredResponse.assign(response);
          alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
 
-
          std::string baseAddress = pContext->request()->headerValue(kSessionBaseUrlHeader);
          if (!baseAddress.empty())
          {
