@@ -90,11 +90,6 @@ void getLauncherSessions(const std::string& username,
                          const boost::function<void(const core::rapid_json::Array&)>& onComplete,
                          const core::http::ErrorHandler& onError);
 
-core::Error getIsContainerSession(const std::string& sessionId,
-                                  const std::string& username,
-                                  const boost::function<void (bool)>& onSuccess,
-                                  const core::http::ErrorHandler& onError);
-
 core::Error submitJob(const std::string& username,
                       rstudio::job_launcher::impls::Job& job,
                       bool applyConfigSettings,
