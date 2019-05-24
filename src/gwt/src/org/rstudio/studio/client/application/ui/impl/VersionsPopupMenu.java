@@ -1,7 +1,7 @@
 /*
  * VersionsPopupMenu.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -51,7 +51,12 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
       visible_ = true;
     
       // initialize toolbar button
-      toolbarButton_ = new ToolbarButton("", RES.iconEmpty(), this, true);
+      toolbarButton_ = new ToolbarButton(
+            ToolbarButton.NoText, 
+            ToolbarButton.NoTitle, 
+            RES.iconEmpty(), 
+            this, 
+            true);
       toolbarButton_.addStyleName(RES.styles().button());
       
       // update UI

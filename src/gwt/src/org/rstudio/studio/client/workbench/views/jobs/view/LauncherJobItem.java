@@ -90,7 +90,9 @@ public class LauncherJobItem extends Composite implements JobItemView
    public LauncherJobItem(@Assisted Job job, FireEvents eventBus)
    {
       eventBus_ = eventBus;
-      launcherStop_ = new ToolbarButton(new ImageResource2x(RESOURCES.jobCancel()), evt ->
+      launcherStop_ = new ToolbarButton(
+            ToolbarButton.NoText, "Stop Job", 
+            new ImageResource2x(RESOURCES.jobCancel()), evt ->
       {
          eventBus_.fireEvent(new LauncherJobStopEvent(job.id, getJob().state));
       });
