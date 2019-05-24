@@ -23,6 +23,8 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
+
 #include <monitor/rrd/RRDGraph.hpp>
 
 using namespace rstudio::core;
@@ -375,6 +377,10 @@ void onRrdDumpCompleted(
       pConnection->response().setContentType("application/json");
       pConnection->response().setCacheableBody(ss.str(),
                                                pConnection->request());
+
+      // do not refresh credentials since data is updated automatically
+      pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
+
       pConnection->writeResponse();
    }
 }
@@ -435,6 +441,10 @@ void onRrdGraphCompleted(
       pConnection->response().setContentType("image/png");
       pConnection->response().setCacheableBody(result.stdOut,
                                                pConnection->request());
+
+      // do not refresh credentials since graphs are updated automatically
+      pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
+
       pConnection->writeResponse();
    }
 }

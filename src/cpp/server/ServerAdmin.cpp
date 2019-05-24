@@ -31,6 +31,7 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "monitor/MonitorConstants.hpp"
@@ -117,6 +118,24 @@ void showErrorPage(const std::string& userIdentifier,
    response.setBodyUnencoded(body);
 }
 
+bool shouldRefreshCredentials(const http::Response& request)
+{
+   // we will only not refresh credentials if explicitly told not to
+   return (request.headerValue(kRStudioRpcRefreshAuthCreds) != "0");
+}
+
+void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                   const http::Response& response)
+{
+   // check to see if this request should automatically refresh auth credentials
+   // if so, copy the auth headers onto the received response
+   bool copyHeaders = shouldRefreshCredentials(response);
+   http::Headers extraHeaders = copyHeaders ? ptrConnection->response().headers() :
+                                              http::Headers();
+
+   ptrConnection->writeResponse(response, true, extraHeaders);
+}
+
 void proxyAdminRequest(
          const std::string& userIdentifier,
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
@@ -155,8 +174,7 @@ void proxyAdminRequest(
 
    // execute
    pClient->execute(
-        boost::bind(&http::AsyncConnection::writeResponse,
-                    ptrConnection, _1, true, http::Headers()),
+        boost::bind(writeResponse,ptrConnection, _1),
         boost::bind(&http::AsyncConnection::writeError, ptrConnection, _1));
 }
 

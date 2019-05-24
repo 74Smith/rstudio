@@ -33,6 +33,8 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
+
 #include <monitor/MonitorClient.hpp>
 
 #include <admin/AdminUtils.hpp>
@@ -117,6 +119,9 @@ void pingHandler(const http::Request& request,
                  http::Response* pResponse)
 {
    pResponse->setStatusCode(http::status::Ok);
+
+   // do not refresh credentials since graphs are updated automatically
+   pResponse->addHeader(kRStudioRpcRefreshAuthCreds, "0");
 }
 
 void defaultRequestHandler(const http::Request& request,

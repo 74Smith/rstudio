@@ -54,6 +54,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
 #include <server_core/http/LocalhostAsyncClient.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
