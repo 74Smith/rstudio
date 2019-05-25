@@ -28,6 +28,7 @@
 #include <core/Thread.hpp>
 
 #include <server_core/http/LocalhostAsyncClient.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
 #include <server/ServerErrorCategory.hpp>
@@ -42,6 +43,8 @@
 #include "ServerJobLauncher.hpp"
 #include "ServerMultiSession.hpp"
 #include "JobLauncherVerification.hpp"
+
+#define kMinutesPerDay 1440
 
 using namespace rstudio::core;
 
@@ -243,6 +246,18 @@ void emitConnectionStatusInfo(const std::string& clientInitId,
       writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
 }
 
+boost::posix_time::time_duration authExpirationDuration()
+{
+   if (options().authTimeoutMinutes() > 0)
+   {
+      return boost::posix_time::minutes(options().authTimeoutMinutes());
+   }
+   else
+   {
+      return boost::posix_time::minutes(options().authStaySignedInDays() * kMinutesPerDay);
+   }
+}
+
 void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                                  const boost::shared_ptr<http::IAsyncClient>& pClient,
                                  const http::Response& response,
@@ -287,6 +302,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          if (!baseAddress.empty())
          {
             // stamp the base address on a response cookie to ensure we always have access to it
+            // we persist the cookie so that users can link directly to the session if they wish
+            // and be able to access it properly after closing their browser session
             bool isSecure = boost::starts_with(pContext->request()->absoluteUri(), "https");
             http::Cookie cookie(*pContext->request().get(),
                                 kBaseAddressCookie,
@@ -294,10 +311,21 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                 baseAddress,
                                 true,        // HTTP only
                                 isSecure);
+            cookie.setExpires(authExpirationDuration());
             alteredResponse.addCookie(cookie);
          }
 
-         pContext->connection()->writeResponse(alteredResponse);
+         // copy over auth cookies that were refreshed
+         // we only do this for JupyterLab because the notebook plugin handles refreshing auth credentials
+         // currently there is no JupyterLab plugin, so for now we just always refresh auth when the user
+         // has a JupyterLab session open (it never expires), as we have no effective way to determine
+         // if the session is in use, and we do not want to force users to log in again while using the session
+         http::Headers extraHeaders = pContext->context().scope.isJupyterLab() ?
+                  getAuthCookies(pContext->connection()->response()) :
+                  http::Headers();
+         pContext->connection()->writeResponse(alteredResponse,
+                                               true,
+                                               extraHeaders);
       }
    }
    else

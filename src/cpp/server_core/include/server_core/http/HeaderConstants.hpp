@@ -17,6 +17,7 @@
 #define SERVER_CORE_HTTP_HEADER_CONSTANTS_HPP
 
 #define kRStudioRpcRefreshAuthCreds "X-RStudio-Refresh-Auth-Creds"
+#define kSessionOriginalUri         "X-RStudio-Session-Original-Uri"
 
 #endif // SERVER_CORE_HTTP_HEADER_CONSTANTS_HPP
 

@@ -19,6 +19,8 @@
 #include <core/Exec.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/PeriodicCommand.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/CSRFToken.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/r_util/RUserData.hpp>
@@ -55,6 +57,7 @@
 #include "workspaces/Workspaces.hpp"
 
 #include <server/jupyter/Jupyter.hpp>
+#include <server/ServerUriHandlers.hpp>
 
 #include "google_auth/ServerGoogleOAuth.hpp"
 
@@ -116,6 +119,18 @@ bool deleteStaleSessions()
    return true;
 }
 
+void checkAuthHandler(const http::Request& request,
+                      http::Response* pResponse)
+{
+   if (request.queryParamValue("refresh") != "1")
+   {
+      // remove automatically refreshed auth headers
+      pResponse->removeHeader("Set-Cookie");
+   }
+
+   pResponse->setStatusCode(http::status::Ok);
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -152,6 +167,11 @@ Error initialize()
    error = server_core::socket_rpc::initializeSecret(s_rpcSecret);
    if (error)
       return error;
+
+   // special endpoint to check/refresh auth
+   uri_handlers::addBlocking("/check_auth",
+                            server::auth::secureHttpHandler(boost::bind(checkAuthHandler, _2, _3),
+                                                            true));
 
    ExecBlock exec;
    exec.addFunctions()
