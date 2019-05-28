@@ -157,7 +157,7 @@ Error initialize()
    scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
       new PeriodicCommand(boost::posix_time::minutes(30),
                           boost::bind(deleteStaleSessions),
-                          false)));   
+                          false)));
 
    // initialize socket rpc so we can send distributed events
    Error error = key_file::readSecureKeyFile("session-rpc-key", &s_rpcSecret);
@@ -171,7 +171,7 @@ Error initialize()
    // special endpoint to check/refresh auth
    uri_handlers::addBlocking("/check_auth",
                             server::auth::secureHttpHandler(boost::bind(checkAuthHandler, _2, _3),
-                                                            true));
+                                                            false));
 
    ExecBlock exec;
    exec.addFunctions()
@@ -201,7 +201,7 @@ Error initialize()
 
 Error startup()
 {
-   // restrict core dumps when using PAM sessions (guard shared secrets 
+   // restrict core dumps when using PAM sessions (guard shared secrets
    // and passwords in memory)
    if (getServerBoolOption(kAuthPamSessionsEnabled))
    {

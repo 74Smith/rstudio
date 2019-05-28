@@ -78,7 +78,7 @@ function(events, Jupyter, promises) {
    }
 
    // tracks the last time the user performed an action via mouse/keyboard
-   var lastActivity = Date.now();
+   var lastActivity;
 
    // invokes RPC to check if we are still signed in, and also refresh credentials if user is active
    // if we are unauthorized, we will get a redirect to the sign in page
@@ -94,12 +94,9 @@ function(events, Jupyter, promises) {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', authUrl, true);
       xhr.onload = function() {
-         if (xhr.status === 200) {
-            // note - does not work on IE, too bad
-            if (xhr.responseURL && xhr.responseURL.indexOf("auth-sign-in") != -1) {
-               location.reload(true);
-            }
-         }
+         if (xhr.status === 401) {
+            location.reload(true);
+         }   
       };
       xhr.send();
    }
@@ -116,6 +113,12 @@ function(events, Jupyter, promises) {
       };
 
       window.setInterval(checkAuth, 30000);
+
+      // set the initial last activity time to now
+      // to ensure that auth cookies are generated on the first RPC call
+      // this ensures that the cookie will always be available unless it expires
+      // due to the user not using the session
+      lastActivity = Date.now();
    }
 
    return {
