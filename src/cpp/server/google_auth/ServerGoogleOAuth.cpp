@@ -58,8 +58,6 @@ namespace {
 
 const char * const kAppUri = "appUri";
 
-const char * const kUserIdentifier = "RSUserID_Google";
-
 std::string buildReturnToUrl(const http::Request& request,
                              const std::string& path)
 {
@@ -175,14 +173,14 @@ void redirectToLoginPage(const http::Request& request,
 
 std::string getUserIdentifier(const http::Request& request)
 {
-   return core::http::secure_cookie::readSecureCookie(request, kUserIdentifier);
+   return core::http::secure_cookie::readSecureCookie(request, kUserIdCookie);
 }
 
 void removeUserIdentifier(const http::Request& request,
                           http::Response* pResponse)
 {
    core::http::secure_cookie::remove(request,
-                                     kUserIdentifier,
+                                     kUserIdCookie,
                                      "/",
                                      pResponse,
                                      boost::algorithm::starts_with(request.absoluteUri(), "https"));
@@ -374,7 +372,7 @@ void setUserIdentifier(const http::Request& request,
          expiry = boost::none;
 
       // set the cookie
-      core::http::secure_cookie::set(kUserIdentifier,
+      core::http::secure_cookie::set(kUserIdCookie,
                                      userIdentifier,
                                      request,
                                      boost::posix_time::hours(24 * staySignedInDays),
@@ -397,7 +395,7 @@ void setUserIdentifier(const http::Request& request,
          expiry = boost::none;
 
       // set the secure user id cookie
-      core::http::secure_cookie::set(kUserIdentifier,
+      core::http::secure_cookie::set(kUserIdCookie,
                                      userIdentifier,
                                      request,
                                      boost::posix_time::minutes(authTimeoutMinutes),
@@ -578,6 +576,11 @@ void googleSignIn(const core::http::Request& request,
 {
    // encode state
    std::string appUri = request.formFieldValue("appUri");
+
+   // strip off preceding / in the appUri path param
+   // for some reason google does not like this, and will infinitely redirect back to the login page
+   boost::trim_left_if(appUri, boost::is_any_of("/"));
+
    std::string staySignedIn = request.formFieldValue("staySignedIn");
    if (staySignedIn != "1")
       staySignedIn = "0";
