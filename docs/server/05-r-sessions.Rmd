@@ -125,11 +125,11 @@ When an R session starts up, the following scripts are run:
 
 1. Any PAM session modules{.pro-feature}
 2. The startup script for the R version in use{.pro-feature}
-2. The `/etc/rstudio/rsession-profile` script{.pro-feature}
-3. System and user shell profile scripts, such as `.bash_profile`{.pro-feature}
-4. `.Rprofile` and other R initialization scripts; see [Initialization at the Start of a Session](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) for details
-5. RStudio-internal session startup scripts
-6. The `rstudio.sessionInit` hook
+3. The `/etc/rstudio/rsession-profile` script{.pro-feature}
+4. System and user shell profile scripts, such as `.bash_profile`{.pro-feature}
+5. `.Rprofile` and other R initialization scripts; see [Initialization at the Start of a Session](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) for details
+6. RStudio-internal session startup scripts
+7. The `rstudio.sessionInit` hook
 
 The very last of these provides a way to run code after the R session is fully booted and ready to use; since it only runs in RStudio it can be used to finalize R sessions in RStudio-specific ways, using for example methods in the `rstudioapi` package. Here is an example that prints the RStudio version in new R sessions:
 
