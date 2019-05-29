@@ -115,15 +115,6 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
 
 }
 
-void pingHandler(const http::Request& request,
-                 http::Response* pResponse)
-{
-   pResponse->setStatusCode(http::status::Ok);
-
-   // do not refresh credentials since graphs are updated automatically
-   pResponse->addHeader(kRStudioRpcRefreshAuthCreds, "0");
-}
-
 void defaultRequestHandler(const http::Request& request,
                            http::Response* pResponse)
 {
@@ -298,10 +289,6 @@ int main(int argc, char * const argv[])
       error = initBlock.execute();
       if (error)
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-
-      // add a ping handler so admin pages can check to see if their auth is up-to-date
-      // if their auth expires, they will use that information to redirect to the sign in page
-      s_pHttpServer->addBlockingHandler(kAdmin "/ping", pingHandler);
 
       // add default handler
       s_pHttpServer->addBlockingHandler(kAdmin, defaultRequestHandler);
