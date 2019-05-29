@@ -41,6 +41,8 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 
+#include <session/SessionConstants.hpp>
+
 #include "AccountsMapping.hpp"
 #include "../ServerLoginPages.hpp"
 
@@ -455,6 +457,7 @@ void handleGoogleUserEmailResponse(
 
          // redirect
          response.setMovedTemporarily(pConn->request(), authState.appUri);
+         response.addHeader(kRStudioNoTransformRedirect, "1");
          pConn->writeResponse(response);
       }
       else
@@ -571,14 +574,25 @@ void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
    }
 }
 
-void googleSignIn(const core::http::Request& request,
-                  core::http::Response* pResponse)
+void googleSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 {
+   const http::Request& request = pConn->request();
+   http::Response& response = pConn->response();
+
    // encode state
    std::string appUri = request.formFieldValue("appUri");
 
    // strip off preceding / in the appUri path param
    // for some reason google does not like this, and will infinitely redirect back to the login page
+   boost::trim_left_if(appUri, boost::is_any_of("/"));
+
+   // fix up the redirect uri to be the original uri replaced with the redirect uri
+   std::string originalUri = pConn->originalUri();
+   boost::replace_all(originalUri, kAuthGoogleSignIn, appUri);
+   http::URL uri(originalUri);
+   appUri = uri.path();
+
+   // again, we need to trim off preceding / characters
    boost::trim_left_if(appUri, boost::is_any_of("/"));
 
    std::string staySignedIn = request.formFieldValue("staySignedIn");
@@ -608,7 +622,8 @@ void googleSignIn(const core::http::Request& request,
    std::string url = "https://accounts.google.com/o/oauth2/auth?" + queryString;
 
    // redirect
-   pResponse->setMovedTemporarily(request, url);
+   response.setMovedTemporarily(request, url);
+   pConn->writeResponse();
 }
 
 void signIn(const core::http::Request& request,
@@ -664,7 +679,7 @@ Error initialize()
       auth::handler::registerHandler(gaHandler);
 
       // add google specific handlers
-      uri_handlers::addBlocking("/" kAuthGoogleSignIn, googleSignIn);
+      uri_handlers::add("/" kAuthGoogleSignIn, googleSignIn);
       uri_handlers::add("/" kAuthGoogleCallback, googleOAuthCallback);
 
       return Success();

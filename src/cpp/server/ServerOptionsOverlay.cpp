@@ -824,6 +824,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          overlayOptions_[kServerUserHomePage] = "1";
       }
 
+      // forcefully enable multiple sessions
+      if (!getServerBoolOption(kServerMultiSession))
+      {
+         LOG_WARNING_MESSAGE("Multi session support is requred for launcher sessions "
+                             "so it has automatically been enabled.");
+         overlayOptions_[kServerMultiSession] = "1";
+      }
+
       // do not allow creation of container user if running containers as root
       // (this configuration combination does not make sense)
       if (getServerBoolOption(kLauncherSessionsContainerRunAsRoot) &&
