@@ -31,6 +31,7 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -316,11 +317,17 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          }
 
          // copy over auth cookies that were refreshed
-         // we only do this for JupyterLab because the notebook plugin handles refreshing auth credentials
+         // we do this for JupyterLab because the notebook plugin handles refreshing auth credentials
          // currently there is no JupyterLab plugin, so for now we just always refresh auth when the user
          // has a JupyterLab session open (it never expires), as we have no effective way to determine
          // if the session is in use, and we do not want to force users to log in again while using the session
-         http::Headers extraHeaders = pContext->context().scope.isJupyterLab() ?
+         // we also do this for Jupyter Notebook sessions that were authorized that did not present with a user id cookie
+         // this can only occur in proxied auth, and this works around the case where the user id cookie will mysteriously
+         // disappear during startup of a Jupyter Notebook
+         bool copyAuthCookies = pContext->context().scope.isJupyterLab() ||
+               (pContext->context().scope.isJupyterNotebook() &&
+                pContext->request()->cookieValue(kUserIdCookie).empty());
+         http::Headers extraHeaders = copyAuthCookies ?
                   getAuthCookies(pContext->connection()->response()) :
                   http::Headers();
          pContext->connection()->writeResponse(alteredResponse,
