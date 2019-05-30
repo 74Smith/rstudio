@@ -508,8 +508,9 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
          // find the best matching R version
          r_util::RVersion profileRVersion = userProfiles().rVersion(mergedProfile.rVersion);
          r_util::RVersion correctedRVersion = r_util::selectVersion(profileRVersion.number(),
-                                                                   profileRVersion.homeDir().absolutePath(),
-                                                                   versions);
+                                                                    profileRVersion.homeDir().absolutePath(),
+                                                                    profileRVersion.label(),
+                                                                    versions);
 
          // get the environment variables for this R version
          EnvironmentVars vars = correctedRVersion.environment();

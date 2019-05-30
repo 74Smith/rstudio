@@ -123,7 +123,8 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             }
             
             ImageResource image = null;
-            if (version.getRHome().equals(versionsInfo.getRVersionHome()))
+            if (version.getRHome().equals(versionsInfo.getRVersionHome()) &&
+                version.getLabel().equals(versionsInfo.getRVersionLabel()))
                image = new ImageResource2x(ThemeResources.INSTANCE.menuCheck2x());
             
             String html = AppCommand.formatMenuLabel(

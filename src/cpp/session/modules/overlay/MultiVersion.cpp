@@ -152,6 +152,15 @@ json::Object rVersionsInfo()
       defaultRVersionHome = versionSettings.defaultRVersionHome();
    rVersionsInfoJson["default_r_version_home"] = defaultRVersionHome;
 
+   // default R version label
+   // this does not flow from upstream environment variables and is only read from disk
+   //
+   // in the case where the default version comes from env variables, the user is unable
+   // to specify the label (this is only defined in r-versions file), so we do not need
+   // to check for its existence in an env var
+   std::string defaultRVersionLabel = versionSettings.defaultRVersionLabel();
+   rVersionsInfoJson["default_r_version_label"] = defaultRVersionLabel;
+
    // preserve R version of projects
    rVersionsInfoJson["restore_project_r_version"]
                            = versionSettings.restoreProjectRVersion();
@@ -176,7 +185,7 @@ void onDeferredInit(bool newSession)
                                       kSessionSharedStoragePath)));
       verSettings.setProjectLastRVersion(projectDir,
                                          module_context::sharedProjectScratchPath(),
-                                         rVersion(), rHomeDir());
+                                         rVersion(), rHomeDir(), rVersionLabel());
    }
 }
 
@@ -215,18 +224,20 @@ Error getProjectRVersion(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   std::string rVersion, rVersionHome;
+   std::string rVersion, rVersionHome, rVersionLabel;
    RVersionSettings versionSettings(module_context::userScratchPath(),
          core::FilePath(session::options().getOverlayOption(
                      kSessionSharedStoragePath)));
    versionSettings.readProjectLastRVersion(projectDir,
                                            module_context::sharedProjectScratchPath(),
                                            &rVersion,
-                                           &rVersionHome);
+                                           &rVersionHome,
+                                           &rVersionLabel);
 
    json::Object versionJson;
    versionJson["version"] = rVersion;
    versionJson["r_home"] = rVersionHome;
+   versionJson["label"] = rVersionLabel;
    pResponse->setResult(versionJson);
 
    return Success();

@@ -109,7 +109,7 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
          pSession->setRVersion(version, rHome, label);
 
          // if we had a project directory as well then
-         // set it's version (this is necessary because
+         // set its version (this is necessary because
          // project versions override session versions)
          if (isProject)
          {
@@ -120,7 +120,8 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
             verSettings.setProjectLastRVersion(directory,
                                                module_context::sharedProjectScratchPath(),
                                                version,
-                                               rHome);
+                                               rHome,
+                                               label);
          }
       }
       else
