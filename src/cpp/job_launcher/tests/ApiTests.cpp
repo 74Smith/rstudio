@@ -142,10 +142,17 @@ void ensureResponseCode(const http::Response& response, int code, bool* success,
 
 test_context("ApiTests")
 {
-   test_that("Secure cookie init")
+   test_that("Test init")
    {
       // not really a test - just pre-test initialization
       REQUIRE_FALSE(http::secure_cookie::initialize());
+
+      // create rstudio-server and test users needed by these tests
+      core::system::ProcessResult result;
+      core::system::ProcessOptions options;
+      options.threadSafe = true;
+      REQUIRE_FALSE(core::system::runCommand("useradd rstudio-server", options, &result));
+      REQUIRE_FALSE(core::system::runCommand("useradd test-user", options, &result));
    }
 
    test_that("Api can encode/decode job ids")
