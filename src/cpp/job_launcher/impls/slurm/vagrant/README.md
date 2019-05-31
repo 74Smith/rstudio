@@ -1,17 +1,13 @@
 How to Launch a Small Slurm Cluster with RStudio
 ================================================
-
 Warning: Following these instructions will create new users on the host machine. The intention is for RSP to run on the host machine and connect to the slurm cluster running on the vagrant machines. It will also modify the hosts `/etc/fstab` so that the new users will have their home folders provided by the nfs server running on one of the vagrant machines.
 
-1. Copy a valid RStudio Pro license file with launcher enabled to this folder.
-2. Configure vagrant-conf.yml as desired (see "Configuring the Scripts" below).
-3. Run `./start_slurm_cluster`.
-    a. Automatically created users have the same password as their username.
-    b. Only one cluster can be running on a given host regardless of provider. 
-    c. Only one `aws` provided cluster can be running per AWS VPN.
-4. To incorporate changes to the RStudio Launcher Slurm plugin, or changes to the launcher configuration, slurm launcher configuration, or slurm launcher user profiles configuration, run `./restart_slurm_cluster <path/to/cpp-build> [0|1]`. The second parameter chooses whether to copy the debug symbols or not (0 for no, 1 for yes).
-5. Access rstudio server by navigating to 10.0.0.3 in a broswer of your choice. (When using AWS as a vagrant provider, use the public IP of the control node instead).
-6. Alternately, you can configure the Slurm Launcher Plugin to connect to the `control` node by installing slurm locally and configuring the local `s` tools (e.g. `scontrol`, `sinfo`) to connect to the `control` node RStudio Server locally. This can usually be done by copying the same `slurm.conf` file to your local `/usr/local/etc/` folder.
+Support for AWS
+===============
+If you are going to use the AWS provider, you must install the vagrant-aws plugin and a dummy AWS box before you can launch the cluster. This should only need to be done once per machine. To do this, follow the steps below:
+
+1. Run `vagrant plugin install vagrant-aws` to install the vagrant-aws plugin.
+2. Run `vagrant box add aws https://github.com/mitchellh/vagrant-aws/raw/master/dummy.box` to add the box. The name of the box (`aws`) is important because the vagrantfile refers to the box by name.
 
 Configuring the Scripts
 =======================
@@ -38,6 +34,18 @@ build-gwt: <(0|1) - optional, default = 1. If build-rsp == 1, setting this to 0 
 ```
 
 The `local-rsp-port` and `provisioner` fields are always required and the `private-key` field may optionally be provided for any provisioner. All of the fields are required for the AWS provisioner.
+
+Launching the Cluster
+=====================
+1. Copy a valid RStudio Pro license file with launcher enabled to this folder.
+2. Configure vagrant-conf.yml as desired (see "Configuring the Scripts" below).
+3. Run `./start_slurm_cluster`.
+    a. Automatically created users have the same password as their username.
+    b. Only one cluster can be running on a given host regardless of provider. 
+    c. Only one `aws` provided cluster can be running per AWS VPN.
+4. To incorporate changes to the RStudio Launcher Slurm plugin, or changes to the launcher configuration, slurm launcher configuration, or slurm launcher user profiles configuration, run `./restart_slurm_cluster <path/to/cpp-build> [0|1]`. The second parameter chooses whether to copy the debug symbols or not (0 for no, 1 for yes).
+5. Access rstudio server by navigating to 10.0.0.3 in a broswer of your choice. (When using AWS as a vagrant provider, use the public IP of the control node instead).
+6. Alternately, you can configure the Slurm Launcher Plugin to connect to the `control` node by installing slurm locally and configuring the local `s` tools (e.g. `scontrol`, `sinfo`) to connect to the `control` node RStudio Server locally. This can usually be done by copying the same `slurm.conf` file to your local `/usr/local/etc/` folder.
 
 Restarting the Cluster
 ======================
