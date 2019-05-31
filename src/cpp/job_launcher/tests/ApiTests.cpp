@@ -151,8 +151,10 @@ test_context("ApiTests")
       core::system::ProcessResult result;
       core::system::ProcessOptions options;
       options.threadSafe = true;
-      REQUIRE_FALSE(core::system::runCommand("useradd rstudio-server", options, &result));
-      REQUIRE_FALSE(core::system::runCommand("useradd test-user", options, &result));
+      REQUIRE_FALSE(core::system::runCommand("groupadd rstudio-server", options, &result));
+      REQUIRE_FALSE(core::system::runCommand("groupadd test-user", options, &result));
+      REQUIRE_FALSE(core::system::runCommand("useradd rstudio-server -g rstudio-server", options, &result));
+      REQUIRE_FALSE(core::system::runCommand("useradd test-user -g test-user", options, &result));
    }
 
    test_that("Api can encode/decode job ids")
