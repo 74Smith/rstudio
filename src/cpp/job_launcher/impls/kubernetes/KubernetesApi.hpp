@@ -50,6 +50,7 @@ public:
                  const std::string& authToken,
                  const std::string& kubernetesNamespace,
                  bool verifySslCerts,
+                 const std::string& certificateAuthority,
                  unsigned int collectionFetchLimit);
 
    core::Error initialize();
@@ -185,6 +186,7 @@ private:
    std::string authToken_;
    std::string kubernetesNamespace_;
    bool verifySslCerts_;
+   std::string certificateAuthority_;
    std::string protocol_;
    std::string host_;
    std::string port_;
@@ -194,6 +196,7 @@ private:
    boost::mutex mutex_;
 
    core::Error parseUrl();
+   core::Error decodeCertificateAuthority();
    std::string createApiUri(const std::string& relativeUri);
    std::string createApiUrl(const std::string& relativeUri);
 

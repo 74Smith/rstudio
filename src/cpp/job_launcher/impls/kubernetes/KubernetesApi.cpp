@@ -15,6 +15,7 @@
 
 #include "KubernetesApi.hpp"
 
+#include <core/Base64.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/URL.hpp>
@@ -34,12 +35,14 @@ KubernetesApi::KubernetesApi(boost::asio::io_service& ioService,
                              const std::string& authToken,
                              const std::string& kubernetesNamespace,
                              bool verifySslCerts,
+                             const std::string& certificateAuthority,
                              unsigned int collectionFetchLimit) :
    ioService_(ioService),
    baseUrl_(baseUrl),
    authToken_(authToken),
    kubernetesNamespace_(kubernetesNamespace),
-   verifySslCerts_(verifySslCerts)
+   verifySslCerts_(verifySslCerts),
+   certificateAuthority_(certificateAuthority)
 
 {
    fetchLimitStr_ = "limit=" + safe_convert::numberToString(collectionFetchLimit);
@@ -59,9 +62,34 @@ Error KubernetesApi::parseUrl()
    return Success();
 }
 
+Error KubernetesApi::decodeCertificateAuthority()
+{
+   // if no cert authority was specified, do not attempt to decode it
+   if (certificateAuthority_.empty())
+      return Success();
+
+   std::string certAuthority;
+   Error error = base64::decode(certificateAuthority_, &certAuthority);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not base64 decode certificate-authority");
+      return error;
+   }
+
+   // successfully base64 decoded the cert data - overwrite the
+   // variable with decoded cert data as that is what needs to be
+   // passed to the SSL client
+   certificateAuthority_ = certAuthority;
+   return Success();
+}
+
 Error KubernetesApi::initialize()
 {
-   return parseUrl();
+   Error error = parseUrl();
+   if (error)
+      return error;
+
+   return decodeCertificateAuthority();
 }
 
 boost::shared_ptr<http::IAsyncClient> KubernetesApi::
@@ -71,7 +99,11 @@ createKubernetesClient(boost::asio::io_service& ioService)
 
    if (protocol_ == "https")
    {
-      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService, host_, port_, verifySslCerts_);
+      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService,
+                                                              host_,
+                                                              port_,
+                                                              verifySslCerts_,
+                                                              certificateAuthority_);
    }
    else
    {

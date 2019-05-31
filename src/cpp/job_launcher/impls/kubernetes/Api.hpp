@@ -50,6 +50,7 @@ public:
        const std::string& authToken,
        const std::string& kubernetesNamespace,
        bool verifySslCerts,
+       const std::string& certificateAuthority,
        unsigned int fetchLimit,
        unsigned int watchTimeoutSeconds,
        const boost::posix_time::time_duration& jobExpirationTime,
