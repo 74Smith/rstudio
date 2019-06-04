@@ -75,26 +75,26 @@ export default class DisplayModel {
          });
       }
 
-      // merge Jupyter notebooks with projects
-      // we only do this if a Jupyter workbench is defined
-      // otherwise, we do not want to show notebooks
-      if (model.workbenches.find(value => value.startsWith("Jupyter"))) {
-         for (const notebook of model.notebooks) {
-            model.projects.push({
-               canonical_path: notebook.path,
-               id:             "",
-               is_shared:      false,
-               last_used:      notebook.last_used,
-               last_used_formatted: "",
-               last_used_today: false,
-               name:           notebook.name,
-               owner:          "Me",
-               path:           notebook.path, 
-               path_formatted: "", 
-               url:            "",
-            });
-         }
-      }  
+     //      // merge Jupyter notebooks with projects
+     //      // we only do this if a Jupyter workbench is defined
+     //      // otherwise, we do not want to show notebooks
+     //      if (model.workbenches.find(value => value.startsWith("Jupyter"))) {
+     //         for (const notebook of model.notebooks) {
+     //            model.projects.push({
+     //               canonical_path: notebook.path,
+     //               id:             "",
+     //               is_shared:      false,
+     //               last_used:      notebook.last_used,
+     //               last_used_formatted: "",
+     //               last_used_today: false,
+     //               name:           notebook.name,
+     //               owner:          "Me",
+     //               path:           notebook.path, 
+     //               path_formatted: "", 
+     //               url:            "",
+     //            });
+     //         }
+     //      }  
 
       // sort the projects list for recency
       model.projects.sort((p1, p2) => {

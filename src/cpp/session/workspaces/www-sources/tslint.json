@@ -1,5 +1,9 @@
 {
+  "defaultSeverity": "warning",
   "extends": ["tslint:recommended", "tslint-react", "tslint-config-prettier"],
+  "rules": {
+    "comment-format": [false]
+  },
   "linterOptions": {
     "exclude": [
       "config/**/*.js",

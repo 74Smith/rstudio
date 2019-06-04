@@ -19,6 +19,7 @@
 
 #include <boost/algorithm/string/trim.hpp>
 
+#include <core/Log.hpp>
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
 
@@ -43,7 +44,7 @@ FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
    if (devMode)
    {
       FilePath currentPath = FilePath::safeCurrentPath(installPath);
-      activationPath = currentPath.complete("activation/license-manager");
+      activationPath = currentPath.complete("src/cpp/activation/license-manager");
    }
 
    if (activationPath.empty())

@@ -18,6 +18,10 @@ cp build/static/js/main.*.js ../www-workspaces/static/js/
 rm -f ../www-workspaces/static/css/main.*.css
 cp build/static/css/main.*.css ../www-workspaces/static/css/
 
+# clean out existing compiled media and copy new
+rm -f ../www-workspaces/static/media/*
+cp build/static/media/* ../www-workspaces/static/media/
+
 # copy root HTML
 cp build/index.html ../www-workspaces/index.htm
 

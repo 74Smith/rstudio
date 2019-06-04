@@ -15,15 +15,14 @@
 
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import About from './About';
 import DisplayModel from "./DisplayModel"
 import Job from './Job';
 import LaunchModal from './LaunchModal';
 import Modal from './Modal';
 import { IModalProps } from './Modal';
 import Model from './Model';
-import Project from './Project';
-import Published from './Published';
+//import Project from './Project';
+//import Published from './Published';
 import Session from './Session';
 
 interface IHomepageState {
@@ -123,13 +122,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                      onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}
                      onForceQuit={onForceQuit} onSuspend={onSuspend}/> )
       });
-      const projects = model.projects.map((p: IRecentProject):JSX.Element => {
-         const onNavigate = () => {
-            that.navigateProject(p);
-         }
-         return (
-            <Project project={p} key={p.id} onNavigate={onNavigate} /> )
-      });
+//      const projects = model.projects.map((p: IRecentProject):JSX.Element => {
+//         const onNavigate = () => {
+//            that.navigateProject(p);
+//         }
+//         return (
+//            <Project project={p} key={p.id} onNavigate={onNavigate} /> )
+//      });
       const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
           return (
              <Job job={j} key={j.id} />);
@@ -139,185 +138,247 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
              <Job job={j} key={j.id} />);
       });
       // in launcher mode, only enable click-to-open for published content if we have a live session
-      const enableOpen = (model.has_sessions || !model.launcher_sessions);
-      const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
-          return (
-             <Published kind="app" enable={enableOpen} record={p} key={p.appPath}/>
-          );
-      });
-      const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
-          return (
-             <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
-          );
-      });
-      const reload = () => {
-         window.location.reload();
-      }
-      return (
-         <div id="view" className={"container " + (enabled ? "enabled" : "disabled")}>
-            <form method="post" action="../../../auth-sign-out">
-              <input type="hidden" name="csrf-token" ref={this.csrf}/>
-              <div className="header-box">
-                <img className="logo-image" src="images/rstudio-logo.png" />
-                <span className="username">
-                 { model.username }
-                 <input type="image" alt="Sign Out" src="images/signOut.png" />
-                </span>
-                <h2>RStudio Server Pro</h2>
+//      const enableOpen = (model.has_sessions || !model.launcher_sessions);
+//      const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
+//          return (
+//             <Published kind="app" enable={enableOpen} record={p} key={p.appPath}/>
+//          );
+//      });
+//      const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
+//          return (
+//             <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
+//          );
+//      });
+//      const reload = () => {
+//         window.location.reload();
+//      }
+
+       const rStudioHeader = (
+        <div id="rStudioHeader">
+          <div className="band">
+            <div className="innards bandContent">
+
+              <div id="logoContainer">
+                <span className="productLogo" />
               </div>
-            </form>
-            { model.jobs_error !== null && 
-               <div className="job-error alert alert-warning">
-                  <span className="glyphicon glyphicon-warning-sign" />
-                  &nbsp;&nbsp;
-                  <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
-                  <div className="error-actions">
-                     <button onClick={ reload }>Retry</button>
-                     &nbsp;
-                     <button data-toggle="collapse" data-target="#job-error-details">
-                        Error Details
-                     </button>
+          
+              <div id="rightSideContainer">
+                <div className="flexCenter">
+
+                  <div id="currentUser">
+                    <div className="user">
+                      <div className="userName">{model.username}</div>
+                    </div>
                   </div>
-                  <div className="collapse error-details" id="job-error-details">
-                  <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
-                  {model.jobs_error.error.error && 
-                     <div>
-                        <p>{model.jobs_error.error.error.message}</p>
-                        { model.jobs_error.error.error.location &&  
-                           <code>{model.jobs_error.error.error.location}</code> }
-                     </div>
-                  }
+                  <div className="menu">
+                    <div className="menuItems">
+                      <div className="menuItem">
+                        <form method="post" action="../../../auth-sign-out">
+                          <input type="hidden" name="csrf-token" ref={this.csrf}/>
+                          <input className="menuItem" type="submit" value="Logout" />
+                        </form>
+                      </div>
+                    </div>
                   </div>
-               </div>
-            }
-            <div className="row">
-               <div className="col-md-9 col-xs-9">
-                  <h3 className="task-header">Active Sessions</h3>
-                  { model.has_sessions && enabled && [
-                     ( <button className="new-session" onClick={this.launchEmptySession}><img src="images/newSession.png" className="task-tools-img" /> New</button> ), 
-                     ( <button className="task-tools" name="task-tools" onClick={this.suspendSessions}><span className="glyphicon glyphicon-download-alt" /> Suspend </button> ), 
-                     ( <button className="task-tools" name="task-tools" onClick={this.shutdownSessions}><img src="images/shutdownSession.png" className="task-tools-img" /> Quit</button> ), 
-                     ( <button className="task-tools" name="task-tools" onClick={this.killSessions}><img src="images/killSession.png" className="task-tools-img" /> Force Quit </button> ), 
-                  ] }
-               </div>
-               <div className="col-md-3 col-xs-3 text-right">
-                  { model.has_sessions && enabled &&
-                    <button className="task-tools select-all" name="task-tools" onClick={this.toggleSelectAll}> Select All <input type="checkbox" id="select-all" ref={this.selectAll} onClick={this.setSelectAll} /></button>
-                  }
-               </div>
-            </div>
-            <div className="row task-list">
-              {sessions.length === 0 && enabled &&
-                 <div className="col-md-4 col-xs-6">
-                   <div className="task">
-                     <img src="images/rstudio.png" className="task-icon" />
-                     <a className="task-header" href="#" onClick={this.launchEmptySession}>New Session</a>
-                     <a className="task-info" href="#" onClick={this.launchEmptySession}>
-                       Create a new R session<br />
-                       <br />
-                       <br />
-                     </a>
-                  </div>
-                 </div>}
-               {sessions}
-            </div>
-            { model.has_active_jobs && [
-               (<div className="row">
-                  <div className="col-md-9 col-xs-9">
-                     <h3 className="task-header">Active Jobs</h3>
-                  </div>
-                </div>),
-                (<div className="row task-list">
-                  {activeJobs}
-               </div>)
-            ] }
-            { model.has_completed_jobs && [(
-               <div className="row">
-                  <div className="col-md-9 col-xs-9">
-                     <h3 className="task-header">Completed Jobs ({completedJobs.length})</h3>
-                     <button className="task-tools expander" name="task-tools" data-toggle="collapse" data-target="#completed-row" aria-expanded="false" aria-controls="completed-row"> Show </button>
-                  </div>
-               </div>),
-               (<div className="row task-list collapse" id="completed-row">
-                  {completedJobs}
-                </div>)
-            ] }
-            <div className="row content-list">
-            <div className="col-md-8 col-xs-8">
-              <div className="content-box">
-               <img className="header-image" src="images/rstudio-project-large.png" />
-                {!model.launcher_sessions && (
-                   <div className="button-bar">
-                     <a href={model.open_project_url}>
-                       <img src="images/openProject.png" className="open-project-icon"/>
-                       <span>Open Project</span>
-                     </a>
-                     <span className="button-separator" />
-                     <a href={model.new_project_url}>
-                       <img src="images/newProject.png" />
-                       <span>New Project</span>
-                     </a>
-                   </div>)}
-                <h3>Projects</h3>
-                <table>
-                  <tr>
-                    <th colSpan={ 2 }>Recent Projects</th>
-                    <th>Directory</th>
-                    <th>Last Used</th>
-                    <th>Owner</th>
-                   </tr>
-                   {projects}
-                </table>
-                {!model.has_projects &&
-                  <div>
-                    <div className="empty-projects">No projects found.</div>
-                    <div className="empty-projects-help">
-                      {model.launcher_sessions &&
-                        <span>
-                          Learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
-                        </span>}
-                      {!model.launcher_sessions &&
-                        <span>
-                           <a href={model.new_project_url}>Create a new project</a>, 
-                            or learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
-                        </span>}
-                    </div> 
-                  </div>}
+
+                </div>
               </div>
-              { model.has_published && <div className="content-box">
-                   <img className="header-image" src="images/recently-published.png" />
-                   <h3>Recently Published</h3>
-                   <table className="recently-published">
-                   { model.has_apps && 
-                     <tr>
-                       <th colSpan={2}>App</th>
-                       <th>Directory</th>
-                       <th colSpan={2}>Published</th>
-                     </tr> }
-                   { publishedApps }
-                   { model.has_reports && 
-                     <tr>
-                       <th colSpan={2}>Report</th>
-                       <th>File</th>
-                       <th colSpan={2}>Published</th>
-                     </tr> }
-                   { publishedReports }
-                   </table>
-                </div> }
+
             </div>
-            <div className="col-md-4 col-xs-4">
-               <About />
-            </div>
-            </div>
-            <div className="row">
-              <div className="col-md-12 text-muted">
-               RStudio Server Pro {model.version}, build {model.build} ({model.short_commit}). &copy; 2009 &ndash; 2019 RStudio, Inc. 
-              </div>
-            </div>
-            <div id="dialogHost" />
-            <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} />
+          </div>
         </div>
       );
+
+//      let modelJobsErrors = model.jobs_error == null ? null : (
+//          <div className="job-error alert alert-warning">
+//             <span className="glyphicon glyphicon-warning-sign" />
+//             &nbsp;&nbsp;
+//             <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+//             <div className="error-actions">
+//                <button onClick={ reload }>Retry</button>
+//                &nbsp;
+//                <button data-toggle="collapse" data-target="#job-error-details">
+//                   Error Details
+//                </button>
+//             </div>
+//             <div className="collapse error-details" id="job-error-details">
+//             <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
+//             {model.jobs_error.error.error && 
+//                <div>
+//                   <p>{model.jobs_error.error.error.message}</p>
+//                   { model.jobs_error.error.error.location &&  
+//                      <code>{model.jobs_error.error.error.location}</code> }
+//                </div>
+//             }
+//             </div>
+//          </div>
+//      );
+
+//      let projects = (
+//                 <h3>Projects</h3>
+//                 <table>
+//                   <tr>
+//                     <th colSpan={ 2 }>Recent Projects</th>
+//                     <th>Directory</th>
+//                     <th>Last Used</th>
+//                     <th>Owner</th>
+//                    </tr>
+//                    {projects}
+//                 </table>
+//                 {!model.has_projects &&
+//                   <div>
+//                     <div className="empty-projects">No projects found.</div>
+//                     <div className="empty-projects-help">
+//                       {model.launcher_sessions &&
+//                         <span>
+//                           Learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
+//                         </span>}
+//                       {!model.launcher_sessions &&
+//                         <span>
+//                            <a href={model.new_project_url}>Create a new project</a>, 
+//                             or learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
+//                         </span>}
+//                     </div> 
+//                   </div>}
+//               </div>
+//      );
+
+      const sessionsTitleButtons = !!model.has_sessions && enabled ? (
+        <div className="actionBar inlnie showTitles">
+          <button className="action newSession emphasize" type="button">
+            <span className="actionTitle">New Session</span>
+          </button>
+          <button className="action suspend" type="button" onClick={this.suspendSessions}>
+            <span className="actionTitle">Suspend all</span>
+          </button>
+          <button className="action suspend" type="button" onClick={this.shutdownSessions}>
+            <span className="actionTitle">Quit all</span>
+          </button>
+        </div>
+      ) : null;
+
+      const sessionsTitle = (
+        <div className="sectionTitle flex">
+          <div>Sessions</div>
+          {sessionsTitleButtons}
+       </div>
+      );
+
+      const jobsTitle = (
+        <div className="sectionTitle flex">
+          <div>Jobs</div>
+        </div>
+      );
+
+      const jobsElem = (
+        <div>
+          {activeJobs}
+          {completedJobs}
+        </div>
+      );
+
+//      let projectsTitle = (
+//        <div className="sectionTitle flex">
+//          <div>Projects</div>
+//        </div>
+//      );
+
+//      let newProjectsElem = model.launcher_sessions ? null : (
+//        <div className="button-bar">
+//          <a href={model.open_project_url}>
+//            <img src="images/openProject.png" className="open-project-icon"/>
+//            <span>Open Project</span>
+//          </a>
+//          <span className="button-separator" />
+//          <a href={model.new_project_url}>
+//            <img src="images/newProject.png" />
+//            <span>New Project</span>
+//          </a>
+//        </div>
+//      );
+//
+//      let recentlyPublished = !model.has_published ? null : (
+//        <div className="content-box">
+//          <img className="header-image" src="images/recently-published.png" />
+//          <h3>Recently Published</h3>
+//          <table className="recently-published">
+//          { model.has_apps && 
+//            <tr>
+//              <th colSpan={2}>App</th>
+//              <th>Directory</th>
+//              <th colSpan={2}>Published</th>
+//            </tr> }
+//          { publishedApps }
+//          { model.has_reports && 
+//            <tr>
+//              <th colSpan={2}>Report</th>
+//              <th>File</th>
+//              <th colSpan={2}>Published</th>
+//            </tr> }
+//          { publishedReports }
+//          </table>
+//        </div>
+//      );
+
+    return (
+      <div id="main">
+
+        {rStudioHeader}
+
+        {/* Container styling */} 
+        <div className="band pushFooter">
+        <div className="bandContent mainPage dontPadExtra">
+        <div className="splitColumns withMobileMargins">
+
+          {/* Left column */}
+          <div className="column50">
+
+            {/* Sessions  */}
+            <div className="section extraMarginBottom">
+              {sessionsTitle}
+              {sessions}
+            </div>
+            {/* Jobs  */}
+            <div className="section extraMarginBottom">
+              {jobsTitle}
+              {jobsElem}
+            </div>
+          </div>
+
+
+          {/* Right column */}
+          <div className="column40">
+            {/* Projects  */}
+            <div className="section extraMarginBottom">
+            </div>
+            {/* Recently published  */}
+            <div className="section extraMarginBottom">
+            </div>
+          </div>
+
+          <div id="dialogHost" />
+          <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} />
+
+        </div>
+        </div>
+        </div>
+
+        <div id="rStudioFooter" className="band">
+          <div className="bandContent verticalPadding">
+            <div id="versionInfo">
+              RStudio Server Pro {model.version}, build {model.build} ({model.short_commit})
+            </div>
+            <div id="logos">
+              <div id="copyright">
+                &copy; 2009 &ndash; 2019 &nbsp;
+                <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">RStudio, Inc.</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    );
    }
 
    /**
@@ -527,9 +588,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       }
    }
 
-   private navigateProject(project: IRecentProject): void {
-      this.launchProjectSession(project);
-   }
+//   private navigateProject(project: IRecentProject): void {
+//      this.launchProjectSession(project);
+//   }
 
    private syncSelectAll() {
       if (this.selectAll.current === null) {
