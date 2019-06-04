@@ -89,7 +89,7 @@ std::string Cookie::cookieHeaderValue() const
 
       headerValue << "; expires=" ;
       headerValue << wd.as_short_string() << ", " 
-                  << ymd.day << "-" << ymd.month.as_short_string() << "-" 
+                  << ymd.day << " " << ymd.month.as_short_string() << " "
                   << ymd.year << " 23:59:59 GMT" ;
    }
 

@@ -28,6 +28,8 @@
 #include <core/http/Response.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
+
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
 
@@ -76,15 +78,31 @@ std::string baseAddressFromReferer(const std::string& referer)
                            &sessionScope,
                            nullptr);
 
-   // return the first part of the referer value up to the session id URL piece
-   std::string baseUrlStr = "/";
-   size_t pos = referer.find(sessionScope);
-   if (pos != std::string::npos)
-      baseUrlStr = referer.substr(0, pos);
-   http::URL baseUrl(baseUrlStr);
+   if (!sessionScope.empty())
+   {
+      // return the first part of the referer value up to the session id URL piece
+      std::string baseUrlStr = "/";
+      size_t pos = referer.find(sessionScope);
+      if (pos != std::string::npos)
+         baseUrlStr = referer.substr(0, pos);
+      http::URL baseUrl(baseUrlStr);
 
-   // return the path of the base URL (not including host and port information)
-   return baseUrl.path();
+      // return the path of the base URL (not including host and port information)
+      return baseUrl.path();
+   }
+   else
+   {
+       size_t index = referer.find("auth-sign-in");
+       if (index != std::string::npos)
+       {
+          // if we got here due to a sign-in redirect, get the base address
+          // as the first piece of the uri before the auth sign in
+          http::URL baseUrl(referer.substr(0, index - 1));
+          return baseUrl.path();
+       }
+   }
+
+   return std::string();
 }
 
 void lastProjectResponseHandler(const core::http::Request& request,
@@ -252,6 +270,10 @@ void sessionContextRequestFilter(
             // later when proxying Jupyter requests
             // to ensure that redirects to the home page are handled correctly
             pRequest->addHeader(kSessionBaseUrlHeader, baseAddress);
+
+            // save the original URI for later - if the user is not signed in,
+            // we will need to redirect back to this URI after sign in
+            pRequest->addHeader(kSessionOriginalUri, uri);
          }
          else
          {
