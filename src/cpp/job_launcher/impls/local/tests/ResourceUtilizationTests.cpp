@@ -112,7 +112,6 @@ test_context("ResourceUtilizationTests")
          error = resources.getCpuElapsedTimeSeconds(&cpuSeconds);
          REQUIRE_FALSE(error);
 
-         CHECK((cpuUsage >= 0.0 && cpuUsage <= 100.0));
          totalCpuUsage += cpuUsage;
 
          CHECK(cpuSeconds >= lastCpuSeconds);

@@ -303,7 +303,7 @@ test_context("LocalLauncherApiTests")
       writeStringToFile(s_jobsDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
       writeStringToFile(s_jobsDir.childPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
 
-      boost::shared_ptr<Api> api(new Api(s_testDir, true, seconds(2), seconds(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, seconds(1), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
 
       // initial state should contain the jobs loaded from disk
@@ -597,14 +597,12 @@ test_context("LocalLauncherApiTests")
       Job job;
       job.name = "Resource Job 1";
       job.user = s_testUser;
-      job.command = "python";
-      job.args = {"-c", "\"import time\nstart = time.time()\nwhile time.time() - start < 10:\n   i=5+5\""};
+      job.command = "python -c \"import time\nstart = time.time()\nwhile time.time() - start < 10:\n   i=5+5\"";
 
       Job job2;
       job2.name = "Resource Job 1";
       job2.user = s_testUser;
-      job2.command = "python";
-      job2.args = {"-c", "\"import time\nstart = time.time()\nwhile time.time() - start < 10:\n   i=100^3\n   time.sleep(1)\""};
+      job2.command = "python -c \"import time\nstart = time.time()\nwhile time.time() - start < 10:\n   i=100^3\n   time.sleep(1)\"";
 
       std::string jobId1;
       std::string jobId2;
@@ -768,9 +766,13 @@ test_context("LocalLauncherApiTests")
       job.name = "Output Job";
       job.user = s_testUser;
       job.command = "python";
-      job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 10:\n"
-                  "   print i\n   sys.stderr.write('{0}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
-                  "   sys.stderr.flush()\n   time.sleep(1)\""};
+      job.args = {"-c", "(lambda __g, __print, __y: [[[[(lambda __after: __y(lambda __this: lambda: (__print(i)"
+                        ", (sys.stderr.write('{0}'.format(i)), [(sys.stdout.flush(), (sys.stderr.flush(), (time"
+                        ".sleep(1), __this())[1])[1])[1] for __g['i'] in [((i + 1))]][0])[1])[1] if ((time.time()"
+                        "- start) < 10) else __after())())(lambda: None) for __g['start'] in [(time.time())]][0] "
+                        "for __g['i'] in [(0)]][0] for __g['sys'] in [(__import__('sys', __g, __g))]][0] for __g["
+                        "'time'] in [(__import__('time', __g, __g))]][0])(globals(), __import__('__builtin__', le"
+                        "vel=0).__dict__['print'], (lambda f: (lambda x: x(x))(lambda y: f(lambda: y(y)()))))"};
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
 
@@ -882,9 +884,13 @@ test_context("LocalLauncherApiTests")
       job.name = "Output Job";
       job.user = s_testUser;
       job.command = "python";
-      job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 100:\n"
-                  "   print i\n   sys.stderr.write('{0}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
-                  "   sys.stderr.flush()\n   time.sleep(1)\""};
+      job.args = {"-c", "(lambda __g, __print, __y: [[[[(lambda __after: __y(lambda __this: lambda: (__print(i)"
+                  ", (sys.stderr.write('{0}'.format(i)), [(sys.stdout.flush(), (sys.stderr.flush(), (time"
+                  ".sleep(1), __this())[1])[1])[1] for __g['i'] in [((i + 1))]][0])[1])[1] if ((time.time()"
+                  "- start) < 10) else __after())())(lambda: None) for __g['start'] in [(time.time())]][0] "
+                  "for __g['i'] in [(0)]][0] for __g['sys'] in [(__import__('sys', __g, __g))]][0] for __g["
+                  "'time'] in [(__import__('time', __g, __g))]][0])(globals(), __import__('__builtin__', le"
+                  "vel=0).__dict__['print'], (lambda f: (lambda x: x(x))(lambda y: f(lambda: y(y)()))))"};
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
 
@@ -1015,9 +1021,13 @@ test_context("LocalLauncherApiTests")
       job.name = "Output Job";
       job.user = s_testUser;
       job.command = "python";
-      job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 10:\n"
-                  "   print i\n   sys.stderr.write('{0}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
-                  "   sys.stderr.flush()\n   time.sleep(1)\""};
+      job.args = {"-c", "(lambda __g, __print, __y: [[[[(lambda __after: __y(lambda __this: lambda: (__print(i)"
+                  ", (sys.stderr.write('{0}'.format(i)), [(sys.stdout.flush(), (sys.stderr.flush(), (time"
+                  ".sleep(1), __this())[1])[1])[1] for __g['i'] in [((i + 1))]][0])[1])[1] if ((time.time()"
+                  "- start) < 10) else __after())())(lambda: None) for __g['start'] in [(time.time())]][0] "
+                  "for __g['i'] in [(0)]][0] for __g['sys'] in [(__import__('sys', __g, __g))]][0] for __g["
+                  "'time'] in [(__import__('time', __g, __g))]][0])(globals(), __import__('__builtin__', le"
+                  "vel=0).__dict__['print'], (lambda f: (lambda x: x(x))(lambda y: f(lambda: y(y)()))))"};
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(2, s_testUser, job.toJson()));
       api->handleSubmitJob(jobRequest);

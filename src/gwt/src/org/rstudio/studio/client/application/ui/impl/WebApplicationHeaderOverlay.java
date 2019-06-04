@@ -1,7 +1,7 @@
 /*
  * WebApplicationHeaderOverlay.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -101,6 +101,7 @@ public class WebApplicationHeaderOverlay
                                                globalDisplay_,
                                                commands_); 
          sessionsButton_ = new ToolbarButton("Sessions", 
+                                             ToolbarButton.NoTitle,
                                              (ImageResource)null,
                                              sessionsMenu_,
                                              true);
@@ -184,9 +185,10 @@ public class WebApplicationHeaderOverlay
       if (sessionInfo.getAllowFullUI())
       {
           ToolbarButton homeButton = new ToolbarButton(
+                ToolbarButton.NoText,
+                "RStudio Server Home",
                      new ImageResource2x(RESOURCES.serverHome2x()),
                   (event) -> WindowEx.get().setLocationHref(sessionInfo.getUserHomePageUrl()));
-          homeButton.setTitle("RStudio Server Home");
           context.addUserCommand(homeButton);
       }
 

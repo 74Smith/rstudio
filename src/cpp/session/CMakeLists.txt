@@ -188,8 +188,6 @@ set (SESSION_SOURCE_FILES
    modules/presentation/SlideQuizRenderer.cpp
    modules/presentation/SlideRenderer.cpp
    modules/presentation/SlideRequestHandler.cpp
-   modules/presentation/Tutorial.cpp
-   modules/presentation/TutorialInstaller.cpp
    modules/preview/SessionPreview.cpp
    modules/rmarkdown/SessionRMarkdown.cpp
    modules/rmarkdown/SessionRmdNotebook.cpp
@@ -238,7 +236,6 @@ set (SESSION_SOURCE_FILES
 if(RSTUDIO_SERVER)
    # pro server-only source files
    set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
-      modules/presentation/TutorialInstaller.cpp
       modules/overlay/SessionCollabEdit.cpp
       modules/overlay/SessionCollabNotebook.cpp
       modules/overlay/SessionOverlay.cpp

@@ -52,6 +52,8 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       
       toolbar_ = new Toolbar();
       allJobs_ = new ToolbarButton(
+            ToolbarButton.NoText,
+            "Show all jobs",
             commands_.helpBack().getImageResource(), evt ->
       {
          // deselect current job
@@ -109,6 +111,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       
       sortButton_ = new ToolbarButton(
             sortMenu_.getCurrentSortName(),
+            ToolbarButton.NoTitle,
             new ImageResource2x(icons.more_actions2x()),
             sortMenu_);
    

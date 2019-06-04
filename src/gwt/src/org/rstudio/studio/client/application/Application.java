@@ -171,6 +171,11 @@ public class Application implements ApplicationEventHandlers
       Widget w = view_.getWidget();
       rootPanel.add(w);
 
+      // a11y landmarks, we are a role=application, but wrapping that in a role=main helps
+      // placate various automated accessibility checks
+      rootPanel.getElement().setAttribute("role", "main");
+      w.getElement().setAttribute("role", "application");
+
       rootPanel.setWidgetTopBottom(w, 0, Style.Unit.PX, 0, Style.Unit.PX);
       rootPanel.setWidgetLeftRight(w, 0, Style.Unit.PX, 0, Style.Unit.PX);
 
@@ -1021,6 +1026,22 @@ public class Application implements ApplicationEventHandlers
          commands_.zoomActualSize().remove();
          commands_.zoomIn().remove();
          commands_.zoomOut().remove();
+      }
+      
+      // remove main menu commands in desktop mode
+      if (Desktop.isDesktop())
+      {
+         commands_.showFileMenu().remove();
+         commands_.showEditMenu().remove();
+         commands_.showCodeMenu().remove();
+         commands_.showViewMenu().remove();
+         commands_.showPlotsMenu().remove();
+         commands_.showSessionMenu().remove();
+         commands_.showBuildMenu().remove();
+         commands_.showDebugMenu().remove();
+         commands_.showProfileMenu().remove();
+         commands_.showToolsMenu().remove();
+         commands_.showHelpMenu().remove();
       }
       
       // show new session when appropriate

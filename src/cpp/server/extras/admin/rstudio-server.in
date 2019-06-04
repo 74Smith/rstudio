@@ -148,15 +148,15 @@ case "$1" in
 
     stop)
         daemonCmd "stop"
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rsession
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rworkspaces 2>/dev/null
+        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
+        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     restart)
         testConfig || exit $?
         daemonCmd "restart"
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rsession
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rworkspaces 2>/dev/null
+        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
+        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     test-config)
@@ -195,11 +195,11 @@ case "$1" in
         ;;
 
     suspend-all)
-        killall -s USR1 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces 2>/dev/null
+        if (pidof rworkspaces >/dev/null); then killall -s USR1 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         if launcherSessionsEnabled; then
            suspendAllLauncherSessions
         else
-           killall -s USR1 $2 $3 $4 $5 $6 $7 $8 $9 rsession
+           if (pidof rsession >/dev/null); then killall -s USR1 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
         fi
         ;;
 
@@ -222,11 +222,11 @@ case "$1" in
         ;;
 
     force-suspend-all)
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rworkspaces 2>/dev/null
+        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         if launcherSessionsEnabled; then
            forceSuspendAllLauncherSessions
         else
-           killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rsession
+           if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
         fi
         ;;
 
@@ -249,11 +249,11 @@ case "$1" in
         ;;
 
     kill-all)
-        killall -s KILL $2 $3 $4 $5 $6 $7 $8 $9  rworkspaces 2>/dev/null
+        if (pidof rworkspaces >/dev/null); then killall -s KILL $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         if launcherSessionsEnabled; then
            killAllLauncherSessions
         else
-           killall -s KILL $2 $3 $4 $5 $6 $7 $8 $9  rsession
+           if (pidof rsession >/dev/null); then killall -s KILL $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
         fi
         ;;
 
@@ -265,8 +265,8 @@ case "$1" in
         mkdir -p /var/lib/rstudio-server
         touch /var/lib/rstudio-server/offline
         daemonCmd "restart"
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rsession
-        killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9  rworkspaces
+        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
+        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     online)

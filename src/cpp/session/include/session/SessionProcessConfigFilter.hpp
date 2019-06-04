@@ -49,16 +49,19 @@ namespace {
 inline void matchAndRestoreVersion(
       const std::string& rVersion,
       const std::string& rHomeDir,
+      const std::string& label,
       const std::vector<core::r_util::RVersion>& versions,
       core::system::ProcessConfig* pConfig)
 {
-   LOG_INFO_MESSAGE("Matching and restoring R version " + rVersion + " " + rHomeDir);
+   LOG_INFO_MESSAGE("Matching and restoring R version " + rVersion + " " +
+                    rHomeDir + " " +
+                    label);
 
    using namespace core::r_util;
    if (!rVersion.empty())
    {
       // find the best matching R version
-      RVersion version = selectVersion(rVersion, rHomeDir, versions);
+      RVersion version = selectVersion(rVersion, rHomeDir, label, versions);
       if (!version.empty())
       {
          // set all environment variables
@@ -70,7 +73,9 @@ inline void matchAndRestoreVersion(
                                  var.second);
          }
 
-         LOG_INFO_MESSAGE("Selected R version " + version.number() + " " + version.homeDir().absolutePath());
+         LOG_INFO_MESSAGE("Selected R version " + version.number() + " " +
+                          version.homeDir().absolutePath() + " " +
+                          label);
       }
    }
    else
@@ -157,11 +162,11 @@ inline void restoreRVersion(const std::string& projectFile,
                                                         userHomePath);
 
    FilePath sharedProjectScratchPath = projectDirPath.complete(".Rproj.user").complete("shared");
-   std::string rVersion, rHomeDir;
-   verSettings.readProjectLastRVersion(projectDir, sharedProjectScratchPath, &rVersion, &rHomeDir);
+   std::string rVersion, rHomeDir, label;
+   verSettings.readProjectLastRVersion(projectDir, sharedProjectScratchPath, &rVersion, &rHomeDir, &label);
    if (!rVersion.empty())
    {
-      matchAndRestoreVersion(rVersion, rHomeDir, versions, pConfig);
+      matchAndRestoreVersion(rVersion, rHomeDir, label, versions, pConfig);
       return;
    }
 }
@@ -237,8 +242,8 @@ inline void rVersionsProcessConfigFilter(
       {
          std::string rVersion = sessions.front()->rVersion();
          std::string rHome = sessions.front()->rVersionHome();
-
-         matchAndRestoreVersion(rVersion, rHome, versions, pConfig);
+         std::string rVersionLabel = sessions.front()->rVersionLabel();
+         matchAndRestoreVersion(rVersion, rHome, rVersionLabel, versions, pConfig);
          return;
       }
    }
@@ -254,10 +259,12 @@ inline void rVersionsProcessConfigFilter(
       {
          std::string rVersion = pSession->rVersion();
          std::string rVersionHome = pSession->rVersionHome();
+         std::string rVersionLabel = pSession->rVersionLabel();
          if (!rVersion.empty() && !rVersionHome.empty())
          {
             matchAndRestoreVersion(rVersion,
                                    rVersionHome,
+                                   rVersionLabel,
                                    versions,
                                    pConfig);
             return;
@@ -270,10 +277,12 @@ inline void rVersionsProcessConfigFilter(
    // established and if so respect it
    std::string defaultRVersion = verSettings.defaultRVersion();
    std::string defaultRVersionHome = verSettings.defaultRVersionHome();
+   std::string defaultRVersionLabel = verSettings.defaultRVersionLabel();
    if (!defaultRVersion.empty() && !defaultRVersionHome.empty())
    {
       matchAndRestoreVersion(defaultRVersion,
                              defaultRVersionHome,
+                             defaultRVersionLabel,
                              versions,
                              pConfig);
    }

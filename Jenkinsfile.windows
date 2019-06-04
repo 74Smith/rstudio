@@ -28,6 +28,18 @@ pipeline {
         }
       }
     }
+    stage('tests'){
+      steps {
+        script {
+          try {
+            bat 'cd package/win32/build/src/cpp && rstudio-tests.bat --scope core'
+          }
+          catch(err){
+            currentBuild.result = "UNSTABLE"
+          }
+        }
+      }
+    }
     stage('sign') {
       steps {
         script {

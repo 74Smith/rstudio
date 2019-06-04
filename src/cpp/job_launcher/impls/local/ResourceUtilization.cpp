@@ -208,6 +208,8 @@ Error ResourceUtilization::getCpuPercent(double *pPercent)
          // if this occurs, we can not reliably give a measurement
          // simply try again - we also guard against the possibility that system ticks is the same as last call
          // which would cause a divide by zero
+         lastProcTicks_ = procTicks;
+         lastSystemTicks_ = systemTicks;
          continue;
       }
 
