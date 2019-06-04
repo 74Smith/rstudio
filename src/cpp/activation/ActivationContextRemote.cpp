@@ -289,6 +289,38 @@ core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT 
                 "eth[x], wlan[x], en[x], wl[x], ww[x], or sl[x] "
                 "network interface devices.");
 
+      case TF_E_BAD_HOST_ADDRESS:
+         return core::activation::LicenseError(core::activation::LicError::BAD_HOST_ADDRESS,
+               "The license server was specified in the wrong format. It should "
+               "not contain a leading protocol prefix (e.g. http://) or a trailing "
+               "port number (e.g. :443).");
+
+      case TF_E_CLIENT_IPC:         
+         return core::activation::LicenseError(core::activation::LicError::CLIENT_IPC,
+               "An error occurred while the license client library was trying "
+               "use interprocess communication facilities. These are needed to "
+               "coordinate between multiple client-program instances running in "
+               "the same operating-system session.");
+
+      case TF_E_SERVER_UUID_MISMATCH:
+         return core::activation::LicenseError(core::activation::LicError::SERVER_UUID_MISMATCH,
+               "The host_address value passed to SaveServer(...) contained an invalid "
+               "'server' parameter. (The 'server' parameter is used with the hosted "
+               "version of the license server.) ");
+
+      case TF_E_BROKEN_WMI:
+         return core::activation::LicenseError(core::activation::LicError::BROKEN_WMI,
+                "The WMI repository on the computer is broken. To fix the WMI repository "
+                "see the instructions here: https://wyday.com/limelm/help/faq/#fix-broken-wmi");
+
+      case TF_E_INET_TLS:
+         return core::activation::LicenseError(core::activation::LicError::INET_TLS,
+               "The secure connection to the activation servers failed due to a TLS or certificate "
+               "error. This is most often caused by MITM (man-in-the-middle) attempts on corporate "
+               "networks or, if on Unix operating systems (macOS, Linux, BSD, etc.), it's caused "
+               "by out-of-date or missing CA certificates. This means either keeping your system "
+               "itself up-to-date, or manually updating the CA certs.");
+
       default:
          return core::activation::LicenseError(core::activation::LicError::FAIL, "Unknown error occurred.");
    }
