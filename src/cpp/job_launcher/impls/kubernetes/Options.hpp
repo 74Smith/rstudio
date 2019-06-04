@@ -44,6 +44,7 @@ public:
    unsigned int watchTimeoutSeconds() const { return watchTimeoutSeconds_; }
    const std::string& apiUrl() const { return apiUrl_; }
    bool verifySslCerts() const { return verifySslCerts_; }
+   const std::string& certificateAuthority() const { return certificateAuthority_; }
    unsigned int fetchLimit() { return fetchLimit_; }
    const std::string& authToken() const { return authToken_; }
    const std::string& profileConfig() const { return profileConfig_; }
@@ -61,6 +62,7 @@ private:
    unsigned int watchTimeoutSeconds_;
    std::string apiUrl_;
    bool verifySslCerts_;
+   std::string certificateAuthority_;
    unsigned int fetchLimit_;
    std::string authToken_;
    std::string profileConfig_;
