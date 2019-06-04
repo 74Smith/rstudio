@@ -1,91 +1,97 @@
 #ifndef TURBOFLOAT_H_INCLUDED
 #define TURBOFLOAT_H_INCLUDED
 
+/*
+  Scroll down below the list of includes & defines for
+  a list of every function and error code with full
+  detailed descriptions of everything.
+*/
+
+
 /* For size_t definition */
 #include <stddef.h>
 
 /* Define "uint32_t" for old versions of MS C++ (VS 2008 and below) */
 #if !defined(_WIN32) || _MSC_VER >= 1600
-    #include <stdint.h>
+#    include <stdint.h>
 #else
-    typedef unsigned int uint32_t;
+typedef unsigned int  uint32_t;
+typedef unsigned char uint8_t;
 #endif
 
 #ifdef _WIN32
-    /*
-    These defines assume you're using the MSVC or Intel compilers on Windows.
-    We do *not* recommend using the GNU / Mingw compilers on Windows.
-    These compilers are buggy (among other problems). However, if you choose
-    to use the GNU / Mingw on Windows then you'll have to modify these defines
-    to properly support these buggy compilers.
+#    include <windows.h>
 
-    Note: using GNU compilers on Linux / Mac / Solaris / etc. is fine.
-    These recommendations are for Windows only.
-    */
-    #include <windows.h>
+#    ifdef TURBOFLOAT_EXPORTS
+#        ifdef TURBOFLOAT_STATIC
+#            define TURBOFLOAT_API extern "C"
+#        else
+#            define TURBOFLOAT_API extern "C" __declspec(dllexport)
+#        endif
+#    else
+#        ifdef __cplusplus
+#            ifdef TURBOFLOAT_STATIC
+#                define TURBOFLOAT_API extern "C"
+#            else
+#                define TURBOFLOAT_API extern "C" __declspec(dllimport)
+#            endif
+#        else
+#            ifdef TURBOFLOAT_STATIC
+#                define TURBOFLOAT_API
+#            else
+#                define TURBOFLOAT_API __declspec(dllimport)
+#            endif
+#        endif
+#    endif
 
-    #ifdef TURBOFLOAT_EXPORTS
-        #ifdef TURBOFLOAT_STATIC
-            #define TURBOFLOAT_API extern "C"
-        #else
-            #define TURBOFLOAT_API extern "C" __declspec(dllexport)
-        #endif
-    #else
-        #ifdef __cplusplus
-            #ifdef TURBOFLOAT_STATIC
-                #define TURBOFLOAT_API extern "C"
-            #else
-                #define TURBOFLOAT_API extern "C" __declspec(dllimport)
-            #endif
-        #else
-            #ifdef TURBOFLOAT_STATIC
-                #define TURBOFLOAT_API
-            #else
-                #define TURBOFLOAT_API __declspec(dllimport)
-            #endif
-        #endif
-    #endif
+#    if defined(USE_STDCALL_TF_DLL) && !defined(TURBOFLOAT_STATIC)
+#        define TF_CC __stdcall
+#    else
+#        define TF_CC __cdecl
+#    endif
+#    define TF_DEPRECATED(func) __declspec(deprecated) func
 
-    #if defined(USE_STDCALL_TF_DLL) && !defined(TURBOFLOAT_STATIC)
-        #define TF_CC __stdcall
-    #else
-        #define TF_CC __cdecl
-    #endif
-    #define TF_DEPRECATED(func) __declspec(deprecated) func
-
-    typedef LPWSTR STRTYPE;
-    typedef LPCWSTR STRCTYPE;
+#    ifndef LIMELM_TYPES
+#        define LIMELM_TYPES
+typedef LPWSTR  STRTYPE;
+typedef LPCWSTR STRCTYPE;
+#    endif
 #else
-    #if __GNUC__ >= 4 || defined(__SUNPRO_CC)
-        #ifdef __cplusplus
-            #define TURBOFLOAT_API extern "C" __attribute__((visibility("default")))
-        #else
-            #define TURBOFLOAT_API __attribute__((visibility("default")))
-        #endif
-    #else
-        #ifdef __cplusplus
-            #define TURBOFLOAT_API extern "C"
-        #else
-            #define TURBOFLOAT_API
-        #endif
-    #endif
+#    if __GNUC__ >= 4 || defined(__SUNPRO_CC)
+#        ifdef __cplusplus
+#            define TURBOFLOAT_API extern "C" __attribute__((visibility("default")))
+#        else
+#            define TURBOFLOAT_API __attribute__((visibility("default")))
+#        endif
+#    else
+#        ifdef __cplusplus
+#            define TURBOFLOAT_API extern "C"
+#        else
+#            define TURBOFLOAT_API
+#        endif
+#    endif
 
-    #define TF_CC
-    #ifdef __GNUC__
-        #define TF_DEPRECATED(func) func __attribute__ ((deprecated))
-    #else
-        #pragma message("WARNING: You need to implement DEPRECATED for this compiler")
-        #define TF_DEPRECATED(func) func
-    #endif
+#    define TF_CC
+#    ifdef __GNUC__
+#        define TF_DEPRECATED(func) func __attribute__((deprecated))
+#    else
+#        pragma message("WARNING: You need to implement DEPRECATED for this compiler")
+#        define TF_DEPRECATED(func) func
+#    endif
 
-    typedef char* STRTYPE;
-    typedef const char* STRCTYPE;
-    typedef int32_t HRESULT;
+#    ifndef LIMELM_TYPES
+#        define LIMELM_TYPES
+typedef char *        STRTYPE;
+typedef const char *  STRCTYPE;
+typedef int32_t       HRESULT;
+typedef char          TCHAR;
+#    endif
 #endif
 
 /* Flags for the TF_SaveServer() function. */
 #define TF_SYSTEM ((uint32_t)1)
 #define TF_USER ((uint32_t)2)
+#define TF_REQUEST_OVER_HTTPS ((uint32_t)4)
 
 
 /*
@@ -106,6 +112,11 @@ TURBOFLOAT_API uint32_t TF_CC TF_GetHandle(STRCTYPE versionGUID);
    Saves the TurboFloat server location on the disk. You must call this function at
    least once before requesting a lease from the server. A good place to call this function
    is from your installer (so an IT admin could set the server location once).
+
+   Using the "port" value of 443 is equivalent to passing in the "TF_REQUEST_OVER_HTTPS"
+   flag. If you want to contact a TFS instance over HTTPS and not use port 443
+   then you *must* pass in the "TF_REQUEST_OVER_HTTPS" flag. You cannot use "raw"
+   (non-HTTPS) communication on port 443.
 
 
    Note: If you pass in the TF_SYSTEM flag and you don't have "admin" or "elevated"
@@ -128,7 +139,8 @@ TURBOFLOAT_API uint32_t TF_CC TF_GetHandle(STRCTYPE versionGUID);
    Returns: TF_OK on success. Handle all other return codes as failures.
 
    Possible return codes: TF_OK, TF_FAIL, TF_E_PERMISSION,
-                          TF_E_INVALID_FLAGS, TF_E_INVALID_HANDLE
+                          TF_E_INVALID_FLAGS, TF_E_INVALID_HANDLE,
+                          TF_E_BAD_HOST_ADDRESS
 */
 TURBOFLOAT_API HRESULT TF_CC TF_SaveServer(uint32_t handle, STRCTYPE host_address, unsigned short port, uint32_t flags);
 
@@ -136,12 +148,12 @@ TURBOFLOAT_API HRESULT TF_CC TF_SaveServer(uint32_t handle, STRCTYPE host_addres
 /*
    The lease callback function type.
 */
-typedef void (TF_CC *LeaseCallbackType)(uint32_t);
+typedef void(TF_CC * LeaseCallbackType)(uint32_t);
 
 /*
    The lease callback function type with a user-defined pointer.
 */
-typedef void (TF_CC *LeaseCallbackTypeEx)(uint32_t, void*);
+typedef void(TF_CC * LeaseCallbackTypeEx)(uint32_t, void *);
 
 
 /*
@@ -185,7 +197,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_SetLeaseCallback(uint32_t handle, LeaseCallbackT
 
    Possible return codes: TF_OK, TF_FAIL, TF_E_INVALID_HANDLE
 */
-TURBOFLOAT_API HRESULT TF_CC TF_SetLeaseCallbackEx(uint32_t handle, LeaseCallbackTypeEx callback, void* userDefinedPtr);
+TURBOFLOAT_API HRESULT TF_CC TF_SetLeaseCallbackEx(uint32_t handle, LeaseCallbackTypeEx callback, void * userDefinedPtr);
 
 
 /*
@@ -196,10 +208,10 @@ TURBOFLOAT_API HRESULT TF_CC TF_SetLeaseCallbackEx(uint32_t handle, LeaseCallbac
    Returns: TF_OK on success. Handle all other return codes as failures.
 
    Possible return codes: TF_OK, TF_FAIL, TF_E_INVALID_HANDLE, TF_E_SERVER, TF_E_INET,
-                          TF_E_INET_TIMEOUT, TF_E_COM, TF_E_NO_CALLBACK, TF_E_LEASE_EXISTS, 
+                          TF_E_INET_TIMEOUT, TF_E_INET_TLS, TF_E_COM, TF_E_NO_CALLBACK, TF_E_LEASE_EXISTS, 
                           TF_E_NO_FREE_LEASES, TF_E_WRONG_TIME, TF_E_WRONG_SERVER_PRODUCT,
-                          TF_E_UPGRADE_LIBRARY, TF_E_USERNAME_NOT_ALLOWED,
-                          TF_E_ENABLE_NETWORK_ADAPTERS
+                          TF_E_UPGRADE_LIBRARY, TF_E_USERNAME_NOT_ALLOWED, TF_E_SERVER_UUID_MISMATCH
+                          TF_E_ENABLE_NETWORK_ADAPTERS, TF_E_CLIENT_IPC
 */
 TURBOFLOAT_API HRESULT TF_CC TF_RequestLease(uint32_t handle);
 
@@ -223,14 +235,14 @@ TURBOFLOAT_API HRESULT TF_CC TF_RequestLease(uint32_t handle);
    Returns: TF_OK on success. Handle all other return codes as failures.
 
    Possible return codes: TF_OK, TF_FAIL, TF_E_INVALID_HANDLE, TF_E_SERVER, TF_E_INET,
-                          TF_E_INET_TIMEOUT, TF_E_NO_LEASE, TF_E_COM,
+                          TF_E_INET_TIMEOUT, TF_E_INET_TLS, TF_E_NO_LEASE, TF_E_COM,
                           TF_E_WRONG_SERVER_PRODUCT, TF_E_ENABLE_NETWORK_ADAPTERS
 */
 TURBOFLOAT_API HRESULT TF_CC TF_DropLease(uint32_t handle);
 
 
 /*
-   Let's you know whether there's an active lease for the handle specified. This function
+   Lets you know whether there's an active lease for the handle specified. This function
    isn't necessary if you're tracking the responses from TF_RequestLease(), TF_DropLease(),
    and the callback function that you set in TF_SetLeaseCallback().
 
@@ -281,6 +293,9 @@ TURBOFLOAT_API HRESULT TF_CC TF_GetFeatureValue(uint32_t handle, STRCTYPE featur
    If 'cchHost' is zero, the function returns the required buffer size (in wide characters
    on Windows, characters on Unix) and makes no use of the lpHostStr buffer.
 
+   If you used the 'TF_REQUEST_OVER_HTTPS' flag in TF_SaveServer() then the returned
+   'lpHostStr' will always start with the scheme "https://". If that flag is not passed in
+   then just the host name (without a "scheme").
 
    Returns: TF_OK on success. Handle all other return codes as failures.
 
@@ -328,9 +343,9 @@ TURBOFLOAT_API HRESULT TF_CC TF_PDetsFromPath(STRCTYPE filename);
 
 
    Note: Once the product details file has loaded, all subsequent calls to "PDetsFromPath"
-   will return TA_FAIL
+   will return TF_FAIL
 */
-TURBOFLOAT_API HRESULT TF_CC TF_PDetsFromByteArray(uint8_t * byteArr, size_t byteArrLen);
+TURBOFLOAT_API HRESULT TF_CC TF_PDetsFromByteArray(const uint8_t * byteArr, size_t byteArrLen);
 
 
 /*
@@ -343,14 +358,14 @@ TURBOFLOAT_API HRESULT TF_CC TF_PDetsFromByteArray(uint8_t * byteArr, size_t byt
 
    Possible return codes: TF_OK, TF_FAIL
 */
-TURBOFLOAT_API HRESULT TF_CC TF_Cleanup();
+TURBOFLOAT_API HRESULT TF_CC TF_Cleanup(void);
 
 
 /* Flags for the TF_IsDateValid() function. */
 
-/* With this flag, TF_IsDateValid() will return TA_OK if the passed in "date_time"
+/* With this flag, TF_IsDateValid() will return TF_OK if the passed in "date_time"
    has not expired and the system dates have not been tampered with. Otherwise,
-   TA_FAIL will be returned.
+   TF_FAIL will be returned.
 */
 #define TF_HAS_NOT_EXPIRED ((uint32_t)1)
 
@@ -359,21 +374,52 @@ TURBOFLOAT_API HRESULT TF_CC TF_Cleanup();
    date/time. The date must be in UTC time and "24-hour" format. If your
    date is in some other time format first convert it to UTC time before
    passing it into this function.
-   
+
    Returns: TF_OK on success. Handle all other return codes as failures.
-   
+
    Possible return codes: TF_OK, TF_FAIL, TF_E_INVALID_HANDLE, TF_E_NO_LEASE, TF_E_INVALID_FLAGS
 */
 TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time, uint32_t flags);
 
 
+/*
+   Sets the custom proxy to be used when "https" protocol is enabled (when the
+   TF_REQUEST_OVER_HTTPS flag is given to the TF_SaveServer() function).
+
+   Proxy in the form: http://username:password@host:port/
+
+   Example 1 (just a host): http://127.0.0.1/
+   Example 2 (host and port): http://127.0.0.1:8080/
+   Example 3 (all 3): http://user:pass@127.0.0.1:8080/
+
+   If the port is not specified, TurboFloat will default to using port 1080 for proxies.
+
+   Returns: TF_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TF_OK, TF_FAIL
+*/
+TURBOFLOAT_API HRESULT TF_CC TF_SetCustomProxy(STRCTYPE proxy);
+
+
+/*
+   Gets the version number of the currently used TurboFloat library.
+   This is a useful alternative for platforms which don't support file meta-data
+   (like Linux, FreeBSD, and other unix variants).
+
+   The version format is:  Major.Minor.Build.Revision
+
+   Returns: TF_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TF_OK, TF_FAIL
+*/
+TURBOFLOAT_API HRESULT TF_CC TF_GetVersion(uint32_t * MajorVersion, uint32_t * MinorVersion, uint32_t * BuildVersion, uint32_t * RevisionVersion);
 
 
 /*
  General Success and Failure return codes.
 */
-#define TF_OK               ((HRESULT)0L)
-#define TF_FAIL             ((HRESULT)1L)
+#define TF_OK ((HRESULT)0L)
+#define TF_FAIL ((HRESULT)1L)
 
 /*
  MessageId: TF_E_SERVER
@@ -384,7 +430,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
 
  There's no server specified. You must call TF_SaveServer() at least once to save the server.
 */
-#define TF_E_SERVER                 ((HRESULT)0x00000002L)
+#define TF_E_SERVER ((HRESULT)0x00000002L)
 
 
 /*
@@ -396,7 +442,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
 
  You didn't specify a callback. Do so using the TF_SetLeaseCallback() or TF_SetLeaseCallbackEx() function.
 */
-#define TF_E_NO_CALLBACK            ((HRESULT)0x00000003L)
+#define TF_E_NO_CALLBACK ((HRESULT)0x00000003L)
 
 
 /*
@@ -406,9 +452,18 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
 
  MessageText:
 
- Connection to the TurboFloat server failed.
+ Connection to the TurboFloat Server failed. Make sure the TurboFloat
+ Server is running and allows connections (by checking all firewalls,
+ both software and hardware firewalls, between your app and the
+ TurboFloat Server instance).
+
+ If you're using the "TF_REQUEST_OVER_HTTPS" with TF_SaveServer()
+ then you also need to ensure that the machine running your app
+ has the CACerts correctly configured on the machine.
+
+ More information here: https://wyday.com/limelm/help/faq/#internet-error
 */
-#define TF_E_INET                   ((HRESULT)0x00000004L)
+#define TF_E_INET ((HRESULT)0x00000004L)
 
 
 /*
@@ -422,7 +477,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  increase the number of allowed floating licenses for the TurboFloat server
  or wait for one of the other leases to expire.
 */
-#define TF_E_NO_FREE_LEASES         ((HRESULT)0x00000005L)
+#define TF_E_NO_FREE_LEASES ((HRESULT)0x00000005L)
 
 
 /*
@@ -435,7 +490,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  The lease has already been acquired. TurboFloat automatically renews the lease
  when it needs to based on the information the TurboFloat Server provides.
 */
-#define TF_E_LEASE_EXISTS           ((HRESULT)0x00000006L)
+#define TF_E_LEASE_EXISTS ((HRESULT)0x00000006L)
 
 
 /*
@@ -457,7 +512,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
        everything will work fine provided both server and computer
        have their date, time, and timzones correctly configured.
 */
-#define TF_E_WRONG_TIME        ((HRESULT)0x00000007L)
+#define TF_E_WRONG_TIME ((HRESULT)0x00000007L)
 
 
 /*
@@ -494,7 +549,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  on Windows or alongside your app on Unix, or you just want to rename TurboActivate.dat
  to something else, then your only option is to call TF_PDetsFromPath().
 */
-#define TF_E_PDETS                  ((HRESULT)0x00000008L)
+#define TF_E_PDETS ((HRESULT)0x00000008L)
 
 
 /*
@@ -506,7 +561,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
 
  The handle is not valid. To get a handle use TF_GetHandle().
 */
-#define TF_E_INVALID_HANDLE         ((HRESULT)0x00000009L)
+#define TF_E_INVALID_HANDLE ((HRESULT)0x00000009L)
 
 
 /*
@@ -519,7 +574,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  There's no lease. Your must first have a lease before you can
  drop it or get information on it.
 */
-#define TF_E_NO_LEASE                ((HRESULT)0x0000000AL)
+#define TF_E_NO_LEASE ((HRESULT)0x0000000AL)
 
 
 /*
@@ -545,7 +600,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  expand the "Services and Applications", right click "WMI Control" click
  "Properties" and view the status of the WMI.
 */
-#define TF_E_COM                    ((HRESULT)0x0000000BL)
+#define TF_E_COM ((HRESULT)0x0000000BL)
 
 
 /*
@@ -557,7 +612,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
 
  The the buffer size was too small. Create a larger buffer and try again.
 */
-#define TF_E_INSUFFICIENT_BUFFER    ((HRESULT)0x0000000CL)
+#define TF_E_INSUFFICIENT_BUFFER ((HRESULT)0x0000000CL)
 
 
 /*
@@ -571,7 +626,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  admin / elevated user or call the function again with the
  TF_USER flag instead of the TF_SYSTEM flag.
 */
-#define TF_E_PERMISSION           ((HRESULT)0x0000000DL)
+#define TF_E_PERMISSION ((HRESULT)0x0000000DL)
 
 
 /*
@@ -585,7 +640,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  Flags like "TF_SYSTEM" and "TF_USER" are mutually exclusive --
  you can only use one or the other.
 */
-#define TF_E_INVALID_FLAGS        ((HRESULT)0x0000000EL)
+#define TF_E_INVALID_FLAGS ((HRESULT)0x0000000EL)
 
 
 /*
@@ -598,7 +653,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  The TurboFloat Server you're trying to contact can't give license
  leases for this product version.
 */
-#define TF_E_WRONG_SERVER_PRODUCT     ((HRESULT)0x0000000FL)
+#define TF_E_WRONG_SERVER_PRODUCT ((HRESULT)0x0000000FL)
 
 
 /*
@@ -611,7 +666,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  The connection to the server timed out because a long period of time
  elapsed since the last data was sent or recieved.
 */
-#define TF_E_INET_TIMEOUT     ((HRESULT)0x00000010L)
+#define TF_E_INET_TIMEOUT ((HRESULT)0x00000010L)
 
 
 /*
@@ -627,7 +682,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  
  Get it here: https://wyday.com/limelm/api/#turbofloat
 */
-#define TF_E_UPGRADE_LIBRARY     ((HRESULT)0x00000011L)
+#define TF_E_UPGRADE_LIBRARY ((HRESULT)0x00000011L)
 
 
 /*
@@ -639,8 +694,53 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
  
  The current user cannot request a license lease from the server because
  their username has not been added to the whitelist of approved usernames.
+
+ More information about per-seat licensing: https://wyday.com/limelm/help/licensing-types/#named-user
 */
-#define TF_E_USERNAME_NOT_ALLOWED     ((HRESULT)0x00000012L)
+#define TF_E_USERNAME_NOT_ALLOWED ((HRESULT)0x00000012L)
+
+
+/*
+ MessageId: TF_E_BAD_HOST_ADDRESS
+ Message code (in Hex): 0x13
+ Message code (in Decimal): 19
+ 
+ MessageText:
+ 
+ The host_address value you passed to SaveServer(...) was invalid.
+ The value should not contain a leading protocol prefix (i.e., "http://")
+ or a trailing port number (i.e., ":443").
+*/
+#define TF_E_BAD_HOST_ADDRESS ((HRESULT)0x00000013L)
+
+
+/*
+ MessageId: TF_E_CLIENT_IPC
+ Message code (in Hex): 0x14
+ Message code (in Decimal): 20
+ 
+ MessageText:
+ 
+ An error occurred while the TurboFloat client library was trying
+ use interprocess communication facilities. These are needed to
+ coordinate between multiple client-program instances running in
+ the same operating-system session.
+*/
+#define TF_E_CLIENT_IPC ((HRESULT)0x00000014L)
+
+
+/*
+ MessageId: TF_E_SERVER_UUID_MISMATCH
+ Message code (in Hex): 0x1B
+ Message code (in Decimal): 27
+ 
+ MessageText:
+ 
+ The host_address value passed to SaveServer(...) contained an invalid
+ 'server' parameter. (The 'server' parameter is used with the hosted
+  version of the TurboFloatServer.)
+*/
+#define TF_E_SERVER_UUID_MISMATCH ((HRESULT)0x0000001BL)
 
 
 /*
@@ -667,13 +767,45 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
 
  See: https://wyday.com/limelm/help/faq/#disabled-adapters
 */
-#define TF_E_ENABLE_NETWORK_ADAPTERS         ((HRESULT)0x0000001CL)
+#define TF_E_ENABLE_NETWORK_ADAPTERS ((HRESULT)0x0000001CL)
 
 
+/*
+ MessageId: TF_E_BROKEN_WMI
+ Message code (in Hex): 0x22
+ Message code (in Decimal): 34
+
+ MessageText:
+
+ The WMI repository on the computer is broken. To fix the WMI repository
+ see the instructions here:
+
+ https://wyday.com/limelm/help/faq/#fix-broken-wmi
+*/
+#define TF_E_BROKEN_WMI ((HRESULT)0x00000022L)
 
 
-/* Possible callback statuses: */
+/*
+ MessageId: TF_E_INET_TLS
+ Message code (in Hex): 0x24
+ Message code (in Decimal): 36
 
+ MessageText:
+
+ The secure connection to the activation servers failed due to a TLS or certificate
+ error. This is most often caused by MITM (man-in-the-middle) attempts on corporate
+ networks or, if on Unix operating systems (macOS, Linux, BSD, etc.), it's caused
+ by out-of-date or missing "CA certificates". This means either keeping your system
+ itself up-to-date, or manually updating the CA certs.
+
+ More information here: https://wyday.com/limelm/help/faq/#internet-error
+*/
+#define TF_E_INET_TLS ((HRESULT)0x00000024L)
+
+
+/* Possible callback statuses from the LeaseCallbackType and LeaseCallbackTypeEx
+   functions:
+*/
 
 /* Called when the lease has expired and couldn't be renewed. You
    should disable your app immediately when this return code is called.
@@ -683,18 +815,28 @@ TURBOFLOAT_API HRESULT TF_CC TF_IsDateValid(uint32_t handle, STRCTYPE date_time,
    In other words, don't make the user mad. Make sure you test this
    extensively with real end-users so you get the best behavior.
 */
-#define TF_CB_EXPIRED               ((HRESULT)0x00000000UL)
+#define TF_CB_EXPIRED ((HRESULT)0x00000000UL)
 
 /* Called when the lease has expired and couldn't be renewed due to
    failure to connect to the TurboFloat Server.
 */
-#define TF_CB_EXPIRED_INET          ((HRESULT)0x00000001UL)
+#define TF_CB_EXPIRED_INET ((HRESULT)0x00000001UL)
 
 /* Called when the lease was renewed and some or all of the custom
    license fields have since changed. If you use the TF_GetFeatureValue()
    function then it behooves you to get the latest changed feature
    values upon this callback status.
 */
-#define TF_CB_FEATURES_CHANGED      ((HRESULT)0x00000002UL)
+#define TF_CB_FEATURES_CHANGED ((HRESULT)0x00000002UL)
+
+/* Called when the lease has been dropped by the TurboFloat Server. You
+   should disable your app immediately when this return code is called.
+   Of course give your user a way to save the current state of their
+   data and/or request a lease renewal from the server.
+
+   In other words, don't make the user mad. Make sure you test this
+   extensively with real end-users so you get the best behavior.
+*/
+#define TF_CB_LEASE_DROPPED ((HRESULT)0x00000003UL)
 
 #endif /* TURBOFLOAT_H_INCLUDED */
