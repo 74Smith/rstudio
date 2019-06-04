@@ -1040,19 +1040,20 @@ void setProfile(const std::string& sessionUrl,
 
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
+
+   // disable project sharing (if enabled)
+   // project sharing not yet supported for launcher sessions
+   if (getServerBoolOption(kServerProjectSharing))
+   {
+      pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
+
+      LOG_WARNING_MESSAGE("Project sharing is currently not supported when running launcher "
+                          "sessions. It has automatically been disabled for session " +
+                          sessionIdentifier);
+   }
+
    if (isContainerSession)
    {
-      // disable project sharing (if enabled)
-      // project sharing not yet supported for containerized sessions
-      if (getServerBoolOption(kServerProjectSharing))
-      {
-         pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-         LOG_WARNING_MESSAGE("Project sharing is currently not supported when running containerized "
-                             "sessions. It has automatically been disabled for session " +
-                             sessionIdentifier);
-      }
-
       // the rsession process needs to bind to a port explicitly instead of choosing a port
       // when running in an isolated container
       pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
