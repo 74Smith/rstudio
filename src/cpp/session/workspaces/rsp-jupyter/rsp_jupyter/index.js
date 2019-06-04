@@ -10,8 +10,17 @@ function(events, Jupyter, promises) {
          if (app === "NotebookApp") {
             writeNotebookPath();
             registerHomeButton();
+            startAuthCheck();
          }
       });
+   }
+
+   function getServerRpcUrl() {
+      var jupyterBaseUrl = Jupyter.notebook.base_url;
+      
+      // rewrite the base URL to point to the root url (prefix of workspace url)
+      var regex = /(s\/[\w]{5}[\w]{8}[\w]{8}\/)/g;
+      return jupyterBaseUrl.replace(regex, "")
    }
 
    function getBaseUrl() {
@@ -66,6 +75,50 @@ function(events, Jupyter, promises) {
                     "\" title=\"RStudio Home Page\" style=\"display: inline; padding-right: 10px;\" height=\"32\"></a></span>";
 
       $("#kernel_logo_widget").before(element);
+   }
+
+   // tracks the last time the user performed an action via mouse/keyboard
+   var lastActivity;
+
+   // invokes RPC to check if we are still signed in, and also refresh credentials if user is active
+   // if we are unauthorized, we will get a redirect to the sign in page
+   // indicating our auth is expired, and we should reload the page to be redirected
+   // to the correct sign in page
+   function checkAuth() {
+      var baseUrl = getServerRpcUrl();
+      var authUrl = baseUrl + "check_auth";
+      if (Date.now() - lastActivity <= 30000) {
+         authUrl += "?refresh=1";
+      }
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', authUrl, true);
+      xhr.onload = function() {
+         if (xhr.status === 401) {
+            location.reload(true);
+         }   
+      };
+      xhr.send();
+   }
+
+   function startAuthCheck() {
+      // periodically check for auth validity and redirect to the RSP homepage if our auth expires
+      // we will proactively refresh out auth based on when the user performed some action via mouse/keyboard
+      document.onkeypress = function(e) {
+         lastActivity = Date.now();
+      };
+ 
+      document.onmousedown = function(e) {
+         lastActivity = Date.now();
+      };
+
+      window.setInterval(checkAuth, 30000);
+
+      // set the initial last activity time to now
+      // to ensure that auth cookies are generated on the first RPC call
+      // this ensures that the cookie will always be available unless it expires
+      // due to the user not using the session
+      lastActivity = Date.now();
    }
 
    return {

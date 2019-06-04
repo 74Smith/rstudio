@@ -131,8 +131,19 @@ std::string getUserIdentifier(const core::http::Request& request,
       return proxyUsername;
    }
 
-   if (request.cookieValue(kUserIdCookie).empty() &&
-       pResponse != nullptr)
+   if (!pResponse)
+   {
+      // if we got here, this is a result of the session proxy filter
+      // auth was already successful earlier in the pipeline, so just
+      // return the proxy username
+      return proxyUsername;
+   }
+
+   // if no header was present, return the empty username
+   if (proxyUsername.empty())
+      return proxyUsername;
+
+   if (request.cookieValue(kUserIdCookie).empty())
    {
       // this request was presented without an auth cookie so we need to
       // generate a new one for the user - this auth cookie will be used
@@ -140,14 +151,6 @@ std::string getUserIdentifier(const core::http::Request& request,
       //
       // note: we do not persist the auth cookie for proxy auth because
       // we want to force users to use their company auth if they end their browser session
-
-      // ensure user is not throttled from logging in before generating a new token
-      if (auth::handler::isUserSignInThrottled(proxyUsername))
-      {
-         redirectToSignInPage(request, pResponse);
-         return std::string();
-      }
-
       setAuthCookie(request, proxyUsername, pResponse);
    }
    else
@@ -308,9 +311,6 @@ void signOut(const http::Request& request, http::Response* pResponse)
                                         pResponse,
                                         boost::algorithm::starts_with(request.absoluteUri(), "https"));
    }
-
-   // invalidate the auth cookie so that it can no longer be used
-   auth::handler::invalidateAuthCookie(request.cookieValue(kUserIdCookie));
 
    redirectToSignInPage(request, pResponse);
 }

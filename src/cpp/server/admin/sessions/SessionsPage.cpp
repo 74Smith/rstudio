@@ -442,6 +442,9 @@ void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pC
 
    auto onResponse = [=](const json::Object& util)
    {
+      // do not refresh credentials since this is called automatically when data is refreshed
+      pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
+
       pConnection->response().setBody(json::write(util));
       pConnection->writeResponse();
    };
@@ -483,6 +486,9 @@ void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnect
             responseObj["maxSessions"] = maxSessions;
             responseObj["currentUsers"] = currentUsers;
             responseObj["currentSessions"] = currentSessions;
+
+            // do not refresh credentials since graphs are updated automatically
+            pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
 
             pConnection->response().setBody(json::write(responseObj));
             pConnection->writeResponse();

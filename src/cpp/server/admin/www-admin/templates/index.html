@@ -84,14 +84,11 @@
         // to the correct sign in page
         setInterval(function() {
            var xhr = new XMLHttpRequest();
-           var url = 'ping';
+           var url = '../check_auth';
            xhr.open('GET', url, true);
            xhr.onload = function() {
-              if (xhr.status === 200) {
-                 // note - does not work on IE, too bad
-                 if (xhr.responseURL && xhr.responseURL.indexOf("auth-sign-in") != -1) {
-                    location.reload(true);
-                 }
+              if (xhr.status === 401) {
+                 location.reload(true);
               }
            };
            xhr.send();

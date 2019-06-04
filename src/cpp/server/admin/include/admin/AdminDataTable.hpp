@@ -27,6 +27,8 @@
 
 #include <core/json/Json.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
+
 #define kColAlignCenter "column-align-center"
 
 namespace rstudio {
@@ -296,6 +298,9 @@ public:
       pResponse->setNoCacheHeaders();
       pResponse->setContentType("application/json");
       pResponse->setBody(str);
+
+      // do not refresh credentials since tables are updated automatically
+      pResponse->addHeader(kRStudioRpcRefreshAuthCreds, "0");
    }
 
 private:

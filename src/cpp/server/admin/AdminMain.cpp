@@ -33,6 +33,8 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
+
 #include <monitor/MonitorClient.hpp>
 
 #include <admin/AdminUtils.hpp>
@@ -111,12 +113,6 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    pResponse->setContentType("text/html");
    pResponse->setCacheableBody(pageStream.str(), request);
 
-}
-
-void pingHandler(const http::Request& request,
-                 http::Response* pResponse)
-{
-   pResponse->setStatusCode(http::status::Ok);
 }
 
 void defaultRequestHandler(const http::Request& request,
@@ -293,10 +289,6 @@ int main(int argc, char * const argv[])
       error = initBlock.execute();
       if (error)
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-
-      // add a ping handler so admin pages can check to see if their auth is up-to-date
-      // if their auth expires, they will use that information to redirect to the sign in page
-      s_pHttpServer->addBlockingHandler(kAdmin "/ping", pingHandler);
 
       // add default handler
       s_pHttpServer->addBlockingHandler(kAdmin, defaultRequestHandler);

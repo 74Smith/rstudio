@@ -19,6 +19,8 @@
 
 #include <core/json/Json.hpp>
 
+#include <server_core/http/HeaderConstants.hpp>
+
 #include <monitor/metrics/Utilization.hpp>
 
 #include <admin/AdminRouter.hpp>
@@ -101,6 +103,9 @@ Error handleUpdateGages(const core::http::Request& request,
    dataJson["system_load"] = util.systemLoad;
    std::stringstream str;
    core::json::write(dataJson, str);
+
+   // do not refresh credentials since graphs are updated automatically
+   pResponse->addHeader(kRStudioRpcRefreshAuthCreds, "0");
 
    // set response
    pResponse->setNoCacheHeaders();
