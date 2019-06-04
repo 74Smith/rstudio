@@ -28,8 +28,10 @@
 #include <core/Thread.hpp>
 
 #include <server_core/http/LocalhostAsyncClient.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -243,6 +245,11 @@ void emitConnectionStatusInfo(const std::string& clientInitId,
       writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
 }
 
+boost::gregorian::days authExpirationDuration()
+{
+   return boost::gregorian::days(options().authStaySignedInDays());
+}
+
 void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                                  const boost::shared_ptr<http::IAsyncClient>& pClient,
                                  const http::Response& response,
@@ -287,6 +294,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          if (!baseAddress.empty())
          {
             // stamp the base address on a response cookie to ensure we always have access to it
+            // we persist the cookie so that users can link directly to the session if they wish
+            // and be able to access it properly after closing their browser session
             bool isSecure = boost::starts_with(pContext->request()->absoluteUri(), "https");
             http::Cookie cookie(*pContext->request().get(),
                                 kBaseAddressCookie,
@@ -294,6 +303,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                 baseAddress,
                                 true,        // HTTP only
                                 isSecure);
+            cookie.setExpires(authExpirationDuration());
             alteredResponse.addCookie(cookie);
          }
 
