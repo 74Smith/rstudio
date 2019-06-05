@@ -738,6 +738,16 @@ bool ActivationContextRemote::hasProductKey()
    return true;
 }
 
+std::string ActivationContextRemote::licenseEngineVersion()
+{
+   // Determine the version of TurboFloat in use. 
+   uint32_t major = 0, minor = 0, build = 0, revision = 0;
+   ::TF_GetVersion(&major, &minor, &build, &revision);
+   std::ostringstream oss;
+   oss << major << "." << minor << "." << build << "." << revision;
+   return oss.str();
+}
+
 } // namespace rstudio
 } // namespace activation
 

@@ -236,6 +236,7 @@ void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
    printLicenseFields();
    printField("Expiration", getLicenseField("expiration"));
    printField("Days-Left", computeDaysLeft());
+   printField("License-Engine", licenseEngineVersion());
    printField("License-Scope", verifyConfig().userspace() ? "User" : "System");
    std::cout << std::endl;
 }
@@ -283,6 +284,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
+   statusJson["license-engine"] = licenseEngineVersion();
    statusJson["license-scope"] = verifyConfig().userspace() ? "user" : "system";
    result().appendSuccess(&statusJson);
    return statusJson;
