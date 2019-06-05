@@ -20,6 +20,7 @@ import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.ToolbarButton;
+import org.rstudio.core.client.widget.ToolbarMenuButton;
 import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.RVersionsChangedEvent;
@@ -51,7 +52,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
       visible_ = true;
     
       // initialize toolbar button
-      toolbarButton_ = new ToolbarButton(
+      toolbarButton_ = new ToolbarMenuButton(
             ToolbarButton.NoText, 
             ToolbarButton.NoTitle, 
             RES.iconEmpty(), 
@@ -189,7 +190,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
    private RVersionsInfo versionsInfo_;
    private final EventBus eventBus_;
    private Widget separator_;
-   private ToolbarButton toolbarButton_;
+   private ToolbarMenuButton toolbarButton_;
    private boolean visible_;
  
 
