@@ -195,5 +195,6 @@ declare class LauncherUI {
     queue: QueueControl;
     image: ImageControl;
     info: InfoResult;
+    availableClusters: Array<Cluster>;
 }
 declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;
