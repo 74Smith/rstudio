@@ -639,6 +639,7 @@ int ActivationContextRemote::status()
       reportError("obtaining lease", hr);
    }
 
+   printField("License-Engine", licenseEngineVersion());
    printField("License-Server", getSavedServer());
    printField("Lease", hr == TF_OK ? "Active" : "Inactive");
    if (hr == TF_OK)
