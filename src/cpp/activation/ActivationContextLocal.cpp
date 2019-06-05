@@ -501,20 +501,7 @@ void ActivationContextLocal::setProxy(const std::string& proxy)
    HRESULT hr = ::TA_SetCustomProxy(proxyValue.c_str());
    if (hr != TA_OK)
    {
-      std::stringstream msg;
-      msg << "Error setting proxy to " << proxy
-          << std::endl << std::endl
-          << "Proxy should be specified in the form: "
-          << "http://username:password@host:port/"
-          << std::endl << std::endl
-          << "Example 1 (just a host): http://127.0.0.1/"
-          << std::endl
-          << "Example 2 (host and port): http://127.0.0.1:8080/"
-          << std::endl
-          << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
-          << std::endl << std::endl
-          << "If the port is not specified it will default to 1080";
-      reportError("set proxy", getLicenseError(hr).licError, msg.str());
+      reportProxyError(proxy, getLicenseError(hr));
    }
 }
 

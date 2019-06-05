@@ -76,6 +76,7 @@ protected:
    void updateVerifyConfig(bool offline);
    void printLicenseFields();
    int computeDaysLeft();
+   void reportProxyError(const std::string& proxy, core::activation::LicenseError err);
 
    // status reporting
    std::string computeActivatedStatus(bool toLower = false);
