@@ -139,13 +139,6 @@ core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT s
                 "contact RStudio customer support to arrange for evaluation or "
                 "activation on this virtual machine.");
 
-      case TA_E_IN_SANDBOX:
-         return core::activation::LicenseError(core::activation::LicError::IN_SANDBOX,
-                "The function failed because this instance of your program "
-                "is running inside a Sandbox (e.g. Sandboxie, Docker, etc.). "
-                "Please contact RStudio customer support to arrange for "
-                "evaluation or activation in this sandbox.");
-
       case TA_E_EDATA_LONG:
          return core::activation::LicenseError(core::activation::LicError::EDATA_LONG,
                 "The \"extra data\" was too long. You're limited to 255 UTF-8 characters.");
@@ -227,6 +220,25 @@ core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT s
                 "In the LimeLM account either the trial days is set to 0, OR "
                 "the account is set to not auto-upgrade and thus no more "
                 "verified trials can be made.");
+
+      case TA_E_INET_TIMEOUT:
+         return core::activation::LicenseError(core::activation::LicError::INET_TIMEOUT,
+                "The connection to the server timed out because a long "
+                "period of time elapsed since the last data was sent or "
+                "received.");
+
+      case TA_E_INET_TLS:
+         return core::activation::LicenseError(core::activation::LicError::INET_TLS,
+               "The secure connection to the activation servers failed due to a TLS or certificate "
+               "error. This is most often caused by MITM (man-in-the-middle) attempts on corporate "
+               "networks or, if on Unix operating systems (macOS, Linux, BSD, etc.), it's caused "
+               "by out-of-date or missing CA certificates. This means either keeping your system "
+               "itself up-to-date, or manually updating the CA certs.");
+
+      case TA_E_BROKEN_WMI:
+         return core::activation::LicenseError(core::activation::LicError::BROKEN_WMI,
+                "The WMI repository on the computer is broken. To fix the WMI repository "
+                "see the instructions here: https://wyday.com/limelm/help/faq/#fix-broken-wmi");
 
       default:
          return core::activation::LicenseError(core::activation::LicError::FAIL, "Unknown error occurred.");
@@ -489,20 +501,7 @@ void ActivationContextLocal::setProxy(const std::string& proxy)
    HRESULT hr = ::TA_SetCustomProxy(proxyValue.c_str());
    if (hr != TA_OK)
    {
-      std::stringstream msg;
-      msg << "Error setting proxy to " << proxy
-          << std::endl << std::endl
-          << "Proxy should be specified in the form: "
-          << "http://username:password@host:port/"
-          << std::endl << std::endl
-          << "Example 1 (just a host): http://127.0.0.1/"
-          << std::endl
-          << "Example 2 (host and port): http://127.0.0.1:8080/"
-          << std::endl
-          << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
-          << std::endl << std::endl
-          << "If the port is not specified it will default to 1080";
-      reportError("set proxy", getLicenseError(hr).licError, msg.str());
+      reportProxyError(proxy, getLicenseError(hr));
    }
 }
 
@@ -549,7 +548,7 @@ HRESULT ActivationContextLocal::beginTrial()
    {
       trialFlags_ = TA_UNVERIFIED_TRIAL;
       hr = ::TA_UseTrial(handle(),
-            flags | trialFlags_ | TA_DISALLOW_VM | TA_DISALLOW_SANDBOX,
+            flags | trialFlags_ | TA_DISALLOW_VM,
             nullptr);
 
       // restore trial flags if not successful
@@ -1050,6 +1049,16 @@ bool ActivationContextLocal::hasTrial()
 double ActivationContextLocal::expirationTime()
 {
    return expirationTimeFromField();
+}
+
+std::string ActivationContextLocal::licenseEngineVersion()
+{
+   // Determine the version of TurboActivate in use. 
+   uint32_t major = 0, minor = 0, build = 0, revision = 0;
+   ::TA_GetVersion(&major, &minor, &build, &revision);
+   std::ostringstream oss;
+   oss << major << "." << minor << "." << build << "." << revision;
+   return oss.str();
 }
 
 } // namespace rstudio

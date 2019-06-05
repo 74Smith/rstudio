@@ -1,7 +1,7 @@
 /*
  * ActivationContextRemote.cpp
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -21,6 +21,7 @@
 #endif
 
 #include <boost/bind.hpp>
+#include <boost/regex.hpp>
 
 #include <limelm/TurboFloat.h>
 
@@ -142,9 +143,12 @@ HRESULT ActivationContextRemote::pdetsFromPath(const char* path)
 
 void ActivationContextRemote::setProxy(const std::string& proxy)
 {
-   // currently it's not possible to specify a proxy for connecting to a
-   // TurboFloat server as it's presumed that the server will run inside the
-   // customer's network
+   PLATFORM_STR proxyValue(utf8ToPlatform(proxy));
+   HRESULT hr = ::TF_SetCustomProxy(proxyValue.c_str());
+   if (hr != TF_OK)
+   {
+      reportProxyError(proxy, getLicenseError(hr));
+   }
 }
 
 core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT status) const
@@ -288,6 +292,38 @@ core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT 
                 "network adapters attached.  For example if you have no "
                 "eth[x], wlan[x], en[x], wl[x], ww[x], or sl[x] "
                 "network interface devices.");
+
+      case TF_E_BAD_HOST_ADDRESS:
+         return core::activation::LicenseError(core::activation::LicError::BAD_HOST_ADDRESS,
+               "The license server was specified in the wrong format. It should "
+               "not contain a leading protocol prefix (e.g. http://) or a trailing "
+               "port number (e.g. :443).");
+
+      case TF_E_CLIENT_IPC:         
+         return core::activation::LicenseError(core::activation::LicError::CLIENT_IPC,
+               "An error occurred while the license client library was trying "
+               "use interprocess communication facilities. These are needed to "
+               "coordinate between multiple client-program instances running in "
+               "the same operating-system session.");
+
+      case TF_E_SERVER_UUID_MISMATCH:
+         return core::activation::LicenseError(core::activation::LicError::SERVER_UUID_MISMATCH,
+               "The host_address value passed to SaveServer(...) contained an invalid "
+               "'server' parameter. (The 'server' parameter is used with the hosted "
+               "version of the license server.) ");
+
+      case TF_E_BROKEN_WMI:
+         return core::activation::LicenseError(core::activation::LicError::BROKEN_WMI,
+                "The WMI repository on the computer is broken. To fix the WMI repository "
+                "see the instructions here: https://wyday.com/limelm/help/faq/#fix-broken-wmi");
+
+      case TF_E_INET_TLS:
+         return core::activation::LicenseError(core::activation::LicError::INET_TLS,
+               "The secure connection to the activation servers failed due to a TLS or certificate "
+               "error. This is most often caused by MITM (man-in-the-middle) attempts on corporate "
+               "networks or, if on Unix operating systems (macOS, Linux, BSD, etc.), it's caused "
+               "by out-of-date or missing CA certificates. This means either keeping your system "
+               "itself up-to-date, or manually updating the CA certs.");
 
       default:
          return core::activation::LicenseError(core::activation::LicError::FAIL, "Unknown error occurred.");
@@ -445,12 +481,53 @@ void ActivationContextRemote::signalHandler(
 
 int ActivationContextRemote::saveServer(const std::string& server)
 {
-   std::vector<std::string> host = core::algorithm::split(server, ":");
    unsigned short port = LICENSE_MANAGER_DEFAULT_PORT;
-   if (host.size() > 1)
-      port = safe_convert::stringTo<unsigned short>(host[1], port);
-   PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
-   HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
+   uint32_t flags = licensingMode();
+   PLATFORM_STR hostStr;
+
+   boost::regex uuid("\\d{8}-\\d{4}-\\d{4}-\\d{4}-\\d{12}");
+   if (boost::regex_match(server, uuid))
+   {
+      // If a UUID is passed as the remote server, presume it to be a LicenseChest hosted TFS
+      // instance.
+      hostStr = utf8ToPlatform("floating.wyday.com/?server=" + server);
+      port = 443;
+   }
+   else
+   {
+      std::vector<std::string> host = core::algorithm::split(server, ":");
+      if (host[0] == "https")
+      {
+         // Normally, the server should be specified using only its name. However, it needs to be
+         // possible to specify an HTTPS connection to a non-default HTTPS port, which is done by
+         // using a server specification like:
+         // https://servername:1234/
+         flags |= TF_REQUEST_OVER_HTTPS;  
+
+         // Re-parse with a slash delimiter
+         host = core::algorithm::split(server, "/");
+         if (host.size() > 2)
+         {
+            // The hostname is now the 3rd segment, which is further split into server:port.
+            host = core::algorithm::split(host[2], ":");
+         }
+      }
+      if (host.size() > 1)
+      {
+         // If a port was supplied, use it directly.
+         port = safe_convert::stringTo<unsigned short>(host[1], port);
+      }
+      hostStr = utf8ToPlatform(host[0]);
+   }
+
+   if (port == 443)
+   {
+      // If connecting over port 443, presume that we're using HTTPS. This allows the license server
+      // to run behind proxies (etc).
+      flags |= TF_REQUEST_OVER_HTTPS;
+   }
+
+   HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, flags);
    if (hr != TF_OK)
    {
       reportFailed("saving licensing server", hr);
@@ -562,6 +639,7 @@ int ActivationContextRemote::status()
       reportError("obtaining lease", hr);
    }
 
+   printField("License-Engine", licenseEngineVersion());
    printField("License-Server", getSavedServer());
    printField("Lease", hr == TF_OK ? "Active" : "Inactive");
    if (hr == TF_OK)
@@ -704,6 +782,16 @@ double ActivationContextRemote::expirationTime()
 bool ActivationContextRemote::hasProductKey()
 {
    return true;
+}
+
+std::string ActivationContextRemote::licenseEngineVersion()
+{
+   // Determine the version of TurboFloat in use. 
+   uint32_t major = 0, minor = 0, build = 0, revision = 0;
+   ::TF_GetVersion(&major, &minor, &build, &revision);
+   std::ostringstream oss;
+   oss << major << "." << minor << "." << build << "." << revision;
+   return oss.str();
 }
 
 } // namespace rstudio

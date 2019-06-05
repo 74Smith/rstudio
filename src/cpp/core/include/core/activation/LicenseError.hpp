@@ -86,6 +86,11 @@ enum class LicError
    VM                         = 54,
    WRONG_SERVER_PRODUCT       = 55,
    WRONG_TIME                 = 56,
+   INET_TLS                   = 57,
+   BROKEN_WMI                 = 58,
+   BAD_HOST_ADDRESS           = 59,
+   CLIENT_IPC                 = 60,
+   SERVER_UUID_MISMATCH       = 61
 };
 
 struct LicenseError

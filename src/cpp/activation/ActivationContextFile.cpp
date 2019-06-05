@@ -603,5 +603,11 @@ bool ActivationContextFile::hasProductKey()
           pLicenseData_->licenseType() == LicenseType::LicenseTypeFull;
 }
 
+std::string ActivationContextFile::licenseEngineVersion()
+{
+   // License files don't use LimeLM, so return an internal version. 
+   return std::string("1.0.0.0");
+}
+
 } // namespace rstudio
 } // namespace activation

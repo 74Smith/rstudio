@@ -1,101 +1,107 @@
 #ifndef TURBOACTIVATE_H_INCLUDED
 #define TURBOACTIVATE_H_INCLUDED
 
+/*
+  Scroll down below the list of includes & defines for
+  a list of every function and error code with full
+  detailed descriptions of everything.
+*/
+
+
 /* For size_t definition */
 #include <stddef.h>
 
 /* Define "uint32_t" for old versions of MS C++ (VS 2008 and below) */
 #if !defined(_WIN32) || _MSC_VER >= 1600
-    #include <stdint.h>
+#    include <stdint.h>
 #else
-    typedef unsigned int uint32_t;
-    typedef unsigned char uint8_t;
+typedef unsigned int  uint32_t;
+typedef unsigned char uint8_t;
 #endif
 
 #ifdef _WIN32
-    /*
-    These defines assume you're using the MSVC or Intel compilers on Windows.
-    We do *not* recommend using the GNU / Mingw compilers on Windows.
-    These compilers are buggy (among other problems). However, if you choose
-    to use the GNU / Mingw on Windows then you'll have to modify these defines
-    to properly support these buggy compilers.
+#    include <windows.h>
 
-    Note: using GNU compilers on Linux / Mac / Solaris / etc. is fine.
-    These recommendations are for Windows only.
-    */
-    #include <windows.h>
+#    ifdef TURBOACTIVATE_EXPORTS
+#        ifdef TURBOACTIVATE_STATIC
+#            define TURBOACTIVATE_API extern "C"
+#        else
+#            define TURBOACTIVATE_API extern "C" __declspec(dllexport)
+#        endif
+#    else
+#        ifdef __cplusplus
+#            ifdef TURBOACTIVATE_STATIC
+#                define TURBOACTIVATE_API extern "C"
+#            else
+#                define TURBOACTIVATE_API extern "C" __declspec(dllimport)
+#            endif
+#        else
+#            ifdef TURBOACTIVATE_STATIC
+#                define TURBOACTIVATE_API
+#            else
+#                define TURBOACTIVATE_API __declspec(dllimport)
+#            endif
+#        endif
+#    endif
 
-    #ifdef TURBOACTIVATE_EXPORTS
-        #ifdef TURBOACTIVATE_STATIC
-            #define TURBOACTIVATE_API extern "C"
-        #else
-            #define TURBOACTIVATE_API extern "C" __declspec(dllexport)
-        #endif
-    #else
-        #ifdef __cplusplus
-            #ifdef TURBOACTIVATE_STATIC
-                #define TURBOACTIVATE_API extern "C"
-            #else
-                #define TURBOACTIVATE_API extern "C" __declspec(dllimport)
-            #endif
-        #else
-            #ifdef TURBOACTIVATE_STATIC
-                #define TURBOACTIVATE_API
-            #else
-                #define TURBOACTIVATE_API __declspec(dllimport)
-            #endif
-        #endif
-    #endif
+#    if defined(USE_STDCALL_TA_DLL) && !defined(TURBOACTIVATE_STATIC)
+#        define TA_CC __stdcall
+#    else
+#        define TA_CC __cdecl
+#    endif
+#    define TA_DEPRECATED(func) __declspec(deprecated) func
 
-    #if defined(USE_STDCALL_TA_DLL) && !defined(TURBOACTIVATE_STATIC)
-        #define TA_CC __stdcall
-    #else
-        #define TA_CC __cdecl
-    #endif
-    #define TA_DEPRECATED(func) __declspec(deprecated) func
-
-    typedef LPWSTR STRTYPE;
-    typedef LPCWSTR STRCTYPE;
+#    ifndef LIMELM_TYPES
+#        define LIMELM_TYPES
+typedef LPWSTR  STRTYPE;
+typedef LPCWSTR STRCTYPE;
+#    endif
 #else
-    #if __GNUC__ >= 4 || defined(__SUNPRO_CC)
-        #ifdef __cplusplus
-            #define TURBOACTIVATE_API extern "C" __attribute__((visibility("default")))
-        #else
-            #define TURBOACTIVATE_API __attribute__((visibility("default")))
-        #endif
-    #else
-        #ifdef __cplusplus
-            #define TURBOACTIVATE_API extern "C"
-        #else
-            #define TURBOACTIVATE_API
-        #endif
-    #endif
+#    if __GNUC__ >= 4 || defined(__SUNPRO_CC)
+#        ifdef __cplusplus
+#            define TURBOACTIVATE_API extern "C" __attribute__((visibility("default")))
+#        else
+#            define TURBOACTIVATE_API __attribute__((visibility("default")))
+#        endif
+#    else
+#        ifdef __cplusplus
+#            define TURBOACTIVATE_API extern "C"
+#        else
+#            define TURBOACTIVATE_API
+#        endif
+#    endif
 
-    #define TA_CC
-    #ifdef __GNUC__
-        #define TA_DEPRECATED(func) func __attribute__ ((deprecated))
-    #else
-        #pragma message("WARNING: You need to implement DEPRECATED for this compiler")
-        #define TA_DEPRECATED(func) func
-    #endif
+#    define TA_CC
+#    ifdef __GNUC__
+#        define TA_DEPRECATED(func) func __attribute__((deprecated))
+#    else
+#        pragma message("WARNING: You need to implement DEPRECATED for this compiler")
+#        define TA_DEPRECATED(func) func
+#    endif
 
-    typedef char* STRTYPE;
-    typedef const char* STRCTYPE;
-    typedef int32_t HRESULT;
+#    ifndef LIMELM_TYPES
+#        define LIMELM_TYPES
+typedef char *        STRTYPE;
+typedef const char *  STRCTYPE;
+typedef int32_t       HRESULT;
+typedef char          TCHAR;
+#    endif
 
-    #ifdef __ANDROID__
-        #include <jni.h>
-    #endif
+#    ifdef __ANDROID__
+#        include <jni.h>
+#    endif
 #endif
 
-typedef struct _ACTIVATE_OPTIONS {
+
+typedef struct _ACTIVATE_OPTIONS
+{
     /* The size, in bytes, of this structure. Set this value to
     the size of the ACTIVATE_OPTIONS structure. */
     uint32_t nLength;
 
     /* Extra data to pass to the LimeLM servers that will be visible for
     you to see and use. Maximum size is 255 UTF-8 characters. */
-    STRTYPE sExtraData;
+    STRCTYPE sExtraData;
 } ACTIVATE_OPTIONS, *PACTIVATE_OPTIONS;
 
 
@@ -126,7 +132,8 @@ typedef struct _ACTIVATE_OPTIONS {
 */
 #define TA_OFFLINE_SHOW_INET_ERR ((uint32_t)2)
 
-typedef struct _GENUINE_OPTIONS {
+typedef struct _GENUINE_OPTIONS
+{
     /* The size, in bytes, of this structure. Set this value to
     the size of the GENUINE_OPTIONS structure. */
     uint32_t nLength;
@@ -189,13 +196,6 @@ For almost all cases we recommend using TA_SYSTEM.
 #define TA_DISALLOW_VM ((uint32_t)4)
 
 /*
-   Use the TA_DISALLOW_SANDBOX flag to explicitly forbid sandbox type applications
-   (e.g. Sandboxie, Docker, etc.) that are used to get around trials or extend them
-   forever.
-*/
-#define TA_DISALLOW_SANDBOX ((uint32_t)8)
-
-/*
    Use this flag in TA_UseTrial() to tell TurboActivate to use client-side
    unverified trials. For more information about verified vs. unverified trials,
    see here: https://wyday.com/limelm/help/trials/
@@ -209,7 +209,6 @@ For almost all cases we recommend using TA_SYSTEM.
    The customer can't reset the trial.
 */
 #define TA_VERIFIED_TRIAL ((uint32_t)32)
-
 
 
 /*
@@ -236,8 +235,9 @@ TURBOACTIVATE_API uint32_t TA_CC TA_GetHandle(STRCTYPE versionGUID);
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INET, TA_E_INUSE,
-                          TA_E_REVOKED, TA_E_INVALID_HANDLE, TA_E_COM, TA_E_EXPIRED,
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INET, TA_E_INET_TIMEOUT,
+                          TA_E_INET_TLS, TA_E_INUSE, TA_E_REVOKED,
+                          TA_E_INVALID_HANDLE, TA_E_COM, TA_E_EXPIRED,
                           TA_E_EDATA_LONG, TA_E_INVALID_ARGS, TA_E_IN_VM,
                           TA_E_KEY_FOR_TURBOFLOAT, TA_E_ANDROID_NOT_INIT,
                           TA_E_ACCOUNT_CANCELED, TA_E_ENABLE_NETWORK_ADAPTERS
@@ -298,8 +298,8 @@ TURBOACTIVATE_API HRESULT TA_CC TA_ActivateFromFile(uint32_t handle, STRCTYPE fi
    Note: Calling TA_CheckAndSavePKey(yourHandle, 0, TA_SYSTEM) will return TA_FAIL
          if the system files were correctly setup. It will return TA_E_PERMISSION if
          the system files were not setup due to lack of permissions. The reason it
-		 returns TA_FAIL instead of TA_OK is because passing in a "NULL" product key
-		 is not valid.
+         returns TA_FAIL instead of TA_OK is because passing in a "NULL" product key
+         is not valid.
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
@@ -321,7 +321,8 @@ TURBOACTIVATE_API HRESULT TA_CC TA_CheckAndSavePKey(uint32_t handle, STRCTYPE pr
    Returns: TA_OK on success. Handle all other return codes as failures.
 
    Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_ACTIVATE, TA_E_INET,
-                          TA_E_INVALID_HANDLE, TA_E_COM, TA_E_ANDROID_NOT_INIT,
+                          TA_E_INET_TIMEOUT, TA_E_INET_TLS, TA_E_INVALID_HANDLE,
+                          TA_E_COM, TA_E_ANDROID_NOT_INIT,
                           TA_E_NO_MORE_DEACTIVATIONS, TA_E_INVALID_ARGS,
                           TA_E_ENABLE_NETWORK_ADAPTERS
 */
@@ -434,8 +435,8 @@ TURBOACTIVATE_API HRESULT TA_CC TA_IsActivated(uint32_t handle);
 
    Returns: TA_OK or TA_E_FEATURES_CHANGED on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_INVALID_HANDLE,
-                          TA_E_COM, TA_E_EXPIRED, TA_E_REVOKED, TA_E_IN_VM,
+   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_INET_TIMEOUT, TA_E_INET_TLS,
+                          TA_E_INVALID_HANDLE, TA_E_COM, TA_E_EXPIRED, TA_E_REVOKED, TA_E_IN_VM,
                           TA_E_FEATURES_CHANGED, TA_E_ANDROID_NOT_INIT, TA_E_ENABLE_NETWORK_ADAPTERS
 */
 TURBOACTIVATE_API HRESULT TA_CC TA_IsGenuine(uint32_t handle);
@@ -474,11 +475,11 @@ TURBOACTIVATE_API HRESULT TA_CC TA_IsGenuine(uint32_t handle);
 
             Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_INVALID_HANDLE,
+   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_INET_TIMEOUT,
+                          TA_E_INET_TLS, TA_E_INET_DELAYED, TA_E_INVALID_HANDLE,
                           TA_E_COM, TA_E_EXPIRED, TA_E_REVOKED, TA_E_INVALID_ARGS,
-                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_INET_DELAYED,
-                          TA_E_FEATURES_CHANGED, TA_E_ANDROID_NOT_INIT,
-                          TA_E_ENABLE_NETWORK_ADAPTERS
+                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_FEATURES_CHANGED,
+                          TA_E_ANDROID_NOT_INIT, TA_E_ENABLE_NETWORK_ADAPTERS
 */
 TURBOACTIVATE_API HRESULT TA_CC TA_IsGenuineEx(uint32_t handle, PGENUINE_OPTIONS options);
 
@@ -575,12 +576,13 @@ TURBOACTIVATE_API HRESULT TA_CC TA_TrialDaysRemaining(uint32_t handle, uint32_t 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_INET, TA_E_PERMISSION, TA_E_COM
-                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_IN_SANDBOX,
-                          TA_E_ANDROID_NOT_INIT, TA_E_ACCOUNT_CANCELED,
-                          TA_E_ENABLE_NETWORK_ADAPTERS, TA_E_ALREADY_VERIFIED_TRIAL,
-                          TA_E_EXPIRED, TA_E_TRIAL_EXPIRED, TA_E_MUST_SPECIFY_TRIAL_TYPE,
-                          TA_E_EDATA_LONG, TA_E_NO_MORE_TRIALS_ALLOWED
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_INET, TA_E_INET_TIMEOUT,
+                          TA_E_INET_TLS, TA_E_PERMISSION, TA_E_COM, TA_E_INVALID_FLAGS,
+                          TA_E_IN_VM, TA_E_ANDROID_NOT_INIT,
+                          TA_E_ACCOUNT_CANCELED, TA_E_ENABLE_NETWORK_ADAPTERS,
+                          TA_E_ALREADY_VERIFIED_TRIAL, TA_E_EXPIRED, TA_E_TRIAL_EXPIRED,
+                          TA_E_MUST_SPECIFY_TRIAL_TYPE, TA_E_EDATA_LONG,
+                          TA_E_NO_MORE_TRIALS_ALLOWED
 */
 TURBOACTIVATE_API HRESULT TA_CC TA_UseTrial(uint32_t handle, uint32_t flags, STRCTYPE extra_data);
 
@@ -625,7 +627,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_UseTrialVerifiedRequest(uint32_t handle, STRC
    Returns: TA_OK on success. Handle all other return codes as failures.
 
    Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_PERMISSION, TA_E_COM
-                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_IN_SANDBOX,
+                          TA_E_INVALID_FLAGS, TA_E_IN_VM,
                           TA_E_ANDROID_NOT_INIT, TA_E_ENABLE_NETWORK_ADAPTERS,
                           TA_E_MUST_SPECIFY_TRIAL_TYPE, TA_E_INVALID_ARGS
 */
@@ -641,10 +643,35 @@ TURBOACTIVATE_API HRESULT TA_CC TA_UseTrialVerifiedFromFile(uint32_t handle, STR
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_INET, TA_E_INVALID_HANDLE, TA_E_TRIAL_EUSED
-                          TA_E_TRIAL_EEXP, TA_E_MUST_USE_TRIAL, TA_E_MUST_SPECIFY_TRIAL_TYPE
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INET, TA_E_INET_TIMEOUT, TA_E_INET_TLS,
+                          TA_E_INVALID_HANDLE, TA_E_TRIAL_EUSED, TA_E_TRIAL_EEXP,
+                          TA_E_MUST_USE_TRIAL, TA_E_MUST_SPECIFY_TRIAL_TYPE
 */
 TURBOACTIVATE_API HRESULT TA_CC TA_ExtendTrial(uint32_t handle, uint32_t useTrialFlags, STRCTYPE trialExtension);
+
+
+/*
+The lease callback function type with a user-defined pointer.
+*/
+typedef void(TA_CC * TrialCallbackType)(uint32_t, void *);
+
+/*
+   Set the function that will be called by a separate background thread that notifies
+   your app of trial expiration (either naturally, or because of customer fraud).
+
+   TA_SetTrialCallback() also allow you to pass allong "context" in the form
+   of a pointer that you defined. This is passed back along by the TurboActivate
+   Library when the callback function is called.
+
+   The trial callback function should handle everything defined below (see:
+   "Possible callback statuses" at the bottom of this header).
+
+
+   Returns: TA_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE
+*/
+TURBOACTIVATE_API HRESULT TA_CC TA_SetTrialCallback(uint32_t handle, TrialCallbackType callback, void * userDefinedPtr);
 
 
 /*
@@ -688,7 +715,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_PDetsFromPath(STRCTYPE filename);
    Note: Once the product details file has loaded, all subsequent calls to "PDetsFromPath"
    will return TA_FAIL
 */
-TURBOACTIVATE_API HRESULT TA_CC TA_PDetsFromByteArray(uint8_t * byteArr, size_t byteArrLen);
+TURBOACTIVATE_API HRESULT TA_CC TA_PDetsFromByteArray(const uint8_t * byteArr, size_t byteArrLen);
 
 
 /*
@@ -715,14 +742,14 @@ TURBOACTIVATE_API HRESULT TA_CC TA_PDetsFromByteArray(uint8_t * byteArr, size_t 
 TURBOACTIVATE_API HRESULT TA_CC TA_SetCustomActDataPath(uint32_t handle, STRCTYPE directory);
 
 
-
 /* Flags for the TA_IsDateValid() function. */
 
 /* With this flag, TA_IsDateValid() will return TA_OK if the passed in "date_time"
    has not expired and the system dates have not been tampered with. Otherwise, 
    TA_FAIL will be returned.
-*/ 
+*/
 #define TA_HAS_NOT_EXPIRED ((uint32_t)1)
+
 
 /*
    Checks if the string in the form "YYYY-MM-DD HH:mm:ss" is a valid
@@ -737,6 +764,20 @@ TURBOACTIVATE_API HRESULT TA_CC TA_SetCustomActDataPath(uint32_t handle, STRCTYP
 TURBOACTIVATE_API HRESULT TA_CC TA_IsDateValid(uint32_t handle, STRCTYPE date_time, uint32_t flags);
 
 
+/*
+   Gets the version number of the currently used TurboActivate library.
+   This is a useful alternative for platforms which don't support file meta-data
+   (like Linux, FreeBSD, and other unix variants).
+
+   The version format is:  Major.Minor.Build.Revision
+
+   Returns: TA_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TA_OK, TA_FAIL
+*/
+TURBOACTIVATE_API HRESULT TA_CC TA_GetVersion(uint32_t * MajorVersion, uint32_t * MinorVersion, uint32_t * BuildVersion, uint32_t * RevisionVersion);
+
+
 #ifdef __ANDROID__
 /*
    If you're using TurboActivate from Android, and you're not using the JNI interface,
@@ -747,17 +788,15 @@ TURBOACTIVATE_API HRESULT TA_CC TA_IsDateValid(uint32_t handle, STRCTYPE date_ti
 
    Possible return codes: TA_OK, TA_FAIL
 */
-TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
+TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv * env);
 #endif
 
 
-
-
 /*
- General Success and Failure return codes.
+    General Success and Failure return codes.
 */
-#define TA_OK               ((HRESULT)0L)
-#define TA_FAIL             ((HRESULT)1L)
+#define TA_OK ((HRESULT)0L)
+#define TA_FAIL ((HRESULT)1L)
 
 
 /*
@@ -769,7 +808,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  Invalid product key
 */
-#define TA_E_PKEY                 ((HRESULT)0x00000002L)
+#define TA_E_PKEY ((HRESULT)0x00000002L)
 
 
 /*
@@ -781,7 +820,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The product needs to be activated.
 */
-#define TA_E_ACTIVATE             ((HRESULT)0x00000003L)
+#define TA_E_ACTIVATE ((HRESULT)0x00000003L)
 
 
 /*
@@ -792,8 +831,10 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  MessageText:
 
  Connection to the server failed.
+
+ More information here: https://wyday.com/limelm/help/faq/#internet-error
 */
-#define TA_E_INET                 ((HRESULT)0x00000004L)
+#define TA_E_INET ((HRESULT)0x00000004L)
 
 
 /*
@@ -805,7 +846,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The product key has already been activated with the maximum number of computers.
 */
-#define TA_E_INUSE                ((HRESULT)0x00000005L)
+#define TA_E_INUSE ((HRESULT)0x00000005L)
 
 
 /*
@@ -817,7 +858,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The product key has been revoked.
 */
-#define TA_E_REVOKED              ((HRESULT)0x00000006L)
+#define TA_E_REVOKED ((HRESULT)0x00000006L)
 
 
 /*
@@ -854,7 +895,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  on Windows or alongside your app on Unix, or you just want to rename TurboActivate.dat
  to something else, then your only option is to call TA_PDetsFromPath().
 */
-#define TA_E_PDETS                ((HRESULT)0x00000008L)
+#define TA_E_PDETS ((HRESULT)0x00000008L)
 
 
 /*
@@ -866,7 +907,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The trial data has been corrupted, using the oldest date possible.
 */
-#define TA_E_TRIAL                ((HRESULT)0x00000009L)
+#define TA_E_TRIAL ((HRESULT)0x00000009L)
 
 
 /*
@@ -878,7 +919,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The trial extension has already been used.
 */
-#define TA_E_TRIAL_EUSED          ((HRESULT)0x0000000CL)
+#define TA_E_TRIAL_EUSED ((HRESULT)0x0000000CL)
 
 
 /*
@@ -902,7 +943,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  Step 1 is critical. As is step 4.
 */
-#define TA_E_EXPIRED              ((HRESULT)0x0000000DL)
+#define TA_E_EXPIRED ((HRESULT)0x0000000DL)
 
 
 /*
@@ -914,7 +955,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The trial extension has expired.
 */
-#define TA_E_TRIAL_EEXP           ((HRESULT)0x0000000DL)
+#define TA_E_TRIAL_EEXP ((HRESULT)0x0000000DL)
 
 
 /*
@@ -940,7 +981,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  expand the "Services and Applications", right click "WMI Control" click
  "Properties" and view the status of the WMI.
 */
-#define TA_E_COM                  ((HRESULT)0x0000000BL)
+#define TA_E_COM ((HRESULT)0x0000000BL)
 
 
 /*
@@ -952,7 +993,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The the buffer size was too small. Create a larger buffer and try again.
 */
-#define TA_E_INSUFFICIENT_BUFFER  ((HRESULT)0x0000000EL)
+#define TA_E_INSUFFICIENT_BUFFER ((HRESULT)0x0000000EL)
 
 
 /*
@@ -973,7 +1014,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  and thus the function, from an admin/elevated instance to let TurboActivate
  fix the problem for the customer.
 */
-#define TA_E_PERMISSION           ((HRESULT)0x0000000FL)
+#define TA_E_PERMISSION ((HRESULT)0x0000000FL)
 
 
 /*
@@ -987,7 +1028,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  were invalid (or missing). Flags like "TA_SYSTEM" and "TA_USER"
  are mutually exclusive -- you can only use one or the other.
 */
-#define TA_E_INVALID_FLAGS        ((HRESULT)0x00000010L)
+#define TA_E_INVALID_FLAGS ((HRESULT)0x00000010L)
 
 
 /*
@@ -1001,22 +1042,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  if running inside a virtual machine / hypervisor and you've
  prevented the function from running inside a VM.
 */
-#define TA_E_IN_VM                ((HRESULT)0x00000011L)
-
-
-/*
- MessageId: TA_E_IN_SANDBOX
- Message code (in Hex): 0x22
- Message code (in Decimal): 34
- 
- MessageText:
-
- The function failed because this instance of your program
- if running inside a Sandbox (e.g. Sandboxie, Docker, etc.) and
- you've prevented the function from running inside a Sandbox.
-*/
-#define TA_E_IN_SANDBOX                ((HRESULT)0x00000022L)
-
+#define TA_E_IN_VM ((HRESULT)0x00000011L)
 
 /*
  MessageId: TA_E_EDATA_LONG
@@ -1029,7 +1055,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  Or, on Windows, a Unicode string that will convert into 255 UTF-8
  characters or less.
 */
-#define TA_E_EDATA_LONG           ((HRESULT)0x00000012L)
+#define TA_E_EDATA_LONG ((HRESULT)0x00000012L)
 
 
 /*
@@ -1041,7 +1067,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The arguments passed to the function are invalid. Double check your logic.
 */
-#define TA_E_INVALID_ARGS         ((HRESULT)0x00000013L)
+#define TA_E_INVALID_ARGS ((HRESULT)0x00000013L)
 
 
 /*
@@ -1053,7 +1079,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The product key used is for TurboFloat, not TurboActivate.
 */
-#define TA_E_KEY_FOR_TURBOFLOAT   ((HRESULT)0x00000014L)
+#define TA_E_KEY_FOR_TURBOFLOAT ((HRESULT)0x00000014L)
 
 
 /*
@@ -1067,7 +1093,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  of hammering the end-user's network, TA_IsGenuineEx() is waiting
  5 hours before rechecking on the network.
 */
-#define TA_E_INET_DELAYED         ((HRESULT)0x00000015L)
+#define TA_E_INET_DELAYED ((HRESULT)0x00000015L)
 
 
 /*
@@ -1081,7 +1107,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  license fields have changed, then this will be the return
  code. Treat this as a success.
 */
-#define TA_E_FEATURES_CHANGED     ((HRESULT)0x00000016L)
+#define TA_E_FEATURES_CHANGED ((HRESULT)0x00000016L)
 
 
 /*
@@ -1096,7 +1122,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  on Android -- specifically using TA from native code. You don't
  need to call this from Java.
 */
-#define TA_E_ANDROID_NOT_INIT     ((HRESULT)0x00000017L)
+#define TA_E_ANDROID_NOT_INIT ((HRESULT)0x00000017L)
 
 
 /*
@@ -1110,7 +1136,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  No more deactivations are allowed for the product key. This product
  is still activated on this computer.
 */
-#define TA_E_NO_MORE_DEACTIVATIONS    ((HRESULT)0x00000018L)
+#define TA_E_NO_MORE_DEACTIVATIONS ((HRESULT)0x00000018L)
 
 
 /*
@@ -1123,7 +1149,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  Can't activate or start a verified trial because the LimeLM
  account is cancelled.
 */
-#define TA_E_ACCOUNT_CANCELED    ((HRESULT)0x00000019L)
+#define TA_E_ACCOUNT_CANCELED ((HRESULT)0x00000019L)
 
 
 /*
@@ -1137,7 +1163,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  with a product key. To use a new product key, then first deactivate using
  either the TA_Deactivate() or TA_DeactivationRequestToFile().
 */
-#define TA_E_ALREADY_ACTIVATED    ((HRESULT)0x0000001AL)
+#define TA_E_ALREADY_ACTIVATED ((HRESULT)0x0000001AL)
 
 
 /*
@@ -1149,7 +1175,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  The handle is not valid. To get a handle use TA_GetHandle().
 */
-#define TA_E_INVALID_HANDLE         ((HRESULT)0x0000001BL)
+#define TA_E_INVALID_HANDLE ((HRESULT)0x0000001BL)
 
 
 /*
@@ -1176,7 +1202,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  See: https://wyday.com/limelm/help/faq/#disabled-adapters
 */
-#define TA_E_ENABLE_NETWORK_ADAPTERS         ((HRESULT)0x0000001CL)
+#define TA_E_ENABLE_NETWORK_ADAPTERS ((HRESULT)0x0000001CL)
 
 
 /*
@@ -1189,7 +1215,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  The trial is already a verified trial. You need to use the "TA_VERIFIED_TRIAL"
  flag. Can't "downgrade" a verified trial to an unverified trial.
 */
-#define TA_E_ALREADY_VERIFIED_TRIAL         ((HRESULT)0x0000001DL)
+#define TA_E_ALREADY_VERIFIED_TRIAL ((HRESULT)0x0000001DL)
 
 
 /*
@@ -1199,9 +1225,9 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  MessageText:
 
- The verified trial has expired. You must request a trial extension from the company.
+ The trial has expired. You must request a trial extension from the company.
 */
-#define TA_E_TRIAL_EXPIRED              ((HRESULT)0x0000001EL)
+#define TA_E_TRIAL_EXPIRED ((HRESULT)0x0000001EL)
 
 
 /*
@@ -1214,7 +1240,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  You must specify the trial type (TA_UNVERIFIED_TRIAL or TA_VERIFIED_TRIAL).
  And you can't use both flags. Choose one or the other. We recommend TA_VERIFIED_TRIAL.
 */
-#define TA_E_MUST_SPECIFY_TRIAL_TYPE              ((HRESULT)0x0000001FL)
+#define TA_E_MUST_SPECIFY_TRIAL_TYPE ((HRESULT)0x0000001FL)
 
 
 /*
@@ -1226,7 +1252,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
  You must call TA_UseTrial() before you can get the number of trial days remaining.
 */
-#define TA_E_MUST_USE_TRIAL              ((HRESULT)0x00000020L)
+#define TA_E_MUST_USE_TRIAL ((HRESULT)0x00000020L)
 
 
 /*
@@ -1239,6 +1265,65 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
  In the LimeLM account either the trial days is set to 0, OR the account is set
  to not auto-upgrade and thus no more verified trials can be made.
 */
-#define TA_E_NO_MORE_TRIALS_ALLOWED              ((HRESULT)0x00000021L)
+#define TA_E_NO_MORE_TRIALS_ALLOWED ((HRESULT)0x00000021L)
+
+
+/*
+ MessageId: TA_E_BROKEN_WMI
+ Message code (in Hex): 0x22
+ Message code (in Decimal): 34
+
+ MessageText:
+
+ The WMI repository on the computer is broken. To fix the WMI repository
+ see the instructions here:
+
+ https://wyday.com/limelm/help/faq/#fix-broken-wmi
+*/
+#define TA_E_BROKEN_WMI ((HRESULT)0x00000022L)
+
+
+/*
+ MessageId: TA_E_INET_TIMEOUT
+ Message code (in Hex): 0x23
+ Message code (in Decimal): 35
+ 
+ MessageText:
+ 
+ The connection to the server timed out because a long period of time
+ elapsed since the last data was sent or received.
+*/
+#define TA_E_INET_TIMEOUT ((HRESULT)0x00000023L)
+
+
+/*
+ MessageId: TA_E_INET_TLS
+ Message code (in Hex): 0x24
+ Message code (in Decimal): 36
+
+ MessageText:
+
+ The secure connection to the activation servers failed due to a TLS or certificate
+ error. This is most often caused by MITM (man-in-the-middle) attempts on corporate
+ networks or, if on Unix operating systems (macOS, Linux, BSD, etc.), it's caused
+ by out-of-date or missing "CA certificates". This means either keeping your system
+ itself up-to-date, or manually updating the CA certs.
+
+ More information here: https://wyday.com/limelm/help/faq/#internet-error
+*/
+#define TA_E_INET_TLS ((HRESULT)0x00000024L)
+
+
+/* Possible callback statuses from the TrialCallbackType function: */
+
+
+/* Callback-status value used when the trial has expired.
+*/
+#define TA_CB_EXPIRED ((HRESULT)0x00000000UL)
+
+/* Callback-status value used when the trial has expired due to date/time fraud.
+*/
+#define TA_CB_EXPIRED_FRAUD ((HRESULT)0x00000001UL)
+
 
 #endif /* TURBOACTIVATE_H_INCLUDED */

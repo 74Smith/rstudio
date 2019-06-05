@@ -172,7 +172,7 @@ A license key which distributes floating license leases is not the same as a tra
 
 ### The RStudio Server Pro License Server
 
-The RStudio Pro License server supplies licenses to RStudio Server Pro. It is available for Linux, Mac, and Windows. A license serve can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to RStudio Server Pro instances running Linux.
+The RStudio Pro License server supplies licenses to RStudio Server Pro. It is available for Linux, Mac, and Windows. A license server can supply licenses to any platform; for instance, you can run your license server on Windows and distribute licenses to RStudio Server Pro instances running Linux.
 
 #### Linux 
 
@@ -242,9 +242,49 @@ $ sudo rstudio-server restart
 
 You only need to run the `license-server` command once; RStudio Server saves the server name and will use it on each subsequent startup.
 
-By default, the RStudio Server Pro License Server listens on port 8989. If you wish to use a different port, you will need to specify the port in `/etc/rsp-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
-
 Depending on your system configuration, it is possible that the RStudio Server service will be started before the service which allows hostname resolution (this is known to be the case for example on some Amazon EC2 systems). If this is the case, you'll want to specify the license server using a private IP address rather than a hostname, so that RStudio Server can acquire a license immediately when starting up.
+
+### Specifying a License Server 
+
+RStudio supports three methods for connecting to a license server. You can select the method by specifying the license server as follows:
+
+#### Connecting Over TCP
+
+*Example*
+
+```bash
+$ sudo rstudio-server license-manager license-server mylicensehost:9403
+```
+
+By default, the RStudio Server Pro License Server listens via raw TCP on port 8989. If you specify the only the hostname or IP address of the license server, this the kind of connection you'll get.
+
+If you wish to use a different port, you will need to specify the port in `/etc/rsp-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
+
+#### Connecting Over HTTPS
+
+*Example*
+
+```bash
+$ sudo rstudio-server license-manager license-server https://mylicensehost/
+```
+
+You can also connect to the license server via HTTPS rather than raw TCP. This can be useful when using proxies or load balancers in front of the license server. Note that the license server does not use HTTPS by default, so you can only use this connectivity method if you have configured your license server to use HTTPS.
+
+Configuring the license server for HTTPS support is outside the scope of this guide. You can read instructions here:
+
+[Configuring TurboFloat Server for HTTPS Communication](https://wydaycom/limelm/help/turbofloat-server/#config-https)
+
+#### Connecting to a Hosted Server
+
+*Example*
+
+```bash
+$ sudo rstudio-server license-manager license-server 871A2BFA-87C5-11E9-BD16-4749DB7B7927
+```
+
+Finally, if you are connecting to a hosted license server, specify the UUID of the server rather than its hostname. Hosted license servers are run by our licensing vendor, WyDay, and do not require you to run anything in your own network. Read more about setting up a hosted license server and getting a UUID here:
+
+[Creating a LicenseChest Server](https://wyday.com/licensechest/help/create-tfs-instance)
 
 ### Configuring License Leases
 

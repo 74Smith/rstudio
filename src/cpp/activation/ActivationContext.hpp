@@ -1,7 +1,7 @@
 /*
  * ActivationContext.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -76,6 +76,7 @@ protected:
    void updateVerifyConfig(bool offline);
    void printLicenseFields();
    int computeDaysLeft();
+   void reportProxyError(const std::string& proxy, core::activation::LicenseError err);
 
    // status reporting
    std::string computeActivatedStatus(bool toLower = false);
@@ -108,6 +109,7 @@ protected:
    virtual std::string trialType() = 0;
    virtual bool hasTrial() = 0;
    virtual double expirationTime() = 0;
+   virtual std::string licenseEngineVersion() = 0;
 
 private:
    uint32_t handle_ = 0;

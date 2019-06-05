@@ -79,6 +79,7 @@ private:
    std::string trialType() override;
    bool hasTrial() override;
    double expirationTime() override;
+   std::string licenseEngineVersion() override;
 
    uint32_t trialFlags_;
 };
