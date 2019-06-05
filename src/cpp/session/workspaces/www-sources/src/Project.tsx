@@ -28,6 +28,7 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
    public render() {
       const project = this.props.project;
+
       return (
         <div className="listItem">
           <div className="itemImage projectRStudio" />

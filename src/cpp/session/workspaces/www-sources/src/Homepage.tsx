@@ -149,9 +149,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
              <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
           );
       });
-//      const reload = () => {
-//         window.location.reload();
-//      }
+     const reload = () => {
+       window.location.reload();
+     }
+
 
        const rStudioHeader = (
         <div id="rStudioHeader">
@@ -189,59 +190,30 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         </div>
       );
 
-//      let modelJobsErrors = model.jobs_error == null ? null : (
-//          <div className="job-error alert alert-warning">
-//             <span className="glyphicon glyphicon-warning-sign" />
-//             &nbsp;&nbsp;
-//             <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
-//             <div className="error-actions">
-//                <button onClick={ reload }>Retry</button>
-//                &nbsp;
-//                <button data-toggle="collapse" data-target="#job-error-details">
-//                   Error Details
-//                </button>
-//             </div>
-//             <div className="collapse error-details" id="job-error-details">
-//             <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
-//             {model.jobs_error.error.error && 
-//                <div>
-//                   <p>{model.jobs_error.error.error.message}</p>
-//                   { model.jobs_error.error.error.location &&  
-//                      <code>{model.jobs_error.error.error.location}</code> }
-//                </div>
-//             }
-//             </div>
-//          </div>
-//      );
-
-//      let projects = (
-//                 <h3>Projects</h3>
-//                 <table>
-//                   <tr>
-//                     <th colSpan={ 2 }>Recent Projects</th>
-//                     <th>Directory</th>
-//                     <th>Last Used</th>
-//                     <th>Owner</th>
-//                    </tr>
-//                    {projects}
-//                 </table>
-//                 {!model.has_projects &&
-//                   <div>
-//                     <div className="empty-projects">No projects found.</div>
-//                     <div className="empty-projects-help">
-//                       {model.launcher_sessions &&
-//                         <span>
-//                           Learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
-//                         </span>}
-//                       {!model.launcher_sessions &&
-//                         <span>
-//                            <a href={model.new_project_url}>Create a new project</a>, 
-//                             or learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a>
-//                         </span>}
-//                     </div> 
-//                   </div>}
-//               </div>
-//      );
+      const modelJobsErrors = model.jobs_error == null ? null : (
+          <div className="job-error alert alert-warning">
+             <span className="glyphicon glyphicon-warning-sign" />
+             &nbsp;&nbsp;
+             <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+             <div className="error-actions">
+                <button onClick={ reload }>Retry</button>
+                &nbsp;
+                <button data-toggle="collapse" data-target="#job-error-details">
+                   Error Details
+                </button>
+             </div>
+             <div className="collapse error-details" id="job-error-details">
+             <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
+             {model.jobs_error.error.error && 
+                <div>
+                   <p>{model.jobs_error.error.error.message}</p>
+                   { model.jobs_error.error.error.location &&  
+                      <code>{model.jobs_error.error.error.location}</code> }
+                </div>
+             }
+             </div>
+          </div>
+      );
 
       const sessionsTitleButtons = !!model.has_sessions && enabled ? (
         <div className="actionBar inline showTitles">
@@ -278,6 +250,24 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           {completedJobs}
         </div>
       );
+
+     const jobsBlock = model.has_active_jobs || model.has_completed_jobs ? (
+       <div className="section extraMarginBottom">
+         {modelJobsErrors}
+         {jobsTitle}
+         {jobsElem}
+       </div>
+     ) : null;
+
+     const publishedBlock = model.has_published || model.has_reports ? (
+       <div className="section extraMarginBottom">
+         <div className="sectionTitle flex">
+           <div>Recently Published</div>
+           {publishedApps}
+           {publishedReports}
+         </div>
+       </div>
+     ) : null;
 
       const projectsTitleButtons = !!model.has_sessions && enabled ? (
         <div className="actionBar inline showTitles">
@@ -316,29 +306,20 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
               {sessionsTitle}
               {sessions}
             </div>
-            {/* Jobs  */}
-            <div className="section extraMarginBottom">
-              {jobsTitle}
-              {jobsElem}
+            {/* Projects  */}
+            <div className="section extraMarginBottom ">
+              {projectsTitle}
+              {projects}
             </div>
           </div>
 
 
           {/* Right column */}
           <div className="column40">
-            {/* Projects  */}
-            <div className="section extraMarginBottom">
-              {projectsTitle}
-              {projects}
-            </div>
+            {/* Jobs  */}
+            {jobsBlock}
             {/* Recently published  */}
-            <div className="section extraMarginBottom">
-              <div className="sectionTitle flex">
-                <div>Recently Published</div>
-                {publishedApps}
-                {publishedReports}
-              </div>
-            </div>
+            {publishedBlock}
           </div>
 
           <div id="dialogHost" />

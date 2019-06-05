@@ -81,7 +81,7 @@ bool LicenseEngine::locateLicenseManager(
 
    // populate licenseManager values
    licenseManager_.mode = core::activation::LICENSE_UNKNOWN;
-   licenseManager_.licenseManagerPath = findLicenseManagerPath(installPath, true);
+   licenseManager_.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
    if (!licenseManager_.licenseManagerPath.exists())
    {
       emitLaunchError(tr("Required product component not found."));
