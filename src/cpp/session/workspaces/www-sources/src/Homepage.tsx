@@ -21,8 +21,8 @@ import LaunchModal from './LaunchModal';
 import Modal from './Modal';
 import { IModalProps } from './Modal';
 import Model from './Model';
-//import Project from './Project';
-//import Published from './Published';
+import Project from './Project';
+import Published from './Published';
 import Session from './Session';
 
 interface IHomepageState {
@@ -122,13 +122,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
                      onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}
                      onForceQuit={onForceQuit} onSuspend={onSuspend}/> )
       });
-//      const projects = model.projects.map((p: IRecentProject):JSX.Element => {
-//         const onNavigate = () => {
-//            that.navigateProject(p);
-//         }
-//         return (
-//            <Project project={p} key={p.id} onNavigate={onNavigate} /> )
-//      });
+      const projects = model.projects.map((p: IRecentProject):JSX.Element => {
+         const onNavigate = () => {
+            that.navigateProject(p);
+         }
+         return (
+            <Project project={p} key={p.id} onNavigate={onNavigate} /> )
+      });
       const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
           return (
              <Job job={j} key={j.id} />);
@@ -138,17 +138,17 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
              <Job job={j} key={j.id} />);
       });
       // in launcher mode, only enable click-to-open for published content if we have a live session
-//      const enableOpen = (model.has_sessions || !model.launcher_sessions);
-//      const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
-//          return (
-//             <Published kind="app" enable={enableOpen} record={p} key={p.appPath}/>
-//          );
-//      });
-//      const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
-//          return (
-//             <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
-//          );
-//      });
+      const enableOpen = (model.has_sessions || !model.launcher_sessions);
+      const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
+          return (
+             <Published kind="app" enable={enableOpen} record={p} key={p.appPath}/>
+          );
+      });
+      const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
+          return (
+             <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
+          );
+      });
 //      const reload = () => {
 //         window.location.reload();
 //      }
@@ -244,7 +244,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 //      );
 
       const sessionsTitleButtons = !!model.has_sessions && enabled ? (
-        <div className="actionBar inlnie showTitles">
+        <div className="actionBar inline showTitles">
           <button className="action newSession emphasize" type="button">
             <span className="actionTitle">New Session</span>
           </button>
@@ -265,8 +265,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       );
 
       const jobsTitle = (
-        <div className="sectionTitle flex">
-          <div>Jobs</div>
+        <div className="flexSpaceBetween flexAlignBaseline">
+          <div className="sectionTitle flex">
+            <div>Jobs</div>
+          </div>
         </div>
       );
 
@@ -277,48 +279,24 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         </div>
       );
 
-//      let projectsTitle = (
-//        <div className="sectionTitle flex">
-//          <div>Projects</div>
-//        </div>
-//      );
+      const projectsTitleButtons = !!model.has_sessions && enabled ? (
+        <div className="actionBar inline showTitles">
+          <button className="action newProject emphasize" type="button">
+            <a className="actionTitle" href={model.new_project_url}>New Project</a>
+          </button>
+          <button className="action openProject" type="button">
+            <a className="actionTitle" href={model.open_project_url}>Open Project</a>
+          </button>
+        </div>
+      ) : null;
 
-//      let newProjectsElem = model.launcher_sessions ? null : (
-//        <div className="button-bar">
-//          <a href={model.open_project_url}>
-//            <img src="images/openProject.png" className="open-project-icon"/>
-//            <span>Open Project</span>
-//          </a>
-//          <span className="button-separator" />
-//          <a href={model.new_project_url}>
-//            <img src="images/newProject.png" />
-//            <span>New Project</span>
-//          </a>
-//        </div>
-//      );
-//
-//      let recentlyPublished = !model.has_published ? null : (
-//        <div className="content-box">
-//          <img className="header-image" src="images/recently-published.png" />
-//          <h3>Recently Published</h3>
-//          <table className="recently-published">
-//          { model.has_apps && 
-//            <tr>
-//              <th colSpan={2}>App</th>
-//              <th>Directory</th>
-//              <th colSpan={2}>Published</th>
-//            </tr> }
-//          { publishedApps }
-//          { model.has_reports && 
-//            <tr>
-//              <th colSpan={2}>Report</th>
-//              <th>File</th>
-//              <th colSpan={2}>Published</th>
-//            </tr> }
-//          { publishedReports }
-//          </table>
-//        </div>
-//      );
+      const projectsTitle = (
+        <div className="sectionTitle flex">
+          <div>Projects</div>
+          {projectsTitleButtons}
+        </div>
+      );
+
 
     return (
       <div id="main">
@@ -350,9 +328,16 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <div className="column40">
             {/* Projects  */}
             <div className="section extraMarginBottom">
+              {projectsTitle}
+              {projects}
             </div>
             {/* Recently published  */}
             <div className="section extraMarginBottom">
+              <div className="sectionTitle flex">
+                <div>Recently Published</div>
+                {publishedApps}
+                {publishedReports}
+              </div>
             </div>
           </div>
 
@@ -588,9 +573,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       }
    }
 
-//   private navigateProject(project: IRecentProject): void {
-//      this.launchProjectSession(project);
-//   }
+   private navigateProject(project: IRecentProject): void {
+      this.launchProjectSession(project);
+   }
 
    private syncSelectAll() {
       if (this.selectAll.current === null) {

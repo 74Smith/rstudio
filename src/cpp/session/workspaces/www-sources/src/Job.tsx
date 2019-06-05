@@ -21,29 +21,31 @@ interface IJobProps {
 
 export default class Job extends React.Component <IJobProps, {}> {
 
-   constructor(props: any) {
-      super(props);
-   }
+  constructor(props: any) {
+     super(props);
+  }
 
-   public render() {
-      const job = this.props.job;
-      const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
-      return (
-        <div className="col-md-4 col-xs-6">
-          <div className="job task {job.status}">
-            <img src="images/job-icon.png" className="task-icon" />
-            <a className="task-header task-path-display" 
-               title={job.name}
-               href={href}>
-             {job.name}
-            </a>
-            <a className="task-info no-label" href={href}>
-              <div className="status">{job.status}</div>
-              <div>
-                {job.lastUpdateTime}
-              </div>
-            </a>
+  public render() {
+    const job = this.props.job;
+    const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
+    return (
+      <div className="listItem">
+        <div className="itemImage jobR" />
+        <div className="itemDetails">
+          <div className="itemHeader">
+            <a className="itemTitle" href={href} title={job.name}>{job.name}</a>
           </div>
-        </div>);
-   }
+        </div>
+        <div className="itemMeta">
+          <div className="itemInfo">
+            <div className="statusTag {job.status}" />
+          </div>
+        </div>
+        <div className="itemInfo">
+          <span className="label">LAST UPDATE:</span>
+          {job.lastUpdateTime}
+        </div>
+      </div>
+    );
+  }
 }
