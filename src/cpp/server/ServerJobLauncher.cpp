@@ -1011,6 +1011,22 @@ void setProfile(const std::string& sessionUrl,
       else
          args.push_back({"--LabApp.base_url=" + jupyterBaseUrl, std::string()});
 
+      // set the timeout arguments to automatically cull unused sessions
+      if (jupyter::options().sessionCullMinutes() > 0)
+      {
+         args.push_back({"--NotebookApp.shutdown_no_activity_timeout=60", std::string()});
+         if (pProfile->context.scope.isJupyterLab())
+            args.push_back({"--LabApp.shutdown_no_activity_timeout=60", std::string()});
+
+         args.push_back({"--MappingKernelManager.cull_interval=60", std::string()});
+
+         std::string cullConnectedStr = jupyter::options().sessionCullConnected() ? "True" : "False";
+         args.push_back({"--MappingKernelManager.cull_connected=" + cullConnectedStr, std::string()});
+
+         std::string cullSecondsStr = safe_convert::numberToString(jupyter::options().sessionCullMinutes() * 60);
+         args.push_back({"--MappingKernelManager.cull_idle_timeout=" + cullSecondsStr, std::string()});
+      }
+
       pProfile->config.args = args;
       return;
    }
