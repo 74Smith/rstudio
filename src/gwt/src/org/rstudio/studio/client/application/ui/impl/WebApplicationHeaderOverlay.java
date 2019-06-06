@@ -20,6 +20,7 @@ import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.command.AppMenuBar;
 import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.core.client.resources.ImageResource2x;
+import org.rstudio.core.client.widget.ToolbarMenuButton;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.ApplicationVisibilityChangedEvent;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -100,11 +101,11 @@ public class WebApplicationHeaderOverlay
                                                eventBus_,
                                                globalDisplay_,
                                                commands_); 
-         sessionsButton_ = new ToolbarButton("Sessions", 
-                                             ToolbarButton.NoTitle,
-                                             (ImageResource)null,
-                                             sessionsMenu_,
-                                             true);
+         sessionsButton_ = new ToolbarMenuButton("Sessions", 
+                                                 ToolbarButton.NoTitle,
+                                                 (ImageResource)null,
+                                                 sessionsMenu_,
+                                                 true);
          Style style = sessionsButton_.getElement().getStyle();
          if (BrowseCap.isFirefox())
          {
@@ -241,7 +242,7 @@ public class WebApplicationHeaderOverlay
    private ProjectUserList userList_;
    private VersionsPopupMenu altVersionsMenu_;
    
-   private ToolbarButton sessionsButton_;
+   private ToolbarMenuButton sessionsButton_;
    private SessionsPopupMenu sessionsMenu_;
    
 }

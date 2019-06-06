@@ -22,6 +22,7 @@ import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
+import org.rstudio.core.client.widget.ToolbarMenuButton;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -109,7 +110,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       // Sort
       StandardIcons icons = StandardIcons.INSTANCE;
       
-      sortButton_ = new ToolbarButton(
+      sortButton_ = new ToolbarMenuButton(
             sortMenu_.getCurrentSortName(),
             ToolbarButton.NoTitle,
             new ImageResource2x(icons.more_actions2x()),
@@ -250,7 +251,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    private final Toolbar toolbar_;
    private final ToolbarButton allJobs_;
    private JobProgress progress_;
-   private ToolbarButton sortButton_;
+   private ToolbarMenuButton sortButton_;
    
    // internal state
    private String current_;
