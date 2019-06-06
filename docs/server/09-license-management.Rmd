@@ -272,7 +272,7 @@ You can also connect to the license server via HTTPS rather than raw TCP. This c
 
 Configuring the license server for HTTPS support is outside the scope of this guide. You can read instructions here:
 
-[Configuring TurboFloat Server for HTTPS Communication](https://wydaycom/limelm/help/turbofloat-server/#config-https)
+[Configuring TurboFloat Server for HTTPS Communication](https://wyday.com/limelm/help/turbofloat-server/#config-https)
 
 #### Connecting to a Hosted Server
 
