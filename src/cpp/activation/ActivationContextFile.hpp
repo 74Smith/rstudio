@@ -88,6 +88,7 @@ private:
    std::string trialType() override;
    bool hasTrial() override;
    double expirationTime() override;
+   std::string licenseEngineVersion() override;
 
    boost::shared_ptr<LicenseFile> pLicenseData_;
    HRESULT loadStatus_;

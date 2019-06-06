@@ -236,6 +236,7 @@ void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
    printLicenseFields();
    printField("Expiration", getLicenseField("expiration"));
    printField("Days-Left", computeDaysLeft());
+   printField("License-Engine", licenseEngineVersion());
    printField("License-Scope", verifyConfig().userspace() ? "User" : "System");
    std::cout << std::endl;
 }
@@ -283,6 +284,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
+   statusJson["license-engine"] = licenseEngineVersion();
    statusJson["license-scope"] = verifyConfig().userspace() ? "user" : "system";
    result().appendSuccess(&statusJson);
    return statusJson;
@@ -409,6 +411,25 @@ void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue
    maybePrintLicenseField("Licensee");
    maybePrintLicenseField("License-File");
    std::cout << std::endl;
+}
+
+void ActivationContext::reportProxyError(const std::string& proxy, 
+      core::activation::LicenseError err)
+{
+   std::stringstream msg;
+   msg << "Error setting proxy to " << proxy
+       << std::endl << std::endl
+       << "Proxy should be specified in the form: "
+       << "http://username:password@host:port/"
+       << std::endl << std::endl
+       << "Example 1 (just a host): http://127.0.0.1/"
+       << std::endl
+       << "Example 2 (host and port): http://127.0.0.1:8080/"
+       << std::endl
+       << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
+       << std::endl << std::endl
+       << "If the port is not specified it will default to 1080";
+   reportError("set proxy", err.licError, msg.str());
 }
 
 } // namespace rstudio
