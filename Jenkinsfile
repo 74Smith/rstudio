@@ -52,7 +52,7 @@ def run_tests(type, flavor, variant) {
     // attempt to run cpp unit tests
     // skip known broken tests for now (Jenkins cannot handle the parallel load these induce)
     sh "cd package/linux/build-${flavor.capitalize()}-${type}/src/cpp && ./rstudio-tests --scope core"
-    sh "cd package/linux/build-${flavor.capitalize()}-${type}/src/cpp && ./rstudio-tests --scope launcher"
+    sh "cd package/linux/build-${flavor.capitalize()}-${type}/src/cpp && ./rstudio-tests --scope launcher --tool=memcheck"
   } catch(err) {
     currentBuild.result = "UNSTABLE"
   }
