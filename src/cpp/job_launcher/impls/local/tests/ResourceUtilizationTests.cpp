@@ -65,6 +65,11 @@ struct IoServiceFixture
 
 test_context("ResourceUtilizationTests")
 {
+   test_that("Initialize")
+   {
+      core::system::initializeStderrLog("local-launcher-tests", core::system::kLogLevelInfo);
+   }
+
    test_that("Can retrieve cpu values over time")
    {
       IoServiceFixture fixture;
@@ -106,6 +111,8 @@ test_context("ResourceUtilizationTests")
 
          double cpuUsage = 0.0;
          Error error = resources.getCpuPercent(&cpuUsage);
+         if (error)
+            LOG_ERROR(error);
          REQUIRE_FALSE(error);
 
          double cpuSeconds = 0.0;
