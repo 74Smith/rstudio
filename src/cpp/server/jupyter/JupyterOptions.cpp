@@ -82,7 +82,13 @@ ProgramStatus Options::read()
       "path to jupyter session executable")
      ("session-no-profile",
       value<bool>(&sessionNoProfile_)->default_value(false),
-      "whether to disable running of bash profile scripts when starting Jupyter sessions");
+      "whether to disable running of bash profile scripts when starting Jupyter sessions")
+     ("session-cull-minutes",
+      value<int>(&sessionCullMinutes_)->default_value(120),
+      "amount of minutes of idle time before a Jupyter session is culled")
+     ("session-cull-connected",
+      value<bool>(&sessionCullConnected_)->default_value(true),
+      "whether or not to cull sessions when a browser is connected");
 
    // define program options
    FilePath defaultConfigPath("/etc/rstudio/jupyter.conf");
