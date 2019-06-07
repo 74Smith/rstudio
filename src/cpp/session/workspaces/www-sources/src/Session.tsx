@@ -91,11 +91,16 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
         <span className="actionTitle">Suspend</span>
       </button>) : null;
 
-    const iconClass = session.workbench === "RStudio" ? "rstudio" : "jupyterNotebook";
+    let iconType = "rstudio";
+    if (!!session.workbench && session.workbench.toLowerCase().indexOf("jupyter") !== -1) {
+      iconType = "jupyterNotebook";
+    }
+
+    const iconClass = "itemImage " + iconType;
 
     return (
       <div className="listItem">
-        <div className={`"itemImage ${iconClass}"`} />
+        <div className={iconClass} />
         <div className="itemDetails">
 
           <div className="itemHeader">
