@@ -297,7 +297,7 @@ RStudio is happy to provide support for anyone using the product.
 
 To focus on building the best products, RStudio does not provide installation or professional services. If you require such assistance, please refer to our certified partners.
 
-RStudio support is limited to our professional products. If your question is related to R, R code, or specific R packages, please visit https://community.rstudio.com.
+RStudio support is limited to our professional products. If your question is related to the open-source RStudio Server, R, R code, or specific R packages, please visit https://community.rstudio.com.
 
 If your question is related to RStudio Server Pro, you can open a support ticket by:
 
