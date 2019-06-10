@@ -297,8 +297,8 @@ test_context("ApiTests")
 
       REQUIRE(core::json::parse(body, &response));
       REQUIRE(response.type() == core::json::ObjectType);
-      isAdmin = response.get_obj()["isAdmin"];
-      CHECK((isAdmin.type() == core::json::BooleanType && !isAdmin.get_bool()));
+      core::json::Value isUserAdmin = response.get_obj()["isAdmin"];
+      CHECK((isUserAdmin.type() == core::json::BooleanType && !isUserAdmin.get_bool()));
 
       server->stop();
       server->waitUntilStopped();
