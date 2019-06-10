@@ -291,5 +291,30 @@ For RStudio Server Pro, you can also consult the server log to see if there are 
 /var/lib/rstudio-server/monitor/log/rstudio-server.log
 ```
 
+## Getting Help
+
+RStudio is happy to provide support for anyone using the product.
+
+To focus on building the best products, RStudio does not provide installation or professional services. If you require such assistance, please refer to our certified partners.
+
+RStudio support is limited to our professional products. If your question is related to R, R code, or specific R packages, please visit https://community.rstudio.com.
+
+If your question is related to RStudio Server Pro, you can open a support ticket by:
+
+1. Running the diagnostics script:
+
+```
+sudo rstudio-server run-diagnostics
+```
+
+*Note: if you have not been able to download the software, skip this step.*
+2. Email support@rstudio.com with:
+- Your name and company
+- What you are trying to do
+- What you have tried
+- Any errors you have received
+- The diagnostics file produced from step 1
+
+Our [Support Agreement](https://rstudio.com/about/support-agreement) contains important details about the support we provide.
 
 
