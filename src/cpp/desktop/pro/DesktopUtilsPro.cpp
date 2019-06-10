@@ -19,7 +19,6 @@
 
 #include <boost/algorithm/string/trim.hpp>
 
-#include <core/Log.hpp>
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
 
