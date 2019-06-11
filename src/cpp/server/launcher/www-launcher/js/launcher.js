@@ -559,7 +559,7 @@ var LauncherUI = (function () {
         nameInput.addEventListener("keypress", function (evt) {
             dirty = true;
         });
-        var workbenchControl = new LabeledFormControl(this.uiOptions, "Workbench");
+        var workbenchControl = new LabeledFormControl(this.uiOptions, "Editor");
         var workbenchHost = document.createElement('div');
         workbenchHost.className = "col-sm-6 input-group";
         this.workbench = document.createElement('select');

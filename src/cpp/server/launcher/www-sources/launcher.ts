@@ -173,7 +173,7 @@ class LauncherUI {
       });
 
       // Create the workbench selection control
-      let workbenchControl = new LabeledFormControl(this.uiOptions, "Workbench");
+      let workbenchControl = new LabeledFormControl(this.uiOptions, "Editor");
 
       // Create a select box listing each workbench
       let workbenchHost = document.createElement('div');
