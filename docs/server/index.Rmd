@@ -304,17 +304,14 @@ RStudio support is limited to our professional products. If your question is rel
 If your question is related to RStudio Server Pro, you can open a support ticket by:
 
 1. Running the diagnostics script:
-
-```
-sudo rstudio-server run-diagnostics
-```
-
-*Note: if you have not been able to download the software, skip this step.*
-2. Email <support@rstudio.com> with:
-- Your name and company
-- What you are trying to do
-- What you have tried
-- Any errors you have received
-- The diagnostics file produced from step 1
-
+   ```
+   sudo rstudio-server run-diagnostics
+   ```
+   *Note*: if you have not been able to download the software, skip this step.
+1. Email <support@rstudio.com> with:
+ - Your name and company
+ - What you are trying to do
+ - What you have tried
+ - Any errors you have received
+ - The diagnostics file produced from step 1
 
