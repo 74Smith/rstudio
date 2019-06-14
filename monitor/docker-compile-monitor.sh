@@ -84,6 +84,10 @@ case "$IMAGE_SHORT" in
       CONTAINER_OS="centos6"
       CONTAINER_ARCH="x86_64"
       ;;
+   fedora28)
+      CONTAINER_OS="fedora28"
+      CONTAINER_ARCH="x86_64"
+      ;;
    opensuse)
       CONTAINER_OS="opensuse"
       CONTAINER_ARCH="x86_64"
@@ -105,6 +109,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Valid distros (all are x86_64):\n"
     echo -e "precise"
     echo -e "centos6"
+    echo -e "fedora28"
     echo -e "opensuse"
     echo -e "opensuse15"
     echo -e "\nValid products:\n"
