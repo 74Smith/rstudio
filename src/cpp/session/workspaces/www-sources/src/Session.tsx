@@ -16,28 +16,18 @@
 import * as React from 'react';
 
 import Model from './Model'
-import SessionInfo from './SessionInfo'
 
 interface ISessionProps {
    remote: Model;
    session: ISessionFormatted;
    transitioning: boolean;
    launcher: boolean;
-   onSelection: (selected: boolean) => void;
    onQuit: () => void;
    onNavigate: () => void;
-   onForceQuit: () => void;
    onSuspend: () => void;
 }
 
-interface ISessionState {
-   selected: boolean;
-}
-
-export default class Session extends React.Component <ISessionProps, ISessionState> {
-  private checkbox: React.RefObject<HTMLInputElement>;
-  private info: React.RefObject<SessionInfo>;
-
+export default class Session extends React.Component <ISessionProps> {
   constructor(props: any) {
      super(props);
      this.state = {
@@ -47,21 +37,14 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
      // Bind callbacks so we can use 'this' correctly in event handlers
      this.navigate     = this.navigate.bind(this);
      this.quit         = this.quit.bind(this);
-     this.showInfo     = this.showInfo.bind(this);
-     this.toggleSelect = this.toggleSelect.bind(this);
-     this.forceQuit    = this.forceQuit.bind(this);
      this.suspend      = this.suspend.bind(this);
-
-     // Create reference objects for DOM elements
-     this.checkbox = React.createRef<HTMLInputElement>();
-     this.info     = React.createRef<SessionInfo>();
   }
 
   public render() {
     const session = this.props.session;
 
     // Compute status
-//     let status = "";
+    let status = "";
     if (session.running) {
        if (this.props.launcher && (
           session.job_status === "Finished" || typeof(session.jobs) === "undefined" || session.jobs.length === 0)) {
@@ -115,7 +98,7 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
 
           <div className="itemMeta">
             <div className="itemInfo">
-              <span className="statusTag executing">executing</span>
+              <span className="statusTag executing">{status}</span>
             </div>
             <div className="itemInfo">
               <span className="chunk">{session.working_dir_formatted}</span>
@@ -125,8 +108,8 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
               </span>
             </div>
             <div className="itemInfo">
-              <span className="chunk">CREATED: {session.created_formatted}</span>
-              <span className="chunk">LAST USED: {session.last_used_formatted}</span>
+              <span className="chunk uppercased">created: {session.created_formatted}</span>
+              <span className="chunk uppercased">last used: {session.last_used_formatted}</span>
             </div>
 
           </div>
@@ -140,39 +123,11 @@ export default class Session extends React.Component <ISessionProps, ISessionSta
      this.props.onNavigate();
   }
 
-  public showInfo() {
-     if (this.info.current !== null) {
-        this.info.current.show();
-     }
-  }
-
-  public toggleSelect(e: React.MouseEvent<HTMLInputElement>) {
-     this.setState({selected: this.isSelected()});
-     this.props.onSelection(this.isSelected());
-     return;
-  }
-
-  public isSelected(): boolean {
-     return this.checkbox.current === null ? false :
-        this.checkbox.current.checked;
-  }
-
-  public setSelected(selected: boolean) {
-     if (this.checkbox.current !== null) {
-        this.checkbox.current.checked = selected;
-     }
-     this.setState({selected: this.isSelected()});
-  }
-
   private quit() {
      this.props.onQuit();
   }
 
   private suspend() {
      this.props.onSuspend();
-  }
-
-  private forceQuit() {
-     this.props.onForceQuit();
   }
 }

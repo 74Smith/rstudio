@@ -25,268 +25,256 @@ import Project from './Project';
 import Published from './Published';
 import Session from './Session';
 
-interface IHomepageState {
-   select_all: boolean;
-}
-
 interface IHomepageProps {
-   display: DisplayModel;
-   remote: Model;
-   transitioning: string[];
-   onTransition: (sessionIds: string[]) => void;
-}
-
-enum SelectionType {
-   AllSessions,
-   RunningSessions
+  display: DisplayModel;
+  remote: Model;
+  transitioning: string[];
+  onTransition: (sessionIds: string[]) => void;
 }
 
 const OpenFilesWarning = 
-   "All of the open files in the sessions will be closed without saving, " +
-   "and any R global environment data will be lost.";
+  "All of the open files in the sessions will be closed without saving " +
+  "and any R global environment data will be lost.";
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
  * of each collection (sessions, projects, etc).
  */
-export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
-   private sessions: Array <React.RefObject<Session>>;
-   private selectAll: React.RefObject<HTMLInputElement>;
-   private launchModal: React.RefObject<LaunchModal>;
-   private csrf: React.RefObject<HTMLInputElement>;
+export default class Homepage extends React.Component <IHomepageProps> {
+  private hasJupyterSession:boolean;
+  private launchModal: React.RefObject<LaunchModal>;
+  private csrf: React.RefObject<HTMLInputElement>;
+  private sessionIDs: string[];
 
-   constructor(props: IHomepageProps) {
-      super(props);
+  constructor(props: IHomepageProps) {
+    super(props);
 
-      this.state = {
-         select_all: false
+    this.hasJupyterSession = false;
+    this.csrf        = React.createRef<HTMLInputElement>();
+    this.launchModal = React.createRef<LaunchModal>();
+  }
+
+  public getSessionComponents() {
+    this.sessionIDs = [];
+    const that = this;
+    const model = this.props.display.model;
+    return model.sessions.map((s: ISessionFormatted):JSX.Element => {
+      if (!!s.workbench && s.workbench !== "RStudio") {
+        this.hasJupyterSession = true;
       }
-
-      this.sessions = [];
-
-      this.applySelectAll     = this.applySelectAll.bind(this);
-      this.killSessions       = this.killSessions.bind(this);
-      this.launchEmptySession = this.launchEmptySession.bind(this);
-      this.setSelectAll       = this.setSelectAll.bind(this);
-      this.shutdownSessions   = this.shutdownSessions.bind(this);
-      this.suspendSessions    = this.suspendSessions.bind(this);
-      this.toggleSelectAll    = this.toggleSelectAll.bind(this);
-
-      this.csrf        = React.createRef<HTMLInputElement>();
-      this.launchModal = React.createRef<LaunchModal>();
-      this.selectAll   = React.createRef<HTMLInputElement>();
-   }
-
-   public render() {
-      const that = this;
-      const model = this.props.display.model;
-      const enabled = model.jobs_error === null;
-      this.sessions = [];
-      const sessions = model.sessions.map((s: ISessionFormatted):JSX.Element => {
-         const ref = React.createRef<Session>();
-         const transitioning = this.props.transitioning.findIndex((c) => c === s.id) >= 0;
-         const onSelection = (selected: boolean) => {
-            that.syncSelectAll();
+      this.sessionIDs.push(s.id);
+      const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
+      const onSuspend = () => {
+        that.props.remote.performSessionOp("suspend", [s.id],
+          () => {
+            this.props.onTransition([s.id]);
             return;
-         };
-         const onQuit = () => {
-            that.quitSession(s);
-         };
-         const onNavigate = () => {
-            that.navigateSession(s);
-         };
-         const onForceQuit = () => {
-          if (s.workbench === "RStudio") {
-            that.performSessionOperation("kill", "force quit", "Force Quit Session", OpenFilesWarning +
-              "\n\nAdditionally, all child processes of the session will be killed.", [s.id]);
-          }
-          else {
-            that.performSessionOperation("kill", "force quit", "Force Quit Session", "", [s.id]);
-          }
-         };
-         const onSuspend = () => {
-            that.props.remote.performSessionOp("suspend", [s.id],
-               () => {
-                  this.props.onTransition([s.id]);
-                  return;
-               },
-               (error: string) => {
-                  alert("Could not suspend the session. \n" + error);
-               });
-         };
-         this.sessions.push(ref);
-         return (
-            <Session session={s} key={s.id} ref={ref} transitioning={transitioning}
-                     remote={this.props.remote}
-                     launcher={model.launcher_sessions}
-                     onSelection={onSelection} onQuit={onQuit} onNavigate={onNavigate}
-                     onForceQuit={onForceQuit} onSuspend={onSuspend}/> )
-      });
-      const projects = model.projects.map((p: IRecentProject):JSX.Element => {
-         const onNavigate = () => {
-            that.navigateProject(p);
-         }
-         return (
-            <Project project={p} key={p.id} onNavigate={onNavigate} /> )
-      });
-      const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
-          return (
-             <Job job={j} key={j.id} />);
-      });
-      const completedJobs = model.completed_jobs.map((j: IJob):JSX.Element => {
-          return (
-             <Job job={j} key={j.id} />);
-      });
-      // in launcher mode, only enable click-to-open for published content if we have a live session
-      const enableOpen = (model.has_sessions || !model.launcher_sessions);
-      const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
-          return (
-             <Published kind="app" enable={enableOpen} record={p} key={p.appPath}/>
-          );
-      });
-      const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
-          return (
-             <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
-          );
-      });
-     const reload = () => {
-       window.location.reload();
-     }
+          },
+          (error: string) => {
+            alert("Could not suspend the session. \n" + error);
+          });
+      };
+      const quit = () => that.quitSession(s);
+      const nav = () => that.navigateSession(s);
+      return (
+        <Session session={s} key={s.id} transitioning={transitioning}
+        remote={this.props.remote}
+        launcher={model.launcher_sessions}
+        onQuit={quit} onNavigate={nav}
+        onSuspend={onSuspend}/> )
+    });
+  }
+
+  public render() {
+    const that = this;
+    const model = that.props.display.model;
+    const enabled = model.jobs_error === null;
+    const projects = model.projects.map((p: IRecentProject):JSX.Element => {
+      const navProj = () => that.navigateProject(p);
+      return (<Project project={p} key={p.id} onNavigate={navProj} />);
+    });
+    const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
+      return (<Job job={j} key={j.id} />);
+    });
+    const completedJobs = model.completed_jobs.map((j: IJob):JSX.Element => {
+      return (<Job job={j} key={j.id} />);
+    });
+    // in launcher mode, only enable click-to-open for published content if we have a live session
+    const enableOpen = (model.has_sessions || !model.launcher_sessions);
+    const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {
+      return (
+        <Published kind="app" enable={enableOpen} record={p} key={p.appPath}/>
+      );
+    });
+    const publishedReports = model.published_reports.map((p: IPublishRecord):JSX.Element => {
+      return (
+        <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
+      );
+    });
+    const reload = () => {
+      window.location.reload();
+    }
 
 
-       const rStudioHeader = (
-        <div id="rStudioHeader">
-          <div className="band">
-            <div className="innards bandContent">
+    const rStudioHeader = (
+      <div id="rStudioHeader">
+        <div className="band">
+          <div className="innards bandContent">
 
-              <div id="logoContainer">
-                <span className="productLogo" />
-              </div>
-          
-              <div id="rightSideContainer">
-                <div className="flexCenter">
+            <div id="logoContainer">
+              <span className="productLogo" />
+            </div>
 
-                  <div id="currentUser">
-                    <div className="user">
-                      <div className="userName">{model.username}</div>
+            <div id="rightSideContainer">
+
+              <div className="flexCenter">
+                <div id="currentUser">
+                  <div className="user">
+                    <div className="userName">{model.username}</div>
+                  </div>
+                </div>
+
+                <div className="menu">
+                  <div className="menuItems">
+                    <div className="menuItem">
+                      <form method="post" action="../../../auth-sign-out">
+                        <input type="hidden" name="csrf-token" ref={this.csrf}/>
+                        <input className="menuItem" type="submit" value="Logout" />
+                      </form>
                     </div>
                   </div>
-                  <div className="menu">
-                    <div className="menuItems">
-                      <div className="menuItem">
-                        <form method="post" action="../../../auth-sign-out">
-                          <input type="hidden" name="csrf-token" ref={this.csrf}/>
-                          <input className="menuItem" type="submit" value="Logout" />
-                        </form>
-                      </div>
-                    </div>
-                  </div>
-
                 </div>
               </div>
 
             </div>
+
           </div>
         </div>
-      );
+      </div>
+    );
 
-      const modelJobsErrors = model.jobs_error == null ? null : (
-          <div className="job-error alert alert-warning">
-             <span className="glyphicon glyphicon-warning-sign" />
-             &nbsp;&nbsp;
-             <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
-             <div className="error-actions">
-                <button onClick={ reload }>Retry</button>
-                &nbsp;
-                <button data-toggle="collapse" data-target="#job-error-details">
-                   Error Details
-                </button>
-             </div>
-             <div className="collapse error-details" id="job-error-details">
-             <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
-             {model.jobs_error.error.error && 
-                <div>
-                   <p>{model.jobs_error.error.error.message}</p>
-                   { model.jobs_error.error.error.location &&  
-                      <code>{model.jobs_error.error.error.location}</code> }
-                </div>
-             }
-             </div>
-          </div>
-      );
-
-      const sessionsTitleButtons = !!model.has_sessions && enabled ? (
-        <div className="actionBar inline showTitles">
-          <button className="action newSession emphasize" type="button">
-            <span className="actionTitle">New Session</span>
+    const modelJobsErrors = model.jobs_error == null ? null : (
+      <div className="job-error alert alert-warning">
+        <span className="glyphicon glyphicon-warning-sign" />
+        &nbsp;&nbsp;
+        <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+        <div className="error-actions">
+          <button onClick={ reload }>Retry</button>
+          &nbsp;
+          <button data-toggle="collapse" data-target="#job-error-details">
+          Error Details
           </button>
-          <button className="action suspend" type="button" onClick={this.suspendSessions}>
+        </div>
+        <div className="collapse error-details" id="job-error-details">
+          <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
+          {model.jobs_error.error.error && 
+            <div>
+            <p>{model.jobs_error.error.error.message}</p>
+            { model.jobs_error.error.error.location &&  
+              <code>{model.jobs_error.error.error.location}</code> }
+            </div>
+          }
+        </div>
+      </div>
+    );
+
+    const launchEmptyLambda = () => this.launchEmptySession();
+    const suspendAllLambda = () => this.suspendSessions(this.sessionIDs);
+    const shutdownAllLambda = () => this.shutdownSessions(this.sessionIDs);
+
+    const sessionsTitleButtons = enabled ? (
+      <div className="actionBar inline showTitles">
+        <button className="action newSession emphasize" type="button" onClick={launchEmptyLambda}>
+          <span className="actionTitle">New Session</span>
+        </button>
+      {model.has_sessions &&
+        <div style={{display: 'inline-block'}}>
+          <button className="action suspend" type="button" onClick={suspendAllLambda}>
             <span className="actionTitle">Suspend all</span>
           </button>
-          <button className="action suspend" type="button" onClick={this.shutdownSessions}>
+          <button className="action suspend" type="button" onClick={shutdownAllLambda}>
             <span className="actionTitle">Quit all</span>
           </button>
         </div>
-      ) : null;
+      }
+      </div>
+    ) : null;
 
-      const sessionsTitle = (
+    const sessionsTitle = (
+      <div className="sectionTitle flex">
+        <div>Sessions</div>
+        {sessionsTitleButtons}
+      </div>
+    );
+
+    const sessionsElem = this.getSessionComponents();
+
+    const jobsTitle = (
+      <div className="flexSpaceBetween flexAlignBaseline">
         <div className="sectionTitle flex">
-          <div>Sessions</div>
-          {sessionsTitleButtons}
-       </div>
-      );
+          <div>Jobs</div>
+        </div>
+      </div>
+    );
 
-      const jobsTitle = (
-        <div className="flexSpaceBetween flexAlignBaseline">
-          <div className="sectionTitle flex">
-            <div>Jobs</div>
+    const jobsElem = (
+      <div>
+        {activeJobs}
+        {completedJobs}
+      </div>
+    );
+
+    const jobsBlock = model.has_active_jobs || model.has_completed_jobs ? (
+      <div className="section extraMarginBottom">
+        {modelJobsErrors}
+        {jobsTitle}
+        {jobsElem}
+      </div>
+    ) : null;
+
+    const publishedBlock = model.has_published || model.has_reports ? (
+      <div className="section extraMarginBottom">
+        <div className="sectionTitle flex">
+          <div>Recently Published</div>
+          {publishedApps}
+          {publishedReports}
+        </div>
+      </div>
+    ) : null;
+
+    const projectsTitleButtons = enabled ? (
+      <div className="actionBar inline showTitles">
+        <button className="action newProject emphasize" type="button">
+          <a className="actionTitle" href={model.new_project_url}>New Project</a>
+        </button>
+        <button className="action openProject" type="button">
+          <a className="actionTitle" href={model.open_project_url}>Open Project</a>
+        </button>
+      </div>
+    ) : null;
+
+    const projectsTitle = (
+      <div className="sectionTitle flex">
+        <div>Projects</div>
+        {projectsTitleButtons}
+      </div>
+    );
+
+    const footer = (
+      <div id="rStudioFooter" className="band">
+        <div className="bandContent verticalPadding">
+          <div id="versionInfo">
+            RStudio Server Pro {model.version}, build {model.build} ({model.short_commit})
+          </div>
+          <div id="logos">
+            <div id="copyright">
+              &copy; 2009 &ndash; 2019 &nbsp;
+              <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">RStudio, Inc.</a>
+            </div>
           </div>
         </div>
-      );
-
-      const jobsElem = (
-        <div>
-          {activeJobs}
-          {completedJobs}
-        </div>
-      );
-
-     const jobsBlock = model.has_active_jobs || model.has_completed_jobs ? (
-       <div className="section extraMarginBottom">
-         {modelJobsErrors}
-         {jobsTitle}
-         {jobsElem}
-       </div>
-     ) : null;
-
-     const publishedBlock = model.has_published || model.has_reports ? (
-       <div className="section extraMarginBottom">
-         <div className="sectionTitle flex">
-           <div>Recently Published</div>
-           {publishedApps}
-           {publishedReports}
-         </div>
-       </div>
-     ) : null;
-
-      const projectsTitleButtons = !!model.has_sessions && enabled ? (
-        <div className="actionBar inline showTitles">
-          <button className="action newProject emphasize" type="button">
-            <a className="actionTitle" href={model.new_project_url}>New Project</a>
-          </button>
-          <button className="action openProject" type="button">
-            <a className="actionTitle" href={model.open_project_url}>Open Project</a>
-          </button>
-        </div>
-      ) : null;
-
-      const projectsTitle = (
-        <div className="sectionTitle flex">
-          <div>Projects</div>
-          {projectsTitleButtons}
-        </div>
-      );
-
+      </div>
+    );
 
     return (
       <div id="main">
@@ -300,11 +288,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
           {/* Left column */}
           <div className="column50">
-
             {/* Sessions  */}
             <div className="section extraMarginBottom">
               {sessionsTitle}
-              {sessions}
+              {sessionsElem}
             </div>
             {/* Projects  */}
             <div className="section extraMarginBottom ">
@@ -323,311 +310,199 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           </div>
 
           <div id="dialogHost" />
-          <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} />
 
         </div>
         </div>
         </div>
 
-        <div id="rStudioFooter" className="band">
-          <div className="bandContent verticalPadding">
-            <div id="versionInfo">
-              RStudio Server Pro {model.version}, build {model.build} ({model.short_commit})
-            </div>
-            <div id="logos">
-              <div id="copyright">
-                &copy; 2009 &ndash; 2019 &nbsp;
-                <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">RStudio, Inc.</a>
-              </div>
-            </div>
-          </div>
-        </div>
-
+        {footer}
+        <LaunchModal remote={this.props.remote} display={this.props.display} ref={this.launchModal} />
       </div>
     );
-   }
+  }
 
-   /**
-    * Callback for the Select All checkbox
-    */
-   public setSelectAll(event: React.MouseEvent) {
-      // prevent the event from propagating to the parent button (which would cause the button to
-      // invert the state of the checkbox again)
-      event.stopPropagation();
+  public launchEmptySession() {
+    this.launchProjectSession(null);
+  }
 
-      // apply the new state of the checkbox
-      this.applySelectAll();
-   }
+  public suspendSessions(ids: string[]) {
+    this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "", ids);
+    return;
+  }
 
-   /**
-    * Applies the current state of the Select All checkbox to the sessions.
-    */
-   public applySelectAll() {
-      if (this.selectAll.current === null) {
-         return;
-      }
-      const selectAll = this.selectAll.current.checked;
-      for (const session of this.sessions) {
-         if (session.current !== null) {
-            session.current.setSelected(selectAll);
-         }
-      }
-   }
+  public shutdownSessions(ids: string[]) {
+    this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning, ids);
+    return;
+  }
 
-   /**
-    * Toggles, and applies, the state of the Select All checkbox
-    */
-   public toggleSelectAll() {
-      if (this.selectAll.current === null) {
-         return;
+  public performSessionOperation(operation: string, verb: string, title: string, 
+    confirmation: string, ids: string[]) {
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    if (this.hasJupyterSession && (operation === "shutdown" || operation === "suspend")) {
+       alert("Jupyter sessions may only be force quit");
+       return;   
+    }
+
+    // callback when dialog is dismissed
+    const dismiss = (accepted: boolean, checked: boolean) => {
+      // ignore if canceled
+      if (!accepted) {
+        return;
       }
 
-      this.selectAll.current.checked = !this.selectAll.current.checked;
-      this.applySelectAll();
-      return;
-   }
-   
-   /**
-    * Starts an "empty" session--that is, one not associated with a specific project
-    */
-   public launchEmptySession() {
-      this.launchProjectSession(null);
-   }
-
-   public suspendSessions() {
-      this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "",
-         this.selectedIDs(SelectionType.RunningSessions));
-      return;
-   }
-
-   public shutdownSessions() {
-      this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning,
-         this.selectedIDs(SelectionType.AllSessions));
-      return;
-   }
-
-   public killSessions() {
-      this.performSessionOperation("kill", "force quit", "Force Quit Sessions", OpenFilesWarning +
-         "\n\nAdditionally, all child processes of the sessions will be killed.", 
-         this.selectedIDs(SelectionType.AllSessions));
-      return;
-   }
-
-   public performSessionOperation(operation: string, verb: string, title: string, 
-                                  confirmation: string, ids: string[]) {
-
-      // ensure the user made a selection
-      if (ids.length === 0) {
-         if (operation !== "shutdown") {
-            alert("No running sessions selected. Please select at least running session to " +
-               verb);
-         } else {
-            alert("Please select at least one session to " + verb);
-         }
-         return;
+      if (operation === "shutdown" && checked) {
+        operation = "kill";
       }
 
-      // disallow suspend and quit for Jupyter sessions
-      for (const session of this.sessions) {
-        if (session.current &&
-            session.current.isSelected() &&
-            session.current.props.session.workbench !== "RStudio" &&
-            (operation === "shutdown" || operation === "suspend")) {
-           alert("Jupyter sessions may only be force quit");
-           return;   
+      // ask the model to perform the requested operation
+      this.props.remote.performSessionOp(operation, ids,
+        () => {
+          this.props.onTransition(ids);
+          return;
+        },
+        (error: string) => {
+          alert("Could not " + verb + " the session(s). \n" + error);
+        });
+    };
+
+    // create and show confirmation dialog
+    const modalProps:IModalProps = {
+      "acceptText":  title,
+      "cancellable": true,
+      "checkbox": "",
+      "contents":    "Are you sure you want to " + verb + 
+      ((ids.length === 1) ? " the session" :
+        " all of the sessions") + "? " +
+      confirmation,
+      "onDismiss":   dismiss,
+      "title":       title
+    };
+    if (operation === "shutdown") {
+      modalProps.checkbox = "Force Quit (kills all child processes)";
+    }
+
+    this.confirmDialog(modalProps);
+    return;
+  }
+
+  public confirmDialog(props: IModalProps) {
+    const dismiss = (accepted: boolean, checked: boolean) => {
+      const ele = document.getElementById("dialogHost");
+      if (ele !== null) {
+        ReactDOM.unmountComponentAtNode(ele);
+      }
+      props.onDismiss(accepted, checked);
+    };
+    ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
+      document.getElementById("dialogHost"));
+    return;
+  }
+
+  public componentDidMount() {
+    // After attaching to the DOM, ensure we attach the CSRF token cookie.
+    if (this.csrf.current !== null) {
+      this.csrf.current.value = this.props.remote.getCsrfToken();
+    }
+  }
+
+  private quitSession(session: ISession): void {
+    if (this.props.display.model.launcher_sessions) {
+      this.props.remote.isSessionJobActive(session, (result: boolean) => {
+        if (result) {
+          // There's a job running for this session, so we can ask the user for a grateful
+          // session quit.
+          window.location.href = session.url + "?action=quit_to_home&launcher=1";
+        } else {
+          // No job running, so don't bother to set one up; just quit directly
+
+          // kill on non-rstudio session to force quit jupyter session
+          const operation = !!session.workbench && session.workbench !== "RStudio" ? "kill" : "shutdown";
+          this.performSessionOperation(operation, "quit", "Quit " + session.display_name,
+            OpenFilesWarning, [ session.id ]);
         }
-      }
+      },
+        (error: string) => {
+          alert(error);
+        });
+    } else {
+      // not using launcher jobs, quit directly
+      window.location.href = session.url + "?action=quit_to_home";
+    }
+  }
 
-      // callback when dialog is dismissed
-      const dismiss = (accepted: boolean) => {
-         // ignore if canceled
-         if (!accepted) {
+  private navigateSession(session: ISession): void {
+    if (this.props.display.model.launcher_sessions) {
+      // Check to see if 
+      this.props.remote.isSessionJobActive(session, (result: boolean) => {
+        if (result) {
+          // There's a job running for this session, so we can navigate there directly.
+          if (!!session.workbench && session.workbench === "RStudio") {
+            // R sessions need to inform the IDE that they were launched with the launcher
+            window.location.href = session.url + "?launcher=1";
+          } else {
+            window.location.href = session.url;
+          }
+        } else {
+          // No job running; we will need to start a new job to resume the session. Prompt for
+          // the launch parameters for the new job.
+          if (this.launchModal.current === null) {
             return;
-         }
-         
-         // clear the selection state of the sessions we're working with
-         for (const session of this.sessions) {
-            if (session.current === null) {
-               continue;
-            }
+          }
+          this.launchModal.current.resumeSession(session);
+        }
+      },
+        (error: string) => {
+          alert(error);
+        });
+    } else {
+      window.location.href = session.url;
+    }
+  }
 
-            if (ids.findIndex((s: string) => session.current!.props.session.id === s) >= 0) {
-               if (session.current !== null) {
-                  session.current.setSelected(false);
-               }
-            }
-         }
+  private navigateProject(project: IRecentProject): void {
+    this.launchProjectSession(project);
+  }
 
-         // ask the model to perform the requested operation
-         this.props.remote.performSessionOp(operation, ids,
-            () => {
-               this.props.onTransition(ids);
-               return;
-            },
-            (error: string) => {
-               alert("Could not " + verb + " the selected sessions. \n" + error);
-            });
-      };
+  /**
+   * Launches new session for the given project, or a new non-project session if the given project
+   * is null.
+   */
+  private launchProjectSession(project: IRecentProject | null) {
+    const model = this.props.display.model;
 
-      // create and show confirmation dialog
-      this.confirmDialog({
-         "acceptText":  title,
-         "cancellable": true,
-         "contents":    "Are you sure you want to " + verb + 
-                        ((ids.length === 1) ? " the selected session" :
-                                              " all of the selected sessions") + "? " +
-                        confirmation,
-         "onDismiss":   dismiss,
-         "title":       title
-      });
-      return;
-   }
+    // Infer ID and working directory for project
+    let projectId = model.empty_project_id;
+    let workingDir = "~";
+    if (project !== null) {
+      projectId = project.id;
+      workingDir = project.path;
+    }
 
-   public confirmDialog(props: IModalProps) {
-      const dismiss = (accepted: boolean) => {
-         const ele = document.getElementById("dialogHost");
-         if (ele !== null) {
-            ReactDOM.unmountComponentAtNode(ele);
-         }
-         props.onDismiss(accepted);
-      };
-      ReactDOM.render(<Modal {...props} onDismiss={ dismiss } />, 
-                      document.getElementById("dialogHost"));
-      return;
-   }
-
-   public componentDidMount() {
-      // After attaching to the DOM, ensure we attach the CSRF token cookie.
-      if (this.csrf.current !== null) {
-         this.csrf.current.value = this.props.remote.getCsrfToken();
+    if (model.launcher_sessions) {
+      // We're using the launcher, so open the dialog
+      if (this.launchModal.current === null) {
+        return;
       }
-   }
-
-   private quitSession(session: ISession): void {
-      if (this.props.display.model.launcher_sessions) {
-         this.props.remote.isSessionJobActive(session, (result: boolean) => {
-            if (result) {
-               // There's a job running for this session, so we can ask the user for a grateful
-               // session quit.
-               window.location.href = session.url + "?action=quit_to_home&launcher=1";
-            } else {
-               // No job running, so don't bother to set one up; just quit directly
-               this.performSessionOperation("shutdown", "quit", "Quit " + session.display_name,
-                  OpenFilesWarning, [ session.id ]);
-            }
-         },
-         (error: string) => {
-            alert(error);
-         });
-      } else {
-         // not using launcher jobs, quit directly
-         window.location.href = session.url + "?action=quit_to_home";
-      }
-   }
-
-   private navigateSession(session: ISession): void {
-      if (this.props.display.model.launcher_sessions) {
-         // Check to see if 
-         this.props.remote.isSessionJobActive(session, (result: boolean) => {
-            if (result) {
-               // There's a job running for this session, so we can navigate there directly.
-               if (session.workbench === "RStudio") {
-                  // R sessions need to inform the IDE that they were launched with the launcher
-                  window.location.href = session.url + "?launcher=1";
-               } else {
-                  window.location.href = session.url;
-               }
-            } else {
-               // No job running; we will need to start a new job to resume the session. Prompt for
-               // the launch parameters for the new job.
-               if (this.launchModal.current === null) {
-                  return;
-               }
-               this.launchModal.current.resumeSession(session);
-            }
-         },
-         (error: string) => {
-            alert(error);
-         });
-      } else {
-         window.location.href = session.url;
-      }
-   }
-
-   private navigateProject(project: IRecentProject): void {
-      this.launchProjectSession(project);
-   }
-
-   private syncSelectAll() {
-      if (this.selectAll.current === null) {
-         return;
-      }
-      let all = true;
-      for (const session of this.sessions) {
-         if (session.current &&
-             !session.current.isSelected()) {
-            all = false;
-            break;
-         }
-      }
-      this.selectAll.current.checked = all;
-   }
-
-   /**
-    * Returns the IDs of all selected sessions.
-    */
-   private selectedIDs(kind: SelectionType): string[] {
-      const ids = new Array<string>();
-      for (const session of this.sessions) {
-         if (session.current &&
-             session.current.isSelected()) {
-            if (kind === SelectionType.RunningSessions && 
-                !session.current.props.session.running) {
-               // if we were asked for running sessions only, ignore this one
-               continue;
-            }
-            ids.push(session.current.props.session.id);
-         }
-      }
-      return ids;
-   }
-
-   /**
-    * Launches new session for the given project, or a new non-project session if the given project
-    * is null.
-    */
-   private launchProjectSession(project: IRecentProject | null) {
-      const model = this.props.display.model;
-
-      // Infer ID and working directory for project
-      let projectId = model.empty_project_id;
-      let workingDir = "~";
-      if (project !== null) {
-         projectId = project.id;
-         workingDir = project.path;
-      }
-
-      if (model.launcher_sessions) {
-         // We're using the launcher, so open the dialog
-         if (this.launchModal.current === null) {
-            return;
-         }
-         this.launchModal.current.launchProjectSession(project, 
-            this.props.display.newSessionName(projectId, model.workbenches),
-            model.workbenches);
-      } else {
-         // We aren't using the launcher for sessions, so allocate a new session URL and navigate
-         // there directly
-         this.props.remote.newSessionUrl({
-            launch_parameters: null,
-            project_id: projectId,
-            workbench: "RStudio", // Jupyter sessions require the launcher
-            working_directory: workingDir
-         }, 
-         (newSession: INewSession) => {
-            window.location.href = newSession.url;
-         });
-      }
-   }
+      this.launchModal.current.launchProjectSession(project, 
+        this.props.display.newSessionName(projectId, model.workbenches),
+        model.workbenches);
+    } else {
+      // We aren't using the launcher for sessions, so allocate a new session URL and navigate
+      // there directly
+      this.props.remote.newSessionUrl({
+        launch_parameters: null,
+        project_id: projectId,
+        workbench: "RStudio", // Jupyter sessions require the launcher
+        working_directory: workingDir
+      }, 
+        (newSession: INewSession) => {
+          window.location.href = newSession.url;
+        });
+    }
+  }
 }
 

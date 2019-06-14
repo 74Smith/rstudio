@@ -42,7 +42,7 @@ export default class Job extends React.Component <IJobProps, {}> {
           </div>
         </div>
         <div className="itemInfo">
-          <span className="label">LAST UPDATE:</span>
+          <span className="label uppercased">last update:</span>
           {job.lastUpdateTime}
         </div>
       </div>

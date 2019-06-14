@@ -1861,3 +1861,7 @@ table.contentListing {
     background-color: #000; }
   .statusTag.failed::before {
     background-color: #ff0000; }
+
+.uppercased {
+  text-transform: uppercase;
+}
