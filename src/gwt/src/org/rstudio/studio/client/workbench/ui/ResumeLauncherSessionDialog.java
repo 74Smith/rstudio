@@ -88,7 +88,7 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
          LaunchInput input = new LaunchInput();
          input.default_names = new String[]{jobName};
          input.launch_spec = launchSpec;
-         input.show_clusters = "interactive";
+         input.show_clusters = "non-interactive";
          input.workbenches = new String[]{"RStudio"};
 
          // override UI styles to match Gwt (versus default bootstrap)
