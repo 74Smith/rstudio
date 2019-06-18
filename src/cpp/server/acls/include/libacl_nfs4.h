@@ -150,6 +150,11 @@
 
 #define NFS4_XDR_MOD				4
 
+/* Ensure ENOATTR is defined (equal to ENODATA for Fedora 29+) */
+#ifndef ENOATTR
+#define ENOATTR ENODATA
+#endif
+
 typedef u_int32_t u32;
 
 enum {	ACL_NFS4_NOT_USED = 0,
