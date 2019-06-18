@@ -22,38 +22,39 @@ interface IPublishedProps {
 }
 
 export default class Published extends React.Component <IPublishedProps, {}> {
-   constructor(props: any) {
-      super(props);
-   }
+  constructor(props: any) {
+     super(props);
+  }
 
-   public render() {
-      const record = this.props.record;
-      return (
-        <tr>
-          <td><img src={"images/published-" + this.props.kind + ".png"} /></td>
-          <td title={record.name}>
-            <div className="project-path-display">
-              {this.props.enable && 
-                 <a title={record.name} href={record.edit_url}>{record.name}</a>
-              }
-              {!this.props.enable && 
-                 <span title={record.name}>{record.name}</span>
-              }
-            </div>
-          </td>
-          <td title="{record.appPath}">
-            <div className="project-path-display">
-              {record.path_formatted}
-            </div>
-          </td>
-          <td>{record.when_formatted}</td>
-          <td>
-            {this.props.enable && 
-               <a href={record.url} target="_blank">
-                <img src="images/openInNewWindow.png"/ >
-               </a>
-            }
-          </td>
-        </tr>);
-   }
+  public render() {
+    const record = this.props.record;
+
+    const recordTitle = this.props.enable ? (
+      <a className="itemTitle" href={record.edit_url}>{record.name}</a>
+    ): (
+      <span className="itemTitle" title={record.name}>{record.name}</span>
+    );
+
+    return (
+      <div className="listItem">
+
+        <div className="itemImage pub{this.props.kind}" />
+
+        <div className="itemDetails">
+          <div className="itemHeader">
+            {recordTitle}      
+          </div>
+        </div>
+
+        <div className="itemMeta">
+          <div className="itemInfo">
+            <span className="chunk">
+              <span className="label">Last Published:</span>
+              {record.when_formatted}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 }
