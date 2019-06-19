@@ -301,6 +301,7 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
    pro/DesktopSessionServerSettingsDialogPro.cpp
+   pro/DesktopSessionServerSettingsAddServerDialogPro.cpp
 )
 if(WIN32)
    set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
@@ -335,6 +336,7 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    pro/DesktopOfflineDeactivationDialogPro.ui
    pro/DesktopProxyDialogPro.ui
    pro/DesktopSessionServerSettingsDialogPro.ui
+   pro/DesktopSessionServerSettingsAddServerDialogPro.ui
 )
 
 set(DESKTOP_RESOURCES_FILES desktop.qrc)

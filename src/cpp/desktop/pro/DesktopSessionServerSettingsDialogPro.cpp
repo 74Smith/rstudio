@@ -16,9 +16,8 @@
 #include "DesktopSessionServerSettingsDialogPro.hpp"
 #include "ui_DesktopSessionServerSettingsDialogPro.h"
 
-#include <core/FileSerializer.hpp>
+#include "DesktopSessionServerSettingsAddServerDialogPro.hpp"
 #include "DesktopUtils.hpp"
-#include "DesktopActivationOverlay.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -30,13 +29,66 @@ SessionServerSettingsDialog::SessionServerSettingsDialog() :
    ui->setupUi(this);
 
    setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
-   setWindowFlags((windowFlags() | Qt::Dialog) & ~Qt::WindowContextHelpButtonHint);
+   setWindowFlags((windowFlags() | Qt::Dialog | Qt::MSWindowsFixedSizeDialogHint) & ~Qt::WindowContextHelpButtonHint);
    setWindowModality(Qt::WindowModal);
+
+   ui->modifyButton->setEnabled(false);
+   ui->removeButton->setEnabled(false);
+   ui->setDefaultButton->setEnabled(false);
+   ui->testButton->setEnabled(false);
+
+   connect(ui->addButton, &QPushButton::clicked,
+           this, &SessionServerSettingsDialog::addServer);
+   connect(ui->modifyButton, &QPushButton::clicked,
+           this, &SessionServerSettingsDialog::modifyServer);
+   connect(ui->removeButton, &QPushButton::clicked,
+           this, &SessionServerSettingsDialog::removeServer);
+   connect(ui->setDefaultButton, &QPushButton::clicked,
+           this, &SessionServerSettingsDialog::setDefaultServer);
+   connect(ui->testButton, &QPushButton::clicked,
+           this, &SessionServerSettingsDialog::testServer);
+   connect(ui->closeRemoteSessionsCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+           this, &SessionServerSettingsDialog::serverSelectionChanged);
 }
 
 SessionServerSettingsDialog::~SessionServerSettingsDialog()
 {
    delete ui;
+}
+
+void SessionServerSettingsDialog::addServer()
+{
+   SessionServerSettingsAddServerDialog dialog;
+   dialog.exec();
+}
+
+void SessionServerSettingsDialog::modifyServer()
+{
+
+}
+
+void SessionServerSettingsDialog::removeServer()
+{
+   int selectedIndex = ui->closeRemoteSessionsCombo->currentIndex();
+   if (selectedIndex >= 0)
+   {
+      ui->closeRemoteSessionsCombo->removeItem(selectedIndex);
+   }
+}
+
+void SessionServerSettingsDialog::setDefaultServer()
+{
+
+}
+
+void SessionServerSettingsDialog::testServer()
+{
+
+}
+
+void SessionServerSettingsDialog::serverSelectionChanged(int index)
+{
+
 }
 
 void SessionServerSettingsDialog::save()

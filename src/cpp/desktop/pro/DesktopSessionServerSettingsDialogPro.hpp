@@ -39,9 +39,14 @@ public Q_SLOTS:
    void reject() override;
    void save();
 
-Q_SIGNALS:
-
 private:
+   void addServer();
+   void modifyServer();
+   void removeServer();
+   void setDefaultServer();
+   void testServer();
+   void serverSelectionChanged(int index);
+
    Ui::SessionServerSettingsDialog *ui;
 };
 
