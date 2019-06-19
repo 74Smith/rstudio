@@ -39,4 +39,13 @@ public class ProductEditionInfoPro extends ProductEditionInfo
          Desktop.getFrame().showLicenseDialog();
       }
    }
+
+   @Override
+   public void showSessionServerOptionsDialog()
+   {
+      if (Desktop.isDesktop())
+      {
+         Desktop.getFrame().showSessionServerOptionsDialog();
+      }
+   }
 }

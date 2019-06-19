@@ -36,6 +36,7 @@
 #include <core/r_util/RUserData.hpp>
 
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopSessionServersOverlay.hpp"
 #include "DesktopOptions.hpp"
 #include "DesktopBrowserWindow.hpp"
 #include "DesktopWindowTracker.hpp"
@@ -1406,6 +1407,11 @@ void GwtCallback::setDisableGpuDriverBugWorkarounds(bool disable)
 void GwtCallback::showLicenseDialog()
 {
    activation().showLicenseDialog(false /*showQuitButton*/);
+}
+
+void GwtCallback::showSessionServerOptionsDialog()
+{
+   sessionServers().showSessionServerOptionsDialog();
 }
 
 QString GwtCallback::getInitMessages()

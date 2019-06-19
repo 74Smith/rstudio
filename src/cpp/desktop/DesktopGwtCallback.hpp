@@ -210,6 +210,7 @@ public Q_SLOTS:
    void setDisableGpuDriverBugWorkarounds(bool disable);
 
    void showLicenseDialog();
+   void showSessionServerOptionsDialog();
    QString getInitMessages();
    QString getLicenseStatusMessage();
    bool allowProductUsage();

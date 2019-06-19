@@ -348,6 +348,15 @@ public class Application implements ApplicationEventHandlers
          pEdition_.get().showLicense();
       }
    }
+
+   @Handler
+   void onShowSessionServerOptionsDialog()
+   {
+      if (pEdition_.get() != null)
+      {
+         pEdition_.get().showSessionServerOptionsDialog();
+      }
+   }
    
    public void onUnauthorized(UnauthorizedEvent event)
    {
@@ -1059,10 +1068,11 @@ public class Application implements ApplicationEventHandlers
          if (!pEdition_.get().proLicense())
             commands_.rstudioSupport().remove();
          
-         // only show License menu command in Desktop Pro
+         // pro-only menu items
          if (!pEdition_.get().proLicense() || !Desktop.isDesktop())
          {
             commands_.showLicenseDialog().remove();
+            commands_.showSessionServerOptionsDialog().remove();
          }
       }
       

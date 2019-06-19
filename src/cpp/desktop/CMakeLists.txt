@@ -199,6 +199,7 @@ configure_file (${CMAKE_CURRENT_SOURCE_DIR}/desktop-config.h.in
 # source files
 set(DESKTOP_SOURCE_FILES
   DesktopActivationOverlay.cpp
+  DesktopSessionServersOverlay.cpp
   DesktopBrowserWindow.cpp
   DesktopDownloadItemHelper.cpp
   DesktopGwtCallback.cpp
@@ -299,6 +300,7 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopProxyDialogPro.cpp
    pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
+   pro/DesktopSessionServerSettingsDialogPro.cpp
 )
 if(WIN32)
    set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
@@ -332,6 +334,7 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    pro/DesktopOfflineActivationDialogPro.ui
    pro/DesktopOfflineDeactivationDialogPro.ui
    pro/DesktopProxyDialogPro.ui
+   pro/DesktopSessionServerSettingsDialogPro.ui
 )
 
 set(DESKTOP_RESOURCES_FILES desktop.qrc)
