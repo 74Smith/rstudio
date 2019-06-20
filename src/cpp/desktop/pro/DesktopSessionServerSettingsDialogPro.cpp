@@ -65,11 +65,50 @@ SessionServerSettingsDialog::SessionServerSettingsDialog() :
            this, &SessionServerSettingsDialog::testServer);
    connect(ui->serversList, &QListWidget::currentRowChanged,
            this, &SessionServerSettingsDialog::serverSelectionChanged);
+
+   loadSettings();
 }
 
 SessionServerSettingsDialog::~SessionServerSettingsDialog()
 {
    delete ui;
+}
+
+void SessionServerSettingsDialog::loadSettings()
+{
+   settings_ = SessionServerSettings::load();
+
+   for (const boost::shared_ptr<SessionServer>& server : settings_->servers())
+   {
+      insertServerItem(server);
+   }
+   servers_ = settings_->servers();
+
+   switch (settings_->sessionLocation())
+   {
+      case SessionLocation::Ask:
+         ui->startNewSessionsCombo->setCurrentIndex(0);
+         break;
+      case SessionLocation::Locally:
+         ui->startNewSessionsCombo->setCurrentIndex(1);
+         break;
+      case SessionLocation::Server:
+         ui->startNewSessionsCombo->setCurrentIndex(2);
+         break;
+   }
+
+   switch (settings_->closeServerSessionsOnExit())
+   {
+      case CloseServerSessions::Ask:
+         ui->startNewSessionsCombo->setCurrentIndex(0);
+         break;
+      case CloseServerSessions::Always:
+         ui->startNewSessionsCombo->setCurrentIndex(1);
+         break;
+      case CloseServerSessions::Never:
+         ui->startNewSessionsCombo->setCurrentIndex(2);
+         break;
+   }
 }
 
 void SessionServerSettingsDialog::addServer()
@@ -80,8 +119,8 @@ void SessionServerSettingsDialog::addServer()
    if (result == QDialog::Rejected)
       return;
 
-   std::wstring serverName = dialog.getServerName().toStdWString();
-   std::wstring serverUrl = dialog.getServerUrl().toStdWString();
+   std::string serverName = dialog.getServerName().toStdString();
+   std::string serverUrl = dialog.getServerUrl().toStdString();
 
    bool isDefault = ui->serversList->count() == 0;
    boost::shared_ptr<SessionServer> pServer = boost::make_shared<SessionServer>(serverName, serverUrl, isDefault);
@@ -97,15 +136,15 @@ void SessionServerSettingsDialog::modifyServer()
 
    boost::shared_ptr<SessionServer> pServer = servers_.at(row);
    SessionServerSettingsAddServerDialog dialog(this,
-                                               QString::fromStdWString(pServer->getName()),
-                                               QString::fromStdWString(pServer->getUrl()));
+                                               QString::fromStdString(pServer->getName()),
+                                               QString::fromStdString(pServer->getUrl()));
 
    int result = dialog.exec();
    if (result == QDialog::Rejected)
       return;
 
-   std::wstring serverName = dialog.getServerName().toStdWString();
-   std::wstring serverUrl = dialog.getServerUrl().toStdWString();
+   std::string serverName = dialog.getServerName().toStdString();
+   std::string serverUrl = dialog.getServerUrl().toStdString();
 
    pServer->setName(serverName);
    pServer->setUrl(serverUrl);
@@ -121,7 +160,7 @@ QString SessionServerSettingsDialog::labelFromServerItem(const boost::shared_ptr
       label += QString::fromUtf8("[Default] ");
    }
 
-   label += QString::fromStdWString(pItem->getName().empty() ? pItem->getUrl() : pItem->getName());
+   label += QString::fromStdString(pItem->getName().empty() ? pItem->getUrl() : pItem->getName());
    return label;
 }
 
@@ -201,6 +240,7 @@ void SessionServerSettingsDialog::testServer()
 
 void SessionServerSettingsDialog::accept()
 {
+   settings_->save();
    QDialog::accept();
 }
 

@@ -15,7 +15,11 @@
 
 #include "DesktopSessionServersOverlay.hpp"
 
+#include <boost/make_shared.hpp>
 #include <QApplication>
+
+#include <core/FileSerializer.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include "DesktopUtils.hpp"
 #include "DesktopOptions.hpp"
@@ -26,6 +30,72 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace desktop {
+
+namespace {
+
+FilePath adminConfFile()
+{
+#ifndef _WIN32
+   return FilePath("/etc/rstudio/session-servers.conf");
+#else
+   return core::system::systemSettingsPath("RStudio", false).complete("session-servers.conf");
+#endif
+}
+
+FilePath userConfFile()
+{
+   return core::system::userSettingsPath(core::system::userHomePath(),
+                                         "R",
+                                         false).complete("session-servers.conf");
+}
+
+SessionLocation sessionLocationFromStr(const std::string& str)
+{
+   if (str == "Locally")
+      return SessionLocation::Locally;
+   else if (str == "Server")
+      return SessionLocation::Server;
+   else
+      return SessionLocation::Ask;
+}
+
+std::string sessionLocationToStr(SessionLocation location)
+{
+   switch (location)
+   {
+      case SessionLocation::Locally:
+         return "Locally";
+      case SessionLocation::Server:
+         return "Server";
+      case SessionLocation::Ask:
+         return "Ask";
+   }
+}
+
+CloseServerSessions closeServerSessionsOnExitFromStr(const std::string& str)
+{
+   if (str == "Ask")
+      return CloseServerSessions::Ask;
+   else if (str == "Always")
+      return CloseServerSessions::Always;
+   else
+      return CloseServerSessions::Never;
+}
+
+std::string closeServerSessionsOnExitToStr(CloseServerSessions close)
+{
+   switch (close)
+   {
+      case CloseServerSessions::Always:
+         return "Always";
+      case CloseServerSessions::Ask:
+         return "Ask";
+      case CloseServerSessions::Never:
+         return "Never";
+   }
+}
+
+} // anonymous namespace
 
 DesktopSessionServers& sessionServers()
 {
@@ -39,6 +109,141 @@ void DesktopSessionServers::showSessionServerOptionsDialog()
 {
    SessionServerSettingsDialog dialog;
    dialog.exec();
+}
+
+SessionServerSettings::SessionServerSettings() :
+   sessionLocation_(SessionLocation::Ask),
+   closeServerSessionsOnExit_(CloseServerSessions::Never)
+{
+}
+
+ConfigSource SessionServerSettings::configSource() const
+{
+   if (optionsFile_ == adminConfFile())
+      return ConfigSource::Admin;
+   else
+      return ConfigSource::User;
+}
+
+boost::shared_ptr<SessionServerSettings> SessionServerSettings::load()
+{
+   boost::shared_ptr<SessionServerSettings> pSettings(new SessionServerSettings());
+   pSettings->optionsFile_ = adminConfFile();
+
+   if (!pSettings->optionsFile_.exists())
+   {
+      pSettings->optionsFile_ = userConfFile();
+      if (!pSettings->optionsFile_.exists())
+         return pSettings;
+   }
+
+   std::string jsonStr;
+   Error error = core::readStringFromFile(pSettings->optionsFile_, &jsonStr);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not read session server settings from " +
+                        pSettings->optionsFile_.absolutePath());
+      return pSettings;
+   }
+
+   jsonStr = string_utils::utf8ToSystem(jsonStr);
+
+   json::Value val;
+   error = json::parse(jsonStr, ERROR_LOCATION, &val);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Invalid session server settings read from " +
+                        pSettings->optionsFile_.absolutePath());
+      return pSettings;
+   }
+
+   if (val.type() != json::ObjectType)
+   {
+      LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
+                        pSettings->optionsFile_.absolutePath());
+      return pSettings;
+   }
+
+   json::Object obj = val.get_obj();
+
+   json::Array serversArray;
+   std::string sessionLocationStr, closeSessionsOnExitStr;
+   error = json::readObject(obj,
+                            "servers", &serversArray,
+                            "defaultSessionLocation", &sessionLocationStr,
+                            "closeServerSessionsOnExit", &closeSessionsOnExitStr);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
+                        pSettings->optionsFile_.absolutePath());
+      return pSettings;
+   }
+
+   for (const json::Value& serverVal : serversArray)
+   {
+      if (val.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(val));
+         continue;
+      }
+
+      json::Object serverObj = serverVal.get_obj();
+
+      std::string name, url;
+      bool isDefault = false;
+      error = json::readObject(serverObj,
+                               "name", &name,
+                               "url", &url,
+                               "isDefault", &isDefault);
+      if (error)
+      {
+         LOG_ERROR(error);
+         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(val));
+         continue;
+      }
+
+      pSettings->servers_.push_back(boost::make_shared<SessionServer>(name, url, isDefault));
+   }
+
+   pSettings->sessionLocation_ = sessionLocationFromStr(sessionLocationStr);
+   pSettings->closeServerSessionsOnExit_ = closeServerSessionsOnExitFromStr(closeSessionsOnExitStr);
+
+   return pSettings;
+}
+
+void SessionServerSettings::save()
+{
+   // do not attempt to save settings if this is admin config
+   if (configSource() == ConfigSource::Admin)
+      return;
+
+   json::Object configObj;
+   json::Array serversArray;
+   for (const boost::shared_ptr<SessionServer>& server : servers_)
+   {
+      json::Object serverObj;
+      serverObj["name"] = string_utils::systemToUtf8(server->getName());
+      serverObj["url"] = string_utils::systemToUtf8(server->getUrl());
+      serverObj["isDefault"] = server->isDefault();
+
+      serversArray.push_back(serverObj);
+   }
+
+   configObj["servers"] = serversArray;
+   configObj["defaultSessionLocation"] = sessionLocationToStr(sessionLocation_);
+   configObj["closeServerSessionsOnExit"] = closeServerSessionsOnExitToStr(closeServerSessionsOnExit_);
+
+   std::string jsonStr = json::write(configObj);
+   Error error = core::writeStringToFile(optionsFile_, jsonStr);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not save session server settings");
+   }
 }
 
 } // namespace desktop

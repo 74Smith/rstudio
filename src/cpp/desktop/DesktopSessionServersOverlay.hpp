@@ -16,6 +16,8 @@
 #ifndef DESKTOP_SESSION_SERVERS_OVERLAY_HPP
 #define DESKTOP_SESSION_SERVERS_OVERLAY_HPP
 
+#include <boost/shared_ptr.hpp>
+#include <core/FilePath.hpp>
 #include <QObject>
 
 namespace rstudio {
@@ -48,8 +50,8 @@ private:
 class SessionServer
 {
 public:
-   SessionServer(const std::wstring& name,
-                 const std::wstring& url,
+   SessionServer(const std::string& name,
+                 const std::string& url,
                  bool isDefault) :
        name_(name),
        url_(url),
@@ -57,18 +59,63 @@ public:
    {
    }
 
-   const std::wstring& getName() const { return name_; }
-   const std::wstring& getUrl() const { return url_; }
+   const std::string& getName() const { return name_; }
+   const std::string& getUrl() const { return url_; }
    bool isDefault() const { return isDefault_; }
 
-   void setName(const std::wstring& name) { name_ = name; }
-   void setUrl(const std::wstring& url) { url_ = url; }
+   void setName(const std::string& name) { name_ = name; }
+   void setUrl(const std::string& url) { url_ = url; }
    void setIsDefault(bool isDefault) { isDefault_ = isDefault; }
 
 private:
-   std::wstring name_;
-   std::wstring url_;
+   std::string name_;
+   std::string url_;
    bool isDefault_;
+};
+
+enum class SessionLocation
+{
+   Ask,
+   Locally,
+   Server
+};
+
+enum class CloseServerSessions
+{
+   Ask,
+   Always,
+   Never
+};
+
+enum class ConfigSource
+{
+   Admin,
+   User
+};
+
+class SessionServerSettings
+{
+public:
+   static boost::shared_ptr<SessionServerSettings> load();
+   void save();
+
+   std::vector<boost::shared_ptr<SessionServer>> servers() const { return servers_; }
+   SessionLocation sessionLocation() const { return sessionLocation_; }
+   CloseServerSessions closeServerSessionsOnExit() const { return closeServerSessionsOnExit_; }
+
+   void setServers(const std::vector<boost::shared_ptr<SessionServer>>& servers) { servers_ = servers; }
+   void setSessionLocation(SessionLocation location) { sessionLocation_ = location; }
+   void setCloseServerSessionsOnExit(CloseServerSessions close) { closeServerSessionsOnExit_ = close; }
+
+   ConfigSource configSource() const;
+
+private:
+   SessionServerSettings();
+
+   std::vector<boost::shared_ptr<SessionServer>> servers_;
+   SessionLocation sessionLocation_;
+   CloseServerSessions closeServerSessionsOnExit_;
+   core::FilePath optionsFile_;
 };
 
 } // namespace desktop

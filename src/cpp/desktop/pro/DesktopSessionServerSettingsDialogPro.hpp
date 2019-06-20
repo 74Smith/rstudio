@@ -52,12 +52,16 @@ private:
    void updateDefaultServer(const boost::shared_ptr<SessionServer>& pItem);
    void updateItemLabel(const boost::shared_ptr<SessionServer>& pItem);
 
+   void loadSettings();
+
    QString labelFromServerItem(const boost::shared_ptr<SessionServer>& pItem);
    void insertServerItem(const boost::shared_ptr<SessionServer>& pItem);
 
    Ui::SessionServerSettingsDialog *ui;
    std::vector<boost::shared_ptr<SessionServer>> servers_;
    boost::shared_ptr<SessionServer> defaultServer_;
+
+   boost::shared_ptr<SessionServerSettings> settings_;
 };
 
 } // desktop
