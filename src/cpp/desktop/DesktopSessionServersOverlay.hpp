@@ -18,10 +18,6 @@
 
 #include <QObject>
 
-#include <core/FilePath.hpp>
-#include <core/activation/LicenseError.hpp>
-#include "pro/DesktopLicenseEnginePro.hpp"
-
 namespace rstudio {
 namespace core {
    class Error;
@@ -47,6 +43,32 @@ Q_SIGNALS:
 public:
 
 private:
+};
+
+class SessionServer
+{
+public:
+   SessionServer(const std::wstring& name,
+                 const std::wstring& url,
+                 bool isDefault) :
+       name_(name),
+       url_(url),
+       isDefault_(isDefault)
+   {
+   }
+
+   const std::wstring& getName() const { return name_; }
+   const std::wstring& getUrl() const { return url_; }
+   bool isDefault() const { return isDefault_; }
+
+   void setName(const std::wstring& name) { name_ = name; }
+   void setUrl(const std::wstring& url) { url_ = url; }
+   void setIsDefault(bool isDefault) { isDefault_ = isDefault; }
+
+private:
+   std::wstring name_;
+   std::wstring url_;
+   bool isDefault_;
 };
 
 } // namespace desktop

@@ -19,6 +19,8 @@
 #include "DesktopSessionServerSettingsAddServerDialogPro.hpp"
 #include "DesktopUtils.hpp"
 
+#include <boost/make_shared.hpp>
+
 namespace rstudio {
 namespace desktop {
 
@@ -37,6 +39,20 @@ SessionServerSettingsDialog::SessionServerSettingsDialog() :
    ui->setDefaultButton->setEnabled(false);
    ui->testButton->setEnabled(false);
 
+   QStringList newSessionList;
+   newSessionList.append(QString::fromUtf8("Ask"));
+   newSessionList.append(QString::fromUtf8("Locally"));
+   newSessionList.append(QString::fromUtf8("On the server"));
+   ui->startNewSessionsCombo->addItems(newSessionList);
+   ui->startNewSessionsCombo->setCurrentIndex(0);
+
+   QStringList closeSessionsList;
+   closeSessionsList.append(QString::fromUtf8("Ask"));
+   closeSessionsList.append(QString::fromUtf8("Always"));
+   closeSessionsList.append(QString::fromUtf8("Never"));
+   ui->closeRemoteSessionsCombo->addItems(closeSessionsList);
+   ui->closeRemoteSessionsCombo->setCurrentIndex(2);
+
    connect(ui->addButton, &QPushButton::clicked,
            this, &SessionServerSettingsDialog::addServer);
    connect(ui->modifyButton, &QPushButton::clicked,
@@ -47,7 +63,7 @@ SessionServerSettingsDialog::SessionServerSettingsDialog() :
            this, &SessionServerSettingsDialog::setDefaultServer);
    connect(ui->testButton, &QPushButton::clicked,
            this, &SessionServerSettingsDialog::testServer);
-   connect(ui->closeRemoteSessionsCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+   connect(ui->serversList, &QListWidget::currentRowChanged,
            this, &SessionServerSettingsDialog::serverSelectionChanged);
 }
 
@@ -58,27 +74,124 @@ SessionServerSettingsDialog::~SessionServerSettingsDialog()
 
 void SessionServerSettingsDialog::addServer()
 {
-   SessionServerSettingsAddServerDialog dialog;
-   dialog.exec();
+   SessionServerSettingsAddServerDialog dialog(this);
+
+   int result = dialog.exec();
+   if (result == QDialog::Rejected)
+      return;
+
+   std::wstring serverName = dialog.getServerName().toStdWString();
+   std::wstring serverUrl = dialog.getServerUrl().toStdWString();
+
+   bool isDefault = ui->serversList->count() == 0;
+   boost::shared_ptr<SessionServer> pServer = boost::make_shared<SessionServer>(serverName, serverUrl, isDefault);
+   servers_.push_back(pServer);
+   insertServerItem(pServer);
 }
 
 void SessionServerSettingsDialog::modifyServer()
 {
+   int row = ui->serversList->currentRow();
+   if (row < 0)
+      return;
 
+   boost::shared_ptr<SessionServer> pServer = servers_.at(row);
+   SessionServerSettingsAddServerDialog dialog(this,
+                                               QString::fromStdWString(pServer->getName()),
+                                               QString::fromStdWString(pServer->getUrl()));
+
+   int result = dialog.exec();
+   if (result == QDialog::Rejected)
+      return;
+
+   std::wstring serverName = dialog.getServerName().toStdWString();
+   std::wstring serverUrl = dialog.getServerUrl().toStdWString();
+
+   pServer->setName(serverName);
+   pServer->setUrl(serverUrl);
+
+   ui->serversList->currentItem()->setText(labelFromServerItem(pServer));
+}
+
+QString SessionServerSettingsDialog::labelFromServerItem(const boost::shared_ptr<SessionServer>& pItem)
+{
+   QString label;
+   if (pItem->isDefault())
+   {
+      label += QString::fromUtf8("[Default] ");
+   }
+
+   label += QString::fromStdWString(pItem->getName().empty() ? pItem->getUrl() : pItem->getName());
+   return label;
+}
+
+void SessionServerSettingsDialog::insertServerItem(const boost::shared_ptr<SessionServer>& pItem)
+{
+   ui->serversList->addItem(labelFromServerItem(pItem));
+   updateDefaultServer(pItem);
+}
+
+void SessionServerSettingsDialog::serverSelectionChanged(int index)
+{
+   bool enabled = index >= 0;
+
+   ui->modifyButton->setEnabled(enabled);
+   ui->removeButton->setEnabled(enabled);
+   ui->testButton->setEnabled(enabled);
+
+   // do not allow the user to use the set default button on the existing default
+   bool selectedItemIsDefault = (index >= 0 && servers_.at(index)->isDefault());
+   ui->setDefaultButton->setEnabled(enabled && !selectedItemIsDefault);
 }
 
 void SessionServerSettingsDialog::removeServer()
 {
-   int selectedIndex = ui->closeRemoteSessionsCombo->currentIndex();
+   int selectedIndex = ui->serversList->currentRow();
    if (selectedIndex >= 0)
    {
-      ui->closeRemoteSessionsCombo->removeItem(selectedIndex);
+      ui->serversList->takeItem(selectedIndex);
+      servers_.erase(servers_.begin() + selectedIndex);
    }
 }
 
 void SessionServerSettingsDialog::setDefaultServer()
 {
+   int index = ui->serversList->currentRow();
+   if (index < 0)
+      return;
 
+   boost::shared_ptr<SessionServer> newDefaultServer = servers_.at(index);
+   newDefaultServer->setIsDefault(true);
+   updateDefaultServer(newDefaultServer);
+
+   // now that we've updated the default server, disable the set default button
+   // so the user cannot attempt to set default on the default
+   ui->setDefaultButton->setEnabled(false);
+}
+
+void SessionServerSettingsDialog::updateDefaultServer(const boost::shared_ptr<SessionServer>& pItem)
+{
+   if (pItem->isDefault())
+   {
+      if (defaultServer_)
+      {
+         defaultServer_->setIsDefault(false);
+         updateItemLabel(defaultServer_);
+      }
+
+      defaultServer_ = pItem;
+      updateItemLabel(defaultServer_);
+   }
+}
+
+void SessionServerSettingsDialog::updateItemLabel(const boost::shared_ptr<SessionServer>& pItem)
+{
+   auto iter = std::find(servers_.begin(), servers_.end(), defaultServer_);
+   if (iter == servers_.end())
+      return;
+
+   int index = iter - servers_.begin();
+   ui->serversList->item(index)->setText(labelFromServerItem(defaultServer_));
 }
 
 void SessionServerSettingsDialog::testServer()
@@ -86,13 +199,9 @@ void SessionServerSettingsDialog::testServer()
 
 }
 
-void SessionServerSettingsDialog::serverSelectionChanged(int index)
+void SessionServerSettingsDialog::accept()
 {
-
-}
-
-void SessionServerSettingsDialog::save()
-{
+   QDialog::accept();
 }
 
 void SessionServerSettingsDialog::reject()

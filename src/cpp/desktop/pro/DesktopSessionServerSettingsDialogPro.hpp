@@ -16,8 +16,12 @@
 #ifndef DESKTOP_SESSION_SERVER_SETTINGS_DIALOG_PRO_HPP
 #define DESKTOP_SESSION_SERVER_SETTINGS_DIALOG_PRO_HPP
 
+#include <boost/shared_ptr.hpp>
+
 #include <QDialog>
 #include <functional>
+
+#include "DesktopSessionServersOverlay.hpp"
 
 namespace Ui {
 class SessionServerSettingsDialog;
@@ -32,12 +36,11 @@ class SessionServerSettingsDialog : public QDialog
 
 public:
    SessionServerSettingsDialog();
-
    ~SessionServerSettingsDialog() override;
 
 public Q_SLOTS:
+   void accept() override;
    void reject() override;
-   void save();
 
 private:
    void addServer();
@@ -46,8 +49,15 @@ private:
    void setDefaultServer();
    void testServer();
    void serverSelectionChanged(int index);
+   void updateDefaultServer(const boost::shared_ptr<SessionServer>& pItem);
+   void updateItemLabel(const boost::shared_ptr<SessionServer>& pItem);
+
+   QString labelFromServerItem(const boost::shared_ptr<SessionServer>& pItem);
+   void insertServerItem(const boost::shared_ptr<SessionServer>& pItem);
 
    Ui::SessionServerSettingsDialog *ui;
+   std::vector<boost::shared_ptr<SessionServer>> servers_;
+   boost::shared_ptr<SessionServer> defaultServer_;
 };
 
 } // desktop

@@ -31,15 +31,22 @@ class SessionServerSettingsAddServerDialog : public QDialog
    Q_OBJECT
 
 public:
-   SessionServerSettingsAddServerDialog();
-
+   SessionServerSettingsAddServerDialog(QWidget* parent,
+                                        const QString& serverName = QString(),
+                                        const QString& serverUrl = QString());
    ~SessionServerSettingsAddServerDialog() override;
 
+   QString getServerName() const;
+   QString getServerUrl() const;
+
 public Q_SLOTS:
+   void accept() override;
    void reject() override;
-   void save();
 
 private:
+   void textEdited(const QString& text);
+   void showErrorMessage();
+
    Ui::SessionServerSettingsAddServerDialog *ui;
 };
 
