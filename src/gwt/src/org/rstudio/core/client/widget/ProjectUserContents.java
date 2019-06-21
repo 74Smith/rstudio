@@ -1,7 +1,7 @@
 /*
  * ProjectUserContents.java
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -17,6 +17,7 @@ package org.rstudio.core.client.widget;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.common.filetypes.FileIcon;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
@@ -82,8 +83,9 @@ public class ProjectUserContents extends Composite
          };
          FileSystemItem activeFile = FileSystemItem.createFile(
                user.getCurrentlyEditing());
-         fileTypeIcon_.setResource(RStudioGinjector.INSTANCE
-               .getFileTypeRegistry().getIconForFile(activeFile));
+         FileIcon fileIcon = RStudioGinjector.INSTANCE.getFileTypeRegistry().getIconForFile(activeFile);
+         fileTypeIcon_.setResource(fileIcon.getImageResource());
+         fileTypeIcon_.setAltText(fileIcon.getDescription());
          fileLink_.setText(activeFile.getName());
          fileLink_.setTitle(activeFile.getName());
          fileLink_.addClickHandler(goToFile);
