@@ -100,13 +100,13 @@ void SessionServerSettingsDialog::loadSettings()
    switch (settings_->closeServerSessionsOnExit())
    {
       case CloseServerSessions::Ask:
-         ui->startNewSessionsCombo->setCurrentIndex(0);
+         ui->closeRemoteSessionsCombo->setCurrentIndex(0);
          break;
       case CloseServerSessions::Always:
-         ui->startNewSessionsCombo->setCurrentIndex(1);
+         ui->closeRemoteSessionsCombo->setCurrentIndex(1);
          break;
       case CloseServerSessions::Never:
-         ui->startNewSessionsCombo->setCurrentIndex(2);
+         ui->closeRemoteSessionsCombo->setCurrentIndex(2);
          break;
    }
 }
@@ -240,6 +240,36 @@ void SessionServerSettingsDialog::testServer()
 
 void SessionServerSettingsDialog::accept()
 {
+   settings_->setServers(servers_);
+
+   switch (ui->startNewSessionsCombo->currentIndex())
+   {
+      default:
+      case 0:
+         settings_->setSessionLocation(SessionLocation::Ask);
+         break;
+      case 1:
+         settings_->setSessionLocation(SessionLocation::Locally);
+         break;
+      case 2:
+         settings_->setSessionLocation(SessionLocation::Server);
+         break;
+   }
+
+   switch (ui->closeRemoteSessionsCombo->currentIndex())
+   {
+      case 0:
+         settings_->setCloseServerSessionsOnExit(CloseServerSessions::Ask);
+         break;
+      case 1:
+         settings_->setCloseServerSessionsOnExit(CloseServerSessions::Always);
+         break;
+      default:
+      case 2:
+         settings_->setCloseServerSessionsOnExit(CloseServerSessions::Never);
+         break;
+   }
+
    settings_->save();
    QDialog::accept();
 }

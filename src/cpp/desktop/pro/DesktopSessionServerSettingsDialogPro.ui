@@ -34,6 +34,12 @@
   <property name="windowTitle">
    <string>Session Server Settings</string>
   </property>
+  <property name="accessibleName">
+   <string>Session Server Settings</string>
+  </property>
+  <property name="accessibleDescription">
+   <string>Configure and modify available session launch servers</string>
+  </property>
   <widget class="QDialogButtonBox" name="buttonBox">
    <property name="geometry">
     <rect>
@@ -59,6 +65,12 @@
      <height>201</height>
     </rect>
    </property>
+   <property name="accessibleName">
+    <string>Server Settings</string>
+   </property>
+   <property name="accessibleDescription">
+    <string>Specify session launch servers</string>
+   </property>
    <property name="title">
     <string>Servers</string>
    </property>
@@ -71,6 +83,12 @@
       <height>161</height>
      </rect>
     </property>
+    <property name="accessibleName">
+     <string>Server list</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>List of configured session launch servers</string>
+    </property>
    </widget>
    <widget class="QPushButton" name="addButton">
     <property name="geometry">
@@ -80,6 +98,12 @@
       <width>91</width>
       <height>32</height>
      </rect>
+    </property>
+    <property name="accessibleName">
+     <string>Add</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>Add a session launch server</string>
     </property>
     <property name="text">
      <string>Add</string>
@@ -94,6 +118,12 @@
       <height>32</height>
      </rect>
     </property>
+    <property name="accessibleName">
+     <string>Modify</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>Modify a session launch server</string>
+    </property>
     <property name="text">
      <string>Modify</string>
     </property>
@@ -106,6 +136,12 @@
       <width>91</width>
       <height>32</height>
      </rect>
+    </property>
+    <property name="accessibleName">
+     <string>Remove</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>Remove a session launch server</string>
     </property>
     <property name="text">
      <string>Remove</string>
@@ -120,6 +156,12 @@
       <height>32</height>
      </rect>
     </property>
+    <property name="accessibleName">
+     <string>Set Default</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>Set the selected session launch server to the default</string>
+    </property>
     <property name="text">
      <string>Set Default</string>
     </property>
@@ -132,6 +174,12 @@
       <width>91</width>
       <height>32</height>
      </rect>
+    </property>
+    <property name="accessibleName">
+     <string>Test</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>Test session launch server connectivity</string>
     </property>
     <property name="text">
      <string>Test</string>
@@ -147,6 +195,12 @@
      <height>91</height>
     </rect>
    </property>
+   <property name="accessibleName">
+    <string>Options</string>
+   </property>
+   <property name="accessibleDescription">
+    <string>General session launch options</string>
+   </property>
    <property name="title">
     <string>Options</string>
    </property>
@@ -158,6 +212,12 @@
       <width>201</width>
       <height>26</height>
      </rect>
+    </property>
+    <property name="accessibleName">
+     <string>Start new sessions</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>Select where sessions will be started when the IDE starts up</string>
     </property>
    </widget>
    <widget class="QLabel" name="label">
@@ -181,6 +241,12 @@
       <width>201</width>
       <height>26</height>
      </rect>
+    </property>
+    <property name="accessibleName">
+     <string>Close remote sessions on exit</string>
+    </property>
+    <property name="accessibleDescription">
+     <string>Select whether or not to close sessions on the remote server when the IDE is exited</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_2">
