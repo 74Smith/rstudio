@@ -24,6 +24,7 @@
 #include "DesktopUtils.hpp"
 #include "DesktopOptions.hpp"
 
+#include "pro/DesktopSessionLaunchLocationDialogPro.hpp"
 #include "pro/DesktopSessionServerSettingsDialogPro.hpp"
 
 using namespace rstudio::core;
@@ -111,40 +112,39 @@ void DesktopSessionServers::showSessionServerOptionsDialog()
    dialog.exec();
 }
 
+int DesktopSessionServers::showSessionLaunchLocationDialog()
+{
+   SessionLaunchLocationDialog dialog;
+   return dialog.exec();
+}
+
+SessionServerSettings& sessionServerSettings()
+{
+   static SessionServerSettings singleton;
+   return singleton;
+}
+
 SessionServerSettings::SessionServerSettings() :
    sessionLocation_(SessionLocation::Ask),
    closeServerSessionsOnExit_(CloseServerSessions::Never)
 {
-}
+   optionsFile_ = adminConfFile();
 
-ConfigSource SessionServerSettings::configSource() const
-{
-   if (optionsFile_ == adminConfFile())
-      return ConfigSource::Admin;
-   else
-      return ConfigSource::User;
-}
-
-boost::shared_ptr<SessionServerSettings> SessionServerSettings::load()
-{
-   boost::shared_ptr<SessionServerSettings> pSettings(new SessionServerSettings());
-   pSettings->optionsFile_ = adminConfFile();
-
-   if (!pSettings->optionsFile_.exists())
+   if (!optionsFile_.exists())
    {
-      pSettings->optionsFile_ = userConfFile();
-      if (!pSettings->optionsFile_.exists())
-         return pSettings;
+      optionsFile_ = userConfFile();
+      if (!optionsFile_.exists())
+         return;
    }
 
    std::string jsonStr;
-   Error error = core::readStringFromFile(pSettings->optionsFile_, &jsonStr);
+   Error error = core::readStringFromFile(optionsFile_, &jsonStr);
    if (error)
    {
       LOG_ERROR(error);
       LOG_ERROR_MESSAGE("Could not read session server settings from " +
-                        pSettings->optionsFile_.absolutePath());
-      return pSettings;
+                        optionsFile_.absolutePath());
+      return;
    }
 
    jsonStr = string_utils::utf8ToSystem(jsonStr);
@@ -155,15 +155,15 @@ boost::shared_ptr<SessionServerSettings> SessionServerSettings::load()
    {
       LOG_ERROR(error);
       LOG_ERROR_MESSAGE("Invalid session server settings read from " +
-                        pSettings->optionsFile_.absolutePath());
-      return pSettings;
+                        optionsFile_.absolutePath());
+      return;
    }
 
    if (val.type() != json::ObjectType)
    {
       LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
-                        pSettings->optionsFile_.absolutePath());
-      return pSettings;
+                        optionsFile_.absolutePath());
+      return;
    }
 
    json::Object obj = val.get_obj();
@@ -179,8 +179,8 @@ boost::shared_ptr<SessionServerSettings> SessionServerSettings::load()
    {
       LOG_ERROR(error);
       LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
-                        pSettings->optionsFile_.absolutePath());
-      return pSettings;
+                        optionsFile_.absolutePath());
+      return;
    }
 
    for (const json::Value& serverVal : serversArray)
@@ -206,16 +206,24 @@ boost::shared_ptr<SessionServerSettings> SessionServerSettings::load()
          continue;
       }
 
-      pSettings->servers_.push_back(boost::make_shared<SessionServer>(name, url, isDefault));
+      servers_.emplace_back(name, url, isDefault);
    }
 
-   pSettings->sessionLocation_ = sessionLocationFromStr(sessionLocationStr);
-   pSettings->closeServerSessionsOnExit_ = closeServerSessionsOnExitFromStr(closeSessionsOnExitStr);
-
-   return pSettings;
+   sessionLocation_ = sessionLocationFromStr(sessionLocationStr);
+   closeServerSessionsOnExit_ = closeServerSessionsOnExitFromStr(closeSessionsOnExitStr);
 }
 
-void SessionServerSettings::save()
+ConfigSource SessionServerSettings::configSource() const
+{
+   if (optionsFile_ == adminConfFile())
+      return ConfigSource::Admin;
+   else
+      return ConfigSource::User;
+}
+
+void SessionServerSettings::save(const std::vector<SessionServer>& servers,
+                                 SessionLocation sessionLocation,
+                                 CloseServerSessions closeServerSessionsOnExit)
 {
    // do not attempt to save settings if this is admin config
    if (configSource() == ConfigSource::Admin)
@@ -223,19 +231,19 @@ void SessionServerSettings::save()
 
    json::Object configObj;
    json::Array serversArray;
-   for (const boost::shared_ptr<SessionServer>& server : servers_)
+   for (const SessionServer& server : servers)
    {
       json::Object serverObj;
-      serverObj["name"] = string_utils::systemToUtf8(server->getName());
-      serverObj["url"] = string_utils::systemToUtf8(server->getUrl());
-      serverObj["isDefault"] = server->isDefault();
+      serverObj["name"] = string_utils::systemToUtf8(server.getName());
+      serverObj["url"] = string_utils::systemToUtf8(server.getUrl());
+      serverObj["isDefault"] = server.isDefault();
 
       serversArray.push_back(serverObj);
    }
 
    configObj["servers"] = serversArray;
-   configObj["defaultSessionLocation"] = sessionLocationToStr(sessionLocation_);
-   configObj["closeServerSessionsOnExit"] = closeServerSessionsOnExitToStr(closeServerSessionsOnExit_);
+   configObj["defaultSessionLocation"] = sessionLocationToStr(sessionLocation);
+   configObj["closeServerSessionsOnExit"] = closeServerSessionsOnExitToStr(closeServerSessionsOnExit);
 
    std::string jsonStr = json::write(configObj);
    Error error = core::writeStringToFile(optionsFile_, jsonStr);
@@ -243,7 +251,12 @@ void SessionServerSettings::save()
    {
       LOG_ERROR(error);
       LOG_ERROR_MESSAGE("Could not save session server settings");
+      return;
    }
+
+   servers_ = servers;
+   sessionLocation_ = sessionLocation;
+   closeServerSessionsOnExit_ = closeServerSessionsOnExit;
 }
 
 } // namespace desktop

@@ -16,7 +16,6 @@
 #ifndef DESKTOP_SESSION_SERVERS_OVERLAY_HPP
 #define DESKTOP_SESSION_SERVERS_OVERLAY_HPP
 
-#include <boost/shared_ptr.hpp>
 #include <core/FilePath.hpp>
 #include <QObject>
 
@@ -32,6 +31,9 @@ namespace desktop {
 class DesktopSessionServers;
 DesktopSessionServers& sessionServers();
 
+class SessionServerSettings;
+SessionServerSettings& sessionServerSettings();
+
 class DesktopSessionServers : public QObject
 {
    Q_OBJECT
@@ -39,6 +41,7 @@ public:
    DesktopSessionServers();
 
    void showSessionServerOptionsDialog();
+   int showSessionLaunchLocationDialog();
 
 Q_SIGNALS:
 
@@ -59,6 +62,8 @@ public:
    {
    }
 
+   SessionServer(const SessionServer& other) = default;
+
    const std::string& getName() const { return name_; }
    const std::string& getUrl() const { return url_; }
    bool isDefault() const { return isDefault_; }
@@ -66,6 +71,12 @@ public:
    void setName(const std::string& name) { name_ = name; }
    void setUrl(const std::string& url) { url_ = url; }
    void setIsDefault(bool isDefault) { isDefault_ = isDefault; }
+
+   bool operator==(const SessionServer& other)
+   {
+      return name_ == other.name_ &&
+             url_ == other.url_;
+   }
 
 private:
    std::string name_;
@@ -96,23 +107,21 @@ enum class ConfigSource
 class SessionServerSettings
 {
 public:
-   static boost::shared_ptr<SessionServerSettings> load();
-   void save();
-
-   std::vector<boost::shared_ptr<SessionServer>> servers() const { return servers_; }
+   std::vector<SessionServer> servers() const { return servers_; }
    SessionLocation sessionLocation() const { return sessionLocation_; }
    CloseServerSessions closeServerSessionsOnExit() const { return closeServerSessionsOnExit_; }
 
-   void setServers(const std::vector<boost::shared_ptr<SessionServer>>& servers) { servers_ = servers; }
-   void setSessionLocation(SessionLocation location) { sessionLocation_ = location; }
-   void setCloseServerSessionsOnExit(CloseServerSessions close) { closeServerSessionsOnExit_ = close; }
-
    ConfigSource configSource() const;
 
+   void save(const std::vector<SessionServer>& servers,
+             SessionLocation sessionLocation,
+             CloseServerSessions closeServerSessionsOnExit);
+
 private:
+   friend SessionServerSettings& sessionServerSettings();
    SessionServerSettings();
 
-   std::vector<boost::shared_ptr<SessionServer>> servers_;
+   std::vector<SessionServer> servers_;
    SessionLocation sessionLocation_;
    CloseServerSessions closeServerSessionsOnExit_;
    core::FilePath optionsFile_;

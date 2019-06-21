@@ -24,8 +24,8 @@
 namespace rstudio {
 namespace desktop {
 
-SessionServerSettingsDialog::SessionServerSettingsDialog() :
-   QDialog(nullptr),
+SessionServerSettingsDialog::SessionServerSettingsDialog(QWidget* parent) :
+   QDialog(parent),
    ui(new Ui::SessionServerSettingsDialog)
 {
    ui->setupUi(this);
@@ -76,15 +76,14 @@ SessionServerSettingsDialog::~SessionServerSettingsDialog()
 
 void SessionServerSettingsDialog::loadSettings()
 {
-   settings_ = SessionServerSettings::load();
-
-   for (const boost::shared_ptr<SessionServer>& server : settings_->servers())
+   for (const SessionServer& server : sessionServerSettings().servers())
    {
-      insertServerItem(server);
+      boost::shared_ptr<SessionServer> pServerCopy = boost::shared_ptr<SessionServer>(new SessionServer(server));
+      servers_.push_back(pServerCopy);
+      insertServerItem(pServerCopy);
    }
-   servers_ = settings_->servers();
 
-   switch (settings_->sessionLocation())
+   switch (sessionServerSettings().sessionLocation())
    {
       case SessionLocation::Ask:
          ui->startNewSessionsCombo->setCurrentIndex(0);
@@ -97,7 +96,7 @@ void SessionServerSettingsDialog::loadSettings()
          break;
    }
 
-   switch (settings_->closeServerSessionsOnExit())
+   switch (sessionServerSettings().closeServerSessionsOnExit())
    {
       case CloseServerSessions::Ask:
          ui->closeRemoteSessionsCombo->setCurrentIndex(0);
@@ -167,7 +166,8 @@ QString SessionServerSettingsDialog::labelFromServerItem(const boost::shared_ptr
 void SessionServerSettingsDialog::insertServerItem(const boost::shared_ptr<SessionServer>& pItem)
 {
    ui->serversList->addItem(labelFromServerItem(pItem));
-   updateDefaultServer(pItem);
+   if (pItem->isDefault())
+      updateDefaultServer(pItem);
 }
 
 void SessionServerSettingsDialog::serverSelectionChanged(int index)
@@ -189,7 +189,23 @@ void SessionServerSettingsDialog::removeServer()
    if (selectedIndex >= 0)
    {
       ui->serversList->takeItem(selectedIndex);
+      bool removedItemIsDefault = servers_.at(selectedIndex)->isDefault();
       servers_.erase(servers_.begin() + selectedIndex);
+
+      if (removedItemIsDefault && servers_.size() > 0)
+      {
+         pDefaultServer_.reset();
+
+         if (servers_.size() > 0)
+            updateDefaultServer(servers_.at(0));
+      }
+
+      if (servers_.size() > 0)
+      {
+         // do not allow the user to use the set default button on the existing default
+         bool selectedItemIsDefault = (selectedIndex >= 0 && servers_.at(selectedIndex)->isDefault());
+         ui->setDefaultButton->setEnabled(!selectedItemIsDefault);
+      }
    }
 }
 
@@ -200,7 +216,6 @@ void SessionServerSettingsDialog::setDefaultServer()
       return;
 
    boost::shared_ptr<SessionServer> newDefaultServer = servers_.at(index);
-   newDefaultServer->setIsDefault(true);
    updateDefaultServer(newDefaultServer);
 
    // now that we've updated the default server, disable the set default button
@@ -208,29 +223,27 @@ void SessionServerSettingsDialog::setDefaultServer()
    ui->setDefaultButton->setEnabled(false);
 }
 
-void SessionServerSettingsDialog::updateDefaultServer(const boost::shared_ptr<SessionServer>& pItem)
+void SessionServerSettingsDialog::updateDefaultServer(const boost::shared_ptr<SessionServer>& pNewDefault)
 {
-   if (pItem->isDefault())
+   if (pDefaultServer_)
    {
-      if (defaultServer_)
-      {
-         defaultServer_->setIsDefault(false);
-         updateItemLabel(defaultServer_);
-      }
-
-      defaultServer_ = pItem;
-      updateItemLabel(defaultServer_);
+      pDefaultServer_->setIsDefault(false);
+      updateItemLabel(pDefaultServer_);
    }
+
+   pNewDefault->setIsDefault(true);
+   pDefaultServer_ = pNewDefault;
+   updateItemLabel(pDefaultServer_);
 }
 
 void SessionServerSettingsDialog::updateItemLabel(const boost::shared_ptr<SessionServer>& pItem)
 {
-   auto iter = std::find(servers_.begin(), servers_.end(), defaultServer_);
+   auto iter = std::find(servers_.begin(), servers_.end(), pItem);
    if (iter == servers_.end())
       return;
 
    int index = iter - servers_.begin();
-   ui->serversList->item(index)->setText(labelFromServerItem(defaultServer_));
+   ui->serversList->item(index)->setText(labelFromServerItem(pItem));
 }
 
 void SessionServerSettingsDialog::testServer()
@@ -240,37 +253,40 @@ void SessionServerSettingsDialog::testServer()
 
 void SessionServerSettingsDialog::accept()
 {
-   settings_->setServers(servers_);
-
+   SessionLocation location = SessionLocation::Ask;
    switch (ui->startNewSessionsCombo->currentIndex())
    {
-      default:
       case 0:
-         settings_->setSessionLocation(SessionLocation::Ask);
+         location = SessionLocation::Ask;
          break;
       case 1:
-         settings_->setSessionLocation(SessionLocation::Locally);
+         location = SessionLocation::Locally;
          break;
       case 2:
-         settings_->setSessionLocation(SessionLocation::Server);
+         location = SessionLocation::Server;
          break;
    }
 
+   CloseServerSessions closeOnExit = CloseServerSessions::Never;
    switch (ui->closeRemoteSessionsCombo->currentIndex())
    {
       case 0:
-         settings_->setCloseServerSessionsOnExit(CloseServerSessions::Ask);
+         closeOnExit = CloseServerSessions::Ask;
          break;
       case 1:
-         settings_->setCloseServerSessionsOnExit(CloseServerSessions::Always);
+         closeOnExit = CloseServerSessions::Always;
          break;
-      default:
       case 2:
-         settings_->setCloseServerSessionsOnExit(CloseServerSessions::Never);
+         closeOnExit = CloseServerSessions::Never;
          break;
    }
 
-   settings_->save();
+   std::vector<SessionServer> sessionServers;
+   for (const boost::shared_ptr<SessionServer>& server : servers_)
+      sessionServers.push_back(*server);
+
+   sessionServerSettings().save(sessionServers, location, closeOnExit);
+
    QDialog::accept();
 }
 

@@ -41,6 +41,7 @@
 #include "DesktopProgressActivator.hpp"
 #include "DesktopNetworkProxyFactory.hpp"
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopSessionServersOverlay.hpp"
 
 #ifdef _WIN32
 #include <core/system/RegistryKey.hpp>
@@ -758,9 +759,57 @@ int main(int argc, char* argv[])
       // set the scripts path in options
       desktop::options().setScriptsPath(scriptsPath);
 
-      // launch session
-      SessionLauncher sessionLauncher(sessionPath, confPath, filename, pAppLaunch.get());
-      sessionLauncher.launchFirstSession(installPath, devMode, pApp->arguments());
+      // determine where the session should be launched
+      boost::shared_ptr<SessionLauncher> pLauncher;
+      switch (sessionServerSettings().sessionLocation())
+      {
+         case SessionLocation::Locally:
+            // local launch
+            pLauncher.reset(new SessionLauncher(sessionPath, confPath, filename, pAppLaunch.get()));
+            pLauncher->launchFirstSession(installPath, devMode, pApp->arguments());
+            break;
+         case SessionLocation::Server:
+            if (sessionServerSettings().servers().size() == 0)
+            {
+               // local launch
+               pLauncher.reset(new SessionLauncher(sessionPath, confPath, filename, pAppLaunch.get()));
+               pLauncher->launchFirstSession(installPath, devMode, pApp->arguments());
+            }
+            else
+            {
+               // remote launch on default server
+               auto iter = std::find_if(sessionServerSettings().servers().begin(),
+                                        sessionServerSettings().servers().end(),
+                                        [](const SessionServer& server) { return server.isDefault(); });
+
+               SessionServer& launchServer = sessionServerSettings().servers().at(0);
+               if (iter == sessionServerSettings().servers().end())
+               {
+                  // somehow, no default was specified
+                  // launch on the first server in the list and log an error
+                  LOG_ERROR_MESSAGE("No default session server specified. Using first server");
+               }
+               else
+                  launchServer = *iter;
+
+               // to-do: implement remote session launching!
+            }
+            break;
+         case SessionLocation::Ask:
+            if (sessionServerSettings().servers().size() == 0)
+            {
+               // local launch
+               pLauncher.reset(new SessionLauncher(sessionPath, confPath, filename, pAppLaunch.get()));
+               pLauncher->launchFirstSession(installPath, devMode, pApp->arguments());
+            }
+            else
+            {
+               // display session location chooser dialog
+               int dialogResult = sessionServers().showSessionLaunchLocationDialog();
+               if (dialogResult == QDialog::Rejected)
+                  return EXIT_SUCCESS;
+            }
+      }
 
       ProgressActivator progressActivator;
 

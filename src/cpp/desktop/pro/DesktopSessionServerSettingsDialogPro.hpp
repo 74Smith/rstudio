@@ -35,7 +35,7 @@ class SessionServerSettingsDialog : public QDialog
    Q_OBJECT
 
 public:
-   SessionServerSettingsDialog();
+   SessionServerSettingsDialog(QWidget* parent = nullptr);
    ~SessionServerSettingsDialog() override;
 
 public Q_SLOTS:
@@ -49,7 +49,7 @@ private:
    void setDefaultServer();
    void testServer();
    void serverSelectionChanged(int index);
-   void updateDefaultServer(const boost::shared_ptr<SessionServer>& pItem);
+   void updateDefaultServer(const boost::shared_ptr<SessionServer>& pNewDefault);
    void updateItemLabel(const boost::shared_ptr<SessionServer>& pItem);
 
    void loadSettings();
@@ -59,9 +59,7 @@ private:
 
    Ui::SessionServerSettingsDialog *ui;
    std::vector<boost::shared_ptr<SessionServer>> servers_;
-   boost::shared_ptr<SessionServer> defaultServer_;
-
-   boost::shared_ptr<SessionServerSettings> settings_;
+   boost::shared_ptr<SessionServer> pDefaultServer_;
 };
 
 } // desktop
