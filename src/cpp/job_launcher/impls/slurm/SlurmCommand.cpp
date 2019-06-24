@@ -47,6 +47,7 @@ const SlurmOption ControlOptions::Node       = SlurmOption("node");
 const SlurmOption ControlOptions::Resume     = SlurmOption("resume");
 const SlurmOption ControlOptions::Show       = SlurmOption("show");
 const SlurmOption ControlOptions::Suspend    = SlurmOption("suspend");
+const SlurmOption ControlOptions::Version    = SlurmOption("--version");
 
 const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
 // MAINTENANCE NOTE: Updating LongFormat requires an update to parseLongSummary in SlurmObjectHelpers.cpp

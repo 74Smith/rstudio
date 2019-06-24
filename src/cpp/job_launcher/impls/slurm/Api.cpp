@@ -93,7 +93,6 @@ Error Api::init() {
    if (error)
       return error;
 
-
    // Start the job watcher.
    slurmJobWatcher_.reset(
       new SlurmJobWatcher(slurmTz_,
@@ -476,6 +475,9 @@ void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
 
 Error Api::bootstrap()
 {
+   // Check the slurm version.
+   slurmApi_->checkVersion();
+
    // Pull down the list of jobs for all users.
    JobList jobs;
    Error error = slurmApi_->getJobsSync("*", &jobs);

@@ -300,6 +300,41 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
    return Success();
 }
 
+void SlurmApi::checkVersion()
+{
+   static const std::string kSupportedVersion = "slurm 19.05.0";
+   static const std::string kSupportedVersionMsg = "Supported version: " + kSupportedVersion + ". Using another version of Slurm may result in unexpected behaviour.";
+
+   SlurmCommand verCommand = SlurmCommands::Control;
+   verCommand.args.push_back(ControlOptions::Version.toString());
+   Error error = doExecCmd(
+      verCommand,
+      "*",
+      [](const std::string& verStr, Error error)
+      {
+         std::string trimmedVerStr = boost::trim_copy(verStr);
+         if (error)
+         {
+            LOG_ERROR(error);
+            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+         }
+         else if (verStr.empty())
+         {
+            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+         }
+         else if (trimmedVerStr != kSupportedVersion)
+         {
+            LOG_WARNING_MESSAGE("The current version of Slurm (" + trimmedVerStr + ") is unsupported. " + kSupportedVersionMsg);
+         }
+      });
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+   }
+}
+
 void SlurmApi::cancelJob(
    const std::string& id,
    const std::string& username,

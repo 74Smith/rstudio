@@ -71,6 +71,8 @@ public:
 
    boost::asio::io_service& ioService() { return ioService_; }
 
+   void checkVersion();
+
    void cancelJob(const std::string& id,
                   const std::string& username,
                   const ControlResponseHandler& onResult);
