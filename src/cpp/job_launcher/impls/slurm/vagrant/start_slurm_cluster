@@ -158,3 +158,6 @@ for NODE in {"control","node1","node2","node3"}; do
 done
 echo "Done."
 
+echo "Starting RSP and the launcher"
+vagrant ssh rsp -c 'sudo rstudio-server start && sudo rstudio-launcher start'
+echo "Done."
