@@ -15,6 +15,7 @@
 
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
+import CSSLoader from './CSSLoader';
 import DisplayModel from "./DisplayModel"
 import Job from './Job';
 import LaunchModal from './LaunchModal';
@@ -118,6 +119,7 @@ export default class Homepage extends React.Component <IHomepageProps> {
 
     const rStudioHeader = (
       <div id="rStudioHeader">
+        <CSSLoader />
         <div className="band">
           <div className="innards bandContent">
 
