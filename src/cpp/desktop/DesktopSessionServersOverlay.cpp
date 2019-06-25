@@ -69,6 +69,7 @@ std::string sessionLocationToStr(SessionLocation location)
       case SessionLocation::Server:
          return "Server";
       case SessionLocation::Ask:
+      default:
          return "Ask";
    }
 }
@@ -92,6 +93,7 @@ std::string closeServerSessionsOnExitToStr(CloseServerSessions close)
       case CloseServerSessions::Ask:
          return "Ask";
       case CloseServerSessions::Never:
+      default:
          return "Never";
    }
 }
