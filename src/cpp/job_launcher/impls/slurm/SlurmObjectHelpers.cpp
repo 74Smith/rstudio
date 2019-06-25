@@ -205,7 +205,7 @@ Error parseJobName(const std::string& jobName, JobDesc* job)
    }
 
    std::string rawName;
-   error = zlib::decompressString(decodedName, &rawName, false); // Don't log zlib errors immediately.
+   error = zlib::decompressString(decodedName, &rawName);
    if (error)
    {
       // This is less serious, because the job name may not come from the launcher originally.

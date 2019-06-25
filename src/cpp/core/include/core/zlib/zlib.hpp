@@ -24,9 +24,9 @@ namespace rstudio {
 namespace core {
 namespace zlib {
 
-Error compressString(const std::string& toCompress, std::vector<unsigned char>* compressedData, bool logErrors = true);
+Error compressString(const std::string& toCompress, std::vector<unsigned char>* compressedData);
 
-Error decompressString(const std::vector<unsigned char>& compressedData, std::string* str, bool logErrors = true);
+Error decompressString(const std::vector<unsigned char>& compressedData, std::string* str);
 
 } // namespace zlib
 } // namespace core
