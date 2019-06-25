@@ -21,6 +21,8 @@
 
 #include <boost/make_shared.hpp>
 
+using namespace rstudio::core;
+
 namespace rstudio {
 namespace desktop {
 
@@ -265,7 +267,19 @@ void SessionServerSettingsDialog::updateItemLabel(const boost::shared_ptr<Sessio
 
 void SessionServerSettingsDialog::testServer()
 {
+   int index = ui->serversList->currentRow();
+   if (index < 0)
+      return;
 
+   boost::shared_ptr<SessionServer> server = servers_.at(index);
+   Error error = server->test();
+   if (error)
+   {
+      showInvalidServerError(error);
+      return;
+   }
+
+   showValidServerMessage();
 }
 
 void SessionServerSettingsDialog::accept()
@@ -317,6 +331,22 @@ void SessionServerSettingsDialog::accept()
 void SessionServerSettingsDialog::reject()
 {
    QDialog::reject();
+}
+
+void SessionServerSettingsDialog::showInvalidServerError(const Error& error)
+{
+   showError(this,
+             QString::fromUtf8("Invalid Session Server"),
+             QString::fromStdString(error.getProperty("description")),
+             QString());
+}
+
+void SessionServerSettingsDialog::showValidServerMessage()
+{
+   showInfo(this,
+            QString::fromUtf8("Session Server Connected"),
+            QString::fromUtf8("Successfully connected to session server"),
+            QString());
 }
 
 } // desktop

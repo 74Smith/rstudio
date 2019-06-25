@@ -58,6 +58,8 @@ public:
    void setUrl(const std::string& url) { url_ = url; }
    void setIsDefault(bool isDefault) { isDefault_ = isDefault; }
 
+   core::Error test();
+
    bool operator==(const SessionServer& other) const
    {
       return name_ == other.name_ &&

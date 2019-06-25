@@ -22,6 +22,8 @@
 
 #include "DesktopUtils.hpp"
 
+using namespace rstudio::core;
+
 namespace rstudio {
 namespace desktop {
 
@@ -72,7 +74,7 @@ void SessionServerSettingsAddServerDialog::accept()
    std::string serverUrl = ui->lineEditServerUrl->text().toStdString();
 
    // validate the server url
-   core::http::URL url(serverUrl);
+   http::URL url(serverUrl);
    if (!url.isValid())
    {
       // url not valid - inform the user and prevent the dialog from closing
@@ -80,11 +82,12 @@ void SessionServerSettingsAddServerDialog::accept()
       return;
    }
 
+   SessionServer server(serverName, serverUrl);
+
    // if the server already exists, do not allow it to be saved again
    // we only check this if the server settings have actually been modified
    if (serverName != serverName_.toStdString() || serverUrl != serverUrl_.toStdString())
    {
-      SessionServer server(serverName, serverUrl);
       auto serverEquals = [&](const boost::shared_ptr<SessionServer>& pServer){ return *pServer == server; };
       auto iter = std::find_if(servers_.begin(),
                                servers_.end(),
@@ -93,6 +96,22 @@ void SessionServerSettingsAddServerDialog::accept()
       {
          // duplicate exists - do not allow the user to save
          showServerExistsError();
+         return;
+      }
+   }
+
+   // attempt to connect to the server
+   Error error = server.test();
+   if (error)
+   {
+      // cannot connect to the server - ask the user if they want to save the settings anyway
+      if (showInvalidServerError(error))
+      {
+         QDialog::accept();
+         return;
+      }
+      else
+      {
          return;
       }
    }
@@ -114,27 +133,30 @@ void SessionServerSettingsAddServerDialog::textEdited(const QString& text)
 
 void SessionServerSettingsAddServerDialog::showInvalidUrlError()
 {
-   QMessageBox errorMsg(QMessageBox::Icon::Critical,
-                        QString::fromUtf8("Invalid URL"),
-                        QString::fromUtf8("The Server URL you have entered is invalid"),
-                        QMessageBox::StandardButton::Ok,
-                        this);
-   errorMsg.setModal(true);
-   errorMsg.setWindowModality(Qt::WindowModal);
-   errorMsg.exec();
+   showError(this,
+             QString::fromUtf8("Invalid URL"),
+             QString::fromUtf8("The Server URL you have entered is invalid"),
+             QString());
 }
 
 void SessionServerSettingsAddServerDialog::showServerExistsError()
 {
-   QMessageBox errorMsg(QMessageBox::Icon::Critical,
-                        QString::fromUtf8("Duplicate Server"),
-                        QString::fromUtf8("The Server information you have entered "
-                                          "already exists as a saved server"),
-                        QMessageBox::StandardButton::Ok,
-                        this);
-   errorMsg.setModal(true);
-   errorMsg.setWindowModality(Qt::WindowModal);
-   errorMsg.exec();
+   showError(this,
+             QString::fromUtf8("Duplicate Server"),
+             QString::fromUtf8("The Server information you have entered "
+                                  "already exists as a saved server"),
+             QString());
+}
+
+bool SessionServerSettingsAddServerDialog::showInvalidServerError(const Error& error)
+{
+   return showYesNoDialog(QMessageBox::Icon::Warning,
+                          this,
+                          QString::fromUtf8("Invalid Session Server"),
+                          QString::fromUtf8("Could not connect to the server. "
+                                               "Would you like to save the settings anyway?"),
+                          QString::fromStdString(error.getProperty("description")),
+                          false);
 }
 
 } // desktop

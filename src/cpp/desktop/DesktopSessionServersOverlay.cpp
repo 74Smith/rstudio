@@ -19,6 +19,12 @@
 #include <QApplication>
 
 #include <core/FileSerializer.hpp>
+#include <core/Version.hpp>
+
+#include <core/http/TcpIpBlockingClient.hpp>
+#include <core/http/TcpIpBlockingClientSsl.hpp>
+#include <core/http/URL.hpp>
+
 #include <core/json/JsonRpc.hpp>
 
 #include "DesktopUtils.hpp"
@@ -26,6 +32,8 @@
 
 #include "pro/DesktopSessionLaunchLocationDialogPro.hpp"
 #include "pro/DesktopSessionServerSettingsDialogPro.hpp"
+
+#include "desktop-config.h"
 
 using namespace rstudio::core;
 
@@ -122,6 +130,111 @@ LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
    result.sessionServer = dialog.getSessionServer();
 
    return result;
+}
+
+Error SessionServer::test()
+{
+   http::URL url(url_);
+   if (!url.isValid())
+   {
+      return systemError(boost::system::errc::invalid_argument,
+                         "URL " + url_ + " is invalid",
+                         ERROR_LOCATION);
+   }
+
+   url = http::URL::complete(url.absoluteURL() + "/", "desktop/session_launch_info");
+   if (!url.isValid())
+   {
+      return systemError(boost::system::errc::invalid_argument,
+                         "URL " + url_ + "/desktop/session_launch_info is invalid",
+                         ERROR_LOCATION);
+   }
+
+   http::Request request;
+   request.setUri(url.path());
+   request.setHost(url.host());
+   request.setMethod("GET");
+
+   Error error;
+   http::Response response;
+
+   if (url.protocol() == "http")
+   {
+      error = http::sendRequest(url.hostname(),
+                                url.portStr(),
+                                request,
+                                &response);
+   }
+   else
+   {
+      error = http::sendSslRequest(url.hostname(),
+                                   url.portStr(),
+                                   true,
+                                   request,
+                                   &response);
+   }
+
+   if (error)
+   {
+      error.addOrUpdateProperty("description", "Could not connect to server " + url_);
+      return error;
+   }
+
+   if (response.statusCode() == http::status::Ok)
+   {
+      json::JsonRpcResponse jsonResponse;
+      if (!json::JsonRpcResponse::parse(response.body(), &jsonResponse))
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Server " + url_ + " returned invalid response: " + response.body(),
+                            ERROR_LOCATION);
+      }
+
+      json::Value jsonResult = jsonResponse.result();
+      if (jsonResult.type() != json::ObjectType)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Server " + url_ + " returned invalid response: " + response.body(),
+                            ERROR_LOCATION);
+      }
+
+      json::Object responseObject = jsonResult.get_obj();
+
+      std::string minSupportedVersion;
+      error = json::readObject(responseObject,
+                               "minDesktopVersionSupported", &minSupportedVersion);
+      if (error)
+         return error;
+
+      Version supportedVersion(minSupportedVersion);
+      Version thisVersion(RSTUDIO_VERSION);
+
+      if (thisVersion < supportedVersion)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Desktop version too low for server " + url_ + ".\n\n" +
+                               "Min supported version: " + static_cast<std::string>(supportedVersion) + "\n" +
+                               "Desktop version: " + static_cast<std::string>(thisVersion),
+                            ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+   else if (response.statusCode() == http::status::NotFound)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Endpoint " + url.path() + " not found for server: " + url_ + "\n\n" +
+                            "Please ensure that the URL is correct, and ensure that your server is up-to-date.",
+                         ERROR_LOCATION);
+   }
+   else
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Endpoint " + url.path() + " returned invalid HTTP status " + response.statusMessage() +
+                            " for server: " + url_ + "\n\n" +
+                            "Please ensure that the URL is correct.",
+                         ERROR_LOCATION);
+   }
 }
 
 SessionServerSettings& sessionServerSettings()

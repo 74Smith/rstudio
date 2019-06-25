@@ -28,6 +28,11 @@ class SessionServerSettingsDialog;
 }
 
 namespace rstudio {
+
+namespace core {
+   class Error;
+} // namespace core
+
 namespace desktop {
 
 class SessionServerSettingsDialog : public QDialog
@@ -56,6 +61,9 @@ private:
 
    QString labelFromServerItem(const boost::shared_ptr<SessionServer>& pItem);
    void insertServerItem(const boost::shared_ptr<SessionServer>& pItem);
+
+   void showInvalidServerError(const core::Error& error);
+   void showValidServerMessage();
 
    Ui::SessionServerSettingsDialog *ui;
    std::vector<boost::shared_ptr<SessionServer>> servers_;

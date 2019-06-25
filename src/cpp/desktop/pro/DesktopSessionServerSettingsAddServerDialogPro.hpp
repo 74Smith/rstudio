@@ -26,6 +26,11 @@ class SessionServerSettingsAddServerDialog;
 }
 
 namespace rstudio {
+
+namespace core {
+   class Error;
+} // namespace core
+
 namespace desktop {
 
 class SessionServerSettingsAddServerDialog : public QDialog
@@ -50,6 +55,7 @@ private:
    void textEdited(const QString& text);
    void showInvalidUrlError();
    void showServerExistsError();
+   bool showInvalidServerError(const core::Error& error);
 
    std::vector<boost::shared_ptr<SessionServer>> servers_;
    QString serverName_;
