@@ -19,6 +19,8 @@
 #include <QDialog>
 #include <functional>
 
+#include "DesktopSessionServersOverlay.hpp"
+
 namespace Ui {
 class SessionServerSettingsAddServerDialog;
 }
@@ -32,6 +34,7 @@ class SessionServerSettingsAddServerDialog : public QDialog
 
 public:
    SessionServerSettingsAddServerDialog(QWidget* parent,
+                                        const std::vector<boost::shared_ptr<SessionServer>>& servers,
                                         const QString& serverName = QString(),
                                         const QString& serverUrl = QString());
    ~SessionServerSettingsAddServerDialog() override;
@@ -45,8 +48,12 @@ public Q_SLOTS:
 
 private:
    void textEdited(const QString& text);
-   void showErrorMessage();
+   void showInvalidUrlError();
+   void showServerExistsError();
 
+   std::vector<boost::shared_ptr<SessionServer>> servers_;
+   QString serverName_;
+   QString serverUrl_;
    Ui::SessionServerSettingsAddServerDialog *ui;
 };
 

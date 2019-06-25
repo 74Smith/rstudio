@@ -108,11 +108,22 @@ void SessionServerSettingsDialog::loadSettings()
          ui->closeRemoteSessionsCombo->setCurrentIndex(2);
          break;
    }
+
+   if (sessionServerSettings().configSource() == ConfigSource::Admin)
+   {
+      // lock the settings if they are admin-specified
+      ui->addButton->setEnabled(false);
+      ui->closeRemoteSessionsCombo->setEnabled(false);
+      ui->modifyButton->setEnabled(false);
+      ui->removeButton->setEnabled(false);
+      ui->setDefaultButton->setEnabled(false);
+      ui->startNewSessionsCombo->setEnabled(false);
+   }
 }
 
 void SessionServerSettingsDialog::addServer()
 {
-   SessionServerSettingsAddServerDialog dialog(this);
+   SessionServerSettingsAddServerDialog dialog(this, servers_);
 
    int result = dialog.exec();
    if (result == QDialog::Rejected)
@@ -135,6 +146,7 @@ void SessionServerSettingsDialog::modifyServer()
 
    boost::shared_ptr<SessionServer> pServer = servers_.at(row);
    SessionServerSettingsAddServerDialog dialog(this,
+                                               servers_,
                                                QString::fromStdString(pServer->getName()),
                                                QString::fromStdString(pServer->getUrl()));
 
@@ -173,14 +185,19 @@ void SessionServerSettingsDialog::insertServerItem(const boost::shared_ptr<Sessi
 void SessionServerSettingsDialog::serverSelectionChanged(int index)
 {
    bool enabled = index >= 0;
+   bool isAdminConfig = sessionServerSettings().configSource() == ConfigSource::Admin;
 
-   ui->modifyButton->setEnabled(enabled);
-   ui->removeButton->setEnabled(enabled);
+   ui->modifyButton->setEnabled(enabled && !isAdminConfig);
+   ui->removeButton->setEnabled(enabled && !isAdminConfig);
+
+   // test button is usable even when in admin config mode
    ui->testButton->setEnabled(enabled);
 
    // do not allow the user to use the set default button on the existing default
    bool selectedItemIsDefault = (index >= 0 && servers_.at(index)->isDefault());
-   ui->setDefaultButton->setEnabled(enabled && !selectedItemIsDefault);
+   ui->setDefaultButton->setEnabled(enabled &&
+                                    !selectedItemIsDefault &&
+                                    !isAdminConfig);
 }
 
 void SessionServerSettingsDialog::removeServer()
@@ -203,7 +220,7 @@ void SessionServerSettingsDialog::removeServer()
       if (servers_.size() > 0)
       {
          // do not allow the user to use the set default button on the existing default
-         bool selectedItemIsDefault = (selectedIndex >= 0 && servers_.at(selectedIndex)->isDefault());
+         bool selectedItemIsDefault = (selectedIndex >= 0 && servers_.at(ui->serversList->currentRow())->isDefault());
          ui->setDefaultButton->setEnabled(!selectedItemIsDefault);
       }
    }
@@ -253,6 +270,13 @@ void SessionServerSettingsDialog::testServer()
 
 void SessionServerSettingsDialog::accept()
 {
+   // only save settings when not in admin config mode
+   if (sessionServerSettings().configSource() == ConfigSource::Admin)
+   {
+      QDialog::accept();
+      return;
+   }
+
    SessionLocation location = SessionLocation::Ask;
    switch (ui->startNewSessionsCombo->currentIndex())
    {

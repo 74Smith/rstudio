@@ -16,8 +16,12 @@
 #ifndef DESKTOP_SESSION_LAUNCH_LOCATION_DIALOG_PRO_HPP
 #define DESKTOP_SESSION_LAUNCH_LOCATION_DIALOG_PRO_HPP
 
+#include <boost/optional.hpp>
+
 #include <QDialog>
 #include <functional>
+
+#include "DesktopSessionServersOverlay.hpp"
 
 namespace Ui {
 class SessionLaunchLocationDialog;
@@ -33,6 +37,8 @@ class SessionLaunchLocationDialog : public QDialog
 public:
    SessionLaunchLocationDialog(QWidget* parent = nullptr);
    ~SessionLaunchLocationDialog() override;
+
+   boost::optional<SessionServer> getSessionServer();
 
 public Q_SLOTS:
    void accept() override;

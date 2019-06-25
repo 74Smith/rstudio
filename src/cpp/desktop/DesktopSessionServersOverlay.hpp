@@ -16,6 +16,8 @@
 #ifndef DESKTOP_SESSION_SERVERS_OVERLAY_HPP
 #define DESKTOP_SESSION_SERVERS_OVERLAY_HPP
 
+#include <boost/optional.hpp>
+
 #include <core/FilePath.hpp>
 #include <QObject>
 
@@ -34,28 +36,12 @@ DesktopSessionServers& sessionServers();
 class SessionServerSettings;
 SessionServerSettings& sessionServerSettings();
 
-class DesktopSessionServers : public QObject
-{
-   Q_OBJECT
-public:
-   DesktopSessionServers();
-
-   void showSessionServerOptionsDialog();
-   int showSessionLaunchLocationDialog();
-
-Q_SIGNALS:
-
-public:
-
-private:
-};
-
 class SessionServer
 {
 public:
    SessionServer(const std::string& name,
                  const std::string& url,
-                 bool isDefault) :
+                 bool isDefault = false) :
        name_(name),
        url_(url),
        isDefault_(isDefault)
@@ -72,7 +58,7 @@ public:
    void setUrl(const std::string& url) { url_ = url; }
    void setIsDefault(bool isDefault) { isDefault_ = isDefault; }
 
-   bool operator==(const SessionServer& other)
+   bool operator==(const SessionServer& other) const
    {
       return name_ == other.name_ &&
              url_ == other.url_;
@@ -82,6 +68,28 @@ private:
    std::string name_;
    std::string url_;
    bool isDefault_;
+};
+
+struct LaunchLocationResult
+{
+   int dialogResult;
+   boost::optional<SessionServer> sessionServer;
+};
+
+class DesktopSessionServers : public QObject
+{
+   Q_OBJECT
+public:
+   DesktopSessionServers();
+
+   void showSessionServerOptionsDialog();
+   LaunchLocationResult showSessionLaunchLocationDialog();
+
+Q_SIGNALS:
+
+public:
+
+private:
 };
 
 enum class SessionLocation
@@ -107,7 +115,7 @@ enum class ConfigSource
 class SessionServerSettings
 {
 public:
-   std::vector<SessionServer> servers() const { return servers_; }
+   const std::vector<SessionServer>& servers() const { return servers_; }
    SessionLocation sessionLocation() const { return sessionLocation_; }
    CloseServerSessions closeServerSessionsOnExit() const { return closeServerSessionsOnExit_; }
 

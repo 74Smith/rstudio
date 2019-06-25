@@ -782,7 +782,7 @@ int main(int argc, char* argv[])
                                         sessionServerSettings().servers().end(),
                                         [](const SessionServer& server) { return server.isDefault(); });
 
-               SessionServer& launchServer = sessionServerSettings().servers().at(0);
+               const SessionServer* pLaunchServer = &sessionServerSettings().servers().at(0);
                if (iter == sessionServerSettings().servers().end())
                {
                   // somehow, no default was specified
@@ -790,7 +790,7 @@ int main(int argc, char* argv[])
                   LOG_ERROR_MESSAGE("No default session server specified. Using first server");
                }
                else
-                  launchServer = *iter;
+                  pLaunchServer = &*iter;
 
                // to-do: implement remote session launching!
             }
@@ -805,9 +805,20 @@ int main(int argc, char* argv[])
             else
             {
                // display session location chooser dialog
-               int dialogResult = sessionServers().showSessionLaunchLocationDialog();
-               if (dialogResult == QDialog::Rejected)
+               LaunchLocationResult result = sessionServers().showSessionLaunchLocationDialog();
+               if (result.dialogResult == QDialog::Rejected)
                   return EXIT_SUCCESS;
+
+               if (!result.sessionServer)
+               {
+                  // local launch selected
+                  pLauncher.reset(new SessionLauncher(sessionPath, confPath, filename, pAppLaunch.get()));
+                  pLauncher->launchFirstSession(installPath, devMode, pApp->arguments());
+               }
+               else
+               {
+                  // remote session launch
+               }
             }
       }
 

@@ -112,10 +112,16 @@ void DesktopSessionServers::showSessionServerOptionsDialog()
    dialog.exec();
 }
 
-int DesktopSessionServers::showSessionLaunchLocationDialog()
+LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
 {
    SessionLaunchLocationDialog dialog;
-   return dialog.exec();
+   int ret = dialog.exec();
+
+   LaunchLocationResult result;
+   result.dialogResult = ret;
+   result.sessionServer = dialog.getSessionServer();
+
+   return result;
 }
 
 SessionServerSettings& sessionServerSettings()

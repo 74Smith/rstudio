@@ -18,7 +18,6 @@
 
 #include <QPushButton>
 
-#include "DesktopSessionServersOverlay.hpp"
 #include "DesktopUtils.hpp"
 
 #include "pro/DesktopSessionServerSettingsDialogPro.hpp"
@@ -64,7 +63,7 @@ void SessionLaunchLocationDialog::populateSettings()
 
    if (sessionServerSettings().servers().size() > 0)
    {
-      // we have server so ensure the radio button is selectable
+      // we have servers so ensure the radio button is selectable
       ui->radioServer->setEnabled(true);
 
       // select the default server
@@ -98,6 +97,15 @@ void SessionLaunchLocationDialog::modifySettings()
    int result = dialog.exec();
    if (result == QDialog::Accepted)
       populateSettings();
+}
+
+boost::optional<SessionServer> SessionLaunchLocationDialog::getSessionServer()
+{
+   if (ui->radioLocally->isChecked())
+      return boost::optional<SessionServer>();
+   else
+      return boost::optional<SessionServer>(sessionServerSettings().servers()
+                                            .at(ui->comboBoxServers->currentIndex()));
 }
 
 void SessionLaunchLocationDialog::accept()
