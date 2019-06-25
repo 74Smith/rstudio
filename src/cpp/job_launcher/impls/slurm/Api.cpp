@@ -93,7 +93,6 @@ Error Api::init() {
    if (error)
       return error;
 
-
    // Start the job watcher.
    slurmJobWatcher_.reset(
       new SlurmJobWatcher(slurmTz_,
@@ -476,6 +475,9 @@ void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
 
 Error Api::bootstrap()
 {
+   // Check the slurm version.
+   slurmApi_->checkVersion();
+
    // Pull down the list of jobs for all users.
    JobList jobs;
    Error error = slurmApi_->getJobsSync("*", &jobs);
@@ -493,8 +495,9 @@ Error Api::bootstrap()
       error = slurmJobToJob(job.second, slurmTz_, &pJob);
       if (error)
       {
-         LOG_ERROR(error);
-         return error;
+         // Don't stop for an error on an individual job here - it could simply be a job that wasn't
+         // submitted by this pluign.
+         util::debugLog([error, job]() { return "Skipping job " + job.first + ". An error occurred while parsing: " + log::errorAsLogEntry(error); });
       }
 
       jobRepository_->insertJob(pJob);

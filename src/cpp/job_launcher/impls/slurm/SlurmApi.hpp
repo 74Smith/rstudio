@@ -71,6 +71,8 @@ public:
 
    boost::asio::io_service& ioService() { return ioService_; }
 
+   void checkVersion();
+
    void cancelJob(const std::string& id,
                   const std::string& username,
                   const ControlResponseHandler& onResult);
@@ -99,9 +101,6 @@ public:
    core::Error getJob(const std::string& id,
                       const std::string& username,
                       const GetJobHandler& onResult);
-
-   core::Error getJobs(const std::string& username,
-                       const GetJobsHandler& onResult);
 
    core::Error getJobsSync(const std::string& username, JobList* pJobs);
 
