@@ -102,9 +102,6 @@ public:
                       const std::string& username,
                       const GetJobHandler& onResult);
 
-   core::Error getJobs(const std::string& username,
-                       const GetJobsHandler& onResult);
-
    core::Error getJobsSync(const std::string& username, JobList* pJobs);
 
    core::Error getPartitions(const std::string& username,

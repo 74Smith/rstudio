@@ -522,67 +522,6 @@ Error SlurmApi::getJob(
       });
 }
 
-Error SlurmApi::getJobs(
-   const std::string& username,
-   const GetJobsHandler& onResult)
-{
-   return getJobSummary(
-      username,
-      [=](const JobList& jobSummaries, Error error)
-      {
-         JobList emptyList;
-         if (error)
-            return onResult(emptyList, error);
-
-         if (jobSummaries.empty())
-            return onResult(emptyList, Success());
-
-         auto jobs = boost::make_shared<JobList>();
-         auto mutex = boost::make_shared<boost::mutex>();
-         auto hadError = boost::make_shared<bool>(false);
-         const size_t jobSummariesCount = jobSummaries.size();
-         for (auto jobSummary: jobSummaries)
-         {
-            SlurmCommand jobsCmd = SlurmCommands::Control;
-            jobsCmd.args.push_back(ControlOptions::Show.toString());
-            jobsCmd.args.push_back(ControlOptions::Jobs.toString(jobSummary.first));
-
-            error = doExecCmd(
-               jobsCmd,
-               username,
-               [jobs, mutex, hadError, jobSummariesCount, onResult](const std::string& jobsStr, Error error)
-               {
-                  boost::lock_guard<boost::mutex> lock(*mutex);
-                  if (*hadError)
-                     return;
-
-                  if (error)
-                  {
-                     *hadError = true;
-                     return onResult(*jobs, error);
-                  }
-
-                  JobDesc jobDesc;
-                  error = parseSlurmJob(jobsStr, &jobDesc);
-
-                  if (error)
-                  {
-                     *hadError = true;
-                     return onResult(*jobs, error);
-                  }
-
-                  (*jobs)[jobDesc[JobField::Id]] = jobDesc;
-                  if (jobs->size() == jobSummariesCount)
-                     onResult(*jobs, Success());
-
-               });
-
-            if (error)
-               return onResult(emptyList, error);
-         }
-      });
-}
-
 Error SlurmApi::getJobsSync(const std::string& username, JobList* pJobs)
 {
    SlurmCommand jobsCmd = SlurmCommands::Control;
