@@ -495,8 +495,9 @@ Error Api::bootstrap()
       error = slurmJobToJob(job.second, slurmTz_, &pJob);
       if (error)
       {
-         LOG_ERROR(error);
-         return error;
+         // Don't stop for an error on an individual job here - it could simply be a job that wasn't
+         // submitted by this pluign.
+         util::debugLog([error, job]() { return "Skipping job " + job.first + ". An error occurred while parsing: " + log::errorAsLogEntry(error); });
       }
 
       jobRepository_->insertJob(pJob);
