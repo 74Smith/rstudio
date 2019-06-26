@@ -38,7 +38,8 @@ class MainWindow : public GwtWindow
    Q_OBJECT
 
 public:
-   explicit MainWindow(QUrl url=QUrl());
+   explicit MainWindow(QUrl url = QUrl(),
+                       bool isRemoteDesktop = false);
 
 public:
    QString getSumatraPdfExePath();
@@ -56,6 +57,8 @@ public Q_SLOTS:
    void onPdfViewerSyncSource(QString srcFile, int line, int column);
    void onLicenseLost(QString licenseMessage);
    void onUpdateLicenseWarningBar(QString message);
+
+   bool isRemoteDesktop() const;
 
 Q_SIGNALS:
    void firstWorkbenchInitialized();
@@ -93,6 +96,7 @@ private:
    void onActivated() override;
 
 private:
+   bool isRemoteDesktop_;
    bool quitConfirmed_ = false;
    bool geometrySaved_ = false;
    MenuCallback menuCallback_;
