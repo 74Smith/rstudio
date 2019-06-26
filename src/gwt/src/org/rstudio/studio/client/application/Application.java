@@ -634,7 +634,7 @@ public class Application implements ApplicationEventHandlers
       
       // only show the quit state in server mode (desktop mode has its
       // own handling triggered to process exit)
-      if (!Desktop.isDesktop())
+      if (!Desktop.isDesktop() || Desktop.isRemoteDesktop())
       {
          if (event.getSwitchProjects())
          {
