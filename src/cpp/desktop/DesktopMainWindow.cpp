@@ -50,8 +50,10 @@ void CALLBACK onDialogStart(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
 
 } // end anonymous namespace
 
-MainWindow::MainWindow(QUrl url) :
+MainWindow::MainWindow(QUrl url,
+                       bool isRemoteDesktop) :
       GwtWindow(false, false, QString(), url, nullptr),
+      isRemoteDesktop_(isRemoteDesktop),
       menuCallback_(this),
       gwtCallback_(this, this),
       pSessionLauncher_(nullptr),
@@ -67,7 +69,8 @@ MainWindow::MainWindow(QUrl url) :
    // bind GWT callbacks
    auto* channel = webPage()->webChannel();
    channel->registerObject(QStringLiteral("desktop"), &gwtCallback_);
-   channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
+   if (isRemoteDesktop_)
+      channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
    channel->registerObject(QStringLiteral("desktopMenuCallback"), &menuCallback_);
 
    // Dummy menu bar to deal with the fact that
@@ -129,6 +132,11 @@ MainWindow::MainWindow(QUrl url) :
 #endif
 
    desktop::enableFullscreenMode(this, true);
+}
+
+bool MainWindow::isRemoteDesktop() const
+{
+   return isRemoteDesktop_;
 }
 
 QString MainWindow::getSumatraPdfExePath()

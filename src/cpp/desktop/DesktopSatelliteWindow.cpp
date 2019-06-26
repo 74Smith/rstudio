@@ -18,6 +18,8 @@
 #include <QShortcut>
 #include <QWebChannel>
 
+#include "DesktopMainWindow.hpp"
+
 namespace rstudio {
 namespace desktop {
 
@@ -35,7 +37,8 @@ SatelliteWindow::SatelliteWindow(MainWindow* pMainWindow, QString name, WebPage*
    // bind GWT callbacks
    auto* channel = webPage()->webChannel();
    channel->registerObject(QStringLiteral("desktop"), &gwtCallback_);
-   channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
+   if (pMainWindow->isRemoteDesktop())
+      channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
    
    // satellites don't have a menu, so connect zoom keyboard shortcuts
    // directly
