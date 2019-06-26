@@ -900,7 +900,9 @@ html, body {
   .menu .menuItems {
     display: block; }
   .menu .menuItem {
-    color: red;
+    color: #ff7c7c;
+    font-size: 20px;
+    background-color: black;
     display: inline-block;
     padding: 4px;
     margin-right: 0px;
