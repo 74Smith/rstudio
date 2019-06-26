@@ -23,6 +23,11 @@ public class Desktop
       // as a fallback, check for the desktop object injected by Qt
       return $wnd.program_mode === "desktop" || !!$wnd.desktop;
    }-*/;
+
+   public static native boolean isRemoteDesktop() /*-{
+      // we're in remote desktop mode if the remoteDesktop object was injected by Qt
+      return !!$wnd.remoteDesktop;
+   }-*/;
    
    public static native boolean isDesktopReady() /*-{
       return !!$wnd.desktop;

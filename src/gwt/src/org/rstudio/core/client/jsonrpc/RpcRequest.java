@@ -95,7 +95,7 @@ public class RpcRequest
       builder.setHeader("X-RS-RID", requestId);
       
       // in server mode, append a CSRF token for request validation
-      if (!Desktop.isDesktop())
+      if (!Desktop.isDesktop() || Desktop.isRemoteDesktop())
       {
          builder.setHeader("X-CSRF-Token", ApplicationCsrfToken.getCsrfToken());
       }
