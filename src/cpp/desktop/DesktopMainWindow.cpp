@@ -67,6 +67,7 @@ MainWindow::MainWindow(QUrl url) :
    // bind GWT callbacks
    auto* channel = webPage()->webChannel();
    channel->registerObject(QStringLiteral("desktop"), &gwtCallback_);
+   channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
    channel->registerObject(QStringLiteral("desktopMenuCallback"), &menuCallback_);
 
    // Dummy menu bar to deal with the fact that

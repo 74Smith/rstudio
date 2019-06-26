@@ -35,6 +35,7 @@ SatelliteWindow::SatelliteWindow(MainWindow* pMainWindow, QString name, WebPage*
    // bind GWT callbacks
    auto* channel = webPage()->webChannel();
    channel->registerObject(QStringLiteral("desktop"), &gwtCallback_);
+   channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
    
    // satellites don't have a menu, so connect zoom keyboard shortcuts
    // directly
