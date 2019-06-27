@@ -899,6 +899,8 @@ html, body {
   .menu .menuItems {
     display: block; }
   .menu .menuItem {
+    font-size: 16px;
+    background-color: rgb(221,221,221);
     color: inherit;
     display: inline-block;
     padding: 4px;
@@ -1864,4 +1866,9 @@ table.contentListing {
 
 .uppercased {
   text-transform: uppercase;
+}
+
+.modal-content {
+  background-color: white;
+  border: 1px solid rgba(0,0,0,0.2);
 }
