@@ -928,7 +928,9 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
        },
        [=](const Error& error)
        {
-          LOG_ERROR(error);
+          // simply debug log this error - it is possible that we received service info
+          // for a job that has been pruned, and the error can safely be ignored
+          util::debugError(error);
        });
 
       return;
@@ -963,7 +965,7 @@ void KubernetesJobStatusWatcher::onErrorCallback(const boost::weak_ptr<Kubernete
 {
    if (boost::shared_ptr<KubernetesJobStatusWatcher> impl = weak.lock())
    {
-      impl->onError(error, type, true);
+      impl->onError(error, type, true, true);
    }
    else
    {
@@ -1030,7 +1032,8 @@ bool KubernetesJobStatusWatcher::handleWatchError(const json::Object& watchObj,
                           "Received unexpected error object from Kubernetes: " + json::write(watchObj),
                           ERROR_LOCATION),
               watchType,
-              clearResourceVersion);
+              clearResourceVersion,
+              code != 410);
 
       return true;
    }
@@ -1041,14 +1044,18 @@ bool KubernetesJobStatusWatcher::handleWatchError(const json::Object& watchObj,
 
 void KubernetesJobStatusWatcher::onError(const core::Error& error,
                                          WatchType type,
-                                         bool clearVersion)
+                                         bool clearVersion,
+                                         bool logError)
 {
    std::string typeStr = watchTypeToStr(type);
 
    // error occured - keep retrying to connect using an exponential back-off strategy
    if (error.code() != boost::asio::error::connection_reset)
    {
-      LOG_ERROR(error);
+      if (logError)
+         LOG_ERROR(error);
+      else
+         util::debugError(error);
 
       if (clearVersion)
       {
