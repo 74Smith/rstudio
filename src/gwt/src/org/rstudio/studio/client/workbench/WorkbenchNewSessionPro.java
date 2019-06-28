@@ -38,7 +38,7 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
                               final ProjectOpener projectOpener,
                               final ApplicationServerOperations server)
    {
-      if (Desktop.isDesktop())
+      if (Desktop.hasDesktopFrame())
       {
          super.openNewSession(globalDisplay, workbenchContext, serverOperations, projectOpener, server);
          return;

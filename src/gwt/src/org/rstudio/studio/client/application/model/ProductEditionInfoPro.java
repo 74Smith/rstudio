@@ -34,7 +34,7 @@ public class ProductEditionInfoPro extends ProductEditionInfo
    @Override
    public void showLicense()
    {
-      if (Desktop.isDesktop())
+      if (Desktop.hasDesktopFrame())
       {
          Desktop.getFrame().showLicenseDialog();
       }
@@ -43,7 +43,7 @@ public class ProductEditionInfoPro extends ProductEditionInfo
    @Override
    public void showSessionServerOptionsDialog()
    {
-      if (Desktop.isDesktop())
+      if (Desktop.hasDesktopFrame())
       {
          Desktop.getFrame().showSessionServerOptionsDialog();
       }

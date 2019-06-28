@@ -21,7 +21,8 @@ public class Desktop
    public static native boolean isDesktop() /*-{
       // we're in desktop mode if the program mode is explicitly set that way;
       // as a fallback, check for the desktop object injected by Qt
-      return $wnd.program_mode === "desktop" || !!$wnd.desktop;
+      return ($wnd.program_mode === "desktop" || !!$wnd.desktop) &&
+              !$wnd.remoteDesktop;
    }-*/;
 
    public static native boolean isRemoteDesktop() /*-{
@@ -32,6 +33,11 @@ public class Desktop
    public static native boolean isDesktopReady() /*-{
       return !!$wnd.desktop;
    }-*/;
+
+   public static boolean hasDesktopFrame()
+   {
+      return isDesktop() || isRemoteDesktop();
+   }
    
    public static DesktopFrame getFrame()
    {

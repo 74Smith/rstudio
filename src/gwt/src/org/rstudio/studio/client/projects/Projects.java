@@ -203,7 +203,7 @@ public class Projects implements OpenProjectFileHandler,
             }
             
             // disable the open project in new window if necessary
-            if (!Desktop.isDesktop() || !sessionInfo.getMultiSession())
+            if (!Desktop.hasDesktopFrame() || !sessionInfo.getMultiSession())
                commands.openProjectInNewWindow().remove();
             
             // maintain mru
@@ -700,7 +700,7 @@ public class Projects implements OpenProjectFileHandler,
             {
                FileSystemItem project = FileSystemItem.createFile(
                                                newProject.getProjectFile());
-               if (Desktop.isDesktop())
+               if (Desktop.hasDesktopFrame())
                {
                   Desktop.getFrame().openProjectInNewWindow(project.getPath());                   
                   continuation.execute();
@@ -810,7 +810,7 @@ public class Projects implements OpenProjectFileHandler,
       // less chance of running afowl of desktop app creation
       // & activation restrictions)
       FileSystemItem project = FileSystemItem.createFile(event.getProject());
-      if (Desktop.isDesktop())
+      if (Desktop.hasDesktopFrame())
          Desktop.getFrame().openProjectInNewWindow(project.getPath());
       else
          serverOpenProjectInNewWindow(project, event.getRVersion(), null);

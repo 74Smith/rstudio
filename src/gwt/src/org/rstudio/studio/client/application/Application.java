@@ -634,7 +634,7 @@ public class Application implements ApplicationEventHandlers
       
       // only show the quit state in server mode (desktop mode has its
       // own handling triggered to process exit)
-      if (!Desktop.isDesktop() || Desktop.isRemoteDesktop())
+      if (!Desktop.isDesktop())
       {
          if (event.getSwitchProjects())
          {
@@ -667,7 +667,8 @@ public class Application implements ApplicationEventHandlers
             }
             else if (session_.getSessionInfo().getShowUserHomePage())
             {
-               loadUserHomePage();
+               if (!Desktop.isRemoteDesktop())
+                  loadUserHomePage();
             }
          }
       }
@@ -1030,7 +1031,7 @@ public class Application implements ApplicationEventHandlers
       view_.showWorkbenchView(wb.getMainView().asWidget());
       
       // hide zoom in and zoom out in web mode
-      if (!Desktop.isDesktop())
+      if (!Desktop.hasDesktopFrame())
       {
          commands_.zoomActualSize().remove();
          commands_.zoomIn().remove();
@@ -1038,7 +1039,7 @@ public class Application implements ApplicationEventHandlers
       }
       
       // remove main menu commands in desktop mode
-      if (Desktop.isDesktop())
+      if (Desktop.hasDesktopFrame())
       {
          commands_.showFileMenu().remove();
          commands_.showEditMenu().remove();
@@ -1054,7 +1055,7 @@ public class Application implements ApplicationEventHandlers
       }
       
       // show new session when appropriate
-      if (!Desktop.isDesktop())
+      if (!Desktop.hasDesktopFrame())
       {
          if (sessionInfo.getMultiSession())
             commands_.newSession().setMenuLabel("New Session...");
@@ -1069,7 +1070,7 @@ public class Application implements ApplicationEventHandlers
             commands_.rstudioSupport().remove();
          
          // pro-only menu items
-         if (!pEdition_.get().proLicense() || !Desktop.isDesktop())
+         if (!pEdition_.get().proLicense() || !Desktop.hasDesktopFrame())
          {
             commands_.showLicenseDialog().remove();
             commands_.showSessionServerOptionsDialog().remove();
