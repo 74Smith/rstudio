@@ -32,6 +32,7 @@ namespace rstudio {
 namespace desktop {
 
 class SessionLauncher;
+class RemoteDesktopSessionLauncher;
 
 class MainWindow : public GwtWindow
 {
@@ -74,10 +75,12 @@ protected:
 // private interface for SessionLauncher
 private:
    friend class SessionLauncher;
+   friend class RemoteDesktopSessionLauncher;
 
    // allow SessionLauncher to give us a reference to itself (so we can
    // call launchProcess back on it)
    void setSessionLauncher(SessionLauncher* pSessionLauncher);
+   void setRemoteDesktopSessionLauncher(RemoteDesktopSessionLauncher* pSessionLauncher);
 
    // same for application launches
    void setAppLauncher(ApplicationLaunch* pAppLauncher);
@@ -102,6 +105,7 @@ private:
    MenuCallback menuCallback_;
    GwtCallback gwtCallback_;
    SessionLauncher* pSessionLauncher_;
+   RemoteDesktopSessionLauncher* pRemoteSessionLauncher_;
    ApplicationLaunch *pAppLauncher_;
    QProcess* pCurrentSessionProcess_;
 

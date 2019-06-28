@@ -67,9 +67,10 @@ bool s_ignoreNextClipboardSelectionChange;
 
 extern QString scratchPath;
 
-GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner)
+GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner, bool isRemoteDesktop)
    : pMainWindow_(pMainWindow),
      pOwner_(pOwner),
+     isRemoteDesktop_(isRemoteDesktop),
      pSynctex_(nullptr),
      pendingQuit_(PendingQuitNone)
 {

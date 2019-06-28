@@ -52,11 +52,12 @@ void CALLBACK onDialogStart(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
 
 MainWindow::MainWindow(QUrl url,
                        bool isRemoteDesktop) :
-      GwtWindow(false, false, QString(), url, nullptr),
+      GwtWindow(false, false, QString(), url, nullptr, nullptr, isRemoteDesktop),
       isRemoteDesktop_(isRemoteDesktop),
       menuCallback_(this),
-      gwtCallback_(this, this),
+      gwtCallback_(this, this, isRemoteDesktop),
       pSessionLauncher_(nullptr),
+      pRemoteSessionLauncher_(nullptr),
       pCurrentSessionProcess_(nullptr)
 {
    RCommandEvaluator::setMainWindow(this);
@@ -361,6 +362,11 @@ void MainWindow::onUpdateLicenseWarningBar(QString message)
 void MainWindow::setSessionLauncher(SessionLauncher* pSessionLauncher)
 {
    pSessionLauncher_ = pSessionLauncher;
+}
+
+void MainWindow::setRemoteDesktopSessionLauncher(RemoteDesktopSessionLauncher* pSessionLauncher)
+{
+   pRemoteSessionLauncher_ = pSessionLauncher;
 }
 
 void MainWindow::setSessionProcess(QProcess* pSessionProcess)

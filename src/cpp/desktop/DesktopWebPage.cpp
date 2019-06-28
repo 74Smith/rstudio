@@ -475,5 +475,17 @@ void WebPage::triggerAction(WebAction action, bool checked)
    QWebEnginePage::triggerAction(action, checked);
 }
 
+PendingWindow::PendingWindow(QString name,
+                             MainWindow* pMainWindow,
+                             int screenX,
+                             int screenY,
+                             int width,
+                             int height)
+   : name(name), pMainWindow(pMainWindow), x(screenX), y(screenY),
+     width(width), height(height), isSatellite(true),
+     allowExternalNavigate(pMainWindow->isRemoteDesktop()), showToolbar(false)
+{
+}
+
 } // namespace desktop
 } // namespace rstudio

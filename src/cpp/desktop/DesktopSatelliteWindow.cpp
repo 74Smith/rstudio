@@ -25,8 +25,8 @@ namespace desktop {
 
 
 SatelliteWindow::SatelliteWindow(MainWindow* pMainWindow, QString name, WebPage* opener) :
-    GwtWindow(false, true, name, QUrl(), nullptr, opener),
-    gwtCallback_(pMainWindow, this),
+    GwtWindow(false, true, name, QUrl(), nullptr, opener, pMainWindow->isRemoteDesktop()),
+    gwtCallback_(pMainWindow, this, pMainWindow->isRemoteDesktop()),
     close_(CloseStageOpen)
 {
    setAttribute(Qt::WA_QuitOnClose, true);

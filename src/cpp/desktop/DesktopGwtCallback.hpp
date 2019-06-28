@@ -56,7 +56,7 @@ class GwtCallback : public QObject
    Q_OBJECT
 
 public:
-   GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner);
+   GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner, bool isRemoteDesktop);
    void initialize();
    int collectPendingQuitRequest();
 
@@ -260,6 +260,7 @@ private:
    void doAction(QKeySequence::StandardKey key);
    MainWindow* pMainWindow_;
    GwtWindow* pOwner_;
+   bool isRemoteDesktop_;
    Synctex* pSynctex_;
    int pendingQuit_;
    QString printText_;
