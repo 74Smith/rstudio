@@ -43,6 +43,7 @@ import com.google.inject.Singleton;
 import org.rstudio.core.client.Barrier;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.Barrier.Token;
 import org.rstudio.core.client.command.CommandBinder;
@@ -239,10 +240,12 @@ public class Application implements ApplicationEventHandlers
             }
             else
             {
-               ArrayList<String> buttonLabels = new ArrayList<String>();
-               ArrayList<Operation> buttonOperations = new ArrayList<Operation>();
+               ArrayList<String> buttonLabels = new ArrayList<>();
+               ArrayList<String> elementIds = new ArrayList<>();
+               ArrayList<Operation> buttonOperations = new ArrayList<>();
 
                buttonLabels.add("Retry");
+               elementIds.add(ElementIds.DIALOG_RETRY_BUTTON);
                buttonOperations.add(new Operation() {
                   @Override
                   public void execute()
@@ -252,14 +255,14 @@ public class Application implements ApplicationEventHandlers
                   }
                 });
 
-            	// we display a special dialog for license limit issues
-            	// to allow the user to attempt to re-launch the session
-            	globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR, 
-            			                         "Licensing Limit Reached", 
-            			                         error.getUserMessage() + "\n\n" +
-            			                            "Please quit any unused running sessions and try again, " +
-            			                            "or contact your administrator to update your license.", 
-            			                         buttonLabels, buttonOperations, 0);
+               // we display a special dialog for license limit issues
+               // to allow the user to attempt to re-launch the session
+               globalDisplay_.showGenericDialog(GlobalDisplay.MSG_ERROR, 
+                                              "Licensing Limit Reached", 
+                                              error.getUserMessage() + "\n\n" +
+                                                 "Please quit any unused running sessions and try again, " +
+                                                 "or contact your administrator to update your license.", 
+                                              buttonLabels, elementIds, buttonOperations, 0);
             }
          }
       };
