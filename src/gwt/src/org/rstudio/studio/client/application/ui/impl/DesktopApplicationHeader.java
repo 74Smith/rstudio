@@ -17,6 +17,7 @@ package org.rstudio.studio.client.application.ui.impl;
 import java.util.ArrayList;
 
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.command.AppMenuBar;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.command.impl.DesktopMenuCallback;
@@ -70,14 +71,9 @@ import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 
-public class DesktopApplicationHeader implements ApplicationHeader
+public class DesktopApplicationHeader implements ApplicationHeader,
+                                      WebApplicationHeaderOverlay.Context
 {
-   public interface Binder
-         extends CommandBinder<Commands, DesktopApplicationHeader>
-   {
-   }
-   private static Binder binder_ = GWT.create(Binder.class);
-
    public DesktopApplicationHeader()
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
@@ -103,6 +99,8 @@ public class DesktopApplicationHeader implements ApplicationHeader
       server_ = server;
       appQuit_ = appQuit;
       binder_.bind(commands, this);
+      overlay_ = new WebApplicationHeaderOverlay();
+
       commands.mainMenu(new DesktopMenuCallback());
 
       pDesktopHooks.get();
@@ -123,7 +121,9 @@ public class DesktopApplicationHeader implements ApplicationHeader
             
             isFlatTheme_ = RStudioThemes.isFlat(pUIPrefs_.get()); 
             toolbar_.completeInitialization(sessionInfo);
-            
+
+            overlay_.addRVersionsToolbar(DesktopApplicationHeader.this);
+
             new JSObjectStateValue(
                   "updates",
                   "ignoredUpdates",
@@ -437,7 +437,85 @@ public class DesktopApplicationHeader implements ApplicationHeader
          return focusElem.hasClassName("ace_text-input");
       return false;
    }
-   
+
+   @Override
+   public void addCommand(Widget widget)
+   {
+
+   }
+
+   @Override
+   public Widget addCommandSeparator()
+   {
+      return null;
+   }
+
+   @Override
+   public void addLeftCommand(Widget widget)
+   {
+
+   }
+
+   @Override
+   public void addLeftCommand(Widget widget, String width)
+   {
+
+   }
+
+   @Override
+   public void addRightCommand(Widget widget)
+   {
+
+   }
+
+   @Override
+   public Widget addRightCommandSeparator()
+   {
+      return null;
+   }
+
+   @Override
+   public void addProjectCommand(Widget widget)
+   {
+
+   }
+
+   @Override
+   public Widget addProjectCommandSeparator()
+   {
+      return null;
+   }
+
+   @Override
+   public void addProjectRightCommand(Widget widget)
+   {
+      toolbar_.addRightWidget(widget);
+   }
+
+   @Override
+   public Widget addProjectRightCommandSeparator()
+   {
+      return toolbar_.addRightSeparator();
+   }
+
+   @Override
+   public void addUserCommand(Widget widget)
+   {
+
+   }
+
+   @Override
+   public AppMenuBar getMainMenu()
+   {
+      return null;
+   }
+
+   public interface Binder
+         extends CommandBinder<Commands, DesktopApplicationHeader>
+   {
+   }
+
+   private static Binder binder_ = GWT.create(Binder.class);
    private Session session_;
    private EventBus eventBus_;
    private GlobalToolbar toolbar_;
@@ -448,4 +526,5 @@ public class DesktopApplicationHeader implements ApplicationHeader
    private boolean ignoredUpdatesDirty_ = false;
    private ApplicationQuit appQuit_; 
    private Boolean isFlatTheme_ = false;
+   private WebApplicationHeaderOverlay overlay_;
 }
