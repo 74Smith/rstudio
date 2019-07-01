@@ -103,21 +103,21 @@ public class WebApplicationHeaderOverlay
             versionsPopupMenu_.getToolbarButton());
    }
 
-   public void addCommands(Context context)
+   public void addSessionsToolbar(Context context)
    {
       SessionInfo sessionInfo = pSession_.get().getSessionInfo();
-      
+
       if (isMultiSession())
       {
-         sessionsMenu_ = new SessionsPopupMenu(server_, 
-                                               eventBus_,
-                                               globalDisplay_,
-                                               commands_); 
-         sessionsButton_ = new ToolbarMenuButton("Sessions", 
-                                                 ToolbarButton.NoTitle,
-                                                 (ImageResource)null,
-                                                 sessionsMenu_,
-                                                 true);
+         sessionsMenu_ = new SessionsPopupMenu(server_,
+               eventBus_,
+               globalDisplay_,
+               commands_);
+         sessionsButton_ = new ToolbarMenuButton("Sessions",
+               ToolbarButton.NoTitle,
+               (ImageResource)null,
+               sessionsMenu_,
+               true);
          Style style = sessionsButton_.getElement().getStyle();
          if (BrowseCap.isFirefox())
          {
@@ -130,7 +130,7 @@ public class WebApplicationHeaderOverlay
             style.setMarginRight(7, Unit.PX);
          }
          context.addCommand(sessionsButton_);
-             
+
          setSessionCount(sessionInfo.getActiveSessionCount());
          eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
          {
@@ -140,40 +140,47 @@ public class WebApplicationHeaderOverlay
                setSessionCount(event.getCount());
             }
          });
-         
+
          // update session count when we become visible
-         eventBus_.addHandler(ApplicationVisibilityChangedEvent.TYPE, 
-            new ApplicationVisibilityChangedEvent.Handler()
-            {  
-               @Override
-               public void onApplicationVisibilityChanged(
-                                        ApplicationVisibilityChangedEvent e)
+         eventBus_.addHandler(ApplicationVisibilityChangedEvent.TYPE,
+               new ApplicationVisibilityChangedEvent.Handler()
                {
-                  // if we are becoming visible
-                  if (!e.isHidden())
+                  @Override
+                  public void onApplicationVisibilityChanged(
+                        ApplicationVisibilityChangedEvent e)
                   {
-                     // get the session count and update it
-                     server_.getActiveSessions(
-                        GWT.getHostPageBaseURL(),
-                        new SimpleRequestCallback<JsArray<ActiveSession>>() {
-                          @Override
-                          public void onResponseReceived(
-                                               JsArray<ActiveSession> sessions)
-                          { 
-                             setSessionCount(sessions.length());
-                          }
-                     });
+                     // if we are becoming visible
+                     if (!e.isHidden())
+                     {
+                        // get the session count and update it
+                        server_.getActiveSessions(
+                              GWT.getHostPageBaseURL(),
+                              new SimpleRequestCallback<JsArray<ActiveSession>>() {
+                                 @Override
+                                 public void onResponseReceived(
+                                       JsArray<ActiveSession> sessions)
+                                 {
+                                    setSessionCount(sessions.length());
+                                 }
+                              });
+                     }
                   }
-               }
-            });
-         
+               });
+
          commands_.newSession().setDesc(
                sessionsMenu_.getNewSessionTooltip(isProject()));
-        
-         
+
+
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
       }
+   }
+
+   public void addCommands(Context context)
+   {
+      SessionInfo sessionInfo = pSession_.get().getSessionInfo();
+
+      addSessionsToolbar(context);
 
       // R versions (alternate display in header)
       Widget altSeparator = context.addRightCommandSeparator();
@@ -202,6 +209,7 @@ public class WebApplicationHeaderOverlay
 
       addRVersionsToolbar(context);
    }
+
    public void setGlobalToolbarVisible(Context context, boolean visible)
    {
       // show/hide versions menu

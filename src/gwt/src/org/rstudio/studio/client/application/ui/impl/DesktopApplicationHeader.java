@@ -122,7 +122,11 @@ public class DesktopApplicationHeader implements ApplicationHeader,
             isFlatTheme_ = RStudioThemes.isFlat(pUIPrefs_.get()); 
             toolbar_.completeInitialization(sessionInfo);
 
-            overlay_.addRVersionsToolbar(DesktopApplicationHeader.this);
+            if (Desktop.isRemoteDesktop())
+            {
+               overlay_.addRVersionsToolbar(DesktopApplicationHeader.this);
+               overlay_.addSessionsToolbar(DesktopApplicationHeader.this);
+            }
 
             new JSObjectStateValue(
                   "updates",
@@ -441,37 +445,37 @@ public class DesktopApplicationHeader implements ApplicationHeader,
    @Override
    public void addCommand(Widget widget)
    {
-
+      toolbar_.addRightWidget(widget);
    }
 
    @Override
    public Widget addCommandSeparator()
    {
-      return null;
+      return toolbar_.addRightSeparator();
    }
 
    @Override
    public void addLeftCommand(Widget widget)
    {
-
+      toolbar_.addLeftWidget(widget);
    }
 
    @Override
    public void addLeftCommand(Widget widget, String width)
    {
-
+      toolbar_.addLeftWidget(widget);
    }
 
    @Override
    public void addRightCommand(Widget widget)
    {
-
+      toolbar_.addRightWidget(widget);
    }
 
    @Override
    public Widget addRightCommandSeparator()
    {
-      return null;
+      return toolbar_.addRightSeparator();
    }
 
    @Override
