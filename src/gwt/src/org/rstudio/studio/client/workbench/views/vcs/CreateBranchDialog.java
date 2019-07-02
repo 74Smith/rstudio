@@ -21,6 +21,7 @@ import com.google.gwt.aria.client.Roles;
 import org.rstudio.core.client.Functional;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.Functional.Predicate;
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.js.JsUtil;
 import org.rstudio.core.client.widget.FormLabel;
 import org.rstudio.core.client.widget.LayoutGrid;
@@ -172,8 +173,7 @@ public class CreateBranchDialog extends ModalDialog<CreateBranchDialog.Input>
       
       LayoutGrid ctrBranch = new LayoutGrid(1, 2);
       ctrBranch.setWidth("100%");
-      FormLabel branchLabel = new FormLabel("Branch Name:");
-      branchLabel.setFor(tbBranch_);
+      FormLabel branchLabel = new FormLabel("Branch Name:", tbBranch_);
       ctrBranch.setWidget(0, 0, branchLabel);
       ctrBranch.setWidget(0, 1, tbBranch_);
       
@@ -265,7 +265,7 @@ public class CreateBranchDialog extends ModalDialog<CreateBranchDialog.Input>
    {
       TextBox textBox = new TextBox();
       textBox.getElement().getStyle().setProperty("minWidth", "200px");
-      textBox.getElement().setAttribute("spellcheck", "false");
+      DomUtils.disableSpellcheck(textBox);
       return textBox;
    }
    

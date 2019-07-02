@@ -1,7 +1,7 @@
 /*
  * SharedProjectPro.java
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,6 +16,7 @@ package org.rstudio.studio.client.projects;
 
 import java.util.ArrayList;
 
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
@@ -255,9 +256,11 @@ public class SharedProjectPro extends SharedProject
    @Override
    public void onProjectAccessRevoked(ProjectAccessRevokedEvent event)
    {
-      ArrayList<String> buttons = new ArrayList<String>();
+      ArrayList<String> buttons = new ArrayList<>();
       buttons.add("OK");
-      ArrayList<Operation> ops = new ArrayList<Operation>();
+      ArrayList<String> elementIds = new ArrayList<>();
+      elementIds.add(ElementIds.DIALOG_OK_BUTTON);
+      ArrayList<Operation> ops = new ArrayList<>();
       ops.add(new Operation()
       {
          @Override
@@ -270,7 +273,7 @@ public class SharedProjectPro extends SharedProject
             GlobalDisplay.MSG_WARNING, 
             "Project Access Revoked", 
             "Your access to this project has been revoked, and your R " +
-            "session will now be terminated.", buttons, ops, 0);
+            "session will now be terminated.", buttons, elementIds, ops, 0);
    }
 
 

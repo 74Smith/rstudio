@@ -222,6 +222,11 @@ void MainWindow::loadUrl(const QUrl& url)
    webView()->load(url);
 }
 
+QWebEngineProfile* MainWindow::getPageProfile()
+{
+   return webView()->page()->profile();
+}
+
 void MainWindow::quit()
 {
    RCommandEvaluator::setMainWindow(nullptr);

@@ -30,7 +30,9 @@ import com.google.gwt.user.client.ui.PopupPanel;
 import com.google.gwt.user.client.ui.TextArea;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.widget.ModalDialogBase;
 import org.rstudio.core.client.widget.SmallButton;
 import org.rstudio.core.client.widget.ThemedButton;
@@ -95,7 +97,7 @@ public class SVNCommitDialog extends ModalDialogBase
             attemptCommit();
          }
       });
-      addButton(commitButton);
+      addButton(commitButton, ElementIds.DIALOG_OK_BUTTON);
       addCancelButton();
       
      
@@ -122,7 +124,7 @@ public class SVNCommitDialog extends ModalDialogBase
          }
       });
 
-      message_.getElement().setAttribute("spellcheck", "false");
+      DomUtils.disableSpellcheck(message_);
       
       if (!StringUtil.isNullOrEmpty(commitDraft_))
          message_.setText(commitDraft_);

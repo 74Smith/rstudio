@@ -17,6 +17,8 @@ package org.rstudio.studio.client.common.rpubs.ui;
 
 import com.google.gwt.aria.client.Roles;
 import org.rstudio.core.client.CommandWithArg;
+import org.rstudio.core.client.ElementIds;
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.resources.CoreResources;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.widget.FixedTextArea;
@@ -158,7 +160,7 @@ public class RPubsUploadDialog extends ModalDialogBase
          verticalPanel.add(titleLabel);
          titleTextBox_ = new TextBox();
          titleTextBox_.addStyleName(styles.titleTextBox());
-         titleTextBox_.getElement().setAttribute("spellcheck", "false");
+         DomUtils.disableSpellcheck(titleTextBox_);
          verticalPanel.add(titleTextBox_);
          
          Label commentLabel = new Label("Comment (optional):");
@@ -191,7 +193,7 @@ public class RPubsUploadDialog extends ModalDialogBase
                   });       
             }
          });
-         addLeftButton(previewButton_);
+         addLeftButton(previewButton_, ElementIds.PREVIEW_BUTTON);
       }
       
       HTML warningLabel =  new HTML(
@@ -248,7 +250,7 @@ public class RPubsUploadDialog extends ModalDialogBase
       else
       {
          addOkButton(updateButton_);
-         addButton(createButton_);
+         addButton(createButton_, ElementIds.CREATE_BUTTON);
          addCancelButton(cancelButton);
       }
      

@@ -16,34 +16,48 @@
 import * as React from 'react';
 
 export interface IModalProps {
-   title: string;
-   contents: string;
-   cancellable: boolean;
-   acceptText: string;
-   onDismiss: (accepted: boolean) => void;
+  title: string;
+  checkbox: string;
+  contents: string;
+  cancellable: boolean;
+  acceptText: string;
+  onDismiss: (accepted: boolean, checked: boolean) => void;
 }
 
-export default class Modal extends React.Component <IModalProps, {}> {
-   private ele: HTMLDivElement;
+interface IModalState {
+  checked: boolean;
+}
 
-   constructor(props: any) {
-      super(props);
-      this.show = this.show.bind(this);
-      this.accept = this.accept.bind(this);
-      this.cancel = this.cancel.bind(this);
-   }
+export default class Modal extends React.Component <IModalProps, IModalState> {
+  private ele: HTMLDivElement;
+
+  constructor(props: any) {
+    super(props);
+    this.state = {checked: false};
+  }
+
+  public toggleCheckbox = () => {
+    this.setState(
+      {checked: !this.state.checked}
+    );
+  }
 
    public render() {
       return (
-         <div className="modal fade" tabIndex={ -1 } role="dialog" ref={this.show}>
+         <div className="modal fade" tabIndex={ -1 } role="dialog" ref={this.show} data-backdrop="false">
            <div className="modal-dialog" role="document">
              <div className="modal-content">
                <div className="modal-header">
-                 <button type="button" className="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                  <h4 className="modal-title">{ this.props.title }</h4>
                </div>
                <div className="modal-body">
                  <p>{ this.props.contents }</p>
+                 {!!this.props.checkbox && this.props.checkbox.length > 0 &&
+                   <p style={{margin: '10px 0 10px'}} >
+                     <input type="checkbox" value={this.props.checkbox} checked={this.state.checked} onChange={this.toggleCheckbox} />
+                     {this.props.checkbox}
+                   </p>
+                 }
                </div>
                <div className="modal-footer">
                  { this.props.cancellable && 
@@ -59,17 +73,17 @@ export default class Modal extends React.Component <IModalProps, {}> {
       );
    }
 
-   public cancel() {
-      this.props.onDismiss(false);
+   public cancel = () => {
+      this.props.onDismiss(false, false);
    }
 
-   public accept() {
+   public accept = () => {
       $(this.ele).modal("hide");
-      this.props.onDismiss(true);
+      this.props.onDismiss(true, this.state.checked);
       return;
    }
 
-   public show(e: HTMLDivElement) {
+   public show = (e: HTMLDivElement) => {
       if (e !== null) {
          this.ele = e;
          $(e).modal("show");

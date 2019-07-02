@@ -28,36 +28,34 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
    public render() {
       const project = this.props.project;
+
       return (
-         <tr>
-           <td>
-             { project.is_shared && <img src="images/shareProject.png" /> }
-             { !project.is_shared && project.id && <img src="images/iconRproject.png" className="projectIcon" /> } 
-             { !project.is_shared && !project.id && <img src="images/job-icon.png" />}
-           </td>
-           <td title={project.name}>
-             <div className="project-path-display">
-               { project.url && 
-                  <a href={project.url} 
-                     data-project-id={project.id} 
-                     className="project-link">{project.name}</a> }
-               { !project.url &&
-                 <a href="#" onClick={this.navigate}
-                    data-project-id="{project.id}" className="project-link">{project.name}</a> }
-             </div>
-           </td>
-           <td title={project.path}>
-             <div className="project-path-display">{project.path_formatted}</div>
-           </td>
-           <td title={project.last_used_formatted}>
-             <div className="last-used-display">
-               {!!project.last_used_today && <span className="visible-lg-inline">Today, </span> }
-               { project.last_used_formatted}</div>
-           </td>
-           <td title={project.owner}>
-             <div className="username-display">{project.owner}</div>
-           </td>
-         </tr>
+        <div className="listItem">
+          <div className="itemImage projectRStudio" />
+
+          <div className="itemDetails">
+            <div className="itemHeader">
+              <a className="itemTitle" href="#" data-project-id="{project.id}" onClick={this.navigate}>{project.name}</a>
+            </div>
+
+            <div className="itemMeta">
+              <div className="itemInfo">
+                <span className="chunk">{project.path_formatted}</span>
+                <span className="chunk">
+                  <span className="label">Owner:</span>
+                </span>
+                {project.owner}
+              </div>
+              <div className="itemInfo">
+                <span className="chunk">
+                  <span className="label">Last used:</span>
+                  {project.last_used_formatted}
+                </span>
+              </div>
+            </div>
+
+          </div>
+        </div>
       );
    }
 

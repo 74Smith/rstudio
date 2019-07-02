@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.vcs;
 
 import com.google.gwt.aria.client.Roles;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.widget.FormLabel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
@@ -65,12 +66,10 @@ public class AddRemoteDialog extends ModalDialog<AddRemoteDialog.Input>
       setOkButtonCaption("Add");
       
       container_ = new VerticalPanel();
-      lblName_ = label("Remote Name:");
-      lblUrl_ = label("Remote URL:");
       tbName_ = textBox();
       tbUrl_ = textBox();
-      lblName_.setFor(tbName_);
-      lblUrl_.setFor(tbUrl_);
+      lblName_ = label("Remote Name:", tbName_);
+      lblUrl_ = label("Remote URL:", tbUrl_);
       
       tbName_.addKeyDownHandler(this);
       tbUrl_.addKeyDownHandler(this);
@@ -127,14 +126,14 @@ public class AddRemoteDialog extends ModalDialog<AddRemoteDialog.Input>
       TextBox textBox = new TextBox();
       textBox.setWidth("260px");
       textBox.getElement().getStyle().setMarginBottom(6, Unit.PX);
-      textBox.getElement().setAttribute("spellcheck", "false");
+      DomUtils.disableSpellcheck(textBox);
       Roles.getTextboxRole().setAriaRequiredProperty(textBox.getElement(), true);
       return textBox;
    }
    
-   private FormLabel label(String text)
+   private FormLabel label(String text, Widget w)
    {
-      FormLabel label = new FormLabel(text);
+      FormLabel label = new FormLabel(text, w);
       label.getElement().getStyle().setMarginBottom(4, Unit.PX);
       return label;
    }
