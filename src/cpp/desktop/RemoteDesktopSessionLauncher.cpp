@@ -33,7 +33,7 @@ namespace desktop {
 
 void RemoteDesktopSessionLauncher::launchFirstSession()
 {
-   pMainWindow_ = new MainWindow(QUrl(), true);
+   pMainWindow_ = new MainWindow(QUrl(QString::fromStdString(server_.getUrl())), true);
    pMainWindow_->setAttribute(Qt::WA_DeleteOnClose);
    pAppLaunch_->setActivationWindow(pMainWindow_);
 
@@ -43,8 +43,10 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
    if (!options().runDiagnostics())
    {
       QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
+      pProfile->setPersistentCookiesPolicy(QWebEngineProfile::AllowPersistentCookies);
       connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
               this, &RemoteDesktopSessionLauncher::onCookieAdded);
+      pProfile->cookieStore()->loadAllCookies();
 
       finalPlatformInitialize(pMainWindow_);
       pMainWindow_->show();
