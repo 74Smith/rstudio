@@ -43,7 +43,6 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
    if (!options().runDiagnostics())
    {
       QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
-      pProfile->setHttpCacheType(QWebEngineProfile::DiskHttpCache);
       connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
               this, &RemoteDesktopSessionLauncher::onCookieAdded);
 
@@ -274,6 +273,12 @@ void RemoteDesktopSessionLauncher::handleLaunchError(const Error& error)
    LOG_ERROR(error);
 
    // display the error to the user and inform them their session cannot be launched
+   showError(pMainWindow_,
+             QString::fromUtf8("Session Launch Error"),
+             QString::fromUtf8("Could not connect to remote session"),
+             QString::fromStdString(error.getProperty("description")));
+
+   QTimer::singleShot(0, [this]{pMainWindow_->quit();});
 }
 
 void RemoteDesktopSessionLauncher::closeAllSatellites()
