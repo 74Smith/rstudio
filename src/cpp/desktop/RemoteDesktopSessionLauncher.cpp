@@ -269,21 +269,6 @@ Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
    return Success();
 }
 
-void RemoteDesktopSessionLauncher::buildLaunchContext(const std::string& sessionId,
-                                                      QString* pHost,
-                                                      QString* pPort,
-                                                      QUrl* pUrl) const
-{
-   http::URL url(server_.getUrl());
-
-   *pHost = QString::fromStdString(url.hostname());
-   *pPort = QString::fromStdString(url.portStr());
-
-   std::string sessionUri = "/s/" + sessionId + "/";
-   *pUrl = QUrl(QString::fromUtf8("http://") + *pHost +
-                QString::fromUtf8(":") + *pPort + QString::fromStdString(sessionUri));
-}
-
 void RemoteDesktopSessionLauncher::handleLaunchError(const Error& error)
 {
    LOG_ERROR(error);

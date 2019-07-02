@@ -68,11 +68,6 @@ private:
 
    core::Error getSessionUrl(std::string* pSessionUrl);
 
-   void buildLaunchContext(const std::string& sessionId,
-                           QString* pHost,
-                           QString* pPort,
-                           QUrl* pUrl) const;
-
    void handleLaunchError(const core::Error& error);
 
    void closeAllSatellites();
