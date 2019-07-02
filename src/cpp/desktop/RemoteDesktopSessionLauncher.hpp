@@ -20,8 +20,12 @@
 
 #include <boost/utility.hpp>
 
+#include <QNetworkCookie>
+
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 
 #include "DesktopApplicationLaunch.hpp"
 #include "DesktopMainWindow.hpp"
@@ -39,7 +43,8 @@ public:
                                 ApplicationLaunch* pAppLaunch)
       : server_(server),
         pAppLaunch_(pAppLaunch),
-        pMainWindow_(nullptr)
+        pMainWindow_(nullptr),
+        signingIn_(false)
    {
    }
 
@@ -49,22 +54,36 @@ public Q_SLOTS:
    void onCookieAdded(const QNetworkCookie& cookie);
 
 private:
-   void closeAllSatellites();
+   core::Error loadSession();
 
-   std::string getWorkspacesUrl();
-   core::Error getSessionId(std::string* pSessionId);
+   void createRequest(const std::string& uri,
+                      core::http::Request* pRequest);
+
+   core::Error sendRequest(const core::http::Request& request,
+                           core::http::Response* pResponse);
+
+   void showUserSignInPage(const core::http::Response& response);
+
+   core::Error getWorkspacesUrl(std::string* pUrl);
+
+   core::Error getSessionUrl(std::string* pSessionUrl);
+
    void buildLaunchContext(const std::string& sessionId,
                            QString* pHost,
                            QString* pPort,
                            QUrl* pUrl) const;
 
+   void handleLaunchError(const core::Error& error);
+
+   void closeAllSatellites();
 
 private:
    SessionServer server_;
    ApplicationLaunch* pAppLaunch_;
    MainWindow* pMainWindow_;
+   bool signingIn_;
 
-   std::vector<QNetworkCookie> authCookies_;
+   std::map<std::string, QNetworkCookie> authCookies_;
 };
 
 } // namespace desktop

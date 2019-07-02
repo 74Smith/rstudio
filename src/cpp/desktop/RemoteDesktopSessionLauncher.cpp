@@ -23,13 +23,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <session/SessionWorkspaces.hpp>
-
 #include "DesktopOptions.hpp"
 #include "DesktopActivationOverlay.hpp"
-
-#define RUN_DIAGNOSTICS_LOG(message) if (desktop::options().runDiagnostics()) \
-             std::cout << (message) << std::endl;
 
 using namespace rstudio::core;
 
@@ -44,8 +39,6 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
 
    desktop::options().restoreMainWindowBounds(pMainWindow_);
 
-   RUN_DIAGNOSTICS_LOG("\nConnected to R session, attempting to initialize...\n");
-
    // show the window (but don't if we are doing a --run-diagnostics)
    if (!options().runDiagnostics())
    {
@@ -59,22 +52,9 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
       desktop::activation().setMainWindow(pMainWindow_);
       pAppLaunch_->activateWindow();
 
-      // determine which session to load
-      std::string sessionId;
-      Error error = getSessionId(&sessionId);
+      Error error = loadSession();
       if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
-
-      // build a new new launch context
-      QString host, port;
-      QUrl url;
-      buildLaunchContext(sessionId, &host, &port, &url);
-
-      // load the session
-      //pMainWindow_->loadUrl(url);
+         handleLaunchError(error);
    }
 
    qApp->setQuitOnLastWindowClosed(true);
@@ -82,63 +62,164 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
 
 void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
 {
-   std::string cookieName = cookie.name.toStdString();
+   std::string cookieName = cookie.name().toStdString();
    if (cookieName == "user-id" ||
        cookieName == "csrf-token" ||
        cookieName == "persist-auth")
    {
       authCookies_[cookieName] = cookie;
    }
+
+   if (signingIn_ && authCookies_.count("user-id") > 0)
+   {
+      signingIn_ = false;
+
+      // finish loading session
+      Error error = loadSession();
+      if (error)
+         handleLaunchError(error);
+   }
 }
 
-std::string RemoteDesktopSessionLauncher::getWorkspacesUrl()
+Error RemoteDesktopSessionLauncher::loadSession()
 {
+   std::string sessionUrl;
+   Error error = getSessionUrl(&sessionUrl);
+   if (error)
+      return error;
+
+   if (sessionUrl.empty())
+   {
+      LOG_DEBUG_MESSAGE("Canceling session load, no session URL returned");
+      return Success();
+   }
+
+   // load the session
+   LOG_DEBUG_MESSAGE("Loading session URL " + sessionUrl);
+   pMainWindow_->loadUrl(QUrl(QString::fromStdString(sessionUrl)));
+   return Success();
+}
+
+Error RemoteDesktopSessionLauncher::sendRequest(const http::Request& request,
+                                                http::Response* pResponse)
+{
+   http::URL url(server_.getUrl());
+
+   if (url.protocol() == "https")
+   {
+      Error error = http::sendSslRequest(url.hostname(), url.portStr(), true, request, pResponse);
+      if (error)
+         return error;
+   }
+   else
+   {
+      Error error = http::sendRequest(url.hostname(), url.portStr(), request, pResponse);
+      if (error)
+         return error;
+   }
+
+   return Success();
+}
+
+void RemoteDesktopSessionLauncher::createRequest(const std::string& uri,
+                                                 http::Request* pRequest)
+{
+   http::URL url(server_.getUrl());
+
+   pRequest->setHost(url.host());
+   pRequest->setUri(uri);
+   pRequest->setMethod("GET");
+
+   for (const auto& pair : authCookies_)
+   {
+      pRequest->addCookie(pair.first, pair.second.value().toStdString());
+   }
+}
+
+void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& response)
+{
+   LOG_DEBUG_MESSAGE("Received unauthorized response. Redirecting user to sign in URL");
+   signingIn_ = true;
+
+   std::string signInUrl = response.headerValue("Location");
+   pMainWindow_->loadUrl(QUrl(QString::fromStdString(signInUrl)));
+}
+
+Error RemoteDesktopSessionLauncher::getWorkspacesUrl(std::string* pUrl)
+{
+   static std::string workspacesUrl;
+   if (!workspacesUrl.empty())
+   {
+      *pUrl = workspacesUrl;
+      return Success();
+   }
+
    std::string url = server_.getUrl();
    if (!boost::ends_with(url, "/"))
       url += "/";
 
-   r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
-   std::string urlPath = r_util::urlPathForSessionScope(scope);
-
-   return http::URL::complete(url, urlPath + "workspaces") + "/";
-}
-
-Error RemoteDesktopSessionLauncher::getSessionId(std::string* pSessionId)
-{
-   // check to see if a session already exists on the server
-   http::URL url(getWorkspacesUrl() + "model");
+   std::string homeUrl = url + "/home";
 
    http::Request request;
-   request.setHost(url.host());
-   request.setUri(url.path());
-   request.setMethod("GET");
-
-   for (const auto& pair : authCookies_)
-   {
-      pair.second.
-      request.addCookie(pair.second.value().toStdString());
-   }
+   createRequest("/home", &request);
 
    http::Response response;
-   if (url.protocol() == "https")
-   {
-      Error error = http::sendSslRequest(url.hostname(), url.portStr(), true, request, &response);
-      if (error)
-         return error;
-   }
-   else
-   {
-      Error error = http::sendRequest(url.hostname(), url.portStr(), request, &response);
-      if (error)
-         return error;
-   }
+   Error error = sendRequest(request, &response);
+   if (error)
+      return error;
 
    if (response.statusCode() == http::status::MovedTemporarily)
    {
-      std::string signInUrl = response.headerValue("Location");
-      pMainWindow_->loadUrl(QUrl(QString::fromStdString(signInUrl)));
+      showUserSignInPage(response);
+   }
+   else if (response.statusCode() == http::status::MovedPermanently)
+   {
+      workspacesUrl = response.headerValue("Location");
+      if (!boost::ends_with(workspacesUrl, "/"))
+         workspacesUrl += "/";
+      *pUrl = workspacesUrl;
    }
    else
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Received invalid response type from server: " + response.statusMessage(),
+                         ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
+{
+   // check to see if a session already exists on the server
+   std::string workspacesUrl;
+   Error error = getWorkspacesUrl(&workspacesUrl);
+   if (error)
+      return error;
+
+   // if the url is empty, that means the user needs to auth
+   // do not continue for now (we will be reinvoked when auth has been captured)
+   if (workspacesUrl.empty())
+      return Success();
+
+   http::URL url(workspacesUrl + "model");
+
+   http::Request request;
+   createRequest(url.path(), &request);
+   request.setHeader("Referer", workspacesUrl);
+
+   LOG_DEBUG_MESSAGE("Getting session URL from " + url.absoluteURL());
+
+   http::Response response;
+   error = sendRequest(request, &response);
+   if (error)
+      return error;
+
+   if (response.statusCode() == http::status::MovedTemporarily)
+   {
+      showUserSignInPage(response);
+   }
+   else if (response.statusCode() == http::status::Ok)
    {
       json::Value val;
       Error error = json::parse(response.body(), ERROR_LOCATION, &val);
@@ -147,19 +228,45 @@ Error RemoteDesktopSessionLauncher::getSessionId(std::string* pSessionId)
 
       if (val.type() != json::ObjectType)
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+      json::Object obj = val.get_obj();
+
+      json::Array sessions;
+      std::string newSessionUrl;
+
+      error = json::readObject(obj,
+                               "sessions", &sessions,
+                               "new_session_url", &newSessionUrl);
+      if (error)
+         return error;
+
+      std::string sessionUrl;
+      for (const json::Value& sessionVal : sessions)
+      {
+         if (sessionVal.type() != json::ObjectType)
+         {
+            LOG_ERROR_MESSAGE("Encountered invalid session json: " + json::write(sessionVal));
+            continue;
+         }
+
+         json::Object sessionObj = sessionVal.get_obj();
+
+         error = json::readObject(sessionObj,
+                                  "url", &sessionUrl);
+         if (error)
+            return error;
+      }
+
+      *pSessionUrl = !sessionUrl.empty() ? sessionUrl : newSessionUrl;
+   }
+   else
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Received invalid response type from server: " + response.statusMessage(),
+                         ERROR_LOCATION);
    }
 
    return Success();
-}
-
-void RemoteDesktopSessionLauncher::closeAllSatellites()
-{
-   QWidgetList topLevels = QApplication::topLevelWidgets();
-   for (auto pWindow : topLevels)
-   {
-      if (pWindow != pMainWindow_)
-        pWindow->close();
-   }
 }
 
 void RemoteDesktopSessionLauncher::buildLaunchContext(const std::string& sessionId,
@@ -177,6 +284,22 @@ void RemoteDesktopSessionLauncher::buildLaunchContext(const std::string& session
                 QString::fromUtf8(":") + *pPort + QString::fromStdString(sessionUri));
 }
 
+void RemoteDesktopSessionLauncher::handleLaunchError(const Error& error)
+{
+   LOG_ERROR(error);
+
+   // display the error to the user and inform them their session cannot be launched
+}
+
+void RemoteDesktopSessionLauncher::closeAllSatellites()
+{
+   QWidgetList topLevels = QApplication::topLevelWidgets();
+   for (auto pWindow : topLevels)
+   {
+      if (pWindow != pMainWindow_)
+        pWindow->close();
+   }
+}
 
 } // namespace desktop
 } // namespace rstudio
