@@ -43,11 +43,11 @@ fi
 sudo ./provisioners/create_users.sh $FIRST_UID
 
 VAGRANT_DIR=$(pwd)
-PKG_DIR="../../../../../../package/linux"
+PKG_DIR="../../../../../../docker"
 if [[ -z $BUILD_RSTUDIO_PKG || $BUILD_RSTUDIO_PKG -ne 0 ]]; then
     echo "Rebuilding RStudio package..."
     cd $PKG_DIR
-    ./make-server-package DEB
+    sudo ./docker-compile.sh trusty-amd64 server
     STATUS=$?
     if [[ $STATUS -ne 0 ]]; then
         echo "Error: Failed to build package."
@@ -68,12 +68,7 @@ if [[ $? -eq 0 ]]; then
         exit $STATUS
     fi
 fi
-PKG_FOLDER="/build-Server-DEB"
-if [[ $CMAKE_BUILD_TYPE != "" ]]; then
-    echo "Getting $CMAKE_BUILD_TYPE package..."
-    PKG_FOLDER=$PKG_FOLDER"-"$CMAKE_BUILD_TYPE
-fi
-cp $PKG_DIR$PKG_FOLDER/rstudio-server-pro*.deb ./
+cp "$PKG_DIR/package/rstudio-server-pro-99.9.9-amd64.deb" ./
 STATUS=$?
 if [[ $STATUS -ne 0 ]]; then
     echo "Error: Unable to copy the new package."
@@ -163,3 +158,6 @@ for NODE in {"control","node1","node2","node3"}; do
 done
 echo "Done."
 
+echo "Starting RSP and the launcher"
+vagrant ssh rsp -c 'sudo rstudio-server start && sudo rstudio-launcher start'
+echo "Done."

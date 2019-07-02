@@ -15,7 +15,6 @@
 package org.rstudio.core.client.widget;
 
 import com.google.gwt.user.client.ui.Widget;
-import org.rstudio.core.client.a11y.A11y;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.studio.client.RStudioGinjector;
@@ -29,19 +28,19 @@ import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HasHorizontalAlignment;
 import com.google.gwt.user.client.ui.HorizontalPanel;
-import com.google.gwt.user.client.ui.Image;
 import com.google.inject.Inject;
 
 public class CaptionWithHelp extends Composite
 {
-   public CaptionWithHelp(String caption, String helpCaption)
+   public CaptionWithHelp(String caption, String helpCaption, Widget forWidget)
    {
-      this(caption, helpCaption, null);
+      this(caption, helpCaption, null, forWidget);
    }
    
    public CaptionWithHelp(String caption, 
                           String helpCaption,
-                          final String rstudioLinkName)
+                          final String rstudioLinkName,
+                          Widget forWidget)
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
       
@@ -49,12 +48,11 @@ public class CaptionWithHelp extends Composite
       
       HorizontalPanel panel = new HorizontalPanel();
       panel.setWidth("100%");
-      captionLabel_ = new FormLabel(caption);
+      captionLabel_ = new FormLabel(caption, forWidget);
       panel.add(captionLabel_);
       helpPanel_ = new HorizontalPanel();
-      Image helpImage = new Image(new ImageResource2x(ThemeResources.INSTANCE.help2x()));
+      DecorativeImage helpImage = new DecorativeImage(new ImageResource2x(ThemeResources.INSTANCE.help2x()));
       helpImage.setStylePrimaryName(styles.helpImage());
-      A11y.setDecorativeImage(helpImage.getElement());
       helpPanel_.add(helpImage);
       HyperlinkLabel link = new HyperlinkLabel(helpCaption);
       link.addStyleName(styles.helpLink());
@@ -64,7 +62,7 @@ public class CaptionWithHelp extends Composite
             if (rstudioLinkName_ != null)
                globalDisplay_.openRStudioLink(rstudioLinkName_,
                                               includeVersionInfo_);
-         }  
+         }
       });
       helpPanel_.add(link);
       panel.add(helpPanel_);

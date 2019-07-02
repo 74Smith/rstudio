@@ -57,11 +57,10 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
 
    public render() {
       return (
-         <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog" aria-labelledby="launcher-modal">
+         <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog" aria-labelledby="launcher-modal" data-backdrop="false">
            <div className="modal-dialog" role="document">
              <div className="modal-content">
                <div className="modal-header">
-                 <button type="button" className="close" data-dismiss="modal" aria-label="Cancel"><span aria-hidden="true">&times;</span></button>
                  <h4 className="modal-title">{this.state.title}</h4>
                </div>
                <div className="modal-body">

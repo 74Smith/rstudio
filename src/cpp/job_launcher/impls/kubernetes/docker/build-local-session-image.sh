@@ -5,7 +5,6 @@ skipCompile=false
 scriptDir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 rspDir=$(readlink -e $scriptDir/../../../../../../)
 rpm=$rspDir/docker/package/rstudio-server-rhel-pro-99.9.9-x86_64-debug.rpm
-while getopts 'r:s' arg; do
 dockerFile=Dockerfile.rsp-session-local-build
 imageTag=rstudio:session-local-build
 

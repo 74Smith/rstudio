@@ -409,6 +409,10 @@ public class SessionInfo extends JavaScriptObject
       return this.crash_handler_settings_modifiable;
    }-*/;
 
+   public final native boolean getPromptForCrashHandlerPermission() /*-{
+      return this.prompt_for_crash_handler_permission;
+   }-*/;
+
    public final native JsObject getLaunchParameters() /*-{
       return this.launch_parameters;
    }-*/;
@@ -540,7 +544,11 @@ public class SessionInfo extends JavaScriptObject
     public final native boolean getPackratAvailable() /*-{
       return this.packrat_available;
    }-*/;
-   
+    
+    public final native boolean getRenvAvailable() /*-{
+      return this.renv_available;
+   }-*/;
+    
    public final native boolean getShowUserHomePage() /*-{
       return this.show_user_home_page;
    }-*/;

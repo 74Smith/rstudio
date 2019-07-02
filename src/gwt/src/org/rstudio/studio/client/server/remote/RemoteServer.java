@@ -541,6 +541,12 @@ public class RemoteServer implements Server
    {
       sendRequest(RPC_SCOPE, ADMIN_NOTIFICATION_ACKNOWLEDGED, id, requestCallback);
    }
+
+   public void setUserCrashHandlerPrompted(boolean enableCrashHandling,
+                                           ServerRequestCallback<Void> requestCallback)
+   {
+      sendRequest(RPC_SCOPE, SET_USER_CRASH_HANDLER_PROMPTED, enableCrashHandling, requestCallback);
+   }
    
    @Override
    public void getTerminalOptions(
@@ -5346,6 +5352,17 @@ public class RemoteServer implements Server
    }
    
    @Override
+   public void renvInit(String projDir,
+                        ServerRequestCallback<Void> requestCallback)
+   {
+      JSONArray params = new JSONArrayBuilder()
+            .add(projDir)
+            .get();
+      
+      sendRequest(RPC_SCOPE, RENV_INIT, params, requestCallback);
+   }
+   
+   @Override
    public void markersTabClosed(ServerRequestCallback<Void> requestCallback)
    {
       sendRequest(RPC_SCOPE, "markers_tab_closed", requestCallback);
@@ -6342,6 +6359,8 @@ public class RemoteServer implements Server
    private static final String GET_PENDING_ACTIONS = "get_pending_actions";
    private static final String GET_PACKRAT_ACTIONS = "get_packrat_actions";
    
+   private static final String RENV_INIT = "renv_init";
+   
    private static final String LINT_R_SOURCE_DOCUMENT = "lint_r_source_document";
    private static final String ANALYZE_PROJECT = "analyze_project";
    
@@ -6404,4 +6423,5 @@ public class RemoteServer implements Server
    private static final String SET_COMPUTED_THEME_COLORS = "set_computed_theme_colors";
 
    private static final String REPLACE_COMMENT_HEADER = "replace_comment_header";
+   private static final String SET_USER_CRASH_HANDLER_PROMPTED = "set_user_crash_handler_prompted";
 }
