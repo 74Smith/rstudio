@@ -46,11 +46,15 @@ public:
    void launchFirstSession();
 
 public Q_SLOTS:
+   void onCookieAdded(const QNetworkCookie& cookie);
 
 private:
    void closeAllSatellites();
 
-   void buildLaunchContext(QString* pHost,
+   std::string getWorkspacesUrl();
+   core::Error getSessionId(std::string* pSessionId);
+   void buildLaunchContext(const std::string& sessionId,
+                           QString* pHost,
                            QString* pPort,
                            QUrl* pUrl) const;
 
@@ -59,6 +63,8 @@ private:
    SessionServer server_;
    ApplicationLaunch* pAppLaunch_;
    MainWindow* pMainWindow_;
+
+   std::vector<QNetworkCookie> authCookies_;
 };
 
 } // namespace desktop
