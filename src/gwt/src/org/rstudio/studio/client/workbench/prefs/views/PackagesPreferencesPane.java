@@ -39,6 +39,7 @@ import org.rstudio.core.client.widget.InfoBar;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.TextBoxWithButton;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.HelpLink;
 import org.rstudio.studio.client.common.PackagesHelpLink;
@@ -50,16 +51,15 @@ import org.rstudio.studio.client.common.repos.SecondaryReposWidget;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.model.Session;
-import org.rstudio.studio.client.workbench.prefs.model.PackagesPrefs;
-import org.rstudio.studio.client.workbench.prefs.model.RPrefs;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserState;
 
 public class PackagesPreferencesPane extends PreferencesPane
 {
    @Inject
    public PackagesPreferencesPane(PreferencesDialogResources res,
                                   GlobalDisplay globalDisplay,
-                                  UIPrefs uiPrefs,
+                                  UserPrefs uiPrefs,
                                   Session session,
                                   final DefaultCRANMirror defaultCRANMirror,
                                   MirrorsServerOperations server)
@@ -192,7 +192,7 @@ public class PackagesPreferencesPane extends PreferencesPane
       lessSpaced(useDevtools_);
       development.add(useDevtools_);
       
-      development.add(checkboxPref("Save all files prior to building packages", uiPrefs.saveAllBeforeBuild()));
+      development.add(checkboxPref("Save all files prior to building packages", uiPrefs.saveFilesBeforeBuild()));
       development.add(checkboxPref("Automatically navigate editor to build errors", uiPrefs.navigateToBuildError()));
       
       hideObjectFiles_ = new CheckBox("Hide object files in package src directory");
@@ -253,15 +253,13 @@ public class PackagesPreferencesPane extends PreferencesPane
    }
    
    @Override
-   protected void initialize(RPrefs prefs)
+   protected void initialize(UserPrefs prefs)
    {
-      // packages prefs
-      PackagesPrefs packagesPrefs = prefs.getPackagesPrefs();
-      
       cranMirrorTextBox_.setEnabled(true);
-      if (!packagesPrefs.getCRANMirror().isEmpty())
+      CRANMirror mirror = prefs.cranMirror().getValue().cast();
+      if (!mirror.isEmpty())
       {
-         cranMirror_ = packagesPrefs.getCRANMirror();
+         cranMirror_ = mirror;
          
          secondaryReposWidget_.setCranRepoUrl(
             cranMirror_.getURL(),
@@ -283,7 +281,7 @@ public class PackagesPreferencesPane extends PreferencesPane
       }
       
       useInternet2_.setEnabled(true);
-      useInternet2_.setValue(packagesPrefs.getUseInternet2());
+      useInternet2_.setValue(prefs.useInternet2().getValue());
       useInternet2_.addValueChangeHandler(new ValueChangeHandler<Boolean>() {
          @Override
          public void onValueChange(ValueChangeEvent<Boolean> event)
@@ -297,22 +295,22 @@ public class PackagesPreferencesPane extends PreferencesPane
       });
       
       cleanupAfterCheckSuccess_.setEnabled(true);
-      cleanupAfterCheckSuccess_.setValue(packagesPrefs.getCleanupAfterCheckSuccess());
+      cleanupAfterCheckSuccess_.setValue(prefs.cleanupAfterRCmdCheck().getValue());
       
       viewDirAfterCheckFailure_.setEnabled(true);
-      viewDirAfterCheckFailure_.setValue(packagesPrefs.getViewDirAfterCheckFailure());
+      viewDirAfterCheckFailure_.setValue(prefs.viewDirAfterRCmdCheck().getValue());
       
       hideObjectFiles_.setEnabled(true);
-      hideObjectFiles_.setValue(packagesPrefs.getHideObjectFiles());
+      hideObjectFiles_.setValue(prefs.hideObjectFiles().getValue());
       
       useDevtools_.setEnabled(true);
-      useDevtools_.setValue(packagesPrefs.getUseDevtools());
+      useDevtools_.setValue(prefs.useDevtools().getValue());
       
       useSecurePackageDownload_.setEnabled(true);
-      useSecurePackageDownload_.setValue(packagesPrefs.getUseSecureDownload());
+      useSecurePackageDownload_.setValue(prefs.useSecureDownload().getValue());
       
       useNewlineInMakefiles_.setEnabled(true);
-      useNewlineInMakefiles_.setValue(packagesPrefs.getUseNewlineInMakefiles());
+      useNewlineInMakefiles_.setValue(prefs.useNewlinesInMakefiles().getValue());
 
       server_.getCRANActives(
          new SimpleRequestCallback<JsArray<CRANMirror>>() {
@@ -361,19 +359,22 @@ public class PackagesPreferencesPane extends PreferencesPane
    }
 
    @Override
-   public boolean onApply(RPrefs rPrefs)
+   public boolean onApply(UserPrefs prefs)
    {
-      boolean reload = super.onApply(rPrefs);
+      boolean reload = super.onApply(prefs);
+      UserState state = RStudioGinjector.INSTANCE.getUserState();
 
       String mirrorTextValue = cranMirrorTextBox_.getTextBox().getText();
 
       if (!mirrorTextValue.equals(cranMirrorStored_))
-         cranMirror_.setChanged(true);
+      {
+         state.cranMirrorChanged().setGlobalValue(true);
+      }
 
       boolean cranRepoChangedToUrl = !mirrorTextValue.equals(cranMirrorStored_) && 
                                       mirrorTextValue.startsWith("http");
    
-      cranMirror_.setChanged(true);
+      state.cranMirrorChanged().setGlobalValue(true);
 
       if (cranRepoChangedToUrl)
       {
@@ -386,28 +387,15 @@ public class PackagesPreferencesPane extends PreferencesPane
       ArrayList<CRANMirror> repos = secondaryReposWidget_.getRepos();
       cranMirror_.setSecondaryRepos(repos);
 
-      server_.setCRANMirror(
-         cranMirror_,
-         new SimpleRequestCallback<Void>("Error Setting CRAN Mirror") {
-             @Override
-             public void onResponseReceived(Void response)
-             {
-             }
-         }
-      );
-     
-      // set packages prefs
-      PackagesPrefs packagesPrefs = PackagesPrefs.create(
-                                              cranMirror_, 
-                                              useInternet2_.getValue(),
-                                              null,
-                                              cleanupAfterCheckSuccess_.getValue(),
-                                              viewDirAfterCheckFailure_.getValue(),
-                                              hideObjectFiles_.getValue(),
-                                              useDevtools_.getValue(),
-                                              useSecurePackageDownload_.getValue(),
-                                              useNewlineInMakefiles_.getValue());
-      rPrefs.setPackagesPrefs(packagesPrefs);
+      prefs.cranMirror().setGlobalValue(cranMirror_);
+      prefs.useInternet2().setGlobalValue(useInternet2_.getValue());
+      prefs.cleanupAfterRCmdCheck().setGlobalValue(cleanupAfterCheckSuccess_.getValue());
+      prefs.viewDirAfterRCmdCheck().setGlobalValue(viewDirAfterCheckFailure_.getValue());
+      prefs.hideObjectFiles().setGlobalValue(hideObjectFiles_.getValue());
+      prefs.useDevtools().setGlobalValue(useDevtools_.getValue());
+      prefs.useSecureDownload().setGlobalValue(useSecurePackageDownload_.getValue());
+      prefs.useNewlinesInMakefiles().setGlobalValue(useNewlineInMakefiles_.getValue());
+      prefs.cranMirror().setGlobalValue(cranMirror_);
       
       return reload || reloadRequired_;
    }

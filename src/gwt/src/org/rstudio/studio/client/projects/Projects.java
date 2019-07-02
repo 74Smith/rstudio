@@ -80,7 +80,7 @@ import org.rstudio.studio.client.workbench.model.RemoteFileSystemContext;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.model.SessionOpener;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.vcs.common.ConsoleProgressDialog;
 
 import com.google.gwt.user.client.Command;
@@ -118,7 +118,7 @@ public class Projects implements OpenProjectFileHandler,
                    SessionOpener sessionOpener,
                    Provider<ProjectPreferencesDialog> pPrefDialog,
                    Provider<WorkbenchContext> pWorkbenchContext,
-                   Provider<UIPrefs> pUIPrefs)
+                   Provider<UserPrefs> pUIPrefs)
    {
       globalDisplay_ = globalDisplay;
       eventBus_ = eventBus;
@@ -131,7 +131,7 @@ public class Projects implements OpenProjectFileHandler,
       session_ = session;
       pWorkbenchContext_ = pWorkbenchContext;
       pPrefDialog_ = pPrefDialog;
-      pUIPrefs_ = pUIPrefs;
+      pUserPrefs_ = pUIPrefs;
       opener_ = opener;
       sessionOpener_ = sessionOpener;
 
@@ -246,11 +246,11 @@ public class Projects implements OpenProjectFileHandler,
                    {
                       NewProjectWizard wiz = new NewProjectWizard(
                          session_.getSessionInfo(),
-                         pUIPrefs_.get(),
+                         pUserPrefs_.get(),
                          pWorkbenchContext_.get(),
                          new NewProjectInput(
                             FileSystemItem.createDir(
-                               pUIPrefs_.get().defaultProjectLocation().getValue()), 
+                               pUserPrefs_.get().defaultProjectLocation().getValue()), 
                             context
                          ),
                          allowOpenInNewWindow,
@@ -394,32 +394,32 @@ public class Projects implements OpenProjectFileHandler,
          @Override
          public void onExecute(final Command continuation)
          {
-            UIPrefs uiPrefs = pUIPrefs_.get();
+            UserPrefs userPrefs = pUserPrefs_.get();
             
             // update default project location pref if necessary
             if ((newProject.getNewDefaultProjectLocation() != null) ||
                 (newProject.getCreateGitRepo() != 
-                 uiPrefs.newProjGitInit().getValue()))
+                 userPrefs.newProjGitInit().getValue()))
             {
                indicator.onProgress("Saving defaults...");
 
                if (newProject.getNewDefaultProjectLocation() != null)
                {
-                  uiPrefs.defaultProjectLocation().setGlobalValue(
+                  userPrefs.defaultProjectLocation().setGlobalValue(
                      newProject.getNewDefaultProjectLocation());
                }
                
                if (newProject.getCreateGitRepo() != 
-                   uiPrefs.newProjGitInit().getValue())
+                   userPrefs.newProjGitInit().getValue())
                {
-                  uiPrefs.newProjGitInit().setGlobalValue(
+                  userPrefs.newProjGitInit().setGlobalValue(
                                           newProject.getCreateGitRepo());
                }
                
                // call the server -- in all cases continue on with
                // creating the project (swallow errors updating the pref)
-               projServer_.setUiPrefs(
-                     session_.getSessionInfo().getUiPrefs(),
+               projServer_.setUserPrefs(
+                     session_.getSessionInfo().getUserPrefs(),
                      new VoidServerRequestCallback(indicator) {
                         @Override
                         public void onResponseReceived(Void response)
@@ -1183,7 +1183,7 @@ public class Projects implements OpenProjectFileHandler,
    private final Session session_;
    private final Provider<WorkbenchContext> pWorkbenchContext_;
    private final Provider<ProjectPreferencesDialog> pPrefDialog_;
-   private final Provider<UIPrefs> pUIPrefs_;
+   private final Provider<UserPrefs> pUserPrefs_;
    private final ProjectOpener opener_;
    private final SessionOpener sessionOpener_;
    
