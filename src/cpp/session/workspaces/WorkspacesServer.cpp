@@ -723,11 +723,12 @@ Error Server::init()
    httpServer_.addHandler(kWorkspacesPath kWorkspacesDefaultSessionScope,
                           handleDefaultSessionScope);
 
+   // register api handlers that should always be enabled, even if the home page is disabled
+   httpServer_.addHandler(kWorkspacesHomeModel, home::modelRequestHandler);
+
    // register api and file handlers if home page is enabled
    if (options().showUserHomePage())
    {
-      httpServer_.addHandler(kWorkspacesHomeModel, home::modelRequestHandler);
-
       httpServer_.addBlockingHandler(kWorkspacesHomeNewSessionUrl,
                                      home::newSessionUrlRequestHandler);
 
