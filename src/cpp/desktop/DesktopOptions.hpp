@@ -116,6 +116,9 @@ public:
 
    bool runDiagnostics() { return runDiagnostics_; }
 
+   QString lastRemoteSessionUrl(const QString& serverUrl);
+   void setLastRemoteSessionUrl(const QString& serverUrl, const QString& sessionUrl);
+
 private:
    Options() : settings_(FORMAT, QSettings::UserScope,
                          QString::fromUtf8("RStudio"),

@@ -97,7 +97,10 @@ Error RemoteDesktopSessionLauncher::loadSession()
 
    // load the session
    LOG_DEBUG_MESSAGE("Loading session URL " + sessionUrl);
-   pMainWindow_->loadUrl(QUrl(QString::fromStdString(sessionUrl)));
+   QString qSessionUrl = QString::fromStdString(sessionUrl);
+   pMainWindow_->loadUrl(QUrl(qSessionUrl));
+   options().setLastRemoteSessionUrl(QString::fromStdString(server_.getUrl()), qSessionUrl);
+
    return Success();
 }
 
@@ -241,7 +244,10 @@ Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
       if (error)
          return error;
 
+      // connect to the last session available, or the previously visited session if it exists
+      // if no sessions exist, we'll create a new one instead by returning the new_session_url
       std::string sessionUrl;
+      std::string lastSessionUrl = options().lastRemoteSessionUrl(QString::fromStdString(server_.getUrl())).toStdString();
       for (const json::Value& sessionVal : sessions)
       {
          if (sessionVal.type() != json::ObjectType)
@@ -256,6 +262,9 @@ Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
                                   "url", &sessionUrl);
          if (error)
             return error;
+
+         if (sessionUrl == lastSessionUrl)
+            break;
       }
 
       *pSessionUrl = !sessionUrl.empty() ? sessionUrl : newSessionUrl;

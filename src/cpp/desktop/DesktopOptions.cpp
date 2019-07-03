@@ -518,5 +518,20 @@ void Options::cleanUpScratchTempDir()
       temp.removeIfExists();
 }
 
+QString Options::lastRemoteSessionUrl(const QString& serverUrl)
+{
+   settings_.beginGroup(QString::fromUtf8("remote-sessions-list"));
+   QString sessionUrl = settings_.value(serverUrl).toString();
+   settings_.endGroup();
+   return sessionUrl;
+}
+
+void Options::setLastRemoteSessionUrl(const QString& serverUrl, const QString& sessionUrl)
+{
+   settings_.beginGroup(QString::fromUtf8("remote-sessions-list"));
+   settings_.setValue(serverUrl, sessionUrl);
+   settings_.endGroup();
+}
+
 } // namespace desktop
 } // namespace rstudio
