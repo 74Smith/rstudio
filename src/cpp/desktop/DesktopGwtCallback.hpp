@@ -62,6 +62,7 @@ public:
 
 Q_SIGNALS:
    void workbenchInitialized();
+   void sessionQuit();
 
 public Q_SLOTS:
    QString proportionalFont();
@@ -249,6 +250,8 @@ public Q_SLOTS:
    void installRtools(QString version, QString installerPath);
 
    QString getDisplayDpi();
+
+   void onSessionQuit();
 
 private:
    void invokeReflowComment();

@@ -28,6 +28,7 @@
 #include "DesktopSessionLauncher.hpp"
 #include "DockTileView.hpp"
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopSessionServersOverlay.hpp"
 #include "DesktopRCommandEvaluator.hpp"
 
 using namespace rstudio::core;
@@ -106,6 +107,8 @@ MainWindow::MainWindow(QUrl url,
            this, SIGNAL(firstWorkbenchInitialized()));
    connect(&gwtCallback_, SIGNAL(workbenchInitialized()),
            this, SLOT(onWorkbenchInitialized()));
+   connect(&gwtCallback_, SIGNAL(sessionQuit()),
+           this, SLOT(onSessionQuit()));
 
    connect(webView(), SIGNAL(onCloseWindowShortcut()),
            this, SLOT(onCloseWindowShortcut()));
@@ -265,6 +268,15 @@ void closeAllSatellites(QWidget* mainWindow)
 
 } // end anonymous namespace
 
+void MainWindow::onSessionQuit()
+{
+   if (quitConfirmed_ && isRemoteDesktop_)
+   {
+      closeAllSatellites(this);
+      QApplication::quit();
+   }
+}
+
 void MainWindow::closeEvent(QCloseEvent* pEvent)
 {
 #ifdef _WIN32
@@ -280,36 +292,63 @@ void MainWindow::closeEvent(QCloseEvent* pEvent)
       geometrySaved_ = true;
    }
 
+   CloseServerSessions close = sessionServerSettings().closeServerSessionsOnExit();
+
    if (quitConfirmed_ ||
-       pCurrentSessionProcess_ == nullptr ||
-       pCurrentSessionProcess_->state() != QProcess::Running)
+       (!isRemoteDesktop_ && pCurrentSessionProcess_ == nullptr) ||
+       (!isRemoteDesktop_ && pCurrentSessionProcess_->state() != QProcess::Running))
    {
       closeAllSatellites(this);
       pEvent->accept();
       return;
    }
 
+   auto quit = [this]()
+   {
+      if (isRemoteDesktop_)
+      {
+         closeAllSatellites(this);
+         QApplication::quit();
+      }
+   };
+
    pEvent->ignore();
    webPage()->runJavaScript(
             QStringLiteral("!!window.desktopHooks"),
-            [&](QVariant hasQuitR) {
+            [=](QVariant hasQuitR) {
 
       if (!hasQuitR.toBool())
       {
          LOG_ERROR_MESSAGE("Main window closed unexpectedly");
 
          // exit to avoid user having to kill/force-close the application
-         closeAllSatellites(this);
-         QApplication::quit();
+         quit();
       }
       else
       {
-         webPage()->runJavaScript(
-                  QStringLiteral("window.desktopHooks.quitR()"),
-                  [&](QVariant ignored)
+         if (!isRemoteDesktop_ ||
+             close == CloseServerSessions::Always)
          {
-            // don't close all the satellites here since the user hasn't confirmed quit yet
-         });
+            webPage()->runJavaScript(
+                     QStringLiteral("window.desktopHooks.quitR()"),
+                     [=](QVariant ignored)
+            {
+               quitConfirmed_ = true;
+            });
+         }
+         else if (close == CloseServerSessions::Never)
+         {
+            quit();
+         }
+         else
+         {
+            webPage()->runJavaScript(
+                     QStringLiteral("window.desktopHooks.promptToQuitR()"),
+                     [=](QVariant ignored)
+            {
+               quitConfirmed_ = true;
+            });
+         }
       }
    });
 }

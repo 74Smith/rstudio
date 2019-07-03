@@ -1555,5 +1555,10 @@ QString GwtCallback::getDisplayDpi()
             safe_convert::numberToString(getDpi()));
 }
 
+void GwtCallback::onSessionQuit()
+{
+   sessionQuit();
+}
+
 } // namespace desktop
 } // namespace rstudio

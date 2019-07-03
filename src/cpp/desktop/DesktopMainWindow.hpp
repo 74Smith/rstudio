@@ -68,6 +68,7 @@ Q_SIGNALS:
 
 protected Q_SLOTS:
    void onWorkbenchInitialized();
+   void onSessionQuit();
    void resetMargins();
    void commitDataRequest(QSessionManager &manager);
 
