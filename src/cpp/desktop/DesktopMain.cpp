@@ -761,7 +761,7 @@ int main(int argc, char* argv[])
       desktop::options().setScriptsPath(scriptsPath);
 
       // determine where the session should be launched
-      bool forceShowSessionLocationDialog = false;
+      bool forceShowSessionLocationDialog = (qApp->queryKeyboardModifiers() & Qt::AltModifier);
       while (true)
       {
          boost::optional<SessionServer> launchServer;
