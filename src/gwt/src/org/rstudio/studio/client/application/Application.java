@@ -654,7 +654,13 @@ public class Application implements ApplicationEventHandlers
             {
                view_.showApplicationQuit();
             }
-            
+
+            if (Desktop.isRemoteDesktop())
+            {
+               // inform the desktop application that the remote session has finished quitting
+               Desktop.getFrame().onSessionQuit();
+            }
+
             // attempt to close the window if this is a quit
             // action (may or may not be able to depending on 
             // how it was created)
