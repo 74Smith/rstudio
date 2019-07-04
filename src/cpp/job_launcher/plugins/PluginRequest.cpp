@@ -18,6 +18,8 @@
 #include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <launcher/LauncherVersion.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
@@ -395,6 +397,55 @@ JobNetworkRequest::JobNetworkRequest(const json::Object& json) : PluginRequest(j
       return;
    }
 }
+
+VersionRequest::VersionRequest(uint64_t requestId) : PluginRequest(RequestType::VersionRequest, requestId, "")
+{
+   json::Object version;
+   version["major"] = version::kPluginApiVersionMajor;
+   version["minor"] = version::kPluginApiVersionMinor;
+   version["hotfix"] = version::kPluginApiVersionHotfix;
+
+   data["version"] = version;
+}
+
+VersionRequest::VersionRequest(const json::Object& json) : PluginRequest(json)
+{
+   json::Object version;
+   Error error = json::readObject(json, "version", &version);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   int major, minor, hotfix;
+   error = json::readObject(version, "major", &major);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(version, "minor", &minor);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(version, "hotfix", &hotfix);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+}
+
 
 } // namespace plugins
 } // namespace job_launcher

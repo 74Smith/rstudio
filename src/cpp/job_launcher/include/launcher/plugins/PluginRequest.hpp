@@ -309,6 +309,14 @@ struct JobNetworkRequest : public PluginRequest
 typedef boost::function<void(boost::shared_ptr<JobNetworkRequest>)>
 JobNetworkRequestHandler;
 
+struct VersionRequest : public PluginRequest
+{
+   VersionRequest(uint64_t requestId);
+   VersionRequest(const json::Object& json);
+
+   virtual int messageType() const { return RequestType::VersionRequest; }
+};
+
 } // namespace plugins
 } // namespace job_launcher
 } // namespace rstudio
