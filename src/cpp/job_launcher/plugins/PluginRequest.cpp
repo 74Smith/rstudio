@@ -387,7 +387,8 @@ JobNetworkRequest::JobNetworkRequest(uint64_t requestId, const std::string& user
    data["jobId"] = jobId;
 }
 
-JobNetworkRequest::JobNetworkRequest(const json::Object& json) : PluginRequest(json)
+JobNetworkRequest::JobNetworkRequest(const json::Object& json) :
+   PluginRequest(json)
 {
    Error error = json::readObject(json, "jobId", &jobId);
    if (error)
@@ -398,7 +399,8 @@ JobNetworkRequest::JobNetworkRequest(const json::Object& json) : PluginRequest(j
    }
 }
 
-VersionRequest::VersionRequest(uint64_t requestId) : PluginRequest(RequestType::VersionRequest, requestId, "")
+VersionRequest::VersionRequest(uint64_t requestId) :
+   PluginRequest(RequestType::VersionRequest, requestId, "")
 {
    json::Object version;
    version["major"] = version::kPluginApiVersionMajor;
@@ -408,7 +410,8 @@ VersionRequest::VersionRequest(uint64_t requestId) : PluginRequest(RequestType::
    data["version"] = version;
 }
 
-VersionRequest::VersionRequest(const json::Object& json) : PluginRequest(json)
+VersionRequest::VersionRequest(const json::Object& json) :
+   PluginRequest(json)
 {
    json::Object version;
    Error error = json::readObject(json, "version", &version);
@@ -441,9 +444,7 @@ VersionRequest::VersionRequest(const json::Object& json) : PluginRequest(json)
    {
       LOG_ERROR(error);
       isValid_ = false;
-      return;
    }
-
 }
 
 
