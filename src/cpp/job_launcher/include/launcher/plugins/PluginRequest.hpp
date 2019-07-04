@@ -48,7 +48,8 @@ struct RequestType
       JobOutputRequest = 6,
       JobResourceUtilizationRequest = 7,
       JobNetworkRequest = 8,
-      ClusterInfoRequest = 9
+      ClusterInfoRequest = 9,
+      VersionRequest = 10
    };
 };
 

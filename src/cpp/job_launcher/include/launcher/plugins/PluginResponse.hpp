@@ -46,7 +46,8 @@ struct ResponseType
       JobOutputResponse = 5,
       JobResourceUtilizationResponse = 6,
       JobNetworkResponse = 7,
-      ClusterInfoResponse = 8
+      ClusterInfoResponse = 8,
+      VersionResponse = 9
    };
 };
 
@@ -66,7 +67,8 @@ struct ResponseError
       JobNotRunning = 6,
       JobOutputNotFound = 7,
       InvalidJobState = 8,
-      JobControlFailure = 9
+      JobControlFailure = 9,
+      UnsupportedVersion = 10
    };
 };
 
