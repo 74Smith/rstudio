@@ -302,6 +302,21 @@ struct JobNetworkResponse : public PluginResponse
 typedef boost::function<void(const boost::shared_ptr<JobNetworkResponse>&)>
         JobNetworkResponseHandler;
 
+// Version Response
+// returns the plugin api version that the plugin is using. If the major versions match, the plugin is comaptible
+// with the launcher.
+struct VersionResponse : public PluginResponse
+{
+   VersionResponse(const json::Object& json);
+   VersionResponse(uint64_t requestId, uint64_t responseId, int major, int minor, int hotfix);
+
+   virtual int messageType() const { return ResponseType::VersionResponse; }
+
+   int majorVersion;
+   int minorVersion;
+   int hotfix;
+};
+
 } // namespace plugins
 } // namespace job_launcher
 } // namespace rstudio

@@ -457,6 +457,56 @@ JobNetworkResponse::JobNetworkResponse(uint64_t requestId, uint64_t responseId,
    data["ipAddresses"] = json::toJsonArray(ipAddrs);
 }
 
+VersionResponse::VersionResponse(const json::Object& json) :
+   PluginResponse(json)
+{
+   json::Object version;
+   Error error = json::readObject(json, "version", &version);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(version, "major", &majorVersion);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(version, "minor", &minorVersion);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(version, "hotfix", &hotfix);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
+}
+
+VersionResponse::VersionResponse(uint64_t requestId, uint64_t responseId, int major, int minor, int hotfix) :
+   PluginResponse(ResponseType::VersionResponse, requestId, responseId),
+   majorVersion(major),
+   minorVersion(minor),
+   hotfix(hotfix)
+{
+   json::Object version;
+   version["major"] = major;
+   version["minor"] = minor;
+   version["hotfix"] = hotfix;
+
+   data["version"] = version;
+}
+
 } // namespace plugins
 } // namespace job_launcher
 } // namespace rstudio
