@@ -186,6 +186,7 @@
 #include "modules/SessionObjectExplorer.hpp"
 #include "modules/SessionReticulate.hpp"
 #include "modules/SessionCrashHandler.hpp"
+#include "modules/SessionRVersions.hpp"
 
 #include <session/SessionProjectTemplate.hpp>
 
@@ -586,6 +587,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
       (modules::themes::initialize)
       (modules::customsource::initialize)
       (modules::crash_handler::initialize)
+      (modules::r_versions::initialize)
 
       // workers
       (workers::web_request::initialize)
@@ -1968,17 +1970,6 @@ int main (int argc, char * const argv[])
       else {
          rOptions.rCRANUrl = "https://cran.rstudio.com/";
          customRepo = false;
-      }
-
-      if (!prefs::userState().cranMirrorChanged()) 
-      {
-         prefs::CRANMirror defaultMirror;
-         defaultMirror.name = customRepo ? "Custom" : "Global (CDN)";
-         defaultMirror.host = customRepo ? "Custom" : "RStudio";
-         defaultMirror.secondary = rOptions.rCRANSecondary;
-         defaultMirror.url = rOptions.rCRANUrl;
-
-         prefs::userPrefs().setCRANMirror(defaultMirror, false);
       }
 
       rOptions.useInternet2 = prefs::userPrefs().useInternet2();
