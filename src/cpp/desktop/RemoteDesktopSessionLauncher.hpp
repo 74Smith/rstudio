@@ -50,6 +50,18 @@ public:
    {
    }
 
+   RemoteDesktopSessionLauncher(const SessionServer& server,
+                                ApplicationLaunch* pAppLaunch,
+                                const std::string& sessionUrl)
+      : server_(server),
+        pAppLaunch_(pAppLaunch),
+        pMainWindow_(nullptr),
+        createNewSession_(false),
+        sessionUrl_(sessionUrl),
+        signingIn_(false)
+   {
+   }
+
    void launchFirstSession();
 
    const SessionServer& sessionServer() const { return server_; }
@@ -81,6 +93,7 @@ private:
    ApplicationLaunch* pAppLaunch_;
    MainWindow* pMainWindow_;
    bool createNewSession_;
+   std::string sessionUrl_;
    bool signingIn_;
 
    std::map<std::string, QNetworkCookie> authCookies_;

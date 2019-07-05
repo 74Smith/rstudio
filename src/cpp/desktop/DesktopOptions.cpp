@@ -60,6 +60,11 @@ void Options::initFromCommandLine(const QStringList& arguments)
          if ((i + 1) < arguments.size())
             sessionServer_ = arguments.at(++i).toStdString();
       }
+      else if (arg == QString::fromUtf8(kSessionServerUrlOption))
+      {
+         if ((i + 1) < arguments.size())
+            sessionUrl_ = arguments.at(++i).toStdString();
+      }
    }
 
    // synchronize zoom level with desktop frame

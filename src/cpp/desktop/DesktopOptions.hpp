@@ -25,8 +25,9 @@
 
 #include <core/FilePath.hpp>
 
-#define kRunDiagnosticsOption "--run-diagnostics"
-#define kSessionServerOption  "--session-server"
+#define kRunDiagnosticsOption    "--run-diagnostics"
+#define kSessionServerOption     "--session-server"
+#define kSessionServerUrlOption  "--session-url"
 
 #if defined(__APPLE__)
 #define FORMAT QSettings::NativeFormat
@@ -118,6 +119,7 @@ public:
    bool runDiagnostics() { return runDiagnostics_; }
 
    std::string sessionServer() { return sessionServer_; }
+   std::string sessionUrl() { return sessionUrl_; }
 
    QString lastRemoteSessionUrl(const QString& serverUrl);
    void setLastRemoteSessionUrl(const QString& serverUrl, const QString& sessionUrl);
@@ -142,6 +144,7 @@ private:
    mutable std::string localPeer_;
    bool runDiagnostics_;
    std::string sessionServer_;
+   std::string sessionUrl_;
 };
 
 } // namespace desktop

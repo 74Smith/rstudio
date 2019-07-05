@@ -1164,9 +1164,17 @@ int GwtCallback::collectPendingQuitRequest()
 
 void GwtCallback::openProjectInNewWindow(QString projectFilePath)
 {
-   std::vector<std::string> args;
-   args.push_back(resolveAliasedPath(projectFilePath).toStdString());
-   pMainWindow_->launchRStudio(args);
+   if (!isRemoteDesktop_)
+   {
+      std::vector<std::string> args;
+      args.push_back(resolveAliasedPath(projectFilePath).toStdString());
+      pMainWindow_->launchRStudio(args);
+   }
+   else
+   {
+      // start new Remote Desktop RStudio process with the session URL
+      pMainWindow_->launchRemoteRStudioProject(projectFilePath);
+   }
 }
 
 void GwtCallback::openSessionInNewWindow(QString workingDirectoryPath)

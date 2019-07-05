@@ -181,6 +181,17 @@ void MainWindow::launchRemoteRStudio()
    pAppLauncher_->launchRStudio(args);
 }
 
+void MainWindow::launchRemoteRStudioProject(const QString& projectUrl)
+{
+   std::vector<std::string> args;
+   args.push_back(kSessionServerOption);
+   args.push_back(pRemoteSessionLauncher_->sessionServer().url());
+   args.push_back(kSessionServerUrlOption);
+   args.push_back(projectUrl.toStdString());
+
+   pAppLauncher_->launchRStudio(args);
+}
+
 void MainWindow::onWorkbenchInitialized()
 {
    //QTimer::singleShot(300, this, SLOT(resetMargins()));
@@ -280,10 +291,14 @@ void closeAllSatellites(QWidget* mainWindow)
 
 void MainWindow::onSessionQuit()
 {
-   if (quitConfirmed_ && isRemoteDesktop_)
+   if (isRemoteDesktop_)
    {
-      closeAllSatellites(this);
-      QApplication::quit();
+      int pendingQuit = collectPendingQuitRequest();
+      if (pendingQuit == PendingQuitAndExit || quitConfirmed_)
+      {
+         closeAllSatellites(this);
+         QApplication::quit();
+      }
    }
 }
 

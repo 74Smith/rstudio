@@ -197,6 +197,15 @@ Error RemoteDesktopSessionLauncher::getWorkspacesUrl(std::string* pUrl)
 
 Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
 {
+   // if we were instructed to load a specific URL
+   // (such as if a project URL was passed to be loaded)
+   // simply return it and load directly into it
+   if (!sessionUrl_.empty())
+   {
+      *pSessionUrl = sessionUrl_;
+      return Success();
+   }
+
    // check to see if a session already exists on the server
    std::string workspacesUrl;
    Error error = getWorkspacesUrl(&workspacesUrl);

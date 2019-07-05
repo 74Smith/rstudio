@@ -884,8 +884,22 @@ int main(int argc, char* argv[])
                }
             }
 
-            RemoteDesktopSessionLauncher* pLauncher =
-                  new RemoteDesktopSessionLauncher(launchServer.get(), pAppLaunch.get(), forceSessionServerLaunch);
+            RemoteDesktopSessionLauncher* pLauncher;
+
+            std::string sessionUrl = desktop::options().sessionUrl();
+            if (sessionUrl.empty())
+            {
+               pLauncher = new RemoteDesktopSessionLauncher(launchServer.get(),
+                                                            pAppLaunch.get(),
+                                                            forceSessionServerLaunch);
+            }
+            else
+            {
+               pLauncher = new RemoteDesktopSessionLauncher(launchServer.get(),
+                                                            pAppLaunch.get(),
+                                                            sessionUrl);
+            }
+
             pLauncher->launchFirstSession();
             pSessionLauncher.reset(pLauncher);
          }
