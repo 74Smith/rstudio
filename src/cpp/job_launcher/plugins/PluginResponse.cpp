@@ -87,6 +87,8 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       case ResponseType::JobNetworkResponse:
          return boost::shared_ptr<PluginResponse>(new JobNetworkResponse(json));
+      case ResponseType::VersionResponse:
+         return boost::shared_ptr<PluginResponse>(new VersionResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString<int>(messageType));

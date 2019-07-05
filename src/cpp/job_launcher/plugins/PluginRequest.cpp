@@ -108,6 +108,8 @@ boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& jso
          return boost::shared_ptr<JobNetworkRequest>(new JobNetworkRequest(json));
       case static_cast<int>(RequestType::ClusterInfoRequest):
          return boost::shared_ptr<PluginRequest>(new ClusterInfoRequest(json));
+      case static_cast<int>(RequestType::VersionRequest):
+         return boost::shared_ptr<PluginRequest>(new VersionRequest(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString<int>(messageType));
