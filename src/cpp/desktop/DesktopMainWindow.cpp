@@ -26,6 +26,7 @@
 #include "DesktopOptions.hpp"
 #include "DesktopSlotBinders.hpp"
 #include "DesktopSessionLauncher.hpp"
+#include "RemoteDesktopSessionLauncher.hpp"
 #include "DockTileView.hpp"
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopSessionServersOverlay.hpp"
@@ -169,6 +170,15 @@ void MainWindow::launchRStudio(const std::vector<std::string> &args,
                                const std::string& initialDir)
 {
     pAppLauncher_->launchRStudio(args, initialDir);
+}
+
+void MainWindow::launchRemoteRStudio()
+{
+   std::vector<std::string> args;
+   args.push_back(kSessionServerOption);
+   args.push_back(pRemoteSessionLauncher_->sessionServer().url());
+
+   pAppLauncher_->launchRStudio(args);
 }
 
 void MainWindow::onWorkbenchInitialized()

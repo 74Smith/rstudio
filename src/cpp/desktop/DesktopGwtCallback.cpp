@@ -1171,9 +1171,17 @@ void GwtCallback::openProjectInNewWindow(QString projectFilePath)
 
 void GwtCallback::openSessionInNewWindow(QString workingDirectoryPath)
 {
-   workingDirectoryPath = resolveAliasedPath(workingDirectoryPath);
-   pMainWindow_->launchRStudio(std::vector<std::string>(),
-                               workingDirectoryPath.toStdString());
+   if (!isRemoteDesktop_)
+   {
+      workingDirectoryPath = resolveAliasedPath(workingDirectoryPath);
+      pMainWindow_->launchRStudio(std::vector<std::string>(),
+                                  workingDirectoryPath.toStdString());
+   }
+   else
+   {
+      // start the new session on the currently connected server
+      pMainWindow_->launchRemoteRStudio();
+   }
 }
 
 void GwtCallback::openTerminal(QString terminalPath,

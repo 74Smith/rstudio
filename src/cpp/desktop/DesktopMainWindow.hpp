@@ -47,6 +47,7 @@ public:
    void launchSession(bool reload);
    void launchRStudio(const std::vector<std::string>& args = std::vector<std::string>(),
                       const std::string& initialDir = std::string());
+   void launchRemoteRStudio();
 
    QWebEngineProfile* getPageProfile();
 

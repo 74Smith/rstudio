@@ -40,15 +40,19 @@ class RemoteDesktopSessionLauncher : public QObject
    Q_OBJECT
 public:
    RemoteDesktopSessionLauncher(const SessionServer& server,
-                                ApplicationLaunch* pAppLaunch)
+                                ApplicationLaunch* pAppLaunch,
+                                bool createNewSession)
       : server_(server),
         pAppLaunch_(pAppLaunch),
         pMainWindow_(nullptr),
+        createNewSession_(createNewSession),
         signingIn_(false)
    {
    }
 
    void launchFirstSession();
+
+   const SessionServer& sessionServer() const { return server_; }
 
 public Q_SLOTS:
    void onCookieAdded(const QNetworkCookie& cookie);
@@ -76,6 +80,7 @@ private:
    SessionServer server_;
    ApplicationLaunch* pAppLaunch_;
    MainWindow* pMainWindow_;
+   bool createNewSession_;
    bool signingIn_;
 
    std::map<std::string, QNetworkCookie> authCookies_;

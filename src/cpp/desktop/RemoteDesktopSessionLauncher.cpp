@@ -33,8 +33,10 @@ namespace desktop {
 
 void RemoteDesktopSessionLauncher::launchFirstSession()
 {
-   pMainWindow_ = new MainWindow(QUrl(QString::fromStdString(server_.getUrl())), true);
+   pMainWindow_ = new MainWindow(QUrl(QString::fromStdString(server_.url())), true);
    pMainWindow_->setAttribute(Qt::WA_DeleteOnClose);
+   pMainWindow_->setRemoteDesktopSessionLauncher(this);
+   pMainWindow_->setAppLauncher(pAppLaunch_);
    pAppLaunch_->setActivationWindow(pMainWindow_);
 
    desktop::options().restoreMainWindowBounds(pMainWindow_);
@@ -99,7 +101,7 @@ Error RemoteDesktopSessionLauncher::loadSession()
    LOG_DEBUG_MESSAGE("Loading session URL " + sessionUrl);
    QString qSessionUrl = QString::fromStdString(sessionUrl);
    pMainWindow_->loadUrl(QUrl(qSessionUrl));
-   options().setLastRemoteSessionUrl(QString::fromStdString(server_.getUrl()), qSessionUrl);
+   options().setLastRemoteSessionUrl(QString::fromStdString(server_.url()), qSessionUrl);
 
    return Success();
 }
@@ -107,7 +109,7 @@ Error RemoteDesktopSessionLauncher::loadSession()
 Error RemoteDesktopSessionLauncher::sendRequest(const http::Request& request,
                                                 http::Response* pResponse)
 {
-   http::URL url(server_.getUrl());
+   http::URL url(server_.url());
 
    if (url.protocol() == "https")
    {
@@ -128,7 +130,7 @@ Error RemoteDesktopSessionLauncher::sendRequest(const http::Request& request,
 void RemoteDesktopSessionLauncher::createRequest(const std::string& uri,
                                                  http::Request* pRequest)
 {
-   http::URL url(server_.getUrl());
+   http::URL url(server_.url());
 
    pRequest->setHost(url.host());
    pRequest->setUri(uri);
@@ -158,7 +160,7 @@ Error RemoteDesktopSessionLauncher::getWorkspacesUrl(std::string* pUrl)
       return Success();
    }
 
-   std::string url = server_.getUrl();
+   std::string url = server_.url();
    if (!boost::ends_with(url, "/"))
       url += "/";
 
@@ -244,10 +246,18 @@ Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
       if (error)
          return error;
 
+      // if we were specifically told to create a new session, just return the new_session_url
+      if (createNewSession_)
+      {
+         *pSessionUrl = newSessionUrl;
+         return Success();
+      }
+
       // connect to the last session available, or the previously visited session if it exists
       // if no sessions exist, we'll create a new one instead by returning the new_session_url
       std::string sessionUrl;
-      std::string lastSessionUrl = options().lastRemoteSessionUrl(QString::fromStdString(server_.getUrl())).toStdString();
+      std::string lastSessionUrl =
+            options().lastRemoteSessionUrl(QString::fromStdString(server_.url())).toStdString();
       for (const json::Value& sessionVal : sessions)
       {
          if (sessionVal.type() != json::ObjectType)

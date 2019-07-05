@@ -50,8 +50,8 @@ public:
 
    SessionServer(const SessionServer& other) = default;
 
-   const std::string& getName() const { return name_; }
-   const std::string& getUrl() const { return url_; }
+   const std::string& name() const { return name_; }
+   const std::string& url() const { return url_; }
    bool isDefault() const { return isDefault_; }
 
    void setName(const std::string& name) { name_ = name; }

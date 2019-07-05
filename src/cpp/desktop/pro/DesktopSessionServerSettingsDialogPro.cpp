@@ -149,8 +149,8 @@ void SessionServerSettingsDialog::modifyServer()
    boost::shared_ptr<SessionServer> pServer = servers_.at(row);
    SessionServerSettingsAddServerDialog dialog(this,
                                                servers_,
-                                               QString::fromStdString(pServer->getName()),
-                                               QString::fromStdString(pServer->getUrl()));
+                                               QString::fromStdString(pServer->name()),
+                                               QString::fromStdString(pServer->url()));
 
    int result = dialog.exec();
    if (result == QDialog::Rejected)
@@ -173,7 +173,7 @@ QString SessionServerSettingsDialog::labelFromServerItem(const boost::shared_ptr
       label += QString::fromUtf8("[Default] ");
    }
 
-   label += QString::fromStdString(pItem->getName().empty() ? pItem->getUrl() : pItem->getName());
+   label += QString::fromStdString(pItem->name().empty() ? pItem->url() : pItem->name());
    return label;
 }
 

@@ -55,9 +55,9 @@ void SessionLaunchLocationDialog::populateSettings()
    ui->comboBoxServers->clear();
    for (const SessionServer& server : sessionServerSettings().servers())
    {
-      QString label = QString::fromStdString(server.getName().empty() ?
-                                                server.getUrl() :
-                                                server.getName());
+      QString label = QString::fromStdString(server.name().empty() ?
+                                                server.url() :
+                                                server.name());
       ui->comboBoxServers->addItem(label);
    }
 

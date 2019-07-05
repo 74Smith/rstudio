@@ -424,6 +424,21 @@ void initializeRenderingEngine(std::vector<char*>* pArguments)
    }
 }
 
+boost::optional<SessionServer> getLaunchServerFromUrl(const std::string& url)
+{
+   auto iter = std::find_if(sessionServerSettings().servers().begin(),
+                            sessionServerSettings().servers().end(),
+                            [&](const SessionServer& server) { return server.url() == url; });
+
+   if (iter != sessionServerSettings().servers().end())
+   {
+      SessionServer server = *iter;
+      return boost::optional<SessionServer>(server);
+   }
+
+   return boost::optional<SessionServer>();
+}
+
 } // anonymous namespace
 
 int main(int argc, char* argv[])
@@ -761,52 +776,76 @@ int main(int argc, char* argv[])
       desktop::options().setScriptsPath(scriptsPath);
 
       // determine where the session should be launched
+      boost::optional<SessionServer> launchServer;
+      bool forceSessionServerLaunch = false;
+      if (!desktop::options().sessionServer().empty())
+      {
+         forceSessionServerLaunch = true;
+
+         // launched with a specific session server selected
+         // such as opening a new session in another window
+         launchServer = getLaunchServerFromUrl(desktop::options().sessionServer());
+         if (!launchServer)
+         {
+            // if we don't have an entry for the server URL, something is horribly wrong
+            // just show an error and exit
+            showError(nullptr,
+                      QString::fromUtf8("Invalid session server"),
+                      QString::fromStdString("Session server " + desktop::options().sessionServer() +
+                                                " does not exist"),
+                      QString::null);
+            return EXIT_FAILURE;
+         }
+      }
+
       bool forceShowSessionLocationDialog = (qApp->queryKeyboardModifiers() & Qt::AltModifier);
+
       while (true)
       {
-         boost::optional<SessionServer> launchServer;
-
          SessionLocation location = forceShowSessionLocationDialog ?
                   SessionLocation::Ask :
                   sessionServerSettings().sessionLocation();
 
-         switch (location)
+         if (!forceSessionServerLaunch)
          {
-            case SessionLocation::Server:
-               if (sessionServerSettings().servers().size() != 0)
-               {
-                  // remote launch on default server
-                  auto iter = std::find_if(sessionServerSettings().servers().begin(),
-                                           sessionServerSettings().servers().end(),
-                                           [](const SessionServer& server) { return server.isDefault(); });
-
-                  if (iter == sessionServerSettings().servers().end())
+            switch (location)
+            {
+               case SessionLocation::Server:
+                  if (sessionServerSettings().servers().size() != 0)
                   {
-                     // somehow, no default was specified
-                     // log an error and launch session on the first server in the list
-                     launchServer = sessionServerSettings().servers().at(0);
-                     LOG_ERROR_MESSAGE("No default session server specified. Using first server");
+                     // remote launch on default server
+                     auto iter = std::find_if(sessionServerSettings().servers().begin(),
+                                              sessionServerSettings().servers().end(),
+                                              [](const SessionServer& server) { return server.isDefault(); });
+
+                     if (iter == sessionServerSettings().servers().end())
+                     {
+                        // somehow, no default was specified
+                        // log an error and launch session on the first server in the list
+                        launchServer = sessionServerSettings().servers().at(0);
+                        LOG_ERROR_MESSAGE("No default session server specified. Using first server");
+                     }
+                     else
+                        launchServer = *iter;
                   }
-                  else
-                     launchServer = *iter;
-               }
-               break;
+                  break;
 
-            case SessionLocation::Ask:
-               if (sessionServerSettings().servers().size() != 0)
-               {
-                  // display session location chooser dialog
-                  LaunchLocationResult result = sessionServers().showSessionLaunchLocationDialog();
-                  if (result.dialogResult == QDialog::Rejected)
-                     return EXIT_SUCCESS;
+               case SessionLocation::Ask:
+                  if (sessionServerSettings().servers().size() != 0)
+                  {
+                     // display session location chooser dialog
+                     LaunchLocationResult result = sessionServers().showSessionLaunchLocationDialog();
+                     if (result.dialogResult == QDialog::Rejected)
+                        return EXIT_SUCCESS;
 
-                  launchServer = result.sessionServer;
-               }
-               break;
+                     launchServer = result.sessionServer;
+                  }
+                  break;
 
-            case SessionLocation::Locally:
-            default:
-               break;
+               case SessionLocation::Locally:
+               default:
+                  break;
+            }
          }
 
          // keep the launcher object alive for the program's duration
@@ -837,13 +876,16 @@ int main(int argc, char* argv[])
                                      false);
                if (!continueConnecting)
                {
+                  if (forceSessionServerLaunch)
+                     return EXIT_FAILURE;
+
                   forceShowSessionLocationDialog = true;
                   continue;
                }
             }
 
             RemoteDesktopSessionLauncher* pLauncher =
-                  new RemoteDesktopSessionLauncher(launchServer.get(), pAppLaunch.get());
+                  new RemoteDesktopSessionLauncher(launchServer.get(), pAppLaunch.get(), forceSessionServerLaunch);
             pLauncher->launchFirstSession();
             pSessionLauncher.reset(pLauncher);
          }

@@ -355,8 +355,8 @@ void SessionServerSettings::save(const std::vector<SessionServer>& servers,
    for (const SessionServer& server : servers)
    {
       json::Object serverObj;
-      serverObj["name"] = string_utils::systemToUtf8(server.getName());
-      serverObj["url"] = string_utils::systemToUtf8(server.getUrl());
+      serverObj["name"] = string_utils::systemToUtf8(server.name());
+      serverObj["url"] = string_utils::systemToUtf8(server.url());
       serverObj["isDefault"] = server.isDefault();
 
       serversArray.push_back(serverObj);

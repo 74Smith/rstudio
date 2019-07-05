@@ -342,7 +342,7 @@ void initSafeHosts()
 
    for (const SessionServer& server : sessionServerSettings().servers())
    {
-      http::URL url(server.getUrl());
+      http::URL url(server.url());
       safeHosts_.push_back(url.hostname());
    }
 }
