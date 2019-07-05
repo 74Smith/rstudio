@@ -88,6 +88,7 @@ private:
    int threadPoolSize_;
    unsigned int requestTimeoutSeconds_;
    unsigned int bootstrapTimeoutSeconds_;
+   unsigned int versionTimeoutSeconds_;
    unsigned int heartbeatIntervalSeconds_;
    unsigned int jobExpiryHours_;
    uint32_t maxMessageSize_;
@@ -129,6 +130,9 @@ private:
       serverSettings_.addConfigParam<unsigned int>(
                kConfigBootstrapTimeoutSeconds, &bootstrapTimeoutSeconds_,
                "maximum amount of seconds to allow a plugin to boostrap before considered a failure", 120);
+      serverSettings_.addConfigParam<unsigned int>(
+            kConfigVersionTimeoutSeconds, &versionTimeoutSeconds_,
+            "maximum amount of seconds to allow a plugin to negotiate the version before considering it a failure", 120);
       serverSettings_.addConfigParam<unsigned int>(
                kConfigHeartbeatIntervalSeconds, &heartbeatIntervalSeconds_,
                "how many seconds to wait before a heartbeat is sent", DEFAULT_HEARTBEAT_INTERVAL_SECONDS);
@@ -602,6 +606,11 @@ unsigned int Config::requestTimeoutSeconds() const
 unsigned int Config::bootstrapTimeoutSeconds() const
 {
    return pImpl_->bootstrapTimeoutSeconds_;
+}
+
+unsigned int Config::versionTimeoutSeconds() const
+{
+   return pImpl_->versionTimeoutSeconds_;
 }
 
 unsigned int Config::heartbeatIntervalSeconds() const
