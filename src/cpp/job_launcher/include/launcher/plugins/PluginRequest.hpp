@@ -315,6 +315,10 @@ struct VersionRequest : public PluginRequest
    VersionRequest(const json::Object& json);
 
    virtual int messageType() const { return RequestType::VersionRequest; }
+
+   int majorVersion;
+   int minorVersion;
+   int hotfix;
 };
 
 } // namespace plugins

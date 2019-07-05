@@ -407,6 +407,10 @@ VersionRequest::VersionRequest() :
    version["minor"] = version::kPluginApiVersionMinor;
    version["hotfix"] = version::kPluginApiVersionHotfix;
 
+   majorVersion = version::kPluginApiVersionMajor;
+   minorVersion = version::kPluginApiVersionMinor;
+   hotfix = version::kPluginApiVersionHotfix;
+
    data["version"] = version;
 }
 
@@ -422,8 +426,7 @@ VersionRequest::VersionRequest(const json::Object& json) :
       return;
    }
 
-   int major, minor, hotfix;
-   error = json::readObject(version, "major", &major);
+   error = json::readObject(version, "major", &majorVersion);
    if (error)
    {
       LOG_ERROR(error);
@@ -431,7 +434,7 @@ VersionRequest::VersionRequest(const json::Object& json) :
       return;
    }
 
-   error = json::readObject(version, "minor", &minor);
+   error = json::readObject(version, "minor", &minorVersion);
    if (error)
    {
       LOG_ERROR(error);
