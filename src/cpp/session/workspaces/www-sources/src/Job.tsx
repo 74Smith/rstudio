@@ -22,30 +22,53 @@ interface IJobProps {
 export default class Job extends React.Component <IJobProps, {}> {
 
   constructor(props: any) {
-     super(props);
+    super(props);
+    this.navigate = this.navigate.bind(this);
   }
 
   public render() {
     const job = this.props.job;
     const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
+    const truncName = job.name.substring(0, Math.min(job.name.length, 20));
+
     return (
-      <div className="listItem">
+      <div className="listItem navigable" onClick={this.navigate}>
         <div className="itemImage jobR" />
         <div className="itemDetails">
+
           <div className="itemHeader">
-            <a className="itemTitle" href={href} title={job.name}>{job.name}</a>
+            <a className="itemTitle" href={href} title={job.name}>{truncName}</a>
           </div>
-        </div>
-        <div className="itemMeta">
-          <div className="itemInfo">
-            <div className="statusTag {job.status}" />
+
+          <div className="itemMeta">
+          
+            <div className="itemInfo">
+              <div className={`statusTag ${job.status.toLowerCase()}`}>
+                <span className="uppercased">{job.status}</span>
+              </div>
+            </div>
+
+            <div className="itemInfo">
+              <span className="chunk">
+                <span className="label uppercased">submitted:</span>
+                {job.submissionTime}
+              </span>
+              <span className="chunk">
+                <span className="label uppercased">cluster:</span>
+                {job.cluster}
+              </span>
+            </div>
+
           </div>
-        </div>
-        <div className="itemInfo">
-          <span className="label uppercased">last update:</span>
-          {job.lastUpdateTime}
+
         </div>
       </div>
     );
+  }
+
+  public navigate(e:any) {
+    const job = this.props.job;
+    const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
+    window.location.href = href;
   }
 }
