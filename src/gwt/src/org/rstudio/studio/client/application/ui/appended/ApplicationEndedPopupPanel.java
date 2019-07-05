@@ -238,7 +238,7 @@ public class ApplicationEndedPopupPanel extends PopupPanel
          return;
       reloading_ = true;
       
-      if (Desktop.hasDesktopFrame())
+      if (Desktop.isDesktop())
       {
          Desktop.getFrame().launchSession(true);
       }
