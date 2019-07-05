@@ -1252,6 +1252,7 @@ html, body {
       margin-left: -1em; }
 
 .listItem {
+  padding: 2px;
   display: flex;
   justify-content: flex-start;
   display: -ms-flexbox;
@@ -1512,6 +1513,8 @@ table.contentListing {
     background-image: url(./images/jupyterNotebook.svg); }
   .listItem .itemImage.jupyterLab {
     background-image: url(./images/jupyterLab.svg); }
+  .listItem .itemImage.projectIcon {
+    background-image: url(./images/projectIcon.svg); }
   .listItem .itemImage.projectRStudio {
     background-image: url(./images/projectRStudio.svg); }
   .listItem .itemImage.projectJupyterLab {
@@ -1868,7 +1871,26 @@ table.contentListing {
   text-transform: uppercase;
 }
 
-.modal-content {
+#rstudio-modal {
+  border: 1px solid rgba(0,0,0,0.1);
   background-color: white;
-  border: 1px solid rgba(0,0,0,0.2);
+}
+
+.actionTitle:hover {
+  text-decoration: none;
+}
+
+.label {
+  color: #585858;
+}
+
+.navigable:hover {
+  cursor: pointer;
+  background-color: rgba(0,0,0,0.1);
+  border: 0px solid rgba(0,0,0,0);
+  border-radius: 4px;
+}
+
+.modal-backdrop {
+  display: none;
 }
