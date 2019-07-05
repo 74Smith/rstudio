@@ -311,7 +311,7 @@ JobNetworkRequestHandler;
 
 struct VersionRequest : public PluginRequest
 {
-   VersionRequest(uint64_t requestId);
+   VersionRequest();
    VersionRequest(const json::Object& json);
 
    virtual int messageType() const { return RequestType::VersionRequest; }

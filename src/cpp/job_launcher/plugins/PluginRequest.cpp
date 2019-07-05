@@ -126,7 +126,7 @@ HeartbeatRequest::HeartbeatRequest(const json::Object& json) :
 }
 
 BootstrapRequest::BootstrapRequest():
-   PluginRequest(RequestType::BootstrapRequest, 0, "")
+   PluginRequest(RequestType::BootstrapRequest, 1, "")
 {
 }
 
@@ -399,8 +399,8 @@ JobNetworkRequest::JobNetworkRequest(const json::Object& json) :
    }
 }
 
-VersionRequest::VersionRequest(uint64_t requestId) :
-   PluginRequest(RequestType::VersionRequest, requestId, "")
+VersionRequest::VersionRequest() :
+   PluginRequest(RequestType::VersionRequest, 0, "")
 {
    json::Object version;
    version["major"] = version::kPluginApiVersionMajor;
