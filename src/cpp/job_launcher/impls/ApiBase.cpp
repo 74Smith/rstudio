@@ -22,6 +22,7 @@
 #include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <launcher/LauncherVersion.hpp>
 #include <launcher/Util.hpp>
 
 namespace rstudio {
@@ -68,6 +69,36 @@ Error ApiBase::init()
    jobStatusStream_->initialize();
 
    return Success();
+}
+
+void ApiBase::handleVersionRequest(boost::shared_ptr<VersionRequest> request)
+{
+   if (version::kPluginApiVersionMajor == request->majorVersion)
+   {
+      comms_->sendResponse(
+         VersionResponse(
+            request->requestId,
+            nextResponseId(),
+            version::kPluginApiVersionMajor,
+            version::kPluginApiVersionMinor,
+            version::kPluginApiVersionHotfix));
+   }
+   else
+   {
+      std::string launcherVersion =
+         std::to_string(request->majorVersion) + "." +
+         std::to_string(request->minorVersion) + "." +
+         std::to_string(request->hotfix);
+      comms_->sendResponse(
+         ErrorResponse(
+            request->requestId,
+            nextResponseId(),
+            ResponseError::UnsupportedVersion,
+            "The plugin supports API version " +
+               std::to_string(version::kPluginApiVersionMajor) +
+               ".X.XXXX. The launcher's API version is " +
+               launcherVersion));
+   }
 }
 
 void ApiBase::handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request)
