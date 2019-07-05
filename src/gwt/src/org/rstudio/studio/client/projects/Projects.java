@@ -87,6 +87,7 @@ import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
+import java.util.function.Consumer;
 
 @Singleton
 public class Projects implements OpenProjectFileHandler,
@@ -694,7 +695,7 @@ public class Projects implements OpenProjectFileHandler,
             {
                FileSystemItem project = FileSystemItem.createFile(
                                                newProject.getProjectFile());
-               if (Desktop.hasDesktopFrame())
+               if (Desktop.isDesktop())
                {
                   Desktop.getFrame().openProjectInNewWindow(project.getPath());                   
                   continuation.execute();
@@ -804,7 +805,7 @@ public class Projects implements OpenProjectFileHandler,
       // less chance of running afowl of desktop app creation
       // & activation restrictions)
       FileSystemItem project = FileSystemItem.createFile(event.getProject());
-      if (Desktop.hasDesktopFrame())
+      if (Desktop.isDesktop())
          Desktop.getFrame().openProjectInNewWindow(project.getPath());
       else
          serverOpenProjectInNewWindow(project, event.getRVersion(), null);
@@ -1066,16 +1067,28 @@ public class Projects implements OpenProjectFileHandler,
                                              RVersionSpec rVersion,
                                              final Command onSuccess)
    {
+      Consumer<String> onSessionCreated;
+      if (Desktop.isRemoteDesktop())
+      {
+         onSessionCreated = (String url) -> {
+            if (onSuccess != null)
+               onSuccess.execute();
+            Desktop.getFrame().openProjectInNewWindow(url);
+         };
+      }
+      else
+      {
+         onSessionCreated = (String url) -> {
+            if (onSuccess != null)
+               onSuccess.execute();
+            globalDisplay_.openWindow(url);
+         };
+      }
       sessionOpener_.navigateToNewSession(
             true, /*isProject*/
             project.getParentPathString(),
             rVersion,
-            url -> {
-               if (onSuccess != null)
-                  onSuccess.execute();
-
-               globalDisplay_.openWindow(url);
-            });
+            onSessionCreated);
    }
    
    private void showOpenProjectDialog(final int projectType)
