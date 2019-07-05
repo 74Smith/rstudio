@@ -229,6 +229,7 @@ int main (int argc, char * const argv[])
             new PluginManager(config.threadPoolSize(), config.clusters(),
                               config.requestTimeoutSeconds(),
                               config.bootstrapTimeoutSeconds(),
+                              config.versionTimeoutSeconds(),
                               config.heartbeatIntervalSeconds(),
                               config.jobExpiryHours(),
                               config.maxMessageSize(),

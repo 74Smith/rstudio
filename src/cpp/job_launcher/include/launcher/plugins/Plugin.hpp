@@ -38,7 +38,9 @@ namespace plugins {
 
 // constants
 #define DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS 120
+#define DEFAULT_VERSION_TIMEOUT_SECONDS 120
 #define DEFAULT_JOB_EXPIRY_HOURS 24
+
 
 class Plugin;
 class PluginRequest;
@@ -72,14 +74,14 @@ public:
           const PluginCallbacks& callbacks);
 
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-          const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds,
+          const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds, unsigned int versionTimeoutSeconds,
           unsigned int heartbeatIntervalSeconds, unsigned int jobExpiryHours, uint32_t maxMessageSize);
 
    // initializes the plugin with timeout overrides and more fine-grained controls
    // primarily used for testing
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
           const PluginCallbacks& callbacks, ChildProcFactory factory, unsigned int bootstrapTimeoutSec,
-          unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats,
+          unsigned int versionTimeoutSec, unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats,
           unsigned int jobExpiryHours, uint32_t maxMessageSize);
 
    // starts plugin executable and begins communication
@@ -107,6 +109,12 @@ private:
    // used for write synchronization to ensure no writes are interleaved
    // and to ensure all threads see up-to-date message data
    boost::mutex mutex_;
+
+   // variables to track if we are finished negotiating the version.
+   const unsigned int VERSION_TIMEOUT_SECONDS;
+   boost::condition_variable versionSignal_;
+   bool versionSuccess_;
+   std::atomic<bool> versionComplete_;
 
    // variables to track if we are finished bootstrapping
    const unsigned int BOOTSTRAP_TIMEOUT_SECONDS;
@@ -137,6 +145,7 @@ private:
    void parseMessage(const std::string& message);
 
    // private methods
+   core::Error negotiateVersion();
    core::Error bootstrap();
    void handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pBootstrap);
    std::vector<std::string> buildProcessArgs();

@@ -38,11 +38,12 @@ PluginManager::PluginManager(unsigned int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              unsigned int requestTimeoutSeconds,
                              unsigned int bootstrapTimeoutSeconds,
+                             unsigned int versionTimeoutSeconds,
                              unsigned int heartbeatIntervalSeconds,
                              unsigned int jobExpiryHours,
                              uint32_t maxMessageSize,
                              boost::function<void(void)> onTotalFailure) :
-   PluginManager(numThreads, clusters, requestTimeoutSeconds, bootstrapTimeoutSeconds,
+   PluginManager(numThreads, clusters, requestTimeoutSeconds, bootstrapTimeoutSeconds, versionTimeoutSeconds,
                  heartbeatIntervalSeconds, jobExpiryHours, maxMessageSize, onTotalFailure,
                  PluginFactory())
 {
@@ -53,7 +54,7 @@ PluginManager::PluginManager(unsigned int numThreads,
                              unsigned int requestTimeoutSeconds,
                              boost::function<void(void)> onTotalFailure,
                              PluginFactory factory) :
-   PluginManager(numThreads, clusters, requestTimeoutSeconds, 0, 0, DEFAULT_JOB_EXPIRY_HOURS, 0, onTotalFailure, factory)
+   PluginManager(numThreads, clusters, requestTimeoutSeconds, 0, 0, 0, DEFAULT_JOB_EXPIRY_HOURS, 0, onTotalFailure, factory)
 {
 }
 
@@ -61,15 +62,16 @@ PluginManager::PluginManager(unsigned int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              unsigned int requestTimeoutSeconds,
                              unsigned int bootstrapTimeoutSeconds,
+                             unsigned int versionTimeoutSeconds,
                              unsigned int heartbeatIntervalSeconds,
                              unsigned int jobExpiryHours,
                              uint32_t maxMessageSize,
                              boost::function<void(void)> onTotalFailure,
                              PluginFactory factory) :
    numThreads_(numThreads), clusters_(clusters), REQUEST_TIMEOUT_SECONDS(requestTimeoutSeconds),
-   bootstrapTimeoutSeconds_(bootstrapTimeoutSeconds), heartbeatIntervalSeconds_(heartbeatIntervalSeconds),
-   jobExpiryHours_(jobExpiryHours), maxMessageSize_(maxMessageSize), stopping_(false),
-   onTotalFailure_(onTotalFailure), pluginFactory_(factory)
+   bootstrapTimeoutSeconds_(bootstrapTimeoutSeconds), versionTimeoutSeconds_(versionTimeoutSeconds),
+   heartbeatIntervalSeconds_(heartbeatIntervalSeconds), jobExpiryHours_(jobExpiryHours), maxMessageSize_(maxMessageSize),
+   stopping_(false), onTotalFailure_(onTotalFailure), pluginFactory_(factory)
 {
    // store allowed groups for each cluster in a map for easy lookup
    // this will be used to authorize incoming requests
@@ -111,7 +113,7 @@ boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cl
       return pluginFactory_(ioService_, cluster, callbacks);
    else
       return boost::shared_ptr<Plugin>(
-               new Plugin(ioService_, cluster, callbacks, bootstrapTimeoutSeconds_,
+               new Plugin(ioService_, cluster, callbacks, bootstrapTimeoutSeconds_, versionTimeoutSeconds_,
                           heartbeatIntervalSeconds_, jobExpiryHours_, maxMessageSize_));
 }
 
