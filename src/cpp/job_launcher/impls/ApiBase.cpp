@@ -52,6 +52,8 @@ Error ApiBase::init()
                                   boost::bind(&ApiBase::handleGetJobResourceUtilization, this, _1));
    comms_->registerRequestHandler((JobNetworkRequestHandler)
                                   boost::bind(&ApiBase::handleGetJobNetwork, this, _1));
+   comms_->registerRequestHandler((VersionRequestHandler)
+                                  boost::bind(&ApiBase::handleVersionRequest, this, _1));
 
    // create job status notifier
    notifier_ = createJobStatusNotifier();

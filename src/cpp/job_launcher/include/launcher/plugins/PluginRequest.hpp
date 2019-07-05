@@ -321,6 +321,9 @@ struct VersionRequest : public PluginRequest
    int hotfix;
 };
 
+typedef boost::function<void(boost::shared_ptr<VersionRequest>)>
+VersionRequestHandler;
+
 } // namespace plugins
 } // namespace job_launcher
 } // namespace rstudio
