@@ -148,6 +148,7 @@ private:
    core::Error negotiateVersion();
    core::Error bootstrap();
    void handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pBootstrap);
+   void handleVersionResponse(const boost::shared_ptr<PluginResponse>& pVersionResp);
    std::vector<std::string> buildProcessArgs();
    boost::shared_ptr<core::system::IAsioAsyncChildProcess>
       createChildProcess(boost::asio::io_service& ioService, const std::string& exePath);

@@ -201,6 +201,7 @@ Error Plugin::negotiateVersion()
                          ERROR_LOCATION);
    }
 
+   return Success();
 }
 
 Error Plugin::bootstrap()
@@ -326,10 +327,21 @@ void Plugin::onExit(int exitCode)
    LOG_INFO_MESSAGE("Plugin " + cluster_->name() +
                     " exited with code " + safe_convert::numberToString<int>(exitCode));
 
-   // if we are bootstrapping, we do not invoke exit handlers
-   // since the bootstrap call is synchronous
-   // instead, notify that bootstrapping failed
-   if (!bootstrapComplete_.load())
+   // If we are bootstrapping or negotiating version, we do not invoke exit handlers
+   // since these calls are synchronous.
+   // Instead, notify that bootstrapping failed
+   if (!versionComplete_.load())
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         versionSuccess_ = false;
+         versionComplete_ = true;
+         versionSignal_.notify_all();
+      }
+      END_LOCK_MUTEX
+      return;
+   }
+   else if (!bootstrapComplete_.load())
    {
       LOCK_MUTEX(mutex_)
       {
@@ -458,7 +470,11 @@ void Plugin::parseMessage(const std::string& message)
    // handle message
    if (response->messageType() != ResponseType::Heartbeat)
    {
-      if (response->requestId == 0 && response->responseId == 0)
+      if ((response->requestId == 0) && (response->responseId == 0))
+      {
+         handleVersionResponse(response);
+      }
+      else if (response->requestId == 1 && response->responseId == 1)
       {
          handleBootstrapResponse(response);
       }
@@ -474,10 +490,22 @@ void Plugin::handleError(const Error& error)
 {
    BOOST_ASSERT(error);
 
-   // if we are bootstrapping, we do not invoke error handlers
-   // since the bootstrap call is synchronous
-   // instead, log the error ourselves and notify that bootstrapping failed
-   if (!bootstrapComplete_.load())
+   // If we are bootstrapping or negotiating version, we do not invoke error handlers
+   // since these calls are synchronous.
+   // Instead, log the error ourselves and notify that bootstrapping failed
+   if (!versionComplete_.load())
+   {
+      LOG_ERROR(error);
+      LOCK_MUTEX(mutex_)
+      {
+         versionSuccess_ = false;
+         versionComplete_ = true;
+         versionSignal_.notify_all();
+      }
+      END_LOCK_MUTEX
+      return;
+   }
+   else if (!bootstrapComplete_.load())
    {
       LOG_ERROR(error);
       LOCK_MUTEX(mutex_)
@@ -512,6 +540,22 @@ void Plugin::handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pB
 
       // notify bootstrap completion
       bootstrapSignal_.notify_all();
+   }
+   END_LOCK_MUTEX
+}
+
+void Plugin::handleVersionResponse(const boost::shared_ptr<PluginResponse>& pVersionResp)
+{
+   // Right now we don't look at the version returned in the response, since the plugin will error out if
+   // it doesn't support that version, but later on if we decide to keep strict track of the differences
+   // between major versions, it's possible the launcher could fall back to an older API version to support
+   // an out of date plugin.
+   LOCK_MUTEX(mutex_)
+   {
+      versionSuccess_ = pVersionResp ->messageType() == ResponseType::VersionResponse;
+      versionComplete_ = true;
+
+      versionSignal_.notify_all();
    }
    END_LOCK_MUTEX
 }
