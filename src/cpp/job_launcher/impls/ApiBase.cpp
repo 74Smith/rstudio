@@ -80,17 +80,14 @@ void ApiBase::handleVersionRequest(boost::shared_ptr<VersionRequest> request)
       comms_->sendResponse(
          VersionResponse(
             request->requestId,
-            nextResponseId(),
-            version::kPluginApiVersionMajor,
-            version::kPluginApiVersionMinor,
-            version::kPluginApiVersionHotfix));
+            nextResponseId()));
    }
    else
    {
       std::string launcherVersion =
          std::to_string(request->majorVersion) + "." +
          std::to_string(request->minorVersion) + "." +
-         std::to_string(request->hotfix);
+         std::to_string(request->patch);
       comms_->sendResponse(
          ErrorResponse(
             request->requestId,

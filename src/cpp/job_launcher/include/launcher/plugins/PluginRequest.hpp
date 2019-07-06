@@ -318,7 +318,7 @@ struct VersionRequest : public PluginRequest
 
    int majorVersion;
    int minorVersion;
-   int hotfix;
+   int patch;
 };
 
 typedef boost::function<void(boost::shared_ptr<VersionRequest>)>

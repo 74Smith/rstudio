@@ -308,13 +308,13 @@ typedef boost::function<void(const boost::shared_ptr<JobNetworkResponse>&)>
 struct VersionResponse : public PluginResponse
 {
    VersionResponse(const json::Object& json);
-   VersionResponse(uint64_t requestId, uint64_t responseId, int major, int minor, int hotfix);
+   VersionResponse(uint64_t requestId, uint64_t responseId);
 
    virtual int messageType() const { return ResponseType::VersionResponse; }
 
    int majorVersion;
    int minorVersion;
-   int hotfix;
+   int patch;
 };
 
 } // namespace plugins

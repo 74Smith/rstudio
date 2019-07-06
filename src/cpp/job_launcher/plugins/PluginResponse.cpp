@@ -20,6 +20,8 @@
 #include <core/json/RapidJsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <launcher/LauncherVersion.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
@@ -487,7 +489,7 @@ VersionResponse::VersionResponse(const json::Object& json) :
       return;
    }
 
-   error = json::readObject(version, "hotfix", &hotfix);
+   error = json::readObject(version, "patch", &patch);
    if (error)
    {
       LOG_ERROR(error);
@@ -495,16 +497,16 @@ VersionResponse::VersionResponse(const json::Object& json) :
    }
 }
 
-VersionResponse::VersionResponse(uint64_t requestId, uint64_t responseId, int major, int minor, int hotfix) :
+VersionResponse::VersionResponse(uint64_t requestId, uint64_t responseId) :
    PluginResponse(ResponseType::VersionResponse, requestId, responseId),
-   majorVersion(major),
-   minorVersion(minor),
-   hotfix(hotfix)
+   majorVersion(version::kPluginApiVersionMajor),
+   minorVersion(version::kPluginApiVersionMinor),
+   patch(version::kPluginApiVersionPatch)
 {
    json::Object version;
-   version["major"] = major;
-   version["minor"] = minor;
-   version["hotfix"] = hotfix;
+   version["major"] = majorVersion;
+   version["minor"] = minorVersion;
+   version["patch"] = patch;
 
    data["version"] = version;
 }

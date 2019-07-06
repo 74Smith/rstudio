@@ -195,7 +195,7 @@ Error Plugin::negotiateVersion()
             "." +
             std::to_string(version::kPluginApiVersionMinor) +
             "." +
-            std::to_string(version::kPluginApiVersionHotfix);
+            std::to_string(version::kPluginApiVersionPatch);
       return systemError(boost::system::errc::protocol_error,
                          "Plugin " + cluster_->name() + " does not support this Plugin API version: " + versionStr,
                          ERROR_LOCATION);
