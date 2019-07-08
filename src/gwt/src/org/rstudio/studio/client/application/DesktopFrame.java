@@ -206,4 +206,6 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void showSessionServerOptionsDialog();
 
    void onSessionQuit();
+
+   void getSessionServer(CommandWithArg<String> callback);
 }

@@ -27,6 +27,7 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
+import org.rstudio.studio.client.application.ui.ConnectionStatusToolbarButton;
 import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
@@ -101,6 +102,12 @@ public class WebApplicationHeaderOverlay
             new VersionsPopupMenu(sessionInfo, separator, eventBus_);
       context.addProjectRightCommand(
             versionsPopupMenu_.getToolbarButton());
+   }
+
+   public void addConnectionStatusToolbar(Context context)
+   {
+      context.addProjectRightCommandSeparator();
+      context.addProjectRightCommand(new ConnectionStatusToolbarButton());
    }
 
    public void addSessionsToolbar(Context context)

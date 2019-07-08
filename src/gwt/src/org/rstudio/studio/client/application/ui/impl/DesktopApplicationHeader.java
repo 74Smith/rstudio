@@ -37,8 +37,10 @@ import org.rstudio.studio.client.application.DesktopInfo;
 import org.rstudio.studio.client.application.IgnoredUpdates;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
+import org.rstudio.studio.client.application.model.ProductEditionInfo;
 import org.rstudio.studio.client.application.model.UpdateCheckResult;
 import org.rstudio.studio.client.application.ui.ApplicationHeader;
+import org.rstudio.studio.client.application.ui.ConnectionStatusToolbarButton;
 import org.rstudio.studio.client.application.ui.GlobalToolbar;
 import org.rstudio.studio.client.application.ui.RStudioThemes;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -88,6 +90,7 @@ public class DesktopApplicationHeader implements ApplicationHeader,
                           Provider<DesktopHooks> pDesktopHooks,
                           Provider<CodeSearch> pCodeSearch,
                           Provider<UIPrefs> pUIPrefs,
+                          Provider<ProductEditionInfo> pEditionInfo,
                           ErrorManager errorManager,
                           GlobalDisplay globalDisplay,
                           ApplicationQuit appQuit)
@@ -127,6 +130,7 @@ public class DesktopApplicationHeader implements ApplicationHeader,
             {
                overlay_.addRVersionsToolbar(DesktopApplicationHeader.this);
                overlay_.addSessionsToolbar(DesktopApplicationHeader.this);
+               overlay_.addConnectionStatusToolbar(DesktopApplicationHeader.this);
             }
 
             new JSObjectStateValue(
@@ -189,6 +193,13 @@ public class DesktopApplicationHeader implements ApplicationHeader,
       ThemeStyles styles = ThemeResources.INSTANCE.themeStyles(); 
       toolbar_.getWrapper().addStyleName(styles.desktopGlobalToolbarWrapper());
       toolbar_.addStyleName(styles.desktopGlobalToolbar());
+
+      // connection status
+      if (pEditionInfo.get().proLicense())
+      {
+         toolbar_.addRightSeparator();
+         toolbar_.addRightWidget(new ConnectionStatusToolbarButton());
+      }
    }
    
    public void showToolbar(boolean showToolbar)
