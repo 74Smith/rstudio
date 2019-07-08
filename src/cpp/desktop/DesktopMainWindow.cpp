@@ -433,6 +433,11 @@ void MainWindow::setSessionLauncher(SessionLauncher* pSessionLauncher)
    pSessionLauncher_ = pSessionLauncher;
 }
 
+RemoteDesktopSessionLauncher* MainWindow::getRemoteDesktopSessionLauncher()
+{
+   return pRemoteSessionLauncher_;
+}
+
 void MainWindow::setRemoteDesktopSessionLauncher(RemoteDesktopSessionLauncher* pSessionLauncher)
 {
    pRemoteSessionLauncher_ = pSessionLauncher;

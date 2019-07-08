@@ -130,8 +130,9 @@ public class DesktopApplicationHeader implements ApplicationHeader,
             {
                overlay_.addRVersionsToolbar(DesktopApplicationHeader.this);
                overlay_.addSessionsToolbar(DesktopApplicationHeader.this);
-               overlay_.addConnectionStatusToolbar(DesktopApplicationHeader.this);
             }
+
+            overlay_.addConnectionStatusToolbar(DesktopApplicationHeader.this);
 
             new JSObjectStateValue(
                   "updates",
@@ -193,13 +194,6 @@ public class DesktopApplicationHeader implements ApplicationHeader,
       ThemeStyles styles = ThemeResources.INSTANCE.themeStyles(); 
       toolbar_.getWrapper().addStyleName(styles.desktopGlobalToolbarWrapper());
       toolbar_.addStyleName(styles.desktopGlobalToolbar());
-
-      // connection status
-      if (pEditionInfo.get().proLicense())
-      {
-         toolbar_.addRightSeparator();
-         toolbar_.addRightWidget(new ConnectionStatusToolbarButton());
-      }
    }
    
    public void showToolbar(boolean showToolbar)

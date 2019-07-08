@@ -134,6 +134,14 @@ LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
    return result;
 }
 
+const std::string& SessionServer::label() const
+{
+   if (!name().empty())
+      return name();
+   else
+      return url();
+}
+
 Error SessionServer::test()
 {
    http::URL url(url_);

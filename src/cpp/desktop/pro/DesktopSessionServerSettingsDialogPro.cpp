@@ -173,7 +173,7 @@ QString SessionServerSettingsDialog::labelFromServerItem(const boost::shared_ptr
       label += QString::fromUtf8("[Default] ");
    }
 
-   label += QString::fromStdString(pItem->name().empty() ? pItem->url() : pItem->name());
+   label += QString::fromStdString(pItem->label());
    return label;
 }
 

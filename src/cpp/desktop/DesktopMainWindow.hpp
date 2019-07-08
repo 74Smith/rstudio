@@ -50,6 +50,7 @@ public:
    void launchRemoteRStudio();
    void launchRemoteRStudioProject(const QString& projectUrl);
 
+   RemoteDesktopSessionLauncher* getRemoteDesktopSessionLauncher();
    QWebEngineProfile* getPageProfile();
 
 public Q_SLOTS:

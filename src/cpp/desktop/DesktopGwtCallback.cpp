@@ -45,6 +45,7 @@
 #include "DesktopRVersion.hpp"
 #include "DesktopMainWindow.hpp"
 #include "DesktopSynctex.hpp"
+#include "RemoteDesktopSessionLauncher.hpp"
 
 #ifdef __APPLE__
 #include <Carbon/Carbon.h>
@@ -1574,6 +1575,11 @@ QString GwtCallback::getDisplayDpi()
 void GwtCallback::onSessionQuit()
 {
    sessionQuit();
+}
+
+QString GwtCallback::getSessionServer()
+{
+   return QString::fromStdString(pMainWindow_->getRemoteDesktopSessionLauncher()->sessionServer().label());
 }
 
 } // namespace desktop

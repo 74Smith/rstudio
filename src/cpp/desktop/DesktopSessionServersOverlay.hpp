@@ -52,6 +52,7 @@ public:
 
    const std::string& name() const { return name_; }
    const std::string& url() const { return url_; }
+   const std::string& label() const;
    bool isDefault() const { return isDefault_; }
 
    void setName(const std::string& name) { name_ = name; }

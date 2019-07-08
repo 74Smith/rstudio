@@ -253,6 +253,8 @@ public Q_SLOTS:
 
    void onSessionQuit();
 
+   QString getSessionServer();
+
 private:
    void invokeReflowComment();
    Synctex& synctex();
