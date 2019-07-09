@@ -28,30 +28,26 @@ export default class Published extends React.Component <IPublishedProps, {}> {
 
   public render() {
     const record = this.props.record;
+    const truncName = record.name.substring(0, Math.min(record.name.length, 20));
 
     const recordTitle = this.props.enable ? (
-      <a className="itemTitle" href={record.edit_url}>{record.name}</a>
+      <a className="itemTitle" href={record.edit_url}>{truncName}</a>
     ): (
-      <span className="itemTitle" title={record.name}>{record.name}</span>
+      <span className="itemTitle" title={record.name}>{truncName}</span>
     );
 
     return (
       <div className="listItem">
-
-        <div className="itemImage pub{this.props.kind}" />
-
         <div className="itemDetails">
           <div className="itemHeader">
             {recordTitle}      
           </div>
-        </div>
-
-        <div className="itemMeta">
-          <div className="itemInfo">
-            <span className="chunk">
-              <span className="label">Last Published:</span>
-              {record.when_formatted}
-            </span>
+          <div className="itemMeta">
+            <div className="itemInfo">
+              <span className="chunk">
+                <span className="label">Last Published: {record.when_formatted}</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>

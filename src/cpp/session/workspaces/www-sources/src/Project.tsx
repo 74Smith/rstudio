@@ -27,36 +27,37 @@ export default class Session extends React.Component <IProjectProps, {}> {
    }
 
    public render() {
-      const project = this.props.project;
+     const project = this.props.project;
+     const truncName = project.name.substring(0, Math.min(project.name.length, 20));
 
-      return (
-        <div className="listItem">
-          <div className="itemImage projectRStudio" />
+     return (
+       <div className="listItem navigable" onClick={this.navigate}>
+         <div className="itemImage projectIcon" />
 
-          <div className="itemDetails">
-            <div className="itemHeader">
-              <a className="itemTitle" href="#" data-project-id="{project.id}" onClick={this.navigate}>{project.name}</a>
-            </div>
+         <div className="itemDetails">
+           <div className="itemHeader">
+             <a className="itemTitle" href="#" data-project-id="{project.id}" onClick={this.navigate}>{truncName}</a>
+           </div>
 
-            <div className="itemMeta">
-              <div className="itemInfo">
-                <span className="chunk">{project.path_formatted}</span>
-                <span className="chunk">
-                  <span className="label">Owner:</span>
-                </span>
-                {project.owner}
-              </div>
-              <div className="itemInfo">
-                <span className="chunk">
-                  <span className="label">Last used:</span>
-                  {project.last_used_formatted}
-                </span>
-              </div>
-            </div>
+           <div className="itemMeta">
+             <div className="itemInfo">
+               <span className="chunk">{project.path_formatted}</span>
+               <span className="chunk">
+                 <span className="label">Owner:</span>
+               </span>
+               {project.owner}
+             </div>
+             <div className="itemInfo">
+               <span className="chunk">
+                 <span className="label">Last used:</span>
+                 {project.last_used_formatted}
+               </span>
+             </div>
+           </div>
 
-          </div>
-        </div>
-      );
+         </div>
+       </div>
+     );
    }
 
    public navigate() {

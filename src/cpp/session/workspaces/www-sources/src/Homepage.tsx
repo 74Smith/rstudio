@@ -33,6 +33,15 @@ interface IHomepageProps {
   onTransition: (sessionIds: string[]) => void;
 }
 
+interface IHomepageState {
+  jobShow: string;
+}
+
+interface ISessionMap {
+  id: string;
+  isR: boolean;
+}
+
 const OpenFilesWarning = 
   "All of the open files in the sessions will be closed without saving " +
   "and any R global environment data will be lost.";
@@ -41,29 +50,35 @@ const OpenFilesWarning =
  * The Homepage class is the top-level component housing state from the server, and maintains lists
  * of each collection (sessions, projects, etc).
  */
-export default class Homepage extends React.Component <IHomepageProps> {
-  private hasJupyterSession:boolean;
+export default class Homepage extends React.Component <IHomepageProps, IHomepageState> {
   private launchModal: React.RefObject<LaunchModal>;
   private csrf: React.RefObject<HTMLInputElement>;
-  private sessionIDs: string[];
+  private sessionIDs: ISessionMap[];
 
   constructor(props: IHomepageProps) {
     super(props);
 
-    this.hasJupyterSession = false;
     this.csrf        = React.createRef<HTMLInputElement>();
     this.launchModal = React.createRef<LaunchModal>();
+
+    this.setJobShow = this.setJobShow.bind(this);
+
+    this.state = {
+      jobShow: 'current'
+    };
   }
 
   public getSessionComponents() {
     this.sessionIDs = [];
     const that = this;
     const model = this.props.display.model;
-    return model.sessions.map((s: ISessionFormatted):JSX.Element => {
-      if (!!s.workbench && s.workbench !== "RStudio") {
-        this.hasJupyterSession = true;
-      }
-      this.sessionIDs.push(s.id);
+    const sortedSessions = model.sessions.sort((x, y) => {
+      return y.created - x.created;
+    });
+    return sortedSessions.map((s: ISessionFormatted):JSX.Element => {
+      this.sessionIDs.push(
+        {"id": s.id, "isR": this.getIsRSession(s)}
+      );
       const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
       const onSuspend = () => {
         that.props.remote.performSessionOp("suspend", [s.id],
@@ -86,10 +101,21 @@ export default class Homepage extends React.Component <IHomepageProps> {
     });
   }
 
+  public setJobShow(e:any) {
+    if (e.target.value === this.state.jobShow) {
+      return;
+    }
+
+    this.setState({
+      jobShow: e.target.value
+    });
+  }
+
   public render() {
     const that = this;
     const model = that.props.display.model;
     const enabled = model.jobs_error === null;
+
     const projects = model.projects.map((p: IRecentProject):JSX.Element => {
       const navProj = () => that.navigateProject(p);
       return (<Project project={p} key={p.id} onNavigate={navProj} />);
@@ -97,6 +123,7 @@ export default class Homepage extends React.Component <IHomepageProps> {
     const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
       return (<Job job={j} key={j.id} />);
     });
+
     const completedJobs = model.completed_jobs.map((j: IJob):JSX.Element => {
       return (<Job job={j} key={j.id} />);
     });
@@ -216,12 +243,23 @@ export default class Homepage extends React.Component <IHomepageProps> {
         <div className="sectionTitle flex">
           <div>Jobs</div>
         </div>
+        <div>
+          <input type="radio" name="current" value="current"
+            onClick={this.setJobShow} checked={this.state.jobShow === "current"} />
+          <label>Current</label>
+          <input type="radio" name="completed" value="completed"
+            onClick={this.setJobShow} checked={this.state.jobShow === "completed"} />
+          <label>Completed</label>
+        </div>
       </div>
     );
 
-    const jobsElem = (
+    const jobsElem = this.state.jobShow === "current" ? (
       <div>
         {activeJobs}
+      </div>
+    ) : (
+      <div>
         {completedJobs}
       </div>
     );
@@ -238,13 +276,13 @@ export default class Homepage extends React.Component <IHomepageProps> {
       <div className="section extraMarginBottom">
         <div className="sectionTitle flex">
           <div>Recently Published</div>
-          {publishedApps}
-          {publishedReports}
         </div>
+        {publishedApps}
+        {publishedReports}
       </div>
     ) : null;
 
-    const projectsTitleButtons = enabled ? (
+    const projectsTitleButtons = !model.launcher_sessions && enabled ? (
       <div className="actionBar inline showTitles">
         <button className="action newProject emphasize" type="button">
           <a className="actionTitle" href={model.new_project_url}>New Project</a>
@@ -327,26 +365,21 @@ export default class Homepage extends React.Component <IHomepageProps> {
     this.launchProjectSession(null);
   }
 
-  public suspendSessions(ids: string[]) {
-    this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "", ids);
+  public suspendSessions(sessions: ISessionMap[]) {
+    this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "", sessions);
     return;
   }
 
-  public shutdownSessions(ids: string[]) {
-    this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning, ids);
+  public shutdownSessions(sessions: ISessionMap[]) {
+    this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning, sessions);
     return;
   }
 
   public performSessionOperation(operation: string, verb: string, title: string, 
-    confirmation: string, ids: string[]) {
+    confirmation: string, sessions: ISessionMap[]) {
 
-    if (ids.length === 0) {
+    if (sessions.length === 0) {
       return;
-    }
-
-    if (this.hasJupyterSession && (operation === "shutdown" || operation === "suspend")) {
-       alert("Jupyter sessions may only be force quit");
-       return;   
     }
 
     // callback when dialog is dismissed
@@ -356,19 +389,23 @@ export default class Homepage extends React.Component <IHomepageProps> {
         return;
       }
 
-      if (operation === "shutdown" && checked) {
+      // if we're killing we don't need to split non-R sessions
+      if (operation === "kill" || operation === "shutdown" && checked) {
         operation = "kill";
+        this.execRemoteSessionOp(operation, verb, sessions.map((s) => s.id));
+        return;
       }
 
-      // ask the model to perform the requested operation
-      this.props.remote.performSessionOp(operation, ids,
-        () => {
-          this.props.onTransition(ids);
-          return;
-        },
-        (error: string) => {
-          alert("Could not " + verb + " the session(s). \n" + error);
-        });
+      const otherSessions = sessions.filter((s) => !s.isR);
+      sessions = sessions.filter((s) => s.isR);
+
+      // be explicit for each type of operation so there are no unhappy accidents
+      if (operation === "shutdown") {
+        this.execRemoteSessionOp(operation, verb, sessions.map((s) => s.id));
+        this.execRemoteSessionOp("kill", "kill", otherSessions.map((s) => s.id));
+      } else if (operation === "suspend") {
+        this.execRemoteSessionOp(operation, verb, sessions.map((s) => s.id));
+      }
     };
 
     // create and show confirmation dialog
@@ -376,10 +413,7 @@ export default class Homepage extends React.Component <IHomepageProps> {
       "acceptText":  title,
       "cancellable": true,
       "checkbox": "",
-      "contents":    "Are you sure you want to " + verb + 
-      ((ids.length === 1) ? " the session" :
-        " all of the sessions") + "? " +
-      confirmation,
+      "contents": "Are you sure you want to " + verb + " the session(s)? " + confirmation,
       "onDismiss":   dismiss,
       "title":       title
     };
@@ -389,6 +423,18 @@ export default class Homepage extends React.Component <IHomepageProps> {
 
     this.confirmDialog(modalProps);
     return;
+  }
+
+  public execRemoteSessionOp(operation:string, verb:string, ids: string[]) {
+    this.props.remote.performSessionOp(operation, ids,
+      () => {
+        this.props.onTransition(ids);
+        return;
+      },
+      (error: string) => {
+        alert("Could not " + verb + " the session(s). \n" + error);
+      }
+    );
   }
 
   public confirmDialog(props: IModalProps) {
@@ -422,9 +468,9 @@ export default class Homepage extends React.Component <IHomepageProps> {
           // No job running, so don't bother to set one up; just quit directly
 
           // kill on non-rstudio session to force quit jupyter session
-          const operation = !!session.workbench && session.workbench !== "RStudio" ? "kill" : "shutdown";
+          const operation = this.getIsRSession(session) ? "kill" : "shutdown";
           this.performSessionOperation(operation, "quit", "Quit " + session.display_name,
-            OpenFilesWarning, [ session.id ]);
+            OpenFilesWarning, [ {"id" : session.id, "isR" : this.getIsRSession(session)} ]);
         }
       },
         (error: string) => {
@@ -434,6 +480,10 @@ export default class Homepage extends React.Component <IHomepageProps> {
       // not using launcher jobs, quit directly
       window.location.href = session.url + "?action=quit_to_home";
     }
+  }
+
+  private getIsRSession(session: ISession) : boolean {
+    return !session.workbench || session.workbench === "RStudio";
   }
 
   private navigateSession(session: ISession): void {
