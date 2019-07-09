@@ -26,7 +26,7 @@
 #include "DesktopOptions.hpp"
 #include "DesktopSlotBinders.hpp"
 #include "DesktopSessionLauncher.hpp"
-#include "RemoteDesktopSessionLauncher.hpp"
+#include "RemoteDesktopSessionLauncherOverlay.hpp"
 #include "DockTileView.hpp"
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopSessionServersOverlay.hpp"

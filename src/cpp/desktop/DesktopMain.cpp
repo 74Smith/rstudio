@@ -38,7 +38,7 @@
 #include "DesktopDetectRHome.hpp"
 #include "DesktopUtils.hpp"
 #include "DesktopSessionLauncher.hpp"
-#include "RemoteDesktopSessionLauncher.hpp"
+#include "RemoteDesktopSessionLauncherOverlay.hpp"
 #include "DesktopProgressActivator.hpp"
 #include "DesktopNetworkProxyFactory.hpp"
 #include "DesktopActivationOverlay.hpp"

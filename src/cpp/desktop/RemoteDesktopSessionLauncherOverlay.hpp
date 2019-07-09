@@ -1,5 +1,5 @@
 /*
- * RemoteDesktopSessionLauncher.hpp
+ * RemoteDesktopSessionLauncherOverlay.hpp
  *
  * Copyright (C) 2019 by RStudio, Inc.
  *

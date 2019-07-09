@@ -45,7 +45,7 @@
 #include "DesktopRVersion.hpp"
 #include "DesktopMainWindow.hpp"
 #include "DesktopSynctex.hpp"
-#include "RemoteDesktopSessionLauncher.hpp"
+#include "RemoteDesktopSessionLauncherOverlay.hpp"
 
 #ifdef __APPLE__
 #include <Carbon/Carbon.h>

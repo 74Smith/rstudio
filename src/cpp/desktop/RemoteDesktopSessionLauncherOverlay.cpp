@@ -1,5 +1,5 @@
 /*
- * RemoteDesktopSessionLauncher.cpp
+ * RemoteDesktopSessionLauncherOverlay.cpp
  *
  * Copyright (C) 2019 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "RemoteDesktopSessionLauncher.hpp"
+#include "RemoteDesktopSessionLauncherOverlay.hpp"
 
 #include <QWebEngineCookieStore>
 
