@@ -15,7 +15,8 @@
 
 import * as React from 'react';
 
-import Model from './Model'
+import Model from './Model';
+import SessionInfo from './SessionInfo';
 
 interface ISessionProps {
    remote: Model;
@@ -28,16 +29,21 @@ interface ISessionProps {
 }
 
 export default class Session extends React.Component <ISessionProps> {
-  constructor(props: any) {
-     super(props);
-     this.state = {
-        selected: false
-     };
+  private info: React.RefObject<SessionInfo>;
 
-     // Bind callbacks so we can use 'this' correctly in event handlers
-     this.navigate     = this.navigate.bind(this);
-     this.quit         = this.quit.bind(this);
-     this.suspend      = this.suspend.bind(this);
+  constructor(props: any) {
+    super(props);
+    this.state = {
+      selected: false
+    };
+
+    // Bind callbacks so we can use 'this' correctly in event handlers
+    this.showInfo     = this.showInfo.bind(this);
+    this.navigate     = this.navigate.bind(this);
+    this.quit         = this.quit.bind(this);
+    this.suspend      = this.suspend.bind(this);
+
+    this.info = React.createRef<SessionInfo>();
   }
 
   public render() {
@@ -69,7 +75,7 @@ export default class Session extends React.Component <ISessionProps> {
        }
     }
 
-    const suspendResumeButton = session.running && session.workbench === "RStudio" ?
+    const suspendResumeButton = !!session.workbench && session.running && session.workbench === "RStudio" ?
       (<button className="action suspend" onClick={this.suspend}>
         <span className="actionTitle">Suspend</span>
       </button>) : null;
@@ -82,52 +88,76 @@ export default class Session extends React.Component <ISessionProps> {
     const iconClass = "itemImage " + iconType;
 
     return (
-      <div className="listItem">
-        <div className={iconClass} />
-        <div className="itemDetails">
+      <div>
+        <div className="listItem navigable" onClick={this.navigate}>
+          <div className={iconClass} />
+          <div className="itemDetails">
 
-          <div className="itemHeader">
-            <a className="itemTitle" href="#" onClick={this.navigate}>{session.display_name_formatted}</a>
-            <div className="actionBar inline showTitles smallBar">
-              {suspendResumeButton}
-              <button className="action quit" onClick={this.quit}>
-                <span className="actionTitle">Quit</span>
-              </button>
+            <div className="itemHeader">
+              <a className="itemTitle" href="#" onClick={this.navigate}>{session.display_name_formatted}</a>
+              <div className="actionBar inline showTitles smallBar">
+                <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
+                  <span className="actionTitle"><span className="glyphicon glyphicon-info-sign"/> Info</span>
+                </button>
+                {suspendResumeButton}
+                <button className="action quit" onClick={this.quit}>
+                  <span className="actionTitle">Quit</span>
+                </button>
+              </div>
             </div>
+
+            <div className="itemMeta">
+              <div className="itemInfo">
+                <span className="chunk statusTag executing">{status}</span>
+                <span className="chunk">
+                  R { session.r_version }
+                  { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
+                </span>
+              </div>
+              <div className="itemInfo">
+                <span className="chunk">{session.working_dir_formatted}</span>
+                <span className="chunk uppercased">
+                  <span className="label">created: {session.created_formatted}</span>
+                </span>
+                <span className="chunk uppercased">
+                  <span className="label">last used: {session.last_used_formatted}</span>
+                </span>
+              </div>
+
+            </div>
+
           </div>
-
-          <div className="itemMeta">
-            <div className="itemInfo">
-              <span className="statusTag executing">{status}</span>
-            </div>
-            <div className="itemInfo">
-              <span className="chunk">{session.working_dir_formatted}</span>
-              <span className="chunk">
-                R { session.r_version }
-                { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
-              </span>
-            </div>
-            <div className="itemInfo">
-              <span className="chunk uppercased">created: {session.created_formatted}</span>
-              <span className="chunk uppercased">last used: {session.last_used_formatted}</span>
-            </div>
-
-          </div>
-
         </div>
+        <SessionInfo session={session} remote={this.props.remote} ref={this.info} />
       </div>
     );
   }
 
-  public navigate() {
-     this.props.onNavigate();
+  public showInfo(e:any) {
+    e.cancelBubble = true;
+    if (this.info.current !== null) {
+      this.info.current.show();
+    }
+    if (e.stopPropagation()) {
+      e.stopPropagation();
+    }
   }
 
-  private quit() {
-     this.props.onQuit();
+  public navigate(e:any) {
+    e.cancelBubble = true;
+    this.props.onNavigate();
   }
 
-  private suspend() {
-     this.props.onSuspend();
+  private quit(e:any) {
+    e.cancelBubble = true;
+    this.props.onQuit();
+    if (e.stopPropagation()) {
+      e.stopPropagation();
+    }
+  }
+
+  private suspend(e:any) {
+    e.cancelBubble = true;
+    this.props.onSuspend();
   }
 }
