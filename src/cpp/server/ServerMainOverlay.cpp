@@ -131,6 +131,18 @@ void checkAuthHandler(const http::Request& request,
    pResponse->setStatusCode(http::status::Ok);
 }
 
+void getDesktopSessionLaunchInfo(const http::Request& request,
+                                 http::Response* pResponse)
+{
+   json::JsonRpcResponse response;
+
+   json::Object responseObj;
+   responseObj["minDesktopVersionSupported"] = "1.3.200";
+
+   response.setResult(responseObj);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -172,6 +184,10 @@ Error initialize()
    uri_handlers::addBlocking("/check_auth",
                             server::auth::secureHttpHandler(boost::bind(checkAuthHandler, _2, _3),
                                                             false));
+
+   // desktop server session launching info endpoint
+   uri_handlers::addBlocking("/desktop/session_launch_info",
+                             getDesktopSessionLaunchInfo);
 
    ExecBlock exec;
    exec.addFunctions()

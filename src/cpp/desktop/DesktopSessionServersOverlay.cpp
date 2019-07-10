@@ -15,10 +15,98 @@
 
 #include "DesktopSessionServersOverlay.hpp"
 
+#include <boost/make_shared.hpp>
+#include <QApplication>
+
+#include <core/FileSerializer.hpp>
+#include <core/Version.hpp>
+
+#include <core/http/TcpIpBlockingClient.hpp>
+#include <core/http/TcpIpBlockingClientSsl.hpp>
+#include <core/http/URL.hpp>
+
+#include <core/json/JsonRpc.hpp>
+
+#include "DesktopUtils.hpp"
+#include "DesktopOptions.hpp"
+
+#include "pro/DesktopSessionLaunchLocationDialogPro.hpp"
+#include "pro/DesktopSessionServerSettingsDialogPro.hpp"
+
+#include "desktop-config.h"
+
 using namespace rstudio::core;
 
 namespace rstudio {
 namespace desktop {
+
+namespace {
+
+FilePath adminConfFile()
+{
+#ifndef _WIN32
+   return FilePath("/etc/rstudio/session-servers.conf");
+#else
+   return core::system::systemSettingsPath("RStudio", false).complete("session-servers.conf");
+#endif
+}
+
+FilePath userConfFile()
+{
+   return core::system::userSettingsPath(core::system::userHomePath(),
+                                         "R",
+                                         false).complete("session-servers.conf");
+}
+
+SessionLocation sessionLocationFromStr(const std::string& str)
+{
+   if (str == "Locally")
+      return SessionLocation::Locally;
+   else if (str == "Server")
+      return SessionLocation::Server;
+   else
+      return SessionLocation::Ask;
+}
+
+std::string sessionLocationToStr(SessionLocation location)
+{
+   switch (location)
+   {
+      case SessionLocation::Locally:
+         return "Locally";
+      case SessionLocation::Server:
+         return "Server";
+      case SessionLocation::Ask:
+      default:
+         return "Ask";
+   }
+}
+
+CloseServerSessions closeServerSessionsOnExitFromStr(const std::string& str)
+{
+   if (str == "Ask")
+      return CloseServerSessions::Ask;
+   else if (str == "Always")
+      return CloseServerSessions::Always;
+   else
+      return CloseServerSessions::Never;
+}
+
+std::string closeServerSessionsOnExitToStr(CloseServerSessions close)
+{
+   switch (close)
+   {
+      case CloseServerSessions::Always:
+         return "Always";
+      case CloseServerSessions::Ask:
+         return "Ask";
+      case CloseServerSessions::Never:
+      default:
+         return "Never";
+   }
+}
+
+} // anonymous namespace
 
 DesktopSessionServers& sessionServers()
 {
@@ -30,11 +118,19 @@ DesktopSessionServers::DesktopSessionServers() = default;
 
 void DesktopSessionServers::showSessionServerOptionsDialog()
 {
+   SessionServerSettingsDialog dialog;
+   dialog.exec();
 }
 
 LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
 {
+   SessionLaunchLocationDialog dialog;
+   int ret = dialog.exec();
+
    LaunchLocationResult result;
+   result.dialogResult = ret;
+   result.sessionServer = dialog.getSessionServer();
+
    return result;
 }
 
@@ -48,7 +144,107 @@ const std::string& SessionServer::label() const
 
 Error SessionServer::test()
 {
-   return Success();
+   http::URL url(url_);
+   if (!url.isValid())
+   {
+      return systemError(boost::system::errc::invalid_argument,
+                         "URL " + url_ + " is invalid",
+                         ERROR_LOCATION);
+   }
+
+   url = http::URL::complete(url.absoluteURL() + "/", "desktop/session_launch_info");
+   if (!url.isValid())
+   {
+      return systemError(boost::system::errc::invalid_argument,
+                         "URL " + url_ + "/desktop/session_launch_info is invalid",
+                         ERROR_LOCATION);
+   }
+
+   http::Request request;
+   request.setUri(url.path());
+   request.setHost(url.host());
+   request.setMethod("GET");
+
+   Error error;
+   http::Response response;
+
+   if (url.protocol() == "http")
+   {
+      error = http::sendRequest(url.hostname(),
+                                url.portStr(),
+                                request,
+                                &response);
+   }
+   else
+   {
+      error = http::sendSslRequest(url.hostname(),
+                                   url.portStr(),
+                                   true,
+                                   request,
+                                   &response);
+   }
+
+   if (error)
+   {
+      error.addOrUpdateProperty("description", "Could not connect to server " + url_);
+      return error;
+   }
+
+   if (response.statusCode() == http::status::Ok)
+   {
+      json::JsonRpcResponse jsonResponse;
+      if (!json::JsonRpcResponse::parse(response.body(), &jsonResponse))
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Server " + url_ + " returned invalid response: " + response.body(),
+                            ERROR_LOCATION);
+      }
+
+      json::Value jsonResult = jsonResponse.result();
+      if (jsonResult.type() != json::ObjectType)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Server " + url_ + " returned invalid response: " + response.body(),
+                            ERROR_LOCATION);
+      }
+
+      json::Object responseObject = jsonResult.get_obj();
+
+      std::string minSupportedVersion;
+      error = json::readObject(responseObject,
+                               "minDesktopVersionSupported", &minSupportedVersion);
+      if (error)
+         return error;
+
+      Version supportedVersion(minSupportedVersion);
+      Version thisVersion(RSTUDIO_VERSION);
+
+      if (thisVersion < supportedVersion)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Desktop version too low for server " + url_ + ".\n\n" +
+                               "Min supported version: " + static_cast<std::string>(supportedVersion) + "\n" +
+                               "Desktop version: " + static_cast<std::string>(thisVersion),
+                            ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+   else if (response.statusCode() == http::status::NotFound)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Endpoint " + url.path() + " not found for server: " + url_ + "\n\n" +
+                            "Please ensure that the URL is correct, and ensure that your server is up-to-date.",
+                         ERROR_LOCATION);
+   }
+   else
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Endpoint " + url.path() + " returned invalid HTTP status " + response.statusMessage() +
+                            " for server: " + url_ + "\n\n" +
+                            "Please ensure that the URL is correct.",
+                         ERROR_LOCATION);
+   }
 }
 
 SessionServerSettings& sessionServerSettings()
@@ -61,17 +257,135 @@ SessionServerSettings::SessionServerSettings() :
    sessionLocation_(SessionLocation::Ask),
    closeServerSessionsOnExit_(CloseServerSessions::Never)
 {
+   optionsFile_ = adminConfFile();
+
+   if (!optionsFile_.exists())
+   {
+      optionsFile_ = userConfFile();
+      if (!optionsFile_.exists())
+         return;
+   }
+
+   std::string jsonStr;
+   Error error = core::readStringFromFile(optionsFile_, &jsonStr);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not read session server settings from " +
+                        optionsFile_.absolutePath());
+      return;
+   }
+
+   jsonStr = string_utils::utf8ToSystem(jsonStr);
+
+   json::Value val;
+   error = json::parse(jsonStr, ERROR_LOCATION, &val);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Invalid session server settings read from " +
+                        optionsFile_.absolutePath());
+      return;
+   }
+
+   if (val.type() != json::ObjectType)
+   {
+      LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
+                        optionsFile_.absolutePath());
+      return;
+   }
+
+   json::Object obj = val.get_obj();
+
+   json::Array serversArray;
+   std::string sessionLocationStr, closeSessionsOnExitStr;
+   error = json::readObject(obj,
+                            "servers", &serversArray,
+                            "defaultSessionLocation", &sessionLocationStr,
+                            "closeServerSessionsOnExit", &closeSessionsOnExitStr);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
+                        optionsFile_.absolutePath());
+      return;
+   }
+
+   for (const json::Value& serverVal : serversArray)
+   {
+      if (val.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(val));
+         continue;
+      }
+
+      json::Object serverObj = serverVal.get_obj();
+
+      std::string name, url;
+      bool isDefault = false;
+      error = json::readObject(serverObj,
+                               "name", &name,
+                               "url", &url,
+                               "isDefault", &isDefault);
+      if (error)
+      {
+         LOG_ERROR(error);
+         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(val));
+         continue;
+      }
+
+      servers_.emplace_back(name, url, isDefault);
+   }
+
+   sessionLocation_ = sessionLocationFromStr(sessionLocationStr);
+   closeServerSessionsOnExit_ = closeServerSessionsOnExitFromStr(closeSessionsOnExitStr);
 }
 
 ConfigSource SessionServerSettings::configSource() const
 {
-   return ConfigSource::User;
+   if (optionsFile_ == adminConfFile())
+      return ConfigSource::Admin;
+   else
+      return ConfigSource::User;
 }
 
 void SessionServerSettings::save(const std::vector<SessionServer>& servers,
                                  SessionLocation sessionLocation,
                                  CloseServerSessions closeServerSessionsOnExit)
 {
+   // do not attempt to save settings if this is admin config
+   if (configSource() == ConfigSource::Admin)
+      return;
+
+   json::Object configObj;
+   json::Array serversArray;
+   for (const SessionServer& server : servers)
+   {
+      json::Object serverObj;
+      serverObj["name"] = string_utils::systemToUtf8(server.name());
+      serverObj["url"] = string_utils::systemToUtf8(server.url());
+      serverObj["isDefault"] = server.isDefault();
+
+      serversArray.push_back(serverObj);
+   }
+
+   configObj["servers"] = serversArray;
+   configObj["defaultSessionLocation"] = sessionLocationToStr(sessionLocation);
+   configObj["closeServerSessionsOnExit"] = closeServerSessionsOnExitToStr(closeServerSessionsOnExit);
+
+   std::string jsonStr = json::write(configObj);
+   Error error = core::writeStringToFile(optionsFile_, jsonStr);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not save session server settings");
+      return;
+   }
+
+   servers_ = servers;
+   sessionLocation_ = sessionLocation;
+   closeServerSessionsOnExit_ = closeServerSessionsOnExit;
 }
 
 } // namespace desktop

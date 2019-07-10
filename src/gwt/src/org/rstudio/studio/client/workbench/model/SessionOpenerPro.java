@@ -296,6 +296,12 @@ public class SessionOpenerPro extends SessionOpener
                                     RVersionSpec rVersion,
                                     Consumer<String> navigate)
    {
+      if (!isLauncherSession())
+      {
+         super.navigateToNewSession(isProject, directory, rVersion, navigate);
+         return;
+      }
+
       LauncherUi.newSessionJobName("R Session", jobName -> {
          String caption = "Open Session";
          String okButton = "Open Session";

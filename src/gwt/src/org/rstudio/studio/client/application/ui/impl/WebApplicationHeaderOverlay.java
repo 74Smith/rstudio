@@ -27,6 +27,7 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
+import org.rstudio.studio.client.application.ui.ConnectionStatusToolbarButton;
 import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
@@ -90,34 +91,40 @@ public class WebApplicationHeaderOverlay
       eventBus_ = eventBus;
       userList_ = new ProjectUserList(projectsServer);
    }
-   
+
    public void addRVersionsToolbar(Context context)
    {
+      SessionInfo sessionInfo = pSession_.get().getSessionInfo();
+
+      // R versions (global toolbar)
+      Widget separator = context.addProjectRightCommandSeparator();
+      versionsPopupMenu_ =
+            new VersionsPopupMenu(sessionInfo, separator, eventBus_);
+      context.addProjectRightCommand(
+            versionsPopupMenu_.getToolbarButton());
    }
 
    public void addConnectionStatusToolbar(Context context)
    {
+      context.addProjectRightCommandSeparator();
+      context.addProjectRightCommand(new ConnectionStatusToolbarButton());
    }
 
    public void addSessionsToolbar(Context context)
    {
-   }
-
-   public void addCommands(Context context)
-   {
       SessionInfo sessionInfo = pSession_.get().getSessionInfo();
-      
+
       if (isMultiSession())
       {
-         sessionsMenu_ = new SessionsPopupMenu(server_, 
-                                               eventBus_,
-                                               globalDisplay_,
-                                               commands_); 
-         sessionsButton_ = new ToolbarMenuButton("Sessions", 
-                                                 ToolbarButton.NoTitle,
-                                                 (ImageResource)null,
-                                                 sessionsMenu_,
-                                                 true);
+         sessionsMenu_ = new SessionsPopupMenu(server_,
+               eventBus_,
+               globalDisplay_,
+               commands_);
+         sessionsButton_ = new ToolbarMenuButton("Sessions",
+               ToolbarButton.NoTitle,
+               (ImageResource)null,
+               sessionsMenu_,
+               true);
          Style style = sessionsButton_.getElement().getStyle();
          if (BrowseCap.isFirefox())
          {
@@ -130,7 +137,7 @@ public class WebApplicationHeaderOverlay
             style.setMarginRight(7, Unit.PX);
          }
          context.addCommand(sessionsButton_);
-             
+
          setSessionCount(sessionInfo.getActiveSessionCount());
          eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
          {
@@ -140,52 +147,52 @@ public class WebApplicationHeaderOverlay
                setSessionCount(event.getCount());
             }
          });
-         
+
          // update session count when we become visible
-         eventBus_.addHandler(ApplicationVisibilityChangedEvent.TYPE, 
-            new ApplicationVisibilityChangedEvent.Handler()
-            {  
-               @Override
-               public void onApplicationVisibilityChanged(
-                                        ApplicationVisibilityChangedEvent e)
+         eventBus_.addHandler(ApplicationVisibilityChangedEvent.TYPE,
+               new ApplicationVisibilityChangedEvent.Handler()
                {
-                  // if we are becoming visible
-                  if (!e.isHidden())
+                  @Override
+                  public void onApplicationVisibilityChanged(
+                        ApplicationVisibilityChangedEvent e)
                   {
-                     // get the session count and update it
-                     server_.getActiveSessions(
-                        GWT.getHostPageBaseURL(),
-                        new SimpleRequestCallback<JsArray<ActiveSession>>() {
-                          @Override
-                          public void onResponseReceived(
-                                               JsArray<ActiveSession> sessions)
-                          { 
-                             setSessionCount(sessions.length());
-                          }
-                     });
+                     // if we are becoming visible
+                     if (!e.isHidden())
+                     {
+                        // get the session count and update it
+                        server_.getActiveSessions(
+                              GWT.getHostPageBaseURL(),
+                              new SimpleRequestCallback<JsArray<ActiveSession>>() {
+                                 @Override
+                                 public void onResponseReceived(
+                                       JsArray<ActiveSession> sessions)
+                                 {
+                                    setSessionCount(sessions.length());
+                                 }
+                              });
+                     }
                   }
-               }
-            });
-         
+               });
+
          commands_.newSession().setDesc(
                sessionsMenu_.getNewSessionTooltip(isProject()));
-        
-         
+
+
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
       }
-      
-      // R versions (global toolbar)
-      Widget separator = context.addProjectRightCommandSeparator();
-      VersionsPopupMenu versionsPopupMenu = 
-              new VersionsPopupMenu(sessionInfo, separator, eventBus_);
-      context.addProjectRightCommand(
-                        versionsPopupMenu.getToolbarButton());
-      
+   }
+
+   public void addCommands(Context context)
+   {
+      SessionInfo sessionInfo = pSession_.get().getSessionInfo();
+
+      addSessionsToolbar(context);
+
       // R versions (alternate display in header)
       Widget altSeparator = context.addRightCommandSeparator();
-      altVersionsMenu_ = 
-              new VersionsPopupMenu(sessionInfo, altSeparator, eventBus_);
+      altVersionsMenu_ =
+            new VersionsPopupMenu(sessionInfo, altSeparator, eventBus_);
       ToolbarButton altButton = altVersionsMenu_.getToolbarButton();
       Style btnStyle = altButton.getElement().getStyle();
       if (BrowseCap.isFirefox())
@@ -193,21 +200,23 @@ public class WebApplicationHeaderOverlay
       else
          btnStyle.setMarginTop(2, Unit.PX);
       context.addRightCommand(altButton);
-      
+
       // Homepage link (only for full UI)
       if (sessionInfo.getAllowFullUI())
       {
-          ToolbarButton homeButton = new ToolbarButton(
-                ToolbarButton.NoText,
-                "RStudio Server Home",
-                     new ImageResource2x(RESOURCES.serverHome2x()),
-                  (event) -> WindowEx.get().setLocationHref(sessionInfo.getUserHomePageUrl()));
-          context.addUserCommand(homeButton);
+         ToolbarButton homeButton = new ToolbarButton(
+               ToolbarButton.NoText,
+               "RStudio Server Home",
+               new ImageResource2x(RESOURCES.serverHome2x()),
+               (event) -> WindowEx.get().setLocationHref(sessionInfo.getUserHomePageUrl()));
+         context.addUserCommand(homeButton);
       }
 
       context.addLeftCommand(userList_, "100%");
+
+      addRVersionsToolbar(context);
    }
-   
+
    public void setGlobalToolbarVisible(Context context, boolean visible)
    {
       // show/hide versions menu
@@ -252,6 +261,7 @@ public class WebApplicationHeaderOverlay
    private EventBus eventBus_;
    private Provider<Session> pSession_;
    private ProjectUserList userList_;
+   private VersionsPopupMenu versionsPopupMenu_;
    private VersionsPopupMenu altVersionsMenu_;
    
    private ToolbarMenuButton sessionsButton_;
