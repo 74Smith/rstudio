@@ -91,6 +91,18 @@ public class WebApplicationHeaderOverlay
       userList_ = new ProjectUserList(projectsServer);
    }
    
+   public void addRVersionsToolbar(Context context)
+   {
+   }
+
+   public void addConnectionStatusToolbar(Context context)
+   {
+   }
+
+   public void addSessionsToolbar(Context context)
+   {
+   }
+
    public void addCommands(Context context)
    {
       SessionInfo sessionInfo = pSession_.get().getSessionInfo();
