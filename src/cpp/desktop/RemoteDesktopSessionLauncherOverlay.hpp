@@ -35,6 +35,41 @@
 namespace rstudio {
 namespace desktop {
 
+struct WorkspacesRequestState
+{
+   WorkspacesRequestState() :
+      authenticating(false),
+      workspacesEnabled(true)
+   {
+   }
+
+   WorkspacesRequestState(const core::Error& error) :
+      error(error),
+      authenticating(false),
+      workspacesEnabled(true)
+   {
+   }
+
+   WorkspacesRequestState(bool authenticating) :
+      authenticating(authenticating),
+      workspacesEnabled(true)
+   {
+   }
+
+   WorkspacesRequestState(bool workspacesEnabled,
+                          std::string workspacesUrl) :
+      authenticating(false),
+      workspacesEnabled(workspacesEnabled),
+      workspacesUrl(workspacesUrl)
+   {
+   }
+
+   core::Error error;
+   bool authenticating;
+   bool workspacesEnabled;
+   std::string workspacesUrl;
+};
+
 class RemoteDesktopSessionLauncher : public QObject
 {
    Q_OBJECT
@@ -80,7 +115,7 @@ private:
 
    void showUserSignInPage(const core::http::Response& response);
 
-   core::Error getWorkspacesUrl(std::string* pUrl);
+   WorkspacesRequestState getWorkspacesUrl();
 
    core::Error getSessionUrl(std::string* pSessionUrl);
 

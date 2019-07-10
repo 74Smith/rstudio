@@ -151,13 +151,12 @@ void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& resp
    pMainWindow_->loadUrl(QUrl(QString::fromStdString(signInUrl)));
 }
 
-Error RemoteDesktopSessionLauncher::getWorkspacesUrl(std::string* pUrl)
+WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
 {
    static std::string workspacesUrl;
    if (!workspacesUrl.empty())
    {
-      *pUrl = workspacesUrl;
-      return Success();
+      return WorkspacesRequestState(true, workspacesUrl);
    }
 
    std::string url = server_.url();
@@ -172,27 +171,34 @@ Error RemoteDesktopSessionLauncher::getWorkspacesUrl(std::string* pUrl)
    http::Response response;
    Error error = sendRequest(request, &response);
    if (error)
-      return error;
+      return WorkspacesRequestState(error);
 
    if (response.statusCode() == http::status::MovedTemporarily)
    {
       showUserSignInPage(response);
+      return WorkspacesRequestState(true);
    }
    else if (response.statusCode() == http::status::MovedPermanently)
    {
       workspacesUrl = response.headerValue("Location");
       if (!boost::ends_with(workspacesUrl, "/"))
          workspacesUrl += "/";
-      *pUrl = workspacesUrl;
+
+      return WorkspacesRequestState(true, workspacesUrl);
+   }
+   else if (response.statusCode() == http::status::NotFound)
+   {
+      // we allow a 404 response, which indicates that single session mode is in use
+      // in that case, we will just connect straight to the server's root url
+      return WorkspacesRequestState(false, std::string());
    }
    else
    {
-      return systemError(boost::system::errc::protocol_error,
-                         "Received invalid response type from server: " + response.statusMessage(),
-                         ERROR_LOCATION);
+      Error err = systemError(boost::system::errc::protocol_error,
+                              "Received invalid response type from server: " + response.statusMessage(),
+                              ERROR_LOCATION);
+      return WorkspacesRequestState(err);
    }
-
-   return Success();
 }
 
 Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
@@ -207,16 +213,24 @@ Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
    }
 
    // check to see if a session already exists on the server
-   std::string workspacesUrl;
-   Error error = getWorkspacesUrl(&workspacesUrl);
-   if (error)
-      return error;
+   WorkspacesRequestState state = getWorkspacesUrl();
+   if (state.error)
+      return state.error;
 
-   // if the url is empty, that means the user needs to auth
-   // do not continue for now (we will be reinvoked when auth has been captured)
-   if (workspacesUrl.empty())
+   // if the user needs to auth, do not continue for now
+   // (we will be reinvoked when auth has been captured)
+   if (state.authenticating)
       return Success();
 
+   if (!state.workspacesEnabled)
+   {
+      // if workspaces is not enabled, we can only connect to one session
+      // since we are in single session mode - simply return the server url
+      *pSessionUrl = server_.url();
+      return Success();
+   }
+
+   const std::string& workspacesUrl = state.workspacesUrl;
    http::URL url(workspacesUrl + "model");
 
    http::Request request;
@@ -226,7 +240,7 @@ Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
    LOG_DEBUG_MESSAGE("Getting session URL from " + url.absoluteURL());
 
    http::Response response;
-   error = sendRequest(request, &response);
+   Error error = sendRequest(request, &response);
    if (error)
       return error;
 
