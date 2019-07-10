@@ -53,7 +53,7 @@ boost::shared_ptr<Plugin> pluginFactory(boost::asio::io_service& ioService,
                                         const PluginFixture& pluginFixture)
 {
    return boost::shared_ptr<Plugin>(
-            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 1, 3, 24, 512));
+            new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3, 24, 512));
 }
 
 std::string getSockPath()
@@ -534,7 +534,7 @@ context("ApiTests")
       {
          return boost::shared_ptr<Plugin>(
                   new Plugin(ioService, cluster, callbacks,
-                             instanceCount++ > 0 ? fixture1.factory : fixture2.factory, 1, 1, 1, 3, 24, 512));
+                             instanceCount++ > 0 ? fixture1.factory : fixture2.factory, 1, 1, 3, 24, 512));
       };
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
@@ -674,7 +674,7 @@ context("ApiTests")
                          PluginCallbacks callbacks)
       {
          boost::shared_ptr<Plugin> plugin(new Plugin(ioService, cluster, callbacks,
-                                   instanceCount == 0 ? fixture1.factory : fixture2.factory, 1, 1, 1, 3, 24, 512));
+                                   instanceCount == 0 ? fixture1.factory : fixture2.factory, 1, 1, 3, 24, 512));
          instanceCount.fetch_add(1);
          return plugin;
       };

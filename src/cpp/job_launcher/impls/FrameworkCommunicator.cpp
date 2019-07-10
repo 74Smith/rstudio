@@ -361,16 +361,6 @@ RequestHandlerCallbackVisitor::operator()(const JobNetworkRequestHandler& handle
       handler(boost::static_pointer_cast<JobNetworkRequest>(request));
 }
 
-void
-FrameworkCommunicator::
-RequestHandlerCallbackVisitor::operator()(const VersionRequestHandler& handler)
-{
-   if (!handler)
-      logEmptyRequestHandler("VersionRequestHandler");
-   else
-      handler(boost::static_pointer_cast<VersionRequest>(request));
-}
-
 void FrameworkCommunicator::
 RequestHandlerCallbackVisitor::logEmptyRequestHandler(const std::string& type)
 {

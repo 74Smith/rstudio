@@ -159,20 +159,18 @@ Server& server()
    return *s_instance;
 }
 
-// Next Request ID starts at 2 since the first two reqests are Version (0) and Bootstrap(1).
 Server::Server(const std::string& address,
                const std::string& port,
                bool authEnabled,
                const std::string& adminGroup)
    : address_(address), port_(port), authEnabled_(authEnabled), adminGroup_(adminGroup),
-     nextRequestId_(2), totalRequests_(0), connectionCount_(0)
+     nextRequestId_(1), totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Launcher", std::string()));
    serverType_ = TCPServerType;
    LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
 }
 
-// Next Request ID starts at 2 since the first two reqests are Version (0) and Bootstrap(1).
 Server::Server(const std::string& address,
                const std::string& port,
                const std::string& certFile,
@@ -180,7 +178,7 @@ Server::Server(const std::string& address,
                bool authEnabled,
                const std::string& adminGroup)
    : address_(address), port_(port), certFile_(certFile), certKeyFile_(certKeyFile),
-     authEnabled_(authEnabled), adminGroup_(adminGroup), nextRequestId_(2), totalRequests_(0),
+     authEnabled_(authEnabled), adminGroup_(adminGroup), nextRequestId_(1), totalRequests_(0),
      connectionCount_(0)
 {
    httpServer_.reset(new http::SslAsyncServer("RStudio Job Launcher", std::string()));
@@ -188,10 +186,9 @@ Server::Server(const std::string& address,
    LOG_DEBUG_MESSAGE("Created SslAsyncServer");
 }
 
-// Next Request ID starts at 2 since the first two reqests are Version (0) and Bootstrap(1).
 Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::string& adminGroup)
    : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), adminGroup_(adminGroup),
-     nextRequestId_(2), totalRequests_(0), connectionCount_(0)
+     nextRequestId_(1), totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Launcher", std::string(),
                                                       core::system::UserReadWriteMode));

@@ -33,7 +33,6 @@ namespace job_launcher {
 #define kConfigThreadPoolSize           "thread-pool-size"
 #define kConfigRequestTimeoutSeconds    "request-timeout-seconds"
 #define kConfigBootstrapTimeoutSeconds  "bootstrap-timeout-seconds"
-#define kConfigVersionTimeoutSeconds    "version-timeout-seconds"
 #define kConfigEnableDebugLogging       "enable-debug-logging"
 #define kConfigUnprivilegedMode         "unprivileged"
 #define kConfigScratchPath              "scratch-path"

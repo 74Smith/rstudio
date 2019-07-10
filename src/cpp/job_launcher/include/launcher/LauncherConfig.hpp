@@ -67,7 +67,6 @@ public:
    int threadPoolSize() const;
    unsigned int requestTimeoutSeconds() const;
    unsigned int bootstrapTimeoutSeconds() const;
-   unsigned int versionTimeoutSeconds() const;
    unsigned int heartbeatIntervalSeconds() const;
    unsigned int jobExpiryHours() const;
    uint32_t maxMessageSize() const;

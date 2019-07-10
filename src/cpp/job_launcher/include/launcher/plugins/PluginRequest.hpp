@@ -48,8 +48,7 @@ struct RequestType
       JobOutputRequest = 6,
       JobResourceUtilizationRequest = 7,
       JobNetworkRequest = 8,
-      ClusterInfoRequest = 9,
-      VersionRequest = 10
+      ClusterInfoRequest = 9
    };
 };
 
@@ -143,6 +142,10 @@ struct BootstrapRequest : public PluginRequest
    BootstrapRequest(const json::Object& json);
 
    virtual int messageType() const { return RequestType::BootstrapRequest; }
+
+   int majorVersion;
+   int minorVersion;
+   int patch;
 };
 
 typedef boost::function<void(boost::shared_ptr<BootstrapRequest>)> BootstrapRequestHandler;
@@ -308,21 +311,6 @@ struct JobNetworkRequest : public PluginRequest
 
 typedef boost::function<void(boost::shared_ptr<JobNetworkRequest>)>
 JobNetworkRequestHandler;
-
-struct VersionRequest : public PluginRequest
-{
-   VersionRequest();
-   VersionRequest(const json::Object& json);
-
-   virtual int messageType() const { return RequestType::VersionRequest; }
-
-   int majorVersion;
-   int minorVersion;
-   int patch;
-};
-
-typedef boost::function<void(boost::shared_ptr<VersionRequest>)>
-VersionRequestHandler;
 
 } // namespace plugins
 } // namespace job_launcher

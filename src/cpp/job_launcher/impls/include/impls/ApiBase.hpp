@@ -58,7 +58,6 @@ public:
    //
    // performs validation and data formatting then calls virtual base overloads
    // to perform the actual implementation
-   void handleVersionRequest(boost::shared_ptr<VersionRequest> request);
    void handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request);
    void handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    void handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request);

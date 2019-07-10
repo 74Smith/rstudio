@@ -42,17 +42,17 @@ namespace json = rapid_json;
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
                const PluginCallbacks& callbacks) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
-          DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, DEFAULT_VERSION_TIMEOUT_SECONDS, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
+          DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
           DEFAULT_MAX_MISSED_HEARTBEATS, DEFAULT_JOB_EXPIRY_HOURS, DEFAULT_MAX_MESSAGE_SIZE)
 
 {
 }
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
-               const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds, unsigned int versionTimeoutSeconds,
+               const PluginCallbacks& callbacks, unsigned int bootstrapTimeoutSeconds,
                unsigned int heartbeatIntervalSeconds, unsigned int jobExpiryHours, uint32_t maxMessageSize) :
    Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
-          bootstrapTimeoutSeconds, versionTimeoutSeconds, heartbeatIntervalSeconds,
+          bootstrapTimeoutSeconds, heartbeatIntervalSeconds,
           DEFAULT_MAX_MISSED_HEARTBEATS, jobExpiryHours, maxMessageSize)
 
 {
@@ -60,7 +60,7 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
                const PluginCallbacks& callbacks, ChildProcFactory factory, unsigned int bootstrapTimeoutSec,
-               unsigned int versionTimeoutSec, unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats,
+               unsigned int heartbeatIntervalSec, unsigned int maxMissedHeartbeats,
                unsigned int jobExpiryHours, uint32_t maxMessageSize) :
    ioService_(ioService),
    cluster_(cluster),
@@ -68,9 +68,6 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
    messageHandler_(maxMessageSize),
    stopped_(false),
    childProcFactory_(factory),
-   VERSION_TIMEOUT_SECONDS(versionTimeoutSec),
-   versionSuccess_(false),
-   versionComplete_(false),
    BOOTSTRAP_TIMEOUT_SECONDS(bootstrapTimeoutSec),
    bootstrapSuccess_(false),
    bootstrapComplete_(false),
@@ -107,11 +104,6 @@ Error Plugin::start()
 
    childProcess_ = childProcFactory_(ioService_, pluginFile.absolutePath());
    Error error = childProcess_->run(callbacks);
-   if (error)
-      return error;
-
-   // negotiate the version.
-   error = negotiateVersion();
    if (error)
       return error;
 
@@ -159,48 +151,6 @@ Error Plugin::stop()
    END_LOCK_MUTEX
 
    // keep compiler happy
-   return Success();
-}
-
-Error Plugin::negotiateVersion()
-{
-   LOG_INFO_MESSAGE("Negotiating version with plugin " + cluster_->name());
-
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
-   VersionRequest request;
-   sendRequestImpl(request, false);
-
-   // Block until we get a response or timeout.
-   bool success = true;
-   if (!versionComplete_)
-   {
-      success = versionSignal_.timed_wait<boost::posix_time::seconds>(
-            lock,
-            boost::posix_time::seconds(VERSION_TIMEOUT_SECONDS),
-            [this]() { return versionComplete_.load(); });
-   }
-
-   if (!success)
-   {
-      return systemError(boost::system::errc::timed_out,
-                         "Did not receive VersionResponse from plugin " + cluster_->name() +
-                         " within timeout: " + safe_convert::numberToString(VERSION_TIMEOUT_SECONDS) +
-                         " seconds",
-                         ERROR_LOCATION);
-   }
-   else if (!versionSuccess_)
-   {
-      std::string versionStr = std::to_string(version::kPluginApiVersionMajor) +
-            "." +
-            std::to_string(version::kPluginApiVersionMinor) +
-            "." +
-            std::to_string(version::kPluginApiVersionPatch);
-      return systemError(boost::system::errc::protocol_error,
-                         "Plugin " + cluster_->name() + " does not support this Plugin API version: " + versionStr,
-                         ERROR_LOCATION);
-   }
-
    return Success();
 }
 
@@ -327,21 +277,10 @@ void Plugin::onExit(int exitCode)
    LOG_INFO_MESSAGE("Plugin " + cluster_->name() +
                     " exited with code " + safe_convert::numberToString<int>(exitCode));
 
-   // If we are bootstrapping or negotiating version, we do not invoke exit handlers
+   // If we are bootstrapping, we do not invoke exit handlers
    // since these calls are synchronous.
    // Instead, notify that bootstrapping failed
-   if (!versionComplete_.load())
-   {
-      LOCK_MUTEX(mutex_)
-      {
-         versionSuccess_ = false;
-         versionComplete_ = true;
-         versionSignal_.notify_all();
-      }
-      END_LOCK_MUTEX
-      return;
-   }
-   else if (!bootstrapComplete_.load())
+   if (!bootstrapComplete_.load())
    {
       LOCK_MUTEX(mutex_)
       {
@@ -472,10 +411,6 @@ void Plugin::parseMessage(const std::string& message)
    {
       if ((response->requestId == 0) && (response->responseId == 0))
       {
-         handleVersionResponse(response);
-      }
-      else if (response->requestId == 1 && response->responseId == 1)
-      {
          handleBootstrapResponse(response);
       }
       else if (callbacks_.onResponse)
@@ -490,22 +425,10 @@ void Plugin::handleError(const Error& error)
 {
    BOOST_ASSERT(error);
 
-   // If we are bootstrapping or negotiating version, we do not invoke error handlers
+   // If we are bootstrapping, we do not invoke error handlers
    // since these calls are synchronous.
    // Instead, log the error ourselves and notify that bootstrapping failed
-   if (!versionComplete_.load())
-   {
-      LOG_ERROR(error);
-      LOCK_MUTEX(mutex_)
-      {
-         versionSuccess_ = false;
-         versionComplete_ = true;
-         versionSignal_.notify_all();
-      }
-      END_LOCK_MUTEX
-      return;
-   }
-   else if (!bootstrapComplete_.load())
+   if (!bootstrapComplete_.load())
    {
       LOG_ERROR(error);
       LOCK_MUTEX(mutex_)
@@ -540,22 +463,6 @@ void Plugin::handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pB
 
       // notify bootstrap completion
       bootstrapSignal_.notify_all();
-   }
-   END_LOCK_MUTEX
-}
-
-void Plugin::handleVersionResponse(const boost::shared_ptr<PluginResponse>& pVersionResp)
-{
-   // Right now we don't look at the version returned in the response, since the plugin will error out if
-   // it doesn't support that version, but later on if we decide to keep strict track of the differences
-   // between major versions, it's possible the launcher could fall back to an older API version to support
-   // an out of date plugin.
-   LOCK_MUTEX(mutex_)
-   {
-      versionSuccess_ = pVersionResp ->messageType() == ResponseType::VersionResponse;
-      versionComplete_ = true;
-
-      versionSignal_.notify_all();
    }
    END_LOCK_MUTEX
 }

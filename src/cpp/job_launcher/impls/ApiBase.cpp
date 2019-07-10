@@ -52,8 +52,6 @@ Error ApiBase::init()
                                   boost::bind(&ApiBase::handleGetJobResourceUtilization, this, _1));
    comms_->registerRequestHandler((JobNetworkRequestHandler)
                                   boost::bind(&ApiBase::handleGetJobNetwork, this, _1));
-   comms_->registerRequestHandler((VersionRequestHandler)
-                                  boost::bind(&ApiBase::handleVersionRequest, this, _1));
 
    // create job status notifier
    notifier_ = createJobStatusNotifier();
@@ -73,16 +71,9 @@ Error ApiBase::init()
    return Success();
 }
 
-void ApiBase::handleVersionRequest(boost::shared_ptr<VersionRequest> request)
+void ApiBase::handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request)
 {
-   if (version::kPluginApiVersionMajor == request->majorVersion)
-   {
-      comms_->sendResponse(
-         VersionResponse(
-            request->requestId,
-            nextResponseId()));
-   }
-   else
+   if (version::kPluginApiVersionMajor != request->majorVersion)
    {
       std::string launcherVersion =
          std::to_string(request->majorVersion) + "." +
@@ -94,15 +85,14 @@ void ApiBase::handleVersionRequest(boost::shared_ptr<VersionRequest> request)
             nextResponseId(),
             ResponseError::UnsupportedVersion,
             "The plugin supports API version " +
-               std::to_string(version::kPluginApiVersionMajor) +
-               ".X.XXXX. The launcher's API version is " +
-               launcherVersion));
+            std::to_string(version::kPluginApiVersionMajor) +
+            ".X.XXXX. The launcher's API version is " +
+            launcherVersion));
    }
-}
-
-void ApiBase::handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request)
-{
-   onBootstrapRequest(request->requestId);
+   else
+   {
+      onBootstrapRequest(request->requestId);
+   }
 }
 
 void ApiBase::handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)

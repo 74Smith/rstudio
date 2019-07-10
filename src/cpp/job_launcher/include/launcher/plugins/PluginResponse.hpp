@@ -46,8 +46,7 @@ struct ResponseType
       JobOutputResponse = 5,
       JobResourceUtilizationResponse = 6,
       JobNetworkResponse = 7,
-      ClusterInfoResponse = 8,
-      VersionResponse = 9
+      ClusterInfoResponse = 8
    };
 };
 
@@ -124,6 +123,10 @@ struct BootstrapResponse : public PluginResponse
    BootstrapResponse(const json::Object& json);
 
    virtual int messageType() const { return ResponseType::BootstrapResponse; }
+
+   int majorVersion;
+   int minorVersion;
+   int patch;
 };
 
 // ClusterInfoResponse
@@ -302,20 +305,6 @@ struct JobNetworkResponse : public PluginResponse
 typedef boost::function<void(const boost::shared_ptr<JobNetworkResponse>&)>
         JobNetworkResponseHandler;
 
-// Version Response
-// returns the plugin api version that the plugin is using. If the major versions match, the plugin is comaptible
-// with the launcher.
-struct VersionResponse : public PluginResponse
-{
-   VersionResponse(const json::Object& json);
-   VersionResponse(uint64_t requestId, uint64_t responseId);
-
-   virtual int messageType() const { return ResponseType::VersionResponse; }
-
-   int majorVersion;
-   int minorVersion;
-   int patch;
-};
 
 } // namespace plugins
 } // namespace job_launcher

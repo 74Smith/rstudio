@@ -108,8 +108,6 @@ boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& jso
          return boost::shared_ptr<JobNetworkRequest>(new JobNetworkRequest(json));
       case static_cast<int>(RequestType::ClusterInfoRequest):
          return boost::shared_ptr<PluginRequest>(new ClusterInfoRequest(json));
-      case static_cast<int>(RequestType::VersionRequest):
-         return boost::shared_ptr<PluginRequest>(new VersionRequest(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString<int>(messageType));
@@ -128,13 +126,40 @@ HeartbeatRequest::HeartbeatRequest(const json::Object& json) :
 }
 
 BootstrapRequest::BootstrapRequest():
-   PluginRequest(RequestType::BootstrapRequest, 1, "")
+   PluginRequest(RequestType::BootstrapRequest, 0, ""),
+   majorVersion(version::kPluginApiVersionMajor),
+   minorVersion(version::kPluginApiVersionMinor),
+   patch(version::kPluginApiVersionPatch)
 {
+   json::Object version;
+   version["major"] = majorVersion;
+   version["minor"] = minorVersion;
+   version["patch"] = patch;
+
+   data["version"] = version;
 }
 
 BootstrapRequest::BootstrapRequest(const json::Object& json):
    PluginRequest(json)
 {
+   json::Object versionObj;
+   Error error = json::readObject(data, "version", &versionObj);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(versionObj,
+                            "major", &majorVersion,
+                            "minor", &minorVersion,
+                            "patch", &patch);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
 }
 
 ClusterInfoRequest::ClusterInfoRequest(uint64_t requestId,
@@ -398,57 +423,6 @@ JobNetworkRequest::JobNetworkRequest(const json::Object& json) :
       LOG_ERROR(error);
       isValid_ = false;
       return;
-   }
-}
-
-VersionRequest::VersionRequest() :
-   PluginRequest(RequestType::VersionRequest, 0, "")
-{
-   json::Object version;
-   version["major"] = version::kPluginApiVersionMajor;
-   version["minor"] = version::kPluginApiVersionMinor;
-   version["patch"] = version::kPluginApiVersionPatch;
-
-   majorVersion = version::kPluginApiVersionMajor;
-   minorVersion = version::kPluginApiVersionMinor;
-   patch = version::kPluginApiVersionPatch;
-
-   data["version"] = version;
-}
-
-VersionRequest::VersionRequest(const json::Object& json) :
-   PluginRequest(json)
-{
-   json::Object version;
-   Error error = json::readObject(json, "version", &version);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
-
-   error = json::readObject(version, "major", &majorVersion);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
-
-   error = json::readObject(version, "minor", &minorVersion);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
-
-   error = json::readObject(version, "patch", &patch);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
    }
 }
 

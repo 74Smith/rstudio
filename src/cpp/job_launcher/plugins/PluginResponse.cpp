@@ -89,8 +89,6 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       case ResponseType::JobNetworkResponse:
          return boost::shared_ptr<PluginResponse>(new JobNetworkResponse(json));
-      case ResponseType::VersionResponse:
-         return boost::shared_ptr<PluginResponse>(new VersionResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString<int>(messageType));
@@ -184,13 +182,40 @@ ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :
 }
 
 BootstrapResponse::BootstrapResponse(uint64_t requestId, uint64_t responseId) :
-   PluginResponse(ResponseType::BootstrapResponse, requestId, responseId)
+   PluginResponse(ResponseType::BootstrapResponse, requestId, responseId),
+   majorVersion(version::kPluginApiVersionMajor),
+   minorVersion(version::kPluginApiVersionMinor),
+   patch(version::kPluginApiVersionPatch)
 {
+   json::Object version;
+   version["major"] = majorVersion;
+   version["minor"] = minorVersion;
+   version["patch"] = patch;
+
+   data["version"] = version;
 }
 
 BootstrapResponse::BootstrapResponse(const json::Object& json) :
    PluginResponse(json)
 {
+   json::Object versionObj;
+   Error error = json::readObject(data, "version", &versionObj);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(versionObj,
+                            "major", &majorVersion,
+                            "minor", &minorVersion,
+                            "patch", &patch);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
 }
 
 Job::Job(const json::Object& json)
@@ -459,56 +484,6 @@ JobNetworkResponse::JobNetworkResponse(uint64_t requestId, uint64_t responseId,
 {
    data["host"] = host;
    data["ipAddresses"] = json::toJsonArray(ipAddrs);
-}
-
-VersionResponse::VersionResponse(const json::Object& json) :
-   PluginResponse(json)
-{
-   json::Object version;
-   Error error = json::readObject(json, "version", &version);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
-
-   error = json::readObject(version, "major", &majorVersion);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
-
-   error = json::readObject(version, "minor", &minorVersion);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
-
-   error = json::readObject(version, "patch", &patch);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-   }
-}
-
-VersionResponse::VersionResponse(uint64_t requestId, uint64_t responseId) :
-   PluginResponse(ResponseType::VersionResponse, requestId, responseId),
-   majorVersion(version::kPluginApiVersionMajor),
-   minorVersion(version::kPluginApiVersionMinor),
-   patch(version::kPluginApiVersionPatch)
-{
-   json::Object version;
-   version["major"] = majorVersion;
-   version["minor"] = minorVersion;
-   version["patch"] = patch;
-
-   data["version"] = version;
 }
 
 } // namespace plugins

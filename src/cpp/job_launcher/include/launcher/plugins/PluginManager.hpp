@@ -118,7 +118,6 @@ public:
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  unsigned int requestTimeoutSeconds = DEFAULT_REQUEST_TIMEOUT_SECONDS,
                  unsigned int bootstrapTimeoutSeconds = DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS,
-                 unsigned int versionTimeoutSeconds = DEFAULT_VERSION_TIMEOUT_SECONDS,
                  unsigned int heartbeatIntervalSeconds = DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
                  unsigned int jobExpiryHours = DEFAULT_JOB_EXPIRY_HOURS,
                  uint32_t maxMessageSize = DEFAULT_MAX_MESSAGE_SIZE,
@@ -140,7 +139,6 @@ public:
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  unsigned int requestTimeoutSeconds,
                  unsigned int bootstrapTimeoutSeconds,
-                 unsigned int versionTimeoutSeconds,
                  unsigned int heartbeatIntervalSeconds,
                  unsigned int jobExpiryHours,
                  uint32_t maxMessageSize,
@@ -266,9 +264,6 @@ private:
 
    // how long a plugin may take to properly bootstrap
    const unsigned int bootstrapTimeoutSeconds_;
-
-   // how long a plugin may take to negotiate the version
-   const unsigned int versionTimeoutSeconds_;
 
    const unsigned int heartbeatIntervalSeconds_;
    const unsigned int jobExpiryHours_;
