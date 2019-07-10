@@ -89,7 +89,6 @@ public class DesktopApplicationHeader implements ApplicationHeader,
                           Provider<DesktopHooks> pDesktopHooks,
                           Provider<CodeSearch> pCodeSearch,
                           Provider<UIPrefs> pUIPrefs,
-                          Provider<ProductEditionInfo> pEditionInfo,
                           ErrorManager errorManager,
                           GlobalDisplay globalDisplay,
                           ApplicationQuit appQuit)
