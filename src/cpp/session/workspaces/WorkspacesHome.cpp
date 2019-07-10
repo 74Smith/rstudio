@@ -1087,7 +1087,20 @@ void downloadSessionRequestHandler(const core::http::Request& request,
 
    std::string referer = request.headerValue("Referer");
    payload["sessionUrl"] = createSessionUrl(referer, scope);
-   payload["serverUrl"] = referer;
+
+   std::string serverUrl;
+   std::string hostScopePath;
+   parseSessionUrl(referer, nullptr, &hostScopePath, nullptr);
+
+   // if we got a scope path then take everything before
+   // it and append our target scope path
+   if (!hostScopePath.empty())
+   {
+      // extract the base url
+      size_t pos = referer.find(hostScopePath);
+      serverUrl = referer.substr(0, pos);
+   }
+   payload["serverUrl"] = serverUrl;
 
    pResponse->setContentType("application/x-rdp-rsp");
    pResponse->setBody(json::write(payload));
