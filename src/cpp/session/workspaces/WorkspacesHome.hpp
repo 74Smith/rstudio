@@ -64,6 +64,9 @@ void suspendSessionsRequestHandler(
 void updateSessionLaunchParamsHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 
+void downloadSessionRequestHandler(const core::http::Request& request,
+                                   core::http::Response* pResponse);
+
 void handleEvent(const server_core::DistributedEvent& event,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection);
 

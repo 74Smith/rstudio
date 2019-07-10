@@ -756,6 +756,9 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeUpdateLaunchParams,
                                      home::updateSessionLaunchParamsHandler);
 
+      httpServer_.addBlockingHandler(kWorkspacesHomeDownloadSession,
+                                     home::downloadSessionRequestHandler);
+
       error = distributed_events::initializeAsync(home::handleEvent);
       if (error)
          LOG_ERROR(error);

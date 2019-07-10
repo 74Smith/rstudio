@@ -1062,6 +1062,37 @@ void updateSessionLaunchParamsHandler(
    pResponse->setStatusCode(http::status::Ok);
 }
 
+void downloadSessionRequestHandler(const core::http::Request& request,
+                                   core::http::Response* pResponse)
+{
+   using namespace r_util;
+
+   size_t index = request.uri().find_last_of("/");
+   std::string path = request.uri().substr(index);
+   size_t extIndex = path.find(".rdprsp");
+   if (extIndex == std::string::npos)
+   {
+      pResponse->setError(http::status::BadRequest, "Invalid session file specified");
+      return;
+   }
+
+   std::string fullSessionId = path.substr(0, extIndex - 1);
+   std::string projectId = fullSessionId.substr(fullSessionId.size() - 16, 8);
+   std::string sessionId = fullSessionId.substr(fullSessionId.size() - 8);
+
+   ProjectId pid(projectId);
+   SessionScope scope = SessionScope::fromProjectId(pid, sessionId);
+
+   json::Object payload;
+
+   std::string referer = request.headerValue("Referer");
+   payload["sessionUrl"] = createSessionUrl(referer, scope);
+   payload["serverUrl"] = referer;
+
+   pResponse->setContentType("application/x-rdp-rsp");
+   pResponse->setBody(json::write(payload));
+}
+
 void initialize()
 {
    Error error = socket_rpc::initialize();
