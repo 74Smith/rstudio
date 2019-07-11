@@ -465,6 +465,19 @@ void Plugin::handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pB
       bootstrapSignal_.notify_all();
    }
    END_LOCK_MUTEX
+
+   // Log the version received from the plugin.
+   if (bootstrapSuccess_)
+   {
+      boost::shared_ptr<BootstrapResponse> bootstrapResponse = boost::static_pointer_cast<BootstrapResponse>(pBootstrap);
+      util::debugLog([=]
+      {
+         return "Plugin " + name() + " is using API version " +
+                std::to_string(bootstrapResponse->majorVersion) + "." +
+                std::to_string(bootstrapResponse->minorVersion) + "." +
+                std::to_string(bootstrapResponse->patch);
+      });
+   }
 }
 
 void Plugin::sendHeartbeat(const PluginRequest& request)
