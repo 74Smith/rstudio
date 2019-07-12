@@ -110,25 +110,28 @@ Note that for heartbeats, the request and response IDs are always 0.
 
 **BootstrapRequest**
 
-Field name | Field value
------------------ | ---
-messageType | 1
-requestId | 0
+Field name | Description | Field value
+---------- | ----------- | -----------
+messageType | | 1
+requestId | | 0
+version | Object which describes a version. | Version. See below for details.
 
 Sample payload
 
 ```json
 {
    "messageType": 1,
-   "requestId": 0
+   "requestId": 0,
+   "version" : { "major" : 1, "minor": 0, "patch": 2 }
 }
 ```
 
 **BootstrapResponse**
 
-Field name | Field value
------------------ | ---
-messageType | 1
+Field name | Description | Field value
+---------- | ----------- | -----------
+messageType | | 1
+version | Object which describes a version. | Version. See below for details.
 
 Sample payload
 
@@ -137,8 +140,17 @@ Sample payload
    "messageType": 1,
    "requestId": 0,
    "responseId": 0
+   "version" : { "major" : 1, "minor": 0, "patch": 0 }
 }
 ```
+
+**Version**
+
+Field name | Description | Field value
+---------- | ----------- | -----------
+major | The major version number. | Integer Number
+minor | The minor version number. | Integer Number
+patch | The patch version number. | Integer Number
 
 ### Cluster Info
 
