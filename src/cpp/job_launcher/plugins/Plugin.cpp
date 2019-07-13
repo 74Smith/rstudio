@@ -478,6 +478,11 @@ void Plugin::handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pB
                 std::to_string(bootstrapResponse->patch);
       });
    }
+   else if (pBootstrap->messageType() == ResponseType::ErrorResponse)
+   {
+      boost::shared_ptr<ErrorResponse> errorResponse = boost::static_pointer_cast<ErrorResponse>(pBootstrap);
+      LOG_ERROR_MESSAGE("Failed to properly bootstrap plugin " + name() + ": " + errorResponse->errorMessage);
+   }
 }
 
 void Plugin::sendHeartbeat(const PluginRequest& request)
