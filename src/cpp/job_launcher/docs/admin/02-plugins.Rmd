@@ -546,7 +546,8 @@ JobNotFound = 3,
 JobNotRunning = 6,
 JobOutputNotFound = 7,
 InvalidJobState = 8,
-JobControlFailure = 9
+JobControlFailure = 9,
+UnsupportedVersionError = 10
 ```
 
 For example, to indicate a `JobNotFound` error:
