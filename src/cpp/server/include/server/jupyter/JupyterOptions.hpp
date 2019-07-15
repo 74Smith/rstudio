@@ -55,6 +55,7 @@ public:
 
    bool sessionNoProfile() const { return sessionNoProfile_; }
    int sessionCullMinutes() const { return sessionCullMinutes_; }
+   int sessionShutdownMinutes() const { return sessionShutdownMinutes_; }
    bool sessionCullConnected() const { return sessionCullConnected_; }
 
    const std::string& defaultSessionCluster() const { return defaultSessionCluster_; }
@@ -77,6 +78,7 @@ private:
 
    bool sessionNoProfile_;
    int sessionCullMinutes_;
+   int sessionShutdownMinutes_;
    bool sessionCullConnected_;
 
    std::string defaultSessionCluster_;

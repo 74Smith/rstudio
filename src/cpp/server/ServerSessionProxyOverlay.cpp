@@ -505,7 +505,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             s_jupyterSessionTokens.insert(pContext->sessionIdentifier(), token);
 
             // perform proxy
-            proxyToLauncherEndpoints(pContext, pSessionEndpoints, errorHandler);
+            proxyToLauncherEndpoints(pContext, pEndpoints, errorHandler);
          };
 
          // we need to modify the request to ensure it has the correct access token
