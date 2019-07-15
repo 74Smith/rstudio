@@ -351,6 +351,11 @@ public:
       return terminalPort_;
    }
 
+   bool forwardStdStreamsToParent() const
+   {
+      return forwardStdStreamsToParent_;
+   }
+
    bool allowTerminalWebsockets() const
    {
       return allowOverlay() || allowTerminalWebsockets_;
@@ -671,6 +676,7 @@ private:
    int webSocketHandshakeTimeoutMs_;
    bool packageOutputToPackageFolder_;
    std::string terminalPort_;
+   bool forwardStdStreamsToParent_;
 
    // r
    std::string coreRSourcePath_;

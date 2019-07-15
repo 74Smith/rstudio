@@ -375,7 +375,10 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
 
       if (options().logStderr())
+      {
          profile.config.args.push_back({"--log-stderr", "1"});
+         profile.config.args.push_back({"--forward-std-streams-to-parent", "1"});
+      }
    }
 
    // replace this executable with the session itself

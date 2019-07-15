@@ -43,6 +43,7 @@ namespace {
 
 void standardStreamCaptureThread(
        HANDLE hReadPipe,
+       int dupStdFd,
        const boost::function<void(const std::string&)>& outputHandler)
 {
    try
@@ -55,7 +56,17 @@ void standardStreamCaptureThread(
          if (::ReadFile(hReadPipe, &buffer, kBufferSize, &bytesRead, NULL))
          {
             if (bytesRead > 0)
+            {
                outputHandler(std::string(buffer, bytesRead));
+
+               if (dupStdFd != -1)
+               {
+                  if (::write(dupStdFd, buffer, bytesRead) == -1)
+                  {
+                     LOG_ERROR(LAST_SYSTEM_ERROR());
+                  }
+               }
+            }
          }
          else
          {
@@ -129,40 +140,80 @@ Error redirectToPipe(DWORD stdHandle,
    return Success();
 }
 
+Error redirectToPipe(DWORD stdHandle,
+                     int stdFd,
+                     FILE* fpStdFile,
+                     HANDLE* phReadPipe,
+                     int* dupStdFd)
+{
+   int newFd = ::dup(stdFd);
+   if (newFd == -1)
+      return systemError(errno, ERROR_LOCATION);
+
+   Error error = redirectToPipe(stdHandle, stdFd, fpStdFile, phReadPipe);
+   if (error)
+      return error;
+
+   *dupStdFd = newFd;
+   return Success();
+}
+
 
 } // anonymous namespace
 
 Error captureStandardStreams(
             const boost::function<void(const std::string&)>& stdoutHandler,
-            const boost::function<void(const std::string&)>& stderrHandler)
+            const boost::function<void(const std::string&)>& stderrHandler,
+            bool forwardOutputToOriginalDescriptors)
 {
    try
    {
-      // redirect stdout
-      HANDLE hReadStdoutPipe = NULL;
-      Error error = redirectToPipe(STD_OUTPUT_HANDLE, STDOUT_FILENO, stdout,
-                                   &hReadStdoutPipe);
-      if (error)
-         return error;
-
-      // capture stdout
-      boost::thread stdoutThread(boost::bind(standardStreamCaptureThread,
-                                             hReadStdoutPipe,
-                                             stdoutHandler));
-
-      // optionally redirect stderror if handler was provided
-      HANDLE hReadStderrPipe = NULL;
-      if (stderrHandler)
+      if (!stdoutHandler && !stderrHandler)
       {
-         // redirect stderr
-         error = redirectToPipe(STD_ERROR_HANDLE, STDERR_FILENO, stderr,
-                                &hReadStderrPipe);
+         return systemError(boost::system::errc::invalid_argument,
+                            "At least one of stdoutHandler and stderrHandler must be set",
+                            ERROR_LOCATION);
+      }
+
+      Error error;
+      HANDLE hReadStdoutPipe = NULL;
+      HANDLE hReadStderrPipe = NULL;
+      int dupStdoutFd = -1;
+      int dupStderrFd = -1;
+
+      // redirect stdout if handler was provided
+      if (stdoutHandler)
+      {
+         if (!forwardOutputToOriginalDescriptors)
+            error = redirectToPipe(STD_OUTPUT_HANDLE, STDOUT_FILENO, stdout, &hReadStdoutPipe);
+         else
+            error = redirectToPipe(STD_OUTPUT_HANDLE, STDOUT_FILENO, stdout, &hReadStdoutPipe, &dupStdoutFd);
+
          if (error)
             return error;
 
+         // capture stdout
+         boost::thread stdoutThread(boost::bind(standardStreamCaptureThread,
+                                                hReadStdoutPipe,
+                                                dupStdoutFd,
+                                                stdoutHandler));
+      }
+
+      // redirect stderror if handler was provided
+      if (stderrHandler)
+      {
+         if (!forwardOutputToOriginalDescriptors)
+            error = redirectToPipe(STD_ERROR_HANDLE, STDERR_FILENO, stderr, &hReadStderrPipe);
+         else
+            error = redirectToPipe(STD_ERROR_HANDLE, STDERR_FILENO, stderr, &hReadStderrPipe, &dupStderrFd);
+
+         if (error)
+            return error;
          // capture stderr
+
          boost::thread stderrThread(boost::bind(standardStreamCaptureThread,
                                                 hReadStderrPipe,
+                                                dupStderrFd,
                                                 stderrHandler));
       }
 
