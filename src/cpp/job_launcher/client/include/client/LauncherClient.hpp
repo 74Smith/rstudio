@@ -231,7 +231,7 @@ private:
    std::string createLauncherAuthCookie(const std::string& username,
                                         const core::http::Request& request);
 
-   void chunkHandler(const core::http::Response& response,
+   bool chunkHandler(const core::http::Response& response,
                      const std::string& chunk,
                      boost::shared_ptr<std::string> pChunkBuffer,
                      const boost::function<void(void)>& cleanup,
