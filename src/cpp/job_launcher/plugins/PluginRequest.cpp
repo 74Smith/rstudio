@@ -19,6 +19,8 @@
 
 #include <core/SafeConvert.hpp>
 
+#include <launcher/LauncherVersion.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
@@ -124,13 +126,40 @@ HeartbeatRequest::HeartbeatRequest(const json::Object& json) :
 }
 
 BootstrapRequest::BootstrapRequest():
-   PluginRequest(RequestType::BootstrapRequest, 0, "")
+   PluginRequest(RequestType::BootstrapRequest, 0, ""),
+   majorVersion(version::kPluginApiVersionMajor),
+   minorVersion(version::kPluginApiVersionMinor),
+   patch(version::kPluginApiVersionPatch)
 {
+   json::Object version;
+   version["major"] = majorVersion;
+   version["minor"] = minorVersion;
+   version["patch"] = patch;
+
+   data["version"] = version;
 }
 
 BootstrapRequest::BootstrapRequest(const json::Object& json):
    PluginRequest(json)
 {
+   json::Object versionObj;
+   Error error = json::readObject(data, "version", &versionObj);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(versionObj,
+                            "major", &majorVersion,
+                            "minor", &minorVersion,
+                            "patch", &patch);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
 }
 
 ClusterInfoRequest::ClusterInfoRequest(uint64_t requestId,
@@ -385,7 +414,8 @@ JobNetworkRequest::JobNetworkRequest(uint64_t requestId, const std::string& user
    data["jobId"] = jobId;
 }
 
-JobNetworkRequest::JobNetworkRequest(const json::Object& json) : PluginRequest(json)
+JobNetworkRequest::JobNetworkRequest(const json::Object& json) :
+   PluginRequest(json)
 {
    Error error = json::readObject(json, "jobId", &jobId);
    if (error)
@@ -395,6 +425,7 @@ JobNetworkRequest::JobNetworkRequest(const json::Object& json) : PluginRequest(j
       return;
    }
 }
+
 
 } // namespace plugins
 } // namespace job_launcher

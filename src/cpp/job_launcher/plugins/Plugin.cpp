@@ -27,6 +27,7 @@
 
 #include <launcher/ConfigConstants.hpp>
 #include <launcher/LauncherConfig.hpp>
+#include <launcher/LauncherVersion.hpp>
 #include <launcher/plugins/PluginRequest.hpp>
 #include <launcher/Util.hpp>
 
@@ -275,9 +276,9 @@ void Plugin::onExit(int exitCode)
    LOG_INFO_MESSAGE("Plugin " + cluster_->name() +
                     " exited with code " + safe_convert::numberToString<int>(exitCode));
 
-   // if we are bootstrapping, we do not invoke exit handlers
-   // since the bootstrap call is synchronous
-   // instead, notify that bootstrapping failed
+   // If we are bootstrapping, we do not invoke exit handlers
+   // since these calls are synchronous.
+   // Instead, notify that bootstrapping failed
    if (!bootstrapComplete_.load())
    {
       LOCK_MUTEX(mutex_)
@@ -407,7 +408,7 @@ void Plugin::parseMessage(const std::string& message)
    // handle message
    if (response->messageType() != ResponseType::Heartbeat)
    {
-      if (response->requestId == 0 && response->responseId == 0)
+      if ((response->requestId == 0) && (response->responseId == 0))
       {
          handleBootstrapResponse(response);
       }
@@ -423,9 +424,9 @@ void Plugin::handleError(const Error& error)
 {
    BOOST_ASSERT(error);
 
-   // if we are bootstrapping, we do not invoke error handlers
-   // since the bootstrap call is synchronous
-   // instead, log the error ourselves and notify that bootstrapping failed
+   // If we are bootstrapping, we do not invoke error handlers
+   // since these calls are synchronous.
+   // Instead, log the error ourselves and notify that bootstrapping failed
    if (!bootstrapComplete_.load())
    {
       LOG_ERROR(error);
@@ -463,6 +464,24 @@ void Plugin::handleBootstrapResponse(const boost::shared_ptr<PluginResponse>& pB
       bootstrapSignal_.notify_all();
    }
    END_LOCK_MUTEX
+
+   // Log the version received from the plugin.
+   if (bootstrapSuccess_)
+   {
+      boost::shared_ptr<BootstrapResponse> bootstrapResponse = boost::static_pointer_cast<BootstrapResponse>(pBootstrap);
+      util::debugLog([=]
+      {
+         return "Plugin " + name() + " is using API version " +
+                std::to_string(bootstrapResponse->majorVersion) + "." +
+                std::to_string(bootstrapResponse->minorVersion) + "." +
+                std::to_string(bootstrapResponse->patch);
+      });
+   }
+   else if (pBootstrap->messageType() == ResponseType::ErrorResponse)
+   {
+      boost::shared_ptr<ErrorResponse> errorResponse = boost::static_pointer_cast<ErrorResponse>(pBootstrap);
+      LOG_ERROR_MESSAGE("Failed to properly bootstrap plugin " + name() + ": " + errorResponse->errorMessage);
+   }
 }
 
 void Plugin::sendHeartbeat(const PluginRequest& request)

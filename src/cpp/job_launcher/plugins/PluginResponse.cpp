@@ -20,6 +20,8 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <launcher/LauncherVersion.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace plugins {
@@ -179,13 +181,40 @@ ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :
 }
 
 BootstrapResponse::BootstrapResponse(uint64_t requestId, uint64_t responseId) :
-   PluginResponse(ResponseType::BootstrapResponse, requestId, responseId)
+   PluginResponse(ResponseType::BootstrapResponse, requestId, responseId),
+   majorVersion(version::kPluginApiVersionMajor),
+   minorVersion(version::kPluginApiVersionMinor),
+   patch(version::kPluginApiVersionPatch)
 {
+   json::Object version;
+   version["major"] = majorVersion;
+   version["minor"] = minorVersion;
+   version["patch"] = patch;
+
+   data["version"] = version;
 }
 
 BootstrapResponse::BootstrapResponse(const json::Object& json) :
    PluginResponse(json)
 {
+   json::Object versionObj;
+   Error error = json::readObject(data, "version", &versionObj);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::readObject(versionObj,
+                            "major", &majorVersion,
+                            "minor", &minorVersion,
+                            "patch", &patch);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
 }
 
 Job::Job(const json::Object& json)
