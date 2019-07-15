@@ -85,7 +85,10 @@ ProgramStatus Options::read()
       "whether to disable running of bash profile scripts when starting Jupyter sessions")
      ("session-cull-minutes",
       value<int>(&sessionCullMinutes_)->default_value(120),
-      "amount of minutes of idle time before a Jupyter session is culled")
+      "amount of minutes of idle time before a Jupyter session's kernels and terminals are culled")
+     ("session-shutdown-minutes",
+      value<int>(&sessionShutdownMinutes_)->default_value(5),
+      "amount of minutes of idle time before a Jupyter session is quit after kernels and terminals have been culled")
      ("session-cull-connected",
       value<bool>(&sessionCullConnected_)->default_value(true),
       "whether or not to cull sessions when a browser is connected");

@@ -1014,9 +1014,11 @@ void setProfile(const std::string& sessionUrl,
       // set the timeout arguments to automatically cull unused sessions
       if (jupyter::options().sessionCullMinutes() > 0)
       {
-         args.push_back({"--NotebookApp.shutdown_no_activity_timeout=60", std::string()});
+         std::string shutdownSecondsStr =
+               safe_convert::numberToString(jupyter::options().sessionShutdownMinutes() * 60);
+         args.push_back({"--NotebookApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
          if (pProfile->context.scope.isJupyterLab())
-            args.push_back({"--LabApp.shutdown_no_activity_timeout=60", std::string()});
+            args.push_back({"--LabApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
 
          args.push_back({"--MappingKernelManager.cull_interval=60", std::string()});
 
