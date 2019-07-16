@@ -43,7 +43,7 @@ namespace {
 
 void standardStreamCaptureThread(
        HANDLE hReadPipe,
-       int dupStdFd,
+       HANDLE hOrigStdHandle,
        const boost::function<void(const std::string&)>& outputHandler)
 {
    try
@@ -59,9 +59,9 @@ void standardStreamCaptureThread(
             {
                outputHandler(std::string(buffer, bytesRead));
 
-               if (dupStdFd != -1)
+               if (hOrigStdHandle)
                {
-                  if (::write(dupStdFd, buffer, bytesRead) == -1)
+                  if (!::WriteFile(hOrigStdHandle, buffer, bytesRead, nullptr, nullptr))
                   {
                      LOG_ERROR(LAST_SYSTEM_ERROR());
                   }
@@ -144,17 +144,21 @@ Error redirectToPipe(DWORD stdHandle,
                      int stdFd,
                      FILE* fpStdFile,
                      HANDLE* phReadPipe,
-                     int* dupStdFd)
+                     HANDLE* hOrigStdHandle)
 {
-   int newFd = ::dup(stdFd);
-   if (newFd == -1)
-      return systemError(errno, ERROR_LOCATION);
-
    Error error = redirectToPipe(stdHandle, stdFd, fpStdFile, phReadPipe);
    if (error)
       return error;
 
-   *dupStdFd = newFd;
+   HANDLE hOrigHandle = ::CreateFile("CONOUT$",
+                                     GENERIC_WRITE,
+                                     FILE_SHARE_WRITE,
+                                     NULL,
+                                     OPEN_EXISTING,
+                                     FILE_ATTRIBUTE_NORMAL,
+                                     NULL);
+
+   *hOrigStdHandle = hOrigHandle;
    return Success();
 }
 
@@ -178,16 +182,27 @@ Error captureStandardStreams(
       Error error;
       HANDLE hReadStdoutPipe = NULL;
       HANDLE hReadStderrPipe = NULL;
-      int dupStdoutFd = -1;
-      int dupStderrFd = -1;
+      HANDLE hOrigStdoutHandle = NULL;
+      HANDLE hOrigStderrHandle = NULL;
 
       // redirect stdout if handler was provided
       if (stdoutHandler)
       {
          if (!forwardOutputToOriginalDescriptors)
-            error = redirectToPipe(STD_OUTPUT_HANDLE, STDOUT_FILENO, stdout, &hReadStdoutPipe);
+         {
+            error = redirectToPipe(STD_OUTPUT_HANDLE,
+                                   STDOUT_FILENO,
+                                   stdout,
+                                   &hReadStdoutPipe);
+         }
          else
-            error = redirectToPipe(STD_OUTPUT_HANDLE, STDOUT_FILENO, stdout, &hReadStdoutPipe, &dupStdoutFd);
+         {
+            error = redirectToPipe(STD_OUTPUT_HANDLE,
+                                   STDOUT_FILENO,
+                                   stdout,
+                                   &hReadStdoutPipe,
+                                   &hOrigStdoutHandle);
+         }
 
          if (error)
             return error;
@@ -195,7 +210,7 @@ Error captureStandardStreams(
          // capture stdout
          boost::thread stdoutThread(boost::bind(standardStreamCaptureThread,
                                                 hReadStdoutPipe,
-                                                dupStdoutFd,
+                                                hOrigStdoutHandle,
                                                 stdoutHandler));
       }
 
@@ -203,17 +218,28 @@ Error captureStandardStreams(
       if (stderrHandler)
       {
          if (!forwardOutputToOriginalDescriptors)
-            error = redirectToPipe(STD_ERROR_HANDLE, STDERR_FILENO, stderr, &hReadStderrPipe);
+         {
+            error = redirectToPipe(STD_ERROR_HANDLE,
+                                   STDERR_FILENO,
+                                   stderr,
+                                   &hReadStderrPipe);
+         }
          else
-            error = redirectToPipe(STD_ERROR_HANDLE, STDERR_FILENO, stderr, &hReadStderrPipe, &dupStderrFd);
+         {
+            error = redirectToPipe(STD_ERROR_HANDLE,
+                                   STDERR_FILENO,
+                                   stderr,
+                                   &hReadStderrPipe,
+                                   &hOrigStderrHandle);
+         }
 
          if (error)
             return error;
-         // capture stderr
 
+         // capture stderr
          boost::thread stderrThread(boost::bind(standardStreamCaptureThread,
                                                 hReadStderrPipe,
-                                                dupStderrFd,
+                                                hOrigStderrHandle,
                                                 stderrHandler));
       }
 
