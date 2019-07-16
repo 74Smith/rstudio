@@ -23,8 +23,7 @@
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
-#include <core/BoostThread.hpp>
-#include <core/BoostErrors.hpp>
+#include <core/Thread.hpp>
 
 #ifndef STDOUT_FILENO
 # define STDOUT_FILENO 1
@@ -38,8 +37,9 @@ namespace rstudio {
 namespace core {
 namespace system {
 
-
 namespace {
+
+boost::mutex s_mutex;
 
 void standardStreamCaptureThread(
        HANDLE hReadPipe,
@@ -61,7 +61,14 @@ void standardStreamCaptureThread(
 
                if (hOrigStdHandle)
                {
-                  if (!::WriteFile(hOrigStdHandle, buffer, bytesRead, nullptr, nullptr))
+                  bool result = false;
+                  LOCK_MUTEX(s_mutex)
+                  {
+                     result = ::WriteFile(hOrigStdHandle, buffer, bytesRead, nullptr, nullptr);
+                  }
+                  END_LOCK_MUTEX
+
+                  if (!result)
                   {
                      LOG_ERROR(LAST_SYSTEM_ERROR());
                   }
