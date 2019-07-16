@@ -86,7 +86,7 @@ Error initializeOutputCapture()
 {
    return core::system::captureStandardStreams(writeStandardOutput,
                                                writeStandardError,
-                                               options().forwardStdStreamsToParent());
+                                               options().logStderr());
 }
 
 FilePath s_lastWorkingDirectory;

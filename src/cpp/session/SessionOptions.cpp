@@ -252,10 +252,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "WebSocket protocol handshake timeout (ms)")
       (kPackageOutputInPackageFolder,
        value<bool>(&packageOutputToPackageFolder_)->default_value(false),
-       "devtools check and devtools build output to package project folder")
-      ("forward-std-streams-to-parent",
-       value<bool>(&forwardStdStreamsToParent_)->default_value(false),
-       "forwards stdout and stderr to the parent / original FDs");
+       "devtools check and devtools build output to package project folder");
 
    // allow options
    options_description allow("allow");

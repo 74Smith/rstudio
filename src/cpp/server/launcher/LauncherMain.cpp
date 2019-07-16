@@ -377,7 +377,6 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       if (options().logStderr())
       {
          profile.config.args.push_back({"--log-stderr", "1"});
-         profile.config.args.push_back({"--forward-std-streams-to-parent", "1"});
       }
    }
 
