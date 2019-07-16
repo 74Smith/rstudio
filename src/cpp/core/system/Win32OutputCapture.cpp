@@ -165,7 +165,18 @@ Error redirectToPipe(DWORD stdHandle,
                                      FILE_ATTRIBUTE_NORMAL,
                                      NULL);
 
-   *hOrigStdHandle = hOrigHandle;
+   if (hOrigHandle == INVALID_HANDLE_VALUE)
+   {
+      // if for some reason we cannot open a handle to the console we simply log the error instead
+      // of bubling it up - this way, we can continue to redirect output to the pipe but not forward
+      // it to the console, as an error would indicate that the console is not available
+      LOG_ERROR(LAST_SYSTEM_ERROR());
+   }
+   else
+   {
+      *hOrigStdHandle = hOrigHandle;
+   }
+
    return Success();
 }
 
