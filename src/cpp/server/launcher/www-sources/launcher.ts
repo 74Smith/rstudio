@@ -292,6 +292,9 @@ class LauncherUI {
             break;
       }
 
+      // Sort the clusters so they're always displayed in the same order
+      availableClusters.sort((a:Cluster, b:Cluster) => {return a.name.localeCompare(b.name)});
+
       // Get the workbench's default cluster
       let workbenchObj = this.info.workbenches[workbench];
       let defaultCluster = "";
