@@ -39,6 +39,7 @@ export default class Model {
    private callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
    private hidden: string;
    private pendingSession: INewSession | null; 
+   private forceNav: boolean = false;
    private csrfToken: string;
 
    // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
@@ -353,7 +354,8 @@ export default class Model {
                         params: LaunchSpec, 
                         username: string, 
                         workbench: string, 
-                        deleteSessionOnFailure: boolean): void {
+                        deleteSessionOnFailure: boolean,
+                        forceNav: boolean = false): void {
       const that = this;
       // we have a new session URL, but no session yet; invoke a session launch with the
       // desired parameters
@@ -378,6 +380,7 @@ export default class Model {
          success: (result) => {
             if (typeof result.error === "undefined") {
                that.pendingSession = newSession;
+               that.forceNav = forceNav;
 
                // If launching an R session, we need to inform the IDE that we were launched via the launcher
                if (workbench === "RStudio") {
@@ -434,10 +437,10 @@ export default class Model {
       if (this.pendingSession !== null) {
          for (const session of this.model.model.sessions) {
             // only fulfill requests that occurred fewer than a couple of seconds ago, and are
-            // already running
+            // already running, unless we are told to always redirect to the newly created session
             if (session.id === this.pendingSession.id &&
-                session.job_status === "Running" &&
-                (Date.now() - this.pendingSession.when) < 2000) {
+                (session.job_status === "Running" || this.forceNav) &&
+                ((Date.now() - this.pendingSession.when) < 2000) || this.forceNav) {
                window.location.href = this.pendingSession.url;
                return;
             }

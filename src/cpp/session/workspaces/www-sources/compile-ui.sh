@@ -30,5 +30,6 @@ cp -R ./src/fonts ../www-workspaces/static/css/
 
 # copy root HTML
 cp build/index.html ../www-workspaces/index.htm
+cp build/index.html ../www-workspaces/rdplaunch.htm
 
 echo "=== Compilation complete ==="

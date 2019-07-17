@@ -211,7 +211,9 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
 
    // the main page (and its debug variant in debug builds) have template fields to expand
    std::string mainPage = std::string(kWorkspacesHome) + kIndexFile;
-   if (uri == mainPage || uri == (kWorkspacesHome "debug.htm"))
+   if (uri == mainPage ||
+       uri == (kWorkspacesHome "debug.htm") ||
+       uri == (kWorkspacesHome "rdplaunch.htm"))
    {
       // this is the main page, so run it through a filter
       std::map<std::string, std::string> vars;
