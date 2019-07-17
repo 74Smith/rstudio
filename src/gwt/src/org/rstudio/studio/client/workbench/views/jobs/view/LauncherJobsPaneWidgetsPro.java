@@ -51,7 +51,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    
       commandBinder.bind(commands, this);
       
-      toolbar_ = new Toolbar();
+      toolbar_ = new Toolbar("Launcher Jobs Tab");
       allJobs_ = new ToolbarButton(
             ToolbarButton.NoText,
             "Show all jobs",
