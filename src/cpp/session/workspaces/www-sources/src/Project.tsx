@@ -28,7 +28,7 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
    public render() {
      const project = this.props.project;
-     const truncName = project.name.substring(0, Math.min(project.name.length, 20));
+     const truncName = project.name.substring(0, Math.min(project.name.length, 24));
      const projectIcon = project.is_shared ? "projectSharedIcon" : "projectIcon";
 
      return (
