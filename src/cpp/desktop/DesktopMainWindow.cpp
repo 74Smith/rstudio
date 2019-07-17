@@ -114,6 +114,9 @@ MainWindow::MainWindow(QUrl url,
    connect(webView(), SIGNAL(onCloseWindowShortcut()),
            this, SLOT(onCloseWindowShortcut()));
 
+   connect(webView(), &WebView::urlChanged,
+           this, &MainWindow::onUrlChanged);
+
    connect(webPage(), &QWebEnginePage::loadFinished,
            &menuCallback_, &MenuCallback::cleanUpActions);
 
@@ -487,6 +490,11 @@ bool MainWindow::desktopHooksAvailable()
 
 void MainWindow::onActivated()
 {
+}
+
+void MainWindow::onUrlChanged(QUrl url)
+{
+   urlChanged(url);
 }
 
 } // namespace desktop

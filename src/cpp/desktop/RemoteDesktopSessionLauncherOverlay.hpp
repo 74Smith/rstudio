@@ -26,6 +26,7 @@
 #include <core/FilePath.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/json/Json.hpp>
 
 #include "DesktopApplicationLaunch.hpp"
 #include "DesktopMainWindow.hpp"
@@ -70,6 +71,20 @@ struct WorkspacesRequestState
    std::string workspacesUrl;
 };
 
+struct SessionInfo
+{
+   SessionInfo() :
+      launcherSession(false),
+      running(false)
+   {
+   }
+
+   std::string url;
+   std::string sessionId;
+   bool launcherSession;
+   bool running;
+};
+
 class RemoteDesktopSessionLauncher : public QObject
 {
    Q_OBJECT
@@ -107,6 +122,8 @@ public Q_SLOTS:
 private:
    core::Error loadSession();
 
+   core::Error startLauncherSession(const SessionInfo& sessionInfo);
+
    void createRequest(const std::string& uri,
                       core::http::Request* pRequest);
 
@@ -117,7 +134,7 @@ private:
 
    WorkspacesRequestState getWorkspacesUrl();
 
-   core::Error getSessionUrl(std::string* pSessionUrl);
+   core::Error getSessionInfo(SessionInfo* pSessionInfo);
 
    void handleLaunchError(const core::Error& error);
 
