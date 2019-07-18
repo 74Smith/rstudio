@@ -221,7 +221,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <button className="action suspend" type="button" onClick={suspendAllLambda}>
             <span className="actionTitle">Suspend all</span>
           </button>
-          <button className="action suspend" type="button" onClick={shutdownAllLambda}>
+          <button className="action quit" type="button" onClick={shutdownAllLambda}>
             <span className="actionTitle">Quit all</span>
           </button>
         </div>
@@ -265,7 +265,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     );
 
     const jobsBlock = model.has_active_jobs || model.has_completed_jobs ? (
-      <div className="section extraMarginBottom">
+      <div id="jobsList" className="section extraMarginBottom">
         {modelJobsErrors}
         {jobsTitle}
         {jobsElem}
@@ -273,8 +273,8 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     ) : null;
 
     const publishedBlock = model.has_published || model.has_reports ? (
-      <div className="section extraMarginBottom">
-        <div className="sectionTitle flex">
+      <div id="publishedList" className="section extraMarginBottom">
+        <div className="sectionTitle small flex">
           <div>Recently Published</div>
         </div>
         {publishedApps}
@@ -294,7 +294,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     ) : null;
 
     const projectsTitle = (
-      <div className="sectionTitle flex">
+      <div className="sectionTitle small flex">
         <div>Projects</div>
         {projectsTitleButtons}
       </div>
@@ -329,14 +329,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           {/* Left column */}
           <div className="column50">
             {/* Sessions  */}
-            <div className="section extraMarginBottom">
+            <div id="sessionsList" className="section extraMarginBottom">
               {sessionsTitle}
               {sessionsElem}
-            </div>
-            {/* Projects  */}
-            <div className="section extraMarginBottom ">
-              {projectsTitle}
-              {projects}
             </div>
           </div>
 
@@ -345,6 +340,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <div className="column40">
             {/* Jobs  */}
             {jobsBlock}
+
+            {/* Projects  */}
+            <div id="projectsList" className="section extraMarginBottom ">
+              {projectsTitle}
+              {projects}
+            </div>
+
             {/* Recently published  */}
             {publishedBlock}
           </div>

@@ -29,7 +29,7 @@ export default class Job extends React.Component <IJobProps, {}> {
   public render() {
     const job = this.props.job;
     const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
-    const truncName = job.name.substring(0, Math.min(job.name.length, 20));
+    const truncName = job.name.substring(0, Math.min(job.name.length, 24));
 
     return (
       <div className="listItem navigable" onClick={this.navigate}>
