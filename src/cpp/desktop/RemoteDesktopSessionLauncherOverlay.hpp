@@ -79,6 +79,17 @@ struct SessionInfo
    {
    }
 
+   SessionInfo(const std::string& sessionUrl,
+               const std::string& sessionId,
+               bool launcherSession,
+               bool running) :
+      url(sessionUrl),
+      sessionId(sessionId),
+      launcherSession(launcherSession),
+      running(running)
+   {
+   }
+
    std::string url;
    std::string sessionId;
    bool launcherSession;

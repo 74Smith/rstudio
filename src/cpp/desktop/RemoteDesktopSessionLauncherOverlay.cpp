@@ -45,12 +45,14 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
    if (!options().runDiagnostics())
    {
       QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
+
       pProfile->setPersistentCookiesPolicy(QWebEngineProfile::AllowPersistentCookies);
+      pProfile->setHttpCacheType(QWebEngineProfile::NoCache);
+
       connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
               this, &RemoteDesktopSessionLauncher::onCookieAdded);
-      pProfile->cookieStore()->loadAllCookies();
 
-      QString path = pProfile->cachePath();
+      pProfile->cookieStore()->loadAllCookies();
 
       finalPlatformInitialize(pMainWindow_);
       pMainWindow_->show();
@@ -336,6 +338,7 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 
       // connect to the last session available, the previously visited session if it exists,
       // or the specific session url we were instructed to load
+      boost::optional<SessionInfo> lastSession;
       std::string lastSessionUrl =
             options().lastRemoteSessionUrl(QString::fromStdString(server_.url())).toStdString();
       for (const json::Value& sessionVal : sessions)
@@ -348,9 +351,8 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 
          json::Object sessionObj = sessionVal.get_obj();
 
+         bool running = false;
          std::string sessionUrl, sessionId;
-         bool running;
-
          error = json::readObject(sessionObj,
                                   "url", &sessionUrl,
                                   "id", &sessionId,
@@ -367,13 +369,26 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 
             break;
          }
+
+         SessionInfo info = { sessionUrl, sessionId, pSessionInfo->launcherSession, running };
+         lastSession = info;
       }
 
       // if no sessions exist and we were not told to connect to a specific one,
       // we'll create a new one instead by returning the new_session_url
       if (pSessionInfo->url.empty())
       {
-         pSessionInfo->url = sessionUrl_.empty() ? newSessionUrl : sessionUrl_;
+         if (lastSession)
+         {
+            // a session does exist already - reconnect to it
+            *pSessionInfo = lastSession.get();
+         }
+         else
+         {
+            // no sessions exist - either create a new one, or connect
+            // to the session we were explicitly told to
+            pSessionInfo->url = sessionUrl_.empty() ? newSessionUrl : sessionUrl_;
+         }
       }
    }
    else

@@ -300,7 +300,7 @@ void MainWindow::onSessionQuit()
       if (pendingQuit == PendingQuitAndExit || quitConfirmed_)
       {
          closeAllSatellites(this);
-         QApplication::quit();
+         quit();
       }
    }
 }
@@ -336,7 +336,7 @@ void MainWindow::closeEvent(QCloseEvent* pEvent)
       if (isRemoteDesktop_)
       {
          closeAllSatellites(this);
-         QApplication::quit();
+         this->quit();
       }
    };
 
