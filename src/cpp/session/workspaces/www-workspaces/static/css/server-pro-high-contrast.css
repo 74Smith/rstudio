@@ -1243,14 +1243,6 @@ html, body {
   padding-left: 1em; }
   .section ul li {
     margin-bottom: .2em; }
-    .section ul li::before {
-      content: "\2022";
-      /* \2022 is the CSS Code/unicode for a bullet */
-      color: #a0a0a0;
-      display: inline-block;
-      /* Needed to add space between the bullet and the text */
-      width: 1em;
-      margin-left: -1em; }
 
 .listItem {
   display: flex;
@@ -1908,4 +1900,9 @@ table.contentListing {
 
 .modal-backdrop {
   display: none;
+}
+
+.tag {
+  color: black;
+  font-size: 12px;
 }
