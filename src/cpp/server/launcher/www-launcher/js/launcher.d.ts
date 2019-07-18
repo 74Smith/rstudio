@@ -90,6 +90,7 @@ interface LaunchInput {
     launch_spec: LaunchSpec | null;
     show_clusters: ShowClusterType;
     workbenches: Array<string>;
+    show_workbenches: Boolean;
 }
 interface LaunchSpec {
     cluster: string;

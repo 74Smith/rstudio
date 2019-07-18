@@ -75,7 +75,7 @@ export default class Session extends React.Component <ISessionProps> {
        }
     }
 
-    const suspendResumeButton = !!session.workbench && session.running && session.workbench === "RStudio" ?
+    const suspendResumeButton = !!session.workbench && session.running && status !== "Killed" && session.workbench === "RStudio" ?
       (<button className="action suspend" onClick={this.suspend}>
         <span className="actionTitle">Suspend</span>
       </button>) : null;
