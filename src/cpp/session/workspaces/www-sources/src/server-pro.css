@@ -1978,6 +1978,41 @@ table.contentListing {
 }
 
 /*
+ * Launcher connectivity errors
+ */
+
+.job-error
+{
+    margin-top: 30px;
+    margin-right: 5px;
+    margin-left: 5px;
+    position: relative;
+}
+
+.job-error .error-actions
+{
+    position: absolute;
+    right: 20px;
+    top: 13px;
+    overflow: hidden;
+}
+
+.job-error button
+{
+    font-size: x-small;
+    background: transparent;
+    border: 1px solid;
+    border-radius: 3px;
+    padding: 5px;
+}
+
+.job-error .error-details
+{
+    color: #500000;
+    margin-top: 15px;
+}
+
+/*
  * Job details page
  */
 

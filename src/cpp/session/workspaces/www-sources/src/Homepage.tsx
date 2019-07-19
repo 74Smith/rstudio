@@ -198,7 +198,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
           {model.jobs_error.error.error && 
             <div>
-            <p>{model.jobs_error.error.error.message}</p>
+            <p style={{margin: '10px 0 10px 0'}}>{model.jobs_error.error.error.message}</p>
             { model.jobs_error.error.error.location &&  
               <code>{model.jobs_error.error.error.location}</code> }
             </div>
@@ -266,7 +266,6 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const jobsBlock = model.has_active_jobs || model.has_completed_jobs ? (
       <div id="jobsList" className="section extraMarginBottom">
-        {modelJobsErrors}
         {jobsTitle}
         {jobsElem}
       </div>
@@ -324,6 +323,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         {/* Container styling */} 
         <div className="band pushFooter">
         <div className="bandContent mainPage dontPadExtra">
+        {modelJobsErrors}
         <div className="splitColumns withMobileMargins">
 
           {/* Left column */}
