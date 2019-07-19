@@ -44,7 +44,7 @@ interface ISessionMap {
 
 const OpenFilesWarning = 
   "All of the open files in the sessions will be closed without saving " +
-  "and any R global environment data will be lost.";
+  "and, if applicable, any global environment data will be lost.";
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -462,7 +462,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   private quitSession(session: ISession): void {
     if (this.props.display.model.launcher_sessions) {
       this.props.remote.isSessionJobActive(session, (result: boolean) => {
-        if (result) {
+        if (result && this.getIsRSession(session)) {
           // There's a job running for this session, so we can ask the user for a grateful
           // session quit.
           window.location.href = session.url + "?action=quit_to_home&launcher=1";
