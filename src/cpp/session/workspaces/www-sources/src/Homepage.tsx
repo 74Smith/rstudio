@@ -44,7 +44,7 @@ interface ISessionMap {
 
 const OpenFilesWarning = 
   "All of the open files in the sessions will be closed without saving " +
-  "and any R global environment data will be lost.";
+  "and, if applicable, any global environment data will be lost.";
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -198,7 +198,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
           {model.jobs_error.error.error && 
             <div>
-            <p>{model.jobs_error.error.error.message}</p>
+            <p style={{margin: '10px 0 10px 0'}}>{model.jobs_error.error.error.message}</p>
             { model.jobs_error.error.error.location &&  
               <code>{model.jobs_error.error.error.location}</code> }
             </div>
@@ -266,7 +266,6 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const jobsBlock = model.has_active_jobs || model.has_completed_jobs ? (
       <div id="jobsList" className="section extraMarginBottom">
-        {modelJobsErrors}
         {jobsTitle}
         {jobsElem}
       </div>
@@ -324,6 +323,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         {/* Container styling */} 
         <div className="band pushFooter">
         <div className="bandContent mainPage dontPadExtra">
+        {modelJobsErrors}
         <div className="splitColumns withMobileMargins">
 
           {/* Left column */}
@@ -462,7 +462,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   private quitSession(session: ISession): void {
     if (this.props.display.model.launcher_sessions) {
       this.props.remote.isSessionJobActive(session, (result: boolean) => {
-        if (result) {
+        if (result && this.getIsRSession(session)) {
           // There's a job running for this session, so we can ask the user for a grateful
           // session quit.
           window.location.href = session.url + "?action=quit_to_home&launcher=1";

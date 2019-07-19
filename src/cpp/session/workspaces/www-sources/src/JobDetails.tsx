@@ -55,7 +55,7 @@ export default class JobDetails extends React.Component <IJobDetailsProps, {}> {
                     Details <span className="glyphicon glyphicon-new-window" />
                    </a>}
               </div>
-            <h3>
+            <h3 style={{margin: '5px 0 0 0'}}>
               {job.name}
             </h3>
             <table>

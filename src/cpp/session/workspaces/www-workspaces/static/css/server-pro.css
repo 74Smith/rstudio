@@ -1242,14 +1242,6 @@ html, body {
   padding-left: 1em; }
   .section ul li {
     margin-bottom: .2em; }
-    .section ul li::before {
-      content: "\2022";
-      /* \2022 is the CSS Code/unicode for a bullet */
-      color: #a0a0a0;
-      display: inline-block;
-      /* Needed to add space between the bullet and the text */
-      width: 1em;
-      margin-left: -1em; }
 
 .listItem {
   padding: 2px;
@@ -1908,4 +1900,216 @@ table.contentListing {
 
 .modal-backdrop {
   display: none;
+}
+
+.job-details .tag,
+.job-details .limit,
+.job-details .constraint {
+    border-radius: 4px;
+    padding: 5px;
+    margin: 3px;
+    display: inline-block;
+    background-color: #f0f0f0;
+    font-size: 10px;
+}
+
+.tag .glyphicon {
+    color: #b0b0b0;
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+.job-status-badge {
+    float: right;
+    margin-right: 5px;
+}
+
+.job-status-badge a {
+    display: block;
+    font-size: 10px;
+    margin-top: 5px;
+    text-align: right;
+}
+
+.job-status {
+    border-radius: 3px; 
+    background-color: #909090;
+    padding: 5px;
+    color: #ffffff;
+    text-transform: uppercase;
+    font-weight: bold;
+}
+
+.job-status.Running {
+    background-color: #3cc94c;
+}
+
+.job-details h3 {
+    text-transform: none;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.job-details {
+    border-bottom: 1px dotted #909090;
+    padding-bottom: 20px;
+}
+
+.job-details:last-child
+{
+    border-bottom: 0;
+}
+
+.job-details td,
+.job-details th,
+.session-details td, 
+.session-details th {
+    padding: 10px;
+    vertical-align: top;
+}
+
+.session-details {
+    margin-top: 20px; 
+}
+
+.session-info-tabs .tab-pane {
+    height: 300px; 
+    overflow-y: auto;
+}
+
+/*
+ * Launcher connectivity errors
+ */
+
+.job-error
+{
+    margin-top: 30px;
+    margin-right: 5px;
+    margin-left: 5px;
+    position: relative;
+}
+
+.job-error .error-actions
+{
+    position: absolute;
+    right: 20px;
+    top: 13px;
+    overflow: hidden;
+}
+
+.job-error button
+{
+    font-size: x-small;
+    background: transparent;
+    border: 1px solid;
+    border-radius: 3px;
+    padding: 5px;
+}
+
+.job-error .error-details
+{
+    color: #500000;
+    margin-top: 15px;
+}
+
+/*
+ * Job details page
+ */
+
+.job-output {
+    background-color: #101010;
+    color: #f0f0f0;
+    padding: 15px;
+    border: 2px solid #404040;
+    border-radius: 4px;
+    font-family: monospace;
+    margin-bottom: 20px;
+}
+
+.job-output .job-output-stdout,
+.job-output .job-output-stderr {
+    white-space: pre-wrap;
+}
+
+.job-output .job-output-stdout {
+    color: #f0f0f0;
+}
+
+.job-output .job-output-stderr {
+    color: #ff1010;
+}
+
+.job-output .spinner {
+    margin-top: 10px;
+    height: 25px;
+    width: 25px;
+}
+
+.jobs-page .resources {
+    overflow: hidden;
+    text-align: right;
+}
+
+.loader {
+  font-size: 10px;
+  margin: 2px;
+  text-indent: -9999em;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  background: -moz-linear-gradient(left, #ffffff 10%, rgba(255, 255, 255, 0) 42%);
+  background: -webkit-linear-gradient(left, #ffffff 10%, rgba(255, 255, 255, 0) 42%);
+  background: -o-linear-gradient(left, #ffffff 10%, rgba(255, 255, 255, 0) 42%);
+  background: -ms-linear-gradient(left, #ffffff 10%, rgba(255, 255, 255, 0) 42%);
+  background: linear-gradient(to right, #ffffff 10%, rgba(255, 255, 255, 0) 42%);
+  position: relative;
+  -webkit-animation: load3 1.4s infinite linear;
+  animation: load3 1.4s infinite linear;
+  -webkit-transform: translateZ(0);
+  -ms-transform: translateZ(0);
+  transform: translateZ(0);
+}
+.loader:before {
+  width: 50%;
+  height: 50%;
+  background: #ffffff;
+  border-radius: 100% 0 0 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  content: '';
+}
+.loader:after {
+  background: rgba(0,0,0,0.5);
+  width: 75%;
+  height: 75%;
+  border-radius: 50%;
+  content: '';
+  margin: auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+}
+@-webkit-keyframes load3 {
+  0% {
+    -webkit-transform: rotate(0deg);
+    transform: rotate(0deg);
+  }
+  100% {
+    -webkit-transform: rotate(360deg);
+    transform: rotate(360deg);
+  }
+}
+@keyframes load3 {
+  0% {
+    -webkit-transform: rotate(0deg);
+    transform: rotate(0deg);
+  }
+  100% {
+    -webkit-transform: rotate(360deg);
+    transform: rotate(360deg);
+  }
 }

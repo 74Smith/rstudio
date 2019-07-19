@@ -113,7 +113,9 @@ export default class Session extends React.Component <ISessionProps> {
               <div className="itemInfo">
                 <span className="chunk statusTag executing">{status}</span>
                 <span className="chunk">
-                  R { session.r_version }
+                  {!!session.r_version && iconType !== "jupyterNotebook" &&
+                    <span>R {session.r_version}</span>
+                  }
                   { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
                 </span>
               </div>
@@ -122,9 +124,11 @@ export default class Session extends React.Component <ISessionProps> {
                 <span className="chunk uppercased">
                   <span className="label">created: {session.created_formatted}</span>
                 </span>
-                <span className="chunk uppercased">
-                  <span className="label">last used: {session.last_used_formatted}</span>
-                </span>
+                {!!session.r_version && iconType !== "jupyterNotebook" &&
+                  <span className="chunk uppercased">
+                    <span className="label">last used: {session.last_used_formatted}</span>
+                  </span>
+                }
               </div>
 
             </div>
