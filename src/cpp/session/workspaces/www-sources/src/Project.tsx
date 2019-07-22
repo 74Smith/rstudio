@@ -28,15 +28,16 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
    public render() {
      const project = this.props.project;
-     const truncName = project.name.substring(0, Math.min(project.name.length, 20));
+     const truncName = project.name.substring(0, Math.min(project.name.length, 24));
+     const projectIcon = project.is_shared ? "projectSharedIcon" : "projectIcon";
 
      return (
-       <div className="listItem navigable" onClick={this.navigate}>
-         <div className="itemImage projectIcon" />
+       <div className="listItem small navigable" onClick={this.navigate}>
+         <div id="projectIcon" className={`itemImage ${projectIcon} miniIcon`} />
 
          <div className="itemDetails">
            <div className="itemHeader">
-             <a className="itemTitle" href="#" data-project-id="{project.id}" onClick={this.navigate}>{truncName}</a>
+             <a className="itemTitleSmall" href="#" data-project-id="{project.id}" onClick={this.navigate}>{truncName}</a>
            </div>
 
            <div className="itemMeta">

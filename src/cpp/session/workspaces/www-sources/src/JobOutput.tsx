@@ -42,7 +42,7 @@ export default class JobOutput extends React.Component <IJobOutputProps, {}> {
              {outputs}
            </div>
            {this.props.running && 
-              <img src="images/spinner-small-white.png" className="spinner" />
+             <div className="loader" />
            }
          </div>
       );

@@ -564,6 +564,9 @@ var LauncherUI = (function () {
         var workbenchHost = document.createElement('div');
         workbenchHost.className = "col-sm-6 input-group";
         this.workbench = document.createElement('select');
+        if (!this.input.show_workbenches) {
+            workbenchControl.host.style.display = "none";
+        }
         this.workbench.className = this.uiOptions.select_class;
         for (var _i = 0, _a = this.input.workbenches; _i < _a.length; _i++) {
             var workbench = _a[_i];
@@ -640,6 +643,7 @@ var LauncherUI = (function () {
                 this.availableClusters = sessionClusters.concat(adhocClusters);
                 break;
         }
+        availableClusters.sort(function (a, b) { return a.name.localeCompare(b.name); });
         var workbenchObj = this.info.workbenches[workbench];
         var defaultCluster = "";
         if (workbenchObj)
