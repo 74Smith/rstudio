@@ -14,34 +14,37 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+
 import com.google.inject.Inject;
 import com.google.inject.Provider;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 
 public class LauncherJobsSortOrder implements LauncherJobsList.SortOrder
 {
    @Inject
-   public LauncherJobsSortOrder(Provider<UIPrefs> pUIPrefs)
+   public LauncherJobsSortOrder(Provider<UserPrefs> pUserPrefs)
    {
-      pUIPrefs_ = pUIPrefs; 
+      pUserPrefs_ = pUserPrefs; 
    }
    
    @Override
-   public int getSortOrder()
+   public String getSortOrder()
    {
-      return pUIPrefs_.get().launcherJobsSort().getValue();
+      return pUserPrefs_.get().launcherJobsSort().getValue();
    }
    
    @Override
-   public void setSortOrder(int sortOrder)
+   public void setSortOrder(String sortOrder)
    {
-      if (sortOrder < UIPrefsAccessor.JOBS_SORT_RECORDED || sortOrder > UIPrefsAccessor.JOBS_SORT_STATE)
-         sortOrder = UIPrefsAccessor.JOBS_SORT_RECORDED;
+      if (sortOrder != UserPrefs.LAUNCHER_JOBS_SORT_RECORDED && 
+          sortOrder != UserPrefs.LAUNCHER_JOBS_SORT_STATE)
+      {
+         sortOrder = UserPrefs.LAUNCHER_JOBS_SORT_RECORDED;
+      }
       
-      pUIPrefs_.get().launcherJobsSort().setGlobalValue(sortOrder);
-      pUIPrefs_.get().writeUIPrefs();
+      pUserPrefs_.get().launcherJobsSort().setGlobalValue(sortOrder);
+      pUserPrefs_.get().writeUserPrefs();
    }
    
-   private final Provider<UIPrefs> pUIPrefs_;
+   private final Provider<UserPrefs> pUserPrefs_;
 }
