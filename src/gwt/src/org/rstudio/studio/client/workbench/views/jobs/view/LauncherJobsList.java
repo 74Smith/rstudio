@@ -20,7 +20,7 @@ import java.util.List;
 
 import com.google.inject.Inject;
 import org.rstudio.core.client.DebouncedCommand;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
 import com.google.gwt.core.client.GWT;
@@ -43,8 +43,8 @@ public class LauncherJobsList extends Composite
    
    public interface SortOrder
    {
-      int getSortOrder();
-      void setSortOrder(int sortOrder);
+      String getSortOrder();
+      void setSortOrder(String sortOrder);
    }
 
    @Inject
@@ -101,12 +101,12 @@ public class LauncherJobsList extends Composite
       switch (sortOrder_.getSortOrder())
       {
          default:
-         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+         case UserPrefs.LAUNCHER_JOBS_SORT_RECORDED:
             // list implementation inserts based on "recorded"
             listImpl_.insertJob(jobItemFactory_.create(insertedJob));
             break;
             
-         case UIPrefsAccessor.JOBS_SORT_STATE:
+         case UserPrefs.LAUNCHER_JOBS_SORT_STATE:
             // keep list sorted by most recently recorded jobs first within their state group;
             // states are sorted based on order determined by remapState()
             int insertedJobGroup = remapState(insertedJob.state);
@@ -222,11 +222,11 @@ public class LauncherJobsList extends Composite
       switch (sortOrder_.getSortOrder())
       {
          default:
-         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+         case UserPrefs.LAUNCHER_JOBS_SORT_RECORDED:
             // already done!
             break;
             
-         case UIPrefsAccessor.JOBS_SORT_STATE:
+         case UserPrefs.LAUNCHER_JOBS_SORT_STATE:
             sortedJobs.sort(new SortbyState());
             break;
       }

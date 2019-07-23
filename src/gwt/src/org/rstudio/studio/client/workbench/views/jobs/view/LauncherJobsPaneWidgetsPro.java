@@ -26,7 +26,7 @@ import org.rstudio.core.client.widget.ToolbarMenuButton;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
@@ -51,7 +51,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    
       commandBinder.bind(commands, this);
       
-      toolbar_ = new Toolbar();
+      toolbar_ = new Toolbar("Launcher Jobs Tab");
       allJobs_ = new ToolbarButton(
             ToolbarButton.NoText,
             "Show all jobs",
@@ -232,7 +232,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    @Handler
    public void onSortLauncherJobsRecorded()
    {
-      sortMenu_.setCurrentSort(UIPrefsAccessor.JOBS_SORT_RECORDED);
+      sortMenu_.setCurrentSort(UserPrefs.LAUNCHER_JOBS_SORT_RECORDED);
       sortButton_.setText(sortMenu_.getCurrentSortName());
       list_.resort();
    }
@@ -240,7 +240,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    @Handler
    public void onSortLauncherJobsState()
    {
-      sortMenu_.setCurrentSort(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortMenu_.setCurrentSort(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       sortButton_.setText(sortMenu_.getCurrentSortName());
       list_.resort();
    }

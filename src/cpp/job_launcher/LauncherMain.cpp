@@ -97,7 +97,11 @@ void printVersion()
 {  
    std::cout << "Version " <<
                 job_launcher::version::versionMajor << "." <<
-                job_launcher::version::versionMinor << std::endl;
+                job_launcher::version::versionMinor << std::endl
+             << "Plugin API Version " <<
+                job_launcher::version::kPluginApiVersionMajor << "." <<
+                job_launcher::version::kPluginApiVersionMinor << "." <<
+                job_launcher::version::kPluginApiVersionPatch << std::endl;
 }
 
 } // anyonymous namespace

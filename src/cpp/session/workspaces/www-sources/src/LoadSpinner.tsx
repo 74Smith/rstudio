@@ -19,7 +19,7 @@ class LoadSpinner extends React.Component <{}, {}> {
    public render() {
       return (
          <div className="loading">
-           <img src="./static/css/images/spinner.gif" className="spinner" />
+           <div className="loader" />
            <p>Loading</p>
          </div>);
    }

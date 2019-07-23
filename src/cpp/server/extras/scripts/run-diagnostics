@@ -26,6 +26,10 @@ gather_info () {
   [ -z $DISTRO ] && { DISTRO="RedHat"; echo "Distribution unable to be determined; RedHat set as default."; }
   $OS
   uname -a
+  echo "Mount point space usage:"
+  df -h
+  echo "Mount point inode usage:"
+  df -i
 
   add_label "R Installation"
   echo "which R: $(which R)"

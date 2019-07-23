@@ -83,7 +83,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    @Override
    protected Widget createMainWidget()
    {
-      tabPanel_ = new DialogTabLayoutPanel();
+      tabPanel_ = new DialogTabLayoutPanel("Project Type");
       browser_ = new FileBrowserWidget(context_, this);
       tabPanel_.add(browser_, "My Projects");
 

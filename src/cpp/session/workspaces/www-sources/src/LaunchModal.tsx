@@ -70,7 +70,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
       return (
          <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog" aria-labelledby="launcher-modal" data-backdrop="false">
            <div className="modal-dialog" role="document">
-             <div className="modal-content">
+             <div id="rstudio-modal" className="modal-content">
                <div className="modal-header">
                  <h4 className="modal-title">{this.state.title}</h4>
                </div>
@@ -174,6 +174,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
             "default_names": [this.session.display_name],
             "launch_spec": this.session.launch_parameters,
             "show_clusters": ShowClusterType.Interactive,
+            "show_workbenches": false,
             "workbenches": ["RStudio"], // only R sessions may be resumed
          });
          $(this.modal.current).modal("show");
@@ -208,7 +209,8 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
             "default_names": defaultNames,
             "launch_spec": null,
             "show_clusters": ShowClusterType.Interactive,
-            "workbenches": allowedWorkbenches
+            "show_workbenches": true,
+            "workbenches": allowedWorkbenches,
          });
          $(this.modal.current).modal("show");
       }

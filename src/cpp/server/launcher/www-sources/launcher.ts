@@ -181,6 +181,11 @@ class LauncherUI {
       let workbenchHost = document.createElement('div');
       workbenchHost.className = "col-sm-6 input-group";
       this.workbench = document.createElement('select');
+
+      if (!this.input.show_workbenches) {
+        workbenchControl.host.style.display = "none";
+      }
+
       this.workbench.className = this.uiOptions.select_class;
       for (let workbench of this.input.workbenches) {
          let option = <HTMLOptionElement> document.createElement('option');
@@ -292,6 +297,9 @@ class LauncherUI {
             this.availableClusters = sessionClusters.concat(adhocClusters);
             break;
       }
+
+      // Sort the clusters so they're always displayed in the same order
+      availableClusters.sort((a:Cluster, b:Cluster) => {return a.name.localeCompare(b.name)});
 
       // Get the workbench's default cluster
       let workbenchObj = this.info.workbenches[workbench];

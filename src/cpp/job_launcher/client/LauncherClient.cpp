@@ -564,8 +564,7 @@ Error LauncherClient::getJobsStatus(const std::string& username,
     onError,
     [=](const http::Response& response, const std::string& chunk)
     {
-       chunkHandler(response, chunk, pChunkBuffer, cleanup, onJobStatus, onError);
-       return true;
+       return chunkHandler(response, chunk, pChunkBuffer, cleanup, onJobStatus, onError);
     });
 
    return Success();
@@ -645,8 +644,7 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
     onError,
     [=](const http::Response& response, const std::string& chunk)
     {
-       chunkHandler(response, chunk, pChunkBuffer, cleanup, onData, onError);
-       return true;
+       return chunkHandler(response, chunk, pChunkBuffer, cleanup, onData, onError);
     });
 
    return Success();
@@ -794,8 +792,7 @@ Error LauncherClient::getJobOutput(const std::string& jobId,
     onError,
     [=](const http::Response& resp, const std::string& chunk) mutable
     {
-       chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
-       return true;
+       return chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
     });
 
    return Success();
@@ -847,8 +844,7 @@ Error LauncherClient::getJobResourceUtilization(const std::string& jobId,
     onError,
     [=](const http::Response& resp, const std::string& chunk) mutable
     {
-       chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
-       return true;
+       return chunkHandler(resp, chunk, pOutput, cleanup, onOutput, onError);
     });
 
    return Success();
@@ -864,7 +860,7 @@ std::string LauncherClient::createLauncherAuthCookie(const std::string& username
    return authCookie.cookieHeaderValue();
 }
 
-void LauncherClient::chunkHandler(const http::Response& response,
+bool LauncherClient::chunkHandler(const http::Response& response,
                                   const std::string& chunk,
                                   boost::shared_ptr<std::string> pChunkBuffer,
                                   const boost::function<void(void)>& cleanup,
@@ -878,14 +874,14 @@ void LauncherClient::chunkHandler(const http::Response& response,
       onError(statusError(response.statusCode(),
                           "Invalid status code: " + response.statusMessage(),
                           ERROR_LOCATION));
-      return;
+      return false;
    }
 
    if (chunk.empty())
    {
       cleanup();
       onData(json::Object());
-      return;
+      return false;
    }
 
    // append latest chunk data to chunk buffer
@@ -908,7 +904,7 @@ void LauncherClient::chunkHandler(const http::Response& response,
                              "Received invalid object from stream: " +
                                 jsonStr,
                              ERROR_LOCATION));
-         return;
+         return false;
       }
 
       const json::Object& jsonObject = value.get_obj();
@@ -919,9 +915,11 @@ void LauncherClient::chunkHandler(const http::Response& response,
       if (!continueStream)
       {
          cleanup();
-         return;
+         return false;
       }
    }
+
+   return true;
 }
 
 void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,

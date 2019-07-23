@@ -49,8 +49,8 @@
 #include <r/session/RConsoleHistory.hpp>
 
 #include <session/projects/SessionProjects.hpp>
-#include <session/SessionUserSettings.hpp>
 #include <session/SessionModuleContext.hpp>
+#include <session/prefs/UserPrefs.hpp>
 
 #include "SessionBuildErrors.hpp"
 #include "SessionSourceCpp.hpp"
@@ -377,9 +377,8 @@ private:
       {
           // try to read package from /tests/testthat/filename.R,
           // but ignore errors if not within a package
-          FilePath maybePackage = FilePath::resolveAliasedPath(
-             packagePath.parent().parent().parent().absolutePath(),
-             core::system::userHomePath()
+          FilePath maybePackage = module_context::resolveAliasedPath(
+             packagePath.parent().parent().parent().absolutePath()
           );
 
           pkgInfo_.read(maybePackage);
@@ -941,14 +940,14 @@ private:
       successMessage_ = "R CMD check succeeded\n";
 
       // bind a success function if appropriate
-      if (userSettings().cleanupAfterRCmdCheck())
+      if (prefs::userPrefs().cleanupAfterRCmdCheck())
       {
          successFunction_ = boost::bind(&Build::cleanupAfterCheck,
                                         Build::shared_from_this(),
                                         pkgInfo_);
       }
 
-      if (userSettings().viewDirAfterRCmdCheck())
+      if (prefs::userPrefs().viewDirAfterRCmdCheck())
       {
          failureFunction_ = boost::bind(
                   &Build::viewDirAfterFailedCheck,
@@ -1024,7 +1023,7 @@ private:
           !options_.autoRoxygenizeForCheck)
          args.push_back("document = FALSE");
 
-      if (!userSettings().cleanupAfterRCmdCheck())
+      if (!prefs::userPrefs().cleanupAfterRCmdCheck())
          args.push_back("cleanup = FALSE");
 
       // optional extra check args
@@ -1066,14 +1065,14 @@ private:
       successMessage_ = "\nR CMD check succeeded\n";
 
       // bind a success function if appropriate
-      if (userSettings().cleanupAfterRCmdCheck())
+      if (prefs::userPrefs().cleanupAfterRCmdCheck())
       {
          successFunction_ = boost::bind(&Build::cleanupAfterCheck,
                                         Build::shared_from_this(),
                                         pkgInfo_);
       }
 
-      if (userSettings().viewDirAfterRCmdCheck())
+      if (prefs::userPrefs().viewDirAfterRCmdCheck())
       {
          failureFunction_ = boost::bind(&Build::viewDirAfterFailedCheck,
                                         Build::shared_from_this(),

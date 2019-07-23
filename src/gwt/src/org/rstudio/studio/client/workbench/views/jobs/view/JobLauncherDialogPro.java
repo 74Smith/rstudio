@@ -151,7 +151,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    @Override
    protected Widget createMainWidget()
    {
-      DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel();
+      DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel("Job Launcher");
       tabPanel.add(clusterControls_, "Launcher Options");
       tabPanel.add(envControls_, "Environment");
       tabPanel.setWidth("485px");

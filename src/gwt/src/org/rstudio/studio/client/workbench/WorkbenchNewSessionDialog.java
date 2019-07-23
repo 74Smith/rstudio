@@ -40,7 +40,7 @@ import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
 import org.rstudio.studio.client.launcher.ui.LauncherUi;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.projects.model.OpenProjectParams;
-import org.rstudio.studio.client.workbench.prefs.model.GeneralPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -56,6 +56,7 @@ import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.RadioButton;
 import com.google.gwt.user.client.ui.Widget;
+import com.google.inject.Provider;
 
 public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDialog.Result>
 {
@@ -86,12 +87,12 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             ProjectOpener projectOpener,
             String jobName,
             OperationWithInput<Result> operation,
-            GeneralPrefs prefs)
+            UserPrefs prefs)
    {
       super("New R Session", Roles.getDialogRole(), operation);
       workbenchContext_ = workbenchContext;
       projectOpener_ = projectOpener;
-      generalPrefs_ = prefs;
+      userPrefs_ = prefs;
       jobName_ = jobName;
       setOkButtonCaption("Start");
       
@@ -175,8 +176,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          // get the current value of the default working dir setting
          // if we cannot fetch the settings (perhaps from network failure)
          // simply use the old behavior (current working directory of this session)
-         if (generalPrefs_ != null)
-            defaultWorkingDir_ = generalPrefs_.getInitialWorkingDirectory();
+         if (userPrefs_ != null)
+            defaultWorkingDir_ = userPrefs_.initialWorkingDirectory().getValue();
          else
             defaultWorkingDir_ = workbenchContext_.getCurrentWorkingDir().getPath();
          
@@ -441,7 +442,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    }
    
    private final WorkbenchContext workbenchContext_;
-   private GeneralPrefs generalPrefs_;
+   private UserPrefs userPrefs_;
    private final ProjectOpener projectOpener_;
    
    private Grid grid_;

@@ -26,8 +26,7 @@ import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.workbench.model.SessionOpener;
 import org.rstudio.studio.client.workbench.model.WorkbenchServerOperations;
-import org.rstudio.studio.client.workbench.prefs.model.GeneralPrefs;
-import org.rstudio.studio.client.workbench.prefs.model.RPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 
 public class WorkbenchNewSessionPro extends WorkbenchNewSession
 {
@@ -44,41 +43,18 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
          return;
       }
       
-      // load ui preferences needed by the new session dialog
-      serverOperations.getRPrefs(
-            new SimpleRequestCallback<RPrefs>() {
-
-               @Override
-               public void onResponseReceived(RPrefs rPrefs)
-               {
-                  showModal(globalDisplay,
-                            workbenchContext,
-                            projectOpener,
-                            server,
-                            rPrefs.getGeneralPrefs());
-                            
-               }
-
-               @Override
-               public void onError(ServerError error)
-               {
-                  Debug.logError(error);
-                  showModal(globalDisplay,
-                            workbenchContext,
-                            projectOpener,
-                            server,
-                            null);
-               }           
-            }); 
-      
-      
+      showModal(globalDisplay,
+                workbenchContext,
+                projectOpener,
+                server,
+                RStudioGinjector.INSTANCE.getUserPrefs());
    }
    
    private void showModal(final GlobalDisplay globalDisplay,
                           final WorkbenchContext workbenchContext,
                           final ProjectOpener projectOpener,
                           final ApplicationServerOperations server,
-                          GeneralPrefs prefs)
+                          final UserPrefs prefs)
    {
       LauncherUi.newSessionJobName("RStudio Session", jobName -> {
          new WorkbenchNewSessionDialog(workbenchContext, projectOpener, jobName, input -> {

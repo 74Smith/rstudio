@@ -31,9 +31,9 @@ export default class Published extends React.Component <IPublishedProps, {}> {
     const truncName = record.name.substring(0, Math.min(record.name.length, 20));
 
     const recordTitle = this.props.enable ? (
-      <a className="itemTitle" href={record.edit_url}>{truncName}</a>
+      <a className="itemTitleSmall" href={record.edit_url}>{truncName}</a>
     ): (
-      <span className="itemTitle" title={record.name}>{truncName}</span>
+      <span className="itemTitleSmall" title={record.name}>{truncName}</span>
     );
 
     return (

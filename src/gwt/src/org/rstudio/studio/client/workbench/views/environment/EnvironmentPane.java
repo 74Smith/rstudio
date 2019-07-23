@@ -43,7 +43,7 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
 import org.rstudio.studio.client.workbench.views.environment.model.CallFrame;
@@ -78,7 +78,7 @@ public class EnvironmentPane extends WorkbenchPane
                           GlobalDisplay globalDisplay,
                           EnvironmentServerOperations serverOperations,
                           Session session,
-                          UIPrefs prefs)
+                          UserPrefs prefs)
    {
       super("Environment");
       
@@ -119,7 +119,7 @@ public class EnvironmentPane extends WorkbenchPane
    @Override
    protected Toolbar createMainToolbar()
    {
-      Toolbar toolbar = new Toolbar();
+      Toolbar toolbar = new Toolbar("Environment Tab");
       toolbar.addLeftWidget(commands_.loadWorkspace().createToolbarButton());
       toolbar.addLeftWidget(commands_.saveWorkspace().createToolbarButton());
       toolbar.addLeftSeparator();
@@ -162,7 +162,7 @@ public class EnvironmentPane extends WorkbenchPane
    @Override
    protected SecondaryToolbar createSecondaryToolbar()
    {
-      SecondaryToolbar toolbar = new SecondaryToolbar();
+      SecondaryToolbar toolbar = new SecondaryToolbar("Environment Tab Second");
       
       environmentMenu_ = new EnvironmentPopupMenu();
       environmentButton_ = new ToolbarMenuButton(
@@ -429,13 +429,13 @@ public class EnvironmentPane extends WorkbenchPane
    @Override
    public boolean getShowInternalFunctions()
    {
-      return prefs_.showInternalFunctionsInTraceback().getValue();
+      return prefs_.showInternalFunctions().getValue();
    }
 
    @Override
    public void setShowInternalFunctions(boolean show)
    {
-      prefs_.showInternalFunctionsInTraceback().setProjectValue(show);
+      prefs_.showInternalFunctions().setProjectValue(show);
    }
 
    public void fillObjectContents(final RObject object, 
@@ -718,7 +718,7 @@ public class EnvironmentPane extends WorkbenchPane
    private final EventBus eventBus_;
    private final GlobalDisplay globalDisplay_;
    private final EnvironmentServerOperations server_;
-   private final UIPrefs prefs_;
+   private final UserPrefs prefs_;
    private final Value<Boolean> environmentMonitoring_;
 
    private ToolbarMenuButton dataImportButton_;

@@ -140,6 +140,10 @@ struct BootstrapRequest : public PluginRequest
    BootstrapRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::BootstrapRequest; }
+
+   int majorVersion;
+   int minorVersion;
+   int patch;
 };
 
 typedef boost::function<void(boost::shared_ptr<BootstrapRequest>)> BootstrapRequestHandler;

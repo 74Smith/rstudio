@@ -1,7 +1,7 @@
 /*
  * SessionCollabNotebook.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -20,8 +20,8 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionSourceDatabase.hpp>
-#include <session/SessionUserSettings.hpp>
 #include <session/SessionDistributedEvents.hpp>
+#include <session/prefs/UserState.hpp>
 
 #include <server_core/DistributedEvents.hpp>
 #include <core/json/Json.hpp>
@@ -43,7 +43,7 @@ void onChunkExecCompleted(const std::string& docId, const std::string& chunkId,
       const std::string& contextId)
 {
    // only broadcast our own executions
-   if (contextId != userSettings().contextId())
+   if (contextId != prefs::userState().contextId())
       return;
 
    FilePath path;

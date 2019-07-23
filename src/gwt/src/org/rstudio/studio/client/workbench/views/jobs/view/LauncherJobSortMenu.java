@@ -18,7 +18,7 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 
 public class LauncherJobSortMenu extends ToolbarPopupMenu
 {
@@ -35,17 +35,20 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
    }
    
    /**
-    * @return UIPrefsAccessor.JOBS_SORT_RECORDED or JOBS_SORT_STATE
+    * @return UserPrefs.JOBS_SORT_RECORDED or JOBS_SORT_STATE
     */
-   public int getCurrentSort()
+   public String getCurrentSort()
    {
       return sortOrder_.getSortOrder();
    }
    
-   public void setCurrentSort(int sort)
+   public void setCurrentSort(String sort)
    {
-      if (sort < UIPrefsAccessor.JOBS_SORT_RECORDED || sort > UIPrefsAccessor.JOBS_SORT_STATE)
-         sort = UIPrefsAccessor.JOBS_SORT_RECORDED;
+      if (sort != UserPrefs.LAUNCHER_JOBS_SORT_RECORDED && 
+          sort != UserPrefs.LAUNCHER_JOBS_SORT_STATE)
+      {
+         sort = UserPrefs.LAUNCHER_JOBS_SORT_RECORDED;
+      }
       
       sortOrder_.setSortOrder(sort); 
       updateCheckedCommand();
@@ -55,11 +58,11 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
    {
       switch (getCurrentSort())
       {
-         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+         case UserPrefs.LAUNCHER_JOBS_SORT_RECORDED:
          default:
             return "Sorted by submission time";
             
-         case UIPrefsAccessor.JOBS_SORT_STATE:
+         case UserPrefs.LAUNCHER_JOBS_SORT_STATE:
             return "Sorted by job state";
       }
    }
@@ -68,13 +71,13 @@ public class LauncherJobSortMenu extends ToolbarPopupMenu
    {
       switch (getCurrentSort())
       {
-         case UIPrefsAccessor.JOBS_SORT_RECORDED:
+         case UserPrefs.LAUNCHER_JOBS_SORT_RECORDED:
          default:
             pCommands_.get().sortLauncherJobsRecorded().setChecked(true);
             pCommands_.get().sortLauncherJobsState().setChecked(false);
             break;
 
-         case UIPrefsAccessor.JOBS_SORT_STATE:
+         case UserPrefs.LAUNCHER_JOBS_SORT_STATE:
             pCommands_.get().sortLauncherJobsRecorded().setChecked(false);
             pCommands_.get().sortLauncherJobsState().setChecked(true);
             break;

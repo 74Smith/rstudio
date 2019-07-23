@@ -64,7 +64,8 @@ struct ResponseError
       JobNotRunning = 6,
       JobOutputNotFound = 7,
       InvalidJobState = 8,
-      JobControlFailure = 9
+      JobControlFailure = 9,
+      UnsupportedVersion = 10
    };
 };
 
@@ -120,6 +121,10 @@ struct BootstrapResponse : public PluginResponse
    BootstrapResponse(const core::json::Object& json);
 
    virtual int messageType() const { return ResponseType::BootstrapResponse; }
+
+   int majorVersion;
+   int minorVersion;
+   int patch;
 };
 
 // ClusterInfoResponse
@@ -297,6 +302,7 @@ struct JobNetworkResponse : public PluginResponse
 
 typedef boost::function<void(const boost::shared_ptr<JobNetworkResponse>&)>
         JobNetworkResponseHandler;
+
 
 } // namespace plugins
 } // namespace job_launcher

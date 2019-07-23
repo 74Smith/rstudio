@@ -50,6 +50,18 @@ namespace home {
 
 namespace {
 
+Error initializeMruPath()
+{
+   FilePath monitoredPath = options().userScratchPath().complete(kMonitoredPath);
+
+   Error error = monitoredPath.ensureDirectory();
+   if (error)
+      return error;
+
+   FilePath listPath = monitoredPath.complete(kListsPath);
+   return listPath.ensureDirectory();
+}
+
 collection::MruList notebookMru()
 {
    FilePath mruPath = options().userScratchPath()
@@ -1109,6 +1121,10 @@ void downloadSessionRequestHandler(const core::http::Request& request,
 void initialize()
 {
    Error error = socket_rpc::initialize();
+   if (error)
+      LOG_ERROR(error);
+
+   error = initializeMruPath();
    if (error)
       LOG_ERROR(error);
 
