@@ -1243,14 +1243,6 @@ html, body {
   padding-left: 1em; }
   .section ul li {
     margin-bottom: .2em; }
-    .section ul li::before {
-      content: "\2022";
-      /* \2022 is the CSS Code/unicode for a bullet */
-      color: #a0a0a0;
-      display: inline-block;
-      /* Needed to add space between the bullet and the text */
-      width: 1em;
-      margin-left: -1em; }
 
 .listItem {
   display: flex;
@@ -1307,6 +1299,10 @@ html, body {
       .listItem .itemDetails .itemHeader .itemTitle {
         font-size: 20px;
         display: block; }
+      .listItem .itemDetails .itemHeader .itemTitleSmall {
+        font-size: 16px;
+        display: block;
+      }
       .listItem .itemDetails .itemHeader .itemActions {
         flex-shrink: 0;
         height: 30px; }
@@ -1490,15 +1486,19 @@ table.contentListing {
 @media screen and (max-width: 500px) {
   .listItem {
     display: block;
-    clear: both; }
-    .listItem .itemImage {
-      display: none; }
-    .listItem:after {
-      content: ".";
-      visibility: hidden;
-      display: block;
-      height: 0;
-      clear: both; } }
+    clear: both;
+  }
+  .listItem .itemImage {
+    display: none;
+  }
+  .listItem:after {
+    content: ".";
+    visibility: hidden;
+    display: block;
+    height: 0;
+    clear: both;
+  }
+}
 
 .listItem .itemImage {
   width: 30px;
@@ -1507,6 +1507,11 @@ table.contentListing {
   background-repeat: no-repeat;
   background-size: 28px 28px;
   background-position: 1px 1px; }
+  #projectIcon {
+    width: 24px;
+    height: 24px;
+    background-size: 22px 22px;
+  }
   .listItem .itemImage.rstudio {
     background-image: url(./images/logoRStudioIcon.svg); }
   .listItem .itemImage.jupyterNotebook {
@@ -1515,6 +1520,8 @@ table.contentListing {
     background-image: url(./images/jupyterLab.svg); }
   .listItem .itemImage.projectIcon {
     background-image: url(./images/projectIcon.svg); }
+  .listItem .itemImage.projectSharedIcon {
+    background-image: url(./images/projectSharedIcon.svg); }
   .listItem .itemImage.projectRStudio {
     background-image: url(./images/projectRStudio.svg); }
   .listItem .itemImage.projectJupyterLab {
@@ -1893,4 +1900,9 @@ table.contentListing {
 
 .modal-backdrop {
   display: none;
+}
+
+.tag {
+  color: black;
+  font-size: 12px;
 }

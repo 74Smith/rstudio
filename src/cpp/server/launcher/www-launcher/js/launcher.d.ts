@@ -83,13 +83,14 @@ interface ErrorResult {
 declare enum ShowClusterType {
     All = "all",
     Interactive = "interactive",
-    NonInteractive = "non-interactive"
+    NonInteractive = "non-interactive",
 }
 interface LaunchInput {
     default_names: Array<string>;
     launch_spec: LaunchSpec | null;
     show_clusters: ShowClusterType;
     workbenches: Array<string>;
+    show_workbenches: Boolean;
 }
 interface LaunchSpec {
     cluster: string;
@@ -173,7 +174,7 @@ declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string;
     readonly input: LaunchInput;
-    uiOptions?: LauncherUIOptions;
+    uiOptions: LauncherUIOptions;
     constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
     initialize(): void;
     renderError(error: ServerError): void;

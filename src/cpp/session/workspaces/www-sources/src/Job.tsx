@@ -28,8 +28,7 @@ export default class Job extends React.Component <IJobProps, {}> {
 
   public render() {
     const job = this.props.job;
-    const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
-    const truncName = job.name.substring(0, Math.min(job.name.length, 20));
+    const truncName = job.name.substring(0, Math.min(job.name.length, 24));
 
     return (
       <div className="listItem navigable" onClick={this.navigate}>
@@ -37,7 +36,7 @@ export default class Job extends React.Component <IJobProps, {}> {
         <div className="itemDetails">
 
           <div className="itemHeader">
-            <a className="itemTitle" href={href} title={job.name}>{truncName}</a>
+            <a className="itemTitle" href='#' title={job.name}>{truncName}</a>
           </div>
 
           <div className="itemMeta">
@@ -66,9 +65,21 @@ export default class Job extends React.Component <IJobProps, {}> {
     );
   }
 
+  // only have one job window open at a time, this breaks down if they navigate away
+  // but it works well enough otherwise
   public navigate(e:any) {
     const job = this.props.job;
     const href = window.location.pathname + "?job=" + encodeURIComponent(job.id);
-    window.location.href = href;
+
+    if ((window as any).JOB_WINDOW_HANDLE == null || !(window as any).JOB_WINDOW_HANDLE.location.href) {
+      (window as any).JOB_WINDOW_HANDLE = window.open(href, '_blank');
+    } else {
+      (window as any).JOB_WINDOW_HANDLE.location.href = href;
+    }
+
+    e.cancelBubble = true;
+    if (e.stopPropagation()) {
+      e.stopPropagation();
+    }
   }
 }

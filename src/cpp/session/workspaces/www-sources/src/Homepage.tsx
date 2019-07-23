@@ -44,7 +44,7 @@ interface ISessionMap {
 
 const OpenFilesWarning = 
   "All of the open files in the sessions will be closed without saving " +
-  "and any R global environment data will be lost.";
+  "and, if applicable, any global environment data will be lost.";
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -198,7 +198,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <strong>{model.jobs_error.error.message}</strong> ({model.jobs_error.error.code})
           {model.jobs_error.error.error && 
             <div>
-            <p>{model.jobs_error.error.error.message}</p>
+            <p style={{margin: '10px 0 10px 0'}}>{model.jobs_error.error.error.message}</p>
             { model.jobs_error.error.error.location &&  
               <code>{model.jobs_error.error.error.location}</code> }
             </div>
@@ -221,7 +221,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <button className="action suspend" type="button" onClick={suspendAllLambda}>
             <span className="actionTitle">Suspend all</span>
           </button>
-          <button className="action suspend" type="button" onClick={shutdownAllLambda}>
+          <button className="action quit" type="button" onClick={shutdownAllLambda}>
             <span className="actionTitle">Quit all</span>
           </button>
         </div>
@@ -265,16 +265,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     );
 
     const jobsBlock = model.has_active_jobs || model.has_completed_jobs ? (
-      <div className="section extraMarginBottom">
-        {modelJobsErrors}
+      <div id="jobsList" className="section extraMarginBottom">
         {jobsTitle}
         {jobsElem}
       </div>
     ) : null;
 
     const publishedBlock = model.has_published || model.has_reports ? (
-      <div className="section extraMarginBottom">
-        <div className="sectionTitle flex">
+      <div id="publishedList" className="section extraMarginBottom">
+        <div className="sectionTitle small flex">
           <div>Recently Published</div>
         </div>
         {publishedApps}
@@ -294,7 +293,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     ) : null;
 
     const projectsTitle = (
-      <div className="sectionTitle flex">
+      <div className="sectionTitle small flex">
         <div>Projects</div>
         {projectsTitleButtons}
       </div>
@@ -324,19 +323,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         {/* Container styling */} 
         <div className="band pushFooter">
         <div className="bandContent mainPage dontPadExtra">
+        {modelJobsErrors}
         <div className="splitColumns withMobileMargins">
 
           {/* Left column */}
           <div className="column50">
             {/* Sessions  */}
-            <div className="section extraMarginBottom">
+            <div id="sessionsList" className="section extraMarginBottom">
               {sessionsTitle}
               {sessionsElem}
-            </div>
-            {/* Projects  */}
-            <div className="section extraMarginBottom ">
-              {projectsTitle}
-              {projects}
             </div>
           </div>
 
@@ -345,6 +340,13 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <div className="column40">
             {/* Jobs  */}
             {jobsBlock}
+
+            {/* Projects  */}
+            <div id="projectsList" className="section extraMarginBottom ">
+              {projectsTitle}
+              {projects}
+            </div>
+
             {/* Recently published  */}
             {publishedBlock}
           </div>
@@ -460,7 +462,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   private quitSession(session: ISession): void {
     if (this.props.display.model.launcher_sessions) {
       this.props.remote.isSessionJobActive(session, (result: boolean) => {
-        if (result) {
+        if (result && this.getIsRSession(session)) {
           // There's a job running for this session, so we can ask the user for a grateful
           // session quit.
           window.location.href = session.url + "?action=quit_to_home&launcher=1";
