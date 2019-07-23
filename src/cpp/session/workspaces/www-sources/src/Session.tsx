@@ -56,22 +56,22 @@ export default class Session extends React.Component <ISessionProps> {
           session.job_status === "Finished" || typeof(session.jobs) === "undefined" || session.jobs.length === 0)) {
           // In launcher mode, a running session should have a running job. If it doesn't,
           // something is out of sync; presume that the job has been killed.
-          status = "Killed";
+          status = "killed";
        } else if (session.executing) {
-          status = "Executing";
+          status = "executing";
        } else {
-          status = "Idle";
+          status = "idle";
        }
     } else {
        if (session.job_status === "Pending") {
           // Session is not running yet
-          status = "Pending";
+          status = "pending";
        } else if (session.job_status === "Running") {
           // Job is running but session isn't; we are probably either starting up or shutting down
           // (but no way to tell which one from here)
-          status = "Preparing";
+          status = "preparing";
        } else {
-          status = "Suspended";
+          status = "suspended";
        }
     }
 
@@ -111,7 +111,7 @@ export default class Session extends React.Component <ISessionProps> {
 
             <div className="itemMeta">
               <div className="itemInfo">
-                <span className="chunk statusTag executing">{status}</span>
+                <span className={`chunk statusTag ${status}`}>{status}</span>
                 <span className="chunk">
                   {!!session.r_version && iconType !== "jupyterNotebook" &&
                     <span>R {session.r_version}</span>
