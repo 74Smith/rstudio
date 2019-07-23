@@ -151,8 +151,9 @@ void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& resp
    pMainWindow_->loadUrl(QUrl(QString::fromStdString(signInUrl)));
 }
 
-Error RemoteDesktopSessionLauncher::getWorkspacesUrl(std::string* pUrl)
+WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
 {
+/*
    static std::string workspacesUrl;
    if (!workspacesUrl.empty())
    {
@@ -193,9 +194,11 @@ Error RemoteDesktopSessionLauncher::getWorkspacesUrl(std::string* pUrl)
    }
 
    return Success();
+*/
+   return WorkspacesRequestState();
 }
 
-Error RemoteDesktopSessionLauncher::getSessionUrl(std::string* pSessionUrl)
+Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 {
    // if we were instructed to load a specific URL
    // (such as if a project URL was passed to be loaded)
