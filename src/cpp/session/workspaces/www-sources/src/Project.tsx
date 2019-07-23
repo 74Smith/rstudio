@@ -37,7 +37,7 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
          <div className="itemDetails">
            <div className="itemHeader">
-             <a className="itemTitleSmall" href="#" data-project-id="{project.id}" onClick={this.navigate}>{truncName}</a>
+             <a className="itemTitleSmall" href="#" data-project-id="{project.id}">{truncName}</a>
            </div>
 
            <div className="itemMeta">
