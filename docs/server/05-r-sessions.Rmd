@@ -1242,3 +1242,42 @@ websocket-handshake-timeout=15000
 ```
 
 For more background on the terminal feature, see this [support article](https://support.rstudio.com/hc/en-us/articles/115010737148-Using-the-RStudio-Terminal).
+
+## User Preferences
+
+### File Locations
+
+User preferences for R sessions are stored in the JSON file `rstudio-prefs.json`. The location of this preferences file conforms to the [XDG Base Directory Specification](https://standards.freedesktop.org/basedir-spec/basedir-spec-latest.html), so it's configurable using environment variables. 
+
+It is possible to establish system-wide user preferences as well by creating an `rstudio-prefs.json` file in a shared location. Here are the default locations of these files:
+    
++--------+------------------------------------------------------------+
+| Scope  | Default                                | Environment       |
++:=======+:=======================================+:==================+
+| User   | `~/.config/rstudio/rstudio-prefs.json` | `XDG_CONFIG_HOME` |
++--------+----------------------------------------+-------------------+
+| System | `/etc/rstudio/rstudio-prefs.json`      | `XDG_CONFIG_DIRS` |
++--------+----------------------------------------+-------------------+
+
+In accordance with the *Base Directory Specification*, the environment variables specify the location of the `rstudio` folder. For example, to store system-wide preference configuration in `/var/config/rstudio/rstudio-prefs.json`, instead you would set the `XDG_CONFIG_DIRS` variable to the value `/var/config`.
+
+### Schema
+
+The schema for the JSON file can be found at:
+
+    /usr/lib/rstudio-server/resources/schema/user-prefs-schema.json
+
+It documents all of the preferences, shows data types and allowable values, and briefly explains the usage of each. 
+
+### Example
+
+By default, RStudio Server only shows the server home page (session overview) to users who have multiple sessions running. If you'd like it to be shown to all users regardless of the number of running sessions, set it in the global user preferences file as follows:
+
+*/etc/rstudio/rstudio-prefs.json*
+
+```json
+{
+    "show_user_home_page": "always"
+}
+```
+
