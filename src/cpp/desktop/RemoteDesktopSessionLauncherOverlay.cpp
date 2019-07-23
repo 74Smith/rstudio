@@ -45,9 +45,13 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
    if (!options().runDiagnostics())
    {
       QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
+
       pProfile->setPersistentCookiesPolicy(QWebEngineProfile::AllowPersistentCookies);
+      pProfile->setHttpCacheType(QWebEngineProfile::NoCache);
+
       connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
               this, &RemoteDesktopSessionLauncher::onCookieAdded);
+
       pProfile->cookieStore()->loadAllCookies();
 
       finalPlatformInitialize(pMainWindow_);
@@ -86,22 +90,83 @@ void RemoteDesktopSessionLauncher::onCookieAdded(const QNetworkCookie& cookie)
 
 Error RemoteDesktopSessionLauncher::loadSession()
 {
-   std::string sessionUrl;
-   Error error = getSessionUrl(&sessionUrl);
+   SessionInfo sessionInfo;
+   Error error = getSessionInfo(&sessionInfo);
    if (error)
       return error;
 
-   if (sessionUrl.empty())
+   if (sessionInfo.url.empty())
    {
       LOG_DEBUG_MESSAGE("Canceling session load, no session URL returned");
       return Success();
    }
 
-   // load the session
-   LOG_DEBUG_MESSAGE("Loading session URL " + sessionUrl);
-   QString qSessionUrl = QString::fromStdString(sessionUrl);
-   pMainWindow_->loadUrl(QUrl(qSessionUrl));
-   options().setLastRemoteSessionUrl(QString::fromStdString(server_.url()), qSessionUrl);
+   if (!sessionInfo.running && sessionInfo.launcherSession)
+   {
+      error = startLauncherSession(sessionInfo);
+      if (error)
+         return error;
+   }
+   else
+   {
+      // load the session
+      LOG_DEBUG_MESSAGE("Loading session URL " + sessionInfo.url);
+      QString qSessionUrl = QString::fromStdString(sessionInfo.url);
+      pMainWindow_->loadUrl(QUrl(qSessionUrl));
+      options().setLastRemoteSessionUrl(QString::fromStdString(server_.url()), qSessionUrl);
+   }
+
+   return Success();
+}
+
+Error RemoteDesktopSessionLauncher::startLauncherSession(const SessionInfo& sessionInfo)
+{
+   WorkspacesRequestState state = getWorkspacesUrl();
+   if (state.error)
+      return state.error;
+
+   // if the user needs to auth, do not continue for now
+   // (we will be reinvoked when auth has been captured)
+   if (state.authenticating)
+      return Success();
+
+   if (!state.workspacesEnabled)
+   {
+      // if workspaces is not enabled, we should not be attempting to start a launcher session
+      return systemError(boost::system::errc::protocol_error,
+                         "Attempted to start a launcher session, but workspaces is not enabled",
+                         ERROR_LOCATION);
+   }
+
+   std::string launcherUrl = state.workspacesUrl;
+   boost::replace_last(launcherUrl, "workspaces/", "launcher/js/launcher.js");
+
+   LOG_DEBUG_MESSAGE("Prompting user for launcher session info");
+
+   std::string baseUrl = state.workspacesUrl + "rdplaunch.htm";
+   std::string url = baseUrl;
+   if (!sessionInfo.sessionId.empty())
+      url += ("?sessionId=" + sessionInfo.sessionId);
+
+   pMainWindow_->loadUrl(QUrl(QString::fromStdString(url)));
+
+   auto onUrlChanged = [=](const QUrl& url)
+   {
+      // if we are ever redirected back to the home page for any reason
+      // redirect the user to create a new launcher session by showing them
+      // the rdplaunch page instead (as we don't want to show the user the home
+      // page UI in remote desktop mode)
+      if (url.toString().toStdString() == state.workspacesUrl)
+      {
+         pMainWindow_->loadUrl(QUrl(QString::fromStdString(baseUrl)));
+      }
+      else
+      {
+         options().setLastRemoteSessionUrl(QString::fromStdString(server_.url()),
+                                           url.toString(QUrl::RemoveQuery));
+      }
+   };
+   connect(pMainWindow_, &MainWindow::urlChanged, onUrlChanged);
 
    return Success();
 }
@@ -153,12 +218,10 @@ void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& resp
 
 WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
 {
-/*
    static std::string workspacesUrl;
    if (!workspacesUrl.empty())
    {
-      *pUrl = workspacesUrl;
-      return Success();
+      return WorkspacesRequestState(true, workspacesUrl);
    }
 
    std::string url = server_.url();
@@ -173,53 +236,57 @@ WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
    http::Response response;
    Error error = sendRequest(request, &response);
    if (error)
-      return error;
+      return WorkspacesRequestState(error);
 
    if (response.statusCode() == http::status::MovedTemporarily)
    {
       showUserSignInPage(response);
+      return WorkspacesRequestState(true);
    }
    else if (response.statusCode() == http::status::MovedPermanently)
    {
       workspacesUrl = response.headerValue("Location");
       if (!boost::ends_with(workspacesUrl, "/"))
          workspacesUrl += "/";
-      *pUrl = workspacesUrl;
+
+      return WorkspacesRequestState(true, workspacesUrl);
+   }
+   else if (response.statusCode() == http::status::NotFound)
+   {
+      // we allow a 404 response, which indicates that single session mode is in use
+      // in that case, we will just connect straight to the server's root url
+      return WorkspacesRequestState(false, std::string());
    }
    else
    {
-      return systemError(boost::system::errc::protocol_error,
-                         "Received invalid response type from server: " + response.statusMessage(),
-                         ERROR_LOCATION);
+      Error err = systemError(boost::system::errc::protocol_error,
+                              "Received invalid response type from server: " + response.statusMessage(),
+                              ERROR_LOCATION);
+      return WorkspacesRequestState(err);
    }
-
-   return Success();
-*/
-   return WorkspacesRequestState();
 }
 
 Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 {
-   // if we were instructed to load a specific URL
-   // (such as if a project URL was passed to be loaded)
-   // simply return it and load directly into it
-   if (!sessionUrl_.empty())
+   // check to see if a session already exists on the server
+   WorkspacesRequestState state = getWorkspacesUrl();
+   if (state.error)
+      return state.error;
+
+   // if the user needs to auth, do not continue for now
+   // (we will be reinvoked when auth has been captured)
+   if (state.authenticating)
+      return Success();
+
+   if (!state.workspacesEnabled)
    {
-      *pSessionUrl = sessionUrl_;
+      // if workspaces is not enabled, we can only connect to one session
+      // since we are in single session mode - simply return the server url
+      pSessionInfo->url = server_.url();
       return Success();
    }
 
-   // check to see if a session already exists on the server
-   std::string workspacesUrl;
-   Error error = getWorkspacesUrl(&workspacesUrl);
-   if (error)
-      return error;
-
-   // if the url is empty, that means the user needs to auth
-   // do not continue for now (we will be reinvoked when auth has been captured)
-   if (workspacesUrl.empty())
-      return Success();
-
+   const std::string& workspacesUrl = state.workspacesUrl;
    http::URL url(workspacesUrl + "model");
 
    http::Request request;
@@ -229,7 +296,7 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
    LOG_DEBUG_MESSAGE("Getting session URL from " + url.absoluteURL());
 
    http::Response response;
-   error = sendRequest(request, &response);
+   Error error = sendRequest(request, &response);
    if (error)
       return error;
 
@@ -258,16 +325,20 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
       if (error)
          return error;
 
+      error = json::getOptionalParam(obj, "launcher_sessions", false, &pSessionInfo->launcherSession);
+      if (error)
+         return error;
+
       // if we were specifically told to create a new session, just return the new_session_url
       if (createNewSession_)
       {
-         *pSessionUrl = newSessionUrl;
+         pSessionInfo->url = newSessionUrl;
          return Success();
       }
 
-      // connect to the last session available, or the previously visited session if it exists
-      // if no sessions exist, we'll create a new one instead by returning the new_session_url
-      std::string sessionUrl;
+      // connect to the last session available, the previously visited session if it exists,
+      // or the specific session url we were instructed to load
+      boost::optional<SessionInfo> lastSession;
       std::string lastSessionUrl =
             options().lastRemoteSessionUrl(QString::fromStdString(server_.url())).toStdString();
       for (const json::Value& sessionVal : sessions)
@@ -280,16 +351,45 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 
          json::Object sessionObj = sessionVal.get_obj();
 
+         bool running = false;
+         std::string sessionUrl, sessionId;
          error = json::readObject(sessionObj,
-                                  "url", &sessionUrl);
+                                  "url", &sessionUrl,
+                                  "id", &sessionId,
+                                  "running", &running);
          if (error)
             return error;
 
-         if (sessionUrl == lastSessionUrl)
+         if ((sessionUrl_.empty() && sessionUrl == lastSessionUrl) ||
+              sessionUrl == sessionUrl_)
+         {
+            pSessionInfo->url = sessionUrl;
+            pSessionInfo->sessionId = sessionId;
+            pSessionInfo->running = running;
+
             break;
+         }
+
+         SessionInfo info = { sessionUrl, sessionId, pSessionInfo->launcherSession, running };
+         lastSession = info;
       }
 
-      *pSessionUrl = !sessionUrl.empty() ? sessionUrl : newSessionUrl;
+      // if no sessions exist and we were not told to connect to a specific one,
+      // we'll create a new one instead by returning the new_session_url
+      if (pSessionInfo->url.empty())
+      {
+         if (lastSession)
+         {
+            // a session does exist already - reconnect to it
+            *pSessionInfo = lastSession.get();
+         }
+         else
+         {
+            // no sessions exist - either create a new one, or connect
+            // to the session we were explicitly told to
+            pSessionInfo->url = sessionUrl_.empty() ? newSessionUrl : sessionUrl_;
+         }
+      }
    }
    else
    {

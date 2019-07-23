@@ -49,6 +49,7 @@
 #define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"
 #define kWorkspacesHomeSuspendSessions      kWorkspacesPath "/suspend_sessions"
 #define kWorkspacesHomeUpdateLaunchParams   kWorkspacesPath "/update_session_launch_params"
+#define kWorkspacesHomeDownloadSession      kWorkspacesPath "/download_session"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
 

@@ -32,8 +32,13 @@ class AppRoute extends React.Component <{}, {}> {
       }
 
       if (job === null) {
-         // No querystring parameter specified; render homepage
-         return <App />
+         // No querystring parameter specified; render homepage or rdplaunch page
+         let page = "home";
+         if (window.location.pathname.search("rdplaunch.htm") !== -1) {
+            page = "rdplaunch";
+         }
+         
+         return <App page={page}/>
       } else {
          // Load requested job
          return <JobPage id={job} />

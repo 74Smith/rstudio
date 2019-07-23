@@ -24,6 +24,8 @@ import SessionLauncher from './SessionLauncher'
 export interface IModalProps {
    remote: Model;
    display: DisplayModel;
+   hideCancel?: boolean;
+   forceNav?: boolean;
 }
 
 interface IModalState {
@@ -39,6 +41,14 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
    private session: ISession | null;
 
    constructor(props: any) {
+      if (props.hideCancel === undefined) {
+         props.hideCancel = false;
+      }
+
+      if (props.forceNav === undefined) {
+         props.forceNav = false;
+      }
+
       super(props);
       this.state = {
          ok: "",
@@ -56,6 +66,7 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
    }
 
    public render() {
+      
       return (
          <div className="modal fade" ref={this.modal} tabIndex={ -1 } role="dialog" aria-labelledby="launcher-modal" data-backdrop="false">
            <div className="modal-dialog" role="document">
@@ -66,10 +77,12 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
                <div className="modal-body">
                  <p ref={this.body}/>
                </div>
-               <div className="modal-footer">
+               <div className="modal-footer"> 
+                 {!this.props.hideCancel && 
                  <button type="button" className="btn btn-default" data-dismiss="modal">
                    Cancel
                  </button>
+                 }
                  <button type="button" className="btn btn-primary" onClick={this.accept}>
                    {this.state.ok}
                  </button>
@@ -132,9 +145,9 @@ export default class LaunchModal extends React.Component <IModalProps, IModalSta
          this.props.display.model.username, projectId, workingDir, path, name);
 
       if (this.session === null) {
-         sessionLauncher.launch();
+         sessionLauncher.launch(this.props.forceNav);
       } else {
-         sessionLauncher.relaunch(this.session);
+         sessionLauncher.relaunch(this.session, this.props.forceNav);
       }
 
       // clear state for next launch

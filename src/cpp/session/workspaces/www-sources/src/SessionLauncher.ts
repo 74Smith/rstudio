@@ -32,7 +32,7 @@ export default class SessionLauncher {
    {
    }
 
-   public launch(): void {
+   public launch(forceNav: boolean = false): void {
       const that = this;
       // allocate a new session URL
       $.ajax("new_session_url", {
@@ -55,7 +55,7 @@ export default class SessionLauncher {
          method: "POST",
          success: (newSession: INewSession) => {
             newSession.when = Date.now();
-            that.launchSession(newSession, that.workbench, true);
+            that.launchSession(newSession, that.workbench, true, forceNav);
          },
       });
    }
@@ -65,7 +65,8 @@ export default class SessionLauncher {
     * updates session's launch parameters
     *
     */
-   public relaunch(session: ISession) {
+   public relaunch(session: ISession,
+                   forceNav: boolean = false) {
       const that = this;
       $.ajax("update_session_launch_params", {
          contentType: "application/json",
@@ -85,13 +86,21 @@ export default class SessionLauncher {
                id: session.id,
                url: session.url,
                when: Date.now()
-            }, "RStudio", false);
+            }, "RStudio", false, forceNav);
          }
       });
    }
 
-   public launchSession(newSession: INewSession, workbench: string, deleteSessionOnFailure: boolean): void {
-      this.remote.launchSession(newSession, this.params, this.username, workbench, deleteSessionOnFailure);
+   public launchSession(newSession: INewSession, 
+                        workbench: string, 
+                        deleteSessionOnFailure: boolean,
+                        forceNav: boolean = false): void {
+      this.remote.launchSession(newSession, 
+                                this.params, 
+                                this.username, 
+                                workbench, 
+                                deleteSessionOnFailure,
+                                forceNav);
    }
 }
 

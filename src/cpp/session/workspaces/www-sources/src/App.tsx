@@ -18,21 +18,27 @@ import DisplayModel from './DisplayModel';
 import Homepage from './Homepage';
 import LoadSpinner from './LoadSpinner';
 import Model from './Model';
+import RdpLaunch from './RdpLaunch'
 
 import "core-js"
+
+interface IAppProps {
+   page: string;
+ }
 
 interface IAppState {
    display: DisplayModel | null,
    transitioning: string[]
 }
 
-class App extends React.Component <{}, IAppState> {
+class App extends React.Component <IAppProps, IAppState> {
    private model: Model;
+   private page: string;
 
-   constructor(props: any) {
+   constructor(props: IAppProps) {
       super(props);
       this.model = new Model();
-
+      this.page = props.page;
       this.state = {
          display: null,
          transitioning: []
@@ -48,10 +54,15 @@ class App extends React.Component <{}, IAppState> {
       };
       return this.state.display === null ?
          ( <LoadSpinner />) :
-         ( <Homepage display={this.state.display} 
-                     remote={this.model}
-                     transitioning={this.state.transitioning}
-                     onTransition={onTransition}/> ) 
+         ( this.page === "home" ?
+            ( <Homepage display={this.state.display} 
+                        remote={this.model}
+                        transitioning={this.state.transitioning}
+                        onTransition={onTransition}/> ) :
+            ( <RdpLaunch display={this.state.display}
+                         remote={this.model}
+                         transitioning={this.state.transitioning}
+                         onTransition={onTransition}/>))
    }
 
    public componentDidMount() {
