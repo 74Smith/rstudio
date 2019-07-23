@@ -474,8 +474,8 @@ export default class Model {
              window.location.reload();
            } else {
              window.location.href = "../../../auth-sign-in.htm";
-             return;
            }
+           return;
          }
 
          const contentType = xhr.getResponseHeader("Content-Type");
