@@ -54,6 +54,9 @@ public:
    const std::string& jupyterSessionPath() const { return jupyterSessionPath_; }
 
    bool sessionNoProfile() const { return sessionNoProfile_; }
+   int sessionCullMinutes() const { return sessionCullMinutes_; }
+   int sessionShutdownMinutes() const { return sessionShutdownMinutes_; }
+   bool sessionCullConnected() const { return sessionCullConnected_; }
 
    const std::string& defaultSessionCluster() const { return defaultSessionCluster_; }
    const std::string& sessionClusters() const { return sessionClusters_; }
@@ -72,7 +75,11 @@ private:
    std::string notebookCommand_;
    std::string notebookArgs_;
    std::string jupyterSessionPath_;
+
    bool sessionNoProfile_;
+   int sessionCullMinutes_;
+   int sessionShutdownMinutes_;
+   bool sessionCullConnected_;
 
    std::string defaultSessionCluster_;
    std::string sessionClusters_;

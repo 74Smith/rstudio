@@ -484,6 +484,7 @@ var LauncherUI = (function () {
                 textbox_class: "form-control",
                 textbox_error_class: "form-control input-error"
             };
+            this.availableClusters = [];
         }
         var metas = document.getElementsByTagName("meta");
         var csrfToken = "";
@@ -628,28 +629,27 @@ var LauncherUI = (function () {
             }
             return false;
         };
-        var availableClusters = [];
         switch (this.input.show_clusters) {
             case ShowClusterType.Interactive:
-                availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+                this.availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
                 break;
             case ShowClusterType.NonInteractive:
-                availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+                this.availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
                 break;
             case ShowClusterType.All:
             default:
                 var sessionClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
                 var adhocClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
-                availableClusters = sessionClusters.concat(adhocClusters);
+                this.availableClusters = sessionClusters.concat(adhocClusters);
                 break;
         }
-        availableClusters.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        this.availableClusters.sort(function (a, b) { return a.name.localeCompare(b.name); });
         var workbenchObj = this.info.workbenches[workbench];
         var defaultCluster = "";
         if (workbenchObj)
             defaultCluster = workbenchObj.default_cluster;
-        for (var _i = 0, availableClusters_1 = availableClusters; _i < availableClusters_1.length; _i++) {
-            var cluster = availableClusters_1[_i];
+        for (var _i = 0, _a = this.availableClusters; _i < _a.length; _i++) {
+            var cluster = _a[_i];
             var option = document.createElement('option');
             option.value = cluster.name;
             option.text = cluster.name;
@@ -671,7 +671,7 @@ var LauncherUI = (function () {
         this.image = null;
         this.limits = new Array();
         this.constraints = new Array();
-        var cluster = this.info.clusters[index];
+        var cluster = this.availableClusters[index];
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
         var filterFunc = function (property, item) {
             var workbenchInfo = item.workbenches[workbench];

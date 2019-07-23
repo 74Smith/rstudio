@@ -585,7 +585,8 @@ void replaceArg(const std::string& argName,
    }
 }
 
-Error getIsContainerSession(const LaunchParameters& launchParams,
+Error getIsContainerSession(const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
+                            const LaunchParameters& launchParams,
                             const std::string& username,
                             const boost::function<void(bool)>& onSuccess,
                             const http::ErrorHandler& onError)
@@ -608,7 +609,7 @@ Error getIsContainerSession(const LaunchParameters& launchParams,
 
    // container not explicitly specified and possibly should use containers if we can
    // need to query the cluster to determine if containers are permissible
-   return launcherClient()->getCluster(launchParams.cluster(), username,
+   return launcherClient->getCluster(launchParams.cluster(), username,
     [=](const rapid_json::Object& cluster) mutable
     {
        bool supportsContainers;
@@ -794,18 +795,6 @@ void getLauncherSessions(const std::string& username,
       onError(error);
       return;
    }
-}
-
-Error getIsContainerSession(const std::string& sessionId,
-                            const std::string& username,
-                            const boost::function<void (bool)>& onSuccess,
-                            const http::ErrorHandler& onError)
-{
-   return launcherClient()->getSessionJob(sessionId, username, true,
-    [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-    {
-       onSuccess(pJob->container && !pJob->container.get().image.empty());
-    }, onError);
 }
 
 void applyConfiguredMounts(JobTypeScope jobScope,
@@ -1022,6 +1011,24 @@ void setProfile(const std::string& sessionUrl,
       else
          args.push_back({"--LabApp.base_url=" + jupyterBaseUrl, std::string()});
 
+      // set the timeout arguments to automatically cull unused sessions
+      if (jupyter::options().sessionCullMinutes() > 0)
+      {
+         std::string shutdownSecondsStr =
+               safe_convert::numberToString(jupyter::options().sessionShutdownMinutes() * 60);
+         args.push_back({"--NotebookApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
+         if (pProfile->context.scope.isJupyterLab())
+            args.push_back({"--LabApp.shutdown_no_activity_timeout=" + shutdownSecondsStr, std::string()});
+
+         args.push_back({"--MappingKernelManager.cull_interval=60", std::string()});
+
+         std::string cullConnectedStr = jupyter::options().sessionCullConnected() ? "True" : "False";
+         args.push_back({"--MappingKernelManager.cull_connected=" + cullConnectedStr, std::string()});
+
+         std::string cullSecondsStr = safe_convert::numberToString(jupyter::options().sessionCullMinutes() * 60);
+         args.push_back({"--MappingKernelManager.cull_idle_timeout=" + cullSecondsStr, std::string()});
+      }
+
       pProfile->config.args = args;
       return;
    }
@@ -1051,19 +1058,20 @@ void setProfile(const std::string& sessionUrl,
 
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
+
+   // disable project sharing (if enabled)
+   // project sharing not yet supported for launcher sessions
+   if (getServerBoolOption(kServerProjectSharing))
+   {
+      pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
+
+      LOG_WARNING_MESSAGE("Project sharing is currently not supported when running launcher "
+                          "sessions. It has automatically been disabled for session " +
+                          sessionIdentifier);
+   }
+
    if (isContainerSession)
    {
-      // disable project sharing (if enabled)
-      // project sharing not yet supported for containerized sessions
-      if (getServerBoolOption(kServerProjectSharing))
-      {
-         pProfile->config.environment.push_back({kRStudioDisableProjectSharing, "1"});
-
-         LOG_WARNING_MESSAGE("Project sharing is currently not supported when running containerized "
-                             "sessions. It has automatically been disabled for session " +
-                             sessionIdentifier);
-      }
-
       // the rsession process needs to bind to a port explicitly instead of choosing a port
       // when running in an isolated container
       pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
@@ -1251,7 +1259,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       return error;
 
    // determine if this session is containerized
-   return getIsContainerSession(launchParams, profile.context.username,
+   return getIsContainerSession(launcherClient, launchParams, profile.context.username,
     [=](bool isContainerSession) mutable
     {
        std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());

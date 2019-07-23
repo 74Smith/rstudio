@@ -75,6 +75,7 @@ Vagrant.configure("2") do |config|
         rsp.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
         rsp.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"
         rsp.vm.provision "shell", path: "provisioners/install_rstudio.sh"
+        rsp.vm.provision "shell", path: "provisioners/install_jupyter.sh"
         
         rsp.vm.provision "shell", path: "provisioners/configure_ctrl_ssh.sh"
         rsp.vm.provision "replace_slurm", type: "shell", path: "provisioners/replace_slurm_exe.sh", run: "never"
@@ -111,6 +112,7 @@ Vagrant.configure("2") do |config|
             node.vm.provision "make_folders", type: "shell", path: "provisioners/make_folders.sh"
             node.vm.provision "start_munged", type: "shell", inline: "su -c '/bin/bash /rstudio/provisioners/start_munged.sh' slurm"
             node.vm.provision "shell", path: "provisioners/install_rstudio.sh"
+            node.vm.provision "shell", path: "provisioners/install_jupyter.sh"
             node.vm.provision "stop_rserver", type: "shell", path: "provisioners/stop_rserver.sh"
 
             node.vm.provider "virtualbox" do |vb, override|

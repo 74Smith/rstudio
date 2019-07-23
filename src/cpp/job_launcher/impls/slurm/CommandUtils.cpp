@@ -15,6 +15,8 @@
 
 #include "CommandUtils.hpp"
 
+#include <boost/algorithm/string/replace.hpp>
+
 #include <core/system/PosixUser.hpp>
 
 #include "Constants.hpp"
@@ -118,7 +120,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
       true,
       processedCommand,
       slurmCommand.args,
-      slurmCommand.stdin,
+      boost::replace_all_copy(slurmCommand.stdin, "\\", "\\\\"),
       envCopy.empty() ? environment : envCopy,
       realUser,
       empty,

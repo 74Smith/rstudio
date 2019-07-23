@@ -300,6 +300,41 @@ Error JobState::toJobStatus(const JobDesc& slurmJobDesc,
    return Success();
 }
 
+void SlurmApi::checkVersion()
+{
+   static const std::string kSupportedVersion = "slurm 19.05.0";
+   static const std::string kSupportedVersionMsg = "Supported version: " + kSupportedVersion + ". Using another version of Slurm may result in unexpected behaviour.";
+
+   SlurmCommand verCommand = SlurmCommands::Control;
+   verCommand.args.push_back(ControlOptions::Version.toString());
+   Error error = doExecCmd(
+      verCommand,
+      "*",
+      [](const std::string& verStr, Error error)
+      {
+         std::string trimmedVerStr = boost::trim_copy(verStr);
+         if (error)
+         {
+            LOG_ERROR(error);
+            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+         }
+         else if (verStr.empty())
+         {
+            LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+         }
+         else if (trimmedVerStr != kSupportedVersion)
+         {
+            LOG_WARNING_MESSAGE("The current version of Slurm (" + trimmedVerStr + ") is unsupported. " + kSupportedVersionMsg);
+         }
+      });
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_WARNING_MESSAGE("Failed to check Slurm version. " + kSupportedVersionMsg);
+   }
+}
+
 void SlurmApi::cancelJob(
    const std::string& id,
    const std::string& username,
@@ -484,67 +519,6 @@ Error SlurmApi::getJob(
             return onResult(desc, Error(errc::JobNotFound, ERROR_LOCATION));
 
          onResult(desc, Success());
-      });
-}
-
-Error SlurmApi::getJobs(
-   const std::string& username,
-   const GetJobsHandler& onResult)
-{
-   return getJobSummary(
-      username,
-      [=](const JobList& jobSummaries, Error error)
-      {
-         JobList emptyList;
-         if (error)
-            return onResult(emptyList, error);
-
-         if (jobSummaries.empty())
-            return onResult(emptyList, Success());
-
-         auto jobs = boost::make_shared<JobList>();
-         auto mutex = boost::make_shared<boost::mutex>();
-         auto hadError = boost::make_shared<bool>(false);
-         const size_t jobSummariesCount = jobSummaries.size();
-         for (auto jobSummary: jobSummaries)
-         {
-            SlurmCommand jobsCmd = SlurmCommands::Control;
-            jobsCmd.args.push_back(ControlOptions::Show.toString());
-            jobsCmd.args.push_back(ControlOptions::Jobs.toString(jobSummary.first));
-
-            error = doExecCmd(
-               jobsCmd,
-               username,
-               [jobs, mutex, hadError, jobSummariesCount, onResult](const std::string& jobsStr, Error error)
-               {
-                  boost::lock_guard<boost::mutex> lock(*mutex);
-                  if (*hadError)
-                     return;
-
-                  if (error)
-                  {
-                     *hadError = true;
-                     return onResult(*jobs, error);
-                  }
-
-                  JobDesc jobDesc;
-                  error = parseSlurmJob(jobsStr, &jobDesc);
-
-                  if (error)
-                  {
-                     *hadError = true;
-                     return onResult(*jobs, error);
-                  }
-
-                  (*jobs)[jobDesc[JobField::Id]] = jobDesc;
-                  if (jobs->size() == jobSummariesCount)
-                     onResult(*jobs, Success());
-
-               });
-
-            if (error)
-               return onResult(emptyList, error);
-         }
       });
 }
 

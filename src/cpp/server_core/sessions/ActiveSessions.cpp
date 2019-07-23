@@ -5,13 +5,15 @@
  *
  */
 
+#include <server_core/sessions/ActiveSessions.hpp>
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/Error.hpp>
+#include <core/r_util/RSessionContext.hpp>
 #include <core/system/PosixSystem.hpp>
 
-#include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
@@ -84,18 +86,10 @@ bool isActiveSession(const core::system::ProcessInfo& proc)
    return true;
 }
 
-std::string getLauncherSessionId(const json::Object& sessionObj)
+std::string getLauncherSessionId(const json::Object& sessionObj,
+                                 const std::vector<std::string>& tags)
 {
-   // get the session id from the job tags
-   std::vector<std::string> tags;
-   Error error = json::readObject(sessionObj, "tags", &tags);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return std::string();
-   }
-
-   std::vector<std::string>::iterator iter = std::find_if(tags.begin(), tags.end(),
+   std::vector<std::string>::const_iterator iter = std::find_if(tags.begin(), tags.end(),
     [=](const std::string& tag)
     {
       return boost::starts_with(tag, kSessionIdTag);
@@ -118,6 +112,19 @@ std::string getLauncherSessionId(const json::Object& sessionObj)
    return iter->substr(colonPos + 1);
 }
 
+void getWorkbench(SessionInfo* pSession)
+{
+   if (pSession->sessionId.empty())
+      pSession->workbench = kWorkbenchRStudio; // should never occur, but we default to the RStudio Workbench
+
+   std::string projectId = pSession->sessionId.substr(pSession->sessionId.size() - 16, 8);
+   std::string shortSessionId = pSession->sessionId.substr(pSession->sessionId.size() - 8);
+
+   r_util::ProjectId pid(projectId);
+   r_util::SessionScope scope = r_util::SessionScope::fromProjectId(pid, shortSessionId);
+   pSession->workbench = scope.workbench();
+}
+
 } // anonymous namespace
 
 Error getActiveSessions(std::vector<SessionInfo>* pSessions)
@@ -134,6 +141,7 @@ Error getActiveSessions(std::vector<SessionInfo>* pSessions)
    {
       SessionInfo info;
       info.pid = procInfo.pid;
+      info.workbench = kWorkbenchRStudio; // only RStudio sessions can be launched locally
 
       Error error = procInfo.creationTime(&info.startTime);
       if (error)
@@ -224,7 +232,22 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
             onCompleted({});
          }
 
-         info.sessionId = getLauncherSessionId(sessionObj);
+         // get additional information from job tags
+         std::vector<std::string> tags;
+         error = json::readObject(sessionObj, "tags", &tags);
+         if (error)
+         {
+            info.sessionId = std::string();
+            info.workbench = kWorkbenchRStudio;
+
+            LOG_ERROR(error);
+         }
+         else
+         {
+            info.sessionId = getLauncherSessionId(sessionObj, tags);
+            getWorkbench(&info);
+         }
+
          sessionInfos.push_back(info);
       }
 

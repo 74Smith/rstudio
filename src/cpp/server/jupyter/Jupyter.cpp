@@ -15,9 +15,14 @@
 
 #include <server/jupyter/Jupyter.hpp>
 
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
+
+#include <server_core/http/HeaderConstants.hpp>
+
+#include <session/SessionConstants.hpp>
 
 #include "../ServerJobLauncher.hpp"
 
@@ -98,6 +103,21 @@ void parseAdhocJobsContainerImages()
       boost::algorithm::split(s_adhocJobContainerImages, imagesStr, boost::is_any_of(","));
 }
 
+void handleInvalidAuth(boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   // set the URL back to the original incoming URL before it was transformed for routing
+   // this will ensure that if the user needs to sign in due to invalid auth, he is routed
+   // to the correct place
+   std::string originalUri = ptrConnection->request().headerValue(kSessionOriginalUri);
+   const_cast<http::Request&>(ptrConnection->request()).setUri(originalUri);
+
+   // make sure the redirect is not transformed
+   ptrConnection->response().setHeader(kRStudioNoTransformRedirect, "1");
+
+   // redirect to sign in
+   auth::handler::refreshCredentialsThenContinue(ptrConnection);
+}
+
 } // anonymous namespace
 
 core::system::Options labOptions()
@@ -146,7 +166,9 @@ Error initialize()
    if (jupyter::options().labsEnabled() ||
        jupyter::options().notebooksEnabled())
    {
-      uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest));
+      http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
+      uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest,
+                                                                             authFunc));
    }
 
    return Success();

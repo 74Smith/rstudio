@@ -112,7 +112,8 @@ private:
                                WatchType type);
    void onError(const core::Error& error,
                 WatchType type,
-                bool clearVersion);
+                bool clearVersion,
+                bool logError);
 
    static void onRetryTimerCallback(const boost::weak_ptr<KubernetesJobStatusWatcher>& weak,
                                     const boost::shared_ptr<boost::asio::deadline_timer>& pTimer,

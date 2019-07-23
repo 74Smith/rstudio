@@ -58,6 +58,7 @@ int main(int argc, char** argv)
                                                     options.authToken(),
                                                     options.kubernetesNamespace(),
                                                     options.verifySslCerts(),
+                                                    options.certificateAuthority(),
                                                     options.fetchLimit(),
                                                     options.watchTimeoutSeconds(),
                                                     boost::posix_time::hours(options.jobExpiryHours()),

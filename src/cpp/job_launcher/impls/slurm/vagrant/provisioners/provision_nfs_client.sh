@@ -14,5 +14,5 @@ rm -rf /rstudio-test/slurm/home
 mkdir -p /rstudio-test/slurm/home 
 
 # inject mount coummand into fstab and remount
-echo "slurmnfs:/rstudio-test/slurm/home /rstudio-test/slurm/home nfs rsize=8192,wsize=8192,timeo=14,intr,nfsvers=3,acl" >> /etc/fstab
+echo "slurmnfs:/rstudio-test/slurm/home /rstudio-test/slurm/home nfs rsize=8192,wsize=8192,timeo=14,intr,nfsvers=3,acl,local_lock=all" >> /etc/fstab
 mount -a 

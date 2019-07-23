@@ -283,7 +283,7 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       sessionJson["id"] = sessionId;
       sessionJson["working_dir"] = workingDir;
       sessionJson["created"] = submissionTime;
-      sessionJson["workbench"] = scope.isJupyterLab() ? kWorkbenchJupyterLab : kWorkbenchJupyterNotebook;
+      sessionJson["workbench"] = scope.workbench();
       sessionJson["display_name"] = sessionName;
 
       // add the session to the array

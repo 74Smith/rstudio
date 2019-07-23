@@ -22,9 +22,9 @@ namespace job_launcher {
 namespace impls {
 namespace slurm {
 
-const SlurmCommand SlurmCommands::Batch         = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue", "--quiet" });
+const SlurmCommand SlurmCommands::Batch         = SlurmCommand("sbatch", { "--ntasks=1", "--parsable", "--no-requeue" });
 const SlurmCommand SlurmCommands::Cancel        = SlurmCommand("scancel");
-const SlurmCommand SlurmCommands::Control       = SlurmCommand("scontrol", { "--oneliner", "--quiet" });
+const SlurmCommand SlurmCommands::Control       = SlurmCommand("scontrol", { "--oneliner", });
 const SlurmCommand SlurmCommands::Queue         = SlurmCommand("squeue", { "--noheader", "--state=all" });
 const SlurmCommand SlurmCommands::Partitions    = SlurmCommand("sinfo", { "--noheader", "--format=%R" });
 const SlurmCommand SlurmCommands::Stat          = SlurmCommand("sstat", { "--noheader", "--format=AveCpu,AveVMSize,AveRSS", "--parsable2" });
@@ -47,6 +47,7 @@ const SlurmOption ControlOptions::Node       = SlurmOption("node");
 const SlurmOption ControlOptions::Resume     = SlurmOption("resume");
 const SlurmOption ControlOptions::Show       = SlurmOption("show");
 const SlurmOption ControlOptions::Suspend    = SlurmOption("suspend");
+const SlurmOption ControlOptions::Version    = SlurmOption("--version");
 
 const SlurmOption QueueOptions::ShortFormat  = SlurmOption("--format=" + JobField::Id + "=%i " + JobField::Name + "=%j " + JobField::User + "=%u");
 // MAINTENANCE NOTE: Updating LongFormat requires an update to parseLongSummary in SlurmObjectHelpers.cpp

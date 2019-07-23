@@ -1,5 +1,5 @@
 
- function doSessionRequest(action, username, pid, sessionId, confirmationMessage,
+ function doSessionRequest(action, username, pid, sessionId, workbench, confirmationMessage,
                            progressMessage, progressSubMessage, 
                            delayMs, fnCompleted) {
     withConfirmation(confirmationMessage, function(ok) {
@@ -8,7 +8,8 @@
         $.ajax({
             url: action + "-session?username=" + encodeURIComponent(username) +
                                   "&pid=" + encodeURIComponent(pid) +
-                                  "&sessionId=" + encodeURIComponent(sessionId)
+                                  "&sessionId=" + encodeURIComponent(sessionId) +
+                                  "&workbench=" + encodeURIComponent(workbench)
         }).always(function() {
            setTimeout(function() { 
               progress.dismiss(); 
@@ -19,12 +20,13 @@
     });                      
   }
  
- function doSessionSuspend(username, pid, sessionId, fnCompleted) {
+ function doSessionSuspend(username, pid, sessionId, workbench, fnCompleted) {
     doSessionRequest(
       "suspend",
       username, 
       pid,
       sessionId,
+      workbench,
       "suspend the user's session?",
       "Requesting Suspend...",
       "Suspend may occur after a delay if the user's workspace is large",
@@ -32,12 +34,13 @@
       fnCompleted);
  }
  
- function doSessionTerminate(username, pid, sessionId, fnCompleted) {
+ function doSessionTerminate(username, pid, sessionId, workbench, fnCompleted) {
     doSessionRequest(
       "terminate",
       username, 
       pid,
       sessionId,
+      workbench,
       "forcibly terminate the user's session? (the user may lose data " +
       "as a result)",
       "Terminating Session...",
@@ -64,4 +67,3 @@
        }
     });     
  }
- 

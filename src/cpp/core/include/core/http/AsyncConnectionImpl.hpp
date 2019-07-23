@@ -63,6 +63,10 @@ public:
    {
    }
 
+   virtual ~SocketOperations()
+   {
+   }
+
    virtual void asyncReadSome(const boost::asio::mutable_buffers_1& buffers, ReadHandler handler)
    {
       stream_->async_read_some(buffers, handler);
@@ -157,6 +161,11 @@ public:
    virtual const http::Request& request() const
    {
       return request_;
+   }
+
+   virtual const std::string& originalUri() const
+   {
+      return originalUri_;
    }
 
    virtual http::Response& response()

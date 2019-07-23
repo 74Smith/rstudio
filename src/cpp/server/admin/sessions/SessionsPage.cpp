@@ -81,18 +81,21 @@ private:
       json::Object entryJson;
       entryJson["0"] = row.sessionId;
 
+      if (launcherSessions_)
+         entryJson["1"] = row.workbench;
+
       // do
       if (row.pid <= 0 && launcherSessions_)
-         entryJson["1"] = "N/A";
+         entryJson[launcherSessions_ ? "2" : "1"] = "N/A";
       else
-         entryJson["1"] = formatNumber(row.pid);
+         entryJson[launcherSessions_ ? "2" : "1"] = formatNumber(row.pid);
 
-      entryJson["2"] = formatUserLink(row.username);
+      entryJson[launcherSessions_ ? "3" : "2"] = formatUserLink(row.username);
       time_duration duration = microsec_clock::universal_time() - row.startTime;
-      entryJson["3"] = formatSeconds(duration.total_seconds());
-      entryJson["4"] = launcherSessions_ ? "Loading..." : formatSeconds(row.cpu);
-      entryJson["5"] = launcherSessions_ ? "Loading..." : formatPercent(row.cpuPercent);
-      entryJson["6"] = launcherSessions_ ? "Loading..." : formatMB(row.memory);
+      entryJson[launcherSessions_ ? "4" : "3"] = formatSeconds(duration.total_seconds());
+      entryJson[launcherSessions_ ? "5" : "4"] = launcherSessions_ ? "Loading..." : formatSeconds(row.cpu);
+      entryJson[launcherSessions_ ? "6" : "5"] = launcherSessions_ ? "Loading..." : formatPercent(row.cpuPercent);
+      entryJson[launcherSessions_ ? "7" : "6"] = launcherSessions_ ? "Loading..." : formatMB(row.memory);
 
       // only draw the memory percent row when not using launcher sessions
       // memory percent doesn't really make sense in that paradigm, and even
@@ -102,8 +105,7 @@ private:
 
       if (isSuperuser_)
       {
-         std::string entry = launcherSessions_ ? "7" : "8";
-         entryJson[entry] = actionsHTML(row.username, row.pid, row.sessionId);
+         entryJson["8"] = actionsHTML(row.username, row.pid, row.sessionId, row.workbench);
       }
 
       // row highlight for high cpu usage
@@ -117,6 +119,8 @@ private:
    {
       std::vector<Column> cols;
       cols.push_back(Column("Session ID", "", compareSessionId, false));
+      if (launcherSessions)
+         cols.push_back(Column("Workbench", "", compareWorkbench, false));
       cols.push_back(Column("Pid", "", comparePid, false));
       cols.push_back(Column("Username", "", compareUsername, false));
       cols.push_back(Column("Duration", kColAlignCenter, compareDuration));
@@ -133,6 +137,11 @@ private:
    static bool compareSessionId(const SessionInfo& a, const SessionInfo& b)
    {
       return a.sessionId < b.sessionId;
+   }
+
+   static bool compareWorkbench(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.workbench < b.workbench;
    }
 
    static bool comparePid(const SessionInfo& a, const SessionInfo& b)
@@ -172,23 +181,31 @@ private:
 
    std::string actionsHTML(const std::string& username,
                            PidType pid,
-                           const std::string& sessionId) const
+                           const std::string& sessionId,
+                           const std::string& workbench) const
    {
       const char * const kButtonSpacer = "&nbsp;";
       std::ostringstream ostr;
+
+      if (workbench == kWorkbenchRStudio)
+      {
       ostr << makeButton("icon-download-alt",
                          "Suspend the session",
                          "Suspend",
                          username,
                          pid,
-                         sessionId)
-           << kButtonSpacer << kButtonSpacer
-           << makeButton("icon-ban-circle",
+                         sessionId,
+                         workbench)
+           << kButtonSpacer << kButtonSpacer;
+      }
+
+      ostr << makeButton("icon-ban-circle",
                          "Forcibly terminate the session",
                          "Terminate",
                          username,
                          pid,
-                         sessionId);
+                         sessionId,
+                         workbench);
 
       if (canLoginAsUser_)
       {
@@ -199,7 +216,8 @@ private:
                               "Impersonate",
                               username,
                               pid,
-                              sessionId);
+                              sessionId,
+                              workbench);
       }
 
       return ostr.str();
@@ -210,14 +228,15 @@ private:
                           const std::string& action,
                           const std::string& username,
                           PidType pid,
-                          const std::string& sessionId) const
+                          const std::string& sessionId,
+                          const std::string& workbench) const
    {
       std::string reloadDataTable = "function() "
             "{$('.sessions-data-table').dataTable().fnClearTable(true);}";
 
       boost::format fmt(
                "<a class='btn btn-mini' title='%1%'"
-               "   onclick=\"doSession%2%('%3%', '%4%', '%7%', %6%); return false;\">"
+               "   onclick=\"doSession%2%('%3%', '%4%', '%7%', '%8%', %6%); return false;\">"
                "     <i class='%5% admin-button-icon'></i>"
                "</a>");
 
@@ -228,7 +247,8 @@ private:
                         pid %
                         icon %
                         reloadDataTable %
-                        sessionId);
+                        sessionId %
+                        workbench);
    }
 
 private:
@@ -381,17 +401,35 @@ void terminateSessionHandler(boost::shared_ptr<core::http::AsyncConnection> pCon
    // log with monitor
    logSessionEvent(kSessionAdminTerminate, pConnection->request());
 
-   // no next-project param
-   json::Array params;
-   params.push_back("");
+   std::string workbench = pConnection->request().queryParamValue("workbench");
+   if (workbench != kWorkbenchRStudio && admin::options().launcherSessions())
+   {
+      // Jupyter sessions must be forcefully (sig)killed - there is no abort method
+      json::Array params;
+      params.push_back(pConnection->request().queryParamValue("sessionId"));
+      params.push_back(pConnection->request().queryParamValue("username"));
 
-   // send abort method
-   sendMethodToSession(pConnection,
-                       pConnection->request().queryParamValue("username"),
-                       pConnection->request().queryParamValue("pid"),
-                       pConnection->request().queryParamValue("sessionId"),
-                       "abort",
-                       params);
+      server_core::sessions::sendMethodToLocalServer(
+               pConnection->ioService(),
+               "job_launcher_rpc/kill_session",
+               params,
+               options().rpcSharedSecret(),
+               boost::bind(handleSessionRpcResponse, pConnection, _1),
+               boost::bind(handleSessionRpcError, pConnection, _1));
+   }
+   else
+   {
+      // send abort method
+      json::Array params;
+      params.push_back("");
+
+      sendMethodToSession(pConnection,
+                          pConnection->request().queryParamValue("username"),
+                          pConnection->request().queryParamValue("pid"),
+                          pConnection->request().queryParamValue("sessionId"),
+                          "abort",
+                          params);
+   }
 }
 
 void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)

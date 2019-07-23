@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Arguments ========================================================================================
-SLURM_V=17.11.9-2
+SLURM_V=19.05.0
 SLURM_MD5=f0d0fbc730a0f7d1fa02081e2c514ee8
 MUNGE_V=0.5.13
 
@@ -40,7 +40,7 @@ SLURM_URL="https://download.schedmd.com/slurm/slurm-${SLURM_V}.tar.bz2"
 MUNGE_URL="https://github.com/dun/munge/archive/munge-${MUNGE_V}.tar.gz"
 
 # Install required packages to install more software 
-TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base" "gdebi" "openssl")
+TO_INSTALL=("wget" "libssl-dev" "python" "bzip2" "make" "gcc" "gdb" "r-base" "gdebi" "openssl" "libcurl4-openssl-dev")
 echo "Installing ${TO_INSTALL[@]}..."
 apt-get update && \
 apt-get install -y ${TO_INSTALL[@]}

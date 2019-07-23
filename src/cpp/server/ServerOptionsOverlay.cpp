@@ -620,7 +620,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             }
          }
       }
-   }
+   }   
 
    // verify that only one type of custom auth is in effect
    if (getServerBoolOption(kAuthProxy) &&
@@ -803,6 +803,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          LOG_WARNING_MESSAGE("Home page support is required for launcher sessions "
                              "so it has automatically been enabled.");
          overlayOptions_[kServerUserHomePage] = "1";
+      }
+
+      // forcefully enable multiple sessions
+      if (!getServerBoolOption(kServerMultiSession))
+      {
+         LOG_WARNING_MESSAGE("Multi session support is requred for launcher sessions "
+                             "so it has automatically been enabled.");
+         overlayOptions_[kServerMultiSession] = "1";
       }
 
       // do not allow creation of container user if running containers as root

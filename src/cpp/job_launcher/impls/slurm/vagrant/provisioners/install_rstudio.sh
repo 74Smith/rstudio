@@ -36,6 +36,7 @@ echo "Done."
 echo "Updating configuration..."
 cp $ROOTPATH"launcher.conf" "/etc/rstudio/launcher.conf" && \
 cp $ROOTPATH"rserver.conf" "/etc/rstudio/rserver.conf" && \
+cp $ROOTPATH"jupyter.conf" "/etc/rstudio/jupyter.conf" && \
 cp $ROOTPATH"launcher.slurm.conf" "/etc/rstudio/launcher.slurm.conf"
 if [[ $? -ne 0 ]]; then
     echo "Cannot copy the configuration files to /etc/rstudio."

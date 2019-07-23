@@ -23,15 +23,18 @@ labs-enabled | Enables launching of JupyterLab sessions. | 0 (disabled)
 notebooks-enabled | Enabled launching of Jupyter Notebook sessions. | 0 (disabled)
 jupyter-exe | Path to the Jupyter executable. | /usr/local/bin/jupyter
 lab-command | The Jupyter command to run when starting a Lab session. | lab
-lab-args | Additional arguments to be passed to the Jupyter Lab command. It is recommended that you do not change this unless you know what you're doing! | 
+lab-args | Arguments to be passed to the Jupyter Lab command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | --no-browser --allow-root --ip=0.0.0.0 
 notebook-command | The Jupyter comman to run when starting a Notebook session. | notebook
-notebook-args | Additional arguments to be passed to the Jupyter Notebook command. It is recommended that you do not change this unless you know what you're doing! |
+notebook-args | Arguments to be passed to the Jupyter Notebook command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing! | --no-browser --allow-root --ip=0.0.0.0
 session-clusters | List of available Job Launcher clusters for launching Jupyter sessions. Leave blank to specify all clusters. |
 default-session-cluster | The default Job Launcher cluster to use when launching a Jupyter session. |
 default-session-container-image | The default container image to use when launching a containerized Jupyter session. |
 session-container-images | Comma-delimited list of images that may be used for running Jupyter sessions. |
 jupyter-session-path | Path to the Jupyter Session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script. | /usr/lib/rstudio-server/bin/jupyter-session-run
 session-no-profile | Enables/disables running of bash profile scripts when starting Jupyter sessions. | 0 (run profile scripts)
+session-cull-minutes | The amount of idle time to wait in minutes before a Jupyter session's kernels and terminals is automatically "culled" (shut down). To disable culling, set the value to `0`. Enabling this sets the following Jupyter arguments: `--MappingKernelManager.cull_interval=60 --MappingKernelManager.cull_idle_timeout=<60 * session-cull-minutes value>` | 120
+session-shutdown-minutes | The amount of idle time to wait in minutes before a Jupyter session is shut down after its kernels and terminals have been culled. To disable automatic shutdown, set the value to `0`. This setting sets the the following Jupyter arguments: `--NotebookApp.shutdown_no_activity_timeout=<60 * session-shutdown-minutes value> --LapApp.shutdown_no_activity_timeout=<60 * session-shutdown-minutes value>` | 5
+session-cull-connected | Whether or not to cull sessions that have a browser connected. Regardless of this setting, only idle (unused) sessions are culled. Sets the `--MappingKernelManager.cull_connected` Jupyter setting. | 1 (true)
 
 For example, your `jupyter.conf` file might look like the following:
 
@@ -41,6 +44,7 @@ For example, your `jupyter.conf` file might look like the following:
 jupyter-exe=/usr/bin/jupyter
 labs-enabled=1
 notebooks-enabled=1
+session-cull-minutes=240
 default-session-cluster=Kubernetes
 default-session-container-image=rstudio:jupyter-session
 ```
@@ -50,6 +54,8 @@ default-session-container-image=rstudio:jupyter-session
 When creating containerized Jupyter sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
 
 For more information, see [Launcher Mounts]. Note that you can specify the `WorkbenchType` with either `JupyterLab` or `Jupyter Notebook` to configure mount entries that should only be mounted for JupyterLab and Jupyter Notebook sessions, respectively.
+
+> NOTE: If you are using NFSv3 for the shared storage for user home directories, you will need to set the `local_lock=all` NFS setting in /etc/fstab in order for Jupyter sessions to work properly. Failure to do this will cause Jupyter sessions to hang. For this reason, we strongly recommend the use of NFSv4 for Jupyter sessions. See the [NFS documentation](https://linux.die.net/man/5/nfs) for information on NFS settings.
 
 ### Container Configuration
 
@@ -81,4 +87,8 @@ jupyter-nbextension uninstall --sys-prefix --py rsp_jupyter
 ```
 
 To upgrade the plugin, you must first uninstall and then reinstall it.
+
+## Troubleshooting
+
+If you experience issues related to running Jupyter sessions, you can use the Launcher verification tool which will attempt to launch both RStudio and Jupyter launcher sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](#troubleshooting-1) section for the Job Launcher integration documentation.
 

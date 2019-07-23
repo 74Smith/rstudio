@@ -122,6 +122,7 @@ struct ControlOptions
    static const SlurmOption Resume;
    static const SlurmOption Show;
    static const SlurmOption Suspend;
+   static const SlurmOption Version;
 };
 
 struct QueueOptions

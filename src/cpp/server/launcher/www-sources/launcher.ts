@@ -56,6 +56,8 @@ class LauncherUI {
             textbox_class: "form-control",
             textbox_error_class: "form-control input-error"
          };
+
+         this.availableClusters = [];
       }
 
       // Read the CSRF token from the document head
@@ -281,24 +283,23 @@ class LauncherUI {
          return false;
       };
 
-      let availableClusters : Cluster[] = [];
       switch (this.input.show_clusters) {
          case ShowClusterType.Interactive:
-            availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
+            this.availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
             break;
          case ShowClusterType.NonInteractive:
-            availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
+            this.availableClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
             break;
          case ShowClusterType.All:
          default:
             let sessionClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_interactive_sessions"));
             let adhocClusters = this.info.clusters.filter(filterFunc.bind(this, "supports_adhoc_jobs"));
-            availableClusters = sessionClusters.concat(adhocClusters);
+            this.availableClusters = sessionClusters.concat(adhocClusters);
             break;
       }
 
       // Sort the clusters so they're always displayed in the same order
-      availableClusters.sort((a:Cluster, b:Cluster) => {return a.name.localeCompare(b.name)});
+      this.availableClusters.sort((a:Cluster, b:Cluster) => {return a.name.localeCompare(b.name)});
 
       // Get the workbench's default cluster
       let workbenchObj = this.info.workbenches[workbench];
@@ -307,7 +308,7 @@ class LauncherUI {
          defaultCluster = workbenchObj.default_cluster;
 
       // Populate the dropdown with the available clusters
-      for (let cluster of availableClusters) {
+      for (let cluster of this.availableClusters) {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = cluster.name;
          option.text = cluster.name;
@@ -340,7 +341,7 @@ class LauncherUI {
       this.limits = new Array<ResourceControl>();
       this.constraints = new Array<PlacementControl>();
 
-      let cluster = this.info.clusters[index];
+      let cluster = this.availableClusters[index];
 
       // Populate the allowed list of images for the selected workbench
       const workbench = this.input.workbenches[this.workbench.selectedIndex];
@@ -575,6 +576,7 @@ class LauncherUI {
    queue: QueueControl;
    image: ImageControl;
    info: InfoResult;
+   availableClusters: Array<Cluster>;
 }
 
 function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions) {

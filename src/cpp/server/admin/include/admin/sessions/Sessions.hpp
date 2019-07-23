@@ -38,7 +38,8 @@ struct SessionInfo
         memory(0),
         memoryPercent(0),
         project(""),
-        sessionId("")
+        sessionId(""),
+        workbench("")
    {
    }
 
@@ -53,6 +54,7 @@ struct SessionInfo
    double memoryPercent;
    std::string project;
    std::string sessionId;
+   std::string workbench;
 };
 
 void activeSessionInfoToAdminSessionInfo(const std::vector<server_core::sessions::SessionInfo>& sessions,
