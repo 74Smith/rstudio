@@ -100,7 +100,7 @@ export default class Session extends React.Component <ISessionProps> {
               <a className="itemTitle" href="#" onClick={this.navigate}>{truncName}</a>
               <div className="actionBar inline showTitles smallBar">
                 <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
-                  <span className="actionTitle"><span className="glyphicon glyphicon-info-sign"/> Info</span>
+                  <span className="actionTitle"><span className="infoIcon glyphicon glyphicon-info-sign"/> Info</span>
                 </button>
                 {suspendResumeButton}
                 <button className="action quit" onClick={this.quit}>
@@ -153,6 +153,9 @@ export default class Session extends React.Component <ISessionProps> {
   public navigate(e:any) {
     e.cancelBubble = true;
     this.props.onNavigate();
+    if (e.stopPropagation()) {
+      e.stopPropagation();
+    }
   }
 
   private quit(e:any) {
@@ -166,5 +169,8 @@ export default class Session extends React.Component <ISessionProps> {
   private suspend(e:any) {
     e.cancelBubble = true;
     this.props.onSuspend();
+    if (e.stopPropagation()) {
+      e.stopPropagation();
+    }
   }
 }

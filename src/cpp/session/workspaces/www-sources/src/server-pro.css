@@ -1731,7 +1731,7 @@ table.contentListing {
   .actionBar.showTitles .action {
     width: auto;
     padding-left: 30px;
-    line-height: 30px; }
+    line-height: 31px; }
     .actionBar.showTitles .action.emphasize {
       /* obsolete once Cloud switches to new project menu */
       padding-left: 32px;
@@ -1917,6 +1917,11 @@ table.contentListing {
     color: #b0b0b0;
     padding-left: 5px;
     padding-right: 5px;
+}
+
+.infoIcon {
+  font-size: 14px;
+  top: 3px;
 }
 
 .job-status-badge {
