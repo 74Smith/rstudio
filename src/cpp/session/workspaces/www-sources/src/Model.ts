@@ -472,11 +472,14 @@ export default class Model {
          const contentType = xhr.getResponseHeader("Content-Type");
          const contentLength = xhr.getResponseHeader("Content-Length") || "";
          if (contentType === "text/html" && parseInt(contentLength, 10) > 256) {
-            // This endpoint should return JSON. If it returns a long HTML page, the user is likely
-            // signed out; redirect them to the sign-in page. 
-            alert("You must sign in to view this page.");
-            window.location.href = "../../../auth-sign-in.htm";
-            return;
+           // This endpoint should return JSON. If it returns a long HTML page, the user is likely
+           // signed out; redirect them to the sign-in page. 
+           if (window.confirm("Error communicating with server. Reload page?")) {
+             window.location.reload();
+           } else {
+             window.location.href = "../../../auth-sign-in.htm";
+             return;
+           }
          }
 
          if (contentType === "application/json") {
