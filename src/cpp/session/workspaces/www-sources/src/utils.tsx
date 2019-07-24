@@ -1,8 +1,10 @@
 export function getTruncatedString(str:string):string {
   const max = 24;
-  let truncName = str.substring(0, Math.min(str.length, max));
-  if (str.length > truncName.length) {
-    truncName = truncName + "...";
+  if (str.length <= max) {
+    return str;
   }
+
+  let truncName = str.substring(0, Math.min(str.length, max));
+  truncName = truncName + "...";
   return truncName;
 }
