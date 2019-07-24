@@ -17,6 +17,7 @@ import * as React from 'react';
 
 import Model from './Model';
 import SessionInfo from './SessionInfo';
+import {getTruncatedString} from './utils';
 
 interface ISessionProps {
    remote: Model;
@@ -88,7 +89,7 @@ export default class Session extends React.Component <ISessionProps> {
     const iconClass = "itemImage " + iconType;
 
     const nameFormatted = session.display_name_formatted;
-    const truncName = nameFormatted.substring(0, Math.min(nameFormatted.length, 24));
+    const truncName = getTruncatedString(nameFormatted);
 
     return (
       <div>
@@ -120,7 +121,7 @@ export default class Session extends React.Component <ISessionProps> {
                 </span>
               </div>
               <div className="itemInfo">
-                <span className="chunk">{session.working_dir_formatted}</span>
+                <span className="chunk">{getTruncatedString(session.working_dir_formatted)}</span>
                 <span className="chunk uppercased">
                   <span className="label">created: {session.created_formatted}</span>
                 </span>
