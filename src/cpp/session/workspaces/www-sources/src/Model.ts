@@ -470,7 +470,7 @@ export default class Model {
          let hasJobs: boolean = false;
 
          if (xhr.status >= 400) {
-           if (window.confirm("Error communicating with server. Reload page?")) {
+           if (window.confirm("Error communicating with server. Error code: " + xhr.status + ". Reload page?")) {
              window.location.reload();
            } else {
              window.location.href = "../../../auth-sign-in.htm";
