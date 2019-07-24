@@ -469,14 +469,23 @@ export default class Model {
          let result: IModel;
          let hasJobs: boolean = false;
 
+         if (xhr.status >= 400) {
+           if (window.confirm("Error communicating with server. Error code: " + xhr.status + ". Reload page?")) {
+             window.location.reload();
+           } else {
+             window.location.href = "../../../auth-sign-in.htm";
+           }
+           return;
+         }
+
          const contentType = xhr.getResponseHeader("Content-Type");
          const contentLength = xhr.getResponseHeader("Content-Length") || "";
          if (contentType === "text/html" && parseInt(contentLength, 10) > 256) {
-            // This endpoint should return JSON. If it returns a long HTML page, the user is likely
-            // signed out; redirect them to the sign-in page. 
-            alert("You must sign in to view this page.");
-            window.location.href = "../../../auth-sign-in.htm";
-            return;
+           // This endpoint should return JSON. If it returns a long HTML page, the user is likely
+           // signed out; redirect them to the sign-in page. 
+           alert("You must sign in to view this page.");
+           window.location.href = "../../../auth-sign-in.htm";
+           return;
          }
 
          if (contentType === "application/json") {
