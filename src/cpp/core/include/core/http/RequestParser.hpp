@@ -17,11 +17,39 @@
 #ifndef CORE_HTTP_REQUEST_PARSER_HPP
 #define CORE_HTTP_REQUEST_PARSER_HPP
 
+#include <boost/function.hpp>
+
+#include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
 
 namespace rstudio {
 namespace core {
 namespace http {
+
+struct FormData
+{
+   Headers headers;
+   std::string data;
+   bool complete;
+
+   FormData() :
+      complete(false)
+   {
+   }
+
+   FormData(const Headers& headers,
+            const std::string& data,
+            bool complete) :
+      headers(headers),
+      data(data),
+      complete(complete)
+   {
+   }
+};
+
+typedef boost::function<bool(const FormData&, bool)> FormHandler;
+
+#define defaultMaxBufferSize 1024*1024 // 1 MB
 
 /// Parser for incoming requests.
 class RequestParser
@@ -37,9 +65,17 @@ public:
   enum status
   {
      incomplete,
+     headers_parsed,
+     pause,
      complete,
+     form_complete,
      error
   };
+
+  void setFormHandler(const FormHandler& handler)
+  {
+     formHandler_ = handler;
+  }
 
   template <typename InputIterator>
   status parse(Request& req, InputIterator begin, InputIterator end)
@@ -47,34 +83,56 @@ public:
     while (begin != end)
     {
        // header parsing
-      if (!parsing_body_)
-      {
-         status st = consume(req, *begin++);
-         if ( st == error )
-         {
-            return st ;
-         }
-         else if ( st == complete  )
-         {
-            // if we have a body then continue parsing it
-            if (content_length_ > 0)
-            {
-               parsing_body_ = true ;
-               continue ;
-            }
-            else
-            {
-               return st ;
-            }
-         }
-      }
-      // body parsing
-      else
-      {
-         req.body_.push_back(*begin++) ;
-         if (req.body_.size() == content_length_)
-            return complete ;
-      }
+       if (!parsing_body_)
+       {
+          status st = consume(req, *begin++);
+          if ( st == error )
+          {
+             return st ;
+          }
+          else if ( st == complete  )
+          {
+             // if we have a body then continue parsing it
+             if (content_length_ > 0)
+             {
+                if (req.contentType().find("multipart/form-data") != std::string::npos)
+                   state_ = expecting_form_boundary;
+             }
+
+             // save buffer position so we can continue parsing the body when reinvoked
+             parsing_body_ = true ;
+             bufferPos_ = end - begin - 1;
+             return headers_parsed;
+          }
+       }
+       // body parsing
+       else
+       {
+          if (content_length_ == 0)
+             return complete;
+
+          if (req.contentType().find("multipart/form-data") != std::string::npos && formHandler_)
+          {
+             status st = consumeForm(req, *begin++);
+             if (st == error || st == form_complete)
+             {
+                return st;
+             }
+             else if (st == pause)
+             {
+                // save buffer position so we can continue where we left off
+                // when instructed to continue form parsing
+                bufferPos_ = end - begin - 1;
+                return st;
+             }
+          }
+          else
+          {
+             req.body_.push_back(*begin++) ;
+             if (req.body_.size() == content_length_)
+                return complete ;
+          }
+       }
     }
     return incomplete ;
   }
@@ -82,6 +140,9 @@ public:
 private:
   /// Handle the next character of input.
   status consume(Request& req, char input);
+
+  /// Handle the next character of input for multipart forms
+  status consumeForm(Request& req, char input);
 
   /// Check if a byte is an HTTP character.
   static bool is_char(int c);
@@ -118,12 +179,29 @@ private:
     space_before_header_value,
     header_value,
     expecting_newline_2,
-    expecting_newline_3
+    expecting_newline_3,
+    expecting_form_boundary,
+    expecting_content_disposition,
+    expecting_form_data,
+    expecting_newline_form_data,
+    expecting_form_headers
   } state_;
   
   std::size_t content_length_ ;
   bool parsing_content_length_ ;
   bool parsing_body_ ;
+
+  FormHandler formHandler_;
+  std::string formBuffer_;
+  std::string formHeaderBuffer_;
+  std::string formBoundary_;
+  http::Headers formHeaders_;
+  size_t boundaryPos_;
+  bool checkBoundary_;
+
+  size_t bufferPos_;
+
+  size_t MAX_BUFFER_SIZE;
 };
 
 } // namespace http

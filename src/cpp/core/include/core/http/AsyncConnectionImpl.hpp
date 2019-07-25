@@ -32,6 +32,7 @@
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
 
+#include <core/http/AsyncUriHandler.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/SocketUtils.hpp>
@@ -105,14 +106,17 @@ public:
 public:
    AsyncConnectionImpl(boost::asio::io_service& ioService,
                        boost::shared_ptr<boost::asio::ssl::context> sslContext,
-                       const Handler& handler,
+                       const Handler& onHeadersParsed,
+                       const Handler& onRequestParsed,
                        const RequestFilter& requestFilter = RequestFilter(),
                        const ResponseFilter& responseFilter = ResponseFilter())
       : ioService_(ioService),
-        handler_(handler),
+        onHeadersParsed_(onHeadersParsed),
+        onRequestParsed_(onRequestParsed),
         requestFilter_(requestFilter),
         responseFilter_(responseFilter),
-        closed_(false)
+        closed_(false),
+        bytesTransferred_(0)
         
    {
       if (sslContext)
@@ -284,9 +288,26 @@ public:
       }
       END_LOCK_MUTEX;
    }
+
+   void setUploadHandler(const AsyncUriUploadHandlerFunction& handler)
+   {
+      FormHandler formHandler = boost::bind(handler,
+                                            AsyncConnectionImpl<SocketType>::shared_from_this(),
+                                            _1,
+                                            _2);
+
+      requestParser_.setFormHandler(formHandler);
+   }
+
+   void continueParsing()
+   {
+      // continue parsing by reinvoking the read handler
+      // with the amount of bytes that were read last time it was called
+      handleRead(boost::system::error_code(), bytesTransferred_);
+   }
    
 private:
-   
+
    void handleRead(const boost::system::error_code& e,
                    std::size_t bytesTransferred)
    {
@@ -294,6 +315,8 @@ private:
       {
          if (!e)
          {
+            bytesTransferred_ = bytesTransferred;
+
             // parse next chunk
             RequestParser::status status = requestParser_.parse(
                                              request_,
@@ -312,7 +335,35 @@ private:
             {
                readSome();
             }
+
+            // headers parsed - body parsing has not yet begun
+            else if (status == RequestParser::headers_parsed)
+            {
+               callHeadersParsedHandler();
+
+               // we need to resume body parsing by recalling the parse
+               // method and providing the exact same buffer to continue
+               // from where we left off
+               handleRead(e, bytesTransferred);
+               return;
+            }
             
+            // pause - save current state
+            else if (status == RequestParser::pause)
+            {
+               // we will need to reinvoke this method with the same
+               // buffer when told to resume, so for now simply return
+               // to keep our internal state the same
+               return;
+            }
+
+            // form complete - do nothing since the form handler
+            // has been invoked by the request parser as appropriate
+            else if (status == RequestParser::form_complete)
+            {
+
+            }
+
             // got valid request -- handle it 
             else
             {
@@ -372,10 +423,16 @@ private:
       }
    }
 
+   void callHeadersParsedHandler()
+   {
+      onHeadersParsed_(AsyncConnectionImpl<SocketType>::shared_from_this(),
+                       &request_);
+   }
+
    void callHandler()
    {
-      handler_(AsyncConnectionImpl<SocketType>::shared_from_this(),
-               &request_);
+      onRequestParsed_(AsyncConnectionImpl<SocketType>::shared_from_this(),
+                       &request_);
    }
 
    void handleWrite(const boost::system::error_code& e, bool closeSocket)
@@ -455,7 +512,9 @@ private:
    // depending on whether or not SSL is enabled
    boost::shared_ptr<ISocketOperations> socketOperations_;
 
-   Handler handler_;
+   Handler onHeadersParsed_;
+   Handler onRequestParsed_;
+   FormHandler formHandler_;
    RequestFilter requestFilter_;
    ResponseFilter responseFilter_;
    boost::array<char, 8192> buffer_ ;
@@ -466,6 +525,8 @@ private:
 
    boost::mutex socketMutex_;
    bool closed_ = false;
+
+   size_t bytesTransferred_;
 };
 
 } // namespace http

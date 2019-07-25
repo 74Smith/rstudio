@@ -26,6 +26,7 @@ namespace core {
 namespace http { 
    class Request;
    class Response;
+   struct FormData;
 } // namespace http
 } // namespace core
 } // namespace rstudio
@@ -55,6 +56,16 @@ typedef boost::function<void(
                      const std::string& userIdentifier,
                      boost::shared_ptr<core::http::AsyncConnection>)>
                                           SecureAsyncUriHandlerFunctionEx;
+
+typedef boost::function<bool(
+                     const std::string& username,
+                     const std::string& userIdentifier,
+                     boost::shared_ptr<core::http::AsyncConnection>,
+                     const core::http::FormData&,
+                     bool)> SecureAsyncUriUploadHandlerFunctionEx;
+
+typedef boost::variant<SecureAsyncUriHandlerFunctionEx,
+                       SecureAsyncUriUploadHandlerFunctionEx> SecureAsyncUriHandlerFunctionExVariant;
 
       
 core::http::UriHandlerFunction secureHttpHandler(
@@ -86,8 +97,9 @@ core::http::AsyncUriHandlerFunction secureAsyncJsonRpcHandler(
 core::http::AsyncUriHandlerFunction secureAsyncJsonRpcHandlerEx(
                                     SecureAsyncUriHandlerFunctionEx handler);
 
-core::http::AsyncUriHandlerFunction secureAsyncUploadHandler(
-                                    SecureAsyncUriHandlerFunction handler);
+core::http::AsyncUriUploadHandlerFunction secureAsyncUploadHandler(
+                                    SecureAsyncUriUploadHandlerFunctionEx handler);
+
 
 } // namespace auth
 } // namespace server

@@ -38,6 +38,7 @@
 #include <core/WaitUtils.hpp>
 #include <core/RegexUtils.hpp>
 
+#include <core/http/RequestParser.hpp>
 #include <core/http/CSRFToken.hpp>
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>
@@ -784,6 +785,16 @@ void proxyContentRequest(
                 ptrConnection,
                 boost::bind(handleContentError, ptrConnection, context, _1),
                 sessionRetryProfile(ptrConnection, context));
+}
+
+bool proxyUploadRequest(
+      const std::string& username,
+      const std::string& userIdentifier,
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      const http::FormData& formData,
+      bool keepGoing)
+{
+   return true;
 }
 
 void proxyRpcRequest(

@@ -24,10 +24,13 @@ namespace core {
 namespace http {
 
 RequestParser::RequestParser()
-  : state_(method_start), 
-    content_length_(0), 
-    parsing_content_length_(false), 
-    parsing_body_(false)
+   :state_(method_start),
+     content_length_(0),
+     parsing_content_length_(false),
+     parsing_body_(false),
+     boundaryPos_(0),
+     checkBoundary_(false),
+     MAX_BUFFER_SIZE(defaultMaxBufferSize)
 {
 }
 
@@ -37,6 +40,8 @@ void RequestParser::reset()
   content_length_ = 0 ;
   parsing_content_length_ = false ;
   parsing_body_ = false ;
+  boundaryPos_ = 0;
+  checkBoundary_ = false;
 }
 
 RequestParser::status RequestParser::consume(Request& req, char input)
@@ -355,6 +360,136 @@ bool RequestParser::is_tspecial(int c)
 bool RequestParser::is_digit(int c)
 {
   return c >= '0' && c <= '9';
+}
+
+RequestParser::status RequestParser::consumeForm(Request& req, char input)
+{
+   if (formBoundary_.empty())
+   {
+      std::string boundaryPrefix("boundary=");
+      std::string boundary;
+      size_t prefixLoc = req.contentType().find(boundaryPrefix);
+      if (prefixLoc != std::string::npos)
+      {
+         boundary = req.contentType().substr(prefixLoc+boundaryPrefix.size(),
+                                             std::string::npos);
+         boundary = "--" + boundary;
+         boost::algorithm::trim(boundary);
+         formBoundary_ = boundary;
+      }
+   }
+
+   switch(state_)
+   {
+      case expecting_form_boundary:
+         if (formBoundary_.at(boundaryPos_++) != input)
+            return status::error;
+         if (boundaryPos_ >= formBoundary_.size())
+         {
+            boundaryPos_ = 0;
+            state_ = expecting_newline_form_data;
+         }
+         break;
+      case expecting_newline_form_data:
+         if (input != '\r')
+            return status::error;
+         state_ = expecting_newline_3;
+         break;
+      case expecting_newline_3:
+         if (input != '\n')
+            return status::error;
+         state_ = expecting_form_headers;
+         break;
+      case expecting_form_headers:
+         if (input != '\r' &&
+             input != '\n')
+         {
+            formHeaderBuffer_.push_back(input);
+         }
+         else if (input == '\n')
+         {
+            if (formHeaderBuffer_.empty())
+            {
+               state_ = expecting_form_data;
+               break;
+            }
+
+            std::istringstream partStream(formHeaderBuffer_);
+            partStream.unsetf(std::ios::skipws);
+            http::parseHeaders(partStream, &formHeaders_);
+
+            formHeaderBuffer_.clear();
+            state_ = expecting_form_headers;
+         }
+         break;
+      case expecting_form_data:
+         if (input == '\n')
+         {
+            checkBoundary_ = true;
+            break;
+         }
+
+         formBuffer_.push_back(input);
+
+         if (checkBoundary_)
+         {
+            if (formBoundary_.at(boundaryPos_++) != input)
+            {
+               checkBoundary_ = false;
+               boundaryPos_ = 0;
+            }
+
+            if (boundaryPos_ >= formBoundary_.size())
+            {
+               checkBoundary_ = false;
+               boundaryPos_ = 0;
+
+               // remove the boundary from the output
+               boost::erase_last(formBuffer_, formBoundary_);
+
+               if (formBuffer_.size() > 0 && formHeaders_.size() > 0)
+               {
+                  // notify completion of form data
+                  bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, true), false);
+                  if (!keepGoing)
+                     return status::pause;
+
+                  formHeaders_.clear();
+                  formBuffer_.clear();
+
+                  state_ = expecting_form_headers;
+               }
+               else
+               {
+                  bool keepGoing = formHandler_(FormData(), true);
+                  if (!keepGoing)
+                     return status::pause;
+
+                  return status::form_complete;
+               }
+            }
+         }
+         else
+         {
+            if (formBuffer_.size() > MAX_BUFFER_SIZE)
+            {
+               // notify partial form data
+               bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, false), false);
+               if (!keepGoing)
+                  return status::pause;
+
+               formHeaders_.clear();
+               formBuffer_.clear();
+            }
+         }
+
+         break;
+
+      default:
+         return status::error;
+   }
+
+   return status::incomplete;
 }
 
 } // namespace http

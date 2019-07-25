@@ -18,6 +18,7 @@
 #include <boost/function.hpp>
 
 #include <core/http/Request.hpp>
+#include <core/http/RequestParser.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/AsyncUriHandler.hpp>
@@ -83,7 +84,7 @@ class AsyncUriHandler
 {
 public:
    AsyncUriHandler(
-            SecureAsyncUriHandlerFunctionEx handlerFunction,
+            SecureAsyncUriHandlerFunctionExVariant handlerFunction,
             http::AsyncUriHandlerFunction unauthorizedResponseFunction,
             bool refreshAuthCookies)
    : handlerFunction_(handlerFunction),
@@ -97,28 +98,113 @@ public:
    // provide http::AsyncUriHandlerFunction concept
    void operator()(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
-      std::string userIdentifier = handler::getUserIdentifier(
-                                                   pConnection->request(),
-                                                   &pConnection->response());
-      if (userIdentifier.empty())
-      {
-         unauthorizedResponseFunction_(pConnection);
+      std::string userIdentifier, username;
+      if (!getUser(pConnection, &userIdentifier, &username))
          return;
-      }
-
-      if (refreshAuthCookies_)
-         handler::refreshAuthCookies(userIdentifier, pConnection->request(), &pConnection->response());
-
-      // convert to local username
-      std::string username = handler::userIdentifierToLocalUsername(
-                                                            userIdentifier);
 
       // call the handler
-      handlerFunction_(username, userIdentifier, pConnection);
+      invokeHandler(username, userIdentifier, pConnection);
+   }
+
+   // provide http::AsyncUriUploadHandlerFunction concept
+   bool operator()(boost::shared_ptr<http::AsyncConnection> pConnection,
+                   const http::FormData& formData,
+                   bool keepGoing)
+   {
+      std::string userIdentifier, username;
+      if (!getUser(pConnection, &userIdentifier, &username))
+         return false;
+
+      // call the handler
+      return invokeHandler(username, userIdentifier, pConnection, formData, keepGoing);
    }
 
 private:
-   SecureAsyncUriHandlerFunctionEx handlerFunction_;
+   class InvocationVisitor : public boost::static_visitor<bool>
+   {
+   public :
+      InvocationVisitor(const std::string& username,
+                        const std::string& userIdentifier,
+                        boost::shared_ptr<http::AsyncConnection> pConnection)
+         : username_(username),
+           userIdentifier_(userIdentifier),
+           pConnection_(pConnection)
+      {
+      }
+
+      InvocationVisitor(const std::string& username,
+                        const std::string& userIdentifier,
+                        boost::shared_ptr<http::AsyncConnection> pConnection,
+                        const http::FormData& formData,
+                        bool keepGoing)
+         : username_(username),
+           userIdentifier_(userIdentifier),
+           pConnection_(pConnection),
+           formData_(formData),
+           keepGoing_(keepGoing)
+      {
+      }
+
+      bool operator()(const SecureAsyncUriHandlerFunctionEx& func) const
+      {
+         func(username_, userIdentifier_, pConnection_);
+
+         // dummy return value
+         return true;
+      }
+
+      bool operator()(const SecureAsyncUriUploadHandlerFunctionEx& func) const
+      {
+         return func(username_, userIdentifier_, pConnection_, formData_, keepGoing_);
+      }
+
+   private:
+      std::string username_;
+      std::string userIdentifier_;
+      boost::shared_ptr<http::AsyncConnection> pConnection_;
+      http::FormData formData_;
+      bool keepGoing_;
+   };
+
+   bool getUser(boost::shared_ptr<http::AsyncConnection> pConnection,
+                std::string* pUserId,
+                std::string* pUsername)
+   {
+      *pUserId = handler::getUserIdentifier(pConnection->request(),
+                                            &pConnection->response());
+      if (pUserId->empty())
+      {
+         unauthorizedResponseFunction_(pConnection);
+         return false;
+      }
+
+      if (refreshAuthCookies_)
+         handler::refreshAuthCookies(*pUserId, pConnection->request(), &pConnection->response());
+
+      // convert to local username
+      *pUsername = handler::userIdentifierToLocalUsername(*pUserId);
+      return true;
+   }
+
+   void invokeHandler(const std::string& username,
+                      const std::string& userIdentifier,
+                      boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      boost::apply_visitor(InvocationVisitor(username, userIdentifier, pConnection), handlerFunction_);
+   }
+
+   bool invokeHandler(const std::string& username,
+                      const std::string& userIdentifier,
+                      boost::shared_ptr<http::AsyncConnection> pConnection,
+                      const http::FormData& formData,
+                      bool keepGoing)
+   {
+      return boost::apply_visitor(
+               InvocationVisitor(username, userIdentifier, pConnection, formData, keepGoing),
+               handlerFunction_);
+   }
+
+   SecureAsyncUriHandlerFunctionExVariant handlerFunction_;
    http::AsyncUriHandlerFunction unauthorizedResponseFunction_;
    bool refreshAuthCookies_;
 };
@@ -238,13 +324,15 @@ http::AsyncUriHandlerFunction secureAsyncJsonRpcHandlerEx(
                           false);
 }
 
-http::AsyncUriHandlerFunction secureAsyncUploadHandler(
-                                    SecureAsyncUriHandlerFunction handler)
+
+http::AsyncUriUploadHandlerFunction secureAsyncUploadHandler(
+                                    SecureAsyncUriUploadHandlerFunctionEx handler)
 {
-   return AsyncUriHandler(makeExtendedAsyncUriHandler(handler),
+   return AsyncUriHandler(handler,
                           boost::bind(asyncSetError, setFileUploadError, _1),
                           true);
 }
+
 
 } // namespace auth
 } // namespace server
