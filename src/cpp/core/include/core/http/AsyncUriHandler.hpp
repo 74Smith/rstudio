@@ -96,7 +96,7 @@ public:
       return boost::algorithm::starts_with(uri, prefix_);
    }
 
-   AsyncUriHandlerFunctionVariant function() const
+   boost::optional<AsyncUriHandlerFunctionVariant> function() const
    {
       return function_;
    }
@@ -105,22 +105,22 @@ public:
    // implement AsyncUriHandlerFunction concept
    void operator()(boost::shared_ptr<AsyncConnection> pConnection) const
    {
-      //if (!function_)
-      //   return;
+      if (!function_)
+         return;
 
       AsyncUriHandlerFunctionVariantVisitor visitor(pConnection);
-      boost::apply_visitor(visitor, function_);
+      boost::apply_visitor(visitor, function_.get());
    }
 
    void operator()(boost::shared_ptr<AsyncConnection> pConnection,
                    const FormData& formData,
                    bool isComplete) const
    {
-      //if (!function_)
-      //   return;
+      if (!function_)
+         return;
 
       AsyncUriHandlerFunctionVariantVisitor visitor(pConnection, formData, isComplete);
-      boost::apply_visitor(visitor, function_);
+      boost::apply_visitor(visitor, function_.get());
    }
 
    bool isProxyHandler() const
@@ -130,7 +130,7 @@ public:
 
 private:
    std::string prefix_;
-   AsyncUriHandlerFunctionVariant function_ ;
+   boost::optional<AsyncUriHandlerFunctionVariant> function_ ;
    bool isProxyHandler_;
 
 };

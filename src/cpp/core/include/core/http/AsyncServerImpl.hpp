@@ -378,7 +378,7 @@ private:
 
          std::string uri = pRequest->uri();
          AsyncUriHandler handler = uriHandlers_.handlerFor(uri);
-         AsyncUriHandlerFunctionVariant handlerFunc = handler.function();
+         boost::optional<AsyncUriHandlerFunctionVariant> handlerFunc = handler.function();
 
          if (!handler.isProxyHandler())
          {
@@ -398,12 +398,12 @@ private:
             }
          }
 
-         if (!handlerFunc.empty())
+         if (handlerFunc)
          {
             // determine if this is an upload handler
             // if it is, we need to deliver the body in pieces instead of
             // invoking one callback when the entire message has been parsed
-            AsyncUriUploadHandlerFunction func = boost::apply_visitor(UploadVisitor(), handlerFunc);
+            AsyncUriUploadHandlerFunction func = boost::apply_visitor(UploadVisitor(), handlerFunc.get());
             if (func)
                pConnection->setUploadHandler(func);
          }
@@ -432,16 +432,16 @@ private:
          // call the appropriate handler to generate a response
          std::string uri = pRequest->uri();
          AsyncUriHandler handler = uriHandlers_.handlerFor(uri);
-         AsyncUriHandlerFunctionVariant handlerFunc = handler.function();
+         boost::optional<AsyncUriHandlerFunctionVariant> handlerFunc = handler.function();
 
          // if no handler was assigned but we have a default, use it instead
-         if (handlerFunc.empty() && defaultHandler_)
+         if (!handlerFunc && defaultHandler_)
             handlerFunc = defaultHandler_;
 
          // call handler if we have one
-         if (!handlerFunc.empty())
+         if (handlerFunc)
          {
-            visitHandler(handlerFunc, pAsyncConnection) ;
+            visitHandler(handlerFunc.get(), pAsyncConnection) ;
          }
          else
          {
