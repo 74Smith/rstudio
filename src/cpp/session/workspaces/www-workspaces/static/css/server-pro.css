@@ -1765,7 +1765,9 @@ table.contentListing {
   background-image: url(./images/actionResume.svg); }
 
 .actionBar .action.quit {
-  background-image: url(./images/actionQuit.svg); }
+  background-image: url(./images/actionQuit.svg);
+  background-position-y: 60%;
+}
 
 .actionBar .action.forceQuit {
   background-image: url(./images/actionForceQuit.svg); }
