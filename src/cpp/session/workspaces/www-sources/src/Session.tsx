@@ -101,7 +101,8 @@ export default class Session extends React.Component <ISessionProps> {
               <a className="itemTitle" href="#" onClick={this.navigate}>{truncName}</a>
               <div className="actionBar inline showTitles smallBar">
                 <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
-                  <span className="actionTitle"><span className="infoIcon glyphicon glyphicon-info-sign"/> Info</span>
+                  <span className="infoIcon glyphicon glyphicon-info-sign"/>
+                  <span className="actionTitle"> Info</span>
                 </button>
                 {suspendResumeButton}
                 <button className="action quit" onClick={this.quit}>

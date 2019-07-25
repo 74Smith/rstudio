@@ -1924,6 +1924,9 @@ table.contentListing {
 .infoIcon {
   font-size: 14px;
   top: 3px;
+  padding-top: 5px;
+  padding-right: 4px;
+  padding-left: 4px;
 }
 
 .job-status-badge {
