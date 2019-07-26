@@ -133,6 +133,7 @@ interface IJob {
    statusMessage?: string;
    stdin: string;
    submissionTime: string;
+   submission_formatted: string;
    tags: string[];
    user: string;
    workingDirectory: string;

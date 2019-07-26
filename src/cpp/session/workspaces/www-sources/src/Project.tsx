@@ -45,14 +45,12 @@ export default class Session extends React.Component <IProjectProps, {}> {
              <div className="itemInfo">
                <span className="chunk">{getTruncatedString(project.path_formatted)}</span>
                <span className="chunk">
-                 <span className="label">Owner:</span>
+                 <span className="label">Owner: {project.owner}</span>
                </span>
-               {project.owner}
              </div>
              <div className="itemInfo">
                <span className="chunk">
-                 <span className="label">Last used:</span>
-                 {project.last_used_formatted}
+                 <span className="label">Last used: {project.last_used_formatted}</span>
                </span>
              </div>
            </div>

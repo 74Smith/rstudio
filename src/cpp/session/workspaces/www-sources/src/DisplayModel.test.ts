@@ -36,6 +36,7 @@ const job1: IJob = {
    "status" : "Running",
    "stdin" : "",
    "submissionTime" : "2018-12-07T22:25:17.495590Z",
+   "submission_formatted" : "1:30 PM",
    "tags" : [
        "d5de8cfc78a317e3556d7",
        "d5de8cfc78a31",
@@ -69,6 +70,7 @@ const job2: IJob = {
    "status" : "Finished",
    "stdin" : "",
    "submissionTime" : "2018-12-07T17:41:42.781464Z",
+   "submission_formatted" : "1:30 PM",
    "tags" : [
        "d5de8cfc78a31461fe64b",
        "d5de8cfc78a31",

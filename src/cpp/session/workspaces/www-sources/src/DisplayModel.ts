@@ -119,6 +119,8 @@ export default class DisplayModel {
                      DisplayModel.formatter.formatTime, [false]);
       DisplayModel.formatter.apply(model, "sessions", "created", "created_formatted",
                      DisplayModel.formatter.formatTime, [false]);
+      DisplayModel.formatter.apply(model, "jobs", "submissionTime", "submission_formatted",
+                     DisplayModel.formatter.formatTime, [false]);
 
       // format session sizes
       DisplayModel.formatter.apply(model, "sessions", "suspend_size", "suspend_size_formatted",

@@ -49,13 +49,11 @@ export default class Job extends React.Component <IJobProps, {}> {
             </div>
 
             <div className="itemInfo">
-              <span className="chunk">
-                <span className="label uppercased">submitted:</span>
-                {job.submissionTime}
+              <span className="chunk uppercased">
+                <span className="label">submitted: {job.submission_formatted}</span>
               </span>
-              <span className="chunk">
-                <span className="label uppercased">cluster:</span>
-                {job.cluster}
+              <span className="chunk uppercased">
+                <span className="label">cluster: {job.cluster}</span>
               </span>
             </div>
 
