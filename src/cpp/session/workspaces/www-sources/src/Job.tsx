@@ -14,6 +14,7 @@
  */
 
 import * as React from 'react';
+import {getTruncatedString} from './utils';
 
 interface IJobProps {
    job: IJob;
@@ -28,7 +29,7 @@ export default class Job extends React.Component <IJobProps, {}> {
 
   public render() {
     const job = this.props.job;
-    const truncName = job.name.substring(0, Math.min(job.name.length, 24));
+    const truncName = getTruncatedString(job.name);
 
     return (
       <div className="listItem navigable" onClick={this.navigate}>
@@ -48,13 +49,11 @@ export default class Job extends React.Component <IJobProps, {}> {
             </div>
 
             <div className="itemInfo">
-              <span className="chunk">
-                <span className="label uppercased">submitted:</span>
-                {job.submissionTime}
+              <span className="chunk uppercased">
+                <span className="label">submitted: {job.submission_formatted}</span>
               </span>
-              <span className="chunk">
-                <span className="label uppercased">cluster:</span>
-                {job.cluster}
+              <span className="chunk uppercased">
+                <span className="label">cluster: {job.cluster}</span>
               </span>
             </div>
 

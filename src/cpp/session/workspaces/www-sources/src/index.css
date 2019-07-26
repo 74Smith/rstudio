@@ -21,7 +21,6 @@ body .container
  * we redraw them with CSS. */
 
 input[type="checkbox"] {
-  -webkit-appearance: none;
   outline: none;
   width: 16px;
   height: 16px;

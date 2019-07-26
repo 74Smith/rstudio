@@ -120,13 +120,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       const navProj = () => that.navigateProject(p);
       return (<Project project={p} key={p.id} onNavigate={navProj} />);
     });
-    const activeJobs = model.active_jobs.map((j: IJob):JSX.Element => {
+
+    const sortedActiveJobs = model.active_jobs.sort((x, y) => {
+    return new Date(y.submissionTime).getTime() - new Date(x.submissionTime).getTime();
+    });
+    const activeJobs = sortedActiveJobs.map((j: IJob):JSX.Element => {
       return (<Job job={j} key={j.id} />);
     });
 
-    const completedJobs = model.completed_jobs.map((j: IJob):JSX.Element => {
+    const sortedCompletedJob = model.completed_jobs.sort((x, y) => {
+    return new Date(y.submissionTime).getTime() - new Date(x.submissionTime).getTime();
+    });
+    const completedJobs = sortedCompletedJob.map((j: IJob):JSX.Element => {
       return (<Job job={j} key={j.id} />);
     });
+
     // in launcher mode, only enable click-to-open for published content if we have a live session
     const enableOpen = (model.has_sessions || !model.launcher_sessions);
     const publishedApps = model.published_apps.map((p: IPublishRecord):JSX.Element => {

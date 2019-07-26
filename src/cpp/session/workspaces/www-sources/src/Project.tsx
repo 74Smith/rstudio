@@ -14,6 +14,7 @@
  */
 
 import * as React from 'react';
+import {getTruncatedString} from './utils';
 
 interface IProjectProps {
    project: IRecentProject;
@@ -28,7 +29,7 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
    public render() {
      const project = this.props.project;
-     const truncName = project.name.substring(0, Math.min(project.name.length, 24));
+     const truncName = getTruncatedString(project.name);
      const projectIcon = project.is_shared ? "projectSharedIcon" : "projectIcon";
 
      return (
@@ -42,16 +43,14 @@ export default class Session extends React.Component <IProjectProps, {}> {
 
            <div className="itemMeta">
              <div className="itemInfo">
-               <span className="chunk">{project.path_formatted}</span>
+               <span className="chunk">{getTruncatedString(project.path_formatted)}</span>
                <span className="chunk">
-                 <span className="label">Owner:</span>
+                 <span className="label">Owner: {project.owner}</span>
                </span>
-               {project.owner}
              </div>
              <div className="itemInfo">
                <span className="chunk">
-                 <span className="label">Last used:</span>
-                 {project.last_used_formatted}
+                 <span className="label">Last used: {project.last_used_formatted}</span>
                </span>
              </div>
            </div>

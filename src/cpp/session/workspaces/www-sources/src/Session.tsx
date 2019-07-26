@@ -17,6 +17,7 @@ import * as React from 'react';
 
 import Model from './Model';
 import SessionInfo from './SessionInfo';
+import {getTruncatedString} from './utils';
 
 interface ISessionProps {
    remote: Model;
@@ -88,7 +89,7 @@ export default class Session extends React.Component <ISessionProps> {
     const iconClass = "itemImage " + iconType;
 
     const nameFormatted = session.display_name_formatted;
-    const truncName = nameFormatted.substring(0, Math.min(nameFormatted.length, 24));
+    const truncName = getTruncatedString(nameFormatted);
 
     return (
       <div>
@@ -100,7 +101,8 @@ export default class Session extends React.Component <ISessionProps> {
               <a className="itemTitle" href="#" onClick={this.navigate}>{truncName}</a>
               <div className="actionBar inline showTitles smallBar">
                 <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
-                  <span className="actionTitle"><span className="infoIcon glyphicon glyphicon-info-sign"/> Info</span>
+                  <span className="infoIcon glyphicon glyphicon-info-sign"/>
+                  <span className="actionTitle"> Info</span>
                 </button>
                 {suspendResumeButton}
                 <button className="action quit" onClick={this.quit}>
@@ -120,7 +122,7 @@ export default class Session extends React.Component <ISessionProps> {
                 </span>
               </div>
               <div className="itemInfo">
-                <span className="chunk">{session.working_dir_formatted}</span>
+                <span className="chunk">{getTruncatedString(session.working_dir_formatted)}</span>
                 <span className="chunk uppercased">
                   <span className="label">created: {session.created_formatted}</span>
                 </span>
