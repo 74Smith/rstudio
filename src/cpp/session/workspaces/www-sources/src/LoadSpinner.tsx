@@ -14,15 +14,18 @@
  */
 
 import * as React from 'react';
+import './index.css';
 
 class LoadSpinner extends React.Component <{}, {}> {
-   public render() {
-      return (
-         <div className="loading">
-           <div className="loader" />
-           <p>Loading</p>
-         </div>);
-   }
+
+  public render() {
+    return (
+      <div className="loading">
+        <img src="static/css/images/spinner.gif" className="spinner" />
+        <p>Loading</p>
+      </div>
+    );
+  }
 }
 
 export default LoadSpinner
