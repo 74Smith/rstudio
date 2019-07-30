@@ -299,7 +299,7 @@ public:
       requestParser_.setFormHandler(formHandler);
    }
 
-   void continueParsing()
+   virtual void continueParsing()
    {
       // continue parsing by reinvoking the read handler
       // with the amount of bytes that were read last time it was called
@@ -339,12 +339,33 @@ private:
             // headers parsed - body parsing has not yet begun
             else if (status == RequestParser::headers_parsed)
             {
-               callHeadersParsedHandler();
+               // record the original uri
+               originalUri_ = request_.absoluteUri();
 
-               // we need to resume body parsing by recalling the parse
-               // method and providing the exact same buffer to continue
-               // from where we left off
-               handleRead(e, bytesTransferred);
+               // call the request filter if we have one
+               if (requestFilter_)
+               {
+                  // call the filter (passing a continuation to be invoked
+                  // once the filter is completed)
+                  requestFilter_(
+                     ioService(),
+                     &request_,
+                     boost::bind(
+                        &AsyncConnectionImpl<SocketType>::requestFilterContinuation,
+                        AsyncConnectionImpl<SocketType>::shared_from_this(),
+                        _1, e, bytesTransferred
+                     ));
+               }
+               else
+               {
+                  callHeadersParsedHandler();
+
+                  // we need to resume body parsing by recalling the parse
+                  // method and providing the exact same buffer to continue
+                  // from where we left off
+                  handleRead(e, bytesTransferred);
+               }
+
                return;
             }
             
@@ -366,29 +387,8 @@ private:
 
             // got valid request -- handle it 
             else
-            {
-               // record the original uri
-               originalUri_ = request_.absoluteUri();
-
-               // call the request filter if we have one
-               if (requestFilter_)
-               {
-                  // call the filter (passing a continuation to be invoked
-                  // once the filter is completed)
-                  requestFilter_(
-                     ioService(),
-                     &request_,
-                     boost::bind(
-                        &AsyncConnectionImpl<SocketType>::requestFilterContinuation,
-                        AsyncConnectionImpl<SocketType>::shared_from_this(),
-                        _1
-                     ));
-               }
-               else
-               {
-                  // call the handler directly
-                  callHandler();
-               }
+            {  
+               callHandler();
             }
          }
          else // error reading
@@ -410,7 +410,9 @@ private:
       CATCH_UNEXPECTED_EXCEPTION
    }
    
-   void requestFilterContinuation(boost::shared_ptr<http::Response> response)
+   void requestFilterContinuation(boost::shared_ptr<http::Response> response,
+                                  const boost::system::error_code& e,
+                                  std::size_t bytesTransferred)
    {
       if (response)
       {
@@ -419,7 +421,12 @@ private:
       }
       else
       {
-         callHandler();
+         callHeadersParsedHandler();
+
+         // we need to resume body parsing by recalling the parse
+         // method and providing the exact same buffer to continue
+         // from where we left off
+         handleRead(e, bytesTransferred);
       }
    }
 

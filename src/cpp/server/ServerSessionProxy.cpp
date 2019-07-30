@@ -48,6 +48,7 @@
 #include <core/http/Util.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/ChunkProxy.hpp>
+#include <core/http/FormProxy.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/PosixUser.hpp>
@@ -601,7 +602,8 @@ void proxyRequest(
       const r_util::SessionContext& context,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       const http::ErrorHandler& errorHandler,
-      const http::ConnectionRetryProfile& connectionRetryProfile)
+      const http::ConnectionRetryProfile& connectionRetryProfile,
+      boost::shared_ptr<http::IAsyncClient>* pProxyClient = nullptr)
 {
    // apply optional proxy filter
    if (applyProxyFilter(ptrConnection, context))
@@ -676,6 +678,9 @@ void proxyRequest(
    chunkProxy->proxy(pClient);
    pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),
                     errorHandler);
+
+   if (pProxyClient)
+      *pProxyClient = pClient;
 }
 
 // function used to periodically validate that the user is valid (has an
@@ -787,13 +792,71 @@ void proxyContentRequest(
                 sessionRetryProfile(ptrConnection, context));
 }
 
+boost::mutex s_proxiesMutex;
+std::map<boost::shared_ptr<core::http::AsyncConnection>, boost::shared_ptr<http::FormProxy>> s_formProxies;
+
 bool proxyUploadRequest(
       const std::string& username,
       const std::string& userIdentifier,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       const http::FormData& formData,
-      bool keepGoing)
+      bool complete)
 {
+   // get session context
+   r_util::SessionContext context;
+   if (!sessionContextForRequest(ptrConnection, username, &context))
+   {
+      ptrConnection->close();
+      return true;
+   }
+
+   boost::shared_ptr<http::FormProxy> proxy;
+   LOCK_MUTEX(s_proxiesMutex)
+   {
+      // see if we have a form proxy for this request already
+      auto iter = s_formProxies.find(ptrConnection);
+      if (iter != s_formProxies.end())
+      {
+         proxy = iter->second;
+      }
+   }
+   END_LOCK_MUTEX
+
+   if (!proxy)
+   {
+      // no proxy yet - we need to proxy this request and create
+      // a proxy to write form data to
+      boost::shared_ptr<http::IAsyncClient> proxyClient;
+      proxyRequest(RequestType::Content,
+                   context,
+                   ptrConnection,
+                   boost::bind(handleContentError, ptrConnection, context, _1),
+                   sessionRetryProfile(ptrConnection, context),
+                   &proxyClient);
+
+      proxy = boost::make_shared<http::FormProxy>(ptrConnection, proxyClient);
+      proxy->initialize();
+
+      LOCK_MUTEX(s_proxiesMutex)
+      {
+         s_formProxies[ptrConnection] = proxy;
+      }
+      END_LOCK_MUTEX
+   }
+
+   bool result = proxy->queueData(formData);
+   if (!result)
+      return result;
+
+   if (complete)
+   {
+      LOCK_MUTEX(s_proxiesMutex)
+      {
+         s_formProxies.erase(ptrConnection);
+      }
+      END_LOCK_MUTEX
+   }
+
    return true;
 }
 

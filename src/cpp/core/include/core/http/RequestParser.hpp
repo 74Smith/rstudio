@@ -19,35 +19,13 @@
 
 #include <boost/function.hpp>
 
+#include <core/http/FormData.hpp>
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
 
 namespace rstudio {
 namespace core {
 namespace http {
-
-struct FormData
-{
-   Headers headers;
-   std::string data;
-   bool complete;
-
-   FormData() :
-      complete(false)
-   {
-   }
-
-   FormData(const Headers& headers,
-            const std::string& data,
-            bool complete) :
-      headers(headers),
-      data(data),
-      complete(complete)
-   {
-   }
-};
-
-typedef boost::function<bool(const FormData&, bool)> FormHandler;
 
 #define defaultMaxBufferSize 1024*1024 // 1 MB
 

@@ -66,6 +66,7 @@ typedef boost::function<bool(const http::Response&, const std::string&)> ChunkHa
 
 typedef boost::function<void(const http::Response&)> ResponseHandler;
 typedef boost::function<void(const core::Error&)> ErrorHandler;
+typedef boost::function<void(void)> ConnectHandler;
 
 class IAsyncClient : public Socket
 {
@@ -77,6 +78,7 @@ public:
                         const ErrorHandler& errorHandler,
                         const ChunkHandler& chunkHandler = ChunkHandler()) = 0;
    virtual void setChunkHandler(const ChunkHandler& chunkHandler) = 0;
+   virtual void setConnectHandler(const ConnectHandler& cnnectHandler) = 0;
    virtual void resumeChunkProcessing() = 0;
    virtual void disableHandlers() = 0;
    virtual void close() = 0;
@@ -95,7 +97,8 @@ public:
         ioService_(ioService),
         connectionRetryContext_(ioService),
         logToStderr_(logToStderr),
-        closed_(false)
+        closed_(false),
+        requestWritten_(false)
    {
    }
 
@@ -142,6 +145,7 @@ public:
       responseHandler_ = ResponseHandler();
       errorHandler_ = ErrorHandler();
       chunkHandler_ = ChunkHandler();
+      connectHandler_ = ConnectHandler();
    }
 
    // satisfy lower-level http::Socket interface (used when the client
@@ -403,12 +407,22 @@ private:
       CATCH_UNEXPECTED_ASYNC_CLIENT_EXCEPTION
    }
 
+   virtual void setConnectHandler(const ConnectHandler& connectHandler)
+   {
+      if (requestWritten_)
+         connectHandler();
+   }
+
    void handleWrite(const boost::system::error_code& ec)
    {
       try
       {
          if (!ec)
          {
+            requestWritten_ = true;
+            if (connectHandler_)
+               connectHandler_();
+
             // initiate async read of the first line of the response
             boost::asio::async_read_until(
               socket(),
@@ -724,6 +738,9 @@ private:
 
    boost::mutex socketMutex_;
    bool closed_;
+
+   bool requestWritten_;
+   ConnectHandler connectHandler_;
 };
    
 

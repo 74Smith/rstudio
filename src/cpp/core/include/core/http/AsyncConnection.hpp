@@ -73,6 +73,9 @@ public:
    virtual void writeError(const Error& error) = 0;
 
    virtual void close() = 0;
+
+   // resume parsing the connection data if previously paused
+   virtual void continueParsing() = 0;
 };
 
 } // namespace http
