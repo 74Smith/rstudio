@@ -30,6 +30,7 @@ RequestParser::RequestParser()
      parsing_body_(false),
      boundaryPos_(0),
      checkBoundary_(false),
+     bufferPos_(-1),
      MAX_BUFFER_SIZE(defaultMaxBufferSize)
 {
 }
@@ -41,6 +42,7 @@ void RequestParser::reset()
   parsing_content_length_ = false ;
   parsing_body_ = false ;
   boundaryPos_ = 0;
+  bufferPos_ = -1;
   checkBoundary_ = false;
 }
 
@@ -452,7 +454,10 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                   // notify completion of form data
                   bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, true), false);
                   if (!keepGoing)
+                  {
+                     state_ = resuming_form_pause_expect_headers;
                      return status::pause;
+                  }
 
                   formHeaders_.clear();
                   formBuffer_.clear();
@@ -463,7 +468,10 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                {
                   bool keepGoing = formHandler_(FormData(), true);
                   if (!keepGoing)
+                  {
+                     state_ = resuming_form_pause_complete;
                      return status::pause;
+                  }
 
                   return status::form_complete;
                }
@@ -476,7 +484,10 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                // notify partial form data
                bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, false), false);
                if (!keepGoing)
+               {
+                  state_ = resuming_form_pause_expect_more;
                   return status::pause;
+               }
 
                formHeaders_.clear();
                formBuffer_.clear();
@@ -484,6 +495,39 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
          }
 
          break;
+
+      case resuming_form_pause_expect_headers:
+      {
+         bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, true), false);
+         if (!keepGoing)
+            return status::pause;
+
+         formHeaders_.clear();
+         formBuffer_.clear();
+
+         state_ = expecting_form_headers;
+         break;
+      }
+
+      case resuming_form_pause_expect_more:
+      {
+         bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, false), false);
+         if (!keepGoing)
+            return status::pause;
+
+         formHeaders_.clear();
+         formBuffer_.clear();
+         break;
+      }
+
+      case resuming_form_pause_complete:
+      {
+         bool keepGoing = formHandler_(FormData(), true);
+         if (!keepGoing)
+            return status::pause;
+
+         return status::form_complete;
+      }
 
       default:
          return status::error;

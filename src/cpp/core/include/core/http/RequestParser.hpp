@@ -80,8 +80,21 @@ public:
   template <typename InputIterator>
   status parse(Request& req, InputIterator begin, InputIterator end)
   {
-    while (begin != end)
+    InputIterator originalBegin = begin;
+    bool resumingParse = false;
+
+    if (bufferPos_ >= 0)
     {
+       begin += bufferPos_;
+       bufferPos_ = -1;
+       resumingParse = true;
+    }
+
+    while (begin != end || resumingParse)
+    {
+       if (resumingParse)
+          resumingParse = false;
+
        // header parsing
        if (!parsing_body_)
        {
@@ -101,7 +114,7 @@ public:
 
              // save buffer position so we can continue parsing the body when reinvoked
              parsing_body_ = true ;
-             bufferPos_ = end - begin - 1;
+             bufferPos_ = begin - originalBegin;
              return headers_parsed;
           }
        }
@@ -120,9 +133,9 @@ public:
              }
              else if (st == pause)
              {
-                // save buffer position so we can continue where we left off
-                // when instructed to continue form parsing
-                bufferPos_ = end - begin - 1;
+                // save buffer position so we can continue when instructed to continue form parsing
+                // subtract an additional byte because we are pausing so we need to reprocess the same byte
+                bufferPos_ = begin - originalBegin - 1;
                 return st;
              }
           }
@@ -134,6 +147,8 @@ public:
           }
        }
     }
+
+    bufferPos_ = -1;
     return incomplete ;
   }
 
@@ -184,7 +199,10 @@ private:
     expecting_content_disposition,
     expecting_form_data,
     expecting_newline_form_data,
-    expecting_form_headers
+    expecting_form_headers,
+    resuming_form_pause_expect_headers,
+    resuming_form_pause_expect_more,
+    resuming_form_pause_complete,
   } state_;
   
   std::size_t content_length_ ;
@@ -199,7 +217,7 @@ private:
   size_t boundaryPos_;
   bool checkBoundary_;
 
-  size_t bufferPos_;
+  ssize_t bufferPos_;
 
   size_t MAX_BUFFER_SIZE;
 };
