@@ -199,12 +199,23 @@ private:
                readSome();
             }
 
-            // got valid request -- handle it
-            else
+            // headers parsed - body parsing has not yet begun
+            else if (status == core::http::RequestParser::headers_parsed)
             {
                // establish request id
                requestId_ = connection::rstudioRequestIdFromRequest(request_);
 
+               // we need to resume body parsing by recalling the parse
+               // method and providing the exact same buffer to continue
+               // from where we left off
+               handleRead(e, bytesTransferred);
+
+               return;
+            }
+
+            // got valid request -- handle it
+            else
+            {
                // call handler
                handler_(HttpConnectionImpl<ProtocolType>::shared_from_this());
 

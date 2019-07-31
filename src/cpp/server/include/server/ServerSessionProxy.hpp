@@ -104,6 +104,8 @@ typedef boost::function<bool(
     core::r_util::SessionContext*)> SessionContextSource;
 void setSessionContextSource(SessionContextSource source);
 
+typedef boost::function<void(const boost::shared_ptr<core::http::IAsyncClient>&)> ClientHandler;
+
 core::http::Headers getAuthCookies(const core::http::Response& response);
 
 } // namespace session_proxy

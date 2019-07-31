@@ -89,7 +89,8 @@ bool proxyRequest(int requestType,
                   const boost::shared_ptr<http::Request>& pRequest,
                   const r_util::SessionContext& context,
                   boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                  const http::ErrorHandler& errorHandler);
+                  const http::ErrorHandler& errorHandler,
+                  const ClientHandler& clientHandler);
 
 void proxyJupyterRequest(const r_util::SessionContext& context,
                          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
@@ -597,13 +598,15 @@ Error userIdForUsername(const std::string& username, UidType* pUID)
    return Success();
 }
 
+
+
 void proxyRequest(
       int requestType,
       const r_util::SessionContext& context,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       const http::ErrorHandler& errorHandler,
       const http::ConnectionRetryProfile& connectionRetryProfile,
-      boost::shared_ptr<http::IAsyncClient>* pProxyClient = nullptr)
+      const ClientHandler& clientHandler = ClientHandler())
 {
    // apply optional proxy filter
    if (applyProxyFilter(ptrConnection, context))
@@ -620,7 +623,7 @@ void proxyRequest(
    invokeRequestFilter(pRequest.get());
 
    // see if the request should be handled by the overlay
-   if (overlay::proxyRequest(requestType, pRequest, context, ptrConnection, errorHandler))
+   if (overlay::proxyRequest(requestType, pRequest, context, ptrConnection, errorHandler, clientHandler))
    {
       // request handled by the overlay
       return;
@@ -679,8 +682,12 @@ void proxyRequest(
    pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),
                     errorHandler);
 
-   if (pProxyClient)
-      *pProxyClient = pClient;
+   if (clientHandler)
+   {
+      // invoke the client handler on the threadpool - we cannot do this
+      // from this thread because that will cause ordering issues for the caller
+      ptrConnection->ioService().post(boost::bind(clientHandler, pClient));
+   }
 }
 
 // function used to periodically validate that the user is valid (has an
@@ -811,6 +818,7 @@ bool proxyUploadRequest(
    }
 
    boost::shared_ptr<http::FormProxy> proxy;
+
    LOCK_MUTEX(s_proxiesMutex)
    {
       // see if we have a form proxy for this request already
@@ -825,39 +833,52 @@ bool proxyUploadRequest(
    if (!proxy)
    {
       // no proxy yet - we need to proxy this request and create
-      // a proxy to write form data to
-      boost::shared_ptr<http::IAsyncClient> proxyClient;
+      // a form proxy to write form data to
+      auto onClientCreated = [=](const boost::shared_ptr<http::IAsyncClient>& proxyClient)
+      {
+         boost::shared_ptr<http::FormProxy> proxy =
+               boost::make_shared<http::FormProxy>(ptrConnection, proxyClient);
+
+         proxy->initialize();
+
+         LOCK_MUTEX(s_proxiesMutex)
+         {
+            s_formProxies[ptrConnection] = proxy;
+         }
+         END_LOCK_MUTEX
+
+         // continue handling form data
+         ptrConnection->continueParsing();
+      };
+
       proxyRequest(RequestType::Content,
                    context,
                    ptrConnection,
                    boost::bind(handleContentError, ptrConnection, context, _1),
                    sessionRetryProfile(ptrConnection, context),
-                   &proxyClient);
+                   onClientCreated);
 
-      proxy = boost::make_shared<http::FormProxy>(ptrConnection, proxyClient);
-      proxy->initialize();
-
-      LOCK_MUTEX(s_proxiesMutex)
-      {
-         s_formProxies[ptrConnection] = proxy;
-      }
-      END_LOCK_MUTEX
+      // because the client creation is asynchronous, we need to stop handling form pieces
+      // until we actually have a client to write the data to
+      return false;
    }
-
-   bool result = proxy->queueData(formData);
-   if (!result)
-      return result;
-
-   if (complete)
+   else
    {
-      LOCK_MUTEX(s_proxiesMutex)
-      {
-         s_formProxies.erase(ptrConnection);
-      }
-      END_LOCK_MUTEX
-   }
+      bool result = proxy->queueData(formData);
+      if (!result)
+         return result;
 
-   return true;
+      if (complete)
+      {
+         LOCK_MUTEX(s_proxiesMutex)
+         {
+            s_formProxies.erase(ptrConnection);
+         }
+         END_LOCK_MUTEX
+      }
+
+      return true;
+   }
 }
 
 void proxyRpcRequest(

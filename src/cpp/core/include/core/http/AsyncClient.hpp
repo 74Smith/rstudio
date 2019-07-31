@@ -409,7 +409,19 @@ private:
 
    virtual void setConnectHandler(const ConnectHandler& connectHandler)
    {
-      if (requestWritten_)
+      // if we are already connected, don't bother saving the connect handler
+      // and just invoke it directly
+      bool invokeConnectHandler = false;
+      LOCK_MUTEX(socketMutex_)
+      {
+         if (!requestWritten_)
+            connectHandler_ = connectHandler;
+         else
+            invokeConnectHandler = true;
+      }
+      END_LOCK_MUTEX
+
+      if (invokeConnectHandler)
          connectHandler();
    }
 
@@ -419,9 +431,19 @@ private:
       {
          if (!ec)
          {
-            requestWritten_ = true;
-            if (connectHandler_)
-               connectHandler_();
+            // invoke connect handler if we have one
+            ConnectHandler handler;
+            LOCK_MUTEX(socketMutex_)
+            {
+               requestWritten_ = true;
+               if (connectHandler_)
+                  handler = connectHandler_;
+            }
+            END_LOCK_MUTEX
+
+            // actual invocation should be outside of lock to prevent recursive lock acquisitions
+            if (handler)
+               handler();
 
             // initiate async read of the first line of the response
             boost::asio::async_read_until(

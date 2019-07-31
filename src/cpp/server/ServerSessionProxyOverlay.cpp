@@ -97,11 +97,13 @@ public:
    AsyncConnectionContext(int requestType,
                           const boost::shared_ptr<http::Request>& pRequest,
                           const r_util::SessionContext& context,
-                          const boost::shared_ptr<http::AsyncConnection>& pConnection) :
+                          const boost::shared_ptr<http::AsyncConnection>& pConnection,
+                          const ClientHandler& clientHandler = ClientHandler()) :
       requestType_(requestType),
       pRequest_(pRequest),
       context_(context),
-      pConnection_(pConnection)
+      pConnection_(pConnection),
+      clientHandler_(clientHandler)
    {
       project_ = http::util::urlEncode(context.scope.projectId().asString());
       sessionIdentifier_ = project_ + context.scope.id();
@@ -132,12 +134,23 @@ public:
    const r_util::SessionContext& context() { return context_; }
    boost::shared_ptr<http::Request> request() { return pRequest_; }
    boost::shared_ptr<http::AsyncConnection> connection() { return pConnection_; }
+   const ClientHandler& clientHandler() { return clientHandler_; }
+
+   void invokeClientHandler(const boost::shared_ptr<http::IAsyncClient>& pClient)
+   {
+      if (clientHandler_)
+      {
+         pConnection_->ioService().post(boost::bind(clientHandler_, pClient));
+         clientHandler_ = ClientHandler();
+      }
+   }
 
 private:
    int requestType_;
    boost::shared_ptr<http::Request> pRequest_;
    r_util::SessionContext context_;
    boost::shared_ptr<http::AsyncConnection> pConnection_;
+   ClientHandler clientHandler_;
 
    std::string project_;
    std::string sessionIdentifier_;
@@ -337,6 +350,9 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
    }
    else
    {
+      // notify client handler if one exists
+      pContext->invokeClientHandler(pClient);
+
       // ensure authorization cookies that were automatically refreshed as part of this
       // request are stamped on the response
       pContext->connection()->writeResponse(response,
@@ -944,7 +960,8 @@ bool proxyRequest(
       const boost::shared_ptr<http::Request>& pRequest,
       const r_util::SessionContext& context,
       boost::shared_ptr<http::AsyncConnection> ptrConnection,
-      const http::ErrorHandler& errorHandler)
+      const http::ErrorHandler& errorHandler,
+      const ClientHandler& clientHandler)
 {
    if (!job_launcher::launcherSessionsEnabled() ||
        pRequest->uri().find("workspaces") != std::string::npos)
@@ -955,7 +972,7 @@ bool proxyRequest(
 
    // launching/routing sessions remotely through the Job Launcher
    boost::shared_ptr<AsyncConnectionContext> pContext =
-         boost::make_shared<AsyncConnectionContext>(requestType, pRequest, context, ptrConnection);
+         boost::make_shared<AsyncConnectionContext>(requestType, pRequest, context, ptrConnection, clientHandler);
 
    if (boost::algorithm::ends_with(pRequest->uri(), kGetJobConnectionStatus))
    {

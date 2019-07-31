@@ -471,7 +471,7 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                }
                else
                {
-                  req.body_ += "--"; // need to add on the final -- delimiter to signify the end of the form
+                  req.body_ += "--\r\n"; // need to add on the final delimiter to signify the end of the form
 
                   bool keepGoing = formHandler_(FormData(req.body_), true);
                   if (!keepGoing)
