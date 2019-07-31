@@ -40,6 +40,7 @@ interface IHomepageState {
 interface ISessionMap {
   id: string;
   isR: boolean;
+  status: string;
 }
 
 const OpenFilesWarning = 
@@ -77,7 +78,11 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     });
     return sortedSessions.map((s: ISessionFormatted):JSX.Element => {
       this.sessionIDs.push(
-        {"id": s.id, "isR": this.getIsRSession(s)}
+        {
+          "id": s.id, 
+          "isR": this.getIsRSession(s), 
+          "status": Session.sessionStatus(model.launcher_sessions, s)
+        }
       );
       const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
       const onSuspend = () => {
@@ -414,6 +419,17 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         this.execRemoteSessionOp(operation, verb, sessions.map((s) => s.id));
         this.execRemoteSessionOp("kill", "kill", otherSessions.map((s) => s.id));
       } else if (operation === "suspend") {
+        // check to see if all the sessions passed in are suspended, if so, do nothing
+        let allSusp = true;
+        sessions.forEach(s => {
+          if (s.status !== "suspended") {
+            allSusp = false;
+          }
+        });
+        if (allSusp) {
+          return;
+        }
+
         this.execRemoteSessionOp(operation, verb, sessions.map((s) => s.id));
       }
     };
@@ -480,7 +496,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           // kill on non-rstudio session to force quit jupyter session
           const operation = this.getIsRSession(session) ? "kill" : "shutdown";
           this.performSessionOperation(operation, "quit", "Quit " + session.display_name,
-            OpenFilesWarning, [ {"id" : session.id, "isR" : this.getIsRSession(session)} ]);
+            OpenFilesWarning, [ {"id": session.id, "isR": this.getIsRSession(session), status: ""} ]);
         }
       },
         (error: string) => {

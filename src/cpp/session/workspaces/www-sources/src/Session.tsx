@@ -30,30 +30,11 @@ interface ISessionProps {
 }
 
 export default class Session extends React.Component <ISessionProps> {
-  private info: React.RefObject<SessionInfo>;
-
-  constructor(props: any) {
-    super(props);
-    this.state = {
-      selected: false
-    };
-
-    // Bind callbacks so we can use 'this' correctly in event handlers
-    this.showInfo     = this.showInfo.bind(this);
-    this.navigate     = this.navigate.bind(this);
-    this.quit         = this.quit.bind(this);
-    this.suspend      = this.suspend.bind(this);
-
-    this.info = React.createRef<SessionInfo>();
-  }
-
-  public render() {
-    const session = this.props.session;
-
+  public static sessionStatus(launcher:boolean, session:ISessionFormatted) {
     // Compute status
     let status = "";
     if (session.running) {
-       if (this.props.launcher && (
+       if (launcher && (
           session.job_status === "Finished" || typeof(session.jobs) === "undefined" || session.jobs.length === 0)) {
           // In launcher mode, a running session should have a running job. If it doesn't,
           // something is out of sync; presume that the job has been killed.
@@ -75,6 +56,29 @@ export default class Session extends React.Component <ISessionProps> {
           status = "suspended";
        }
     }
+    return status;
+  }
+
+  private info: React.RefObject<SessionInfo>;
+
+  constructor(props: any) {
+    super(props);
+    this.state = {
+      selected: false
+    };
+
+    // Bind callbacks so we can use 'this' correctly in event handlers
+    this.showInfo     = this.showInfo.bind(this);
+    this.navigate     = this.navigate.bind(this);
+    this.quit         = this.quit.bind(this);
+    this.suspend      = this.suspend.bind(this);
+
+    this.info = React.createRef<SessionInfo>();
+  }
+
+  public render() {
+    const session = this.props.session;
+    const status = Session.sessionStatus(this.props.launcher, session);
 
     const suspendResumeButton = !!session.workbench && session.running && status !== "Killed" && session.workbench === "RStudio" ?
       (<button className="action suspend" onClick={this.suspend}>
@@ -88,11 +92,12 @@ export default class Session extends React.Component <ISessionProps> {
 
     const iconClass = "itemImage " + iconType;
 
+    const transitionClass = !!this.props.transitioning ? "transitioning" : "";
     const nameFormatted = session.display_name_formatted;
     const truncName = getTruncatedString(nameFormatted);
 
     return (
-      <div>
+      <div className={transitionClass}>
         <div className="listItem navigable" onClick={this.navigate}>
           <div className={iconClass} />
           <div className="itemDetails">
