@@ -1261,7 +1261,7 @@ The examples in this section presume you're setting system-wide settings in `/et
 
 ### User Preferences
 
-User preferences set in the RStudio IDE's *Global Options* dialog can also be set the JSON file `rstudio-prefs.json`, located in the settings directory described above.
+User preferences set in the RStudio IDE's *Global Options* dialog can also be set in the JSON file `rstudio-prefs.json`, located in the settings directory described above.
 
 #### Schema
 
