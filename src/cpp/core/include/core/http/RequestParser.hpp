@@ -187,6 +187,7 @@ private:
 
   FormHandler formHandler_;
   std::string formBuffer_;
+  std::string formRawBuffer_;
   std::string formHeaderBuffer_;
   std::string formBoundary_;
   http::Headers formHeaders_;

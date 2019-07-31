@@ -350,9 +350,6 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
    }
    else
    {
-      // notify client handler if one exists
-      pContext->invokeClientHandler(pClient);
-
       // ensure authorization cookies that were automatically refreshed as part of this
       // request are stamped on the response
       pContext->connection()->writeResponse(response,
@@ -471,6 +468,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
                             "Connecting to session at " + endpoint.first + ":" + endpoint.second);
    boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(pContext->connection()));
    chunkProxy->proxy(pClient);
+   pClient->setConnectHandler(boost::bind(&AsyncConnectionContext::invokeClientHandler, pContext, pClient));
    pClient->execute(boost::bind(handleLauncherProxyResponse, pContext, pClient, _1, endpoint),
    [=](const Error& error)
    {
