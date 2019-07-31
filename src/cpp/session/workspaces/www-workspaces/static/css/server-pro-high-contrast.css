@@ -394,9 +394,6 @@ html, body {
   margin: 0 auto;
   max-width: 1200px; }
 
-#root, #app {
-  overflow: hidden; }
-
 #app.showNavPanel #main {
   left: 240px;
   -moz-box-shadow: 0 5px 25px 0px rgba(0, 0, 0, 0.15);
@@ -1844,17 +1841,6 @@ table.contentListing {
     height: 25px;
     margin: -5px 5px -5px 0; }
 
-.statusTag {
-  display: inline-block;
-  font-size: 18px;
-  text-transform: uppercase; }
-  .statusTag::before {
-    content: '';
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 5px;
-    border-radius: 5px; }
   .statusTag.executing::before {
     background-color: #789d57; }
   .statusTag.running::before {

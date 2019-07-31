@@ -16,9 +16,7 @@ As the evaluation period or a previously installed license nears expiration, a w
 
 ![](images/license-will-expire-bar.png)
 
-When a license expires, there is a grace period (30 days) during which the product may continued to be used. The warning bar will indicate that the license has expired.
-
-If the grace period also passes while RStudio is being used, an error is displayed, after which RStudio will close. The grace period only applies to actual licenses, not to the evaluation period.
+When a license expires, the warning bar will indicate that the license has expired. If the license expires entirely while RStudio is being used, an error is displayed, after which RStudio will close.
 
 ![](images/no-license.png)
 

@@ -23,7 +23,7 @@ import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.studio.client.application.events.CrossWindowEvent;
 import org.rstudio.studio.client.application.events.FireEvents;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
@@ -51,12 +51,12 @@ public class LauncherJobsListTests extends GWTTestCase
    private class FakeSortOrderPref implements LauncherJobsList.SortOrder
    {
       @Override
-      public int getSortOrder() { return sortOrder_; }
+      public String getSortOrder() { return sortOrder_; }
    
       @Override
-      public void setSortOrder(int sortOrder) { sortOrder_ = sortOrder; }
+      public void setSortOrder(String sortOrder) { sortOrder_ = sortOrder; }
       
-      private int sortOrder_ = UIPrefsAccessor.JOBS_SORT_RECORDED;
+      private String sortOrder_ = UserPrefs.LAUNCHER_JOBS_SORT_RECORDED;
    }
 
    private static class FakeEventBus implements FireEvents
@@ -619,7 +619,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertOneJobByState()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -634,7 +634,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertFetchJobByState()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -652,7 +652,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertOneJobWithNotifyByState()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -669,7 +669,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertThreeJobsByState()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -698,7 +698,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertThreeJobsWithDupsByState()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -721,7 +721,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertedGettingListByState()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -742,7 +742,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertMultipleStates()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -775,7 +775,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testInsertMultipleStates2()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
       LauncherJobsList list = new LauncherJobsList(
             sortOrder,
             new FakeLauncherJobManager(),
@@ -885,7 +885,7 @@ public class LauncherJobsListTests extends GWTTestCase
    public void testSetInitialJobsSortedByState()
    {
       FakeSortOrderPref sortOrder = new FakeSortOrderPref();
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_STATE);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_STATE);
    
       LauncherJobsList list = new LauncherJobsList(sortOrder,
             new FakeLauncherJobManager(), new Factory());
@@ -938,7 +938,7 @@ public class LauncherJobsListTests extends GWTTestCase
       Assert.assertEquals(id7, fetchJob7.id);
       
       // resort by "recorded"
-      sortOrder.setSortOrder(UIPrefsAccessor.JOBS_SORT_RECORDED);
+      sortOrder.setSortOrder(UserPrefs.LAUNCHER_JOBS_SORT_RECORDED);
       list.resort();
       sortedJobs = list.getJobs();
       

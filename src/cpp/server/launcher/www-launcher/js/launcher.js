@@ -643,7 +643,7 @@ var LauncherUI = (function () {
                 this.availableClusters = sessionClusters.concat(adhocClusters);
                 break;
         }
-        availableClusters.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        this.availableClusters.sort(function (a, b) { return a.name.localeCompare(b.name); });
         var workbenchObj = this.info.workbenches[workbench];
         var defaultCluster = "";
         if (workbenchObj)
