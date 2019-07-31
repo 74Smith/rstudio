@@ -18,7 +18,7 @@
 #include <boost/function.hpp>
 
 #include <core/http/Request.hpp>
-#include <core/http/RequestParser.hpp>
+#include <core/http/FormData.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/AsyncUriHandler.hpp>

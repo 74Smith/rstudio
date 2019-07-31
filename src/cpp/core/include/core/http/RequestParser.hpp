@@ -59,20 +59,18 @@ public:
   status parse(Request& req, InputIterator begin, InputIterator end)
   {
     InputIterator originalBegin = begin;
-    bool resumingParse = false;
 
     if (bufferPos_ >= 0)
     {
+       if (content_length_ == 0 && parsing_body_)
+          return complete;
+
        begin += bufferPos_;
        bufferPos_ = -1;
-       resumingParse = true;
     }
 
-    while (begin != end || resumingParse)
+    while (begin != end)
     {
-       if (resumingParse)
-          resumingParse = false;
-
        // header parsing
        if (!parsing_body_)
        {

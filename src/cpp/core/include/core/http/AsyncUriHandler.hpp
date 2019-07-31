@@ -26,9 +26,9 @@
 #include <boost/variant.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
+#include <core/http/FormData.hpp>
 #include <core/http/UriHandler.hpp>
 #include <core/http/AsyncConnection.hpp>
-#include <core/http/RequestParser.hpp>
 
 namespace rstudio {
 namespace core {
