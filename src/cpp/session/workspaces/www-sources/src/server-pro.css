@@ -2120,3 +2120,11 @@ table.contentListing {
     transform: rotate(360deg);
   }
 }
+
+.jobsRadioInput {
+  vertical-align: sub;
+}
+
+#currentJobsRadioLabel {
+  margin-right: 6px;
+}

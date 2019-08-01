@@ -266,12 +266,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
           <div>Jobs</div>
         </div>
         <div>
-          <input type="radio" name="current" value="current"
+          <input id="currentJobsRadio" className="jobsRadioInput" type="radio" name="current" value="current"
             onClick={this.setJobShow} checked={this.state.jobShow === "current"} />
-          <label>Current</label>
-          <input type="radio" name="completed" value="completed"
+          <label id="currentJobsRadioLabel" htmlFor="currentJobsRadio">Current</label>
+          <input id="completedJobsRadio" className="jobsRadioInput" type="radio" name="completed" value="completed"
             onClick={this.setJobShow} checked={this.state.jobShow === "completed"} />
-          <label>Completed</label>
+          <label id="completedJobsRadioLabel" htmlFor="completedJobsRadio">Completed</label>
         </div>
       </div>
     );
