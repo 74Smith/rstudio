@@ -23,8 +23,10 @@ import Modal from './Modal';
 import { IModalProps } from './Modal';
 import Model from './Model';
 import Project from './Project';
+import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
 import Session from './Session';
+import SessionTutorial from './SessionTutorial';
 
 interface IHomepageProps {
   display: DisplayModel;
@@ -251,6 +253,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const sessionsElem = this.getSessionComponents();
 
+    if (sessionsElem.length < 1) {
+      sessionsElem.push( 
+        <div onClick={launchEmptyLambda}>
+          <SessionTutorial /> 
+        </div>
+      );
+    }
+
     const jobsTitle = (
       <div className="flexSpaceBetween flexAlignBaseline">
         <div className="sectionTitle flex">
@@ -311,6 +321,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         {projectsTitleButtons}
       </div>
     );
+
+    if (projects.length < 1) {
+      const newProjectLambda = () => window.location.href = model.new_project_url;
+      projects.push( 
+        <div onClick={newProjectLambda}>
+          <ProjectTutorial  /> 
+        </div>
+      );
+    }
 
     const footer = (
       <div id="rStudioFooter" className="band">
