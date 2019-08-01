@@ -96,6 +96,14 @@ export default class Session extends React.Component <ISessionProps> {
     const nameFormatted = session.display_name_formatted;
     const truncName = getTruncatedString(nameFormatted);
 
+    const lastUsedBlock = !!session.r_version && iconType !== "jupyterNotebook" && 
+                          !!session.last_used_formatted && session.last_used_formatted.length > 0 ?
+      (
+        <span className="chunk uppercased">
+          <span className="label">last used: {session.last_used_formatted}</span>
+        </span>
+      ) : null;
+
     return (
       <div className={transitionClass}>
         <div className="listItem navigable" onClick={this.navigate}>
@@ -131,11 +139,7 @@ export default class Session extends React.Component <ISessionProps> {
                 <span className="chunk uppercased">
                   <span className="label">created: {session.created_formatted}</span>
                 </span>
-                {!!session.r_version && iconType !== "jupyterNotebook" &&
-                  <span className="chunk uppercased">
-                    <span className="label">last used: {session.last_used_formatted}</span>
-                  </span>
-                }
+                {lastUsedBlock}
               </div>
 
             </div>
