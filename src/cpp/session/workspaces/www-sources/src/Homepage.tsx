@@ -37,6 +37,7 @@ interface IHomepageProps {
 
 interface IHomepageState {
   jobShow: string;
+  suspending: object;
 }
 
 interface ISessionMap {
@@ -48,6 +49,8 @@ interface ISessionMap {
 const OpenFilesWarning = 
   "All of the open files in the sessions will be closed without saving " +
   "and, if applicable, any global environment data will be lost.";
+
+const suspendDebounceMills = 20 * 1000; // debounce suspending session states for 20sec
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -66,8 +69,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     this.setJobShow = this.setJobShow.bind(this);
 
+    // suspending tracks when we started suspending certain jobs
+    // to easily debounce strange states caused by launcher polling
+    // inaccuracies
     this.state = {
-      jobShow: 'current'
+      jobShow: 'current',
+      suspending: {}
     };
   }
 
@@ -79,31 +86,27 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       return y.created - x.created;
     });
     return sortedSessions.map((s: ISessionFormatted):JSX.Element => {
+      const now = new Date().getTime();
+      const suspending = !!this.state.suspending[s.id] && this.state.suspending[s.id] > now;
       const sessionID = {
         "id": s.id, 
         "isR": this.getIsRSession(s), 
-        "status": Session.sessionStatus(model.launcher_sessions, s)
+        "status": Session.sessionStatus(model.launcher_sessions, s, suspending)
       };
       this.sessionIDs.push(sessionID);
       const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
-      const onSuspend = () => {
-        that.props.remote.performSessionOp("suspend", [s.id],
-          () => {
-            this.props.onTransition([s.id]);
-            return;
-          },
-          (error: string) => {
-            alert("Could not suspend the session. \n" + error);
-          });
-      };
+      const onSuspend = () => that.suspendSessions([sessionID]);
       const quit = () => that.shutdownSessions([sessionID]);
       const nav = () => that.navigateSession(s);
       return (
         <Session session={s} key={s.id} transitioning={transitioning}
-        remote={this.props.remote}
-        launcher={model.launcher_sessions}
-        onQuit={quit} onNavigate={nav}
-        onSuspend={onSuspend}/> )
+          suspending={suspending}
+          remote={this.props.remote}
+          launcher={model.launcher_sessions}
+          onQuit={quit} onNavigate={nav}
+          onSuspend={onSuspend}
+        />
+      )
     });
   }
 
@@ -474,6 +477,26 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   public execRemoteSessionOp(operation:string, verb:string, ids: string[]) {
     this.props.remote.performSessionOp(operation, ids,
       () => {
+        // tracking suspending sessions for status debouncing
+        if (operation === "suspend") {
+          const mills = new Date().getTime() + suspendDebounceMills;
+          const sus = { ...this.state.suspending };
+          for (const id of ids) {
+            sus[id] = mills;
+          }
+          this.setState({"suspending": sus});
+
+          // clear all suspending session tracking after time has elapsed
+          const that = this;
+          setTimeout(() => {
+            const stateSus = { ...that.state.suspending };
+            for (const id of ids) {
+              stateSus[id] = null;
+            }
+            that.setState({"suspending": stateSus});
+          }, suspendDebounceMills);
+        }
+
         this.props.onTransition(ids);
         return;
       },

@@ -1866,6 +1866,8 @@ table.contentListing {
     background-color: #a0a0a0; }
   .statusTag.pending::before {
     background-color: #a0a0a0; }
+  .statusTag.suspending::before {
+    background-color: #a0a0a0; }
   .statusTag.killed::before {
     background-color: #d54a30; }
   .statusTag.finished::before {

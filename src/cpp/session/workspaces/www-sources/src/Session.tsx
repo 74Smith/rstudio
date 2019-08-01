@@ -23,6 +23,7 @@ interface ISessionProps {
    remote: Model;
    session: ISessionFormatted;
    transitioning: boolean;
+   suspending: boolean;
    launcher: boolean;
    onQuit: () => void;
    onNavigate: () => void;
@@ -30,7 +31,7 @@ interface ISessionProps {
 }
 
 export default class Session extends React.Component <ISessionProps> {
-  public static sessionStatus(launcher:boolean, session:ISessionFormatted) {
+  public static sessionStatus(launcher:boolean, session:ISessionFormatted, suspending:boolean) {
     // Compute status
     let status = "";
     if (session.running) {
@@ -56,6 +57,11 @@ export default class Session extends React.Component <ISessionProps> {
           status = "suspended";
        }
     }
+
+    if (suspending && status !== "suspended") {
+      status = "suspending";
+    }
+
     return status;
   }
 
@@ -78,9 +84,9 @@ export default class Session extends React.Component <ISessionProps> {
 
   public render() {
     const session = this.props.session;
-    const status = Session.sessionStatus(this.props.launcher, session);
+    const status = Session.sessionStatus(this.props.launcher, session, this.props.suspending);
 
-    const suspendResumeButton = !!session.workbench && session.running && status !== "Killed" && session.workbench === "RStudio" ?
+    const suspendResumeButton = !!session.workbench && session.running && status !== "killed" && session.workbench === "RStudio" ?
       (<button className="action suspend" onClick={this.suspend}>
         <span className="actionTitle">Suspend</span>
       </button>) : null;
@@ -92,7 +98,7 @@ export default class Session extends React.Component <ISessionProps> {
 
     const iconClass = "itemImage " + iconType;
 
-    const transitionClass = !!this.props.transitioning ? "transitioning" : "";
+    const transitionClass = !!this.props.transitioning || status === "suspending" ? "transitioning" : "";
     const nameFormatted = session.display_name_formatted;
     const truncName = getTruncatedString(nameFormatted);
 
