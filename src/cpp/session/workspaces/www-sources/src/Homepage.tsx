@@ -79,13 +79,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       return y.created - x.created;
     });
     return sortedSessions.map((s: ISessionFormatted):JSX.Element => {
-      this.sessionIDs.push(
-        {
-          "id": s.id, 
-          "isR": this.getIsRSession(s), 
-          "status": Session.sessionStatus(model.launcher_sessions, s)
-        }
-      );
+      const sessionID = {
+        "id": s.id, 
+        "isR": this.getIsRSession(s), 
+        "status": Session.sessionStatus(model.launcher_sessions, s)
+      };
+      this.sessionIDs.push(sessionID);
       const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
       const onSuspend = () => {
         that.props.remote.performSessionOp("suspend", [s.id],
@@ -97,7 +96,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
             alert("Could not suspend the session. \n" + error);
           });
       };
-      const quit = () => that.quitSession(s);
+      const quit = () => that.shutdownSessions([sessionID]);
       const nav = () => that.navigateSession(s);
       return (
         <Session session={s} key={s.id} transitioning={transitioning}
@@ -400,12 +399,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   }
 
   public suspendSessions(sessions: ISessionMap[]) {
-    this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "", sessions);
+    const action = "Suspend Session" + (sessions.length > 1 ? "s" : "");
+    this.performSessionOperation("suspend", "suspend", action, "", sessions);
     return;
   }
 
   public shutdownSessions(sessions: ISessionMap[]) {
-    this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning, sessions);
+    const action = "Quit Session" + (sessions.length > 1 ? "s" : "");
+    this.performSessionOperation("shutdown", "quit", action, OpenFilesWarning, sessions);
     return;
   }
 
@@ -499,31 +500,6 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     // After attaching to the DOM, ensure we attach the CSRF token cookie.
     if (this.csrf.current !== null) {
       this.csrf.current.value = this.props.remote.getCsrfToken();
-    }
-  }
-
-  private quitSession(session: ISession): void {
-    if (this.props.display.model.launcher_sessions) {
-      this.props.remote.isSessionJobActive(session, (result: boolean) => {
-        if (result && this.getIsRSession(session)) {
-          // There's a job running for this session, so we can ask the user for a grateful
-          // session quit.
-          window.location.href = session.url + "?action=quit_to_home&launcher=1";
-        } else {
-          // No job running, so don't bother to set one up; just quit directly
-
-          // kill on non-rstudio session to force quit jupyter session
-          const operation = this.getIsRSession(session) ? "kill" : "shutdown";
-          this.performSessionOperation(operation, "quit", "Quit " + session.display_name,
-            OpenFilesWarning, [ {"id": session.id, "isR": this.getIsRSession(session), status: ""} ]);
-        }
-      },
-        (error: string) => {
-          alert(error);
-        });
-    } else {
-      // not using launcher jobs, quit directly
-      window.location.href = session.url + "?action=quit_to_home";
     }
   }
 
