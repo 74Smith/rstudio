@@ -63,10 +63,13 @@ public:
    static bool isRootPath(const std::string& path);
 
    // creates a randomly named file in the temp directory
-   static Error tempFilePath(FilePath* pFilePath);
+   static Error tempFilePath(FilePath* pFilePath,
+                             const std::string& extension = std::string());
 
    // creates a randomly named file in the specified directory
-   static Error uniqueFilePath(const std::string& basePath, FilePath* pFilePath);
+   static Error uniqueFilePath(const std::string& basePath,
+                               FilePath* pFilePath,
+                               const std::string& extension = std::string());
    
 public:
    FilePath() ;

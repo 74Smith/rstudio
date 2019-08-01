@@ -23,11 +23,14 @@
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
 
+#include <core/Log.hpp>
+
 namespace rstudio {
 namespace core {
 namespace http {
 
-#define defaultMaxBufferSize 1024*1024 // 1 MB
+#define defaultMaxBufferSize 1024*1024     // 1 MB
+#define maxContentLength     100*1024*1024 // 100 MB
 
 /// Parser for incoming requests.
 class RequestParser
@@ -62,8 +65,21 @@ public:
 
     if (bufferPos_ >= 0)
     {
-       if (content_length_ == 0 && parsing_body_)
-          return complete;
+       if (parsing_body_)
+       {
+          if (content_length_ == 0)
+          {
+             cleanup();
+             return complete;
+          }
+          else if (content_length_ > maxContentLength && !formHandler_)
+          {
+             // request will be buffered entirely in memory and exceeds the max size we can accept
+             LOG_ERROR_MESSAGE("Max content length exceeded for request with uri " + req.uri_);
+             cleanup();
+             return error;
+          }
+       }
 
        begin += bufferPos_;
        bufferPos_ = -1;
@@ -77,6 +93,7 @@ public:
           status st = consume(req, *begin++);
           if ( st == error )
           {
+             cleanup();
              return st ;
           }
           else if ( st == complete  )
@@ -98,13 +115,17 @@ public:
        else
        {
           if (content_length_ == 0)
+          {
+             cleanup();
              return complete;
+          }
 
           if (req.contentType().find("multipart/form-data") != std::string::npos && formHandler_)
           {
              status st = consumeForm(req, *begin++);
              if (st == error || st == form_complete)
              {
+                cleanup();
                 return st;
              }
              else if (st == pause)
@@ -119,7 +140,10 @@ public:
           {
              req.body_.push_back(*begin++) ;
              if (req.body_.size() == content_length_)
+             {
+                cleanup();
                 return complete ;
+             }
           }
        }
     }
@@ -134,6 +158,8 @@ private:
 
   /// Handle the next character of input for multipart forms
   status consumeForm(Request& req, char input);
+
+  void cleanup();
 
   /// Check if a byte is an HTTP character.
   static bool is_char(int c);
@@ -181,7 +207,7 @@ private:
     resuming_form_pause_complete,
   } state_;
   
-  std::size_t content_length_ ;
+  uintmax_t content_length_ ;
   bool parsing_content_length_ ;
   bool parsing_body_ ;
 

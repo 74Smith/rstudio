@@ -620,8 +620,8 @@ Error detectZipFileOverwrites(const FilePath& uploadedZipFile,
    
    return Success();
 }
-   
-bool validateUploadedFile(const http::File& file, http::Response* pResponse)
+
+bool validateUploadedFileImpl(size_t fileSize, http::Response* pResponse)
 {
    // get limit
    size_t mbLimit = session::options().limitFileUploadSizeMb();
@@ -632,15 +632,20 @@ bool validateUploadedFile(const http::File& file, http::Response* pResponse)
 
    // convert limit to bytes
    size_t byteLimit = mbLimit * 1024 * 1024;
-   
-   // compare to file size
-   if (file.contents.size() > byteLimit)
+
+   // compare to file size - because we don't actually have the file in memory
+   // we do not yet know how big it truly is - this heuristic checks the total
+   // content length (which includes form metadata) against the limit and adds
+   // a tolerance of 100k, which should be more than enough to account for the
+   // metadata overhead. a final check will be done once the file is fully received
+   // and written to disk
+   if (fileSize > byteLimit + (100 * 1024))
    {
       Error fileTooLargeError = systemError(boost::system::errc::file_too_large,
                                             ERROR_LOCATION);
-   
+
       json::setJsonRpcError(fileTooLargeError, pResponse);
-   
+
       return false;
    }
    else
@@ -648,59 +653,167 @@ bool validateUploadedFile(const http::File& file, http::Response* pResponse)
       return true;
    }
 }
-   
-void handleFileUploadRequest(const http::Request& request, 
-                             http::Response* pResponse) 
+
+bool validateUploadedFile(const http::Request& request, http::Response* pResponse)
 {
-   // response content type must always be text/html to be handled
-   // properly by the browser/gwt on the client side
-   pResponse->setContentType("text/html");
-   
-   // get fields
-   const http::File& file = request.uploadedFile("file");
-   std::string targetDirectory = request.formFieldValue("targetDirectory");
-   
-   // first validate that we got the required fields
-   if (file.name.empty() || targetDirectory.empty())
+   return validateUploadedFileImpl(request.contentLength(), pResponse);
+}
+
+bool validateUploadedFile(const FilePath& file, http::Response* pResponse)
+{
+   return validateUploadedFileImpl(file.size(), pResponse);
+}
+
+struct UploadState
+{
+   std::string fileName;
+   std::string targetDirectory;
+   FilePath tmpFile;
+};
+
+boost::mutex s_uploadMutex;
+std::map<const http::Request*, boost::shared_ptr<UploadState>> s_uploadStateMap;
+
+bool handleFileUploadRequestAsync(const http::Request& request,
+                                  const http::FormData& formData,
+                                  bool complete,
+                                  const http::UriHandlerFunctionContinuation& cont)
+{
+   const http::Request* pRequest = &request;
+
+   http::Response response;
+   bool writeFileData = true;
+
+   // get upload state
+   boost::shared_ptr<UploadState> pUploadState;
+   LOCK_MUTEX(s_uploadMutex)
    {
-      json::setJsonRpcError(json::errc::ParamInvalid, pResponse);
-      return;
+      auto iter = s_uploadStateMap.find(pRequest);
+      if (iter == s_uploadStateMap.end())
+      {
+         // no state exists for this request
+
+         // preliminary file size validation - a final check will be performed
+         // once the file is actually written to disk and we know for sure how big it is
+         http::Response response;
+         if (!validateUploadedFile(request, &response))
+         {
+            cont(&response);
+            return true;
+         }
+
+         // create new upload state
+         pUploadState = boost::make_shared<UploadState>();
+         s_uploadStateMap[pRequest] = pUploadState;
+      }
+      else
+      {
+         pUploadState = iter->second;
+      }
    }
-   
-   // now validate the file
-   if ( !validateUploadedFile(file, pResponse) )
-      return ;
-   
-   // form destination path
-   FilePath destDir = module_context::resolveAliasedPath(targetDirectory);
-   FilePath destPath = destDir.childPath(file.name);
-   
-   // establish whether this is a zip file and create appropriate temp file path
-   bool isZip = destPath.extensionLowerCase() == ".zip";
-   FilePath tempFilePath = module_context::tempFile("upload", 
-                                                    isZip ? "zip" : "bin");
-   
-   // attempt to write the temp file
-   Error saveError = core::writeStringToFile(tempFilePath, file.contents);
-   if (saveError)
+   END_LOCK_MUTEX
+
+   auto cleanupState = [=]()
    {
-      LOG_ERROR(saveError);
-      json::setJsonRpcError(saveError, pResponse);
-      return;
+      LOCK_MUTEX(s_uploadMutex)
+      {
+         s_uploadStateMap.erase(pRequest);
+      }
+      END_LOCK_MUTEX
+   };
+
+   auto writeError = [&](const Error& error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &response);
+      cleanupState();
+      cont(&response);
+   };
+
+   // check content disposition to see if this is file data or target directory
+   const http::Headers& headers = formData.headers;
+   std::string contentDisposition = http::headerValue(headers, "Content-Disposition");
+   if (!contentDisposition.empty())
+   {
+      std::string nameRegex("form-data; name=\"(.*)\"");
+      boost::smatch nameMatch;
+      if (regex_utils::match(contentDisposition, nameMatch, boost::regex(nameRegex)))
+      {
+         std::string filenameRegex(nameRegex + "; filename=\"(.*)\"");
+         boost::smatch fileMatch;
+         if (regex_utils::match(contentDisposition, fileMatch, boost::regex(filenameRegex)))
+         {
+            pUploadState->fileName = fileMatch[2];
+         }
+         else
+         {
+            writeFileData = false;
+            if (nameMatch[1] == "targetDirectory")
+               pUploadState->targetDirectory += formData.data;
+         }
+      }
    }
-   
-   // detect any potential overwrites 
+
+   bool isZip = false;
+   if (pUploadState->tmpFile.empty())
+   {
+      // establish whether this is a zip file and create appropriate temp file path
+      FilePath file(pUploadState->fileName);
+      isZip = file.extensionLowerCase() == ".zip";
+
+      Error error = FilePath::tempFilePath(&pUploadState->tmpFile,
+                                           isZip ? "zip" : "bin");
+      if (error)
+      {
+         writeError(error);
+         return true;
+      }
+   }
+   else
+   {
+      isZip = pUploadState->tmpFile.extensionLowerCase() == ".zip";
+   }
+
+   if (writeFileData)
+   {
+      // write the file data to the tmp file
+      Error saveError = core::writeStringToFile(pUploadState->tmpFile,
+                                                formData.data,
+                                                string_utils::LineEndingPassthrough,
+                                                false);
+      if (saveError)
+      {
+         writeError(saveError);
+         return true;
+      }
+   }
+
+   if (!complete)
+      return true;
+
+   // all file data has been written
+   // do one more check to ensure that the file is not too big
+   if (!validateUploadedFile(pUploadState->tmpFile, &response))
+   {
+      cleanupState();
+      cont(&response);
+      return true;
+   }
+
+   // detect any potential overwrites
+   FilePath destDir = module_context::resolveAliasedPath(pUploadState->targetDirectory);
+   FilePath destPath = destDir.childPath(pUploadState->fileName);
+
    json::Array overwritesJson;
    if (isZip)
    {
-      Error error = detectZipFileOverwrites(tempFilePath, 
-                                            destDir, 
+      Error error = detectZipFileOverwrites(pUploadState->tmpFile,
+                                            destDir,
                                             &overwritesJson);
       if (error)
       {
-         LOG_ERROR(error);
-         json::setJsonRpcError(error, pResponse);
-         return;
+         writeError(error);
+         return true;
       }
    }
    else
@@ -708,16 +821,20 @@ void handleFileUploadRequest(const http::Request& request,
       if (destPath.exists())
          overwritesJson.push_back(module_context::createFileSystemItem(destPath));
    }
-   
+
    // set the upload information as the result
    json::Object uploadTokenJson;
-   uploadTokenJson[kUploadFilename] = file.name;
-   uploadTokenJson[kUploadedTempFile] = tempFilePath.absolutePath();
+   uploadTokenJson[kUploadFilename] = pUploadState->fileName;
+   uploadTokenJson[kUploadedTempFile] = pUploadState->tmpFile.absolutePath();
    uploadTokenJson[kUploadTargetDirectory] = destDir.absolutePath();
    json::Object uploadJson;
    uploadJson["token"] = uploadTokenJson;
    uploadJson["overwrites"] = overwritesJson;
-   json::setJsonRpcResult(uploadJson, pResponse);   
+   json::setJsonRpcResult(uploadJson, &response);
+
+   cleanupState();
+   cont(&response);
+   return true;
 }
    
 void setAttachmentResponse(const http::Request& request,
@@ -957,7 +1074,7 @@ Error initialize()
       (bind(registerRpcMethod, "move_files", moveFiles))
       (bind(registerRpcMethod, "rename_file", renameFile))
       (bind(registerUriHandler, "/files", handleFilesRequest))
-      (bind(registerUriHandler, "/upload", handleFileUploadRequest))
+      (bind(registerUploadHandler, "/upload", handleFileUploadRequestAsync))
       (bind(registerUriHandler, "/export", handleFileExportRequest))
       (bind(registerRpcMethod, "complete_upload", completeUpload))
       (bind(sourceModuleRFile, "SessionFiles.R"))

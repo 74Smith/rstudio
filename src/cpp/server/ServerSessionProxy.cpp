@@ -799,9 +799,6 @@ void proxyContentRequest(
                 sessionRetryProfile(ptrConnection, context));
 }
 
-boost::mutex s_proxiesMutex;
-std::map<boost::shared_ptr<core::http::AsyncConnection>, boost::shared_ptr<http::FormProxy>> s_formProxies;
-
 bool proxyUploadRequest(
       const std::string& username,
       const std::string& userIdentifier,
@@ -817,18 +814,19 @@ bool proxyUploadRequest(
       return true;
    }
 
+   // see if we have a form proxy for this request already
    boost::shared_ptr<http::FormProxy> proxy;
-
-   LOCK_MUTEX(s_proxiesMutex)
+   boost::any connectionData = ptrConnection->getData();
+   if (connectionData.empty())
    {
-      // see if we have a form proxy for this request already
-      auto iter = s_formProxies.find(ptrConnection);
-      if (iter != s_formProxies.end())
+      try
       {
-         proxy = iter->second;
+         proxy = boost::any_cast<http::FormProxy>(connectionData);
+      }
+      catch (boost::bad_any_cast&)
+      {
       }
    }
-   END_LOCK_MUTEX
 
    if (!proxy)
    {
@@ -840,12 +838,7 @@ bool proxyUploadRequest(
                boost::make_shared<http::FormProxy>(ptrConnection, proxyClient);
 
          proxy->initialize();
-
-         LOCK_MUTEX(s_proxiesMutex)
-         {
-            s_formProxies[ptrConnection] = proxy;
-         }
-         END_LOCK_MUTEX
+         ptrConnection->setData(proxy);
 
          // continue handling form data
          ptrConnection->continueParsing();
@@ -864,20 +857,7 @@ bool proxyUploadRequest(
    }
    else
    {
-      bool result = proxy->queueData(formData);
-      if (!result)
-         return result;
-
-      if (complete)
-      {
-         LOCK_MUTEX(s_proxiesMutex)
-         {
-            s_formProxies.erase(ptrConnection);
-         }
-         END_LOCK_MUTEX
-      }
-
-      return true;
+      return proxy->queueData(formData);
    }
 }
 

@@ -296,7 +296,7 @@ RequestParser::status RequestParser::consume(Request& req, char input)
       // if this header was Content-Length then save it
       if (parsing_content_length_)
       {
-         content_length_ = boost::lexical_cast<int>(req.headers_.back().value);
+         content_length_ = boost::lexical_cast<uintmax_t>(req.headers_.back().value);
          parsing_content_length_ = false ;
       }
 
@@ -420,6 +420,7 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                break;
             }
 
+            // parse headers
             std::istringstream partStream(formHeaderBuffer_);
             partStream.unsetf(std::ios::skipws);
             http::parseHeaders(partStream, &formHeaders_);
@@ -481,7 +482,7 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                   }
 
                   formRawBuffer_.clear();
-                  formHandler_ = FormHandler();
+                  cleanup();
                   return status::form_complete;
                }
             }
@@ -539,7 +540,7 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
             return status::pause;
 
          formRawBuffer_.clear();
-         formHandler_ = FormHandler();
+         cleanup();
          return status::form_complete;
       }
 
@@ -548,6 +549,11 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
    }
 
    return status::incomplete;
+}
+
+void RequestParser::cleanup()
+{
+   formHandler_ = FormHandler();
 }
 
 } // namespace http

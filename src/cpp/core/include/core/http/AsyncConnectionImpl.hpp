@@ -305,6 +305,26 @@ public:
       // with the amount of bytes that were read last time it was called
       handleRead(boost::system::error_code(), bytesTransferred_);
    }
+
+   virtual void setData(const boost::any& data)
+   {
+      LOCK_MUTEX(socketMutex_)
+      {
+         connectionData_ = data;
+      }
+      END_LOCK_MUTEX
+   }
+
+   virtual boost::any getData()
+   {
+      LOCK_MUTEX(socketMutex_)
+      {
+         return connectionData_;
+      }
+      END_LOCK_MUTEX
+
+      return boost::any();
+   }
    
 private:
 
@@ -534,6 +554,8 @@ private:
    bool closed_ = false;
 
    size_t bytesTransferred_;
+
+   boost::any connectionData_;
 };
 
 } // namespace http

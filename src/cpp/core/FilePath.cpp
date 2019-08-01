@@ -269,13 +269,14 @@ bool FilePath::isRootPath(const std::string& path)
    }
 }
 
-Error FilePath::tempFilePath(FilePath* pFilePath)
+Error FilePath::tempFilePath(FilePath* pFilePath,
+                             const std::string& extension)
 {
    using namespace boost::filesystem;
    try
    {
       path_t path = temp_directory_path();
-      return uniqueFilePath(path.string(), pFilePath);
+      return uniqueFilePath(path.string(), pFilePath, extension);
    }
    catch (const filesystem_error& e)
    {
@@ -287,13 +288,17 @@ Error FilePath::tempFilePath(FilePath* pFilePath)
 }
 
 Error FilePath::uniqueFilePath(const std::string& basePath,
-                               FilePath* pFilePath)
+                               FilePath* pFilePath,
+                               const std::string& extension)
 {
    using namespace boost::filesystem;
    try
    {
       path_t path = absolute(unique_path(), fromString(basePath));
-      *pFilePath = FilePath(BOOST_FS_PATH2STR(path));
+      std::string pathStr = BOOST_FS_PATH2STR(path);
+      if (!extension.empty())
+         pathStr += "." + extension;
+      *pFilePath = FilePath(pathStr);
       return Success();
    }
    catch(const filesystem_error& e)

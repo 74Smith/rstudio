@@ -190,6 +190,10 @@ core::Error registerUriHandler(
                         const std::string& name,
                         const core::http::UriHandlerFunction& handlerFunction);
 
+// register an inbound upload handler (include a leading slash)
+core::Error registerUploadHandler(const std::string& name,
+                                  const core::http::UriAsyncUploadHandlerFunction& handlerFunction);
+
 // register a local uri handler (scoped by a special prefix which indicates
 // a local scope)
 core::Error registerAsyncLocalUriHandler(

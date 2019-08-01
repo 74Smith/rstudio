@@ -157,6 +157,13 @@ public:
             continue;
          }
 
+         // form complete - do nothing since the form handler
+         // has been invoked by the request parser as appropriate
+         else if (status == core::http::RequestParser::form_complete)
+         {
+
+         }
+
          // got valid request -- handle it
          else
          {
