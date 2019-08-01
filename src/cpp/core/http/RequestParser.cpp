@@ -383,7 +383,14 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
 
    // save a copy of the raw buffer as well
    // for those subscribers that need it
-   formRawBuffer_.push_back(input);
+   // we only do this when not resuming from a pause
+   // so that we don't duplicate the byte inadvertently
+   if (state_ != resuming_form_pause_complete &&
+       state_ != resuming_form_pause_expect_headers &&
+       state_ != resuming_form_pause_expect_more)
+   {
+      formRawBuffer_.push_back(input);
+   }
 
    switch(state_)
    {
@@ -419,6 +426,22 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                state_ = expecting_form_data;
                break;
             }
+            else if (formHeaderBuffer_ == "--")
+            {
+               // we've reached the end of the form
+               formHeaderBuffer_.clear();
+
+               bool keepGoing = formHandler_(FormData(formRawBuffer_), true);
+               if (!keepGoing)
+               {
+                  state_ = resuming_form_pause_complete;
+                  return status::pause;
+               }
+
+               formRawBuffer_.clear();
+               cleanup();
+               return status::form_complete;
+            }
 
             // parse headers
             std::istringstream partStream(formHeaderBuffer_);
@@ -430,13 +453,13 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
          }
          break;
       case expecting_form_data:
+         formBuffer_.push_back(input);
+
          if (input == '\n')
          {
             checkBoundary_ = true;
             break;
          }
-
-         formBuffer_.push_back(input);
 
          if (checkBoundary_)
          {
@@ -452,39 +475,21 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                boundaryPos_ = 0;
 
                // remove the boundary from the output
-               boost::erase_last(formBuffer_, formBoundary_);
+               boost::erase_last(formBuffer_, "\r\n" + formBoundary_);
 
-               if (formBuffer_.size() > 0 && formHeaders_.size() > 0)
+               // notify completion of form data
+               bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, formRawBuffer_, true), false);
+               if (!keepGoing)
                {
-                  // notify completion of form data
-                  bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, formRawBuffer_, true), false);
-                  if (!keepGoing)
-                  {
-                     state_ = resuming_form_pause_expect_headers;
-                     return status::pause;
-                  }
-
-                  formRawBuffer_.clear();
-                  formHeaders_.clear();
-                  formBuffer_.clear();
-
-                  state_ = expecting_form_headers;
+                  state_ = resuming_form_pause_expect_headers;
+                  return status::pause;
                }
-               else
-               {
-                  formRawBuffer_ += "--\r\n"; // need to add on the final delimiter to signify the end of the form
 
-                  bool keepGoing = formHandler_(FormData(formRawBuffer_), true);
-                  if (!keepGoing)
-                  {
-                     state_ = resuming_form_pause_complete;
-                     return status::pause;
-                  }
+               formRawBuffer_.clear();
+               formHeaders_.clear();
+               formBuffer_.clear();
 
-                  formRawBuffer_.clear();
-                  cleanup();
-                  return status::form_complete;
-               }
+               state_ = expecting_form_headers;
             }
          }
          else
@@ -500,7 +505,6 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                }
 
                formRawBuffer_.clear();
-               formHeaders_.clear();
                formBuffer_.clear();
             }
          }
@@ -528,8 +532,9 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
             return status::pause;
 
          formRawBuffer_.clear();
-         formHeaders_.clear();
          formBuffer_.clear();
+
+         state_ = expecting_form_data;
          break;
       }
 

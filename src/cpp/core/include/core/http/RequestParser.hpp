@@ -29,9 +29,6 @@ namespace rstudio {
 namespace core {
 namespace http {
 
-#define defaultMaxBufferSize 1024*1024     // 1 MB
-#define maxContentLength     100*1024*1024 // 100 MB
-
 /// Parser for incoming requests.
 class RequestParser
 {
@@ -153,6 +150,9 @@ public:
   }
 
 private:
+  static constexpr uint64_t defaultMaxBufferSize = 1024*1024; // 1 MB
+  static constexpr uint64_t maxContentLength = 100*1024*1024; // 100 MB
+
   /// Handle the next character of input.
   status consume(Request& req, char input);
 

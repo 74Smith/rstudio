@@ -27,8 +27,6 @@ namespace rstudio {
 namespace core {
 namespace http {
 
-#define defaultMaxBufferSize 1024*1024 // 1 MB
-
 class FormProxy : public boost::enable_shared_from_this<FormProxy>,
                   boost::noncopyable
 {
@@ -41,6 +39,8 @@ public:
    void initialize();
 
 private:
+   constexpr static uint64_t defaultMaxBufferSize = 1024*1024*1.5; // 1.5 MB
+
    void writeData();
    void onDownstreamConnected();
    void onDataWrote(const boost::system::error_code& ec);

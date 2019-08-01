@@ -817,11 +817,11 @@ bool proxyUploadRequest(
    // see if we have a form proxy for this request already
    boost::shared_ptr<http::FormProxy> proxy;
    boost::any connectionData = ptrConnection->getData();
-   if (connectionData.empty())
+   if (!connectionData.empty())
    {
       try
       {
-         proxy = boost::any_cast<http::FormProxy>(connectionData);
+         proxy = boost::any_cast<boost::shared_ptr<http::FormProxy>>(connectionData);
       }
       catch (boost::bad_any_cast&)
       {

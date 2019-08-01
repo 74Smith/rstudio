@@ -682,7 +682,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
    const http::Request* pRequest = &request;
 
    http::Response response;
-   bool writeFileData = true;
+   bool writeFileData = false;
 
    // get upload state
    boost::shared_ptr<UploadState> pUploadState;
@@ -743,11 +743,11 @@ bool handleFileUploadRequestAsync(const http::Request& request,
          boost::smatch fileMatch;
          if (regex_utils::match(contentDisposition, fileMatch, boost::regex(filenameRegex)))
          {
+            writeFileData = true;
             pUploadState->fileName = fileMatch[2];
          }
          else
          {
-            writeFileData = false;
             if (nameMatch[1] == "targetDirectory")
                pUploadState->targetDirectory += formData.data;
          }
