@@ -35,12 +35,6 @@ export default class Session extends React.Component {
                 </span>
               </div>
 
-              <div className="itemInfo">
-                <span className="chunk">[~/session_path]</span>
-                <span className="chunk uppercased">
-                  <span className="label">created: no</span>
-                </span>
-              </div>
             </div>
 
           </div>
