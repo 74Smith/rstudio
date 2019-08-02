@@ -123,7 +123,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   public render() {
     const that = this;
     const model = that.props.display.model;
-    const enabled = model.jobs_error === null;
+
+    // we want to be very sure that this specific error is what's going on and
+    // typescript is super picky
+    let errorMessage = "";
+    if (!!model.jobs_error && 
+        !!model.jobs_error.error && 
+        !!model.jobs_error.error.error && 
+        !!model.jobs_error.error.error.message) {
+      errorMessage = model.jobs_error.error.error.message;
+    }
+
+    // if the the launcher is configured to be off but we can't connect, that's ok
+    // this is a special case for the limited information in our model
+    const enabled = model.jobs_error === null || 
+      (!model.launcher_sessions && errorMessage === "Connection refused");
 
     const projects = model.projects.map((p: IRecentProject):JSX.Element => {
       const navProj = () => that.navigateProject(p);
@@ -199,11 +213,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       </div>
     );
 
+    const errorHeadline = enabled  ? (
+      <span>
+        <strong>Error connecting to launcher.</strong> Sessions still online. Contact your administrator for help.
+      </span>
+    ) : (
+      <span>
+        <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+      </span>
+    );
+
     const modelJobsErrors = model.jobs_error == null ? null : (
       <div className="job-error alert alert-warning">
         <span className="glyphicon glyphicon-warning-sign" />
         &nbsp;&nbsp;
-        <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+        {errorHeadline}
         <div className="error-actions">
           <button onClick={ reload }>Retry</button>
           &nbsp;
