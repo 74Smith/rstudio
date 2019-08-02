@@ -25,11 +25,15 @@ namespace http {
 
 RequestParser::RequestParser()
    :state_(method_start),
-     content_length_(0),
-     parsing_content_length_(false),
-     parsing_body_(false),
+     contentLength_(0),
+     parsingContentLength_(false),
+     parsingBody_(false),
+     checkContentLength_(false),
+     isForm_(false),
+     hasFormHandler_(false),
      boundaryPos_(0),
      checkBoundary_(false),
+     paused_(false),
      bufferPos_(-1),
      MAX_BUFFER_SIZE(defaultMaxBufferSize)
 {
@@ -38,12 +42,16 @@ RequestParser::RequestParser()
 void RequestParser::reset()
 {
   state_ = method_start;
-  content_length_ = 0 ;
-  parsing_content_length_ = false ;
-  parsing_body_ = false ;
+  contentLength_ = 0 ;
+  parsingContentLength_ = false ;
+  parsingBody_ = false ;
+  checkContentLength_ = false;
+  isForm_ = false;
+  hasFormHandler_ = false;
   boundaryPos_ = 0;
   bufferPos_ = -1;
   checkBoundary_ = false;
+  paused_ = false;
 }
 
 RequestParser::status RequestParser::consume(Request& req, char input)
@@ -265,7 +273,7 @@ RequestParser::status RequestParser::consume(Request& req, char input)
       
       // look for special content-length state
       if ( boost::iequals(req.headers_.back().name, "Content-Length") )
-         parsing_content_length_ = true ;
+         parsingContentLength_ = true ;
 
       return incomplete;
     }
@@ -294,10 +302,10 @@ RequestParser::status RequestParser::consume(Request& req, char input)
       state_ = expecting_newline_2;
 
       // if this header was Content-Length then save it
-      if (parsing_content_length_)
+      if (parsingContentLength_)
       {
-         content_length_ = boost::lexical_cast<uintmax_t>(req.headers_.back().value);
-         parsing_content_length_ = false ;
+         contentLength_ = boost::lexical_cast<uintmax_t>(req.headers_.back().value);
+         parsingContentLength_ = false ;
       }
 
       return incomplete;
@@ -364,33 +372,33 @@ bool RequestParser::is_digit(int c)
   return c >= '0' && c <= '9';
 }
 
+void RequestParser::parseFormMetadata(const Request& req)
+{
+   std::string boundaryPrefix("boundary=");
+   std::string boundary;
+   size_t prefixLoc = req.contentType().find(boundaryPrefix);
+   if (prefixLoc != std::string::npos)
+   {
+      boundary = req.contentType().substr(prefixLoc + boundaryPrefix.size(),
+                                          std::string::npos);
+      boundary = "--" + boundary;
+      boost::algorithm::trim(boundary);
+      formBoundary_ = boundary;
+   }
+}
+
 RequestParser::status RequestParser::consumeForm(Request& req, char input)
 {
-   if (formBoundary_.empty())
-   {
-      std::string boundaryPrefix("boundary=");
-      std::string boundary;
-      size_t prefixLoc = req.contentType().find(boundaryPrefix);
-      if (prefixLoc != std::string::npos)
-      {
-         boundary = req.contentType().substr(prefixLoc + boundaryPrefix.size(),
-                                             std::string::npos);
-         boundary = "--" + boundary;
-         boost::algorithm::trim(boundary);
-         formBoundary_ = boundary;
-      }
-   }
-
    // save a copy of the raw buffer as well
    // for those subscribers that need it
    // we only do this when not resuming from a pause
    // so that we don't duplicate the byte inadvertently
-   if (state_ != resuming_form_pause_complete &&
-       state_ != resuming_form_pause_expect_headers &&
-       state_ != resuming_form_pause_expect_more)
+   if (!paused_)
    {
       formRawBuffer_.push_back(input);
    }
+   else
+      paused_ = false;
 
    switch(state_)
    {
@@ -439,7 +447,6 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
                }
 
                formRawBuffer_.clear();
-               cleanup();
                return status::form_complete;
             }
 
@@ -494,7 +501,7 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
          }
          else
          {
-            if (formBuffer_.size() > MAX_BUFFER_SIZE)
+            if (formRawBuffer_.size() > MAX_BUFFER_SIZE)
             {
                // notify partial form data
                bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, formRawBuffer_, false), false);
@@ -545,7 +552,6 @@ RequestParser::status RequestParser::consumeForm(Request& req, char input)
             return status::pause;
 
          formRawBuffer_.clear();
-         cleanup();
          return status::form_complete;
       }
 

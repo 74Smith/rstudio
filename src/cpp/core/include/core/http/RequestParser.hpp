@@ -53,6 +53,11 @@ public:
   void setFormHandler(const FormHandler& handler)
   {
      formHandler_ = handler;
+     hasFormHandler_ = static_cast<bool>(handler);
+
+     // prep form buffers so we do not waste cycles resizing buffers
+     formRawBuffer_.reserve(MAX_BUFFER_SIZE);
+     formBuffer_.reserve(MAX_BUFFER_SIZE);
   }
 
   template <typename InputIterator>
@@ -62,19 +67,12 @@ public:
 
     if (bufferPos_ >= 0)
     {
-       if (parsing_body_)
+       if (parsingBody_)
        {
-          if (content_length_ == 0)
+          if (contentLength_ == 0)
           {
              cleanup();
              return complete;
-          }
-          else if (content_length_ > maxContentLength && !formHandler_)
-          {
-             // request will be buffered entirely in memory and exceeds the max size we can accept
-             LOG_ERROR_MESSAGE("Max content length exceeded for request with uri " + req.uri_);
-             cleanup();
-             return error;
           }
        }
 
@@ -85,7 +83,7 @@ public:
     while (begin != end)
     {
        // header parsing
-       if (!parsing_body_)
+       if (!parsingBody_)
        {
           status st = consume(req, *begin++);
           if ( st == error )
@@ -96,14 +94,18 @@ public:
           else if ( st == complete  )
           {
              // if we have a body then continue parsing it
-             if (content_length_ > 0)
+             if (contentLength_ > 0)
              {
                 if (req.contentType().find("multipart/form-data") != std::string::npos)
+                {
+                   parseFormMetadata(req);
+                   isForm_ = true;
                    state_ = expecting_form_boundary;
+                }
              }
 
              // save buffer position so we can continue parsing the body when reinvoked
-             parsing_body_ = true ;
+             parsingBody_ = true ;
              bufferPos_ = begin - originalBegin;
              return headers_parsed;
           }
@@ -111,13 +113,13 @@ public:
        // body parsing
        else
        {
-          if (content_length_ == 0)
+          if (contentLength_ == 0)
           {
              cleanup();
              return complete;
           }
 
-          if (req.contentType().find("multipart/form-data") != std::string::npos && formHandler_)
+          if (isForm_ && hasFormHandler_)
           {
              status st = consumeForm(req, *begin++);
              if (st == error || st == form_complete)
@@ -129,14 +131,28 @@ public:
              {
                 // save buffer position so we can continue when instructed to continue form parsing
                 // subtract an additional byte because we are pausing so we need to reprocess the same byte
+                paused_ = true;
                 bufferPos_ = begin - originalBegin - 1;
                 return st;
              }
           }
           else
           {
+             if (checkContentLength_)
+             {
+                if (contentLength_ > maxContentLength && !formHandler_)
+                {
+                   // request will be buffered entirely in memory and exceeds the max size we can accept
+                   LOG_ERROR_MESSAGE("Max content length exceeded for request with uri " + req.uri_);
+                   cleanup();
+                   return error;
+                }
+
+                checkContentLength_ = false;
+             }
+
              req.body_.push_back(*begin++) ;
-             if (req.body_.size() == content_length_)
+             if (req.body_.size() == contentLength_)
              {
                 cleanup();
                 return complete ;
@@ -158,6 +174,8 @@ private:
 
   /// Handle the next character of input for multipart forms
   status consumeForm(Request& req, char input);
+
+  void parseFormMetadata(const Request& req);
 
   void cleanup();
 
@@ -198,7 +216,6 @@ private:
     expecting_newline_2,
     expecting_newline_3,
     expecting_form_boundary,
-    expecting_content_disposition,
     expecting_form_data,
     expecting_newline_form_data,
     expecting_form_headers,
@@ -207,10 +224,13 @@ private:
     resuming_form_pause_complete,
   } state_;
   
-  uintmax_t content_length_ ;
-  bool parsing_content_length_ ;
-  bool parsing_body_ ;
+  uintmax_t contentLength_ ;
+  bool parsingContentLength_ ;
+  bool parsingBody_ ;
+  bool checkContentLength_;
 
+  bool isForm_;
+  bool hasFormHandler_;
   FormHandler formHandler_;
   std::string formBuffer_;
   std::string formRawBuffer_;
@@ -219,7 +239,7 @@ private:
   http::Headers formHeaders_;
   size_t boundaryPos_;
   bool checkBoundary_;
-
+  bool paused_;
   ssize_t bufferPos_;
 
   size_t MAX_BUFFER_SIZE;

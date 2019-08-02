@@ -832,6 +832,10 @@ bool handleFileUploadRequestAsync(const http::Request& request,
    uploadJson["overwrites"] = overwritesJson;
    json::setJsonRpcResult(uploadJson, &response);
 
+   // response content type must always be text/html to be handled
+   // properly by the browser/gwt on the client side
+   response.setContentType("text/html");
+
    cleanupState();
    cont(&response);
    return true;

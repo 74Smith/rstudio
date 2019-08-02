@@ -303,7 +303,11 @@ public:
    {
       // continue parsing by reinvoking the read handler
       // with the amount of bytes that were read last time it was called
-      handleRead(boost::system::error_code(), bytesTransferred_);
+      // this is posted to the io_service to be invoked asynchronously
+      // so callers are not reentrantly locked
+      ioService_.post(boost::bind(&AsyncConnectionImpl<SocketType>::handleRead,
+                                  AsyncConnectionImpl<SocketType>::shared_from_this(),
+                                  boost::system::error_code(), bytesTransferred_));
    }
 
    virtual void setData(const boost::any& data)
