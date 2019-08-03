@@ -16,7 +16,6 @@
 
 #include <core/http/RequestParser.hpp>
 
-#include <boost/algorithm/string.hpp>
 #include <boost/lexical_cast.hpp>
 
 namespace rstudio {
@@ -35,6 +34,10 @@ RequestParser::RequestParser()
      checkBoundary_(false),
      paused_(false),
      bufferPos_(-1),
+     formIndex_(0),
+     formDataStartIndex_(0),
+     formDataEndIndex_(0),
+     bodyBytesRead_(0),
      MAX_BUFFER_SIZE(defaultMaxBufferSize)
 {
 }
@@ -50,8 +53,16 @@ void RequestParser::reset()
   hasFormHandler_ = false;
   boundaryPos_ = 0;
   bufferPos_ = -1;
+  formBuffer_.clear();
+  formRawBuffer_.clear();
+  formHeaderBuffer_.clear();
+  formBoundary_.clear();
+  formHeaders_.clear();
+  formIndex_ = 0;
+  formDataStartIndex_ = formDataEndIndex_ = 0;
   checkBoundary_ = false;
   paused_ = false;
+  bodyBytesRead_ = 0;
 }
 
 RequestParser::status RequestParser::consume(Request& req, char input)
@@ -385,181 +396,6 @@ void RequestParser::parseFormMetadata(const Request& req)
       boost::algorithm::trim(boundary);
       formBoundary_ = boundary;
    }
-}
-
-RequestParser::status RequestParser::consumeForm(Request& req, char input)
-{
-   // save a copy of the raw buffer as well
-   // for those subscribers that need it
-   // we only do this when not resuming from a pause
-   // so that we don't duplicate the byte inadvertently
-   if (!paused_)
-   {
-      formRawBuffer_.push_back(input);
-   }
-   else
-      paused_ = false;
-
-   switch(state_)
-   {
-      case expecting_form_boundary:
-         if (formBoundary_.at(boundaryPos_++) != input)
-            return status::error;
-         if (boundaryPos_ >= formBoundary_.size())
-         {
-            boundaryPos_ = 0;
-            state_ = expecting_newline_form_data;
-         }
-         break;
-      case expecting_newline_form_data:
-         if (input != '\r')
-            return status::error;
-         state_ = expecting_newline_3;
-         break;
-      case expecting_newline_3:
-         if (input != '\n')
-            return status::error;
-         state_ = expecting_form_headers;
-         break;
-      case expecting_form_headers:
-         if (input != '\r' &&
-             input != '\n')
-         {
-            formHeaderBuffer_.push_back(input);
-         }
-         else if (input == '\n')
-         {
-            if (formHeaderBuffer_.empty())
-            {
-               state_ = expecting_form_data;
-               break;
-            }
-            else if (formHeaderBuffer_ == "--")
-            {
-               // we've reached the end of the form
-               formHeaderBuffer_.clear();
-
-               bool keepGoing = formHandler_(FormData(formRawBuffer_), true);
-               if (!keepGoing)
-               {
-                  state_ = resuming_form_pause_complete;
-                  return status::pause;
-               }
-
-               formRawBuffer_.clear();
-               return status::form_complete;
-            }
-
-            // parse headers
-            std::istringstream partStream(formHeaderBuffer_);
-            partStream.unsetf(std::ios::skipws);
-            http::parseHeaders(partStream, &formHeaders_);
-
-            formHeaderBuffer_.clear();
-            state_ = expecting_form_headers;
-         }
-         break;
-      case expecting_form_data:
-         formBuffer_.push_back(input);
-
-         if (input == '\n')
-         {
-            checkBoundary_ = true;
-            break;
-         }
-
-         if (checkBoundary_)
-         {
-            if (formBoundary_.at(boundaryPos_++) != input)
-            {
-               checkBoundary_ = false;
-               boundaryPos_ = 0;
-            }
-
-            if (boundaryPos_ >= formBoundary_.size())
-            {
-               checkBoundary_ = false;
-               boundaryPos_ = 0;
-
-               // remove the boundary from the output
-               boost::erase_last(formBuffer_, "\r\n" + formBoundary_);
-
-               // notify completion of form data
-               bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, formRawBuffer_, true), false);
-               if (!keepGoing)
-               {
-                  state_ = resuming_form_pause_expect_headers;
-                  return status::pause;
-               }
-
-               formRawBuffer_.clear();
-               formHeaders_.clear();
-               formBuffer_.clear();
-
-               state_ = expecting_form_headers;
-            }
-         }
-         else
-         {
-            if (formRawBuffer_.size() > MAX_BUFFER_SIZE)
-            {
-               // notify partial form data
-               bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, formRawBuffer_, false), false);
-               if (!keepGoing)
-               {
-                  state_ = resuming_form_pause_expect_more;
-                  return status::pause;
-               }
-
-               formRawBuffer_.clear();
-               formBuffer_.clear();
-            }
-         }
-
-         break;
-
-      case resuming_form_pause_expect_headers:
-      {
-         bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, formRawBuffer_, true), false);
-         if (!keepGoing)
-            return status::pause;
-
-         formRawBuffer_.clear();
-         formHeaders_.clear();
-         formBuffer_.clear();
-
-         state_ = expecting_form_headers;
-         break;
-      }
-
-      case resuming_form_pause_expect_more:
-      {
-         bool keepGoing = formHandler_(FormData(formHeaders_, formBuffer_, formRawBuffer_, false), false);
-         if (!keepGoing)
-            return status::pause;
-
-         formRawBuffer_.clear();
-         formBuffer_.clear();
-
-         state_ = expecting_form_data;
-         break;
-      }
-
-      case resuming_form_pause_complete:
-      {
-         bool keepGoing = formHandler_(FormData(formRawBuffer_), true);
-         if (!keepGoing)
-            return status::pause;
-
-         formRawBuffer_.clear();
-         return status::form_complete;
-      }
-
-      default:
-         return status::error;
-   }
-
-   return status::incomplete;
 }
 
 void RequestParser::cleanup()
