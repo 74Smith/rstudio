@@ -170,10 +170,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
       );
     });
+
     const reload = () => {
       window.location.reload();
     }
-
 
     const rStudioHeader = (
       <div id="rStudioHeader">
