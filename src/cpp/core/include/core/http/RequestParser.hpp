@@ -66,7 +66,7 @@ public:
   {
     InputIterator originalBegin = begin;
 
-    if (bufferPos_ >= 0)
+    if (bufferPos_.has_value())
     {
        if (parsingBody_)
        {
@@ -77,8 +77,8 @@ public:
           }
        }
 
-       begin += bufferPos_;
-       bufferPos_ = -1;
+       begin += bufferPos_.get();
+       bufferPos_ = boost::none;
     }
 
     if (parsingBody_ && isForm_ && formHandler_)
@@ -177,7 +177,7 @@ public:
        }
     }
 
-    bufferPos_ = -1;
+    bufferPos_ = boost::none;
     return incomplete ;
   }
 
@@ -256,7 +256,7 @@ private:
   bool isForm_;
   bool paused_;
   FormHandler formHandler_;
-  ssize_t bufferPos_;
+  boost::optional<size_t> bufferPos_;
   uintmax_t bodyBytesRead_;
 
   std::string formBuffer_;

@@ -56,7 +56,7 @@ std::string simpleRequest(std::string* pBodyStr)
 std::string generateRandomBytes()
 {
    // generate a large random payload
-   uint64_t payloadSize = 1024*1024*2; // 2 MB
+   uint32_t payloadSize = 1024*1024*2; // 2 MB
    std::vector<unsigned char> fileVector;
    REQUIRE_FALSE(core::system::crypto::random(payloadSize, &fileVector));
 
