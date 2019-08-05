@@ -975,6 +975,11 @@ FilePath userScratchPath()
    return session::options().userScratchPath();
 }
 
+FilePath userTmpFilesPath()
+{
+   return session::options().userScratchPath().childPath("uploaded-files");
+}
+
 FilePath scopedScratchPath()
 {
    if (projects::projectContext().hasProject())

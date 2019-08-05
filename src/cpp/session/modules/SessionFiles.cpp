@@ -513,63 +513,27 @@ void handleFilesRequest(const http::Request& request,
 const char * const kUploadFilename = "filename";
 const char * const kUploadedTempFile = "uploadedTempFile";
 const char * const kUploadTargetDirectory = "targetDirectory";
-const char * const kUploadTempFileBeginOffset = "uploadedTempFileBeginOffset";
-const char * const kUploadTempFileEndOffset = "uploadedTempFileEndOffset";
 
-Error copyFormFile(const FilePath& tmpFile,
-                   const FilePath& dstFile,
-                   uintmax_t beginOffset,
-                   uintmax_t endOffset)
+Error writeTmpData(const FilePath& tmpFile,
+                   const char* buffer,
+                   size_t beginOffset,
+                   size_t endOffset)
 {
-   Error error = dstFile.ensureFile();
-   if (error)
-      return error;
-
-   // read chunks from the temp file and write them to the dest file
-   boost::shared_ptr<std::istream> pIfs;
-   error = tmpFile.open_r(&pIfs);
+   Error error = tmpFile.ensureFile();
    if (error)
       return error;
 
    boost::shared_ptr<std::ostream> pOfs;
-   error = dstFile.open_w(&pOfs);
+   error = tmpFile.open_w(&pOfs, false);
    if (error)
       return error;
 
-   pIfs->seekg(beginOffset);
+   pOfs->seekp(tmpFile.size());
 
-   const uintmax_t chunkSize = 8192;
-   uintmax_t bytesToRead = endOffset - beginOffset + 1;
-
-   std::string buffer;
-   buffer.reserve(chunkSize);
-   buffer.resize(chunkSize);
-
-   uintmax_t totalBytesRead = 0;
-   while (totalBytesRead < bytesToRead)
-   {
-      bool complete = !pIfs->read(&buffer[0], chunkSize);
-
-      uintmax_t bytesRead = pIfs->gcount();
-      uintmax_t bytesToCopy = (totalBytesRead + bytesRead > bytesToRead) ?
-               (bytesToRead - totalBytesRead) : bytesRead;
-      totalBytesRead += bytesRead;
-
-      if (!pOfs->write(buffer.c_str(), bytesToCopy))
-      {
-         return systemError(boost::system::errc::io_error,
-                            "Could not write to destination file: " + dstFile.absolutePath(),
-                            ERROR_LOCATION);
-      }
-
-      if (complete)
-         break;
-   }
-
-   if (totalBytesRead < bytesToRead)
+   if (!pOfs->write(buffer + beginOffset, endOffset - beginOffset + 1))
    {
       return systemError(boost::system::errc::io_error,
-                         "Could not read from temp file: " + tmpFile.absolutePath(),
+                         "Could not write to destination file: " + tmpFile.absolutePath(),
                          ERROR_LOCATION);
    }
 
@@ -588,13 +552,10 @@ Error completeUpload(const core::json::JsonRpcRequest& request,
    
    // parse fields out of token object
    std::string filename, uploadedTempFile, targetDirectory;
-   uintmax_t fileBeginOffset, fileEndOffset;
    error = json::readObject(token, 
                             kUploadFilename, &filename,
                             kUploadedTempFile, &uploadedTempFile,
-                            kUploadTargetDirectory, &targetDirectory,
-                            kUploadTempFileBeginOffset, &fileBeginOffset,
-                            kUploadTempFileEndOffset, &fileEndOffset);
+                            kUploadTargetDirectory, &targetDirectory);
    if (error)
       return error;
    
@@ -606,7 +567,7 @@ Error completeUpload(const core::json::JsonRpcRequest& request,
    {
       FilePath targetDirectoryPath(targetDirectory);
 
-      if (uploadedTempFilePath.extensionLowerCase() == ".zip")
+      if (boost::ends_with(filename, "zip"))
       {
          // expand the archive
          r::exec::RFunction unzip("unzip");
@@ -614,7 +575,13 @@ Error completeUpload(const core::json::JsonRpcRequest& request,
          unzip.addParam("exdir", targetDirectoryPath.absolutePath());
          Error unzipError = unzip.call();
          if (unzipError)
+         {
+            error = uploadedTempFilePath.remove();
+            if (error)
+               LOG_ERROR(error);
+
             return unzipError;
+         }
          
          // remove the __MACOSX folder if it exists
          const std::string kMacOSXFolder("__MACOSX");
@@ -622,31 +589,26 @@ Error completeUpload(const core::json::JsonRpcRequest& request,
          Error removeError = macOSXPath.removeIfExists();
          if (removeError)
             LOG_ERROR(removeError);
+
+         // remove the uploaded temp file
+         error = uploadedTempFilePath.removeIfExists();
+         if (error)
+            LOG_ERROR(error);
       }
       else
       {
          // calculate target path
          FilePath targetPath = targetDirectoryPath.childPath(filename);
          
-         // remove existing target path
-         Error removeError = targetPath.removeIfExists();
-         if (removeError)
-            return removeError;
-         
-         // copy the source to the destination
-         Error copyError = copyFormFile(uploadedTempFilePath, targetPath, fileBeginOffset, fileEndOffset);
+         // move the source to the destination, falling back to a copy
+         // if the move cannot be completed
+         Error copyError = uploadedTempFilePath.move(targetPath);
          if (copyError)
             return copyError;
       }
-
-      // remove the uploaded temp file
-      error = uploadedTempFilePath.remove();
-      if (error)
-         LOG_ERROR(error);
       
       // check quota after uploads
       quotas::checkQuotaStatus();
-      
       return Success();
    }
    else
@@ -744,53 +706,23 @@ bool validateUploadedFile(const http::Request& request, http::Response* pRespons
    return validateUploadedFile(request.contentLength() - tolerance, pResponse);
 }
 
-std::string readUntil(const boost::shared_ptr<std::istream> pIfs,
-                      const std::string& delim)
+bool validateUploadedFile(const FilePath& file, http::Response* pResponse)
 {
-   std::string buffer;
-   while (!boost::ends_with(buffer, delim))
-   {
-      char c;
-      if (pIfs->get(c))
-         buffer.push_back(c);
-      else
-         break;
-   }
-
-   return buffer;
-}
-
-std::string readBackwardsUntil(const boost::shared_ptr<std::istream> pIfs,
-                               uintmax_t fileSize,
-                               const std::string& delim,
-                               uintmax_t* pPos)
-{
-   // the string we are looking to find is guaranteed to be within a short distance
-   // of the end of the file, so only read a small chunk of data
-   const int chunkSize = 4096;
-
-   uintmax_t offset = fileSize > chunkSize ? fileSize - chunkSize : 0;
-   pIfs->seekg(offset);
-
-   std::string buffer;
-   buffer.reserve(chunkSize);
-   buffer.resize(chunkSize);
-
-   pIfs->read(&buffer[0], chunkSize);
-   buffer.resize(pIfs->gcount());
-
-   size_t pos = buffer.rfind(delim);
-   if (pos != std::string::npos)
-   {
-      *pPos = offset + pos;
-      return buffer.substr(pos);
-   }
-
-   return std::string();
+   return validateUploadedFile(file.size(), pResponse);
 }
 
 struct UploadState
 {
+   UploadState() :
+      totalWritten(0),
+      fileStartPos(0),
+      fileEndPos(0)
+   {
+   }
+
+   uintmax_t totalWritten;
+   size_t fileStartPos;
+   size_t fileEndPos;
    std::string fileName;
    std::string targetDirectory;
    FilePath tmpFile;
@@ -806,11 +738,14 @@ void parseContentBuffer(const std::string& buffer,
    boost::smatch nameMatch;
    if (regex_utils::search(buffer, nameMatch, boost::regex(nameRegex)))
    {
-      std::string filenameRegex(nameRegex + "; filename=\"(.*)\"");
+      std::string filenameRegex(nameRegex + "; filename=\"");
       boost::smatch fileMatch;
       if (regex_utils::search(buffer, fileMatch, boost::regex(filenameRegex)))
       {
-         pUploadState->fileName = fileMatch[2];
+         std::string searchStr = "filename=\"";
+         size_t pos = buffer.find(searchStr) + searchStr.size();
+         size_t endPos = buffer.find("\"", pos);
+         pUploadState->fileName = buffer.substr(pos, endPos - pos);
       }
       else
       {
@@ -870,7 +805,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
          if (!validateUploadedFile(request, &response))
          {
             cont(&response);
-            return true;
+            return false;
          }
 
          // create new upload state
@@ -911,123 +846,167 @@ bool handleFileUploadRequestAsync(const http::Request& request,
    if (pUploadState->tmpFile.empty())
    {
       // create a temporary file to store the form data (including the file and form headers)
-      Error error = FilePath::tempFilePath(&pUploadState->tmpFile, "bin");
+      // we store this temporary file under the user's home directory to incresae the odds
+      // that we can perform a fast move on the tmp file when the user confirms, as most
+      // uploads are within the user's home directory
+      FilePath tmpDir = module_context::userTmpFilesPath();
+      Error error = tmpDir.ensureDirectory();
       if (error)
       {
          writeError(error);
-         return true;
+         return false;
       }
-   }
 
-   // write the received data to the tmp file
-   // write the file data to the tmp file
-   Error saveError = core::writeStringToFile(pUploadState->tmpFile,
-                                             formData.rawData,
-                                             string_utils::LineEndingPassthrough,
-                                             false);
-   if (saveError)
-   {
-      writeError(saveError);
-      return true;
-   }
-
-   if (!complete)
-      return true;
-
-   // we've received all of the data
-   // parse the file to determine the filename and its destination path
-   boost::shared_ptr<std::istream> pIfs;
-   Error error = pUploadState->tmpFile.open_r(&pIfs);
-   if (error)
-   {
-      writeError(error);
-      return error;
-   }
-
-   // read to the first instance of a blank line, which will read all of
-   // the first set of headers
-   std::string buffer;
-   buffer = readUntil(pIfs, "\r\n\r\n");
-
-   // determine which form field we just read
-   // check content disposition to see if this is file data or target directory
-   parseContentBuffer(buffer, pUploadState);
-
-   uintmax_t fileStartPos = 0;
-   uintmax_t fileEndPos = 0;
-
-   if (pUploadState->targetDirectory.empty())
-   {
-      // we just read to the start of the file
-      fileStartPos = buffer.size();
-
-      // now we need to read the target directory metadata field by reading backwords from the file
-      uintmax_t pos = 0;
-      buffer = readBackwardsUntil(pIfs, pUploadState->tmpFile.size(), "\r\n" + getBoundary(request) + "\r\n", &pos);
-      fileEndPos = pos - 1;
-
-      if (buffer.empty())
+      error = FilePath::uniqueFilePath(tmpDir.absolutePath(), &pUploadState->tmpFile, "bin");
+      if (error)
       {
-         pUploadState->tmpFile.removeIfExists();
-         writeError(systemError(boost::system::errc::invalid_argument,
-                                "Could not find form boundary during file upload",
+         writeError(error);
+         return false;
+      }
+   }
+
+   if (pUploadState->totalWritten == 0)
+   {
+      // check the first set of headers within the first chunk
+      // because of the buffering done upstream, we are guaranteed
+      // to have all of the necessary data within this chunk
+
+      // skip to the end of the first form header
+      size_t pos = formData.rawData.find("\r\n\r\n");
+      if (pos == std::string::npos)
+      {
+         writeError(systemError(boost::system::errc::protocol_error,
+                                "Invalid form data received - first end of header not found",
                                 ERROR_LOCATION));
-         return true;
+         return false;
       }
 
-      // read the target directory field
-      parseContentBuffer(buffer, pUploadState);
+      // determine which form field we just read, file data or target directory
+      parseContentBuffer(formData.rawData, pUploadState);
 
       if (pUploadState->targetDirectory.empty())
       {
-         // didn't find target directory - return an error
-         writeParamError();
-         return true;
+         // we just read to the start of the file
+         pUploadState->fileStartPos = pos + 4;
       }
+      else
+      {
+         // we just read the target directory
+         // skip over to the next headers and parse the filename
+         size_t posEnd = formData.rawData.find("\r\n\r\n", pos + 4);
+         if (posEnd == std::string::npos)
+         {
+            writeError(systemError(boost::system::errc::protocol_error,
+                                   "Invalid form data received - second end of header not found",
+                                   ERROR_LOCATION));
+            return false;
+         }
+
+         std::string headers = formData.rawData.substr(pos, posEnd - pos);
+         parseContentBuffer(headers, pUploadState);
+
+         if (pUploadState->fileName.empty())
+         {
+            // didn't find the file name - return an error
+            writeParamError();
+            return false;
+         }
+
+         pUploadState->fileStartPos += posEnd + 4;
+      }
+   }
+
+   if (complete)
+   {
+      if (pUploadState->targetDirectory.empty())
+      {
+         // now we need to read the target directory metadata field by reading backwords from the buffer
+         std::string searchStr = "\r\n" + getBoundary(request) + "\r\n";
+         size_t pos = formData.rawData.rfind(searchStr);
+         if (pos == std::string::npos)
+         {
+            pUploadState->tmpFile.removeIfExists();
+            writeError(systemError(boost::system::errc::protocol_error,
+                                   "Invalid form data received - final end of header not found",
+                                   ERROR_LOCATION));
+            return false;
+         }
+
+         std::string headers = formData.rawData.substr(pos + searchStr.size());
+         pUploadState->fileEndPos = pos - 1;
+
+         // read the target directory field
+         parseContentBuffer(headers, pUploadState);
+
+         if (pUploadState->targetDirectory.empty())
+         {
+            // didn't find target directory - return an error
+            pUploadState->tmpFile.removeIfExists();
+            writeParamError();
+            return false;
+         }
+      }
+      else
+      {
+         // read to the end of the file portion by reading to the final boundary start
+         std::string searchStr = "\r\n" + getBoundary(request) + "--\r\n";
+         size_t pos = formData.rawData.rfind(searchStr);
+         if (pos == std::string::npos)
+         {
+            pUploadState->tmpFile.removeIfExists();
+            writeError(systemError(boost::system::errc::protocol_error,
+                                   "Invalid form data received - final end of form not found",
+                                   ERROR_LOCATION));
+            return false;
+         }
+
+         pUploadState->fileEndPos = pos - 1;
+      }
+
+      // write the last chunk of file data
+      Error saveError = writeTmpData(pUploadState->tmpFile,
+                                     formData.rawData.c_str(),
+                                     pUploadState->fileStartPos,
+                                     pUploadState->fileEndPos);
+      if (saveError)
+      {
+         pUploadState->tmpFile.removeIfExists();
+         writeError(saveError);
+         return false;
+      }
+
+      pUploadState->totalWritten += pUploadState->fileEndPos - pUploadState->fileStartPos + 1;
    }
    else
    {
-      // we just read the target directory - keep reading to get to the file start
-      fileStartPos += buffer.size();
-      buffer = readUntil(pIfs, "\r\n\r\n");
-      parseContentBuffer(buffer, pUploadState);
-
-      if (pUploadState->fileName.empty())
-      {
-         // didn't find the file name - return an error
-         pUploadState->tmpFile.removeIfExists();
-         writeParamError();
-         return true;
-      }
-
-      fileStartPos += buffer.size();
-
-      // read to the end of the file portion by reading to the final boundary start
-      uintmax_t pos = 0;
-      buffer = readBackwardsUntil(pIfs, pUploadState->tmpFile.size(), "\r\n" + getBoundary(request) + "--\r\n", &pos);
-      fileEndPos = pos - 1;
-
-      if (buffer.empty())
+      // write a chunk of data
+      Error saveError = writeTmpData(pUploadState->tmpFile,
+                                     formData.rawData.c_str(),
+                                     pUploadState->fileStartPos,
+                                     formData.rawData.size() - 1);
+      if (saveError)
       {
          pUploadState->tmpFile.removeIfExists();
-         writeError(systemError(boost::system::errc::invalid_argument,
-                                "Could not find form boundary during file upload",
-                                ERROR_LOCATION));
-         return true;
+         writeError(saveError);
+         return false;
       }
+
+      pUploadState->totalWritten += formData.rawData.size() - pUploadState->fileStartPos;
+      pUploadState->fileStartPos = 0;
+      return true;
    }
 
-   if (!validateUploadedFile(fileEndPos - fileStartPos + 1, &response))
+   // the full file has been written - validate it
+   if (!validateUploadedFile(pUploadState->tmpFile, &response))
    {
       // user cannot upload files this large - delete the temp file
       Error error = pUploadState->tmpFile.removeIfExists();
       if (error)
          LOG_ERROR(error);
 
-      pUploadState->tmpFile.removeIfExists();
       cleanupState();
       cont(&response);
-      return true;
+      return false;
    }
 
    // detect any potential overwrites
@@ -1038,31 +1017,12 @@ bool handleFileUploadRequestAsync(const http::Request& request,
    json::Array overwritesJson;
    if (isZip)
    {
-      // copy the tmp file to a zip tmp file with the correct contents so we can properly extract the archive
-      FilePath zipTmpFile;
-      Error error = FilePath::tempFilePath(&zipTmpFile, "zip");
-      if (error)
-         return error;
-
-      Error copyError = copyFormFile(pUploadState->tmpFile, zipTmpFile, fileStartPos, fileEndPos);
-      if (copyError)
-         return copyError;
-
-      // remove the original tmp file
-      error = pUploadState->tmpFile.removeIfExists();
-      if (error)
-         LOG_ERROR(error);
-
-      error = detectZipFileOverwrites(zipTmpFile, destDir, &overwritesJson);
+      Error error = detectZipFileOverwrites(pUploadState->tmpFile, destDir, &overwritesJson);
       if (error)
       {
          writeError(error);
-         return true;
+         return false;
       }
-
-      pUploadState->tmpFile = zipTmpFile;
-      fileStartPos = 0;
-      fileEndPos = zipTmpFile.size() - 1;
    }
    else
    {
@@ -1073,8 +1033,6 @@ bool handleFileUploadRequestAsync(const http::Request& request,
    // set the upload information as the result
    json::Object uploadTokenJson;
    uploadTokenJson[kUploadFilename] = pUploadState->fileName;
-   uploadTokenJson[kUploadTempFileBeginOffset] = fileStartPos;
-   uploadTokenJson[kUploadTempFileEndOffset] = fileEndPos;
    uploadTokenJson[kUploadedTempFile] = pUploadState->tmpFile.absolutePath();
    uploadTokenJson[kUploadTargetDirectory] = destDir.absolutePath();
 

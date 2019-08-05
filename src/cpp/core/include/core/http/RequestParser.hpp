@@ -55,6 +55,9 @@ public:
   void setFormHandler(const FormHandler& handler)
   {
      formHandler_ = handler;
+
+     // reserve space in the form buffer
+     formBuffer_.reserve(contentLength_ < MAX_BUFFER_SIZE ? contentLength_ : MAX_BUFFER_SIZE);
   }
 
   template <typename InputIterator>
@@ -82,28 +85,27 @@ public:
        // if we are resuming from pause, we don't want to recount the body bytes
        // that we have already processed
        if (!paused_)
+       {
+          // bulk transfer all of the read bytes into the raw buffer
+         copyRangeToBuffer(begin, end, formBuffer_, formBuffer_.size());
          bodyBytesRead_ += std::distance(begin, end);
+       }
        else
           paused_ = false;
 
-       bool complete = bodyBytesRead_ >= contentLength_;
-
        // deliver body bytes to listener
-       std::string buffer(begin, end);
-       if (buffer.find("POST") != std::string::npos)
+       bool complete = bodyBytesRead_ >= contentLength_;
+       if (formBuffer_.size() >= MAX_BUFFER_SIZE || complete)
        {
-          volatile bool test = true;
-       }
-
-       if (!buffer.empty() || complete)
-       {
-          bool keepGoing = formHandler_(FormData(buffer), complete);
+          bool keepGoing = formHandler_(FormData(formBuffer_), complete);
           if (!keepGoing)
           {
              paused_ = true;
              bufferPos_ = std::distance(originalBegin, begin);
              return status::pause;
           }
+
+          formBuffer_.clear();
 
           if (complete)
           {
@@ -199,6 +201,18 @@ private:
   /// Check if a byte is a digit.
   static bool is_digit(int c);
 
+  template <typename Buffer>
+  void copyRangeToBuffer(Buffer* begin, Buffer* end, std::string& buffer, uintmax_t bufferOffset)
+  {
+     auto distance = std::distance(begin, end);
+     auto neededCapacity = bufferOffset + distance;
+     if (buffer.capacity() < neededCapacity)
+        buffer.reserve(neededCapacity);
+
+     buffer.resize(neededCapacity);
+     std::memcpy(const_cast<char*>(buffer.c_str() + bufferOffset), begin, distance);
+  }
+
   /// The current state of the parser.
   enum state
   {
@@ -243,6 +257,8 @@ private:
   FormHandler formHandler_;
   ssize_t bufferPos_;
   uintmax_t bodyBytesRead_;
+
+  std::string formBuffer_;
 
   size_t MAX_BUFFER_SIZE;
 };
