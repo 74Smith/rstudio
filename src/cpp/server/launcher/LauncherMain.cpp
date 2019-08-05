@@ -310,6 +310,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
          }
          else
          {
+            LOG_ERROR_MESSAGE("Could not create container user - continuing to run in a root container");
             LOG_ERROR(error);
          }
       }
