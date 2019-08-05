@@ -351,9 +351,9 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     if (projects.length < 1) {
       const newProjectLambda = () => window.location.href = model.new_project_url;
       projects.push( 
-        <div onClick={newProjectLambda}>
+        <a href="#" onClick={newProjectLambda}>
           <ProjectTutorial  /> 
-        </div>
+        </a>
       );
     }
 

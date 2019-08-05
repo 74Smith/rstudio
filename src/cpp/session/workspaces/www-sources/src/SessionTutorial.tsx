@@ -31,7 +31,7 @@ export default class Session extends React.Component {
             <div className="itemMeta">
               <div className="itemInfo">
                 <span className="chunk">
-                  Click here to start your first session
+                  Create a new R session
                 </span>
               </div>
 
