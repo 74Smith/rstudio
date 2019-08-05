@@ -132,7 +132,7 @@ killAllLauncherSessions() {
 }
 
 isServerRunning() {
- pgrep rserver &> /dev/null
+ pgrep -x rserver &> /dev/null
 }
 
 case "$1" in
