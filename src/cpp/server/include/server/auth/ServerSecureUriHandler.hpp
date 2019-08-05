@@ -26,7 +26,6 @@ namespace core {
 namespace http { 
    class Request;
    class Response;
-   struct FormData;
 } // namespace http
 } // namespace core
 } // namespace rstudio
@@ -61,7 +60,7 @@ typedef boost::function<bool(
                      const std::string& username,
                      const std::string& userIdentifier,
                      boost::shared_ptr<core::http::AsyncConnection>,
-                     const core::http::FormData&,
+                     const std::string&,
                      bool)> SecureAsyncUriUploadHandlerFunctionEx;
 
 typedef boost::variant<SecureAsyncUriHandlerFunctionEx,

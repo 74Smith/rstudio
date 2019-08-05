@@ -18,7 +18,6 @@
 #include <boost/function.hpp>
 
 #include <core/http/Request.hpp>
-#include <core/http/FormData.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/AsyncUriHandler.hpp>
@@ -117,7 +116,7 @@ public:
 
    // provide http::AsyncUriUploadHandlerFunction concept
    bool operator()(boost::shared_ptr<http::AsyncConnection> pConnection,
-                   const http::FormData& formData,
+                   const std::string& formData,
                    bool keepGoing)
    {
       if (!getUser(pConnection))
@@ -143,7 +142,7 @@ private:
       InvocationVisitor(const std::string& username,
                         const std::string& userIdentifier,
                         boost::shared_ptr<http::AsyncConnection> pConnection,
-                        const http::FormData& formData,
+                        const std::string& formData,
                         bool keepGoing)
          : username_(username),
            userIdentifier_(userIdentifier),
@@ -170,7 +169,7 @@ private:
       std::string username_;
       std::string userIdentifier_;
       boost::shared_ptr<http::AsyncConnection> pConnection_;
-      http::FormData formData_;
+      std::string formData_;
       bool keepGoing_;
    };
 
@@ -205,7 +204,7 @@ private:
    bool invokeHandler(const std::string& username,
                       const std::string& userIdentifier,
                       boost::shared_ptr<http::AsyncConnection> pConnection,
-                      const http::FormData& formData,
+                      const std::string& formData,
                       bool keepGoing)
    {
       return boost::apply_visitor(

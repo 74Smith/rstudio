@@ -38,7 +38,6 @@
 #include <core/WaitUtils.hpp>
 #include <core/RegexUtils.hpp>
 
-#include <core/http/FormData.hpp>
 #include <core/http/CSRFToken.hpp>
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>
@@ -803,7 +802,7 @@ bool proxyUploadRequest(
       const std::string& username,
       const std::string& userIdentifier,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-      const http::FormData& formData,
+      const std::string& formData,
       bool complete)
 {
    // get session context

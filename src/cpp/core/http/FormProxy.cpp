@@ -48,11 +48,11 @@ void FormProxy::onDownstreamConnected()
    END_LOCK_MUTEX
 }
 
-bool FormProxy::queueData(const FormData& data)
+bool FormProxy::queueData(const std::string& data)
 {
    LOCK_MUTEX(mutex_)
    {
-      if (currentBufferSize_ + data.rawData.size() > maxBufferSize_)
+      if (currentBufferSize_ + data.size() > maxBufferSize_)
       {
          bufferFull_ = true;
 
@@ -64,7 +64,7 @@ bool FormProxy::queueData(const FormData& data)
       }
 
       // queue the data
-      currentBufferSize_ += data.rawData.size();
+      currentBufferSize_ += data.size();
       writeBuffer_.push(data);
 
       if (writeBuffer_.size() == 1 && connectedDownstream_)
@@ -93,9 +93,9 @@ void FormProxy::writeData()
       return;
    }
 
-   const FormData& data = writeBuffer_.front();
+   const std::string& data = writeBuffer_.front();
 
-   boost::asio::const_buffers_1 buffer(data.rawData.c_str(), data.rawData.size());
+   boost::asio::const_buffers_1 buffer(data.c_str(), data.size());
    pDownstreamConnection_->asyncWrite(buffer,
                                       boost::bind(&FormProxy::onDataWrote,
                                                   shared_from_this(),
@@ -109,7 +109,7 @@ void FormProxy::onDataWrote(const boost::system::error_code& ec)
 
    LOCK_MUTEX(mutex_)
    {
-      currentBufferSize_ -= writeBuffer_.front().rawData.size();
+      currentBufferSize_ -= writeBuffer_.front().size();
       writeBuffer_.pop();
 
       // keep writing any queued chunks until we're empty

@@ -27,9 +27,6 @@
 
 namespace rstudio {
 namespace core {
-namespace http {
-   struct FormData;
-}
    class Error;
 } 
 }
@@ -66,7 +63,7 @@ bool proxyUploadRequest(
       const std::string& username,
       const std::string& userIdentifier,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-      const core::http::FormData& formData,
+      const std::string& formData,
       bool keepGoing);
 
 void proxyRpcRequest(

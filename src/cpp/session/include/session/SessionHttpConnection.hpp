@@ -44,7 +44,6 @@ namespace core {
    namespace http {
       class Request;
       class Response;
-      struct FormData;
    }
 
    namespace json {

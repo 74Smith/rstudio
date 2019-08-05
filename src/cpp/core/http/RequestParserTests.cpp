@@ -96,9 +96,9 @@ FormHandler formHandler(const std::string& expectedData)
 {
    boost::shared_ptr<std::string> data = boost::make_shared<std::string>();
 
-   auto formHandler = [=](const FormData& formData, bool complete) -> bool
+   auto formHandler = [=](const std::string& formData, bool complete) -> bool
    {
-      (*data) += formData.rawData;
+      (*data) += formData;
 
       if (complete)
       {

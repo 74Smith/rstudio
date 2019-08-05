@@ -783,7 +783,7 @@ std::string getBoundary(const http::Request& request)
 // note: this function is invoked on the thread pool and is not handled in an R context
 // therefore, no R methods may be invoked within this function!!
 bool handleFileUploadRequestAsync(const http::Request& request,
-                                  const http::FormData& formData,
+                                  const std::string& formData,
                                   bool complete,
                                   const http::UriHandlerFunctionContinuation& cont)
 {
@@ -872,7 +872,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
       // to have all of the necessary data within this chunk
 
       // skip to the end of the first form header
-      size_t pos = formData.rawData.find("\r\n\r\n");
+      size_t pos = formData.find("\r\n\r\n");
       if (pos == std::string::npos)
       {
          writeError(systemError(boost::system::errc::protocol_error,
@@ -882,7 +882,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
       }
 
       // determine which form field we just read, file data or target directory
-      parseContentBuffer(formData.rawData, pUploadState);
+      parseContentBuffer(formData, pUploadState);
 
       if (pUploadState->targetDirectory.empty())
       {
@@ -893,7 +893,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
       {
          // we just read the target directory
          // skip over to the next headers and parse the filename
-         size_t posEnd = formData.rawData.find("\r\n\r\n", pos + 4);
+         size_t posEnd = formData.find("\r\n\r\n", pos + 4);
          if (posEnd == std::string::npos)
          {
             writeError(systemError(boost::system::errc::protocol_error,
@@ -902,7 +902,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
             return false;
          }
 
-         std::string headers = formData.rawData.substr(pos, posEnd - pos);
+         std::string headers = formData.substr(pos, posEnd - pos);
          parseContentBuffer(headers, pUploadState);
 
          if (pUploadState->fileName.empty())
@@ -922,7 +922,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
       {
          // now we need to read the target directory metadata field by reading backwords from the buffer
          std::string searchStr = "\r\n" + getBoundary(request) + "\r\n";
-         size_t pos = formData.rawData.rfind(searchStr);
+         size_t pos = formData.rfind(searchStr);
          if (pos == std::string::npos)
          {
             pUploadState->tmpFile.removeIfExists();
@@ -932,7 +932,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
             return false;
          }
 
-         std::string headers = formData.rawData.substr(pos + searchStr.size());
+         std::string headers = formData.substr(pos + searchStr.size());
          pUploadState->fileEndPos = pos - 1;
 
          // read the target directory field
@@ -950,7 +950,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
       {
          // read to the end of the file portion by reading to the final boundary start
          std::string searchStr = "\r\n" + getBoundary(request) + "--\r\n";
-         size_t pos = formData.rawData.rfind(searchStr);
+         size_t pos = formData.rfind(searchStr);
          if (pos == std::string::npos)
          {
             pUploadState->tmpFile.removeIfExists();
@@ -965,7 +965,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
 
       // write the last chunk of file data
       Error saveError = writeTmpData(pUploadState->tmpFile,
-                                     formData.rawData.c_str(),
+                                     formData.c_str(),
                                      pUploadState->fileStartPos,
                                      pUploadState->fileEndPos);
       if (saveError)
@@ -981,9 +981,9 @@ bool handleFileUploadRequestAsync(const http::Request& request,
    {
       // write a chunk of data
       Error saveError = writeTmpData(pUploadState->tmpFile,
-                                     formData.rawData.c_str(),
+                                     formData.c_str(),
                                      pUploadState->fileStartPos,
-                                     formData.rawData.size() - 1);
+                                     formData.size() - 1);
       if (saveError)
       {
          pUploadState->tmpFile.removeIfExists();
@@ -991,7 +991,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
          return false;
       }
 
-      pUploadState->totalWritten += formData.rawData.size() - pUploadState->fileStartPos;
+      pUploadState->totalWritten += formData.size() - pUploadState->fileStartPos;
       pUploadState->fileStartPos = 0;
       return true;
    }

@@ -21,7 +21,6 @@
 
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/AsyncClient.hpp>
-#include <core/http/FormData.hpp>
 
 namespace rstudio {
 namespace core {
@@ -35,7 +34,7 @@ public:
              const boost::shared_ptr<IAsyncClient>& pDownstreamCOnnection,
              uint64_t maxBufferSize = defaultMaxBufferSize);
 
-   bool queueData(const FormData& formData);
+   bool queueData(const std::string& formData);
    void initialize();
 
 private:
@@ -51,7 +50,7 @@ private:
    uint64_t maxBufferSize_;
 
    boost::mutex mutex_;
-   std::queue<FormData> writeBuffer_;
+   std::queue<std::string> writeBuffer_;
    uint64_t currentBufferSize_;
    bool connectedDownstream_;
    bool bufferFull_;

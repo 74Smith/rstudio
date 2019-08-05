@@ -23,7 +23,6 @@
 #include <boost/variant.hpp>
 
 #include <core/http/AsyncConnection.hpp>
-#include <core/http/FormData.hpp>
 #include <core/http/Response.hpp>
 
 namespace rstudio {
@@ -46,7 +45,7 @@ typedef boost::function<bool(const http::Request&, http::Response*)>
                                                          UriFilterFunction; 
 
 typedef boost::function<bool(const Request&,
-                             const FormData&,
+                             const std::string&,
                              bool,
                              const UriHandlerFunctionContinuation&)> UriAsyncUploadHandlerFunction;
 
@@ -71,7 +70,7 @@ public:
                    const UriHandlerFunctionContinuation& cont) const;
 
    void operator()(const Request& request,
-                   const FormData& formData,
+                   const std::string& formData,
                    bool complete,
                    const UriHandlerFunctionContinuation& cont) const;
    

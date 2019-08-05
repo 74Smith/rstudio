@@ -39,7 +39,7 @@ public:
    }
 
    UriAsyncHandlerFunctionVariantVisitor(const Request& request,
-                                         const FormData& formData,
+                                         const std::string& formData,
                                          bool complete,
                                          const UriHandlerFunctionContinuation& cont) :
       cont_(cont),
@@ -62,7 +62,7 @@ public:
 private:
    Request request_;
    UriHandlerFunctionContinuation cont_;
-   FormData formData_;
+   std::string formData_;
    bool isComplete_;
 };
 
@@ -119,7 +119,7 @@ void UriHandler::operator()(const Request& request,
 }
 
 void UriHandler::operator()(const Request& request,
-                            const FormData& formData,
+                            const std::string& formData,
                             bool complete,
                             const UriHandlerFunctionContinuation& cont) const
 {

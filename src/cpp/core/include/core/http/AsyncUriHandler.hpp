@@ -26,7 +26,6 @@
 #include <boost/variant.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/http/FormData.hpp>
 #include <core/http/UriHandler.hpp>
 #include <core/http/AsyncConnection.hpp>
 
@@ -39,7 +38,7 @@ typedef boost::function<void(
             boost::shared_ptr<AsyncConnection>)> AsyncUriHandlerFunction;
 
 typedef boost::function<bool(
-            boost::shared_ptr<AsyncConnection>, const FormData&, bool)> AsyncUriUploadHandlerFunction;
+            boost::shared_ptr<AsyncConnection>, const std::string&, bool)> AsyncUriUploadHandlerFunction;
 
 typedef boost::variant<AsyncUriHandlerFunction,
             AsyncUriUploadHandlerFunction> AsyncUriHandlerFunctionVariant;
@@ -53,7 +52,7 @@ public:
    }
 
    AsyncUriHandlerFunctionVariantVisitor(boost::shared_ptr<AsyncConnection> pConnection,
-                                         const FormData& formData,
+                                         const std::string& formData,
                                          bool isComplete) :
       pConnection_(pConnection),
       formData_(formData),
@@ -73,7 +72,7 @@ public:
 
 private:
    boost::shared_ptr<AsyncConnection> pConnection_;
-   FormData formData_;
+   std::string formData_;
    bool isComplete_;
 };
 
@@ -113,7 +112,7 @@ public:
    }
 
    void operator()(boost::shared_ptr<AsyncConnection> pConnection,
-                   const FormData& formData,
+                   const std::string& formData,
                    bool isComplete) const
    {
       if (!function_)

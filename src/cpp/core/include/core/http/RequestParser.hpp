@@ -21,7 +21,6 @@
 #include <boost/function.hpp>
 #include <boost/optional.hpp>
 
-#include <core/http/FormData.hpp>
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
 
@@ -30,6 +29,8 @@
 namespace rstudio {
 namespace core {
 namespace http {
+
+typedef boost::function<bool(const std::string&, bool)> FormHandler;
 
 /// Parser for incoming requests.
 class RequestParser
@@ -97,7 +98,7 @@ public:
        bool complete = bodyBytesRead_ >= contentLength_;
        if (formBuffer_.size() >= MAX_BUFFER_SIZE || complete)
        {
-          bool keepGoing = formHandler_(FormData(formBuffer_), complete);
+          bool keepGoing = formHandler_(formBuffer_, complete);
           if (!keepGoing)
           {
              paused_ = true;
