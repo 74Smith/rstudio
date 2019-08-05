@@ -588,6 +588,11 @@ private:
       for (const std::string& notebook : notebookMruList.contents())
       {
          FilePath notebookPath = options().userHomePath().complete(notebook);
+         
+         // if the notebook no longer exists, don't include it in the model
+         if (!notebookPath.exists())
+            continue;
+
          FilePath notebookDir = notebookPath.parent();
          std::string aliasedDir = FilePath::createAliasedPath(notebookDir, options().userHomePath());
 
