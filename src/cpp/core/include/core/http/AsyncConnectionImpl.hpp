@@ -275,7 +275,7 @@ public:
    {
       // ensure the socket is only closed once - boost considers
       // multiple closes an error, and this can lead to a segfault
-      LOCK_MUTEX(socketMutex_)
+      RECURSIVE_LOCK_MUTEX(mutex_)
       {
          if (!closed_)
          {
@@ -312,7 +312,7 @@ public:
 
    virtual void setData(const boost::any& data)
    {
-      LOCK_MUTEX(socketMutex_)
+      RECURSIVE_LOCK_MUTEX(mutex_)
       {
          connectionData_ = data;
       }
@@ -321,7 +321,7 @@ public:
 
    virtual boost::any getData()
    {
-      LOCK_MUTEX(socketMutex_)
+      RECURSIVE_LOCK_MUTEX(mutex_)
       {
          return connectionData_;
       }
@@ -341,11 +341,18 @@ private:
          {
             bytesTransferred_ = bytesTransferred;
 
-            // parse next chunk
-            RequestParser::status status = requestParser_.parse(
-                                             request_,
-                                             buffer_.data(), 
+            // we must synchronize access to the RequestParser, because while returning
+            // from a suspending form handler, we could be told to resume processing
+            // before the request parser properly saves its temporary state, causing all sorts of havoc
+            RequestParser::status status = RequestParser::error;
+            RECURSIVE_LOCK_MUTEX(mutex_)
+            {
+               // parse next chunk
+               status = requestParser_.parse(request_,
+                                             buffer_.data(),
                                              buffer_.data() + bytesTransferred);
+            }
+            END_LOCK_MUTEX
             
             // error - return bad request
             if (status == RequestParser::error)
@@ -406,7 +413,7 @@ private:
             // has been invoked by the request parser as appropriate
             else if (status == RequestParser::form_complete)
             {
-
+               return;
             }
 
             // got valid request -- handle it 
@@ -554,7 +561,7 @@ private:
    http::Request request_;
    http::Response response_;
 
-   boost::mutex socketMutex_;
+   boost::recursive_mutex mutex_;
    bool closed_ = false;
 
    size_t bytesTransferred_;

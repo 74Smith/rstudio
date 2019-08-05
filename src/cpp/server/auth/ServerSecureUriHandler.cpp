@@ -93,17 +93,26 @@ public:
    {
    }
 
-   // COPYING: via compiler (copyable members)
+   // COPYING - ensure that none of the cached user variables are copied over
+   // these values are cached so that form handlers can be invoked multiple times
+   // without having to recalculate username, which is expensive (as it involves crypto)
+   AsyncUriHandler(const AsyncUriHandler& other)
+   {
+      handlerFunction_ = other.handlerFunction_;
+      unauthorizedResponseFunction_ = other.unauthorizedResponseFunction_;
+      refreshAuthCookies_ = other.refreshAuthCookies_;
+
+      // do not copy cached user identifiers
+   }
 
    // provide http::AsyncUriHandlerFunction concept
    void operator()(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
-      std::string userIdentifier, username;
-      if (!getUser(pConnection, &userIdentifier, &username))
+      if (!getUser(pConnection))
          return;
 
       // call the handler
-      invokeHandler(username, userIdentifier, pConnection);
+      invokeHandler(username_, userIdentifier_, pConnection);
    }
 
    // provide http::AsyncUriUploadHandlerFunction concept
@@ -111,12 +120,11 @@ public:
                    const http::FormData& formData,
                    bool keepGoing)
    {
-      std::string userIdentifier, username;
-      if (!getUser(pConnection, &userIdentifier, &username))
+      if (!getUser(pConnection))
          return false;
 
       // call the handler
-      return invokeHandler(username, userIdentifier, pConnection, formData, keepGoing);
+      return invokeHandler(username_, userIdentifier_, pConnection, formData, keepGoing);
    }
 
 private:
@@ -166,23 +174,24 @@ private:
       bool keepGoing_;
    };
 
-   bool getUser(boost::shared_ptr<http::AsyncConnection> pConnection,
-                std::string* pUserId,
-                std::string* pUsername)
+   bool getUser(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
-      *pUserId = handler::getUserIdentifier(pConnection->request(),
-                                            &pConnection->response());
-      if (pUserId->empty())
+      if (!userIdentifier_.empty() && !username_.empty())
+         return true;
+
+      userIdentifier_ = handler::getUserIdentifier(pConnection->request(),
+                                                   &pConnection->response());
+      if (userIdentifier_.empty())
       {
          unauthorizedResponseFunction_(pConnection);
          return false;
       }
 
       if (refreshAuthCookies_)
-         handler::refreshAuthCookies(*pUserId, pConnection->request(), &pConnection->response());
+         handler::refreshAuthCookies(userIdentifier_, pConnection->request(), &pConnection->response());
 
       // convert to local username
-      *pUsername = handler::userIdentifierToLocalUsername(*pUserId);
+      username_ = handler::userIdentifierToLocalUsername(userIdentifier_);
       return true;
    }
 
@@ -207,6 +216,8 @@ private:
    SecureAsyncUriHandlerFunctionExVariant handlerFunction_;
    http::AsyncUriHandlerFunction unauthorizedResponseFunction_;
    bool refreshAuthCookies_;
+   std::string username_;
+   std::string userIdentifier_;
 };
    
    

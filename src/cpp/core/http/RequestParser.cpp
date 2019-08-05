@@ -29,14 +29,8 @@ RequestParser::RequestParser()
      parsingBody_(false),
      checkContentLength_(false),
      isForm_(false),
-     hasFormHandler_(false),
-     boundaryPos_(0),
-     checkBoundary_(false),
      paused_(false),
      bufferPos_(-1),
-     formIndex_(0),
-     formDataStartIndex_(0),
-     formDataEndIndex_(0),
      bodyBytesRead_(0),
      MAX_BUFFER_SIZE(defaultMaxBufferSize)
 {
@@ -49,19 +43,8 @@ void RequestParser::reset()
   parsingContentLength_ = false ;
   parsingBody_ = false ;
   checkContentLength_ = false;
-  isForm_ = false;
-  hasFormHandler_ = false;
-  boundaryPos_ = 0;
+  isForm_ = paused_ = false;
   bufferPos_ = -1;
-  formBuffer_.clear();
-  formRawBuffer_.clear();
-  formHeaderBuffer_.clear();
-  formBoundary_.clear();
-  formHeaders_.clear();
-  formIndex_ = 0;
-  formDataStartIndex_ = formDataEndIndex_ = 0;
-  checkBoundary_ = false;
-  paused_ = false;
   bodyBytesRead_ = 0;
 }
 
@@ -381,21 +364,6 @@ bool RequestParser::is_tspecial(int c)
 bool RequestParser::is_digit(int c)
 {
   return c >= '0' && c <= '9';
-}
-
-void RequestParser::parseFormMetadata(const Request& req)
-{
-   std::string boundaryPrefix("boundary=");
-   std::string boundary;
-   size_t prefixLoc = req.contentType().find(boundaryPrefix);
-   if (prefixLoc != std::string::npos)
-   {
-      boundary = req.contentType().substr(prefixLoc + boundaryPrefix.size(),
-                                          std::string::npos);
-      boundary = "--" + boundary;
-      boost::algorithm::trim(boundary);
-      formBoundary_ = boundary;
-   }
 }
 
 void RequestParser::cleanup()

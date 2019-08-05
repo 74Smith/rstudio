@@ -28,7 +28,7 @@ namespace core {
 namespace http {
 namespace tests {
 
-std::string simpleRequest()
+std::string simpleRequest(std::string* pBodyStr)
 {
    std::string bodyStr =
          "--boundary\r\n"
@@ -39,6 +39,8 @@ std::string simpleRequest()
          "Content-Type: text/plain\r\n\r\n"
          "This is a simple text file\r\n"
          "--boundary--\r\n";
+
+   *pBodyStr = bodyStr;
 
    std::string bodySizeStr = safe_convert::numberToString(bodyStr.size());
 
@@ -64,7 +66,8 @@ std::string generateRandomBytes()
    return fileBytes;
 }
 
-std::string complexRequest(const std::string& fileBytes)
+std::string complexRequest(const std::string& fileBytes,
+                           std::string* pBodyStr)
 {
    std::string bodyStr =
          "--boundary\r\n"
@@ -75,6 +78,8 @@ std::string complexRequest(const std::string& fileBytes)
          "Content-Type: application/octet-stream\r\n\r\n" +
          fileBytes + "\r\n"
          "--boundary--\r\n";
+
+   *pBodyStr = bodyStr;
 
    std::string bodySizeStr = safe_convert::numberToString(bodyStr.size());
 
@@ -87,88 +92,18 @@ std::string complexRequest(const std::string& fileBytes)
    return requestStr;
 }
 
-FormHandler simpleFormHandler()
+FormHandler formHandler(const std::string& expectedData)
 {
-   boost::shared_ptr<int> i = boost::make_shared<int>(0);
-
-   auto formHandler = [=](const FormData& formData, bool complete) -> bool
-   {
-      if (*i == 0)
-      {
-         REQUIRE(formData.headers.size() == 1);
-         REQUIRE(formData.headers[0].name == "Content-Disposition");
-         REQUIRE(formData.headers[0].value == "form-data; name=\"field1\"");
-         REQUIRE(formData.data == "value1");
-         REQUIRE(formData.complete);
-         REQUIRE_FALSE(complete);
-      }
-      else if (*i == 1)
-      {
-         REQUIRE(formData.headers.size() == 2);
-         REQUIRE(formData.headers[0].name == "Content-Disposition");
-         REQUIRE(formData.headers[0].value == "form-data; name=\"field2\"; filename=\"example.txt\"");
-         REQUIRE(formData.headers[1].name == "Content-Type");
-         REQUIRE(formData.headers[1].value == "text/plain");
-         REQUIRE(formData.data == "This is a simple text file");
-         REQUIRE(formData.complete);
-         REQUIRE_FALSE(complete);
-      }
-      else if (*i == 2)
-      {
-         REQUIRE(formData.headers.empty());
-         REQUIRE(formData.data.empty());
-         REQUIRE(complete);
-      }
-
-      ++(*i);
-      return true;
-   };
-
-   return formHandler;
-}
-
-FormHandler complexFormHandler(const std::string& expectedData)
-{
-   boost::shared_ptr<int> i = boost::make_shared<int>(0);
    boost::shared_ptr<std::string> data = boost::make_shared<std::string>();
 
    auto formHandler = [=](const FormData& formData, bool complete) -> bool
    {
-      if (*i == 0)
+      (*data) += formData.rawData;
+
+      if (complete)
       {
-         REQUIRE(formData.headers.size() == 1);
-         REQUIRE(formData.headers[0].name == "Content-Disposition");
-         REQUIRE(formData.headers[0].value == "form-data; name=\"field1\"");
-         REQUIRE(formData.data == "value1");
-         REQUIRE(formData.complete);
-         REQUIRE_FALSE(complete);
+         REQUIRE(*data == expectedData);
       }
-      else if (*i > 0)
-      {
-         if (!formData.complete)
-         {
-            REQUIRE(formData.headers.size() == 2);
-            REQUIRE(formData.headers[0].name == "Content-Disposition");
-            REQUIRE(formData.headers[0].value == "form-data; name=\"field2\"; filename=\"example.txt\"");
-            REQUIRE(formData.headers[1].name == "Content-Type");
-            REQUIRE(formData.headers[1].value == "application/octet-stream");
-         }
-
-         *data += formData.data;
-
-         if (formData.complete)
-         {
-            REQUIRE(*data == expectedData);
-         }
-
-         if (complete)
-         {
-            REQUIRE(formData.headers.empty());
-            REQUIRE(formData.data.empty());
-         }
-      }
-
-      ++(*i);
       return true;
    };
 
@@ -179,13 +114,14 @@ test_context("RequestParserTests")
 {
    test_that("Simple form parsing works")
    {
-      FormHandler formHandler = simpleFormHandler();
+      std::string bodyStr;
+      std::string requestStr = simpleRequest(&bodyStr);
+      Request request;
+
+      FormHandler handler = formHandler(bodyStr);
 
       RequestParser parser;
-      parser.setFormHandler(formHandler);
-
-      std::string requestStr = simpleRequest();
-      Request request;
+      parser.setFormHandler(handler);
 
       RequestParser::status status = parser.parse(request, requestStr.c_str(), requestStr.c_str() + requestStr.size());
       REQUIRE(status == RequestParser::headers_parsed);
@@ -196,13 +132,14 @@ test_context("RequestParserTests")
 
    test_that("Simple form parsing works, one byte at a time")
    {
-      FormHandler formHandler = simpleFormHandler();
+      std::string bodyStr;
+      std::string requestStr = simpleRequest(&bodyStr);
+      Request request;
+
+      FormHandler handler = formHandler(bodyStr);
 
       RequestParser parser;
-      parser.setFormHandler(formHandler);
-
-      std::string requestStr = simpleRequest();
-      Request request;
+      parser.setFormHandler(handler);
 
       RequestParser::status status;
       for (size_t i = 0; i < requestStr.size() - 1; ++i)
@@ -225,13 +162,14 @@ test_context("RequestParserTests")
    {
       std::string fileBytes = generateRandomBytes();
 
-      FormHandler formHandler = complexFormHandler(fileBytes);
+      std::string bodyStr;
+      std::string requestStr = complexRequest(fileBytes, &bodyStr);
+      Request request;
+
+      FormHandler handler = formHandler(bodyStr);
 
       RequestParser parser;
-      parser.setFormHandler(formHandler);
-
-      std::string requestStr = complexRequest(fileBytes);
-      Request request;
+      parser.setFormHandler(handler);
 
       RequestParser::status status = parser.parse(request, requestStr.c_str(), requestStr.c_str() + requestStr.size());
       REQUIRE(status == RequestParser::headers_parsed);
@@ -244,13 +182,14 @@ test_context("RequestParserTests")
    {
       std::string fileBytes = generateRandomBytes();
 
-      FormHandler formHandler = complexFormHandler(fileBytes);
+      std::string bodyStr;
+      std::string requestStr = complexRequest(fileBytes, &bodyStr);
+      Request request;
+
+      FormHandler handler = formHandler(bodyStr);
 
       RequestParser parser;
-      parser.setFormHandler(formHandler);
-
-      std::string requestStr = complexRequest(fileBytes);
-      Request request;
+      parser.setFormHandler(handler);
 
       RequestParser::status status;
       for (size_t i = 0; i < requestStr.size() - 1; ++i)
@@ -273,15 +212,17 @@ test_context("RequestParserTests")
    {
       std::string fileBytes = generateRandomBytes();
 
-      FormHandler formHandler = complexFormHandler(fileBytes);
-
-      RequestParser parser;
-      parser.setFormHandler(formHandler);
-
-      std::string requestStr = complexRequest(fileBytes);
+      std::string bodyStr;
+      std::string requestStr = complexRequest(fileBytes, &bodyStr);
       Request request;
 
+      FormHandler handler = formHandler(bodyStr);
+
+      RequestParser parser;
+      parser.setFormHandler(handler);
+
       RequestParser::status status;
+
       for (size_t i = 0; i < requestStr.size();)
       {
          size_t byteAmount = rand() % 8192 + 1;

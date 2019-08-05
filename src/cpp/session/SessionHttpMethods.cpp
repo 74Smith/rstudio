@@ -497,10 +497,10 @@ bool waitForMethod(const std::string& method,
          if (!verifyRequestSignature(ptrConnection->request()))
          {
             LOG_ERROR_MESSAGE("Invalid signature");
-            //core::http::Response response;
-            //response.setError(http::status::Unauthorized, "Invalid message signature");
-            //ptrConnection->sendResponse(response);
-            //continue;
+            core::http::Response response;
+            response.setError(http::status::Unauthorized, "Invalid message signature");
+            ptrConnection->sendResponse(response);
+            continue;
          }
 
          // check for client_init

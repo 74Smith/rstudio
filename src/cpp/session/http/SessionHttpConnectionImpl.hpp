@@ -165,6 +165,7 @@ public:
                                                         _1,
                                                         _2,
                                                         continuation);
+
       requestParser_.setFormHandler(formHandler);
    }
 
@@ -239,7 +240,7 @@ private:
             // has been invoked by the request parser as appropriate
             else if (status == core::http::RequestParser::form_complete)
             {
-
+               return;
             }
 
             // got valid request -- handle it
