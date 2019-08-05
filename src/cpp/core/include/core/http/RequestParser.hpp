@@ -238,14 +238,6 @@ private:
     header_value,
     expecting_newline_2,
     expecting_newline_3,
-    expecting_form_boundary,
-    expecting_form_data,
-    expecting_newline_form_data,
-    expecting_form_headers,
-    expecting_form_boundary_end,
-    resuming_form_pause_expect_boundary_end,
-    resuming_form_pause_expect_more,
-    resuming_form_pause_complete,
   } state_;
   
   uintmax_t contentLength_ ;
