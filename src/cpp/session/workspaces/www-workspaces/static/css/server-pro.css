@@ -1866,6 +1866,8 @@ table.contentListing {
     background-color: #a0a0a0; }
   .statusTag.pending::before {
     background-color: #a0a0a0; }
+  .statusTag.suspending::before {
+    background-color: #a0a0a0; }
   .statusTag.killed::before {
     background-color: #d54a30; }
   .statusTag.finished::before {
@@ -2119,4 +2121,12 @@ table.contentListing {
     -webkit-transform: rotate(360deg);
     transform: rotate(360deg);
   }
+}
+
+.jobsRadioInput {
+  vertical-align: sub;
+}
+
+#currentJobsRadioLabel {
+  margin-right: 6px;
 }

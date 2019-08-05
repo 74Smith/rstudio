@@ -23,8 +23,10 @@ import Modal from './Modal';
 import { IModalProps } from './Modal';
 import Model from './Model';
 import Project from './Project';
+import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
 import Session from './Session';
+import SessionTutorial from './SessionTutorial';
 
 interface IHomepageProps {
   display: DisplayModel;
@@ -35,6 +37,7 @@ interface IHomepageProps {
 
 interface IHomepageState {
   jobShow: string;
+  suspending: object;
 }
 
 interface ISessionMap {
@@ -46,6 +49,8 @@ interface ISessionMap {
 const OpenFilesWarning = 
   "All of the open files in the sessions will be closed without saving " +
   "and, if applicable, any global environment data will be lost.";
+
+const suspendDebounceMills = 20 * 1000; // debounce suspending session states for 20sec
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
@@ -64,8 +69,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     this.setJobShow = this.setJobShow.bind(this);
 
+    // suspending tracks when we started suspending certain jobs
+    // to easily debounce strange states caused by launcher polling
+    // inaccuracies
     this.state = {
-      jobShow: 'current'
+      jobShow: 'current',
+      suspending: {}
     };
   }
 
@@ -77,32 +86,27 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       return y.created - x.created;
     });
     return sortedSessions.map((s: ISessionFormatted):JSX.Element => {
-      this.sessionIDs.push(
-        {
-          "id": s.id, 
-          "isR": this.getIsRSession(s), 
-          "status": Session.sessionStatus(model.launcher_sessions, s)
-        }
-      );
-      const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
-      const onSuspend = () => {
-        that.props.remote.performSessionOp("suspend", [s.id],
-          () => {
-            this.props.onTransition([s.id]);
-            return;
-          },
-          (error: string) => {
-            alert("Could not suspend the session. \n" + error);
-          });
+      const now = new Date().getTime();
+      const suspending = !!this.state.suspending[s.id] && this.state.suspending[s.id] > now;
+      const sessionID = {
+        "id": s.id, 
+        "isR": this.getIsRSession(s), 
+        "status": Session.sessionStatus(model.launcher_sessions, s, suspending)
       };
-      const quit = () => that.quitSession(s);
+      this.sessionIDs.push(sessionID);
+      const transitioning = that.props.transitioning.findIndex((c) => c === s.id) >= 0;
+      const onSuspend = () => that.suspendSessions([sessionID]);
+      const quit = () => that.shutdownSessions([sessionID]);
       const nav = () => that.navigateSession(s);
       return (
         <Session session={s} key={s.id} transitioning={transitioning}
-        remote={this.props.remote}
-        launcher={model.launcher_sessions}
-        onQuit={quit} onNavigate={nav}
-        onSuspend={onSuspend}/> )
+          suspending={suspending}
+          remote={this.props.remote}
+          launcher={model.launcher_sessions}
+          onQuit={quit} onNavigate={nav}
+          onSuspend={onSuspend}
+        />
+      )
     });
   }
 
@@ -119,7 +123,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   public render() {
     const that = this;
     const model = that.props.display.model;
-    const enabled = model.jobs_error === null;
+
+    // we want to be very sure that this specific error is what's going on and
+    // typescript is super picky
+    let errorMessage = "";
+    if (!!model.jobs_error && 
+        !!model.jobs_error.error && 
+        !!model.jobs_error.error.error && 
+        !!model.jobs_error.error.error.message) {
+      errorMessage = model.jobs_error.error.error.message;
+    }
+
+    // if the the launcher is configured to be off but we can't connect, that's ok
+    // this is a special case for the limited information in our model
+    const enabled = model.jobs_error === null || 
+      (!model.launcher_sessions && errorMessage === "Connection refused");
 
     const projects = model.projects.map((p: IRecentProject):JSX.Element => {
       const navProj = () => that.navigateProject(p);
@@ -152,10 +170,10 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         <Published kind="report" enable={enableOpen} record={p} key={p.appPath}/>
       );
     });
+
     const reload = () => {
       window.location.reload();
     }
-
 
     const rStudioHeader = (
       <div id="rStudioHeader">
@@ -195,11 +213,21 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       </div>
     );
 
+    const errorHeadline = enabled  ? (
+      <span>
+        <strong>Error connecting to launcher.</strong> Sessions still online. Contact your administrator for help.
+      </span>
+    ) : (
+      <span>
+        <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+      </span>
+    );
+
     const modelJobsErrors = model.jobs_error == null ? null : (
       <div className="job-error alert alert-warning">
         <span className="glyphicon glyphicon-warning-sign" />
         &nbsp;&nbsp;
-        <strong>Job information unavailable.</strong> Sessions are read-only. Contact your administrator for help.
+        {errorHeadline}
         <div className="error-actions">
           <button onClick={ reload }>Retry</button>
           &nbsp;
@@ -251,18 +279,26 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
 
     const sessionsElem = this.getSessionComponents();
 
+    if (sessionsElem.length < 1) {
+      sessionsElem.push( 
+        <div onClick={launchEmptyLambda}>
+          <SessionTutorial /> 
+        </div>
+      );
+    }
+
     const jobsTitle = (
       <div className="flexSpaceBetween flexAlignBaseline">
         <div className="sectionTitle flex">
           <div>Jobs</div>
         </div>
         <div>
-          <input type="radio" name="current" value="current"
+          <input id="currentJobsRadio" className="jobsRadioInput" type="radio" name="current" value="current"
             onClick={this.setJobShow} checked={this.state.jobShow === "current"} />
-          <label>Current</label>
-          <input type="radio" name="completed" value="completed"
+          <label id="currentJobsRadioLabel" htmlFor="currentJobsRadio">Current</label>
+          <input id="completedJobsRadio" className="jobsRadioInput" type="radio" name="completed" value="completed"
             onClick={this.setJobShow} checked={this.state.jobShow === "completed"} />
-          <label>Completed</label>
+          <label id="completedJobsRadioLabel" htmlFor="completedJobsRadio">Completed</label>
         </div>
       </div>
     );
@@ -311,6 +347,15 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
         {projectsTitleButtons}
       </div>
     );
+
+    if (projects.length < 1) {
+      const newProjectLambda = () => window.location.href = model.new_project_url;
+      projects.push( 
+        <a href="#" onClick={newProjectLambda}>
+          <ProjectTutorial  /> 
+        </a>
+      );
+    }
 
     const footer = (
       <div id="rStudioFooter" className="band">
@@ -381,12 +426,14 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   }
 
   public suspendSessions(sessions: ISessionMap[]) {
-    this.performSessionOperation("suspend", "suspend", "Suspend Sessions", "", sessions);
+    const action = "Suspend Session" + (sessions.length > 1 ? "s" : "");
+    this.performSessionOperation("suspend", "suspend", action, "", sessions);
     return;
   }
 
   public shutdownSessions(sessions: ISessionMap[]) {
-    this.performSessionOperation("shutdown", "quit", "Quit Sessions", OpenFilesWarning, sessions);
+    const action = "Quit Session" + (sessions.length > 1 ? "s" : "");
+    this.performSessionOperation("shutdown", "quit", action, OpenFilesWarning, sessions);
     return;
   }
 
@@ -454,6 +501,26 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
   public execRemoteSessionOp(operation:string, verb:string, ids: string[]) {
     this.props.remote.performSessionOp(operation, ids,
       () => {
+        // tracking suspending sessions for status debouncing
+        if (operation === "suspend") {
+          const mills = new Date().getTime() + suspendDebounceMills;
+          const sus = { ...this.state.suspending };
+          for (const id of ids) {
+            sus[id] = mills;
+          }
+          this.setState({"suspending": sus});
+
+          // clear all suspending session tracking after time has elapsed
+          const that = this;
+          setTimeout(() => {
+            const stateSus = { ...that.state.suspending };
+            for (const id of ids) {
+              stateSus[id] = null;
+            }
+            that.setState({"suspending": stateSus});
+          }, suspendDebounceMills);
+        }
+
         this.props.onTransition(ids);
         return;
       },
@@ -480,31 +547,6 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     // After attaching to the DOM, ensure we attach the CSRF token cookie.
     if (this.csrf.current !== null) {
       this.csrf.current.value = this.props.remote.getCsrfToken();
-    }
-  }
-
-  private quitSession(session: ISession): void {
-    if (this.props.display.model.launcher_sessions) {
-      this.props.remote.isSessionJobActive(session, (result: boolean) => {
-        if (result && this.getIsRSession(session)) {
-          // There's a job running for this session, so we can ask the user for a grateful
-          // session quit.
-          window.location.href = session.url + "?action=quit_to_home&launcher=1";
-        } else {
-          // No job running, so don't bother to set one up; just quit directly
-
-          // kill on non-rstudio session to force quit jupyter session
-          const operation = this.getIsRSession(session) ? "kill" : "shutdown";
-          this.performSessionOperation(operation, "quit", "Quit " + session.display_name,
-            OpenFilesWarning, [ {"id": session.id, "isR": this.getIsRSession(session), status: ""} ]);
-        }
-      },
-        (error: string) => {
-          alert(error);
-        });
-    } else {
-      // not using launcher jobs, quit directly
-      window.location.href = session.url + "?action=quit_to_home";
     }
   }
 
