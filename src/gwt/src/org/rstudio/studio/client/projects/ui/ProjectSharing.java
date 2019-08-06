@@ -1,7 +1,7 @@
 /*
  * ProjectSharing.java
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -20,6 +20,7 @@ import java.util.List;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.AutocompleteComboBox;
+import org.rstudio.core.client.widget.FormLabel;
 import org.rstudio.core.client.widget.ThemedButton;
 import org.rstudio.core.client.widget.WidgetListBox;
 import org.rstudio.studio.client.RStudioGinjector;
@@ -146,7 +147,9 @@ public class ProjectSharing extends Composite
       }, BlurEvent.getType());
 
       initWidget(uiBinder.createAndBindUi(this));
-      
+      usersListLabel_.setFor(sharedUsersList_);
+      urlLabel_.setFor(urlBox_);
+
       if (initialUserList != null)
       {
          for (int i = 0; i < initialUserList.length(); i++)
@@ -155,7 +158,7 @@ public class ProjectSharing extends Composite
                   new ProjectUserWidget(initialUserList.get(i)));
          }
       }
-      
+
       addUserButton_.addClickHandler(new ClickHandler()
       {
          @Override
@@ -326,7 +329,9 @@ public class ProjectSharing extends Composite
    }
    
    boolean isDirty_ = false;
+   @UiField FormLabel usersListLabel_;
    @UiField WidgetListBox<ProjectUserWidget> sharedUsersList_;
+   @UiField FormLabel urlLabel_;
    @UiField TextBox urlBox_;
    @UiField ThemedButton addUserButton_;
    @UiField ThemedButton removeUserButton_;
