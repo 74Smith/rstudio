@@ -346,12 +346,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
 
                // manage visibility of context UI
                manageContextUI();
-
-               // select project if none selected already
-               if (isProject() && (getDirectory().length() == 0))
-                  projectChooser_.click();
-               else
-                  updateDefaultRVersion(false);
+               updateDefaultRVersion(false);
             }
    };
 
