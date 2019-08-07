@@ -118,11 +118,11 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
   
       // start within
       String withinGroupLabel = "Start within:";
-      HorizontalRadioPanel startWithinPanel = new HorizontalRadioPanel(withinGroupLabel, true);
-      startWithinPanel.setStylePrimaryName(styles.startWithinGroup());
-      FormLabel startWithinLabel = new FormLabel(withinGroupLabel, startWithinPanel);
+      Label startWithinLabel = new Label(withinGroupLabel);
       startWithinLabel.addStyleName(styles.paddedCaption());
       grid_.setWidget(0, 0, startWithinLabel);
+      HorizontalRadioPanel startWithinPanel = new HorizontalRadioPanel(withinGroupLabel, true);
+      startWithinPanel.setStylePrimaryName(styles.startWithinGroup());
 
       final String kStartWithinGroup = "StartWithin";
       projectRadioButton_ = new RadioButton(kStartWithinGroup, "Project"); 
