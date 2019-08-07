@@ -78,7 +78,7 @@ public:
                         const ErrorHandler& errorHandler,
                         const ChunkHandler& chunkHandler = ChunkHandler()) = 0;
    virtual void setChunkHandler(const ChunkHandler& chunkHandler) = 0;
-   virtual void setConnectHandler(const ConnectHandler& cnnectHandler) = 0;
+   virtual void setConnectHandler(const ConnectHandler& connectHandler) = 0;
    virtual void resumeChunkProcessing() = 0;
    virtual void disableHandlers() = 0;
    virtual void close() = 0;

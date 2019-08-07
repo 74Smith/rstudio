@@ -127,7 +127,7 @@ public:
           if ( st == error )
           {
              cleanup();
-             return st ;
+             return st;
           }
           else if ( st == complete  )
           {
@@ -139,7 +139,7 @@ public:
              }
 
              // save buffer position so we can continue parsing the body when reinvoked
-             parsingBody_ = true ;
+             parsingBody_ = true;
              bufferPos_ = std::distance(originalBegin, begin);
              return headers_parsed;
           }
@@ -167,18 +167,18 @@ public:
                 checkContentLength_ = false;
              }
 
-             req.body_.push_back(*begin++) ;
+             req.body_.push_back(*begin++);
              if (req.body_.size() == contentLength_)
              {
                 cleanup();
-                return complete ;
+                return complete;
              }
           }
        }
     }
 
     bufferPos_ = -1;
-    return incomplete ;
+    return incomplete;
   }
 
 private:
@@ -248,9 +248,9 @@ private:
     resuming_form_pause_complete,
   } state_;
   
-  uintmax_t contentLength_ ;
-  bool parsingContentLength_ ;
-  bool parsingBody_ ;
+  uintmax_t contentLength_;
+  bool parsingContentLength_;
+  bool parsingBody_;
   bool checkContentLength_;
 
   bool isForm_;

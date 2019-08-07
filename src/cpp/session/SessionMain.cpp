@@ -686,7 +686,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 #endif
 
    // clear out stale uploaded tmp files
-   error = module_context::userTmpFilesPath().ensureDirectory();
+   error = module_context::userUploadedFilesScratchPath().ensureDirectory();
    if (error)
    {
       LOG_ERROR(error);
@@ -694,7 +694,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
    else
    {
       std::vector<FilePath> childPaths;
-      error = module_context::userTmpFilesPath().children(&childPaths);
+      error = module_context::userUploadedFilesScratchPath().children(&childPaths);
       if (error)
          LOG_ERROR(error);
 

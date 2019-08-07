@@ -39,9 +39,9 @@ RequestParser::RequestParser()
 void RequestParser::reset()
 {
   state_ = method_start;
-  contentLength_ = 0 ;
-  parsingContentLength_ = false ;
-  parsingBody_ = false ;
+  contentLength_ = 0;
+  parsingContentLength_ = false;
+  parsingBody_ = false;
   checkContentLength_ = false;
   isForm_ = paused_ = false;
   bufferPos_ = -1;
@@ -267,7 +267,7 @@ RequestParser::status RequestParser::consume(Request& req, char input)
       
       // look for special content-length state
       if ( boost::iequals(req.headers_.back().name, "Content-Length") )
-         parsingContentLength_ = true ;
+         parsingContentLength_ = true;
 
       return incomplete;
     }
@@ -299,7 +299,7 @@ RequestParser::status RequestParser::consume(Request& req, char input)
       if (parsingContentLength_)
       {
          contentLength_ = boost::lexical_cast<uintmax_t>(req.headers_.back().value);
-         parsingContentLength_ = false ;
+         parsingContentLength_ = false;
       }
 
       return incomplete;
@@ -326,11 +326,11 @@ RequestParser::status RequestParser::consume(Request& req, char input)
   case expecting_newline_3:
     if ( input == '\n' )
     {
-      return complete ;
+      return complete;
     }
     else
     {
-      return error ;
+      return error;
     }
   default:
     return error;

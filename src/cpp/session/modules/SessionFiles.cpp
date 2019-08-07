@@ -845,11 +845,11 @@ bool handleFileUploadRequestAsync(const http::Request& request,
 
    if (pUploadState->tmpFile.empty())
    {
-      // create a temporary file to store the form data (including the file and form headers)
-      // we store this temporary file under the user's home directory to incresae the odds
+      // create a temporary file to store the form's file data
+      // we store this temporary file under the user's home directory to increase the odds
       // that we can perform a fast move on the tmp file when the user confirms, as most
       // uploads are within the user's home directory
-      FilePath tmpDir = module_context::userTmpFilesPath();
+      FilePath tmpDir = module_context::userUploadedFilesScratchPath();
       Error error = tmpDir.ensureDirectory();
       if (error)
       {
@@ -857,7 +857,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
          return false;
       }
 
-      error = FilePath::uniqueFilePath(tmpDir.absolutePath(), &pUploadState->tmpFile, "bin");
+      error = FilePath::uniqueFilePath(tmpDir.absolutePath(), &pUploadState->tmpFile, ".bin");
       if (error)
       {
          writeError(error);
