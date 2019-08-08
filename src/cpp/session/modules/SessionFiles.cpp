@@ -857,7 +857,7 @@ bool handleFileUploadRequestAsync(const http::Request& request,
          return false;
       }
 
-      error = FilePath::uniqueFilePath(tmpDir.absolutePath(), &pUploadState->tmpFile, ".bin");
+      error = FilePath::uniqueFilePath(tmpDir.absolutePath(), ".bin", &pUploadState->tmpFile);
       if (error)
       {
          writeError(error);

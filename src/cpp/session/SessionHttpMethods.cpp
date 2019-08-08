@@ -496,7 +496,7 @@ bool waitForMethod(const std::string& method,
          // ensure request signature is valid
          if (!verifyRequestSignature(ptrConnection->request()))
          {
-            LOG_ERROR_MESSAGE("Invalid signature");
+            LOG_ERROR_MESSAGE("Invalid signature for request URI " + ptrConnection->request().uri());
             core::http::Response response;
             response.setError(http::status::Unauthorized, "Invalid message signature");
             ptrConnection->sendResponse(response);

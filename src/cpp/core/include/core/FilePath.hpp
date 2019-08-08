@@ -63,15 +63,22 @@ public:
    static bool isRootPath(const std::string& path);
 
    // creates a randomly named file in the temp directory
-   // extension (if provided) must inclide the leading "." (e.g. ".zip")
-   static Error tempFilePath(FilePath* pFilePath,
-                             const std::string& extension = std::string());
+   static Error tempFilePath(FilePath* pFilePath);
+
+   // creates a randomly named file in the temp directory with the given extension
+   // extension must inclide the leading "." (e.g. ".zip")
+   static Error tempFilePath(const std::string& extension,
+                             FilePath* pFilePath);
 
    // creates a randomly named file in the specified directory
-   // extension (if provided) must inclide the leading "." (e.g. ".zip")
    static Error uniqueFilePath(const std::string& basePath,
-                               FilePath* pFilePath,
-                               const std::string& extension = std::string());
+                               FilePath* pFilePath);
+
+   // creates a randomly named file in the specified directory with the given extension
+   // extension must inclide the leading "." (e.g. ".zip")
+   static Error uniqueFilePath(const std::string& basePath,
+                               const std::string& extension,
+                               FilePath* pFilePath);
    
 public:
    FilePath();
