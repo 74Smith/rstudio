@@ -284,6 +284,9 @@ public:
                LOG_ERROR(error);
 
             closed_ = true;
+
+            // cleanup any associated data with the connection
+            connectionData_.clear();
          }
       }
       END_LOCK_MUTEX;

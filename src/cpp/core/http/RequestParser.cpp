@@ -30,7 +30,7 @@ RequestParser::RequestParser()
      checkContentLength_(false),
      isForm_(false),
      paused_(false),
-     bufferPos_(-1),
+     bufferPos_(boost::none),
      bodyBytesRead_(0),
      MAX_BUFFER_SIZE(defaultMaxBufferSize)
 {
@@ -44,7 +44,7 @@ void RequestParser::reset()
   parsingBody_ = false;
   checkContentLength_ = false;
   isForm_ = paused_ = false;
-  bufferPos_ = -1;
+  bufferPos_ = boost::none;
   bodyBytesRead_ = 0;
 }
 
