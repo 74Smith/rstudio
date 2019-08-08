@@ -41,8 +41,8 @@
     }
     </ui:style>
     <g:HTMLPanel>
-    <g:Label styleName="{style.headerLabel}"
-             text="Shared With:"></g:Label>
+    <rsc:FormLabel ui:field="usersListLabel_" styleName="{style.headerLabel}"
+             text="Shared With:"></rsc:FormLabel>
     <g:HorizontalPanel>
         <g:VerticalPanel>
             <rsc:WidgetListBox styleName="{style.usersList}"
@@ -66,8 +66,8 @@
         <rsc:ThemedButton ui:field="removeUserButton_" text="Remove">
         </rsc:ThemedButton>
     </g:HorizontalPanel>
-    <g:Label styleName="{style.headerLabel} {style.projectUrlLabel}" 
-             text="Project URL"></g:Label>
+    <rsc:FormLabel ui:field="urlLabel_" styleName="{style.headerLabel} {style.projectUrlLabel}"
+             text="Project URL"></rsc:FormLabel>
     <g:TextBox styleName="{style.urlBox}" ui:field="urlBox_"></g:TextBox>
     <g:HTML>
     <p>

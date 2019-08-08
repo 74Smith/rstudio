@@ -6,7 +6,6 @@ RUN yum install -y \
     bzip2-devel \
     clang-devel \
     curl \
-    expect \
     fakeroot \
     fuse-libs \
     gcc \

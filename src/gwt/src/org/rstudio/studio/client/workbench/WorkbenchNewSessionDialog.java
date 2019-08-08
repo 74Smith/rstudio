@@ -22,7 +22,11 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.theme.res.ThemeStyles;
+import org.rstudio.core.client.widget.DecorativeImage;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
+import org.rstudio.core.client.widget.FormLabel;
+import org.rstudio.core.client.widget.HorizontalRadioPanel;
+import org.rstudio.core.client.widget.LayoutGrid;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ProgressIndicator;
@@ -50,13 +54,10 @@ import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.resources.client.ImageResource;
-import com.google.gwt.user.client.ui.Grid;
 import com.google.gwt.user.client.ui.HorizontalPanel;
-import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.RadioButton;
 import com.google.gwt.user.client.ui.Widget;
-import com.google.inject.Provider;
 
 public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDialog.Result>
 {
@@ -106,26 +107,27 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    {
       HorizontalPanel container = new HorizontalPanel();
       VerticalPanel innerContainer = new VerticalPanel();
-      Image image = new Image(RESOURCES.workbenchNewSessionLogo());
+      DecorativeImage image = new DecorativeImage(RESOURCES.workbenchNewSessionLogo());
       image.addStyleName(RESOURCES.styles().image());
       container.add(image);
       
       Styles styles = RESOURCES.styles();
-      grid_ = new Grid(3, 2);
+      grid_ = new LayoutGrid(3, 2);
       grid_.setCellSpacing(6);
       innerContainer.setStylePrimaryName(styles.mainWidget());
   
       // start within
-      Label startWithinLabel = new Label("Start within:");
+      String withinGroupLabel = "Start within:";
+      Label startWithinLabel = new Label(withinGroupLabel);
       startWithinLabel.addStyleName(styles.paddedCaption());
       grid_.setWidget(0, 0, startWithinLabel);
-      HorizontalPanel startWithinPanel = new HorizontalPanel();
+      HorizontalRadioPanel startWithinPanel = new HorizontalRadioPanel(withinGroupLabel, true);
+      startWithinPanel.setStylePrimaryName(styles.startWithinGroup());
+
       final String kStartWithinGroup = "StartWithin";
       projectRadioButton_ = new RadioButton(kStartWithinGroup, "Project"); 
-      workingDirRadioButton_ = new RadioButton(kStartWithinGroup, 
-                                               "Directory");
-      currentWorkingDirRadioButton_ = new RadioButton(kStartWithinGroup,
-                                                      "Current Directory");
+      workingDirRadioButton_ = new RadioButton(kStartWithinGroup, "Directory");
+      currentWorkingDirRadioButton_ = new RadioButton(kStartWithinGroup, "Current Directory");
     
       if (workbenchContext_.isProjectActive())
       {
@@ -156,11 +158,11 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       grid_.setWidget(0, 1, startWithinPanel);
       
       // working dir ui
-      workingDirLabel_ = new Label("Directory:");
-      workingDirChooser_ = new DirectoryChooserTextBox(null, 
+      workingDirChooser_ = new DirectoryChooserTextBox(null,
             null,
             RStudioGinjector.INSTANCE.getFileDialogs(), 
             RStudioGinjector.INSTANCE.getRemoteFileSystemContext());
+      workingDirLabel_ = new FormLabel("Directory:", workingDirChooser_.getTextBox());
       workingDirChooser_.addValueChangeHandler(new ValueChangeHandler<String>(){
          @Override
          public void onValueChange(ValueChangeEvent<String> event)
@@ -187,8 +189,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          workingDirChooser_.setText(workbenchContext_.getDefaultWorkingDir().getPath());
       
       // project ui
-      projectLabel_ = new Label("Project:");
       projectChooser_ = new ProjectChooserTextBox();
+      projectLabel_ = new FormLabel("Project:", projectChooser_.getTextBox());
       projectChooser_.addStyleName(styles.leftPaddedWidget());
       if (workbenchContext_.isProjectActive())
          projectChooser_.setText(workbenchContext_.getActiveProjectDir().getPath());
@@ -200,19 +202,19 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       projectRadioButton_.addValueChangeHandler(contextChangedHandler_);
       workingDirRadioButton_.addValueChangeHandler(contextChangedHandler_);
       currentWorkingDirRadioButton_.addValueChangeHandler(contextChangedHandler_);
-      
+
       // r version
       if (workbenchContext_.getRVersionsInfo().isMultiVersion())
       {
          rVersionSelector_ = new RVersionSelectWidget(
-               "",
+               RVersionSelectWidget.ExternalLabel,
                workbenchContext_.getRVersionsInfo().getAvailableRVersions(),
                false,
                false,
                false);
          rVersionSelector_.addStyleName(styles.versionSelectWidget());
 
-         grid_.setWidget(2, 0, new Label("R version:"));
+         grid_.setWidget(2, 0, new FormLabel("R version:", rVersionSelector_.getListBox()));
          grid_.setWidget(2, 1, rVersionSelector_);
 
          // set default R version
@@ -336,23 +338,18 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       
       return launcherUi_.getLaunchSpec();
    }
-   
-   private ValueChangeHandler<Boolean> contextChangedHandler_ = 
+
+   private ValueChangeHandler<Boolean> contextChangedHandler_ =
          new ValueChangeHandler<Boolean>() {
             @Override
             public void onValueChange(ValueChangeEvent<Boolean> event) {
-               
+
                // manage visibility of context UI
                manageContextUI();
-               
-               // select project if none selected already
-               if (isProject() && (getDirectory().length() == 0))
-                  projectChooser_.click();
-               else
-                  updateDefaultRVersion(false);
+               updateDefaultRVersion(false);
             }
    };
-   
+
    private void manageContextUI()
    {
       if (isProject())
@@ -445,14 +442,14 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    private UserPrefs userPrefs_;
    private final ProjectOpener projectOpener_;
    
-   private Grid grid_;
+   private LayoutGrid grid_;
    private RVersionSelectWidget rVersionSelector_;
    private RadioButton projectRadioButton_;
    private RadioButton workingDirRadioButton_;
    private RadioButton currentWorkingDirRadioButton_;
-   private Label projectLabel_;
+   private FormLabel projectLabel_;
    private ProjectChooserTextBox projectChooser_;
-   private Label workingDirLabel_;
+   private FormLabel workingDirLabel_;
    private DirectoryChooserTextBox workingDirChooser_;
    
    private String defaultWorkingDir_ = "~";
@@ -464,7 +461,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    {
       public ProjectChooserTextBox()
       {
-         super("", "", "Browse...", null);
+         super(null, "", "Browse...", null);
          
          addClickHandler(
          new ClickHandler() {
@@ -526,6 +523,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       String labelwidth();
       String inputerror();
       String header();
+      String startWithinGroup();
    }
   
    interface Resources extends ClientBundle

@@ -340,10 +340,10 @@ Additionally, you MUST specify the Date header on requests, which should be form
 The string that should be signed should be constructed like the following:
 
 ```R
-X-Proxy-Signature=SHA_256(Username + "\n" + Date Header + "\n" + Request Body) 
+X-Proxy-Signature=BASE64( SHA_256(Username + "\n" + Date Header + "\n" + Request Body) )
 ```
 
-For example, assume we were proxying the following message at 11:50 AM on Tuesday, September 5th in the CDT (-5:00) time zone, and we determined that the request came from the user `bdylan`:
+For example, assume we were proxying the following message at 11:50 AM on Tuesday, September 5th in the CDT (-5:00) time zone, and we determined that the request came from the user `bdylan` with a secure cookie key of `2cc4b7be-add3-11e9-bba3-068db31ff294`:
 
 ```R
 GET / HTTP/1.1
@@ -359,11 +359,17 @@ This is a sample body!
 The constructed signature would look like this:
 
 ```R
-X-Proxy-Signature=SHA_256("bdylan\nTue, 05 Sep 2017 16:50:00 GMT\nThis is a sample body!", secure_cookie_key)
-X-Proxy-Signature=01d90c8f2ce7de3fb75bf183fe50630cc737e2e1129ba18ea662766231e46313
+X-Proxy-Signature=BASE64( SHA_256("bdylan\nTue, 05 Sep 2017 16:50:00 GMT\nThis is a sample body!", "2cc4b7be-add3-11e9-bba3-068db31ff294") )
+X-Proxy-Signature=UR2+t9V/BlPNECOAvfRCQkDjZZfQB40dbD2/lmZvGWU=
 ```
 
-Note that the above SHA_256 signature is merely an example. It will be different for every possible secure_cookie_key.
+The following Linux command can be used to produce the above result:
+
+```
+echo -e "bdylan\nTue, 05 Sep 2017 16:50:00 GMT\nThis is a sample body!" | openssl dgst -sha256 -binary -mac hmac -macopt key:2cc4b7be-add3-11e9-bba3-068db31ff294 | base64
+```
+
+Note that the above signature is merely an example. It will be different for every possible secure_cookie_key.
 
 ### Troubleshooting with Access Logs
 
