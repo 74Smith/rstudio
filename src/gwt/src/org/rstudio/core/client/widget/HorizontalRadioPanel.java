@@ -15,6 +15,7 @@
 package org.rstudio.core.client.widget;
 
 import com.google.gwt.user.client.ui.HorizontalPanel;
+import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.RadioButton;
 
 /**
@@ -25,6 +26,17 @@ public class HorizontalRadioPanel extends FieldSetPanel
    public HorizontalRadioPanel(String legend, boolean visuallyHideLegend)
    {
       super(legend, visuallyHideLegend);
+      super.add(panel_ = new HorizontalPanel());
+   }
+   
+   /**
+    * @param externalLabel existing visual label for the radio buttons; text of that label
+    *                      will be applied to a hidden legend element for accessibility, and
+    *                      the label itself will be marked aria-hidden
+    */
+   public HorizontalRadioPanel(Label externalLabel)
+   {
+      super(externalLabel);
       super.add(panel_ = new HorizontalPanel());
    }
 
