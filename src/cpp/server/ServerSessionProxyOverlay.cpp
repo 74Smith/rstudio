@@ -944,7 +944,8 @@ bool proxyRequest(
       const boost::shared_ptr<http::Request>& pRequest,
       const r_util::SessionContext& context,
       boost::shared_ptr<http::AsyncConnection> ptrConnection,
-      const http::ErrorHandler& errorHandler)
+      const http::ErrorHandler& errorHandler,
+      const ClientHandler& clientHandler = ClientHandler())
 {
    if (!job_launcher::launcherSessionsEnabled() ||
        pRequest->uri().find("workspaces") != std::string::npos)
