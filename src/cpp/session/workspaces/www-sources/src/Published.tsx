@@ -43,7 +43,7 @@ export default class Published extends React.Component <IPublishedProps, {}> {
         if (e.stopPropagation()) {
           e.stopPropagation();
         }
-        } : (e:any) => {};
+        } : (e:any) => null;
 
     const navClass = this.props.enable ? "navigable" : null;
 

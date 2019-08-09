@@ -22,6 +22,7 @@ export default class Session extends React.Component {
       <div>
         <div className="listItem navigable">
           <div className="itemImage rstudio" />
+          <div className="itemImage jupyterNotebook" />
           <div className="itemDetails">
 
             <div className="itemHeader">
@@ -31,7 +32,7 @@ export default class Session extends React.Component {
             <div className="itemMeta">
               <div className="itemInfo">
                 <span className="chunk">
-                  Create a new R session
+                  Create a new session
                 </span>
               </div>
 
