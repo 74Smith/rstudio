@@ -24,8 +24,8 @@ import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.DecorativeImage;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
+import org.rstudio.core.client.widget.FieldSetWrapperPanel;
 import org.rstudio.core.client.widget.FormLabel;
-import org.rstudio.core.client.widget.HorizontalRadioPanel;
 import org.rstudio.core.client.widget.LayoutGrid;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
@@ -120,7 +120,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       Label startWithinLabel = new Label("Start within:");
       startWithinLabel.addStyleName(styles.paddedCaption());
       grid_.setWidget(0, 0, startWithinLabel);
-      HorizontalRadioPanel startWithinPanel = new HorizontalRadioPanel(startWithinLabel);
+      FieldSetWrapperPanel<HorizontalPanel> startWithinPanel = 
+            new FieldSetWrapperPanel<>(new HorizontalPanel(), startWithinLabel);
       startWithinPanel.setStylePrimaryName(styles.startWithinGroup());
 
       final String kStartWithinGroup = "StartWithin";
