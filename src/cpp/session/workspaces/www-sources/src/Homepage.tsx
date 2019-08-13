@@ -50,7 +50,7 @@ const OpenFilesWarning =
   "All of the open files in the sessions will be closed without saving " +
   "and, if applicable, any global environment data will be lost.";
 
-const suspendDebounceMills = 20 * 1000; // debounce suspending session states for 20sec
+const suspendDebounceMills = 45 * 1000; // debounce suspending session states
 
 /**
  * The Homepage class is the top-level component housing state from the server, and maintains lists
