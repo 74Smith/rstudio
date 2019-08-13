@@ -1,5 +1,5 @@
 export function getTruncatedString(str:string):string {
-  const max = 24;
+  const max = 28;
   if (str.length <= max) {
     return str;
   }
