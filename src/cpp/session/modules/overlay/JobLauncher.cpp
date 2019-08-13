@@ -15,16 +15,15 @@
 
 #include "JobLauncher.hpp"
 
-#include <core/system/PosixUser.hpp>
-
-#include <server_core/DistributedEvents.hpp>
-
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionServerRpc.hpp>
 #include <session/jobs/JobsApi.hpp>
 
+#include <core/DistributedEvents.hpp>
+#include <core/Exec.hpp>
 #include <core/PeriodicCommand.hpp>
+#include <core/system/PosixUser.hpp>
 #include <core/Thread.hpp>
 
 #include <r/RExec.hpp>
@@ -33,7 +32,6 @@
 #include <r/session/RSession.hpp>
 
 using namespace rstudio::core;
-using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace session {
@@ -430,7 +428,7 @@ void onDistributedEvent(const DistributedEvent& event)
 
 void launcherGetJobs(const std::vector<std::string>& statuses,
                      const std::vector<std::string>& fields,
-                     const server_core::socket_rpc::RpcResultHandler& onResult)
+                     const core::socket_rpc::RpcResultHandler& onResult)
 {
    std::string method("/job_launcher_rpc/get_jobs");
 

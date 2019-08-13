@@ -15,7 +15,15 @@
 
 #include "SessionOverlay.hpp"
 
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
+#include <core/Exec.hpp>
+
+#include "JobLauncher.hpp"
+
+#include <session/SessionModuleContext.hpp>
+#include <session/SessionServerRpc.hpp>
+
 
 using namespace rstudio::core ;
 
@@ -24,8 +32,35 @@ namespace session {
 namespace modules {
 namespace overlay {
 
+void deliverDistributedEvent(const DistributedEvent& event)
+{
+   module_context::events().onDistributedEvent(event);
+}
+
+Error initializeDistributedEvents()
+{
+   Error error = module_context::registerUriHandler(kDistributedEventsEndpoint,
+                                                    distributed_events::fireDistributedEvent);
+
+   if (error)
+      return error;
+
+   error = distributed_events::initialize(deliverDistributedEvent);
+   if (error)
+      return error;
+
+   return Success();
+}
+
 Error initialize()
 {
+   ExecBlock initialize;
+      initialize.addFunctions()
+            (socket_rpc::initialize)
+            (modules::job_launcher::initialize)
+            (server_rpc::initialize);
+
+      return initialize.execute();
    return Success();
 }
 
@@ -36,11 +71,12 @@ bool isSuspendable()
 
 bool launcherJobsFeatureDisplayed()
 {
-   return false;
+   return modules::job_launcher::launcherJobsFeatureDisplayed();
 }
 
-void streamLauncherOutput(const std::string& /*jobId*/, bool /*listening*/)
+void streamLauncherOutput(const std::string& jobId, bool listening)
 {
+   return modules::job_launcher::streamOutput(jobId, listening);
 }
 
 int verifyInstallation()
