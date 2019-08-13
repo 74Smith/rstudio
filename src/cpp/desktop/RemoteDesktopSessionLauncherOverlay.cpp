@@ -48,6 +48,7 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
 
       pProfile->setPersistentCookiesPolicy(QWebEngineProfile::AllowPersistentCookies);
       pProfile->setHttpCacheType(QWebEngineProfile::NoCache);
+      pProfile->setPersistentStoragePath(QString::fromStdString(desktop::userWebCachePath().absolutePath()));
 
       connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
               this, &RemoteDesktopSessionLauncher::onCookieAdded);

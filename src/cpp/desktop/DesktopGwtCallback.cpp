@@ -1567,9 +1567,26 @@ void GwtCallback::onSessionQuit()
    sessionQuit();
 }
 
-QString GwtCallback::getSessionServer()
+QJsonObject GwtCallback::getSessionServer()
 {
-   return QString::fromStdString(pMainWindow_->getRemoteDesktopSessionLauncher()->sessionServer().label());
+   return pMainWindow_->getRemoteDesktopSessionLauncher()->sessionServer().toJson();
+}
+
+QJsonArray GwtCallback::getSessionServers()
+{
+   QJsonArray serversArray;
+   for (const SessionServer& server : sessionServerSettings().servers())
+   {
+      serversArray.append(server.toJson());
+   }
+
+   return serversArray;
+}
+
+bool GwtCallback::connectToLauncherServer(const QJsonObject& sessionServerJson)
+{
+   SessionServer server = SessionServer::fromJson(sessionServerJson);
+   return false;
 }
 
 } // namespace desktop

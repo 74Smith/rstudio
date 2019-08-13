@@ -69,6 +69,15 @@ FilePath userLogPath()
    return logPath;
 }
 
+FilePath userWebCachePath()
+{
+   FilePath userHomePath = core::system::userHomePath("R_USER|HOME");
+   FilePath cachePath = core::system::userSettingsPath(
+         userHomePath,
+         "RStudio-Desktop").childPath("web-cache");
+   return cachePath;
+}
+
 bool isWindows()
 {
 #ifdef Q_OS_WIN

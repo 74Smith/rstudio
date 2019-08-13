@@ -253,7 +253,9 @@ public Q_SLOTS:
 
    void onSessionQuit();
 
-   QString getSessionServer();
+   QJsonObject getSessionServer();
+   QJsonArray getSessionServers();
+   bool connectToLauncherServer(const QJsonObject& sessionServerJson);
 
 private:
    void invokeReflowComment();
