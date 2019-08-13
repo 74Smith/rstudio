@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import org.rstudio.core.client.SessionServer;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
 import com.google.gwt.user.client.Timer;
@@ -188,6 +189,15 @@ public class LauncherJobManagerPro extends LauncherJobManager
          default:
             break;
       }
+   }
+
+   @Override
+   public void reset(SessionServer server)
+   {
+      // resets the state of this launcher object and its dependencies
+      // in preparation for connecting to a different launcher server
+      serverPro_.setSessionServer(server);
+      startTrackingAllJobStatuses();
    }
  
    // Command handlers -------------------------------------------------------

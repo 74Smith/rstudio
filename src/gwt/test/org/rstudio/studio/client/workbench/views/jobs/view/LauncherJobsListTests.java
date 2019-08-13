@@ -19,6 +19,7 @@ import com.google.gwt.event.shared.GwtEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 
 import junit.framework.Assert;
+import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.studio.client.application.events.CrossWindowEvent;
 import org.rstudio.studio.client.application.events.FireEvents;
@@ -45,6 +46,11 @@ public class LauncherJobsListTests extends GWTTestCase
    
       public void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback)
       {
+      }
+
+      public void reset(SessionServer server)
+      {
+
       }
    };
    

@@ -50,7 +50,7 @@ public class ConnectionStatusToolbarButton extends ToolbarButton
       {
          Desktop.getFrame().getSessionServer(sessionServer ->
          {
-            setTitle("Connected to " + sessionServer);
+            setTitle("Connected to " + sessionServer.getName());
          });
       }
 

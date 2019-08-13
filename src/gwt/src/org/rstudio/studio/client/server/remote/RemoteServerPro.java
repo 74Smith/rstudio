@@ -22,6 +22,7 @@ import com.google.gwt.json.client.JSONString;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
+import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.JSONUtils;
@@ -215,5 +216,12 @@ public class RemoteServerPro extends RemoteServer
       sendRequest(RPC_SCOPE, "get_job_container_user", callback);
    }
 
+   @Override
+   public void setSessionServer(SessionServer server)
+   {
+      sessionServer_ = server;
+   }
+
    private String connectionMsgId_ = "";
+   private SessionServer sessionServer_;
 }

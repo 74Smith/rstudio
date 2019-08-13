@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.google.inject.Inject;
 import org.rstudio.core.client.DebouncedCommand;
+import org.rstudio.core.client.SessionServer;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 
@@ -242,7 +243,15 @@ public class LauncherJobsList extends Composite
    {
       setInitialJobs(listImpl_.getJobs());
    }
-  
+
+   public void reset(SessionServer server)
+   {
+      // resets the state of this launcher object and its dependencies
+      // in preparation for connecting to a different launcher server
+      listImpl_.clear();
+      launcherJobManager_.reset(server);
+   }
+
    private void updateVisibility()
    {
       scroll_.setVisible(jobCount() > 0);

@@ -16,6 +16,8 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import org.rstudio.core.client.SessionServer;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.resources.ImageResource2x;
@@ -23,6 +25,7 @@ import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarMenuButton;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -42,12 +45,14 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                                      Binder commandBinder,
                                      EventBus events,
                                      LauncherJobsList list,
-                                     LauncherJobSortMenu sortMenu)
+                                     LauncherJobSortMenu sortMenu,
+                                     LauncherJobServerSelectionMenu serverSelectionMenu)
    {
       commands_ = commands;
       events_ = events;
       list_ = list;
       sortMenu_ = sortMenu;
+      serverSelectionMenu_ = serverSelectionMenu;
    
       commandBinder.bind(commands, this);
       
@@ -117,6 +122,23 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
             sortMenu_);
    
       toolbar_.addLeftWidget(sortButton_);
+
+      if (Desktop.isRemoteDesktop())
+      {
+         toolbar_.addLeftSeparator();
+
+         serverSelectionButton_ = new ToolbarMenuButton(
+               "Showing jobs on ",
+               ToolbarButton.NoTitle,
+               new ImageResource2x(icons.more_actions2x()),
+               serverSelectionMenu_);
+
+         toolbar_.addLeftWidget(serverSelectionButton_);
+
+         serverSelectionMenu_.addCheckedItemChangedHandler(server -> {
+            reloadPane(server);
+         });
+      }
       
       progress_ = null;
    }
@@ -245,6 +267,24 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       list_.resort();
    }
 
+   private void reloadPane(SessionServer server)
+   {
+      // reset all internal launcher state since we are switching servers
+      list_.reset(server);
+
+      // update the dropdown to indicate where we are connecting to
+      String serverName = StringUtil.truncate(server.getName(), 10, "...");
+      serverSelectionButton_.setText("Showing jobs on " + serverName);
+
+      // connect to the remote launcher server via the desktop frame
+      // which will handle initial authorization and determining if the
+      // launcher is supported
+      Desktop.getFrame().connectToLauncherServer(server, success ->
+      {
+
+      });
+   }
+
    // widgets
    private JobOutputPanel output_;
    private SlidingLayoutPanel panel_;
@@ -252,6 +292,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    private final ToolbarButton allJobs_;
    private JobProgress progress_;
    private ToolbarMenuButton sortButton_;
+   private ToolbarMenuButton serverSelectionButton_;
    
    // internal state
    private String current_;
@@ -261,4 +302,5 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    private final EventBus events_;
    private final LauncherJobsList list_;
    private final LauncherJobSortMenu sortMenu_;
+   private final LauncherJobServerSelectionMenu serverSelectionMenu_;
 }
