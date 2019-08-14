@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
@@ -27,6 +28,8 @@ import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarMenuButton;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.LauncherServerEvent;
+import org.rstudio.studio.client.application.events.LauncherServerHandler;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
@@ -37,6 +40,7 @@ import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import java.util.List;
 
 public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
+                                        implements LauncherServerHandler
 {
    public interface Binder extends CommandBinder<Commands, LauncherJobsPaneWidgetsPro> {}
    
@@ -53,7 +57,9 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       list_ = list;
       sortMenu_ = sortMenu;
       serverSelectionMenu_ = serverSelectionMenu;
-   
+
+      events_.addHandler(LauncherServerEvent.TYPE, this);
+
       commandBinder.bind(commands, this);
       
       toolbar_ = new Toolbar("Launcher Jobs Tab");
@@ -267,13 +273,26 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       list_.resort();
    }
 
+   public void onLauncherServerEvent(LauncherServerEvent event)
+   {
+      switch (event.eventType())
+      {
+         case ServerConnectSucceeded:
+            break;
+
+         case ServerConnectFailed:
+            list_.empty_.setText("Jobs are currently unavailable for this server");
+            break;
+      }
+   }
+
    private void reloadPane(SessionServer server)
    {
       // reset all internal launcher state since we are switching servers
       list_.reset(server);
 
       // update the dropdown to indicate where we are connecting to
-      String serverName = StringUtil.truncate(server.getName(), 10, "...");
+      String serverName = StringUtil.truncate(server.getName(), 15, "...");
       serverSelectionButton_.setText("Showing jobs on " + serverName);
 
       // connect to the remote launcher server via the desktop frame

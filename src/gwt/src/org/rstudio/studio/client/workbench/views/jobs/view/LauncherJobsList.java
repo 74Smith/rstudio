@@ -250,6 +250,8 @@ public class LauncherJobsList extends Composite
       // in preparation for connecting to a different launcher server
       listImpl_.clear();
       launcherJobManager_.reset(server);
+
+      updateVisibility();
    }
 
    private void updateVisibility()

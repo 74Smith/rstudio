@@ -22,7 +22,6 @@ import com.google.inject.Provider;
 
 import org.rstudio.core.client.SerializedCommand;
 import org.rstudio.core.client.SerializedCommandQueue;
-import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
@@ -249,11 +248,9 @@ public class DesktopHooks
          globalDisplay_.showLicenseWarningBar(false, licenseMessage);
    }
 
-   void onLauncherServerConnected(SessionServer server, boolean connected)
+   void onLauncherServerEvent(String eventType)
    {
-      LauncherServerEvent.EventType type = connected ?
-            LauncherServerEvent.EventType.ServerConnectSucceeded :
-            LauncherServerEvent.EventType.ServerConnectFailed;
+      LauncherServerEvent.EventType type = LauncherServerEvent.EventType.valueOf(eventType);
       events_.fireEvent(new LauncherServerEvent(type));
    }
 
