@@ -23,6 +23,7 @@
 #include <QWebEngineCookieStore>
 
 #include "DesktopWebView.hpp"
+#include "RemoteDesktopSessionLauncherOverlay.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -121,6 +122,13 @@ public:
 
    void setSessionServer(const SessionServer& sessionServer)
    {
+      if (pMainWindow_->isRemoteDesktop() &&
+          pMainWindow_->getRemoteDesktopSessionLauncher()->sessionServer() == sessionServer)
+      {
+         // no need to connect to the server if this is a remote session that is already connected
+         return;
+      }
+
       LOCK_MUTEX(mutex_)
       {
          sessionServer_ = sessionServer;
