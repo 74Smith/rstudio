@@ -258,6 +258,13 @@ public Q_SLOTS:
    QJsonArray getSessionServers();
    void connectToLauncherServer(const QJsonObject& sessionServerJson);
 
+   void startLauncherJobStatusStream(QString jobId);
+   void stopLauncherJobStatusStream(QString jobId);
+   void controlLauncherJob(QString jobId, QString operation);
+   void submitLauncherJob(const QJsonObject& job);
+   void getJobContainerUser();
+   void validateJobsConfig();
+
 private:
    void invokeReflowComment();
    Synctex& synctex();

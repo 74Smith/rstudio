@@ -1591,5 +1591,36 @@ void GwtCallback::connectToLauncherServer(const QJsonObject& sessionServerJson)
    pLauncher_->setSessionServer(server);
 }
 
+void GwtCallback::startLauncherJobStatusStream(QString jobId)
+{
+   pLauncher_->startLauncherJobStatusStream(jobId.toStdString());
+}
+
+void GwtCallback::stopLauncherJobStatusStream(QString jobId)
+{
+   pLauncher_->stopLauncherJobStatusStream(jobId.toStdString());
+}
+
+void GwtCallback::controlLauncherJob(QString jobId, QString operation)
+{
+   pLauncher_->controlLauncherJob(jobId.toStdString(), operation.toStdString());
+}
+
+void GwtCallback::submitLauncherJob(const QJsonObject& job)
+{
+   QJsonDocument doc(job);
+   pLauncher_->submitLauncherJob(doc.toJson().toStdString());
+}
+
+void GwtCallback::getJobContainerUser()
+{
+   pLauncher_->getJobContainerUser();
+}
+
+void GwtCallback::validateJobsConfig()
+{
+   pLauncher_->validateJobsConfig();
+}
+
 } // namespace desktop
 } // namespace rstudio

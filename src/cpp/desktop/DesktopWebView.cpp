@@ -209,6 +209,7 @@ bool WebView::event(QEvent* event)
 
 void WebView::closeEvent(QCloseEvent*)
 {
+   onClose();
 }
 
 namespace {

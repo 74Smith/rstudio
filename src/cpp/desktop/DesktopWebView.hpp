@@ -54,6 +54,7 @@ public:
 
 Q_SIGNALS:
   void onCloseWindowShortcut();
+  void onClose();
 
 public Q_SLOTS:
 

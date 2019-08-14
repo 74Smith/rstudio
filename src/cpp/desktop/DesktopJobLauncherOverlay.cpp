@@ -30,11 +30,15 @@ namespace desktop {
 
 using namespace rstudio::core;
 
+#define kServerConnectSucceeded "ServerConnectSucceeded"
+#define kServerConnectFailed    "ServerConnectFailed"
+
 class JobLauncherImpl : public QObject
 {
 public:
    explicit JobLauncherImpl(MainWindow* pMainWindow) :
-      pMainWindow_(pMainWindow)
+      pMainWindow_(pMainWindow),
+      authenticating_(false)
    {
       connect(profile_.cookieStore(),
               &QWebEngineCookieStore::cookieAdded,
@@ -42,82 +46,59 @@ public:
               &JobLauncherImpl::onCookieAdded);
    }
 
-   Error startLauncherJobStatusStream(const std::string& jobId,
-                                      const boost::function<void(bool)>& onSuccess,
-                                      http::ErrorHandler& onError)
+   void startLauncherJobStatusStream(const std::string& jobId)
    {
       Error error = ensureSessionServerSet();
       if (error)
-         return error;
-
-      return Success();
+      {
+         LOG_ERROR(error);
+      }
    }
 
-   Error stopLauncherJobStatusStream(const std::string& jobId,
-                                     const boost::function<void (bool)>& onSuccess,
-                                     http::ErrorHandler& onError)
+   void stopLauncherJobStatusStream(const std::string& jobId)
    {
       Error error = ensureSessionServerSet();
       if (error)
-         return error;
-
-      return Success();
+      {
+         LOG_ERROR(error);
+      }
    }
 
-   Error controlLauncherJob(const std::string& jobId,
-                            const std::string& operation,
-                            const boost::function<void(bool)>& onSuccess,
-                            http::ErrorHandler& onError)
+   void controlLauncherJob(const std::string& jobId,
+                           const std::string& operation)
    {
       Error error = ensureSessionServerSet();
       if (error)
-         return error;
-
-      return Success();
+      {
+         LOG_ERROR(error);
+      }
    }
 
-   Error submitLauncherJob(const core::json::Object& launcherJob,
-                           const boost::function<void(const core::json::Object&)>& onSuccess,
-                           http::ErrorHandler& onError)
+   void submitLauncherJob(const std::string& launcherJobJson)
    {
       Error error = ensureSessionServerSet();
       if (error)
-         return error;
-
-      return Success();
+      {
+         LOG_ERROR(error);
+      }
    }
 
-   Error getJobs(const std::vector<std::string>& fields,
-                 const std::vector<std::string>& statuses,
-                 const std::vector<std::string>& tags,
-                 const boost::function<void(const json::Array&)>& onSuccess,
-                 http::ErrorHandler& onError)
+   void validateJobsConfig()
    {
       Error error = ensureSessionServerSet();
       if (error)
-         return error;
-
-      return Success();
+      {
+         LOG_ERROR(error);
+      }
    }
 
-   Error validateJobsConfig(const boost::function<void(bool)>& onSuccess,
-                            http::ErrorHandler& onError)
+   void getJobContainerUser()
    {
       Error error = ensureSessionServerSet();
       if (error)
-         return error;
-
-      return Success();
-   }
-
-   Error getJobContainerUser(const boost::function<void(const json::Object&)>& onSuccess,
-                             http::ErrorHandler& onError)
-   {
-      Error error = ensureSessionServerSet();
-      if (error)
-         return error;
-
-      return Success();
+      {
+         LOG_ERROR(error);
+      }
    }
 
    void setSessionServer(const SessionServer& sessionServer)
@@ -129,7 +110,7 @@ public:
          return;
       }
 
-      LOCK_MUTEX(mutex_)
+      RECURSIVE_LOCK_MUTEX(mutex_)
       {
          sessionServer_ = sessionServer;
 
@@ -144,7 +125,7 @@ public:
 private:
    Error ensureSessionServerSet()
    {
-      LOCK_MUTEX(mutex_)
+      RECURSIVE_LOCK_MUTEX(mutex_)
       {
          if (!sessionServer_.has_value())
          {
@@ -165,14 +146,14 @@ private:
           cookieName == "csrf-token" ||
           cookieName == "persist-auth")
       {
-         LOCK_MUTEX(mutex_)
+         RECURSIVE_LOCK_MUTEX(mutex_)
          {
             authCookies_[sessionServer_->label() + "." + cookieName] = cookie;
 
-            if (pAuthWindow_)
+            if (authenticating_)
             {
-               pAuthWindow_->stop();
-               pAuthWindow_->close();
+               closeAuthWindow();
+               deliverEvent(kServerConnectSucceeded);
             }
          }
          END_LOCK_MUTEX
@@ -181,6 +162,8 @@ private:
 
    void signIn()
    {
+      authenticating_ = true;
+
       std::string authUrl = sessionServer_->url();
       if (!boost::ends_with(authUrl, "/"))
          authUrl += "/";
@@ -189,6 +172,17 @@ private:
       // open a browser window and navigate to the sign in url so that
       // future requests to the server are properly authenticated
       pAuthWindow_ = boost::make_shared<WebView>(&profile_, QStringLiteral("Sign in"), nullptr, true);
+
+      connect(pAuthWindow_.get(),
+              &QWebEngineView::loadFinished,
+              this,
+              &JobLauncherImpl::onAuthUrlLoaded);
+
+      connect(pAuthWindow_.get(),
+              &WebView::onClose,
+              this,
+              &JobLauncherImpl::onAuthWindowClosed);
+
       pAuthWindow_->load(QUrl(QString::fromStdString(authUrl)));
       pAuthWindow_->show();
       pAuthWindow_->activateWindow();
@@ -231,7 +225,54 @@ private:
       return true;
    }
 
-   boost::mutex mutex_;
+   void onAuthUrlLoaded(bool success)
+   {
+      if (!success)
+      {
+         RECURSIVE_LOCK_MUTEX(mutex_)
+         {
+            closeAuthWindow();
+         }
+         END_LOCK_MUTEX
+
+         deliverEvent(kServerConnectFailed);
+      }
+   }
+
+   void onAuthWindowClosed()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         if (authenticating_)
+         {
+            // user closed the window before properly authenticating
+            authenticating_ = false;
+            deliverEvent(kServerConnectFailed);
+         }
+      }
+      END_LOCK_MUTEX
+   }
+
+   void closeAuthWindow()
+   {
+      authenticating_ = false;
+
+      if (pAuthWindow_)
+      {
+         pAuthWindow_->stop();
+         pAuthWindow_->close();
+      }
+   }
+
+   void deliverEvent(const std::string& eventType)
+   {
+      pMainWindow_->webView()->page()->runJavaScript(
+            QString::fromUtf8("window.desktopHooks.onLauncherServerEvent('") +
+            QString::fromStdString(eventType) +
+            QString::fromUtf8("');"));
+   }
+
+   boost::recursive_mutex mutex_;
 
    MainWindow* pMainWindow_;
 
@@ -240,6 +281,8 @@ private:
    boost::shared_ptr<WebView> pAuthWindow_;
 
    std::map<std::string, QNetworkCookie> authCookies_;
+
+   bool authenticating_;
 };
 
 JobLauncher::JobLauncher(MainWindow* pMainWindow)
@@ -247,54 +290,35 @@ JobLauncher::JobLauncher(MainWindow* pMainWindow)
    pImpl_.reset(new JobLauncherImpl(pMainWindow));
 }
 
-Error JobLauncher::startLauncherJobStatusStream(const std::string& jobId,
-                                                const boost::function<void(bool)>& onSuccess,
-                                                http::ErrorHandler& onError)
+void JobLauncher::startLauncherJobStatusStream(const std::string& jobId)
 {
-   return pImpl_->startLauncherJobStatusStream(jobId, onSuccess, onError);
+   pImpl_->startLauncherJobStatusStream(jobId);
 }
 
-Error JobLauncher::stopLauncherJobStatusStream(const std::string& jobId,
-                                               const boost::function<void(bool)>& onSuccess,
-                                               http::ErrorHandler& onError)
+void JobLauncher::stopLauncherJobStatusStream(const std::string& jobId)
 {
-   return pImpl_->stopLauncherJobStatusStream(jobId, onSuccess, onError);
+   pImpl_->stopLauncherJobStatusStream(jobId);
 }
 
-Error JobLauncher::controlLauncherJob(const std::string& jobId,
-                                      const std::string& operation,
-                                      const boost::function<void(bool)>& onSuccess,
-                                      http::ErrorHandler& onError)
+void JobLauncher::controlLauncherJob(const std::string& jobId,
+                                     const std::string& operation)
 {
-   return pImpl_->controlLauncherJob(jobId, operation, onSuccess, onError);
+   pImpl_->controlLauncherJob(jobId, operation);
 }
 
-Error JobLauncher::submitLauncherJob(const core::json::Object& launcherJob,
-                                     const boost::function<void(const core::json::Object&)>& onSuccess,
-                                     http::ErrorHandler& onError)
+void JobLauncher::submitLauncherJob(const std::string& launcherJobJson)
 {
-   return pImpl_->submitLauncherJob(launcherJob, onSuccess, onError);
+   pImpl_->submitLauncherJob(launcherJobJson);
 }
 
-Error JobLauncher::getJobs(const std::vector<std::string>& fields,
-                           const std::vector<std::string>& statuses,
-                           const std::vector<std::string>& tags,
-                           const boost::function<void(const json::Array&)>& onSuccess,
-                           http::ErrorHandler& onError)
+void JobLauncher::validateJobsConfig()
 {
-   return pImpl_->getJobs(fields, statuses, tags, onSuccess, onError);
+   pImpl_->validateJobsConfig();
 }
 
-Error JobLauncher::validateJobsConfig(const boost::function<void(bool)>& onSuccess,
-                                      http::ErrorHandler& onError)
+void JobLauncher::getJobContainerUser()
 {
-   return pImpl_->validateJobsConfig(onSuccess, onError);
-}
-
-Error JobLauncher::getJobContainerUser(const boost::function<void(const json::Object&)>& onSuccess,
-                                       http::ErrorHandler& onError)
-{
-   return pImpl_->getJobContainerUser(onSuccess, onError);
+   pImpl_->getJobContainerUser();
 }
 
 void JobLauncher::setSessionServer(const SessionServer& sessionServer)

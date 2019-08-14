@@ -34,34 +34,18 @@ class JobLauncher
 public:
     explicit JobLauncher(MainWindow* pMainWindow);
 
-    core::Error startLauncherJobStatusStream(const std::string& jobId,
-                                             const boost::function<void(bool)>& onSuccess,
-                                             core::http::ErrorHandler& onError);
+    void startLauncherJobStatusStream(const std::string& jobId);
 
-    core::Error stopLauncherJobStatusStream(const std::string& jobId,
-                                            const boost::function<void(bool)>& onSuccess,
-                                            core::http::ErrorHandler& onError);
+    void stopLauncherJobStatusStream(const std::string& jobId);
 
-    core::Error controlLauncherJob(const std::string& jobId,
-                                   const std::string& operation,
-                                   const boost::function<void(bool)>& onSuccess,
-                                   core::http::ErrorHandler& onError);
+    void controlLauncherJob(const std::string& jobId,
+                            const std::string& operation);
 
-    core::Error submitLauncherJob(const core::json::Object& launcherJob,
-                                  const boost::function<void(const core::json::Object&)>& onSuccess,
-                                  core::http::ErrorHandler& onError);
+    void submitLauncherJob(const std::string& launcherJobJson);
 
-    core::Error getJobs(const std::vector<std::string>& fields,
-                        const std::vector<std::string>& statuses,
-                        const std::vector<std::string>& tags,
-                        const boost::function<void(const core::json::Array&)>& onSuccess,
-                        core::http::ErrorHandler& onError);
+    void validateJobsConfig();
 
-    core::Error validateJobsConfig(const boost::function<void(bool)>& onSuccess,
-                                   core::http::ErrorHandler& onError);
-
-    core::Error getJobContainerUser(const boost::function<void(const core::json::Object&)>& onSuccess,
-                                    core::http::ErrorHandler& onError);
+    void getJobContainerUser();
 
     void setSessionServer(const SessionServer& sessionServer);
 
