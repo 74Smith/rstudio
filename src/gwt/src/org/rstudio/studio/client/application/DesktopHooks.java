@@ -22,6 +22,7 @@ import com.google.inject.Provider;
 
 import org.rstudio.core.client.SerializedCommand;
 import org.rstudio.core.client.SerializedCommandQueue;
+import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
@@ -30,6 +31,7 @@ import org.rstudio.core.client.js.JsObjectInjector;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.LauncherServerEvent;
 import org.rstudio.studio.client.application.events.SaveActionChangedEvent;
 import org.rstudio.studio.client.application.events.SaveActionChangedHandler;
 import org.rstudio.studio.client.application.events.SuicideEvent;
@@ -245,6 +247,14 @@ public class DesktopHooks
          globalDisplay_.hideWarningBar();
       else
          globalDisplay_.showLicenseWarningBar(false, licenseMessage);
+   }
+
+   void onLauncherServerConnected(SessionServer server, boolean connected)
+   {
+      LauncherServerEvent.EventType type = connected ?
+            LauncherServerEvent.EventType.ServerConnectSucceeded :
+            LauncherServerEvent.EventType.ServerConnectFailed;
+      events_.fireEvent(new LauncherServerEvent(type));
    }
 
    private final Commands commands_;

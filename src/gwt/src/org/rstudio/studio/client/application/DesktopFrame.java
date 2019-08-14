@@ -211,5 +211,5 @@ public interface DesktopFrame extends JavaScriptPassthrough
 
    void getSessionServer(CommandWithArg<SessionServer> callback);
    void getSessionServers(CommandWithArg<JsArray<SessionServer>> callback);
-   void connectToLauncherServer(SessionServer server, CommandWithArg<Boolean> callback);
+   void connectToLauncherServer(SessionServer server);
 }

@@ -278,12 +278,10 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
 
       // connect to the remote launcher server via the desktop frame
       // which will handle initial authorization and determining if the
-      // launcher is supported
-      Desktop.getFrame().connectToLauncherServer(server, success ->
-      {
-
-      });
+      // launcher is supported - we are notified of completion via a desktop hook
+      Desktop.getFrame().connectToLauncherServer(server);
    }
+
 
    // widgets
    private JobOutputPanel output_;
