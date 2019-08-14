@@ -20,8 +20,8 @@
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncClient.hpp>
 
-#include <server_core/DistributedEvents.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/DistributedEvents.hpp>
+#include <core/SocketRpc.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -42,7 +42,7 @@
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
 using namespace rstudio::core;
-using namespace rstudio::server_core::distributed_events;
+using namespace rstudio::core::distributed_events;
 
 enum StreamType
 {
@@ -1161,7 +1161,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          if (streamType == DistEvtStream)
          {
             // emit a distributed event containing the job status update details
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
@@ -1270,7 +1270,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
          if (streamType == DistEvtStream)
          {
             // emit a distributed event containing the job status update details
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
@@ -1473,7 +1473,7 @@ void startJobOutputStream(const std::string& username,
 
          if (streamType == DistEvtStream)
          {
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobOutput, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobOutput, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
@@ -1591,7 +1591,7 @@ void startJobResourceUtilizationStream(const std::string& username,
 
          if (streamType == DistEvtStream)
          {
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobResourceUtilization, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobResourceUtilization, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else

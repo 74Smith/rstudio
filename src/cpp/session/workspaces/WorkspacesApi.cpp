@@ -21,7 +21,7 @@
 #include <core/Error.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/r_util/RActiveSessions.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/FileMonitor.hpp>
 #include <core/system/PosixSystem.hpp>

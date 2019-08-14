@@ -60,9 +60,9 @@ namespace rstudio {
 namespace server {
 namespace distributed_events {
 
-RSTUDIO_BOOST_SIGNAL<void (const server_core::DistributedEvent&)> onServerDistributedEvent;
+RSTUDIO_BOOST_SIGNAL<void (const core::DistributedEvent&)> onServerDistributedEvent;
 
-void addServerDistributedEventHandler(server_core::DistributedEventSyncHandler handler)
+void addServerDistributedEventHandler(core::DistributedEventSyncHandler handler)
 {
    onServerDistributedEvent.connect(handler);
 }

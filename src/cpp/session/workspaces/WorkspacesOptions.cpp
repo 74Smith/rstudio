@@ -18,7 +18,7 @@
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/SafeConvert.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>

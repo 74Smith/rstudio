@@ -38,7 +38,7 @@
 #include <server_core/SecureDictionary.hpp>
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/sessions/SessionSignature.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
 #include <server/jupyter/Jupyter.hpp>

@@ -19,7 +19,7 @@
 #include "../load_balancer/LoadBalancer.hpp"
 #include "../ServerDistributedEvents.hpp"
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Crypto.hpp>
@@ -30,8 +30,6 @@ namespace rstudio {
 namespace server {
 namespace auth {
 namespace handler {
-
-using namespace rstudio::server_core;
 
 void onCookieRevoked(const std::string& cookie)
 {
@@ -49,9 +47,9 @@ void onCookieRevoked(const std::string& cookie)
    data["payload"] = encryptedCookie;
    DistributedEvent event(DistEvtRevokedCookie, data, "server");
 
-   Error error = server_core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
-                                                                       kDistEvtTargetServer,
-                                                                       event);
+   Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
+                                                                kDistEvtTargetServer,
+                                                                event);
    if (error)
       LOG_ERROR(error);
 }

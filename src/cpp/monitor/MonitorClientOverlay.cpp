@@ -22,6 +22,7 @@
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <core/http/Request.hpp>
 
@@ -34,8 +35,6 @@
 
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
-
-#include <server_core/SocketRpc.hpp>
 
 #include "http/Constants.hpp"
 

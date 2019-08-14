@@ -25,7 +25,7 @@
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/r_util/RUserData.hpp>
 #include <server_core/SecureKeyFile.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <server/ServerConstants.hpp>
 #include <server/ServerProcessMonitor.hpp>
@@ -176,7 +176,7 @@ Error initialize()
    if (error)
       return error;
 
-   error = server_core::socket_rpc::initializeSecret(s_rpcSecret);
+   error = core::socket_rpc::initializeSecret(s_rpcSecret);
    if (error)
       return error;
 

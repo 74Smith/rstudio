@@ -15,11 +15,11 @@
 
 #include "SessionOverlay.hpp"
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/http/URL.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 
 #include "SessionCollabEdit.hpp"
 #include "SessionCollabNotebook.hpp"
@@ -38,7 +38,6 @@
 #include <session/SessionServerRpc.hpp>
 
 using namespace rstudio::core ;
-using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace session {  

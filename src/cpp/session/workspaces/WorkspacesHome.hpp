@@ -67,7 +67,7 @@ void updateSessionLaunchParamsHandler(
 void downloadSessionRequestHandler(const core::http::Request& request,
                                    core::http::Response* pResponse);
 
-void handleEvent(const server_core::DistributedEvent& event,
+void handleEvent(const core::DistributedEvent& event,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 void initialize();
