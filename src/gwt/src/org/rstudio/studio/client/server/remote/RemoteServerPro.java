@@ -111,6 +111,12 @@ public class RemoteServerPro extends RemoteServer
    }
 
    @Override
+   public void resetLauncherJobs(ServerRequestCallback<Void> callback)
+   {
+      sendRequest(RPC_SCOPE, "launcher_jobs_reset", callback);
+   }
+
+   @Override
    public void controlLauncherJob(String jobId,
                                   String operation,
                                   ServerRequestCallback<Boolean> callback)
@@ -216,12 +222,5 @@ public class RemoteServerPro extends RemoteServer
       sendRequest(RPC_SCOPE, "get_job_container_user", callback);
    }
 
-   @Override
-   public void setSessionServer(SessionServer server)
-   {
-      sessionServer_ = server;
-   }
-
    private String connectionMsgId_ = "";
-   private SessionServer sessionServer_;
 }

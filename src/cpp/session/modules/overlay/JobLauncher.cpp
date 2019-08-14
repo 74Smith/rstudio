@@ -682,7 +682,7 @@ void refreshJobs()
 }
 
 Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
-                           json::JsonRpcResponse* /*pResponse*/)
+                          json::JsonRpcResponse* /*pResponse*/)
 {
    // Refresh jobs is invoked whenever Jobs tab is selected in the UI.
    // The first time we pre-fetch the full jobs list for this user and
@@ -697,6 +697,19 @@ Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
          []() {refreshJobs(); return true; });
 
    refresh.execute();
+   return Success();
+}
+
+Error resetJobs(const json::JsonRpcRequest& /*request*/,
+                json::JsonRpcResponse* /*pResponse*/)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      s_launcherJobs.clear();
+      jobs::removeAllLauncherJobs();
+   }
+   END_LOCK_MUTEX
+
    return Success();
 }
 
@@ -866,6 +879,7 @@ Error initialize()
    ExecBlock initBlock;
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_reset", resetJobs))
          (bind(module_context::registerAsyncRpcMethod, "validate_jobs_config", validateJobsConfigAsync))
          (bind(module_context::registerRpcMethod, "get_job_container_user", getJobContainerUser))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));

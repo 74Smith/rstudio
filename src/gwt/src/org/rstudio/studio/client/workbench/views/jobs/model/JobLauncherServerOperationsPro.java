@@ -27,6 +27,7 @@ public interface JobLauncherServerOperationsPro
    void startLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
    void stopLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
    void refreshLauncherJobs(ServerRequestCallback<Void> callback);
+   void resetLauncherJobs(ServerRequestCallback<Void> callback);
    void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback);
    void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback);
    void launchSession(String sessionUrl, String username, LaunchSpec launchSpec,
@@ -37,6 +38,5 @@ public interface JobLauncherServerOperationsPro
                                   ServerRequestCallback<Void> callback);
    void validateJobsConfig(ServerRequestCallback<Boolean> callback);
    void getJobContainerUser(ServerRequestCallback<JobContainerUser> callback);
-   void setSessionServer(SessionServer server);
 }
 
