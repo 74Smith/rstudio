@@ -45,6 +45,7 @@
 #include "DesktopRVersion.hpp"
 #include "DesktopMainWindow.hpp"
 #include "DesktopSynctex.hpp"
+#include "DesktopJobLauncherOverlay.hpp"
 #include "RemoteDesktopSessionLauncherOverlay.hpp"
 
 #ifdef __APPLE__
@@ -71,6 +72,7 @@ extern QString scratchPath;
 GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner, bool isRemoteDesktop)
    : pMainWindow_(pMainWindow),
      pOwner_(pOwner),
+     pLauncher_(new JobLauncher(pMainWindow)),
      isRemoteDesktop_(isRemoteDesktop),
      pSynctex_(nullptr),
      pendingQuit_(PendingQuitNone)
@@ -1583,10 +1585,10 @@ QJsonArray GwtCallback::getSessionServers()
    return serversArray;
 }
 
-bool GwtCallback::connectToLauncherServer(const QJsonObject& sessionServerJson)
+void GwtCallback::connectToLauncherServer(const QJsonObject& sessionServerJson)
 {
    SessionServer server = SessionServer::fromJson(sessionServerJson);
-   return false;
+   pLauncher_->setSessionServer(server);
 }
 
 } // namespace desktop

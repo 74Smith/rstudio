@@ -35,6 +35,11 @@ public:
                     QWidget *parent = nullptr,
                     bool allowExternalNavigate = false);
 
+   explicit WebView(QWebEngineProfile *profile,
+                    QUrl baseUrl = QUrl(),
+                    QWidget *parent = nullptr,
+                    bool allowExternalNavigate = false);
+
    void setBaseUrl(const QUrl& baseUrl);
    QUrl baseUrl();
 
@@ -62,6 +67,8 @@ protected Q_SLOTS:
    void openFile(QString file);
 
 private:
+   void init();
+
    QUrl baseUrl_;
    WebPage* pWebPage_;
 };

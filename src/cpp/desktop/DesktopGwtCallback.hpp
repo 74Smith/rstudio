@@ -34,6 +34,7 @@ namespace desktop {
 class MainWindow;
 class GwtWindow;
 class Synctex;
+class JobLauncher;
 
 enum PendingQuit 
 {
@@ -255,7 +256,7 @@ public Q_SLOTS:
 
    QJsonObject getSessionServer();
    QJsonArray getSessionServers();
-   bool connectToLauncherServer(const QJsonObject& sessionServerJson);
+   void connectToLauncherServer(const QJsonObject& sessionServerJson);
 
 private:
    void invokeReflowComment();
@@ -267,6 +268,7 @@ private:
    void doAction(QKeySequence::StandardKey key);
    MainWindow* pMainWindow_;
    GwtWindow* pOwner_;
+   JobLauncher* pLauncher_;
    bool isRemoteDesktop_;
    Synctex* pSynctex_;
    int pendingQuit_;
