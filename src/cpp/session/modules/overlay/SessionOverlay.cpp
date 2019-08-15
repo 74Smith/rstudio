@@ -64,9 +64,16 @@ void deliverDistributedEvent(const DistributedEvent& event)
 
 Error initializeDistributedEvents()
 {
+   // register two endpoints for RPC - one invokable only from the server
+   // and one reachable as an "RPC" for use by remote desktop
    Error error = module_context::registerUriHandler(kDistributedEventsEndpoint,
                                                     distributed_events::fireDistributedEvent);
 
+   if (error)
+      return error;
+
+   error = module_context::registerUriHandler("/rpc" kDistributedEventsEndpoint,
+                                              distributed_events::fireDistributedEvent);
    if (error)
       return error;
 

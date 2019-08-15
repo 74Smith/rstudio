@@ -21,7 +21,8 @@ public class LauncherServerEvent extends GwtEvent<LauncherServerHandler>
    public enum EventType
    {
       ServerConnectSucceeded,
-      ServerConnectFailed
+      ServerConnectFailed,
+      JobStatusStreamFailure
    }
 
    public LauncherServerEvent(EventType eventType)
