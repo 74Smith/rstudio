@@ -28,6 +28,12 @@ namespace activation {
 class VerifyConfig ;
 VerifyConfig& verifyConfig();
 
+// constants
+#define kLicenseModeSetting "licenseMode"
+#define kLicenseModeUnknown "unknown"
+#define kLicenseModeLocal   "local"
+#define kLicenseModeRemote  "remote"
+
 class VerifyConfig : boost::noncopyable
 {
 public:
@@ -44,9 +50,12 @@ public:
 
    void update(const std::string& proxy, bool offline);
 
+   void setLicenseMode(const std::string& mode);
+
    std::string proxy() const;
    bool offline() const;
    bool userspace() const;
+   std::string licenseMode() const;
 
    // Output info about verify-config file to stdout, as JSON. Examples:
    //
