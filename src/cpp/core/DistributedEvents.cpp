@@ -59,19 +59,6 @@ Error fireDistributedEventImpl(const std::string& requestBody,
    return Success();
 }
 
-void formatEventRequest(const std::string& targetType,
-                        const std::string& target,
-                        const DistributedEvent& distEvt,
-                        json::Object* pObj)
-{
-   // construct the event to broadcast
-   (*pObj)[kDistEvtTargetType] = targetType;
-   (*pObj)[kDistEvtTarget]     = target;
-   (*pObj)[kDistEvtEventType]  = distEvt.type();
-   (*pObj)[kDistEvtEventData]  = distEvt.data();
-   (*pObj)[kDistEvtOrigin]     = distEvt.origin();
-}
-
 } // anonymous namespace
 
 Error fireDistributedEventAsync(boost::shared_ptr<http::AsyncConnection> pConnection)
@@ -121,6 +108,19 @@ Error fireDistributedEvent(const http::Request& request,
    pResponse->setBody(oss.str());
 
    return Success();
+}
+
+void formatEventRequest(const std::string& targetType,
+                        const std::string& target,
+                        const DistributedEvent& distEvt,
+                        json::Object* pObj)
+{
+   // construct the event to broadcast
+   (*pObj)[kDistEvtTargetType] = targetType;
+   (*pObj)[kDistEvtTarget]     = target;
+   (*pObj)[kDistEvtEventType]  = distEvt.type();
+   (*pObj)[kDistEvtEventData]  = distEvt.data();
+   (*pObj)[kDistEvtOrigin]     = distEvt.origin();
 }
 
 Error emitDistributedEvent(const std::string& targetType,

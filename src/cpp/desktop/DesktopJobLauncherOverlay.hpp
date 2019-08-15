@@ -47,7 +47,9 @@ public:
 
     void getJobContainerUser();
 
-    void setSessionServer(const SessionServer& sessionServer);
+    bool setSessionServer(const SessionServer& sessionServer);
+
+    void signIn();
 
 private:
     boost::shared_ptr<JobLauncherImpl> pImpl_;

@@ -1585,10 +1585,15 @@ QJsonArray GwtCallback::getSessionServers()
    return serversArray;
 }
 
-void GwtCallback::connectToLauncherServer(const QJsonObject& sessionServerJson)
+bool GwtCallback::setLauncherServer(const QJsonObject& sessionServerJson)
 {
    SessionServer server = SessionServer::fromJson(sessionServerJson);
-   pLauncher_->setSessionServer(server);
+   return pLauncher_->setSessionServer(server);
+}
+
+void GwtCallback::connectToLauncherServer()
+{
+   pLauncher_->signIn();
 }
 
 void GwtCallback::startLauncherJobStatusStream(QString jobId)

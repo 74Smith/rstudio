@@ -497,5 +497,10 @@ void MainWindow::onUrlChanged(QUrl url)
    urlChanged(url);
 }
 
+WebView* MainWindow::getWebView()
+{
+   return webView();
+}
+
 } // namespace desktop
 } // namespace rstudio

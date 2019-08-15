@@ -256,7 +256,9 @@ public Q_SLOTS:
 
    QJsonObject getSessionServer();
    QJsonArray getSessionServers();
-   void connectToLauncherServer(const QJsonObject& sessionServerJson);
+
+   bool setLauncherServer(const QJsonObject& sessionServerJson);
+   void connectToLauncherServer();
 
    void startLauncherJobStatusStream(QString jobId);
    void stopLauncherJobStatusStream(QString jobId);

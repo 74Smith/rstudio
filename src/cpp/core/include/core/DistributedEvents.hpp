@@ -117,6 +117,15 @@ typedef boost::function<void (const DistributedEvent&)> DistributedEventSyncHand
 
 namespace distributed_events {
 
+// creates a json object from the distributed event
+// should only be invoked in cases where you need to construct and
+// send the http request yourself, as emitDistributedEvent takes
+// care of that for you
+void formatEventRequest(const std::string& targetType,
+                        const std::string& target,
+                        const DistributedEvent& distEvt,
+                        json::Object* pObj);
+
 // emit (broadcast) a distributed event to local server socket
 core::Error emitDistributedEvent(const std::string& targetType,
                                  const std::string& target,

@@ -39,7 +39,7 @@ void deliverDistributedEvent(const DistributedEvent& event)
 
 Error initializeDistributedEvents()
 {
-   Error error = module_context::registerUriHandler(kDistributedEventsEndpoint,
+   Error error = module_context::registerUriHandler("/rpc" kDistributedEventsEndpoint,
                                                     distributed_events::fireDistributedEvent);
 
    if (error)
