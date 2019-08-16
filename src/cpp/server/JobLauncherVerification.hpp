@@ -26,7 +26,7 @@ namespace server {
 namespace session_proxy {
 namespace overlay {
 
-core::Error verifyJobLauncher();
+core::Error verifyJobLauncher(const std::string& test);
 
 } // namespace overlay
 } // namespace session_proxy
