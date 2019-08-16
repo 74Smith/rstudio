@@ -22,12 +22,22 @@ public class LauncherServerEvent extends GwtEvent<LauncherServerHandler>
    {
       ServerConnectSucceeded,
       ServerConnectFailed,
-      JobStatusStreamFailure
+      JobStatusStreamFailure,
+      JobOutputStreamFailure,
+      JobControlSuccess,
+      JobControlFailure,
+      JobsEnabled,
+      JobsDisabled,
+      JobSubmitSuccess,
+      JobSubmitFailure,
+      GetContainerUserSuccess,
+      GetContainerUserFailure
    }
 
-   public LauncherServerEvent(EventType eventType)
+   public LauncherServerEvent(EventType eventType, String details)
    {
       eventType_ = eventType;
+      details_ = details;
    }
 
    public static final GwtEvent.Type<LauncherServerHandler> TYPE = new GwtEvent.Type<>();
@@ -48,6 +58,8 @@ public class LauncherServerEvent extends GwtEvent<LauncherServerHandler>
    {
       return eventType_;
    }
+   public String details() { return details_; }
 
    private EventType eventType_;
+   private String details_;
 }

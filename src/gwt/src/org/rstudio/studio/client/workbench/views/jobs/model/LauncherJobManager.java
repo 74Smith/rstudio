@@ -37,4 +37,11 @@ public class LauncherJobManager
       // resets the state of this launcher object and its dependencies
       // in preparation for connecting to a different launcher server
    }
+
+   public SessionServer getSessionServer()
+   {
+      // return the currently active Jobs session server
+      // or null if not in effect
+      return null;
+   }
 }

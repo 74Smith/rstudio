@@ -998,6 +998,34 @@ void getJobState(const std::string& username,
    }
 }
 
+void getUserDetails(const std::string& username,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   json::JsonRpcResponse response;
+
+   core::system::user::User userInfo;
+   Error error = core::system::user::userFromUsername(username, &userInfo);
+   if (error)
+   {
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+
+   json::Object user;
+   user["run_as_user_id"] =  static_cast<int>(userInfo.userId);
+   user["run_as_group_id"] = static_cast<int>(userInfo.groupId);
+   user["home_dir"] = userInfo.homeDirectory;
+
+   response.setResult(user);
+   pConnection->writeResponse();
+}
+
 void controlJob(const std::string& username,
                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -1765,6 +1793,8 @@ Error initialize()
                                     boost::bind(&getJobState, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/control_job",
                                     boost::bind(&controlJob, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_user_details",
+                                    boost::bind(&getUserDetails, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/status_stream",
                                     boost::bind(&startJobStatusStream, _1, _2, HttpStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_status_stream",

@@ -291,6 +291,10 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                                          ". The server's jobs will be unavailable until signed in.");
             onServerAuth();
             break;
+
+         case JobsDisabled:
+            list_.empty_.setText("The Jobs feature is not available for this server");
+            break;
       }
    }
 

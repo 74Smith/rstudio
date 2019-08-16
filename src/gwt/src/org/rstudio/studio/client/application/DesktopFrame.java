@@ -218,6 +218,8 @@ public interface DesktopFrame extends JavaScriptPassthrough
 
    void startLauncherJobStatusStream(String jobId);
    void stopLauncherJobStatusStream(String jobId);
+   void startLauncherJobOutputStream(String jobId);
+   void stopLauncherJobOutputStream(String jobId);
    void controlLauncherJob(String jobId, String operation);
    void submitLauncherJob(LauncherJob job);
    void getJobContainerUser();

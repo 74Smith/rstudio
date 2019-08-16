@@ -248,10 +248,10 @@ public class DesktopHooks
          globalDisplay_.showLicenseWarningBar(false, licenseMessage);
    }
 
-   void onLauncherServerEvent(String eventType)
+   void onLauncherServerEvent(String eventType, String details)
    {
       LauncherServerEvent.EventType type = LauncherServerEvent.EventType.valueOf(eventType);
-      events_.fireEvent(new LauncherServerEvent(type));
+      events_.fireEvent(new LauncherServerEvent(type, details));
    }
 
    private final Commands commands_;

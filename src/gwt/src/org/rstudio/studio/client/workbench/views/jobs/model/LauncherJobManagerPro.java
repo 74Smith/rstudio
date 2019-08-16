@@ -15,8 +15,10 @@
 
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import com.google.gwt.core.client.JsonUtils;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.studio.client.application.Desktop;
+import org.rstudio.studio.client.application.events.LauncherServerEvent;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
 import com.google.gwt.user.client.Timer;
@@ -235,7 +237,12 @@ public class LauncherJobManagerPro extends LauncherJobManager
          sessionServer_ = server;
          resetJobs();
       }
+   }
 
+   @Override
+   public SessionServer getSessionServer()
+   {
+      return sessionServer_;
    }
  
    // Command handlers -------------------------------------------------------
@@ -257,7 +264,54 @@ public class LauncherJobManagerPro extends LauncherJobManager
       showJobLauncherDialogPro(FileSystemItem.createFile(script));
    }
 
+   public void onLauncherServerEvent(LauncherServerEvent event)
+   {
+      switch (event.eventType())
+      {
+         case JobStatusStreamFailure:
+            Debug.logWarning("Job status stream failed to start");
+            break;
+
+         case JobControlFailure:
+            Debug.logWarning("Failed to perform control job operation");
+            break;
+
+         case JobSubmitFailure:
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                  GlobalDisplay.MSG_ERROR,
+                  "Error",
+                  "Unable to start the job.");
+            break;
+
+         case GetContainerUserSuccess:
+            String details = event.details();
+            try
+            {
+               JobContainerUser user = JsonUtils.safeEval(details);
+               submitContainerJob(launcherJob_, user.runAsUserId(), user.runAsGroupId(), user.homeDir());
+            }
+            catch (java.lang.IllegalArgumentException ex)
+            {
+               Debug.logException(ex);
+               displayContainerUserError();
+            }
+            break;
+
+         case GetContainerUserFailure:
+            displayContainerUserError();
+            break;
+      }
+   }
+
    // Private methods ---------------------------------------------------------
+
+   private void displayContainerUserError()
+   {
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+            GlobalDisplay.MSG_ERROR,
+            "Error",
+            "Unable to determine container owner.");
+   }
 
    private void resetJobs()
    {
@@ -316,6 +370,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       // populate container owner details
       if (Desktop.hasDesktopFrame() && sessionServer_ != null)
       {
+         launcherJob_ = launcherJob;
          Desktop.getFrame().getJobContainerUser();
       }
       else
@@ -324,30 +379,32 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
             @Override
             public void onResponseReceived(JobContainerUser response) {
-               launcherJob.container.runAsUserId = response.runAsUserId();
-               launcherJob.container.runAsGroupId = response.runAsGroupId();
-
-               // container won't have a $HOME, we assume it is mounted in same location in
-               // container as on the session's machine/container; we believe this will cover the 99%
-               // case; in future we might need UI affordance for customizing mounts when submitting
-               // a job and/or query the launcher-mounts to determine the correct mapping
-               EnvironmentValue home = new EnvironmentValue();
-               home.name = "HOME";
-               home.value = response.homeDir();
-               launcherJob.setEnvironmentValue(home);
-               submitLauncherJob(launcherJob);
+               submitContainerJob(launcherJob, response.runAsUserId(), response.runAsGroupId(), response.homeDir());
             }
 
             @Override
             public void onError(ServerError error) {
-               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-                     GlobalDisplay.MSG_ERROR,
-                     "Error",
-                     "Unable to determine container owner.");
+               displayContainerUserError();
                Debug.logError(error);
             }
          });
       }
+   }
+
+   private void submitContainerJob(LauncherJob launcherJob, int userId, int groupId, String homeDir)
+   {
+      launcherJob.container.runAsUserId = userId;
+      launcherJob.container.runAsGroupId = groupId;
+
+      // container won't have a $HOME, we assume it is mounted in same location in
+      // container as on the session's machine/container; we believe this will cover the 99%
+      // case; in future we might need UI affordance for customizing mounts when submitting
+      // a job and/or query the launcher-mounts to determine the correct mapping
+      EnvironmentValue home = new EnvironmentValue();
+      home.name = "HOME";
+      home.value = homeDir;
+      launcherJob.setEnvironmentValue(home);
+      submitLauncherJob(launcherJob);
    }
    
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
@@ -576,6 +633,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private Timer pingTimer_;
 
    private SessionServer sessionServer_;
+   private LauncherJob launcherJob_;
    
    // injected
    private final EventBus events_;
