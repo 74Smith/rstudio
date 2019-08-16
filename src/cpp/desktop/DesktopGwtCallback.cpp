@@ -1606,6 +1606,16 @@ void GwtCallback::stopLauncherJobStatusStream(QString jobId)
    pLauncher_->stopLauncherJobStatusStream(jobId.toStdString());
 }
 
+void GwtCallback::startLauncherJobOutputStream(QString jobId)
+{
+   pLauncher_->startLauncherJobOutputStream(jobId.toStdString());
+}
+
+void GwtCallback::stopLauncherJobOutputStream(QString jobId)
+{
+   pLauncher_->stopLauncherJobOutputStream(jobId.toStdString());
+}
+
 void GwtCallback::controlLauncherJob(QString jobId, QString operation)
 {
    pLauncher_->controlLauncherJob(jobId.toStdString(), operation.toStdString());
@@ -1613,8 +1623,25 @@ void GwtCallback::controlLauncherJob(QString jobId, QString operation)
 
 void GwtCallback::submitLauncherJob(const QJsonObject& job)
 {
+   // convert qt json object to core json object
    QJsonDocument doc(job);
-   pLauncher_->submitLauncherJob(doc.toJson().toStdString());
+   std::string jsonStr = doc.toJson().toStdString();
+
+   json::Value val;
+   Error error = json::parse(jsonStr, ERROR_LOCATION, &val);
+   if (error)
+   {
+      // a parse error should not occur here - if it does it indicates a programmer
+      // error while invoking this method - as such, forward on the invalid job
+      // so the appropriate error event is eventually delivered
+      LOG_ERROR(error);
+   }
+
+   json::Object obj;
+   if (val.type() == json::ObjectType)
+      obj = val.get_obj();
+
+   pLauncher_->submitLauncherJob(obj);
 }
 
 void GwtCallback::getJobContainerUser()

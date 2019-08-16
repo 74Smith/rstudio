@@ -262,6 +262,8 @@ public Q_SLOTS:
 
    void startLauncherJobStatusStream(QString jobId);
    void stopLauncherJobStatusStream(QString jobId);
+   void startLauncherJobOutputStream(QString jobId);
+   void stopLauncherJobOutputStream(QString jobId);
    void controlLauncherJob(QString jobId, QString operation);
    void submitLauncherJob(const QJsonObject& job);
    void getJobContainerUser();

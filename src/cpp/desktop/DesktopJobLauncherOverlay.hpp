@@ -38,10 +38,14 @@ public:
 
     void stopLauncherJobStatusStream(const std::string& jobId);
 
+    void startLauncherJobOutputStream(const std::string& jobId);
+
+    void stopLauncherJobOutputStream(const std::string& jobId);
+
     void controlLauncherJob(const std::string& jobId,
                             const std::string& operation);
 
-    void submitLauncherJob(const std::string& launcherJobJson);
+    void submitLauncherJob(const core::json::Object& jobObj);
 
     void validateJobsConfig();
 
