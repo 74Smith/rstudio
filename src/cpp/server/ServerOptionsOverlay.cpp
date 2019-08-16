@@ -145,7 +145,11 @@ void Options::addOverlayOptions(
       (kVerifyInstallationUserOption,
        value<std::string>(&overlayOptions_[kVerifyInstallationUserOption])
                                            ->default_value(""),
-       "run-as user for additional Job Launcher verification");
+       "run-as user for additional Job Launcher verification")
+      (kVerifyInstallationTestOption,
+       value<std::string>(&overlayOptions_[kVerifyInstallationTestOption])
+                                          ->default_value(""),
+       "specific verify-installation test to run, or empty to run all tests");
 
    pServer->add_options()
       (kServerNginxPathOption,

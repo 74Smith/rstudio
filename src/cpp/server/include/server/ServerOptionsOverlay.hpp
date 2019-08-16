@@ -21,6 +21,7 @@
 #include <server/ServerOptions.hpp>
 
 #define kVerifyInstallationUserOption              "verify-user"
+#define kVerifyInstallationTestOption              "verify-test"
 
 #define kServerNginxPathOption                     "server-nginx-path"
 #define kServerNginxConfTemplatePathOption         "server-nginx-conf-template-path"
