@@ -113,6 +113,13 @@ void VerifyConfig::update(const std::string& proxy, bool offline)
    settings_.endUpdate();
 }
 
+void VerifyConfig::setLicenseMode(const std::string& mode)
+{
+   settings_.beginUpdate();
+   settings_.set(kLicenseModeSetting, mode);
+   settings_.endUpdate();
+}
+
 std::string VerifyConfig::proxy() const
 {
    return settings_.get("proxy", "");
@@ -126,6 +133,11 @@ bool VerifyConfig::offline() const
 bool VerifyConfig::userspace() const
 {
    return userspace_;
+}
+
+std::string VerifyConfig::licenseMode() const
+{
+   return settings_.get(kLicenseModeSetting, kLicenseModeUnknown);
 }
 
 FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)
