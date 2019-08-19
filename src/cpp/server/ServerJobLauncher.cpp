@@ -1499,8 +1499,8 @@ Error initialize()
 
    // RPC used to detect if ad-hoc launcher jobs are available; this needs to be
    // available even if job-launcher and/or launcher jobs are not
-   session_rpc::addHandler("/job_launcher_rpc/jobs_feature_available",
-                           boost::bind(&getJobsFeatureAvailableRpcHandler, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/jobs_feature_available",
+                                    boost::bind(&getJobsFeatureAvailableRpcHandler, _1, _2));
 
    // do not initialize if the job launcher has not been set up in config
    if (getServerStringOption(kLauncherAddress).empty())

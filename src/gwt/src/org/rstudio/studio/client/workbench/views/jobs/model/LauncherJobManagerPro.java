@@ -19,6 +19,7 @@ import com.google.gwt.core.client.JsonUtils;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.LauncherServerEvent;
+import org.rstudio.studio.client.application.events.LauncherServerHandler;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
 import com.google.gwt.user.client.Timer;
@@ -58,7 +59,8 @@ import java.util.Optional;
 public class LauncherJobManagerPro extends LauncherJobManager
                                    implements LauncherJobRunScriptEvent.Handler,
                                               LauncherJobRunSelectionEvent.Handler,
-                                              LauncherJobStopEvent.Handler
+                                              LauncherJobStopEvent.Handler,
+                                              LauncherServerHandler
 {
    public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
 
@@ -86,6 +88,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
       events.addHandler(LauncherJobRunSelectionEvent.TYPE, this);
       events.addHandler(LauncherJobStopEvent.TYPE, this);
+      events.addHandler(LauncherServerEvent.TYPE, this);
 
       pingTimer_ = new Timer() {
    
@@ -299,6 +302,21 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
          case GetContainerUserFailure:
             displayContainerUserError();
+            break;
+
+         case JobsEnabled:
+            if (jobOperation_ != null)
+            {
+               jobOperation_.run();
+               jobOperation_ = null;
+            }
+            break;
+
+         case JobsDisabled:
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                  GlobalDisplay.MSG_ERROR,
+                  "Job Error",
+                  "Jobs cannot be started on this server");
             break;
       }
    }
@@ -516,6 +534,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       if (Desktop.hasDesktopFrame() && sessionServer_ != null)
       {
+         jobOperation_ = operation;
          Desktop.getFrame().validateJobsConfig();
          return;
       }
@@ -634,6 +653,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
 
    private SessionServer sessionServer_;
    private LauncherJob launcherJob_;
+   private Runnable jobOperation_;
    
    // injected
    private final EventBus events_;

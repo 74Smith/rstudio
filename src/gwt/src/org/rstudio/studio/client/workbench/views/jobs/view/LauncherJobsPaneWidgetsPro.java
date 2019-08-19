@@ -139,8 +139,9 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       {
          toolbar_.addLeftSeparator();
 
+         String sessionServerText = server_ != null ? server_.getName() : "";
          serverSelectionButton_ = new ToolbarMenuButton(
-               "Showing jobs on ",
+               "Showing jobs on " + sessionServerText,
                ToolbarButton.NoTitle,
                new ImageResource2x(icons.more_actions2x()),
                serverSelectionMenu_);
