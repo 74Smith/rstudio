@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 import org.rstudio.core.client.SessionServer;
@@ -135,7 +136,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    
       toolbar_.addLeftWidget(sortButton_);
 
-      if (Desktop.isRemoteDesktop())
+      Command installServerSelectToolbar = () ->
       {
          toolbar_.addLeftSeparator();
 
@@ -147,6 +148,23 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                serverSelectionMenu_);
 
          toolbar_.addLeftWidget(serverSelectionButton_);
+      };
+
+      if (Desktop.isRemoteDesktop())
+      {
+         installServerSelectToolbar.execute();
+      }
+      else
+      {
+         if (Desktop.isDesktop())
+         {
+            Desktop.getFrame().getSessionServers(servers -> {
+               if (servers.length() > 0)
+               {
+                  installServerSelectToolbar.execute();
+               }
+            });
+         }
       }
       
       progress_ = null;
