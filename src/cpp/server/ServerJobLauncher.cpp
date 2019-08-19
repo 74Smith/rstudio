@@ -1154,7 +1154,8 @@ void constructJob(const std::string& sessionUrl,
       // if this is a Jupyter notebook job, then we need to store a special tag
       // so that workspaces can construct the URL properly so that future session clicks
       // take the user to the notebook itself, and not the root of the session (the browse URL)
-      std::string notebookUrl = "/notebooks/";
+      std::string notebookUrl = profile.context.scope.isJupyterNotebook() ?
+               "/notebooks/" : "/lab/tree/";
       size_t pos = sessionUrl.find(notebookUrl);
       if (pos != std::string::npos)
       {
