@@ -978,6 +978,8 @@ private:
       http::URL url(baseUrl);
 
       std::string basePath = url.path();
+      if (boost::ends_with(basePath, "?launcherSession=1"))
+         boost::replace_last(basePath, "?launcherSession=1", "");
       if (!boost::ends_with(basePath, "/"))
           basePath += "/";
       basePath += "rpc";
