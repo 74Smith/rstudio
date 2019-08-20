@@ -24,6 +24,7 @@
 #include <core/http/CSRFToken.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Environment.hpp>
@@ -60,7 +61,8 @@ public:
    explicit JobLauncherImpl(MainWindow* pMainWindow) :
       pMainWindow_(pMainWindow),
       authenticating_(false),
-      localSession_(false)
+      localSession_(false),
+      rpcRouteServer_("Desktop RPC Router", "rpc_route")
    {
       // listen for changes to the cookie store so we know
       // when the user has signed in to any remote servers
@@ -79,12 +81,21 @@ public:
 
          localSession_ = true;
       }
+   }
 
-      // start a thread to work the io_service so we
-      // get callbacks delivered for our web requests
-      // start threads to handle processing of ioservice work items
-      boost::shared_ptr<boost::thread> pIoServiceThread_(
-               new boost::thread(&JobLauncherImpl::runServiceThread, this));
+   Error initialize()
+   {
+      // start a server to listen for RPC requests that need to be proxied
+      // this is used by the session in cases where it cannot call to the desktop frame
+      Error error = rpcRouteServer_.init("localhost", "0");
+      if (error)
+         return error;
+
+      rpcRouteServer_.setDefaultHandler(boost::bind(&JobLauncherImpl::onRpcConnection,
+                                                    shared_from_this(),
+                                                    _1));
+
+      return rpcRouteServer_.run();
    }
 
    void startLauncherJobStatusStream(const std::string& jobId)
@@ -449,7 +460,6 @@ public:
             {
                json::Object userDetails = rpcResponse.result().get_obj();
                std::string jsonStr = json::write(userDetails);
-
                deliverEvent(kGetContainerUserSuccess, jsonStr);
             }
             else
@@ -458,8 +468,6 @@ public:
                                  json::write(rpcResponse.result()));
                deliverEvent(kJobsDisabled);
             }
-
-            deliverEvent(kGetContainerUserSuccess);
          };
 
          auto onError = [=](const Error& error)
@@ -526,17 +534,19 @@ public:
       END_LOCK_MUTEX
    }
 
-
-private:
-   void runServiceThread()
+   int getProxyPortNumber()
    {
-      // create a work item to ensure that we do not exit when we run out
-      // of callbacks to run - we want to keep running until process shutdown
-      boost::asio::io_service::work work(ioService_);
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         return rpcRouteServer_.localEndpoint().port();
+      }
+      END_LOCK_MUTEX
 
-      ioService_.run();
+      // keep compiler happy
+      return 0;
    }
 
+private:
    Error ensureSessionServerSet()
    {
       if (!sessionServer_.has_value())
@@ -698,7 +708,7 @@ private:
 
                // start a timer to continuously refresh our credentials for this server
                pAuthRefreshTimer_.reset(
-                        new boost::asio::deadline_timer(ioService_,
+                        new boost::asio::deadline_timer(rpcRouteServer_.ioService(),
                                                         boost::posix_time::seconds(45)));
 
                pAuthRefreshTimer_->async_wait(boost::bind(&JobLauncherImpl::onAuthRefreshTimer,
@@ -896,6 +906,23 @@ private:
       }
    }
 
+   void constructRemoteRequest(const std::string& uri,
+                               const http::Request& requestToCopy,
+                               http::Request* pRequest)
+   {
+      pRequest->assign(requestToCopy);
+      pRequest->setUri(uri);
+
+      pRequest->setHost(http::URL(sessionServer_->url()).hostname());
+      for (const auto& pair : authCookies_)
+      {
+         if (boost::starts_with(pair.first, sessionServer_->label() + "."))
+         {
+            addRequestCookie(pair.second, pRequest);
+         }
+      }
+   }
+
    void constructLocalRequest(const std::string& uri,
                               const std::string& method,
                               http::Request* pRequest)
@@ -982,14 +1009,14 @@ private:
 
       if (useSsl)
       {
-         pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService_,
+         pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(rpcRouteServer_.ioService(),
                                                                  hostStr,
                                                                  portStr,
                                                                  true);
       }
       else
       {
-         pClient = boost::make_shared<http::TcpIpAsyncClient>(ioService_,
+         pClient = boost::make_shared<http::TcpIpAsyncClient>(rpcRouteServer_.ioService(),
                                                               hostStr,
                                                               portStr);
       }
@@ -1047,9 +1074,50 @@ private:
       END_LOCK_MUTEX
    }
 
+   void onRpcConnection(boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      const http::Request& request = pConnection->request();
+
+      if (boost::iequals(request.method(), "OPTIONS"))
+      {
+         // options request indicates that the browser is doing CORS checking
+         // so instead of forwarding this upstream, just respond with CORS headers
+         pConnection->response().setHeader("Access-Control-Allow-Origin", "*");
+         pConnection->response().setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+         pConnection->response().setHeader("Access-Control-Allow-Headers", "*");
+         pConnection->response().setStatusCode(http::status::Ok);
+         pConnection->writeResponse();
+         return;
+      }
+
+      // strip off the root from the uri to transform it into the upstream uri
+      // so we can send the request on to the session server
+      std::string uri = request.uri();
+      boost::replace_first(uri, "/rpc_route", std::string());
+
+      http::Request upstreamRequest;
+      constructRemoteRequest(uri, request, &upstreamRequest);
+
+      boost::shared_ptr<http::IAsyncClient> pClient = createClient(upstreamRequest);
+
+      auto onResponse = [=](const http::Response& response)
+      {
+         http::Header corsHeader("Access-Control-Allow-Origin", "*");
+         pConnection->response().assign(response, {corsHeader});
+         pConnection->writeResponse();
+      };
+
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR(error);
+         pConnection->response().setStatusCode(http::status::InternalServerError);
+         pConnection->writeResponse();
+      };
+
+      pClient->execute(onResponse, onError);
+   }
+
    boost::recursive_mutex mutex_;
-   boost::asio::io_service ioService_;
-   boost::shared_ptr<boost::thread> pIoServiceThread_;
    boost::shared_ptr<boost::asio::deadline_timer> pAuthRefreshTimer_;
 
    QWebEngineProfile profile_;
@@ -1066,11 +1134,17 @@ private:
    MainWindow* pMainWindow_;
    bool authenticating_;
    bool localSession_;
+   http::TcpIpAsyncServer rpcRouteServer_;
 };
 
 JobLauncher::JobLauncher(MainWindow* pMainWindow)
 {
    pImpl_.reset(new JobLauncherImpl(pMainWindow));
+}
+
+Error JobLauncher::initialize()
+{
+   return pImpl_->initialize();
 }
 
 void JobLauncher::startLauncherJobStatusStream(const std::string& jobId)
@@ -1122,6 +1196,11 @@ bool JobLauncher::setSessionServer(const SessionServer& sessionServer)
 void JobLauncher::signIn()
 {
    pImpl_->signIn();
+}
+
+int JobLauncher::getProxyPortNumber()
+{
+   return pImpl_->getProxyPortNumber();
 }
 
 } // namespace desktop

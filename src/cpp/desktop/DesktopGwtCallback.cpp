@@ -78,6 +78,17 @@ GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtWindow* pOwner, bool isRemo
      pendingQuit_(PendingQuitNone)
 {
    initialize();
+
+   Error error = pLauncher_->initialize();
+   if (error)
+   {
+      LOG_ERROR(error);
+      showError(nullptr,
+                QStringLiteral("Initialization error"),
+                QStringLiteral("Could not initialize Job Launcher"),
+                QString());
+      ::_exit(EXIT_FAILURE);
+   }
    
 #ifdef Q_OS_LINUX
    // assume light theme on startup (theme will be dynamically updated
@@ -1655,6 +1666,11 @@ void GwtCallback::getJobContainerUser()
 void GwtCallback::validateJobsConfig()
 {
    pLauncher_->validateJobsConfig();
+}
+
+int GwtCallback::getProxyPortNumber()
+{
+   return pLauncher_->getProxyPortNumber();
 }
 
 } // namespace desktop

@@ -224,4 +224,5 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void submitLauncherJob(LauncherJob job);
    void getJobContainerUser();
    void validateJobsConfig();
+   void getProxyPortNumber(CommandWithArg<Integer> callback);
 }

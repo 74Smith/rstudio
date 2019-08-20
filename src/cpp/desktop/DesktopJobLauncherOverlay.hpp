@@ -34,6 +34,8 @@ class JobLauncher
 public:
     explicit JobLauncher(MainWindow* pMainWindow);
 
+    core::Error initialize();
+
     void startLauncherJobStatusStream(const std::string& jobId);
 
     void stopLauncherJobStatusStream(const std::string& jobId);
@@ -54,6 +56,8 @@ public:
     bool setSessionServer(const SessionServer& sessionServer);
 
     void signIn();
+
+    int getProxyPortNumber();
 
 private:
     boost::shared_ptr<JobLauncherImpl> pImpl_;

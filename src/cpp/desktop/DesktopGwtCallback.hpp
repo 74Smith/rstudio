@@ -268,6 +268,7 @@ public Q_SLOTS:
    void submitLauncherJob(const QJsonObject& job);
    void getJobContainerUser();
    void validateJobsConfig();
+   int getProxyPortNumber();
 
 private:
    void invokeReflowComment();

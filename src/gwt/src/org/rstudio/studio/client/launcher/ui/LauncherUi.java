@@ -56,6 +56,13 @@ public class LauncherUi
    @JsOverlay
    public static void load(Runnable ready)
    {
+      load(ready, GWT.getHostPageBaseURL());
+   }
+
+   @JsOverlay
+   public static void load(Runnable ready, String baseUrl)
+   {
+      launcherUiLoader = new ExternalJavaScriptLoader(baseUrl + "/launcher/js/launcher.js");
       launcherUiLoader.addCallback(ready::run);
    }
    
@@ -122,13 +129,13 @@ public class LauncherUi
    }
 
    @JsOverlay
-   private final static ExternalJavaScriptLoader launcherUiLoader =
-      new ExternalJavaScriptLoader(GWT.getHostPageBaseURL() + "/launcher/js/launcher.js");
+   private static ExternalJavaScriptLoader launcherUiLoader;
    
    @JsOverlay
    private static RemoteServerPro serverPro()
    {
       return (RemoteServerPro) RStudioGinjector.INSTANCE.getServer();
    }
+
  }
 
