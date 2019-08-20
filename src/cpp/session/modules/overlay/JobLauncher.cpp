@@ -725,6 +725,7 @@ Error getJobContainerUser(const json::JsonRpcRequest& request,
    }
 
    json::Object containerUser;
+   containerUser["username"] = user.username;
    containerUser["run_as_user_id"] =  static_cast<int>(user.userId);
    containerUser["run_as_group_id"] = static_cast<int>(user.groupId);
    containerUser["home_dir"] = user.homeDirectory;

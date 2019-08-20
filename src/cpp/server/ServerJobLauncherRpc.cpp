@@ -1018,11 +1018,14 @@ void getUserDetails(const std::string& username,
    }
 
    json::Object user;
+   user["username"] = userInfo.username;
    user["run_as_user_id"] =  static_cast<int>(userInfo.userId);
    user["run_as_group_id"] = static_cast<int>(userInfo.groupId);
    user["home_dir"] = userInfo.homeDirectory;
 
    response.setResult(user);
+
+   json::setJsonRpcResponse(response, &pConnection->response());
    pConnection->writeResponse();
 }
 
