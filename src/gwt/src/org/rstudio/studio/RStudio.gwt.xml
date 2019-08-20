@@ -28,7 +28,7 @@
    <define-property name="rstudio.remoteDesktop" values="true,false"/>
    <property-provider name="rstudio.remoteDesktop"><![CDATA[
       // true if remote desktop hooks are injected
-      if (window.desktop)
+      if (window.remoteDesktop)
          return "true";
 
       // also true when run under QtWebEngine, which defers hook injection

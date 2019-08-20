@@ -58,7 +58,8 @@ Error initialize()
       initialize.addFunctions()
             (socket_rpc::initialize)
             (modules::job_launcher::initialize)
-            (server_rpc::initialize);
+            (server_rpc::initialize)
+            (initializeDistributedEvents);
 
       return initialize.execute();
    return Success();

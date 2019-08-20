@@ -26,7 +26,7 @@ public class LauncherJobServerSelectionMenu extends ToolbarPopupMenu
 {
    public LauncherJobServerSelectionMenu()
    {
-      if (!Desktop.isRemoteDesktop())
+      if (!Desktop.hasDesktopFrame())
          return;
 
       Desktop.getFrame().getSessionServer(connectedServer -> {
@@ -34,8 +34,19 @@ public class LauncherJobServerSelectionMenu extends ToolbarPopupMenu
             for (int i = 0; i < servers.length(); ++i)
             {
                final SessionServer server = servers.get(i);
-               addItem(new SessionServerMenuItem(server,
-                     server.getName() == connectedServer.getName(), (Command) () -> setCheckedServer(server)));
+
+               if (connectedServer.getName() != null)
+               {
+                  addItem(new SessionServerMenuItem(server,
+                         server.getName() == connectedServer.getName(),
+                         (Command) () -> setCheckedServerImpl(server, true)));
+               }
+               else
+               {
+                  addItem(new SessionServerMenuItem(server,
+                         i == 0,
+                         (Command) () -> setCheckedServerImpl(server, true)));
+               }
             }
          });
       });
@@ -51,7 +62,13 @@ public class LauncherJobServerSelectionMenu extends ToolbarPopupMenu
       fireChangedEvent();
    }
 
-   private void setCheckedServer(SessionServer server)
+   public void setCheckedServer(SessionServer server)
+   {
+      setCheckedServerImpl(server, false);
+   }
+
+   private void setCheckedServerImpl(SessionServer server,
+                                     boolean fireChangeEvent)
    {
       for (int i = 0; i < getItemCount(); ++i)
       {
@@ -60,7 +77,11 @@ public class LauncherJobServerSelectionMenu extends ToolbarPopupMenu
       }
 
       checkedServer_ = server;
-      fireChangedEvent();
+
+      if (fireChangeEvent)
+      {
+         fireChangedEvent();
+      }
    }
 
    private void fireChangedEvent()

@@ -259,6 +259,7 @@ Error addLauncherJob(const json::Object& job,
 // launcher calls.
 jobs::JobState adjustJobState(const std::string& jobId,
                               jobs::JobState reportedState,
+                              json::Object& job,
                               const boost::unique_lock<boost::mutex>& lock)
 {
    BOOST_ASSERT(lock.owns_lock());
@@ -278,29 +279,31 @@ jobs::JobState adjustJobState(const std::string& jobId,
    auto launcherJob = cachedJob->second;
    if (launcherJob.exitCode == boost::none)
    {
-      core::json::Value rpcResult;
-      std::string method("/job_launcher_rpc/get_job");
-      core::json::JsonRpcRequest request;
-      request.method = method;
-      request.params.push_back(jobId);
-      Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
-      if (error)
+      if (job.empty())
       {
-         LOG_ERROR(error);
-         return reportedState;
-      }
-      json::Object job;
-      error = json::readObject(rpcResult.get_obj(), "job", &job);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return reportedState;
+         core::json::Value rpcResult;
+         std::string method("/job_launcher_rpc/get_job");
+         core::json::JsonRpcRequest request;
+         request.method = method;
+         request.params.push_back(jobId);
+         Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return reportedState;
+         }
+         error = json::readObject(rpcResult.get_obj(), "job", &job);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return reportedState;
+         }
       }
 
       if (job.find("exitCode") != job.end())
       {
          int code;
-         error = json::getOptionalParam(job, "exitCode", -1, &code);
+         Error error = json::getOptionalParam(job, "exitCode", -1, &code);
          if (error)
          {
             LOG_ERROR(error);
@@ -318,7 +321,9 @@ jobs::JobState adjustJobState(const std::string& jobId,
    return reportedState;
 }
 
-Error handleJobStatusChange(const std::string& jobId, const std::string& status)
+Error handleJobStatusChange(const std::string& jobId,
+                            const std::string& status,
+                            json::Object& job)
 {
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
@@ -329,7 +334,7 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
       jobs::JobState newState = stateFromLauncherStatus(status);
 
       // adjust the state based on exit code (i.e. non-zero means error)
-      newState = adjustJobState(jobId, newState, lock);
+      newState = adjustJobState(jobId, newState, job, lock);
       jobs::setJobState(pJob, newState);
       return Success();
    }
@@ -339,20 +344,23 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
    {
       // Job we've never seen...
       // OR a non-session Job we know about but the JobsApi doesn't
-      core::json::Value rpcResult;
-      std::string method("/job_launcher_rpc/get_job");
-      core::json::JsonRpcRequest request;
-      request.method = method;
-      request.params.push_back(jobId);
-      Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
-      if (error)
-         return error;
-      json::Object job;
-      error = json::readObject(rpcResult.get_obj(), "job", &job);
-      if (error)
-         return error;
+      if (job.empty())
+      {
+         core::json::Value rpcResult;
+         std::string method("/job_launcher_rpc/get_job");
+         core::json::JsonRpcRequest request;
+         request.method = method;
+         request.params.push_back(jobId);
+         Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+         if (error)
+            return error;
 
-      error = addLauncherJob(job, lock);
+         error = json::readObject(rpcResult.get_obj(), "job", &job);
+         if (error)
+            return error;
+      }
+
+      Error error = addLauncherJob(job, lock);
       if (error)
          return error;
    }
@@ -387,13 +395,23 @@ void onDistributedEvent(const DistributedEvent& event)
          {
             std::string jobId;
             std::string status;
+
             Error error = json::readObject(event.data(), "jobId", &jobId, "status", &status);
             if (error)
             {
                LOG_ERROR(error);
                return;
             }
-            error = handleJobStatusChange(jobId, status);
+
+            json::Object jobObj;
+            error = json::getOptionalParam(event.data(), "job", json::Object(), &jobObj);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return;
+            }
+
+            error = handleJobStatusChange(jobId, status, jobObj);
             if (error)
                LOG_ERROR(error);
          }

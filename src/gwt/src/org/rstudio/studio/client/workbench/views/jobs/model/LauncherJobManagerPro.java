@@ -291,7 +291,39 @@ public class LauncherJobManagerPro extends LauncherJobManager
             try
             {
                JobContainerUser user = JsonUtils.safeEval(details);
-               submitContainerJob(launcherJob_, user.runAsUserId(), user.runAsGroupId(), user.homeDir());
+
+               if (launcherJob_ != null)
+               {
+                  submitContainerJob(launcherJob_, user.runAsUserId(), user.runAsGroupId(), user.homeDir());
+                  launcherJob_ = null;
+               }
+               else if (pendingJobLauncherDialogInfo_ != null)
+               {
+                  Desktop.getFrame().getProxyPortNumber(portNumber -> {
+                     String rpcUrlPrefix = "http://localhost:" + portNumber + "/rpc_route";
+                     if (pendingJobLauncherDialogInfo_.path() == null)
+                     {
+                        new JobLauncherDialogPro("Run Script as Launcher Job",
+                              JobLauncherDialog.JobSource.Script,
+                              user.username(),
+                              pendingJobLauncherDialogInfo_.path(),
+                              this::submitJob,
+                              rpcUrlPrefix).showModal();
+                     }
+                     else
+                     {
+                        new JobLauncherDialogPro("Run Selection as Launcher Job",
+                              JobLauncherDialog.JobSource.Selection,
+                              user.username(),
+                              pendingJobLauncherDialogInfo_.path(),
+                              pendingJobLauncherDialogInfo_.workingDir(),
+                              pendingJobLauncherDialogInfo_.code(),
+                              this::submitJob,
+                              rpcUrlPrefix).showModal();
+                     }
+                  });
+
+               }
             }
             catch (java.lang.IllegalArgumentException ex)
             {
@@ -328,7 +360,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
             GlobalDisplay.MSG_ERROR,
             "Error",
-            "Unable to determine container owner.");
+            "Unable to get user info.");
    }
 
    private void resetJobs()
@@ -428,26 +460,67 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
       validateJobsConfig(() -> {
-         new JobLauncherDialogPro("Run Selection as Launcher Job",
-               JobLauncherDialog.JobSource.Selection,
-               session_.getSessionInfo().getUserIdentity(),
-               path,
-               workingDir,
-               code,
-               this::submitJob).showModal();
+         if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+         {
+            pendingJobLauncherDialogInfo_ = new PendingJobLauncherDialogInfo(path, workingDir, code);
+            Desktop.getFrame().getJobContainerUser();
+         }
+         else
+         {
+            new JobLauncherDialogPro("Run Selection as Launcher Job",
+                  JobLauncherDialog.JobSource.Selection,
+                  session_.getSessionInfo().getUserIdentity(),
+                  path,
+                  workingDir,
+                  code,
+                  this::submitJob).showModal();
+         }
       });
    }
    
    private void showJobLauncherDialogPro(FileSystemItem path)
    {
       validateJobsConfig(() -> {
-         new JobLauncherDialogPro("Run Script as Launcher Job",
-               JobLauncherDialog.JobSource.Script,
-               session_.getSessionInfo().getUserIdentity(),
-               path,
-               this::submitJob).showModal();
+         if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+         {
+            pendingJobLauncherDialogInfo_ = new PendingJobLauncherDialogInfo(path);
+            Desktop.getFrame().getJobContainerUser();
+         }
+         else
+         {
+            new JobLauncherDialogPro("Run Script as Launcher Job",
+                  JobLauncherDialog.JobSource.Script,
+                  session_.getSessionInfo().getUserIdentity(),
+                  path,
+                  this::submitJob).showModal();
+         }
       });
    }
+
+   private class PendingJobLauncherDialogInfo
+   {
+      public PendingJobLauncherDialogInfo(FileSystemItem path, FileSystemItem workingDir, String code)
+      {
+         path_ = path;
+         workingDir_ = workingDir;
+         code_ = code;
+      }
+
+      public PendingJobLauncherDialogInfo(FileSystemItem path)
+      {
+         path_ = path;
+         workingDir_ = null;
+         code_ = null;
+      }
+
+      public FileSystemItem path() { return path_; }
+      public FileSystemItem workingDir() { return workingDir_; }
+      public String code() { return code_; }
+
+      private final FileSystemItem path_;
+      private final FileSystemItem workingDir_;
+      private final String code_;
+   };
    
    /**
     * Attempt to cancel a job that hasn't started yet.
@@ -654,6 +727,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private SessionServer sessionServer_;
    private LauncherJob launcherJob_;
    private Runnable jobOperation_;
+   private PendingJobLauncherDialogInfo pendingJobLauncherDialogInfo_;
    
    // injected
    private final EventBus events_;

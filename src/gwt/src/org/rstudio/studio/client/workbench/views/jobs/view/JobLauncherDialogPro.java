@@ -34,9 +34,19 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                FileSystemItem scriptPath,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation);
+      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, "../..");
    }
-   
+
+   public JobLauncherDialogPro(String caption,
+                               JobLauncherDialog.JobSource source,
+                               String userName,
+                               FileSystemItem scriptPath,
+                               OperationWithInput<LauncherJob> operation,
+                               String rpcUrlPrefix)
+   {
+      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, rpcUrlPrefix);
+   }
+
    public JobLauncherDialogPro(String caption,
                                JobLauncherDialog.JobSource source,
                                String userName,
@@ -44,6 +54,18 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                FileSystemItem workingDir,
                                String code,
                                OperationWithInput<LauncherJob> operation)
+   {
+      this(caption, source, userName, scriptPath, workingDir, code, operation, "../..");
+   }
+
+   public JobLauncherDialogPro(String caption,
+                               JobLauncherDialog.JobSource source,
+                               String userName,
+                               FileSystemItem scriptPath,
+                               FileSystemItem workingDir,
+                               String code,
+                               OperationWithInput<LauncherJob> operation,
+                               String rpcUrlPrefix)
    {
       super(caption, Roles.getDialogRole(), operation);
 
@@ -57,7 +79,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
       }
       envControls_ = new JobLauncherEnvironmentControls();
-      clusterControls_ = new JobLauncherClusterControls(jobName);
+      clusterControls_ = new JobLauncherClusterControls(jobName, rpcUrlPrefix);
 
       if (scriptPath != null)
          envControls_.setScriptPath(scriptPath);

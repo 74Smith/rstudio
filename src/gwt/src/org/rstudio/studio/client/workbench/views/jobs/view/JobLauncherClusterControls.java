@@ -53,8 +53,14 @@ public class JobLauncherClusterControls extends Composite
       String linktweaks();
       String labelwidth();
    }
-   
+
    public JobLauncherClusterControls(String jobName)
+   {
+      this(jobName, null);
+   }
+
+   public JobLauncherClusterControls(String jobName,
+                                     String rpcUrlPrefix)
    {
       initialJobName_ = jobName;
 
@@ -85,9 +91,9 @@ public class JobLauncherClusterControls extends Composite
          options.table_layout = true;
          options.textbox_class = "gwt-TextBox";
          options.textbox_error_class = "gwt-TextBox " + styles_.inputerror();
-   
-         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, "../..", input, options);
-      });
+
+         launcherUi_ = LauncherUi.launcherUi(launcherUiDiv_, rpcUrlPrefix, input, options);
+      }, rpcUrlPrefix);
       RStudioGinjector.INSTANCE.getEventBus().addHandler(LauncherJobScriptSelectedEvent.TYPE, this);
    }
 
