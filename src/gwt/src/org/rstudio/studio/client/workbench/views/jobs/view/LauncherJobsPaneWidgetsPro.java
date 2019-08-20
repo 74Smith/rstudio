@@ -39,6 +39,7 @@ import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                                         implements LauncherServerHandler
@@ -136,11 +137,11 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    
       toolbar_.addLeftWidget(sortButton_);
 
-      Command installServerSelectToolbar = () ->
+      Consumer<SessionServer> installServerSelectToolbar = (initialServer) ->
       {
          toolbar_.addLeftSeparator();
 
-         String sessionServerText = server_ != null ? server_.getName() : "";
+         String sessionServerText = server_ != null ? server_.getName() : initialServer.getName();
          serverSelectionButton_ = new ToolbarMenuButton(
                "Showing jobs on " + sessionServerText,
                ToolbarButton.NoTitle,
@@ -150,21 +151,14 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
          toolbar_.addLeftWidget(serverSelectionButton_);
       };
 
-      if (Desktop.isRemoteDesktop())
+      if (Desktop.hasDesktopFrame())
       {
-         installServerSelectToolbar.execute();
-      }
-      else
-      {
-         if (Desktop.isDesktop())
-         {
-            Desktop.getFrame().getSessionServers(servers -> {
-               if (servers.length() > 0)
-               {
-                  installServerSelectToolbar.execute();
-               }
-            });
-         }
+         Desktop.getFrame().getSessionServers(servers -> {
+            if (servers.length() > 0)
+            {
+               installServerSelectToolbar.accept(servers.get(0));
+            }
+         });
       }
       
       progress_ = null;
@@ -319,11 +313,11 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
 
    private void reloadPane(SessionServer server)
    {
-
       // connect to the remote launcher server via the desktop frame
       // which will handle initial authorization and determining if the
       // launcher is supported - we are notified of completion via a desktop hook
       Desktop.getFrame().setLauncherServer(server, isConnected -> {
+         SessionServer oldServer = server_;
          server_ = server;
 
          if (!isConnected)
@@ -335,7 +329,9 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                                       "Sign in to server",
                                       "You must sign in to " + server.getName() + " to view its jobs. " +
                                          "Would you like to sign in now?",
+                                      false,
                                       operation -> { Desktop.getFrame().connectToLauncherServer(); },
+                                      operation -> { if(oldServer != null){serverSelectionMenu_.setCheckedServer(oldServer);}},
                                       true);
          }
          else

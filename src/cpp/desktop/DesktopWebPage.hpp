@@ -94,6 +94,8 @@ public:
 
    void triggerAction(QWebEnginePage::WebAction action, bool checked = false) override;
 
+   inline WebProfile* profile() { return static_cast<WebProfile*>(QWebEnginePage::profile()); }
+
 public Q_SLOTS:
    bool shouldInterruptJavaScript();
    void closeRequested();
@@ -106,8 +108,6 @@ protected:
    QString userAgentForUrl(const QUrl &url) const;
    bool acceptNavigationRequest(const QUrl &url, NavigationType, bool isMainFrame) override;
    QString viewerUrl();
-   
-   inline WebProfile* profile() { return static_cast<WebProfile*>(QWebEnginePage::profile()); }
 
 private:
    void init();

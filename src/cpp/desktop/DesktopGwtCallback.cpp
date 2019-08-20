@@ -1571,7 +1571,10 @@ void GwtCallback::onSessionQuit()
 
 QJsonObject GwtCallback::getSessionServer()
 {
-   return pMainWindow_->getRemoteDesktopSessionLauncher()->sessionServer().toJson();
+   if (pMainWindow_->getRemoteDesktopSessionLauncher() != nullptr)
+      return pMainWindow_->getRemoteDesktopSessionLauncher()->sessionServer().toJson();
+   else
+      return QJsonObject();
 }
 
 QJsonArray GwtCallback::getSessionServers()
