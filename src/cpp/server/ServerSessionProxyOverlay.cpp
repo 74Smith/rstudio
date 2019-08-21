@@ -1359,7 +1359,21 @@ Error runVerifyInstallationSession(core::system::user::User& user,
       return Success();
    }
 
-   error = verifyJobLauncher();
+   // check for supplied test
+   std::string test = getServerStringOption(kVerifyInstallationTestOption);
+   if (!test.empty())
+   {
+      if (test != "r-sessions" &&
+          test != "adhoc-jobs" &&
+          test != "jupyter-sessions")
+      {
+         std::cout << "Invalid test specified. " << std::endl <<
+                      "Available tests: r-sessions adhoc-jobs jupyter-sessions" << std::endl;
+         return Success();
+      }
+   }
+
+   error = verifyJobLauncher(test);
    if (error)
       return error;
 

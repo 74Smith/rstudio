@@ -273,7 +273,10 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       std::string url = createSessionUrl(hostPageUrl, scope);
       if (!notebook.empty())
       {
-         url += "notebooks/" + notebook;
+         if (scope.isJupyterNotebook())
+            url += "notebooks/" + notebook;
+         else
+            url += "lab/tree/" + notebook;
       }
 
       // create session json
@@ -715,7 +718,10 @@ Error createNewSession(const std::string& hostPageUrl,
       std::string relativePath = boost::regex_replace(path, re, "");
       std::string notebookPath = (relativePath.empty() ? name : relativePath + "/" + name);
 
-      *pNewSessionUrl += "notebooks/" + notebookPath;
+      if (workbench == kWorkbenchJupyterNotebook)
+         *pNewSessionUrl += "notebooks/" + notebookPath;
+      else
+         *pNewSessionUrl += "lab/tree/" + notebookPath;
    }
 
    // optionally return the id

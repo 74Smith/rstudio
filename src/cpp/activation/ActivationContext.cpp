@@ -408,6 +408,7 @@ void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue
       printField("Has-Trial", hasTrial() ? "Yes" : "No");
    }
    printField("License-Scope", verifyConfig().userspace() ? "User" : "System");
+   printField("License-Engine", licenseEngineVersion());
    maybePrintLicenseField("Licensee");
    maybePrintLicenseField("License-File");
    std::cout << std::endl;

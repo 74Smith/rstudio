@@ -255,6 +255,12 @@ void sessionContextRequestFilter(
             if (!referer.empty())
                baseAddress = baseAddressFromReferer(referer);
 
+            // HACK fix up - for some reason, Jupyter lab will incorrectly construct some
+            // lab urls with the wrong referrer - if this is the case, we need to clear /lab portion of the referrer
+            // there is an open bug for this here: https://github.com/jupyterlab/jupyterlab/issues/7052
+            if (context.scope.isJupyterLab())
+               boost::replace_last(baseAddress, "/lab", "");
+
             if (baseAddress.empty())
             {
                // check to see if the base address is specified on a cookie
