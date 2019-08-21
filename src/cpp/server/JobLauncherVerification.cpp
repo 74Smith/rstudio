@@ -741,8 +741,9 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
        error = json::readObject(outputObj, "outputType", &outputType, "output", &output);
        if (error)
        {
-          LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
-                            json::write(outputObj));
+          error = systemError(boost::system::errc::protocol_error,
+                              "Could not parse job output stream object: " + json::write(outputObj),
+                              ERROR_LOCATION);
           return false;
        }
 
@@ -855,7 +856,10 @@ Error verifyJupyterSession(const std::string& cluster,
 
    error = waitForJupyterJob(pJob);
    if (error)
-      return error;
+   {
+      // simply log error here instead of returning because we want to get the job output
+      LOG_ERROR(error);
+   }
 
    std::string errMsg;
    error = hasJobOutput(pJob, "The Jupyter Notebook is running", &errMsg);
