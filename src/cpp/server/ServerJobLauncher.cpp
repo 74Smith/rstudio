@@ -770,7 +770,7 @@ void getLauncherSessions(const std::string& username,
    if (!fieldsCopy.empty())
    {
       // include the tag in the fields list because we have to check to see if
-      // the job is a session - only do this if no fields are specified as empty
+      // the job is a session - only do this if fields are specified as empty
       // fields set returns all fields on the job
       fieldsCopy.push_back("tags");
    }
