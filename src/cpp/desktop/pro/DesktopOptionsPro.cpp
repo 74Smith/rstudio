@@ -94,13 +94,19 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
        value<std::vector<std::string>>(&fileIgnored)->default_value(std::vector<std::string>(), ""),
        "file(s) to open");
 
+   options_description launcher("launcher");
+   launcher.add_options()
+      ("launcher-server-auth-refresh-seconds",
+       value<int>(&launcherServerAuthRefreshSeconds_)->default_value(300),
+       "amount of seconds between automatic auth refreshes for connected launcher servers");
+
    FilePath defaultConfigPath = getProConfigPath();
    std::string configFile = defaultConfigPath.exists() ?
                                  defaultConfigPath.absolutePath() : "";
    program_options::OptionsDescription optionsDesc("rstudio-pro", configFile);
 
-   optionsDesc.commandLine.add(diagnostic).add(license).add(files);
-   optionsDesc.configFile.add(diagnostic).add(license);
+   optionsDesc.commandLine.add(diagnostic).add(license).add(files).add(launcher);
+   optionsDesc.configFile.add(diagnostic).add(license).add(launcher);
    optionsDesc.positionalOptions.add("file", -1);
 
    // convert from array of QStrings to ye-olde C argc/argv
@@ -147,6 +153,7 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
    {
       licenseServer_ = licenseServer;
    }
+
    return status;
 }
 
@@ -176,6 +183,11 @@ boost::optional<std::string> OptionsPro::getLicenseServer() const
 bool OptionsPro::getAutodetectLicenseServer() const
 {
    return autoDetectLicenseServer_;
+}
+
+int OptionsPro::launcherServerAuthRefreshSeconds() const
+{
+   return launcherServerAuthRefreshSeconds_;
 }
 
 } // namespace desktop

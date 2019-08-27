@@ -15,11 +15,11 @@
 
 #include "SessionOverlay.hpp"
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/http/URL.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 
 #include "SessionCollabEdit.hpp"
 #include "SessionCollabNotebook.hpp"
@@ -38,7 +38,6 @@
 #include <session/SessionServerRpc.hpp>
 
 using namespace rstudio::core ;
-using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace session {  
@@ -65,9 +64,16 @@ void deliverDistributedEvent(const DistributedEvent& event)
 
 Error initializeDistributedEvents()
 {
+   // register two endpoints for RPC - one invokable only from the server
+   // and one reachable as an "RPC" for use by remote desktop
    Error error = module_context::registerUriHandler(kDistributedEventsEndpoint,
                                                     distributed_events::fireDistributedEvent);
 
+   if (error)
+      return error;
+
+   error = module_context::registerUriHandler("/rpc" kDistributedEventsEndpoint,
+                                              distributed_events::fireDistributedEvent);
    if (error)
       return error;
 

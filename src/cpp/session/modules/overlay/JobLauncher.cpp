@@ -15,16 +15,15 @@
 
 #include "JobLauncher.hpp"
 
-#include <core/system/PosixUser.hpp>
-
-#include <server_core/DistributedEvents.hpp>
-
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionServerRpc.hpp>
 #include <session/jobs/JobsApi.hpp>
 
+#include <core/DistributedEvents.hpp>
+#include <core/Exec.hpp>
 #include <core/PeriodicCommand.hpp>
+#include <core/system/PosixUser.hpp>
 #include <core/Thread.hpp>
 
 #include <r/RExec.hpp>
@@ -33,7 +32,6 @@
 #include <r/session/RSession.hpp>
 
 using namespace rstudio::core;
-using namespace rstudio::server_core;
 
 namespace rstudio {
 namespace session {
@@ -261,6 +259,7 @@ Error addLauncherJob(const json::Object& job,
 // launcher calls.
 jobs::JobState adjustJobState(const std::string& jobId,
                               jobs::JobState reportedState,
+                              json::Object& job,
                               const boost::unique_lock<boost::mutex>& lock)
 {
    BOOST_ASSERT(lock.owns_lock());
@@ -280,29 +279,31 @@ jobs::JobState adjustJobState(const std::string& jobId,
    auto launcherJob = cachedJob->second;
    if (launcherJob.exitCode == boost::none)
    {
-      core::json::Value rpcResult;
-      std::string method("/job_launcher_rpc/get_job");
-      core::json::JsonRpcRequest request;
-      request.method = method;
-      request.params.push_back(jobId);
-      Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
-      if (error)
+      if (job.empty())
       {
-         LOG_ERROR(error);
-         return reportedState;
-      }
-      json::Object job;
-      error = json::readObject(rpcResult.get_obj(), "job", &job);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return reportedState;
+         core::json::Value rpcResult;
+         std::string method("/job_launcher_rpc/get_job");
+         core::json::JsonRpcRequest request;
+         request.method = method;
+         request.params.push_back(jobId);
+         Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return reportedState;
+         }
+         error = json::readObject(rpcResult.get_obj(), "job", &job);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return reportedState;
+         }
       }
 
       if (job.find("exitCode") != job.end())
       {
          int code;
-         error = json::getOptionalParam(job, "exitCode", -1, &code);
+         Error error = json::getOptionalParam(job, "exitCode", -1, &code);
          if (error)
          {
             LOG_ERROR(error);
@@ -320,7 +321,9 @@ jobs::JobState adjustJobState(const std::string& jobId,
    return reportedState;
 }
 
-Error handleJobStatusChange(const std::string& jobId, const std::string& status)
+Error handleJobStatusChange(const std::string& jobId,
+                            const std::string& status,
+                            json::Object& job)
 {
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
@@ -331,7 +334,7 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
       jobs::JobState newState = stateFromLauncherStatus(status);
 
       // adjust the state based on exit code (i.e. non-zero means error)
-      newState = adjustJobState(jobId, newState, lock);
+      newState = adjustJobState(jobId, newState, job, lock);
       jobs::setJobState(pJob, newState);
       return Success();
    }
@@ -341,20 +344,23 @@ Error handleJobStatusChange(const std::string& jobId, const std::string& status)
    {
       // Job we've never seen...
       // OR a non-session Job we know about but the JobsApi doesn't
-      core::json::Value rpcResult;
-      std::string method("/job_launcher_rpc/get_job");
-      core::json::JsonRpcRequest request;
-      request.method = method;
-      request.params.push_back(jobId);
-      Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
-      if (error)
-         return error;
-      json::Object job;
-      error = json::readObject(rpcResult.get_obj(), "job", &job);
-      if (error)
-         return error;
+      if (job.empty())
+      {
+         core::json::Value rpcResult;
+         std::string method("/job_launcher_rpc/get_job");
+         core::json::JsonRpcRequest request;
+         request.method = method;
+         request.params.push_back(jobId);
+         Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
+         if (error)
+            return error;
 
-      error = addLauncherJob(job, lock);
+         error = json::readObject(rpcResult.get_obj(), "job", &job);
+         if (error)
+            return error;
+      }
+
+      Error error = addLauncherJob(job, lock);
       if (error)
          return error;
    }
@@ -389,13 +395,23 @@ void onDistributedEvent(const DistributedEvent& event)
          {
             std::string jobId;
             std::string status;
+
             Error error = json::readObject(event.data(), "jobId", &jobId, "status", &status);
             if (error)
             {
                LOG_ERROR(error);
                return;
             }
-            error = handleJobStatusChange(jobId, status);
+
+            json::Object jobObj;
+            error = json::getOptionalParam(event.data(), "job", json::Object(), &jobObj);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return;
+            }
+
+            error = handleJobStatusChange(jobId, status, jobObj);
             if (error)
                LOG_ERROR(error);
          }
@@ -430,7 +446,7 @@ void onDistributedEvent(const DistributedEvent& event)
 
 void launcherGetJobs(const std::vector<std::string>& statuses,
                      const std::vector<std::string>& fields,
-                     const server_core::socket_rpc::RpcResultHandler& onResult)
+                     const core::socket_rpc::RpcResultHandler& onResult)
 {
    std::string method("/job_launcher_rpc/get_jobs");
 
@@ -684,7 +700,7 @@ void refreshJobs()
 }
 
 Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
-                           json::JsonRpcResponse* /*pResponse*/)
+                          json::JsonRpcResponse* /*pResponse*/)
 {
    // Refresh jobs is invoked whenever Jobs tab is selected in the UI.
    // The first time we pre-fetch the full jobs list for this user and
@@ -702,6 +718,19 @@ Error periodicRefreshJobs(const json::JsonRpcRequest& /*request*/,
    return Success();
 }
 
+Error resetJobs(const json::JsonRpcRequest& /*request*/,
+                json::JsonRpcResponse* /*pResponse*/)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      s_launcherJobs.clear();
+      jobs::removeAllLauncherJobs();
+   }
+   END_LOCK_MUTEX
+
+   return Success();
+}
+
 Error getJobContainerUser(const json::JsonRpcRequest& request,
                           json::JsonRpcResponse* pResponse) // see also rs_launcherJobContainerUser
 {
@@ -714,6 +743,7 @@ Error getJobContainerUser(const json::JsonRpcRequest& request,
    }
 
    json::Object containerUser;
+   containerUser["username"] = user.username;
    containerUser["run_as_user_id"] =  static_cast<int>(user.userId);
    containerUser["run_as_group_id"] = static_cast<int>(user.groupId);
    containerUser["home_dir"] = user.homeDirectory;
@@ -868,6 +898,7 @@ Error initialize()
    ExecBlock initBlock;
    initBlock.addFunctions()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
+         (bind(module_context::registerRpcMethod, "launcher_jobs_reset", resetJobs))
          (bind(module_context::registerAsyncRpcMethod, "validate_jobs_config", validateJobsConfigAsync))
          (bind(module_context::registerRpcMethod, "get_job_container_user", getJobContainerUser))
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));

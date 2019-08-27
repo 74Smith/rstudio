@@ -23,7 +23,7 @@
 #include <session/SessionDistributedEvents.hpp>
 #include <session/prefs/UserState.hpp>
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <core/json/Json.hpp>
 
 #define kDocPath   "doc_path"

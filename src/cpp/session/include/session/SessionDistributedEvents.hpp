@@ -16,7 +16,7 @@
 #ifndef SESSION_DISTRIBUTED_EVENTS_HPP
 #define SESSION_DISTRIBUTED_EVENTS_HPP
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/http/URL.hpp>
 
@@ -31,7 +31,6 @@ namespace rstudio {
 namespace session {
 
 using namespace core;
-using namespace server_core;
 
 namespace {
 

@@ -14,8 +14,11 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
+import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import org.rstudio.core.client.SessionServer;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.resources.ImageResource2x;
@@ -23,7 +26,11 @@ import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarMenuButton;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.LauncherServerEvent;
+import org.rstudio.studio.client.application.events.LauncherServerHandler;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
@@ -32,23 +39,31 @@ import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
+                                        implements LauncherServerHandler
 {
    public interface Binder extends CommandBinder<Commands, LauncherJobsPaneWidgetsPro> {}
    
    @Inject
    public LauncherJobsPaneWidgetsPro(final Commands commands,
+                                     GlobalDisplay display,
                                      Binder commandBinder,
                                      EventBus events,
                                      LauncherJobsList list,
-                                     LauncherJobSortMenu sortMenu)
+                                     LauncherJobSortMenu sortMenu,
+                                     LauncherJobServerSelectionMenu serverSelectionMenu)
    {
       commands_ = commands;
+      display_ = display;
       events_ = events;
       list_ = list;
       sortMenu_ = sortMenu;
-   
+      serverSelectionMenu_ = serverSelectionMenu;
+
+      events_.addHandler(LauncherServerEvent.TYPE, this);
+
       commandBinder.bind(commands, this);
       
       toolbar_ = new Toolbar("Launcher Jobs Tab");
@@ -64,6 +79,10 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       
       allJobs_.setTitle("View all launcher jobs");
       installMainToolbar();
+
+      serverSelectionMenu_.addCheckedItemChangedHandler(server -> {
+         reloadPane(server);
+      });
    }
    
    @Override
@@ -117,6 +136,30 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
             sortMenu_);
    
       toolbar_.addLeftWidget(sortButton_);
+
+      Consumer<SessionServer> installServerSelectToolbar = (initialServer) ->
+      {
+         toolbar_.addLeftSeparator();
+
+         String sessionServerText = server_ != null ? server_.getName() : initialServer.getName();
+         serverSelectionButton_ = new ToolbarMenuButton(
+               "Showing jobs on " + sessionServerText,
+               ToolbarButton.NoTitle,
+               new ImageResource2x(icons.more_actions2x()),
+               serverSelectionMenu_);
+
+         toolbar_.addLeftWidget(serverSelectionButton_);
+      };
+
+      if (Desktop.hasDesktopFrame())
+      {
+         Desktop.getFrame().getSessionServers(servers -> {
+            if (servers.length() > 0)
+            {
+               installServerSelectToolbar.accept(servers.get(0));
+            }
+         });
+      }
       
       progress_ = null;
    }
@@ -245,6 +288,70 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       list_.resort();
    }
 
+   public void onLauncherServerEvent(LauncherServerEvent event)
+   {
+      switch (event.eventType())
+      {
+         case ServerConnectSucceeded:
+            list_.empty_.setText("No jobs are currently running");
+            onServerAuth();
+            break;
+
+         case ServerConnectFailed:
+            list_.empty_.setText("Jobs are currently unavailable for this server");
+            display_.showErrorMessage("Sign in failure",
+                                      "Failed to sign in to " + server_.getName() +
+                                         ". The server's jobs will be unavailable until signed in.");
+            onServerAuth();
+            break;
+
+         case JobsDisabled:
+            list_.empty_.setText("The Jobs feature is not available for this server");
+            break;
+      }
+   }
+
+   private void reloadPane(SessionServer server)
+   {
+      // connect to the remote launcher server via the desktop frame
+      // which will handle initial authorization and determining if the
+      // launcher is supported - we are notified of completion via a desktop hook
+      Desktop.getFrame().setLauncherServer(server, isConnected -> {
+         SessionServer oldServer = server_;
+         server_ = server;
+
+         if (!isConnected)
+         {
+            list_.empty_.setText("Jobs are currently unavailable for this server");
+
+            // prompt the user if they would like to auth with the server
+            display_.showYesNoMessage(GlobalDisplay.MSG_QUESTION,
+                                      "Sign in to server",
+                                      "You must sign in to " + server.getName() + " to view its jobs. " +
+                                         "Would you like to sign in now?",
+                                      false,
+                                      operation -> { Desktop.getFrame().connectToLauncherServer(); },
+                                      operation -> { if(oldServer != null){serverSelectionMenu_.setCheckedServer(oldServer);}},
+                                      true);
+         }
+         else
+         {
+            onServerAuth();
+         }
+      });
+   }
+
+   private void onServerAuth()
+   {
+      // reset all internal launcher state since we are switching servers
+      list_.reset(server_);
+
+      // update the dropdown to indicate where we are connected to
+      String serverName = StringUtil.truncate(server_.getName(), 15, "...");
+      serverSelectionButton_.setText("Showing jobs on " + serverName);
+   }
+
+
    // widgets
    private JobOutputPanel output_;
    private SlidingLayoutPanel panel_;
@@ -252,13 +359,17 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    private final ToolbarButton allJobs_;
    private JobProgress progress_;
    private ToolbarMenuButton sortButton_;
+   private ToolbarMenuButton serverSelectionButton_;
    
    // internal state
    private String current_;
+   private SessionServer server_;
    
    // injected
    private final Commands commands_;
+   private final GlobalDisplay display_;
    private final EventBus events_;
    private final LauncherJobsList list_;
    private final LauncherJobSortMenu sortMenu_;
+   private final LauncherJobServerSelectionMenu serverSelectionMenu_;
 }

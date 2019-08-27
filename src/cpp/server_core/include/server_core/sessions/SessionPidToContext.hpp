@@ -29,7 +29,7 @@
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <server_core/sessions/SessionLocalStreams.hpp>

@@ -18,8 +18,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/text/TemplateFilter.hpp>
-
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -349,7 +348,7 @@ Error initialize()
                                  server::options().monitorSharedSecret()));
       environment.push_back(std::make_pair(
                                  kServerRpcSecretEnvVar,
-                                 server_core::socket_rpc::secret()));
+                                 core::socket_rpc::secret()));
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,

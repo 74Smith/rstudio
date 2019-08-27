@@ -1,7 +1,7 @@
 /*
  * DistributedEvents.hpp
  *
- * Copyright (C) 2017-18 by RStudio, Inc.
+ * Copyright (C) 2017-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SERVER_CORE_DISTRIBUTED_EVENTS_HPP
-#define SERVER_CORE_DISTRIBUTED_EVENTS_HPP
+#ifndef CORE_DISTRIBUTED_EVENTS_HPP
+#define CORE_DISTRIBUTED_EVENTS_HPP
 
 #include <core/Exec.hpp>
 #include <core/json/Json.hpp>
@@ -43,7 +43,7 @@ class Error;
 
 } // namespace core
 
-namespace server_core {
+namespace core {
 
 enum DistEvtType
 {
@@ -117,6 +117,15 @@ typedef boost::function<void (const DistributedEvent&)> DistributedEventSyncHand
 
 namespace distributed_events {
 
+// creates a json object from the distributed event
+// should only be invoked in cases where you need to construct and
+// send the http request yourself, as emitDistributedEvent takes
+// care of that for you
+void formatEventRequest(const std::string& targetType,
+                        const std::string& target,
+                        const DistributedEvent& distEvt,
+                        json::Object* pObj);
+
 // emit (broadcast) a distributed event to local server socket
 core::Error emitDistributedEvent(const std::string& targetType,
                                  const std::string& target,
@@ -149,9 +158,9 @@ core::Error initializeAsync(DistributedEventAsyncHandler eventHandler);
 core::Error initialize(DistributedEventSyncHandler eventHandler);
 
 } // namespace distributed_events
-} // namespace server_core
+} // namespace core
 } // namespace rstudio
 
-#endif // SERVER_CORE_DISTRIBUTED_EVENTS_HPP
+#endif // CORE_DISTRIBUTED_EVENTS_HPP
 
 

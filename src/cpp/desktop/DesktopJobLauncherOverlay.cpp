@@ -15,69 +15,1168 @@
 
 #include "DesktopJobLauncherOverlay.hpp"
 
+#include <boost/algorithm/string.hpp>
+#include <boost/enable_shared_from_this.hpp>
+#include <boost/function.hpp>
+
+#include <core/DistributedEvents.hpp>
+#include <core/http/AsyncClient.hpp>
+#include <core/http/CSRFToken.hpp>
+#include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
+#include <core/http/TcpIpAsyncServer.hpp>
+#include <core/http/URL.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <core/StringUtils.hpp>
+#include <core/system/Environment.hpp>
+#include <core/Thread.hpp>
+
+#include <QNetworkCookie>
+#include <QWebEngineCookieStore>
+
+#include "pro/DesktopOptionsPro.hpp"
+#include "DesktopWebView.hpp"
+#include "RemoteDesktopSessionLauncherOverlay.hpp"
+
 namespace rstudio {
 namespace desktop {
 
 using namespace rstudio::core;
 
-class JobLauncherImpl
+#define kServerConnectSucceeded  "ServerConnectSucceeded"
+#define kServerConnectFailed     "ServerConnectFailed"
+#define kJobStatusStreamFailure  "JobStatusStreamFailure"
+#define kJobOutputStreamFailure  "JobOutputStreamFailure"
+#define kJobControlSuccess       "JobControlSuccess"
+#define kJobControlFailure       "JobControlFailure"
+#define kJobsEnabled             "JobsEnabled"
+#define kJobsDisabled            "JobsDisabled"
+#define kJobSubmitSuccess        "JobSubmitSuccess"
+#define kJobSubmitFailure        "JobSubmitFailure"
+#define kGetContainerUserSuccess "GetContainerUserSuccess"
+#define kGetContainerUserFailure "GetContainerUserFailure"
+
+class JobLauncherImpl : public QObject,
+                        public boost::enable_shared_from_this<JobLauncherImpl>
 {
+public:
+   explicit JobLauncherImpl(MainWindow* pMainWindow) :
+      pMainWindow_(pMainWindow),
+      authenticating_(false),
+      localSession_(false),
+      rpcRouteServer_("Desktop RPC Router", "rpc_route")
+   {
+      // listen for changes to the cookie store so we know
+      // when the user has signed in to any remote servers
+      connect(profile_.cookieStore(),
+              &QWebEngineCookieStore::cookieAdded,
+              this,
+              &JobLauncherImpl::onCookieAdded);
+
+      // connect to the main page's cookie store and save those cookies as well
+      // this will allow us to auth with the local session in local desktop mode
+      if (!pMainWindow_->isRemoteDesktop())
+      {
+         QWebEngineProfile* pProfile = pMainWindow_->getPageProfile();
+         connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
+                 this, &JobLauncherImpl::onLocalCookieAdded);
+
+         localSession_ = true;
+      }
+   }
+
+   Error initialize()
+   {
+      // start a server to listen for RPC requests that need to be proxied
+      // this is used by the session in cases where it cannot call to the desktop frame
+      Error error = rpcRouteServer_.init("localhost", "0");
+      if (error)
+         return error;
+
+      rpcRouteServer_.setDefaultHandler(boost::bind(&JobLauncherImpl::onRpcConnection,
+                                                    shared_from_this(),
+                                                    _1));
+
+      return rpcRouteServer_.run();
+   }
+
+   void startLauncherJobStatusStream(const std::string& jobId)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         auto onJobStatusObject = [=](const json::Object& jobStatusObject)
+         {
+            std::string jobId;
+            Error error = json::readObject(jobStatusObject, "jobId", &jobId);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return;
+            }
+
+            std::string endpoint = "/job_launcher_rpc/get_job";
+
+            json::Array params;
+            params.push_back(jobId);
+
+            boost::shared_ptr<json::Object> pJobStatusObj = boost::make_shared<json::Object>();
+            *pJobStatusObj = jobStatusObject.get_value<json::Object>();
+
+            auto onResponse = [=](const http::Response& response)
+            {
+               bool success = false;
+               json::Object jobObj;
+
+               if (!parseRpcResponse(endpoint, response, &success, "job", &jobObj) || !success)
+               {
+                  RECURSIVE_LOCK_MUTEX(mutex_)
+                  {
+                     deliverEvent(kJobStatusStreamFailure);
+                  }
+                  END_LOCK_MUTEX
+                  return;
+               }
+
+               (*pJobStatusObj)["job"] = jobObj;
+
+               DistributedEvent event(DistEvtLauncherJobStatusChanged, *pJobStatusObj);
+               deliverDistributedEvent(event);
+            };
+
+            auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                       shared_from_this(),
+                                       _1,
+                                       kJobStatusStreamFailure);
+
+            submitRpcRequest(endpoint, params, onResponse, onError);
+         };
+
+         startStream(jobId,
+                     "/job_launcher_rpc/status_stream",
+                     statusStreams_,
+                     kJobStatusStreamFailure,
+                     onJobStatusObject);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void stopLauncherJobStatusStream(const std::string& jobId)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         Error error = ensureSessionServerSet();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         removeStream(jobId, statusStreams_);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void startLauncherJobOutputStream(const std::string& jobId)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         auto onJobOutputObject = [=](const json::Object& jobOutput)
+         {
+            DistributedEvent event(DistEvtLauncherJobOutput, jobOutput.get_obj());
+            deliverDistributedEvent(event);
+         };
+
+         startStream(jobId,
+                     "/job_launcher_rpc/output_stream",
+                     outputStreams_,
+                     kJobOutputStreamFailure,
+                     onJobOutputObject);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void stopLauncherJobOutputStream(const std::string& jobId)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         Error error = ensureSessionServerSet();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         removeStream(jobId, outputStreams_);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void controlLauncherJob(const std::string& jobId,
+                           const std::string& operation)
+   {
+      std::string endpoint = "/job_launcher_rpc/control_job";
+
+      json::Array params;
+      params.push_back(jobId);
+      params.push_back(operation);
+
+      auto onResponse = boost::bind(&JobLauncherImpl::onRpcResponse,
+                                    shared_from_this(),
+                                    endpoint,
+                                    _1,
+                                    kJobControlSuccess,
+                                    kJobControlFailure);
+
+      auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                 shared_from_this(),
+                                 _1,
+                                 kJobControlFailure);
+
+      submitRpcRequest(endpoint, params, onResponse, onError);
+   }
+
+   void submitLauncherJob(const json::Object& jobObj)
+   {
+      std::string endpoint = "/job_launcher_rpc/submit_job";
+
+      json::Array params;
+      params.push_back(jobObj);
+
+      auto onResponse = boost::bind(&JobLauncherImpl::onRpcResponse,
+                                    shared_from_this(),
+                                    endpoint,
+                                    _1,
+                                    kJobSubmitSuccess,
+                                    kJobSubmitFailure);
+
+      auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                 shared_from_this(),
+                                 _1,
+                                 kJobSubmitFailure);
+
+      submitRpcRequest(endpoint, params, onResponse, onError);
+   }
+
+   void validateJobsConfig()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         // return cached value indicating if jobs are enabled for the server (if we have one)
+         if (jobsEnabled_.has_value())
+         {
+            deliverEvent(jobsEnabled_.get() ? kJobsEnabled : kJobsDisabled);
+            return;
+         }
+
+         std::string endpoint = "/job_launcher_rpc/jobs_feature_available";
+         json::Array params;
+
+         auto onResponse = [=](const http::Response& response)
+         {
+            RECURSIVE_LOCK_MUTEX(mutex_)
+            {
+               bool jobsEnabled = false;
+               if (!parseRpcResponse<bool>(endpoint, response, &jobsEnabled))
+               {
+                  deliverEvent(kJobsDisabled);
+                  return;
+               }
+
+               jobsEnabled_ = jobsEnabled;
+               deliverEvent(jobsEnabled ? kJobsEnabled : kJobsDisabled);
+            }
+            END_LOCK_MUTEX
+         };
+
+         auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                    shared_from_this(),
+                                    _1,
+                                    kJobsDisabled);
+
+         submitRpcRequest(endpoint, params, onResponse, onError);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void getJobContainerUser()
+   {
+      std::string endpoint = "/job_launcher_rpc/get_user_details";
+      json::Array params;
+
+      auto onResponse = [=](const http::Response& response)
+      {
+         RECURSIVE_LOCK_MUTEX(mutex_)
+         {
+            json::Object userDetails;
+            if (!parseRpcResponse<json::Object>(endpoint, response, &userDetails))
+            {
+               deliverEvent(kGetContainerUserFailure);
+               return;
+            }
+
+            std::string jsonStr = json::write(userDetails);
+            deliverEvent(kGetContainerUserSuccess, jsonStr);
+         }
+         END_LOCK_MUTEX
+      };
+
+      auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                 shared_from_this(),
+                                 _1,
+                                 kGetContainerUserFailure);
+
+      submitRpcRequest(endpoint, params, onResponse, onError);
+   }
+
+   bool setSessionServer(const SessionServer& sessionServer)
+   {
+      if (pMainWindow_->isRemoteDesktop() &&
+          pMainWindow_->getRemoteDesktopSessionLauncher()->sessionServer() == sessionServer)
+      {
+         // no need to connect to the server if this is a remote session that is already connected
+         return true;
+      }
+
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         sessionServer_ = sessionServer;
+         jobsEnabled_ = boost::none;
+
+         return signedIn();
+      }
+      END_LOCK_MUTEX
+
+      return true;
+   }
+
+   void signIn()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         authenticating_ = true;
+
+         std::string authUrl = sessionServer_->url();
+         if (!boost::ends_with(authUrl, "/"))
+            authUrl += "/";
+         authUrl += "auth-sign-in";
+
+         // open a browser window and navigate to the sign in url so that
+         // future requests to the server are properly authenticated
+         pAuthWindow_ = boost::make_shared<WebView>(&profile_, QStringLiteral("Sign in"), nullptr, true);
+
+         connect(pAuthWindow_.get(),
+                 &QWebEngineView::loadFinished,
+                 this,
+                 &JobLauncherImpl::onAuthUrlLoaded);
+
+         connect(pAuthWindow_.get(),
+                 &WebView::onClose,
+                 this,
+                 &JobLauncherImpl::onAuthWindowClosed);
+
+         pAuthWindow_->load(QUrl(QString::fromStdString(authUrl)));
+         pAuthWindow_->show();
+         pAuthWindow_->activateWindow();
+      }
+      END_LOCK_MUTEX
+   }
+
+   int getProxyPortNumber()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         return rpcRouteServer_.localEndpoint().port();
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return 0;
+   }
+
+private:
+   Error ensureSessionServerSet()
+   {
+      if (!sessionServer_.has_value())
+      {
+         return systemError(boost::system::errc::invalid_argument,
+                            "Desktop Launcher method invoked before setting a Session Server",
+                            ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   bool jobsEnabled()
+   {
+      // if for some reason we haven't checked if jobs are enabled
+      // then we will assume that they are so the caller can at least
+      // attempt to perform the desired action
+      if (!jobsEnabled_.has_value())
+         return true;
+
+      return jobsEnabled_.get();
+   }
+
+   void startStream(const std::string& jobId,
+                    const std::string& rpcEndpoint,
+                    std::map<std::string, boost::shared_ptr<http::IAsyncClient>>& streamMap,
+                    const std::string& streamFailureEvent,
+                    const boost::function<void(const json::Object&)>& onStreamObject)
+   {
+      Error error = ensureSessionServerSet();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      if (!jobsEnabled() || !signedIn())
+         return;
+
+      // if we already have a stream for this job id running, do not start another
+      if (streamMap.find(jobId) != streamMap.end())
+         return;
+
+      json::Array params;
+      params.push_back(std::string()); // sessionId
+      params.push_back(jobId); // jobId
+
+      http::Request request;
+      constructRpcRequest(rpcEndpoint, params, &request);
+
+      boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
+
+      auto onResponse = [this, jobId, rpcEndpoint, streamFailureEvent, &streamMap]
+                        (const http::Response& response)
+      {
+         LOG_ERROR_MESSAGE("Remote stream " + rpcEndpoint +
+                           " ended unexpectedly with status " +
+                           response.statusMessage());
+
+         RECURSIVE_LOCK_MUTEX(mutex_)
+         {
+            removeStream(jobId, streamMap);
+            deliverEvent(streamFailureEvent);
+         }
+         END_LOCK_MUTEX
+      };
+
+      auto onError = [this, jobId, streamFailureEvent, &streamMap](const Error& error)
+      {
+         LOG_ERROR(error);
+
+         RECURSIVE_LOCK_MUTEX(mutex_)
+         {
+            removeStream(jobId, streamMap);
+            deliverEvent(streamFailureEvent);
+         }
+         END_LOCK_MUTEX
+      };
+
+      auto onChunk = [this, jobId, streamFailureEvent, onStreamObject, &streamMap]
+                     (const http::Response& response, const std::string& chunk) -> bool
+      {
+         // each chunk should normally be one json object, but proxies like nginx can
+         // rechunk HTTP chunked encoding as they please - regardless, each object
+         // should come across on its own line
+         std::vector<std::string> objects;
+         boost::split(objects, chunk, boost::is_any_of("\n"));
+
+         for (const std::string& object : objects)
+         {
+            if (object.empty())
+               continue;
+
+            json::Value val;
+            Error error = json::parse(object, ERROR_LOCATION, &val);
+            if (error)
+            {
+               LOG_ERROR_MESSAGE("Received invalid stream object: " + object);
+               LOG_ERROR(error);
+
+               RECURSIVE_LOCK_MUTEX(mutex_)
+               {
+                  removeStream(jobId, streamMap);
+                  deliverEvent(streamFailureEvent);
+               }
+               END_LOCK_MUTEX
+
+               return false;
+            }
+
+            if (val.type() != json::ObjectType)
+            {
+               LOG_ERROR_MESSAGE("Received invalid job status object: " + chunk);
+
+               RECURSIVE_LOCK_MUTEX(mutex_)
+               {
+                  removeStream(jobId, streamMap);
+                  deliverEvent(streamFailureEvent);
+               }
+               END_LOCK_MUTEX
+
+               return false;
+            }
+
+            onStreamObject(val.get_obj());
+         }
+
+         return true;
+      };
+
+      streamMap[jobId] = pClient;
+
+      pClient->execute(onResponse, onError, onChunk);
+   }
+
+   void removeStream(const std::string& jobId,
+                     std::map<std::string, boost::shared_ptr<http::IAsyncClient>>& streamMap)
+   {
+      auto iter = streamMap.find(jobId);
+      if (iter == streamMap.end())
+         return;
+
+      iter->second->close();
+      streamMap.erase(iter);
+   }
+
+   void submitRpcRequest(const std::string& rpcEndpoint,
+                         const json::Array& params,
+                         const http::ResponseHandler& onResponse,
+                         const http::ErrorHandler& onError)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         Error error = ensureSessionServerSet();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         if (!jobsEnabled() || !signedIn())
+            return;
+
+         http::Request request;
+         constructRpcRequest(rpcEndpoint, params, &request);
+
+         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
+         pClient->execute(onResponse, onError);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void onRpcResponse(const std::string& endpoint,
+                      const http::Response& response,
+                      const std::string& successEvent,
+                      const std::string& failureEvent)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         if (response.statusCode() != http::status::Ok)
+         {
+            LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected status " +
+                              response.statusMessage() + " - " + response.body());
+
+            deliverEvent(failureEvent);
+            return;
+         }
+
+         deliverEvent(successEvent);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void onRpcError(const Error& error,
+                   const std::string& errorEvent)
+   {
+      LOG_ERROR(error);
+
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         deliverEvent(errorEvent);
+      }
+      END_LOCK_MUTEX
+   }
+
+   template <typename T>
+   bool parseRpcResponse(const std::string& endpoint,
+                         const http::Response& response,
+                         T* pOutVal)
+   {
+      json::JsonRpcResponse rpcResponse;
+      return parseRpcResponseImpl(endpoint, response, pOutVal, &rpcResponse);
+   }
+
+   template <typename T, typename U>
+   bool parseRpcResponse(const std::string& endpoint,
+                         const http::Response& response,
+                         T* pOutVal,
+                         const std::string& fieldName,
+                         U* pOutField)
+   {
+      json::JsonRpcResponse rpcResponse;
+      if (!parseRpcResponseImpl(endpoint, response, pOutVal, &rpcResponse))
+         return false;
+
+      Error error = rpcResponse.getField(fieldName, pOutField);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected result: " + response.body());
+         LOG_ERROR(error);
+         return false;
+      }
+
+      return true;
+   }
+
+   template <typename T>
+   bool parseRpcResponseImpl(const std::string& endpoint,
+                             const http::Response& response,
+                             T* pOutVal,
+                             json::JsonRpcResponse* pRpcResponse)
+   {
+      if (response.statusCode() != http::status::Ok)
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected status " +
+                           response.statusMessage() + " - " + response.body());
+         return false;
+      }
+
+      if (!json::JsonRpcResponse::parse(response.body(), pRpcResponse))
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected payload: " + response.body());
+         return false;
+      }
+
+      if (json::isType<T>(pRpcResponse->result()))
+      {
+         *pOutVal = pRpcResponse->result().get_value<T>();
+         return true;
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected result: " +
+                           json::write(pRpcResponse->result()));
+         return false;
+      }
+   }
+
+   void onCookieAdded(const QNetworkCookie& cookie)
+   {
+      std::string cookieName = cookie.name().toStdString();
+      if (cookieName == "user-id" ||
+          cookieName == kCSRFTokenCookie ||
+          cookieName == "persist-auth")
+      {
+         RECURSIVE_LOCK_MUTEX(mutex_)
+         {
+            authCookies_[sessionServer_->label() + "." + cookieName] = cookie;
+
+            if (authenticating_)
+            {
+               closeAuthWindow();
+               deliverEvent(kServerConnectSucceeded);
+
+               // start a timer to continuously refresh our credentials for this server
+               pAuthRefreshTimer_.reset(
+                        new boost::asio::deadline_timer(rpcRouteServer_.ioService(),
+                                                        boost::posix_time::seconds(45)));
+
+               pAuthRefreshTimer_->async_wait(boost::bind(&JobLauncherImpl::onAuthRefreshTimer,
+                                                          shared_from_this(),
+                                                          boost::asio::placeholders::error));
+            }
+         }
+         END_LOCK_MUTEX
+      }
+   }
+
+   void onLocalCookieAdded(const QNetworkCookie& cookie)
+   {
+      std::string cookieName = cookie.name().toStdString();
+      if (cookieName == "user-id" ||
+          cookieName == kCSRFTokenCookie ||
+          cookieName == "persist-auth")
+      {
+         RECURSIVE_LOCK_MUTEX(mutex_)
+         {
+            localSessionAuthCookies_[cookieName] = cookie;
+         }
+         END_LOCK_MUTEX
+      }
+   }
+
+   void onAuthRefreshTimer(const boost::system::error_code& ec)
+   {
+      if (ec == boost::asio::error::operation_aborted)
+         return;
+
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         // create and send refresh credentials request
+         http::Request request;
+         constructRemoteRequest("/check_auth?refresh=1", "GET", &request);
+
+         std::string sessionServer = sessionServer_->label();
+         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
+
+         auto restartAuthTimer = [=]()
+         {
+            int refreshSeconds = desktop::optionsPro().launcherServerAuthRefreshSeconds();
+            pAuthRefreshTimer_->expires_from_now(boost::posix_time::seconds(refreshSeconds));
+            pAuthRefreshTimer_->async_wait(boost::bind(&JobLauncherImpl::onAuthRefreshTimer,
+                                                       shared_from_this(),
+                                                       boost::asio::placeholders::error));
+         };
+
+         auto onResponse = [=](const http::Response& response)
+         {
+            // we got a response, so save the refreshed auth cookies
+            RECURSIVE_LOCK_MUTEX(mutex_)
+            {
+               for (const http::Header& header : response.getCookies())
+               {
+                  QByteArray cookieStr = QByteArray::fromStdString(header.value);
+                  QList<QNetworkCookie> cookies = QNetworkCookie::parseCookies(cookieStr);
+                  for (const QNetworkCookie& cookie : cookies)
+                  {
+                     authCookies_[sessionServer + "." + cookie.name().toStdString()] = cookie;
+                  }
+               }
+
+               restartAuthTimer();
+            }
+            END_LOCK_MUTEX
+         };
+
+         auto onError = [=](const Error& error)
+         {
+            LOG_ERROR(error);
+
+            RECURSIVE_LOCK_MUTEX(mutex_)
+            {
+               restartAuthTimer();
+            }
+            END_LOCK_MUTEX
+         };
+
+         pClient->execute(onResponse, onError);
+      }
+      END_LOCK_MUTEX
+   }
+
+   bool signedIn()
+   {
+      // check to see if we have an auth cookie for this session server
+      auto iter = authCookies_.find(sessionServer_->label() + ".user-id");
+      if (iter == authCookies_.end())
+         return false;
+
+      // if we do, we need to make sure it's not expired (or expiring soon)
+      const QNetworkCookie& cookie = iter->second;
+      return !isCookieExpiringSoon(cookie);
+   }
+
+   bool isCookieExpiringSoon(const QNetworkCookie& cookie)
+   {
+      std::string cookieValue = cookie.value().toStdString();
+
+      // if for some reason we cannot read the cookie, it's not valid
+      // which means it's essentially expired
+      if (cookieValue.empty())
+         return true;
+
+      std::vector<std::string> cookieParts;
+      boost::split(cookieParts, cookieValue, boost::is_any_of("|"));
+
+      if (cookieParts.size() >= 2)
+      {
+         const std::string& expirationStrEncoded = cookieParts[1];
+         std::string expirationStr = http::util::urlDecode(expirationStrEncoded);
+         boost::posix_time::ptime expiration = http::util::parseHttpDate(expirationStr);
+
+         return (boost::posix_time::microsec_clock::universal_time() +
+                 boost::posix_time::minutes(1) > expiration);
+      }
+
+      return true;
+   }
+
+   void onAuthUrlLoaded(bool success)
+   {
+      if (!success)
+      {
+         RECURSIVE_LOCK_MUTEX(mutex_)
+         {
+            bool deliver = authenticating_;
+            closeAuthWindow();
+
+            if (deliver)
+               deliverEvent(kServerConnectFailed);
+         }
+         END_LOCK_MUTEX
+      }
+   }
+
+   void onAuthWindowClosed()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         if (authenticating_)
+         {
+            // user closed the window before properly authenticating
+            authenticating_ = false;
+            deliverEvent(kServerConnectFailed);
+         }
+      }
+      END_LOCK_MUTEX
+   }
+
+   void closeAuthWindow()
+   {
+      authenticating_ = false;
+
+      if (pAuthWindow_)
+      {
+         pAuthWindow_->stop();
+         pAuthWindow_->close();
+      }
+   }
+
+   void deliverEvent(const std::string& eventType,
+                     const std::string& details = std::string())
+   {
+      pMainWindow_->webView()->page()->runJavaScript(
+            QString::fromUtf8("window.desktopHooks.onLauncherServerEvent('") +
+            QString::fromStdString(string_utils::jsLiteralEscape(eventType)) +
+            QStringLiteral("', '") +
+            QString::fromStdString(string_utils::jsLiteralEscape(details)) +
+            QString::fromUtf8("');"));
+   }
+
+   void constructRequest(const std::string& uri,
+                         const std::string& method,
+                         http::Request* pRequest)
+   {
+      pRequest->setUri(uri);
+      pRequest->setHeader("Connection", "close");
+      pRequest->setMethod(method);
+   }
+
+   void constructRemoteRequest(const std::string& uri,
+                               const std::string& method,
+                               http::Request* pRequest)
+   {
+      constructRequest(uri, method, pRequest);
+
+      pRequest->setHost(http::URL(sessionServer_->url()).hostname());
+      for (const auto& pair : authCookies_)
+      {
+         if (boost::starts_with(pair.first, sessionServer_->label() + "."))
+         {
+            addRequestCookie(pair.second, pRequest);
+         }
+      }
+   }
+
+   void constructRemoteRequest(const std::string& uri,
+                               const http::Request& requestToCopy,
+                               http::Request* pRequest)
+   {
+      pRequest->assign(requestToCopy);
+      pRequest->setUri(uri);
+
+      pRequest->setHost(http::URL(sessionServer_->url()).hostname());
+      for (const auto& pair : authCookies_)
+      {
+         if (boost::starts_with(pair.first, sessionServer_->label() + "."))
+         {
+            addRequestCookie(pair.second, pRequest);
+         }
+      }
+   }
+
+   void constructLocalRequest(const std::string& uri,
+                              const std::string& method,
+                              http::Request* pRequest)
+   {
+      constructRequest(uri, method, pRequest);
+
+      std::string loadedUrl = pMainWindow_->webView()->url().toString().toStdString();
+      pRequest->setHost(http::URL(loadedUrl).hostname());
+
+      for (const auto& pair : localSessionAuthCookies_)
+      {
+         addRequestCookie(pair.second, pRequest);
+      }
+
+      // add shared secret which is required for local session requests
+      pRequest->setHeader("X-Shared-Secret", core::system::getenv("RS_SHARED_SECRET"));
+   }
+
+   void addRequestCookie(const QNetworkCookie& cookie,
+                         http::Request* pRequest)
+   {
+      std::string cookieName = cookie.name().toStdString();
+      std::string cookieValue = cookie.value().toStdString();
+      pRequest->addCookie(cookieName, cookieValue);
+
+      // for some RPCs, a CSRF token header is required that
+      // matches the cookie so we go ahead and stamp that here
+      if (cookieName == kCSRFTokenCookie)
+      {
+         pRequest->setHeader(kCSRFTokenHeader, cookieValue);
+      }
+   }
+
+   void constructRpcRequest(const std::string& uri,
+                            const json::Array& params,
+                            http::Request* pRequest)
+   {
+      json::JsonRpcRequest request;
+      request.method = uri;
+      request.params = params;
+
+      constructRemoteRequest(uri, "POST", pRequest);
+      pRequest->setBody(json::write(request.toJsonObject()));
+   }
+
+   void constructDistributedEventRequest(const json::Object& distributedEventObj,
+                                         const std::string& baseUrl,
+                                         http::Request* pRequest)
+   {
+      // deliver the distributed event directly to the session
+      // normally this is delivered to the server which forwards it to the session
+      // but since we already have the session url we can deliver it directly
+      http::URL url(baseUrl);
+
+      std::string basePath = url.path();
+      if (boost::ends_with(basePath, "?launcher=1"))
+         boost::replace_last(basePath, "?launcher=1", "");
+      if (!boost::ends_with(basePath, "/"))
+          basePath += "/";
+      basePath += "rpc";
+
+      if (localSession_)
+         constructLocalRequest(basePath + kDistributedEventsEndpoint, "POST", pRequest);
+      else
+         constructRemoteRequest(basePath + kDistributedEventsEndpoint, "POST", pRequest);
+
+      pRequest->setBody(json::write(distributedEventObj));
+   }
+
+   boost::shared_ptr<http::IAsyncClient> createClient(const http::Request& request)
+   {
+      return createClient(request, sessionServer_->url());
+   }
+
+   boost::shared_ptr<http::IAsyncClient> createClient(const http::Request& request,
+                                                      const std::string& baseUrl)
+   {
+      boost::shared_ptr<http::IAsyncClient> pClient;
+      std::string hostStr, portStr;
+      bool useSsl = false;
+
+      http::URL url(baseUrl);
+      hostStr = url.hostname();
+      portStr = url.portStr();
+      useSsl = url.protocol() == "https";
+
+      if (useSsl)
+      {
+         pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(rpcRouteServer_.ioService(),
+                                                                 hostStr,
+                                                                 portStr,
+                                                                 true);
+      }
+      else
+      {
+         pClient = boost::make_shared<http::TcpIpAsyncClient>(rpcRouteServer_.ioService(),
+                                                              hostStr,
+                                                              portStr);
+      }
+
+      pClient->request().assign(request);
+      return pClient;
+   }
+
+   void deliverDistributedEvent(const DistributedEvent& event)
+   {
+      json::Object eventObj;
+      distributed_events::formatEventRequest(kDistEvtTargetSession,
+                                             std::string(), //sessionId (unneeded)
+                                             event,
+                                             &eventObj);
+
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         std::string loadedUrl = pMainWindow_->webView()->url().toString().toStdString();
+
+         http::Request request;
+         constructDistributedEventRequest(eventObj, loadedUrl, &request);
+
+         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request, loadedUrl);
+
+         auto onResponse = [=](const http::Response& response)
+         {
+            if (response.statusCode() != http::status::Ok)
+            {
+               LOG_ERROR_MESSAGE("Received invalid response when sending distributed event: " +
+                                 response.statusMessage() + " " + response.body());
+               return;
+            }
+
+            json::JsonRpcResponse jsonResponse;
+            if (json::JsonRpcResponse::parse(response.body(), &jsonResponse))
+            {
+               if (jsonResponse.error().type() == json::ObjectType)
+               {
+                  // an error occurred while sending the distributed event
+                  LOG_ERROR_MESSAGE("Received error when sending distributed event: " +
+                                    json::write(jsonResponse.error()));
+               }
+            }
+         };
+
+         auto onError = [=](const Error& error)
+         {
+            LOG_ERROR_MESSAGE("Could not send distributed event to " );
+            LOG_ERROR(error);
+         };
+
+         pClient->execute(onResponse, onError);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void onRpcConnection(boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      const http::Request& request = pConnection->request();
+
+      if (boost::iequals(request.method(), "OPTIONS"))
+      {
+         // options request indicates that the browser is doing CORS checking
+         // so instead of forwarding this upstream, just respond with CORS headers
+         pConnection->response().setHeader("Access-Control-Allow-Origin", "*");
+         pConnection->response().setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+         pConnection->response().setHeader("Access-Control-Allow-Headers", "*");
+         pConnection->response().setStatusCode(http::status::Ok);
+         pConnection->writeResponse();
+         return;
+      }
+
+      // strip off the root from the uri to transform it into the upstream uri
+      // so we can send the request on to the session server
+      std::string uri = request.uri();
+      boost::replace_first(uri, "/rpc_route", std::string());
+
+      http::Request upstreamRequest;
+      constructRemoteRequest(uri, request, &upstreamRequest);
+
+      boost::shared_ptr<http::IAsyncClient> pClient = createClient(upstreamRequest);
+
+      auto onResponse = [=](const http::Response& response)
+      {
+         http::Header corsHeader("Access-Control-Allow-Origin", "*");
+         pConnection->response().assign(response, {corsHeader});
+         pConnection->writeResponse();
+      };
+
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR(error);
+         pConnection->response().setStatusCode(http::status::InternalServerError);
+         pConnection->writeResponse();
+      };
+
+      pClient->execute(onResponse, onError);
+   }
+
+   boost::recursive_mutex mutex_;
+   boost::shared_ptr<boost::asio::deadline_timer> pAuthRefreshTimer_;
+
+   QWebEngineProfile profile_;
+   boost::shared_ptr<WebView> pAuthWindow_;
+   std::map<std::string, QNetworkCookie> authCookies_;
+   std::map<std::string, QNetworkCookie> localSessionAuthCookies_;
+
+   boost::optional<SessionServer> sessionServer_;
+   boost::optional<bool> jobsEnabled_;
+
+   std::map<std::string, boost::shared_ptr<http::IAsyncClient>> statusStreams_;
+   std::map<std::string, boost::shared_ptr<http::IAsyncClient>> outputStreams_;
+
+   MainWindow* pMainWindow_;
+   bool authenticating_;
+   bool localSession_;
+   http::TcpIpAsyncServer rpcRouteServer_;
 };
 
 JobLauncher::JobLauncher(MainWindow* pMainWindow)
 {
+   pImpl_.reset(new JobLauncherImpl(pMainWindow));
 }
 
 Error JobLauncher::initialize()
 {
-   return Success();
+   return pImpl_->initialize();
 }
 
 void JobLauncher::startLauncherJobStatusStream(const std::string& jobId)
 {
+   pImpl_->startLauncherJobStatusStream(jobId);
 }
 
 void JobLauncher::stopLauncherJobStatusStream(const std::string& jobId)
 {
+   pImpl_->stopLauncherJobStatusStream(jobId);
 }
 
 void JobLauncher::startLauncherJobOutputStream(const std::string& jobId)
 {
+   pImpl_->startLauncherJobOutputStream(jobId);
 }
 
 void JobLauncher::stopLauncherJobOutputStream(const std::string& jobId)
 {
+   pImpl_->stopLauncherJobOutputStream(jobId);
 }
 
 void JobLauncher::controlLauncherJob(const std::string& jobId,
                                      const std::string& operation)
 {
+   pImpl_->controlLauncherJob(jobId, operation);
 }
 
 void JobLauncher::submitLauncherJob(const json::Object& jobObj)
 {
+   pImpl_->submitLauncherJob(jobObj);
 }
 
 void JobLauncher::validateJobsConfig()
 {
+   pImpl_->validateJobsConfig();
 }
 
 void JobLauncher::getJobContainerUser()
 {
+   pImpl_->getJobContainerUser();
 }
 
 bool JobLauncher::setSessionServer(const SessionServer& sessionServer)
 {
-   return true;
+   return pImpl_->setSessionServer(sessionServer);
 }
 
 void JobLauncher::signIn()
 {
+   pImpl_->signIn();
 }
 
 int JobLauncher::getProxyPortNumber()
 {
-   return 0;
+   return pImpl_->getProxyPortNumber();
 }
 
 } // namespace desktop

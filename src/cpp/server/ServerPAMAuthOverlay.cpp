@@ -18,7 +18,7 @@
 #include "load_balancer/LoadBalancer.hpp"
 #include "ServerDistributedEvents.hpp"
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Crypto.hpp>
@@ -31,7 +31,6 @@ namespace server {
 namespace pam_auth {
 
 using namespace rstudio::core;
-using namespace rstudio::server_core;
 
 bool s_loadBalancedPamPasswordForwarding = false;
 
@@ -68,7 +67,7 @@ void onUserAuthenticated(const std::string& username,
       data["payload"] = encryptedPassword;
       DistributedEvent event(DistEvtPamPasswordUpdated, data, "server");
 
-      Error error = server_core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
+      Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
                                                                           kDistEvtTargetServer,
                                                                           event);
       if (error)
@@ -89,7 +88,7 @@ void onUserUnauthenticated(const std::string& username,
       data["username"] = username;
       DistributedEvent event(DistEvtPamPasswordRemoved, data, "server");
 
-      Error error = server_core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
+      Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
                                                                           kDistEvtTargetServer,
                                                                           event);
       if (error)

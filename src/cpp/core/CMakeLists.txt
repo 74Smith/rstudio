@@ -262,6 +262,8 @@ if (UNIX)
        activation/Activation.cpp
        activation/ActivationLocal.cpp
        activation/ActivationRemote.cpp
+       DistributedEvents.cpp
+       SocketRpc.cpp
    )
 
    if(APPLE)

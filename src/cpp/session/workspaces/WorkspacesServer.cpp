@@ -17,7 +17,7 @@
 
 #include <iostream>
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/FileLock.hpp>

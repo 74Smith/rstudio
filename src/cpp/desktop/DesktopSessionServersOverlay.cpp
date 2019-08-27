@@ -144,12 +144,28 @@ const std::string& SessionServer::label() const
 
 QJsonObject SessionServer::toJson() const
 {
-   return QJsonObject();
+   return {
+      { QStringLiteral("name"), QString::fromStdString(label()) },
+      { QStringLiteral("url"), QString::fromStdString(url()) }
+   };
 }
 
 SessionServer SessionServer::fromJson(const QJsonObject& sessionServerJson)
 {
-   return SessionServer();
+   SessionServer server;
+
+   QJsonValue name = sessionServerJson[QStringLiteral("name")];
+   QJsonValue url = sessionServerJson[QStringLiteral("url")];
+
+   if (name.isString())
+      server.name_ = name.toString().toStdString();
+   if (url.isString())
+      server.url_ = url.toString().toStdString();
+
+   if (server.name_ == server.url_)
+      server.name_.clear();
+
+   return server;
 }
 
 Error SessionServer::test()

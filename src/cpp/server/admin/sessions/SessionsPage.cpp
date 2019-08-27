@@ -461,7 +461,7 @@ void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pC
 void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::Value result;
-   Error error = server_core::socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
+   Error error = core::socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
                                                     "/user-licensing-limits",
                                                     json::Object(),
                                                     &result);
@@ -533,7 +533,7 @@ Error renderSessions(const core::http::Request& request, std::ostream& ostr)
 
 Error initializeSessionsPage()
 {
-   server_core::socket_rpc::initializeSecret(admin::options().rpcSharedSecret());
+   core::socket_rpc::initializeSecret(admin::options().rpcSharedSecret());
 
    admin::addHandler("sessions-data-source", sessionsDataSourceHandler);
    admin::addHandler("suspend-session", suspendSessionHandler);

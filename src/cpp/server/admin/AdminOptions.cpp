@@ -17,7 +17,7 @@
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/Environment.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>

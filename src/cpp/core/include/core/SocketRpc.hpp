@@ -1,7 +1,7 @@
 /*
  * SocketRpc.hpp
  *
- * Copyright (C) 2017-18 by RStudio, Inc.
+ * Copyright (C) 2017-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SERVER_CORE_SOCKET_RPC_HPP
-#define SERVER_CORE_SOCKET_RPC_HPP
+#ifndef CORE_SOCKET_RPC_HPP
+#define CORE_SOCKET_RPC_HPP
 
 #include <boost/asio/io_service.hpp>
 #include <boost/function.hpp>
@@ -32,7 +32,7 @@ class Error;
 class FilePath;
 }
 
-namespace server_core {
+namespace core {
 
 namespace socket_rpc {
 
@@ -76,6 +76,6 @@ const std::string& secret();
 } // namespace server_core
 } // namespace rstudio
 
-#endif // SERVER_CORE_SOCKET_RPC_HPP
+#endif // CORE_SOCKET_RPC_HPP
 
 

@@ -1,7 +1,7 @@
 /*
  * DistributedEvents.cpp
  *
- * Copyright (C) 2017-18 by RStudio, Inc.
+ * Copyright (C) 2017-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,17 +13,17 @@
  *
  */
 
+#include <core/DistributedEvents.hpp>
+
 #include <core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
-#include <server_core/SocketRpc.hpp>
-
-#include <server_core/DistributedEvents.hpp>
+#include <core/SocketRpc.hpp>
 
 using namespace rstudio::core;
 
 namespace rstudio {
-namespace server_core {
+namespace core {
 namespace distributed_events {
 
 namespace {
@@ -57,19 +57,6 @@ Error fireDistributedEventImpl(const std::string& requestBody,
       notification(DistributedEvent(static_cast<DistEvtType>(eventType), eventData, eventOrigin));
 
    return Success();
-}
-
-void formatEventRequest(const std::string& targetType,
-                        const std::string& target,
-                        const DistributedEvent& distEvt,
-                        json::Object* pObj)
-{
-   // construct the event to broadcast
-   (*pObj)[kDistEvtTargetType] = targetType;
-   (*pObj)[kDistEvtTarget]     = target;
-   (*pObj)[kDistEvtEventType]  = distEvt.type();
-   (*pObj)[kDistEvtEventData]  = distEvt.data();
-   (*pObj)[kDistEvtOrigin]     = distEvt.origin();
 }
 
 } // anonymous namespace
@@ -123,6 +110,19 @@ Error fireDistributedEvent(const http::Request& request,
    return Success();
 }
 
+void formatEventRequest(const std::string& targetType,
+                        const std::string& target,
+                        const DistributedEvent& distEvt,
+                        json::Object* pObj)
+{
+   // construct the event to broadcast
+   (*pObj)[kDistEvtTargetType] = targetType;
+   (*pObj)[kDistEvtTarget]     = target;
+   (*pObj)[kDistEvtEventType]  = distEvt.type();
+   (*pObj)[kDistEvtEventData]  = distEvt.data();
+   (*pObj)[kDistEvtOrigin]     = distEvt.origin();
+}
+
 Error emitDistributedEvent(const std::string& targetType,
                            const std::string& target,
                            const DistributedEvent& distEvt)
@@ -168,5 +168,5 @@ Error initialize(DistributedEventSyncHandler eventHandler)
 }
 
 } // distributed_events namespace
-} // server_core namespace
+} // core namespace
 } // rstudio namespace

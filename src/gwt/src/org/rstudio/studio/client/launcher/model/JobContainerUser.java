@@ -21,7 +21,11 @@ public class JobContainerUser extends JavaScriptObject
    protected JobContainerUser()
    {
    }
-   
+
+   public final native String username() /*-{
+      return this.username;
+   }-*/;
+
    public final native int runAsUserId() /*-{
       return this.run_as_user_id;
    }-*/;

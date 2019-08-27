@@ -22,6 +22,7 @@ import com.google.gwt.json.client.JSONString;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
+import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.JSONUtils;
@@ -107,6 +108,12 @@ public class RemoteServerPro extends RemoteServer
    public void refreshLauncherJobs(ServerRequestCallback<Void> callback)
    {
       sendRequest(RPC_SCOPE, "launcher_jobs_refresh", callback);
+   }
+
+   @Override
+   public void resetLauncherJobs(ServerRequestCallback<Void> callback)
+   {
+      sendRequest(RPC_SCOPE, "launcher_jobs_reset", callback);
    }
 
    @Override

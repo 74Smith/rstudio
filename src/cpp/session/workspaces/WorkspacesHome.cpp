@@ -27,7 +27,7 @@
 
 #include <core/r_util/RUserData.hpp>
 
-#include <server_core/SocketRpc.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>

@@ -20,8 +20,8 @@
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncClient.hpp>
 
-#include <server_core/DistributedEvents.hpp>
-#include <server_core/SocketRpc.hpp>
+#include <core/DistributedEvents.hpp>
+#include <core/SocketRpc.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -42,7 +42,7 @@
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
 using namespace rstudio::core;
-using namespace rstudio::server_core::distributed_events;
+using namespace rstudio::core::distributed_events;
 
 enum StreamType
 {
@@ -998,6 +998,37 @@ void getJobState(const std::string& username,
    }
 }
 
+void getUserDetails(const std::string& username,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   json::JsonRpcResponse response;
+
+   core::system::user::User userInfo;
+   Error error = core::system::user::userFromUsername(username, &userInfo);
+   if (error)
+   {
+      LOG_ERROR(error);
+      response.setError(error);
+      pConnection->writeResponse();
+      return;
+   }
+
+   json::Object user;
+   user["username"] = userInfo.username;
+   user["run_as_user_id"] =  static_cast<int>(userInfo.userId);
+   user["run_as_group_id"] = static_cast<int>(userInfo.groupId);
+   user["home_dir"] = userInfo.homeDirectory;
+
+   response.setResult(user);
+
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+}
+
 void controlJob(const std::string& username,
                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -1161,7 +1192,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          if (streamType == DistEvtStream)
          {
             // emit a distributed event containing the job status update details
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
@@ -1270,7 +1301,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
          if (streamType == DistEvtStream)
          {
             // emit a distributed event containing the job status update details
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobStatusChanged, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobStatusChanged, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
@@ -1473,7 +1504,7 @@ void startJobOutputStream(const std::string& username,
 
          if (streamType == DistEvtStream)
          {
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobOutput, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobOutput, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else if (streamType == HttpStream)
@@ -1591,7 +1622,7 @@ void startJobResourceUtilizationStream(const std::string& username,
 
          if (streamType == DistEvtStream)
          {
-            server_core::DistributedEvent event(server_core::DistEvtLauncherJobResourceUtilization, payload);
+            core::DistributedEvent event(core::DistEvtLauncherJobResourceUtilization, payload);
             emitDistributedEvent(kDistEvtTargetSession, sessionId, event);
          }
          else
@@ -1765,6 +1796,8 @@ Error initialize()
                                     boost::bind(&getJobState, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/control_job",
                                     boost::bind(&controlJob, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_user_details",
+                                    boost::bind(&getUserDetails, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/status_stream",
                                     boost::bind(&startJobStatusStream, _1, _2, HttpStream));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/start_status_stream",

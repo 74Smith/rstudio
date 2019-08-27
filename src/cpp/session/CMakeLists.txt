@@ -278,9 +278,11 @@ if(RSTUDIO_SERVER)
 else()
    # pro desktop-only source files
    set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
+      modules/overlay/JobLauncher.cpp
       modules/overlay/SessionDesktopOverlay.cpp
       SessionMainDesktopOverlay.cpp
       SessionOptionsDesktopOverlay.cpp
+      SessionServerRpc.cpp
    )
 endif()
 

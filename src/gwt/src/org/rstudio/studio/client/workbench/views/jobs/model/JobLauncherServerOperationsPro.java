@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import org.rstudio.core.client.SessionServer;
 import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
@@ -26,6 +27,7 @@ public interface JobLauncherServerOperationsPro
    void startLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
    void stopLauncherJobStatusStream(String jobId, ServerRequestCallback<Boolean> callback);
    void refreshLauncherJobs(ServerRequestCallback<Void> callback);
+   void resetLauncherJobs(ServerRequestCallback<Void> callback);
    void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback);
    void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback);
    void launchSession(String sessionUrl, String username, LaunchSpec launchSpec,

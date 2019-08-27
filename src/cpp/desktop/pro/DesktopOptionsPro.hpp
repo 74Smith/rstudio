@@ -67,6 +67,9 @@ public:
    // not persisted, default true: only changed with conf file or command-line
    bool getAutodetectLicenseServer() const;
 
+   // not persisted: only changed with conf file or command-line
+   int launcherServerAuthRefreshSeconds() const;
+
 private:
    OptionsPro() : settings_(
                      FORMAT, QSettings::UserScope,
@@ -86,6 +89,7 @@ private:
    boost::optional<std::string> licenseProxy_;
    boost::optional<std::string> licenseServer_;
    bool autoDetectLicenseServer_ = true;
+   int launcherServerAuthRefreshSeconds_;
 };
 
 } // namespace desktop

@@ -23,6 +23,7 @@ import org.rstudio.core.client.js.JavaScriptPassthrough;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayInteger;
 import com.google.gwt.user.client.Command;
+import org.rstudio.studio.client.launcher.model.LauncherJob;
 
 /**
  * This is an interface straight through to a C++ object that lives
@@ -220,6 +221,7 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void startLauncherJobOutputStream(String jobId);
    void stopLauncherJobOutputStream(String jobId);
    void controlLauncherJob(String jobId, String operation);
+   void submitLauncherJob(LauncherJob job);
    void getJobContainerUser();
    void validateJobsConfig();
    void getProxyPortNumber(CommandWithArg<Integer> callback);

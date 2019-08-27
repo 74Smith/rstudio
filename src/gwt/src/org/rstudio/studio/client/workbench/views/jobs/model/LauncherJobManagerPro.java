@@ -15,6 +15,11 @@
 
 package org.rstudio.studio.client.workbench.views.jobs.model;
 
+import com.google.gwt.core.client.JsonUtils;
+import org.rstudio.core.client.SessionServer;
+import org.rstudio.studio.client.application.Desktop;
+import org.rstudio.studio.client.application.events.LauncherServerEvent;
+import org.rstudio.studio.client.application.events.LauncherServerHandler;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
 import com.google.gwt.user.client.Timer;
@@ -54,7 +59,8 @@ import java.util.Optional;
 public class LauncherJobManagerPro extends LauncherJobManager
                                    implements LauncherJobRunScriptEvent.Handler,
                                               LauncherJobRunSelectionEvent.Handler,
-                                              LauncherJobStopEvent.Handler
+                                              LauncherJobStopEvent.Handler,
+                                              LauncherServerHandler
 {
    public interface Binder extends CommandBinder<Commands, LauncherJobManagerPro> {}
 
@@ -82,6 +88,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       events.addHandler(LauncherJobRunScriptEvent.TYPE, this);
       events.addHandler(LauncherJobRunSelectionEvent.TYPE, this);
       events.addHandler(LauncherJobStopEvent.TYPE, this);
+      events.addHandler(LauncherServerEvent.TYPE, this);
 
       pingTimer_ = new Timer() {
    
@@ -101,52 +108,60 @@ public class LauncherJobManagerPro extends LauncherJobManager
    @Override
    public void startTrackingAllJobStatuses()
    {
-      validateJobsConfig(() -> {
-         serverPro_.refreshLauncherJobs(new ServerRequestCallback<Void>()
-         {
-            @Override
-            public void onError(ServerError error)
-            {
-               Debug.logError(error);
-            }
-         });
-         serverPro_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
-         {
-            @Override
-            public void onResponseReceived(Boolean started)
-            {
-               // ping every 30 seconds (session suspension inactivity timeout is in minutes)
-               pingTimer_.scheduleRepeating(30000);
-            }
+      if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+      {
+         Desktop.getFrame().startLauncherJobStatusStream("*");
+         pingTimer_.scheduleRepeating(30000);
+      }
+      else
+      {
+         validateJobsConfig(() -> {
+            serverPro_.refreshLauncherJobs(new ServerRequestCallback<Void>() {
+               @Override
+               public void onError(ServerError error) {
+                  Debug.logError(error);
+               }
+            });
+            serverPro_.startLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>() {
+               @Override
+               public void onResponseReceived(Boolean started) {
+                  // ping every 30 seconds (session suspension inactivity timeout is in minutes)
+                  pingTimer_.scheduleRepeating(30000);
+               }
 
-            @Override
-            public void onError(ServerError error)
-            {
-               Debug.logError(error);
-            }
+               @Override
+               public void onError(ServerError error) {
+                  Debug.logError(error);
+               }
+            });
          });
-      });
+      }
    }
    
    @Override
    public void stopTrackingAllJobStatuses()
    {
       pingTimer_.cancel();
-      validateJobsConfig(() -> {
-         serverPro_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>()
-         {
-            @Override
-            public void onResponseReceived(Boolean started)
-            {
-            }
 
-            @Override
-            public void onError(ServerError error)
-            {
-               Debug.logError(error);
-            }
+      if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+      {
+         Desktop.getFrame().stopLauncherJobStatusStream("*");
+      }
+      else
+      {
+         validateJobsConfig(() -> {
+            serverPro_.stopLauncherJobStatusStream("*", new ServerRequestCallback<Boolean>() {
+               @Override
+               public void onResponseReceived(Boolean started) {
+               }
+
+               @Override
+               public void onError(ServerError error) {
+                  Debug.logError(error);
+               }
+            });
          });
-      });
+      }
    }
    
    @Override
@@ -171,7 +186,14 @@ public class LauncherJobManagerPro extends LauncherJobManager
    @Override
    public void controlLauncherJob(String jobId, String operation, ServerRequestCallback<Boolean> callback)
    {
-      serverPro_.controlLauncherJob(jobId, operation, callback);
+      if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+      {
+         Desktop.getFrame().controlLauncherJob(jobId, operation);
+      }
+      else
+      {
+         serverPro_.controlLauncherJob(jobId, operation, callback);
+      }
    }
    
    @Override
@@ -188,6 +210,42 @@ public class LauncherJobManagerPro extends LauncherJobManager
          default:
             break;
       }
+   }
+
+   @Override
+   public void reset(SessionServer server)
+   {
+      // resets the state of this launcher object and its dependencies
+      // in preparation for connecting to a different launcher server
+      if (Desktop.isRemoteDesktop())
+      {
+         Desktop.getFrame().getSessionServer(sessionServer -> {
+            if (sessionServer.getName() == server.getName())
+            {
+               // if we are connecting to the session server this session is running in,
+               // then clear it so we send RPCs through the traditional RPC mechanism
+               // otherwise, we will route calls through the desktop frame itself
+               sessionServer_ = null;
+            }
+            else
+            {
+               sessionServer_ = server;
+            }
+
+            resetJobs();
+         });
+      }
+      else
+      {
+         sessionServer_ = server;
+         resetJobs();
+      }
+   }
+
+   @Override
+   public SessionServer getSessionServer()
+   {
+      return sessionServer_;
    }
  
    // Command handlers -------------------------------------------------------
@@ -209,29 +267,146 @@ public class LauncherJobManagerPro extends LauncherJobManager
       showJobLauncherDialogPro(FileSystemItem.createFile(script));
    }
 
+   public void onLauncherServerEvent(LauncherServerEvent event)
+   {
+      switch (event.eventType())
+      {
+         case JobStatusStreamFailure:
+            Debug.logWarning("Job status stream failed to start");
+            break;
+
+         case JobControlFailure:
+            Debug.logWarning("Failed to perform control job operation");
+            break;
+
+         case JobSubmitFailure:
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                  GlobalDisplay.MSG_ERROR,
+                  "Error",
+                  "Unable to start the job.");
+            break;
+
+         case GetContainerUserSuccess:
+            String details = event.details();
+            try
+            {
+               JobContainerUser user = JsonUtils.safeEval(details);
+
+               if (launcherJob_ != null)
+               {
+                  submitContainerJob(launcherJob_, user.runAsUserId(), user.runAsGroupId(), user.homeDir());
+                  launcherJob_ = null;
+               }
+               else if (pendingJobLauncherDialogInfo_ != null)
+               {
+                  Desktop.getFrame().getProxyPortNumber(portNumber -> {
+                     String rpcUrlPrefix = "http://localhost:" + portNumber + "/rpc_route";
+                     if (pendingJobLauncherDialogInfo_.path() == null)
+                     {
+                        new JobLauncherDialogPro("Run Script as Launcher Job",
+                              JobLauncherDialog.JobSource.Script,
+                              user.username(),
+                              pendingJobLauncherDialogInfo_.path(),
+                              this::submitJob,
+                              rpcUrlPrefix).showModal();
+                     }
+                     else
+                     {
+                        new JobLauncherDialogPro("Run Selection as Launcher Job",
+                              JobLauncherDialog.JobSource.Selection,
+                              user.username(),
+                              pendingJobLauncherDialogInfo_.path(),
+                              pendingJobLauncherDialogInfo_.workingDir(),
+                              pendingJobLauncherDialogInfo_.code(),
+                              this::submitJob,
+                              rpcUrlPrefix).showModal();
+                     }
+                  });
+
+               }
+            }
+            catch (java.lang.IllegalArgumentException ex)
+            {
+               Debug.logException(ex);
+               displayContainerUserError();
+            }
+            break;
+
+         case GetContainerUserFailure:
+            displayContainerUserError();
+            break;
+
+         case JobsEnabled:
+            if (jobOperation_ != null)
+            {
+               jobOperation_.run();
+               jobOperation_ = null;
+            }
+            break;
+
+         case JobsDisabled:
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                  GlobalDisplay.MSG_ERROR,
+                  "Job Error",
+                  "Jobs cannot be started on this server");
+            break;
+      }
+   }
+
    // Private methods ---------------------------------------------------------
 
-   private void submitLauncherJob(LauncherJob launcherJob)
+   private void displayContainerUserError()
    {
-      serverPro_.submitLauncherJob(launcherJob, new ServerRequestCallback<LauncherJob>()
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+            GlobalDisplay.MSG_ERROR,
+            "Error",
+            "Unable to get user info.");
+   }
+
+   private void resetJobs()
+   {
+      serverPro_.resetLauncherJobs(new ServerRequestCallback<Void>()
       {
          @Override
-         public void onResponseReceived(LauncherJob result)
+         public void onResponseReceived(Void response)
          {
-            // show pane
-            commands_.activateLauncherJobs().execute();
+            stopTrackingAllJobStatuses();
+            startTrackingAllJobStatuses();
          }
 
          @Override
          public void onError(ServerError error)
          {
-            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-               GlobalDisplay.MSG_ERROR,
-               "Error",
-               "Unable to start the job.");
             Debug.logError(error);
          }
       });
+   }
+
+   private void submitLauncherJob(LauncherJob launcherJob)
+   {
+      if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+      {
+         Desktop.getFrame().submitLauncherJob(launcherJob);
+      }
+      else
+      {
+         serverPro_.submitLauncherJob(launcherJob, new ServerRequestCallback<LauncherJob>() {
+            @Override
+            public void onResponseReceived(LauncherJob result) {
+               // show pane
+               commands_.activateLauncherJobs().execute();
+            }
+
+            @Override
+            public void onError(ServerError error) {
+               RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                     GlobalDisplay.MSG_ERROR,
+                     "Error",
+                     "Unable to start the job.");
+               Debug.logError(error);
+            }
+         });
+      }
    }
   
    private void submitJob(LauncherJob launcherJob)
@@ -243,60 +418,109 @@ public class LauncherJobManagerPro extends LauncherJobManager
       }
       
       // populate container owner details
-      serverPro_.getJobContainerUser(new ServerRequestCallback<JobContainerUser>() {
-   
-         @Override
-         public void onResponseReceived(JobContainerUser response)
-         {
-            launcherJob.container.runAsUserId = response.runAsUserId();
-            launcherJob.container.runAsGroupId = response.runAsGroupId();
-   
-            // container won't have a $HOME, we assume it is mounted in same location in
-            // container as on the session's machine/container; we believe this will cover the 99%
-            // case; in future we might need UI affordance for customizing mounts when submitting
-            // a job and/or query the launcher-mounts to determine the correct mapping
-            EnvironmentValue home = new EnvironmentValue();
-            home.name = "HOME";
-            home.value = response.homeDir();
-            launcherJob.setEnvironmentValue(home);
-            submitLauncherJob(launcherJob);
-         }
-  
-         @Override
-         public void onError(ServerError error)
-         {
-            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-               GlobalDisplay.MSG_ERROR,
-               "Error",
-               "Unable to determine container owner.");
-            Debug.logError(error);
-         }
-      });
+      if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+      {
+         launcherJob_ = launcherJob;
+         Desktop.getFrame().getJobContainerUser();
+      }
+      else
+      {
+         serverPro_.getJobContainerUser(new ServerRequestCallback<JobContainerUser>() {
+
+            @Override
+            public void onResponseReceived(JobContainerUser response) {
+               submitContainerJob(launcherJob, response.runAsUserId(), response.runAsGroupId(), response.homeDir());
+            }
+
+            @Override
+            public void onError(ServerError error) {
+               displayContainerUserError();
+               Debug.logError(error);
+            }
+         });
+      }
+   }
+
+   private void submitContainerJob(LauncherJob launcherJob, int userId, int groupId, String homeDir)
+   {
+      launcherJob.container.runAsUserId = userId;
+      launcherJob.container.runAsGroupId = groupId;
+
+      // container won't have a $HOME, we assume it is mounted in same location in
+      // container as on the session's machine/container; we believe this will cover the 99%
+      // case; in future we might need UI affordance for customizing mounts when submitting
+      // a job and/or query the launcher-mounts to determine the correct mapping
+      EnvironmentValue home = new EnvironmentValue();
+      home.name = "HOME";
+      home.value = homeDir;
+      launcherJob.setEnvironmentValue(home);
+      submitLauncherJob(launcherJob);
    }
    
    private void showJobLauncherDialogPro(FileSystemItem path, FileSystemItem workingDir, String code)
    {
       validateJobsConfig(() -> {
-         new JobLauncherDialogPro("Run Selection as Launcher Job",
-               JobLauncherDialog.JobSource.Selection,
-               session_.getSessionInfo().getUserIdentity(),
-               path,
-               workingDir,
-               code,
-               this::submitJob).showModal();
+         if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+         {
+            pendingJobLauncherDialogInfo_ = new PendingJobLauncherDialogInfo(path, workingDir, code);
+            Desktop.getFrame().getJobContainerUser();
+         }
+         else
+         {
+            new JobLauncherDialogPro("Run Selection as Launcher Job",
+                  JobLauncherDialog.JobSource.Selection,
+                  session_.getSessionInfo().getUserIdentity(),
+                  path,
+                  workingDir,
+                  code,
+                  this::submitJob).showModal();
+         }
       });
    }
    
    private void showJobLauncherDialogPro(FileSystemItem path)
    {
       validateJobsConfig(() -> {
-         new JobLauncherDialogPro("Run Script as Launcher Job",
-               JobLauncherDialog.JobSource.Script,
-               session_.getSessionInfo().getUserIdentity(),
-               path,
-               this::submitJob).showModal();
+         if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+         {
+            pendingJobLauncherDialogInfo_ = new PendingJobLauncherDialogInfo(path);
+            Desktop.getFrame().getJobContainerUser();
+         }
+         else
+         {
+            new JobLauncherDialogPro("Run Script as Launcher Job",
+                  JobLauncherDialog.JobSource.Script,
+                  session_.getSessionInfo().getUserIdentity(),
+                  path,
+                  this::submitJob).showModal();
+         }
       });
    }
+
+   private class PendingJobLauncherDialogInfo
+   {
+      public PendingJobLauncherDialogInfo(FileSystemItem path, FileSystemItem workingDir, String code)
+      {
+         path_ = path;
+         workingDir_ = workingDir;
+         code_ = code;
+      }
+
+      public PendingJobLauncherDialogInfo(FileSystemItem path)
+      {
+         path_ = path;
+         workingDir_ = null;
+         code_ = null;
+      }
+
+      public FileSystemItem path() { return path_; }
+      public FileSystemItem workingDir() { return workingDir_; }
+      public String code() { return code_; }
+
+      private final FileSystemItem path_;
+      private final FileSystemItem workingDir_;
+      private final String code_;
+   };
    
    /**
     * Attempt to cancel a job that hasn't started yet.
@@ -381,6 +605,13 @@ public class LauncherJobManagerPro extends LauncherJobManager
     */
    private void validateJobsConfig(Runnable operation)
    {
+      if (Desktop.hasDesktopFrame() && sessionServer_ != null)
+      {
+         jobOperation_ = operation;
+         Desktop.getFrame().validateJobsConfig();
+         return;
+      }
+
       if (!session_.getSessionInfo().getLauncherJobsEnabled())
       {
          // we don't consider this a failure, so don't need to show message
@@ -492,6 +723,11 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private Timer callTimeout_;
    
    private Timer pingTimer_;
+
+   private SessionServer sessionServer_;
+   private LauncherJob launcherJob_;
+   private Runnable jobOperation_;
+   private PendingJobLauncherDialogInfo pendingJobLauncherDialogInfo_;
    
    // injected
    private final EventBus events_;

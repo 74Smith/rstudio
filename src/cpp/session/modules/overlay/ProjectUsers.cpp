@@ -15,7 +15,7 @@
 
 #include <boost/foreach.hpp>
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 #include <core/FileSerializer.hpp>

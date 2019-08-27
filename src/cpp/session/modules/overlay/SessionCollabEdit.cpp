@@ -33,7 +33,7 @@
 #include <session/SessionDistributedEvents.hpp>
 #include <session/SessionPersistentState.hpp>
 
-#include <server_core/DistributedEvents.hpp>
+#include <core/DistributedEvents.hpp>
 #include <server_core/UrlPorts.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
