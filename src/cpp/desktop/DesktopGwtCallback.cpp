@@ -1655,6 +1655,12 @@ void GwtCallback::submitLauncherJob(const QJsonObject& job)
    if (val.type() == json::ObjectType)
       obj = val.get_obj();
 
+   if (obj.empty())
+   {
+      // same as above - if this is not a valid object, it indicates a programmer error
+      LOG_ERROR_MESSAGE("Empty job object submitted");
+   }
+
    pLauncher_->submitLauncherJob(obj);
 }
 

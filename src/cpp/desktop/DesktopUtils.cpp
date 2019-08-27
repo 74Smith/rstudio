@@ -23,6 +23,7 @@
 
 #include <core/FileSerializer.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include "DesktopOptions.hpp"
 #include "DesktopMainWindow.hpp"
@@ -71,11 +72,7 @@ FilePath userLogPath()
 
 FilePath userWebCachePath()
 {
-   FilePath userHomePath = core::system::userHomePath("R_USER|HOME");
-   FilePath cachePath = core::system::userSettingsPath(
-         userHomePath,
-         "RStudio-Desktop").childPath("web-cache");
-   return cachePath;
+   return core::system::xdg::userDataDir().childPath("web-cache");
 }
 
 bool isWindows()

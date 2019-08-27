@@ -27,12 +27,14 @@
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/StringUtils.hpp>
 #include <core/system/Environment.hpp>
 #include <core/Thread.hpp>
 
 #include <QNetworkCookie>
 #include <QWebEngineCookieStore>
 
+#include "pro/DesktopOptionsPro.hpp"
 #include "DesktopWebView.hpp"
 #include "RemoteDesktopSessionLauncherOverlay.hpp"
 
@@ -102,16 +104,6 @@ public:
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
-         Error error = ensureSessionServerSet();
-         if (error)
-         {
-            LOG_ERROR(error);
-            return;
-         }
-
-         if (!jobsEnabled())
-            return;
-
          auto onJobStatusObject = [=](const json::Object& jobStatusObject)
          {
             std::string jobId;
@@ -122,42 +114,26 @@ public:
                return;
             }
 
+            std::string endpoint = "/job_launcher_rpc/get_job";
+
             json::Array params;
             params.push_back(jobId);
-
-            http::Request request;
-            constructRpcRequest("/job_launcher_rpc/get_job", params, &request);
-
-            boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
 
             boost::shared_ptr<json::Object> pJobStatusObj = boost::make_shared<json::Object>();
             *pJobStatusObj = jobStatusObject.get_value<json::Object>();
 
             auto onResponse = [=](const http::Response& response)
             {
-               if (response.statusCode() != http::status::Ok)
-               {
-                  LOG_ERROR_MESSAGE("Get job endpoint returned unexpected status " +
-                                    response.statusMessage() + " - " + response.body());
-                  deliverEvent(kJobStatusStreamFailure);
-                  return;
-               }
-
-               json::JsonRpcResponse rpcResponse;
-               if (!json::JsonRpcResponse::parse(response.body(), &rpcResponse))
-               {
-                  LOG_ERROR_MESSAGE("Get job endpoint returned unexpected payload: " + response.body());
-                  deliverEvent(kJobStatusStreamFailure);
-                  return;
-               }
-
+               bool success = false;
                json::Object jobObj;
-               Error error = rpcResponse.getField("job", &jobObj);
-               if (error)
+
+               if (!parseRpcResponse(endpoint, response, &success, "job", &jobObj) || !success)
                {
-                  LOG_ERROR_MESSAGE("Get job endpoint returned unexpected result: " + response.body());
-                  LOG_ERROR(error);
-                  deliverEvent(kJobStatusStreamFailure);
+                  RECURSIVE_LOCK_MUTEX(mutex_)
+                  {
+                     deliverEvent(kJobStatusStreamFailure);
+                  }
+                  END_LOCK_MUTEX
                   return;
                }
 
@@ -167,13 +143,12 @@ public:
                deliverDistributedEvent(event);
             };
 
-            auto onError = [=](const Error& error)
-            {
-               LOG_ERROR(error);
-               deliverEvent(kJobStatusStreamFailure);
-            };
+            auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                       shared_from_this(),
+                                       _1,
+                                       kJobStatusStreamFailure);
 
-            pClient->execute(onResponse, onError);
+            submitRpcRequest(endpoint, params, onResponse, onError);
          };
 
          startStream(jobId,
@@ -205,16 +180,6 @@ public:
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
-         Error error = ensureSessionServerSet();
-         if (error)
-         {
-            LOG_ERROR(error);
-            return;
-         }
-
-         if (!jobsEnabled())
-            return;
-
          auto onJobOutputObject = [=](const json::Object& jobOutput)
          {
             DistributedEvent event(DistEvtLauncherJobOutput, jobOutput.get_obj());
@@ -249,110 +214,53 @@ public:
    void controlLauncherJob(const std::string& jobId,
                            const std::string& operation)
    {
-      RECURSIVE_LOCK_MUTEX(mutex_)
-      {
-         Error error = ensureSessionServerSet();
-         if (error)
-         {
-            LOG_ERROR(error);
-            return;
-         }
+      std::string endpoint = "/job_launcher_rpc/control_job";
 
-         if (!jobsEnabled() || !signedIn())
-            return;
+      json::Array params;
+      params.push_back(jobId);
+      params.push_back(operation);
 
-         json::Array params;
-         params.push_back(jobId);
-         params.push_back(operation);
+      auto onResponse = boost::bind(&JobLauncherImpl::onRpcResponse,
+                                    shared_from_this(),
+                                    endpoint,
+                                    _1,
+                                    kJobControlSuccess,
+                                    kJobControlFailure);
 
-         http::Request request;
-         constructRpcRequest("/job_launcher_rpc/control_job", params, &request);
+      auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                 shared_from_this(),
+                                 _1,
+                                 kJobControlFailure);
 
-         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
-
-         auto onResponse = [=](const http::Response& response)
-         {
-            if (response.statusCode() != http::status::Ok)
-            {
-               LOG_ERROR_MESSAGE("Control job endpoint returned unexpected status " +
-                                 response.statusMessage() + " - " + response.body());
-
-               deliverEvent(kJobControlFailure);
-               return;
-            }
-
-            deliverEvent(kJobControlSuccess);
-         };
-
-         auto onError = [=](const Error& error)
-         {
-            LOG_ERROR(error);
-            deliverEvent(kJobControlFailure);
-         };
-
-         pClient->execute(onResponse, onError);
-      }
-      END_LOCK_MUTEX
+      submitRpcRequest(endpoint, params, onResponse, onError);
    }
 
    void submitLauncherJob(const json::Object& jobObj)
    {
-      RECURSIVE_LOCK_MUTEX(mutex_)
-      {
-         Error error = ensureSessionServerSet();
-         if (error)
-         {
-            LOG_ERROR(error);
-            return;
-         }
+      std::string endpoint = "/job_launcher_rpc/submit_job";
 
-         if (!jobsEnabled() || !signedIn())
-            return;
+      json::Array params;
+      params.push_back(jobObj);
 
-         json::Array params;
-         params.push_back(jobObj);
+      auto onResponse = boost::bind(&JobLauncherImpl::onRpcResponse,
+                                    shared_from_this(),
+                                    endpoint,
+                                    _1,
+                                    kJobSubmitSuccess,
+                                    kJobSubmitFailure);
 
-         http::Request request;
-         constructRpcRequest("/job_launcher_rpc/submit_job", params, &request);
+      auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                 shared_from_this(),
+                                 _1,
+                                 kJobSubmitFailure);
 
-         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
-
-         auto onResponse = [=](const http::Response& response)
-         {
-            if (response.statusCode() != http::status::Ok)
-            {
-               LOG_ERROR_MESSAGE("Submit job endpoint returned unexpected status " +
-                                 response.statusMessage() + " - " + response.body());
-
-               deliverEvent(kJobSubmitFailure);
-               return;
-            }
-
-            deliverEvent(kJobSubmitSuccess);
-         };
-
-         auto onError = [=](const Error& error)
-         {
-            LOG_ERROR(error);
-            deliverEvent(kJobSubmitFailure);
-         };
-
-         pClient->execute(onResponse, onError);
-      }
-      END_LOCK_MUTEX
+      submitRpcRequest(endpoint, params, onResponse, onError);
    }
 
    void validateJobsConfig()
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
-         Error error = ensureSessionServerSet();
-         if (error)
-         {
-            LOG_ERROR(error);
-            return;
-         }
-
          // return cached value indicating if jobs are enabled for the server (if we have one)
          if (jobsEnabled_.has_value())
          {
@@ -360,125 +268,64 @@ public:
             return;
          }
 
-         if (!signedIn())
-            return;
-
-         http::Request request;
-         constructRpcRequest("/job_launcher_rpc/jobs_feature_available", json::Array(), &request);
-
-         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
+         std::string endpoint = "/job_launcher_rpc/jobs_feature_available";
+         json::Array params;
 
          auto onResponse = [=](const http::Response& response)
          {
-            if (response.statusCode() != http::status::Ok)
+            RECURSIVE_LOCK_MUTEX(mutex_)
             {
-               LOG_ERROR_MESSAGE("Jobs feature endpoint returned unexpected status " +
-                                 response.statusMessage() + " - " + response.body());
-
-               deliverEvent(kJobsDisabled);
-               return;
-            }
-
-            json::JsonRpcResponse rpcResponse;
-            if (!json::JsonRpcResponse::parse(response.body(), &rpcResponse))
-            {
-               LOG_ERROR_MESSAGE("Jobs feature endpoint returned unexpected payload: " + response.body());
-               deliverEvent(kJobsDisabled);
-               return;
-            }
-
-            if (rpcResponse.result().type() == json::BooleanType)
-            {
-               bool jobsEnabled = rpcResponse.result().get_bool();
-
-               RECURSIVE_LOCK_MUTEX(mutex_)
+               bool jobsEnabled = false;
+               if (!parseRpcResponse<bool>(endpoint, response, &jobsEnabled))
                {
-                  jobsEnabled_ = jobsEnabled;
+                  deliverEvent(kJobsDisabled);
+                  return;
                }
-               END_LOCK_MUTEX
 
+               jobsEnabled_ = jobsEnabled;
                deliverEvent(jobsEnabled ? kJobsEnabled : kJobsDisabled);
             }
-            else
-            {
-               LOG_ERROR_MESSAGE("Jobs feature endpoint returned unexpected result: " +
-                                 json::write(rpcResponse.result()));
-               deliverEvent(kJobsDisabled);
-            }
+            END_LOCK_MUTEX
          };
 
-         auto onError = [=](const Error& error)
-         {
-            LOG_ERROR(error);
-            deliverEvent(kJobsDisabled);
-         };
+         auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                    shared_from_this(),
+                                    _1,
+                                    kJobsDisabled);
 
-         pClient->execute(onResponse, onError);
+         submitRpcRequest(endpoint, params, onResponse, onError);
       }
       END_LOCK_MUTEX
    }
 
    void getJobContainerUser()
    {
-      RECURSIVE_LOCK_MUTEX(mutex_)
+      std::string endpoint = "/job_launcher_rpc/get_user_details";
+      json::Array params;
+
+      auto onResponse = [=](const http::Response& response)
       {
-         Error error = ensureSessionServerSet();
-         if (error)
+         RECURSIVE_LOCK_MUTEX(mutex_)
          {
-            LOG_ERROR(error);
-            return;
+            json::Object userDetails;
+            if (!parseRpcResponse<json::Object>(endpoint, response, &userDetails))
+            {
+               deliverEvent(kGetContainerUserFailure);
+               return;
+            }
+
+            std::string jsonStr = json::write(userDetails);
+            deliverEvent(kGetContainerUserSuccess, jsonStr);
          }
+         END_LOCK_MUTEX
+      };
 
-         if (!jobsEnabled() || !signedIn())
-            return;
+      auto onError = boost::bind(&JobLauncherImpl::onRpcError,
+                                 shared_from_this(),
+                                 _1,
+                                 kGetContainerUserFailure);
 
-         http::Request request;
-         constructRpcRequest("/job_launcher_rpc/get_user_details", json::Array(), &request);
-
-         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
-
-         auto onResponse = [=](const http::Response& response)
-         {
-            if (response.statusCode() != http::status::Ok)
-            {
-               LOG_ERROR_MESSAGE("User details endpoint returned unexpected status " +
-                                 response.statusMessage() + " - " + response.body());
-
-               deliverEvent(kGetContainerUserFailure);
-               return;
-            }
-
-            json::JsonRpcResponse rpcResponse;
-            if (!json::JsonRpcResponse::parse(response.body(), &rpcResponse))
-            {
-               LOG_ERROR_MESSAGE("User details endpoint returned unexpected payload: " + response.body());
-               deliverEvent(kGetContainerUserFailure);
-               return;
-            }
-
-            if (rpcResponse.result().type() == json::ObjectType)
-            {
-               json::Object userDetails = rpcResponse.result().get_obj();
-               std::string jsonStr = json::write(userDetails);
-               deliverEvent(kGetContainerUserSuccess, jsonStr);
-            }
-            else
-            {
-               LOG_ERROR_MESSAGE("Jobs feature endpoint returned unexpected result: " +
-                                 json::write(rpcResponse.result()));
-               deliverEvent(kJobsDisabled);
-            }
-         };
-
-         auto onError = [=](const Error& error)
-         {
-            LOG_ERROR(error);
-            deliverEvent(kGetContainerUserFailure);
-         };
-
-         pClient->execute(onResponse, onError);
-      }
-      END_LOCK_MUTEX
+      submitRpcRequest(endpoint, params, onResponse, onError);
    }
 
    bool setSessionServer(const SessionServer& sessionServer)
@@ -576,7 +423,14 @@ private:
                     const std::string& streamFailureEvent,
                     const boost::function<void(const json::Object&)>& onStreamObject)
    {
-      if (!signedIn())
+      Error error = ensureSessionServerSet();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      if (!jobsEnabled() || !signedIn())
          return;
 
       // if we already have a stream for this job id running, do not start another
@@ -602,10 +456,9 @@ private:
          RECURSIVE_LOCK_MUTEX(mutex_)
          {
             removeStream(jobId, streamMap);
+            deliverEvent(streamFailureEvent);
          }
          END_LOCK_MUTEX
-
-         deliverEvent(streamFailureEvent);
       };
 
       auto onError = [this, jobId, streamFailureEvent, &streamMap](const Error& error)
@@ -615,10 +468,9 @@ private:
          RECURSIVE_LOCK_MUTEX(mutex_)
          {
             removeStream(jobId, streamMap);
+            deliverEvent(streamFailureEvent);
          }
          END_LOCK_MUTEX
-
-         deliverEvent(streamFailureEvent);
       };
 
       auto onChunk = [this, jobId, streamFailureEvent, onStreamObject, &streamMap]
@@ -645,10 +497,9 @@ private:
                RECURSIVE_LOCK_MUTEX(mutex_)
                {
                   removeStream(jobId, streamMap);
+                  deliverEvent(streamFailureEvent);
                }
                END_LOCK_MUTEX
-
-               deliverEvent(streamFailureEvent);
 
                return false;
             }
@@ -660,10 +511,9 @@ private:
                RECURSIVE_LOCK_MUTEX(mutex_)
                {
                   removeStream(jobId, streamMap);
+                  deliverEvent(streamFailureEvent);
                }
                END_LOCK_MUTEX
-
-               deliverEvent(streamFailureEvent);
 
                return false;
             }
@@ -690,11 +540,133 @@ private:
       streamMap.erase(iter);
    }
 
+   void submitRpcRequest(const std::string& rpcEndpoint,
+                         const json::Array& params,
+                         const http::ResponseHandler& onResponse,
+                         const http::ErrorHandler& onError)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         Error error = ensureSessionServerSet();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         if (!jobsEnabled() || !signedIn())
+            return;
+
+         http::Request request;
+         constructRpcRequest(rpcEndpoint, params, &request);
+
+         boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
+         pClient->execute(onResponse, onError);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void onRpcResponse(const std::string& endpoint,
+                      const http::Response& response,
+                      const std::string& successEvent,
+                      const std::string& failureEvent)
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         if (response.statusCode() != http::status::Ok)
+         {
+            LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected status " +
+                              response.statusMessage() + " - " + response.body());
+
+            deliverEvent(failureEvent);
+            return;
+         }
+
+         deliverEvent(successEvent);
+      }
+      END_LOCK_MUTEX
+   }
+
+   void onRpcError(const Error& error,
+                   const std::string& errorEvent)
+   {
+      LOG_ERROR(error);
+
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         deliverEvent(errorEvent);
+      }
+      END_LOCK_MUTEX
+   }
+
+   template <typename T>
+   bool parseRpcResponse(const std::string& endpoint,
+                         const http::Response& response,
+                         T* pOutVal)
+   {
+      json::JsonRpcResponse rpcResponse;
+      return parseRpcResponseImpl(endpoint, response, pOutVal, &rpcResponse);
+   }
+
+   template <typename T, typename U>
+   bool parseRpcResponse(const std::string& endpoint,
+                         const http::Response& response,
+                         T* pOutVal,
+                         const std::string& fieldName,
+                         U* pOutField)
+   {
+      json::JsonRpcResponse rpcResponse;
+      if (!parseRpcResponseImpl(endpoint, response, pOutVal, &rpcResponse))
+         return false;
+
+      Error error = rpcResponse.getField(fieldName, pOutField);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected result: " + response.body());
+         LOG_ERROR(error);
+         return false;
+      }
+
+      return true;
+   }
+
+   template <typename T>
+   bool parseRpcResponseImpl(const std::string& endpoint,
+                             const http::Response& response,
+                             T* pOutVal,
+                             json::JsonRpcResponse* pRpcResponse)
+   {
+      if (response.statusCode() != http::status::Ok)
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected status " +
+                           response.statusMessage() + " - " + response.body());
+         return false;
+      }
+
+      if (!json::JsonRpcResponse::parse(response.body(), pRpcResponse))
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected payload: " + response.body());
+         return false;
+      }
+
+      if (json::isType<T>(pRpcResponse->result()))
+      {
+         *pOutVal = pRpcResponse->result().get_value<T>();
+         return true;
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected result: " +
+                           json::write(pRpcResponse->result()));
+         return false;
+      }
+   }
+
    void onCookieAdded(const QNetworkCookie& cookie)
    {
       std::string cookieName = cookie.name().toStdString();
       if (cookieName == "user-id" ||
-          cookieName == "csrf-token" ||
+          cookieName == kCSRFTokenCookie ||
           cookieName == "persist-auth")
       {
          RECURSIVE_LOCK_MUTEX(mutex_)
@@ -724,7 +696,7 @@ private:
    {
       std::string cookieName = cookie.name().toStdString();
       if (cookieName == "user-id" ||
-          cookieName == "csrf-token" ||
+          cookieName == kCSRFTokenCookie ||
           cookieName == "persist-auth")
       {
          RECURSIVE_LOCK_MUTEX(mutex_)
@@ -750,7 +722,8 @@ private:
 
          auto restartAuthTimer = [=]()
          {
-            pAuthRefreshTimer_->expires_from_now(boost::posix_time::seconds(45));
+            int refreshSeconds = desktop::optionsPro().launcherServerAuthRefreshSeconds();
+            pAuthRefreshTimer_->expires_from_now(boost::posix_time::seconds(refreshSeconds));
             pAuthRefreshTimer_->async_wait(boost::bind(&JobLauncherImpl::onAuthRefreshTimer,
                                                        shared_from_this(),
                                                        boost::asio::placeholders::error));
@@ -875,9 +848,9 @@ private:
    {
       pMainWindow_->webView()->page()->runJavaScript(
             QString::fromUtf8("window.desktopHooks.onLauncherServerEvent('") +
-            QString::fromStdString(eventType) +
+            QString::fromStdString(string_utils::jsLiteralEscape(eventType)) +
             QStringLiteral("', '") +
-            QString::fromStdString(details) +
+            QString::fromStdString(string_utils::jsLiteralEscape(details)) +
             QString::fromUtf8("');"));
    }
 
@@ -950,7 +923,7 @@ private:
 
       // for some RPCs, a CSRF token header is required that
       // matches the cookie so we go ahead and stamp that here
-      if (cookieName == "csrf-token")
+      if (cookieName == kCSRFTokenCookie)
       {
          pRequest->setHeader(kCSRFTokenHeader, cookieValue);
       }
@@ -978,8 +951,8 @@ private:
       http::URL url(baseUrl);
 
       std::string basePath = url.path();
-      if (boost::ends_with(basePath, "?launcherSession=1"))
-         boost::replace_last(basePath, "?launcherSession=1", "");
+      if (boost::ends_with(basePath, "?launcher=1"))
+         boost::replace_last(basePath, "?launcher=1", "");
       if (!boost::ends_with(basePath, "/"))
           basePath += "/";
       basePath += "rpc";
