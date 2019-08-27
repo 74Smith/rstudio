@@ -734,7 +734,7 @@ void handleConnection(boost::shared_ptr<HttpConnection> ptrConnection,
 
             // exit status
             int status = switchToProject.empty() ? EXIT_SUCCESS : EX_CONTINUE;
-
+            
             // acknowledge request & quit session
             json::JsonRpcResponse response;
             response.setResult(true);

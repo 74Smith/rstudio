@@ -14,6 +14,7 @@
  */
 
 #include "ActivationContextRemote.hpp"
+#include "ActivationVerifyConfig.hpp"
 
 #ifdef _WIN32
 #include <thread>
@@ -133,6 +134,12 @@ std::string ActivationContextRemote::getSavedServer()
 
 bool ActivationContextRemote::hasSavedServer()
 {
+   if (verifyConfig().licenseMode() == kLicenseModeLocal)
+   {
+      // Ignore a saved server if we're in explicit local license mode.
+      return false;
+   }
+
    return !getSavedServer().empty();
 }
 
@@ -493,7 +500,7 @@ int ActivationContextRemote::saveServer(const std::string& server)
       hostStr = utf8ToPlatform("floating.wyday.com/?server=" + server);
       port = 443;
    }
-   else
+   else if (server.size() > 0)
    {
       std::vector<std::string> host = core::algorithm::split(server, ":");
       if (host[0] == "https")
@@ -511,6 +518,9 @@ int ActivationContextRemote::saveServer(const std::string& server)
             // The hostname is now the 3rd segment, which is further split into server:port.
             host = core::algorithm::split(host[2], ":");
          }
+
+         // Default to port 443 for HTTPS connections
+         port = 443;
       }
       if (host.size() > 1)
       {
@@ -527,7 +537,20 @@ int ActivationContextRemote::saveServer(const std::string& server)
       flags |= TF_REQUEST_OVER_HTTPS;
    }
 
-   HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, flags);
+   HRESULT hr = TF_OK;
+   if (server.empty())
+   {
+      // indicate that we are clearing the server; there is no way to actually clear the value from
+      // the ::TF API since it only accepts valid, non-empty values (as of TurboFloat 4.1)
+      verifyConfig().setLicenseMode(kLicenseModeLocal);
+   }
+   else
+   {
+      // signal that we have configured floating licensing
+      hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, flags);
+      verifyConfig().setLicenseMode(kLicenseModeRemote);
+   }
+
    if (hr != TF_OK)
    {
       reportFailed("saving licensing server", hr);
@@ -626,6 +649,33 @@ int ActivationContextRemote::status()
 {
    // Note: status command is text-only, it does not output JSON
 
+   // No work to do if we haven't configured a license server
+   printField("License-Engine", licenseEngineVersion());
+   std::string licenseMode = verifyConfig().licenseMode();
+   if (licenseMode == kLicenseModeLocal)
+   {
+      // Floating license not configured; ignore saved server
+      printField("License-Server", "None");
+      return EXIT_SUCCESS;
+   }
+   else if (licenseMode == kLicenseModeUnknown)
+   {
+      // We don't know what mode we're in, so check the saved server.
+      if (getSavedServer().empty())
+      {
+         // No server saved
+         printField("License-Server", "None");
+         return EXIT_SUCCESS;
+      }
+      else
+      {
+         // There is a server saved. This is probably from a previous release of the license
+         // manager, since we now set the license mode to Floating when a server is saved. Attempt
+         // to set the mode for future calls; this can fail since "status" can be run unprivileged.
+         verifyConfig().setLicenseMode(kLicenseModeRemote);
+      }
+   }
+
    HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx,
          static_cast<void*>(this));
    if (hr != TF_OK)
@@ -639,7 +689,6 @@ int ActivationContextRemote::status()
       reportError("obtaining lease", hr);
    }
 
-   printField("License-Engine", licenseEngineVersion());
    printField("License-Server", getSavedServer());
    printField("Lease", hr == TF_OK ? "Active" : "Inactive");
    if (hr == TF_OK)

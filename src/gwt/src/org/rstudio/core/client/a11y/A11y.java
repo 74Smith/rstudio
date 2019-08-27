@@ -24,6 +24,11 @@ import org.rstudio.core.client.StringUtil;
  */
 public class A11y
 {
+   /**
+    * Typing delay before updating related aria-live message
+    */
+   public static int TypingStatusDelayMs = 2000;
+   
    public static void setARIADialogModal(Element element)
    {
       element.setAttribute("aria-modal", "true");
@@ -98,6 +103,15 @@ public class A11y
     */
    public static void setARIAHidden(Widget widget)
    {
-      widget.getElement().setAttribute("aria-hidden", "true");
+      setARIAHidden(widget.getElement());
+   }
+
+   /**
+    * Make an element hidden to screen readers.
+    * @param el
+    */
+   public static void setARIAHidden(Element el)
+   {
+      el.setAttribute("aria-hidden", "true");
    }
 }

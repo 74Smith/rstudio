@@ -31,13 +31,24 @@ export default class Published extends React.Component <IPublishedProps, {}> {
     const truncName = record.name.substring(0, Math.min(record.name.length, 20));
 
     const recordTitle = this.props.enable ? (
-      <a className="itemTitleSmall" href={record.edit_url}>{truncName}</a>
+      <a className="itemTitleSmall" href="#">{truncName}</a>
     ): (
       <span className="itemTitleSmall" title={record.name}>{truncName}</span>
     );
 
+    const navigate = this.props.enable ?
+      (e:any) => {
+        e.cancelBubble = true;
+        window.location.href = record.edit_url;
+        if (e.stopPropagation()) {
+          e.stopPropagation();
+        }
+        } : (e:any) => null;
+
+    const navClass = this.props.enable ? "navigable" : null;
+
     return (
-      <div className="listItem">
+      <div className={`listItem ${navClass}`} onClick={navigate}>
         <div className="itemDetails">
           <div className="itemHeader">
             {recordTitle}      

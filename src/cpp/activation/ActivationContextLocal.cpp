@@ -445,6 +445,14 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
    }
    else if (hr != TA_OK && retry)
    {
+      if (hr == TA_FAIL)
+      {
+         // Starting in version 4.1, LimeLM is known to return the generic failure code for machines
+         // with expired trials. If we couldn't find a valid trial or meaningful error code, treat
+         // it as an expired trial.
+         *pDaysRemaining = 0;
+         return TA_OK;
+      }
       std::stringstream msg;
       msg << "Error checking trial days remaining ("
           << getLicenseError(hr).message << ")";

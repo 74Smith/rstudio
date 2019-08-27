@@ -740,8 +740,9 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
        error = json::readObject(outputObj, "outputType", &outputType, "output", &output);
        if (error)
        {
-          LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
-                            json::write(outputObj));
+          error = systemError(boost::system::errc::protocol_error,
+                              "Could not parse job output stream object: " + json::write(outputObj),
+                              ERROR_LOCATION);
           return false;
        }
 
@@ -854,7 +855,10 @@ Error verifyJupyterSession(const std::string& cluster,
 
    error = waitForJupyterJob(pJob);
    if (error)
-      return error;
+   {
+      // simply log error here instead of returning because we want to get the job output
+      LOG_ERROR(error);
+   }
 
    std::string errMsg;
    error = hasJobOutput(pJob, "The Jupyter Notebook is running", &errMsg);
@@ -1083,7 +1087,7 @@ Error initialize()
    return Success();
 }
 
-Error verifyJobLauncher()
+Error verifyJobLauncher(const std::string& test)
 {
    Error error = initialize();
    if (error)
@@ -1145,7 +1149,7 @@ Error verifyJobLauncher()
          return error;
    }
 
-   if (launcherSessionsEnabled)
+   if (launcherSessionsEnabled && (test.empty() || test == "r-sessions"))
    {
       // verify that we can start session jobs on each applicable cluster
       error = verifySessionJobs(sessionClusters, containerClusters);
@@ -1154,7 +1158,7 @@ Error verifyJobLauncher()
    }
 
    // attempt to launch an adhoc job to each defined cluster
-   if (!adhocClusters.empty())
+   if (!adhocClusters.empty() && (test.empty() || test == "adhoc-jobs"))
    {
       error = verifyAdhocJobs(adhocClusters, containerClusters);
       if (error)
@@ -1165,7 +1169,7 @@ Error verifyJobLauncher()
    bool labsEnabled = jupyter::options().labsEnabled();
    bool notebooksEnabled = jupyter::options().notebooksEnabled();
 
-   if (labsEnabled || notebooksEnabled)
+   if ((labsEnabled || notebooksEnabled) && (test.empty() || test == "jupyter-sessions"))
    {
       std::vector<std::string> jupyterVec = jupyter::sessionClusters();
       std::set<std::string> jupyterClusters;

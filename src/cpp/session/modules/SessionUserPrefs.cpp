@@ -14,10 +14,15 @@
  */
 
 #include "SessionUserPrefs.hpp"
+#include "SessionApiPrefs.hpp"
+#include "SessionUserPrefsMigration.hpp"
 
 #include <boost/bind/bind.hpp>
 
 #include <core/Exec.hpp>
+
+#include <core/system/Xdg.hpp>
+
 #include <session/prefs/UserPrefs.hpp>
 #include <session/prefs/UserState.hpp>
 #include <session/SessionModuleContext.hpp>
@@ -36,6 +41,12 @@ namespace session {
 namespace modules {
 namespace prefs {
 namespace {
+
+ApiPrefs& apiPrefs()
+{
+   static ApiPrefs instance;
+   return instance;
+}
 
 Error setPreferences(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
@@ -161,6 +172,17 @@ SEXP rs_writeUserPref(SEXP prefName, SEXP value)
    return R_NilValue;
 }
 
+SEXP rs_readApiPref(SEXP prefName)
+{
+   return rs_readPref(apiPrefs(), prefName);
+}
+
+SEXP rs_writeApiPref(SEXP prefName, SEXP value)
+{
+   writePref(apiPrefs(), prefName, value);
+   return R_NilValue;
+}
+
 SEXP rs_readUserState(SEXP stateName)
 {
    return rs_readPref(userState(), stateName);
@@ -226,17 +248,64 @@ SEXP rs_allPrefs()
    return list;
 }
 
+/**
+ * One-time migration of user preferences from the user-settings file used in RStudio 1.2 and below
+ * to the formal preferences system in RStudio 1.3.
+ */
+Error migrateUserPrefs()
+{
+   // Check to see whether there's a preferences file at the new location
+   FilePath prefsFile = core::system::xdg::userConfigDir().complete(kUserPrefsFile);
+   if (prefsFile.exists())
+   {
+      // We already have prefs; don't try to overwrite them
+      return Success();
+   }
+
+   // Check to see whether there's a preferences file at the old location
+   FilePath userSettings = module_context::userScratchPath()
+      .complete(kMonitoredPath)
+      .complete("user-settings")
+      .complete("user-settings");
+
+   if (userSettings.exists())
+   {
+      // There are no new prefs, but there are old prefs. Migrate!
+      return migratePrefs(userSettings);
+   }
+
+   // No work to do
+   return Success();
+}
+
 } // anonymous namespace
 
 core::Error initialize()
 {
+   // Initialize computed preference layers
    using namespace module_context;
    Error error = initializeSessionPrefs();
    if (error)
       return error;
+
+   // Initialize prefs for the RStudio API
+   error = apiPrefs().initialize();
+   if (error)
+      return error;
+
+   // Migrate user preferences from older versions of RStudio if they exist (and we don't have prefs
+   // yet)
+   error = migrateUserPrefs();
+   if (error)
+   {
+      // This error is non-fatal (we'll just start with clean prefs if we cannot migrate)
+      LOG_ERROR(error);
+   }
    
    RS_REGISTER_CALL_METHOD(rs_readUserPref);
    RS_REGISTER_CALL_METHOD(rs_writeUserPref);
+   RS_REGISTER_CALL_METHOD(rs_readApiPref);
+   RS_REGISTER_CALL_METHOD(rs_writeApiPref);
    RS_REGISTER_CALL_METHOD(rs_readUserState);
    RS_REGISTER_CALL_METHOD(rs_writeUserState);
    RS_REGISTER_CALL_METHOD(rs_allPrefs);

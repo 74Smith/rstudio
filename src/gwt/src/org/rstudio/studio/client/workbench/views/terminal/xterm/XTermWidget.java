@@ -15,14 +15,12 @@
 
 package org.rstudio.studio.client.workbench.views.terminal.xterm;
 
-import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.resources.StaticDataResource;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.FontSizer;
-import org.rstudio.studio.client.common.SuperDevMode;
 import org.rstudio.studio.client.workbench.views.console.ConsoleResources;
 import org.rstudio.studio.client.workbench.views.terminal.events.ResizeTerminalEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalDataInputEvent;
@@ -47,30 +45,32 @@ import java.util.function.Consumer;
 /**
  * Xterm-compatible terminal emulator widget. This widget does no network
  * communication.
- * 
+ *
  * To receive input (user typing), subscribe to TerminalDataInputEvent, or
- * use addDataEventHandler, which stops TerminalDataInputEvent from being 
+ * use addDataEventHandler, which stops TerminalDataInputEvent from being
  * fired and makes a direct callback.
- * 
+ *
  * To send output to the terminal, use write() or writeln().
- * 
+ *
  * To receive notice of terminal resizes, subscribe to ResizeTerminalEvent.
- * 
+ *
  * For title changes (via escape sequences sent to terminal), subscribe to
  * XTermTitleEvent.
  */
-public class XTermWidget extends Widget 
+public class XTermWidget extends Widget
                          implements RequiresResize,
                                     ResizeTerminalEvent.HasHandlers,
                                     TerminalDataInputEvent.HasHandlers,
                                     XTermTitleEvent.HasHandlers,
-                                    Consumer<String> 
+                                    Consumer<String>
 {
-  /**
-    *  Creates an XTermWidget.
+   /**
+    * Creates an XTermWidget.
     */
-   public XTermWidget(boolean cursorBlink, boolean focus)
+   public XTermWidget(XTermOptions options)
    {
+      options_ = options;
+
       // Create an element to hold the terminal widget
       setElement(Document.get().createDivElement());
       setStyleName(ConsoleResources.INSTANCE.consoleStyles().console());
@@ -79,27 +79,21 @@ public class XTermWidget extends Widget
       getElement().addClassName(ThemeStyles.INSTANCE.selectableText());
       getElement().addClassName(XTERM_CLASS);
       getElement().addClassName("ace_editor");
-
-      boolean legacyMouseWheel = BrowseCap.isWindowsDesktop() || BrowseCap.isLinuxDesktop();
-
-      // Create and attach the native terminal object to this Widget
-      attachTheme(XTermThemeResources.INSTANCE.xtermcss());
-      terminal_ = XTermNative.createTerminal(getElement(), cursorBlink, focus, legacyMouseWheel);
-      terminal_.addClass("ace_editor");
-      terminal_.addClass(FontSizer.getNormalFontSizeClass());
-
-      // Handle keystrokes from the xterm and dispatch them
-      addDataEventHandler(data -> fireEvent(new TerminalDataInputEvent(data)));
-      
-      // Handle title events from the xterm and dispatch them
-      addTitleEventHandler(title -> fireEvent(new XTermTitleEvent(title)));
    }
-   
+
    /**
     * Perform actions when the terminal is ready.
     */
    protected void terminalReady()
    {
+   }
+
+   /**
+    * Has the underlying terminal emulator UI (xterm) been loaded?
+    */
+   public boolean terminalEmulatorLoaded()
+   {
+      return terminal_ != null;
    }
 
    /**
@@ -111,7 +105,7 @@ public class XTermWidget extends Widget
       terminal_.scrollToBottom();
       terminal_.writeln(str);
    }
-   
+
    /**
     * Write text to the terminal.
     * @param str Text to write
@@ -146,7 +140,7 @@ public class XTermWidget extends Widget
       currentStyleEl_.setHref(cssResource.getSafeUri().asString());
       Document.get().getBody().appendChild(currentStyleEl_);
    }
-  
+
    @Override
    protected void onLoad()
    {
@@ -155,13 +149,26 @@ public class XTermWidget extends Widget
       {
          initialized_ = true;
          Scheduler.get().scheduleDeferred(() -> {
+            // Create and attach the native terminal object to this Widget
+            attachTheme(XTermThemeResources.INSTANCE.xtermcss());
+            Element el = getElement();
+            terminal_ = XTermNative.createTerminal(el, options_);
+            terminal_.addClass("ace_editor");
+            terminal_.addClass(FontSizer.getNormalFontSizeClass());
+
+            // Handle keystrokes from the xterm and dispatch them
+            addDataEventHandler(data -> fireEvent(new TerminalDataInputEvent(data)));
+
+            // Handle title events from the xterm and dispatch them
+            addTitleEventHandler(title -> fireEvent(new XTermTitleEvent(title)));
+
             terminal_.fit();
             terminal_.focus();
             terminalReady();
          });
       }
    }
-   
+
    @Override
    protected void onUnload()
    {
@@ -172,7 +179,7 @@ public class XTermWidget extends Widget
          Scheduler.get().scheduleDeferred(() -> terminal_.blur());
       }
    }
-   
+
    @Override
    public void onResize()
    {
@@ -180,17 +187,17 @@ public class XTermWidget extends Widget
       {
          return;
       }
-      
+
       // Notify the local terminal UI that it has resized so it computes new
       // dimensions; debounce this slightly as it is somewhat expensive
       resizeTerminalLocal_.schedule(50);
-      
+
       // Notify the remote pseudo-terminal that it has resized; this is quite
       // expensive so debounce more heavily; e.g. dragging the pane
       // splitters or resizing the entire window
       resizeTerminalRemote_.schedule(150);
    }
-   
+
    private Timer resizeTerminalLocal_ = new Timer()
    {
       @Override
@@ -199,17 +206,17 @@ public class XTermWidget extends Widget
          terminal_.fit();
       }
    };
-   
+
    private Timer resizeTerminalRemote_ = new Timer()
    {
       @Override
       public void run()
       {
          XTermDimensions size = getTerminalSize();
-         
+
          int cols = size.getCols();
          int rows = size.getRows();
-         
+
          // ignore if a reasonable size couldn't be computed
          if (cols < 1 || rows < 1)
          {
@@ -221,37 +228,37 @@ public class XTermWidget extends Widget
          {
             return;
          }
-         
+
          previousCols_ = cols;
          previousRows_ = rows;
-         
-         fireEvent(new ResizeTerminalEvent(cols, rows)); 
+
+         fireEvent(new ResizeTerminalEvent(cols, rows));
       }
    };
-   
+
    private void addDataEventHandler(CommandWithArg<String> handler)
    {
       terminal_.onTerminalData(handler);
    }
-   
+
    private void addTitleEventHandler(CommandWithArg<String> handler)
    {
       terminal_.onTitleData(handler);
    }
-   
+
    private XTermDimensions getTerminalSize()
    {
-      return terminal_.proposeGeometry(); 
+      return terminal_.proposeGeometry();
    }
-   
+
    public void setFocus(boolean focused)
    {
       if (focused)
          terminal_.focus();
       else
-         terminal_.blur(); 
+         terminal_.blur();
    }
-   
+
    /**
     * @return Current cursor column
     */
@@ -267,7 +274,7 @@ public class XTermWidget extends Widget
    {
       return terminal_.cursorY();
    }
-   
+
    /**
     * @return true if cursor at end of current line, false if not at EOL or
     * terminal is showing alternate buffer
@@ -278,13 +285,13 @@ public class XTermWidget extends Widget
       {
          return false;
       }
-      
+
       String line = currentLine();
       if (line == null)
       {
          return false;
       }
-      
+
       for (int i = getCursorX(); i < line.length(); i++)
       {
          if (line.charAt(i) != ' ')
@@ -294,7 +301,7 @@ public class XTermWidget extends Widget
       }
       return true;
    }
-   
+
    /**
     * @return Text of current line buffer
     */
@@ -302,24 +309,16 @@ public class XTermWidget extends Widget
    {
       return terminal_.currentLine();
    }
-   
-   /**
-    * @return Local terminal buffer
-    */
-   public String getLocalBuffer()
-   {
-      return terminal_.getLocalBuffer();
-   }
-   
+
    /**
     * Is the terminal showing the alternate full-screen buffer?
     * @return true if full-screen buffer is active
     */
    public boolean xtermAltBufferActive()
    {
-      return terminal_.altBufferActive();
+      return terminalEmulatorLoaded() && terminal_.altBufferActive();
    }
-   
+
    /**
     * Switch terminal to primary buffer.
     */
@@ -335,7 +334,7 @@ public class XTermWidget extends Widget
    {
       terminal_.showAltBuffer();
    }
-    
+
    /**
     * @param el Element to test, may be null
     * @return If element is part of an XTermWidget, return that widget, otherwise null.
@@ -366,21 +365,12 @@ public class XTermWidget extends Widget
       return null;
    }
 
-   private static final ExternalJavaScriptLoader getLoader(StaticDataResource release,
-                                                           StaticDataResource debug)
-   {
-      if (debug == null || !SuperDevMode.isActive())
-         return new ExternalJavaScriptLoader(release.getSafeUri().asString());
-      else
-         return new ExternalJavaScriptLoader(debug.getSafeUri().asString());
-   }
-   
    @Override
    public HandlerRegistration addResizeTerminalHandler(ResizeTerminalEvent.Handler handler)
    {
       return addHandler(handler, ResizeTerminalEvent.TYPE);
    }
-   
+
    @Override
    public HandlerRegistration addTerminalDataInputHandler(TerminalDataInputEvent.Handler handler)
    {
@@ -393,9 +383,48 @@ public class XTermWidget extends Widget
       return addHandler(handler, XTermTitleEvent.TYPE);
    }
 
+   public String getStringOption(String option)
+   {
+      return terminal_.getStringOption(option);
+   }
+
+   public boolean getBoolOption(String option)
+   {
+      return terminal_.getBoolOption(option);
+   }
+
+   public double getNumberOption(String option)
+   {
+      return terminal_.getNumberOption(option);
+   }
+
+   public void updateTheme(XTermTheme theme)
+   {
+      if (terminalEmulatorLoaded())
+         terminal_.updateTheme(theme);
+   }
+
+   public void updateBooleanOption(String option, boolean value)
+   {
+      if (terminalEmulatorLoaded())
+         terminal_.updateBooleanOption(option, value);
+   }
+
+   public void updateStringOption(String option, String value)
+   {
+      if (terminalEmulatorLoaded())
+         terminal_.updateStringOption(option, value);
+   }
+
+   public void updateDoubleOption(String option, double value)
+   {
+      if (terminalEmulatorLoaded())
+         terminal_.updateDoubleOption(option, value);
+   }
+
    /**
     * Load resources for XTermWidget.
-    * 
+    *
     * @param command Command to execute after resources are loaded
     */
    public static void load(final Command command)
@@ -406,20 +435,24 @@ public class XTermWidget extends Widget
       }));
    }
 
+   public void refresh()
+   {
+      if (terminalEmulatorLoaded())
+         terminal_.refresh();
+   }
+
    private static final ExternalJavaScriptLoader xtermLoader_ =
-         getLoader(XTermResources.INSTANCE.xtermjs(), 
-                   XTermResources.INSTANCE.xtermjsUncompressed());
+         new ExternalJavaScriptLoader(XTermResources.INSTANCE.xtermjs().getSafeUri().asString());
 
    private static final ExternalJavaScriptLoader xtermFitLoader_ =
-         getLoader(XTermResources.INSTANCE.xtermfitjs(),
-                   XTermResources.INSTANCE.xtermfitjsUncompressed());
+         new ExternalJavaScriptLoader(XTermResources.INSTANCE.xtermfitjs().getSafeUri().asString());
 
    private XTermNative terminal_;
    private LinkElement currentStyleEl_;
    private boolean initialized_ = false;
+   private XTermOptions options_;
 
    private int previousRows_ = -1;
    private int previousCols_ = -1;
    private final static String XTERM_CLASS = "xterm-rstudio";
-
 }

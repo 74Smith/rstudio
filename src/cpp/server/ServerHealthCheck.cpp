@@ -39,6 +39,7 @@
 #include <server/ServerScheduler.hpp>
 
 #include "monitor/MonitorConstants.hpp"
+#include "ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 
@@ -48,6 +49,7 @@ namespace health_check {
 
 namespace {
 
+boost::mutex s_mutex;
 std::time_t s_idleTime = 0;
 
 std::string formatStat(double value)
@@ -111,30 +113,37 @@ HealthCheck readHealthCheck()
    return HealthCheck();
 }
 
-void handleRequest(const std::string& healthCheckTemplate,
-                   const http::Request&,
-                   http::Response* pResponse)
-{ 
-   // get utilization
-   using namespace monitor::metrics;
-   SystemUtilization util = getSystemUtilization();
+void writeResponse(const std::string& healthCheckTemplate,
+                   const monitor::metrics::SystemUtilization& util,
+                   const boost::optional<json::Array>& launcherSessions,
+                   boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   http::Response* pResponse = &ptrConnection->response();
 
-   // if no active sessions and idle timer is running, compute number of
-   // idle seconds
-   std::time_t idleSeconds = 0;
-   if (s_idleTime > 0 && util.activeSessions == 0) {
-      idleSeconds = std::time(NULL) - s_idleTime;
-   }
-
-   // create vars
-   using namespace core::safe_convert;
    std::map<std::string,std::string> vars;
-   vars["active-sessions"] = numberToString(util.activeSessions);
-   vars["idle-seconds"] = numberToString(idleSeconds);
    vars["cpu-percent"] = formatStat(util.cpuPercent);
    vars["memory-percent"] = formatStat(util.memoryPercent);
    vars["swap-percent"] = formatStat(util.swapPercent);
    vars["load-average"] = formatStat(util.loadAverage);
+
+   size_t numSessions = 0;
+   if (launcherSessions.has_value())
+      numSessions = launcherSessions->size();
+   else
+      numSessions = util.activeSessions;
+   vars["active-sessions"] = safe_convert::numberToString(numSessions);
+
+   // if no active sessions and idle timer is running, compute number of idle seconds
+   std::time_t idleSeconds = 0;
+   LOCK_MUTEX(s_mutex)
+   {
+      if (s_idleTime > 0 && numSessions == 0)
+      {
+         idleSeconds = std::time(NULL) - s_idleTime;
+      }
+   }
+   END_LOCK_MUTEX
+   vars["idle-seconds"] = safe_convert::numberToString(idleSeconds);
 
    // get the health check template
    if (boost::algorithm::starts_with(healthCheckTemplate, "<?xml"))
@@ -145,21 +154,81 @@ void handleRequest(const std::string& healthCheckTemplate,
    // return the status
    pResponse->setNoCacheHeaders();
    pResponse->setBody(healthCheckTemplate, text::TemplateFilter(vars));
+
+   ptrConnection->writeResponse();
+}
+
+void handleRequest(const std::string& healthCheckTemplate,
+                   boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{ 
+   // get utilization
+   using namespace monitor::metrics;
+   SystemUtilization util = getSystemUtilization();
+
+   if (job_launcher::launcherSessionsEnabled(false))
+   {
+      auto onComplete = [=](const json::Array& sessions)
+      {
+         writeResponse(healthCheckTemplate, util, sessions, ptrConnection);
+      };
+
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR(error);
+         LOG_ERROR_MESSAGE("Error contacting launcher - reported session count likely incorrect");
+         writeResponse(healthCheckTemplate, util, boost::none, ptrConnection);
+      };
+
+      job_launcher::getLauncherSessions("*", {"Status"}, {"Pending", "Running"}, onComplete, onError);
+   }
+   else
+   {
+      writeResponse(healthCheckTemplate, util, boost::none, ptrConnection);
+   }
+}
+
+void updateIdleTime(size_t sessionCount)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      if (sessionCount == 0 && s_idleTime == 0)
+      {
+         // no sessions, start idle timer
+         s_idleTime = std::time(NULL);
+      }
+      else if (sessionCount > 0)
+      {
+         // active sessions, reset idle timer
+         s_idleTime = 0;
+      }
+   }
+   END_LOCK_MUTEX
 }
 
 // invoked every 10s; count the number of sessions and record the time at which
 // it hits zero
 bool pollIdleSessions()
 {
-   // count the number of active rsession processes -- this is relatively 
-   // inexpensive as it only reads /proc
-   int sessions = monitor::metrics::getActiveSessions().size();
-   if (sessions == 0 && s_idleTime == 0) {
-      // no sessions, start idle timer
-      s_idleTime = std::time(NULL);
-   } else if (sessions > 0) {
-      // active sessions, reset idle timer
-      s_idleTime = 0;
+   // count the number of active rsession processes
+   if (job_launcher::launcherSessionsEnabled(false))
+   {
+      auto onComplete = [=](const json::Array& sessions)
+      {
+         updateIdleTime(sessions.size());
+      };
+
+      auto onError = [=](const Error& error)
+      {
+         LOG_ERROR(error);
+         LOG_ERROR_MESSAGE("Error contacting launcher - cannot update idle time");
+         updateIdleTime(0);
+      };
+
+      job_launcher::getLauncherSessions("*", {"Status"}, {"Pending", "Running"}, onComplete, onError);
+   }
+   else
+   {
+      updateIdleTime(monitor::metrics::getActiveSessions().size());
    }
 
    return true;
@@ -174,9 +243,9 @@ Error initialize()
        server::getServerBoolOption(kServerHealthCheckEnabled))
    {
       HealthCheck healthCheck = readHealthCheck();
-      uri_handlers::addBlocking(
+      uri_handlers::add(
                healthCheck.path,
-               boost::bind(handleRequest, healthCheck.contents, _1, _2));
+               boost::bind(handleRequest, healthCheck.contents, _1));
 
       // periodically update idle time
       scheduler::addCommand(

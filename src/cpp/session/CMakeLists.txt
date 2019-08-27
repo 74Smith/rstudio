@@ -93,6 +93,7 @@ set (SESSION_SOURCE_FILES
    modules/RStudioAPI.cpp
    modules/SessionAbout.cpp
    modules/SessionAgreement.cpp
+   modules/SessionApiPrefs.cpp
    modules/SessionAskPass.cpp
    modules/SessionAskSecret.cpp
    modules/SessionAsyncPackageInformation.cpp
@@ -153,6 +154,7 @@ set (SESSION_SOURCE_FILES
    modules/SessionVCS.cpp
    modules/SessionWorkbench.cpp
    modules/SessionUserPrefs.cpp
+   modules/SessionUserPrefsMigration.cpp
    modules/build/SessionBuild.cpp
    modules/build/SessionBuildEnvironment.cpp
    modules/build/SessionBuildErrors.cpp
