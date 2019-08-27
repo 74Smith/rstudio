@@ -718,6 +718,7 @@ private:
          http::Request request;
          constructRemoteRequest("/check_auth?refresh=1", "GET", &request);
 
+         std::string sessionServer = sessionServer_->label();
          boost::shared_ptr<http::IAsyncClient> pClient = createClient(request);
 
          auto restartAuthTimer = [=]()
@@ -740,7 +741,7 @@ private:
                   QList<QNetworkCookie> cookies = QNetworkCookie::parseCookies(cookieStr);
                   for (const QNetworkCookie& cookie : cookies)
                   {
-                     authCookies_[sessionServer_->label() + "." + cookie.name().toStdString()] = cookie;
+                     authCookies_[sessionServer + "." + cookie.name().toStdString()] = cookie;
                   }
                }
 
