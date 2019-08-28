@@ -17,6 +17,7 @@
 
 #include <boost/make_shared.hpp>
 #include <QApplication>
+#include <QJsonArray>
 
 #include <core/FileSerializer.hpp>
 #include <core/Version.hpp>
@@ -134,6 +135,28 @@ LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
    return result;
 }
 
+QJsonObject SessionServerPathMapping::toJson() const
+{
+   return {
+      { QStringLiteral("localPath"), QString::fromStdString(localPath()) },
+      { QStringLiteral("remotePath"), QString::fromStdString(remotePath()) }
+   };
+}
+
+SessionServerPathMapping SessionServerPathMapping::fromJson(const QJsonObject& pathMappingJson)
+{
+   QJsonValue localPath = pathMappingJson[QStringLiteral("localPath")];
+   QJsonValue remotePath = pathMappingJson[QStringLiteral("remotePath")];
+
+   if (localPath.isString() && remotePath.isString())
+   {
+      return SessionServerPathMapping(localPath.toString().toStdString(),
+                                      remotePath.toString().toStdString());
+   }
+
+   return SessionServerPathMapping();
+}
+
 const std::string& SessionServer::label() const
 {
    if (!name().empty())
@@ -144,9 +167,17 @@ const std::string& SessionServer::label() const
 
 QJsonObject SessionServer::toJson() const
 {
+   QJsonArray pathMappingsArray;
+   for (const SessionServerPathMapping& mapping : pathMappings())
+   {
+      pathMappingsArray.push_back(mapping.toJson());
+   }
+
    return {
       { QStringLiteral("name"), QString::fromStdString(label()) },
-      { QStringLiteral("url"), QString::fromStdString(url()) }
+      { QStringLiteral("url"), QString::fromStdString(url()) },
+      { QStringLiteral("allowPathMapping"), allowPathMapping() },
+      { QStringLiteral("pathMappings"), pathMappingsArray }
    };
 }
 
@@ -156,14 +187,35 @@ SessionServer SessionServer::fromJson(const QJsonObject& sessionServerJson)
 
    QJsonValue name = sessionServerJson[QStringLiteral("name")];
    QJsonValue url = sessionServerJson[QStringLiteral("url")];
+   QJsonValue allowMapping = sessionServerJson[QStringLiteral("allowPathMapping")];
+   QJsonValue pathMappings = sessionServerJson[QStringLiteral("pathMappings")];
 
    if (name.isString())
       server.name_ = name.toString().toStdString();
+
    if (url.isString())
       server.url_ = url.toString().toStdString();
 
    if (server.name_ == server.url_)
       server.name_.clear();
+
+   if (allowMapping.isBool())
+      server.allowPathMapping_ = allowMapping.toBool();
+
+   if (pathMappings.isArray())
+   {
+      for (const QJsonValue& val : pathMappings.toArray())
+      {
+         if (!val.isObject())
+            continue;
+
+         QJsonObject mapObj = val.toObject();
+
+         SessionServerPathMapping mapping = SessionServerPathMapping::fromJson(mapObj);
+         if (!mapping.empty())
+            server.pathMappings_.push_back(mapping);
+      }
+   }
 
    return server;
 }
@@ -340,9 +392,19 @@ SessionServerSettings::SessionServerSettings() :
 
    for (const json::Value& serverVal : serversArray)
    {
+      auto onError = [&](const Error& error)
+      {
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+
+         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(serverVal));
+      };
+
       if (val.type() != json::ObjectType)
       {
-         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(val));
+         onError(Success());
          continue;
       }
 
@@ -356,12 +418,52 @@ SessionServerSettings::SessionServerSettings() :
                                "isDefault", &isDefault);
       if (error)
       {
-         LOG_ERROR(error);
-         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(val));
+         onError(error);
          continue;
       }
 
-      servers_.emplace_back(name, url, isDefault);
+      bool allowPathMapping = false;
+      error = json::getOptionalParam(serverObj, "allowPathMapping", false, &allowPathMapping);
+      if (error)
+      {
+         onError(error);
+         continue;
+      }
+
+      json::Array pathMappingsArray;
+      error = json::getOptionalParam(serverObj, "pathMappings", json::Array(), &pathMappingsArray);
+      if (error)
+      {
+         onError(error);
+         continue;
+      }
+
+      std::vector<SessionServerPathMapping> pathMappings;
+      for (const json::Value& pathMappingVal : pathMappingsArray)
+      {
+         if (pathMappingVal.type() != json::ObjectType)
+         {
+            LOG_ERROR_MESSAGE("Invalid path mapping: " + json::write(pathMappingVal));
+            continue;
+         }
+
+         json::Object pathMappingObj = pathMappingVal.get_obj();
+
+         std::string localPath, remotePath;
+         error = json::readObject(pathMappingObj,
+                                  "localPath", &localPath,
+                                  "remotePath", &remotePath);
+         if (error)
+         {
+            LOG_ERROR(error);
+            LOG_ERROR_MESSAGE("Invalid path mapping object: " + json::write(pathMappingVal));
+            continue;
+         }
+
+         pathMappings.emplace_back(localPath, remotePath);
+      }
+
+      servers_.emplace_back(name, url, isDefault, allowPathMapping, pathMappings);
    }
 
    sessionLocation_ = sessionLocationFromStr(sessionLocationStr);
@@ -392,6 +494,17 @@ void SessionServerSettings::save(const std::vector<SessionServer>& servers,
       serverObj["name"] = string_utils::systemToUtf8(server.name());
       serverObj["url"] = string_utils::systemToUtf8(server.url());
       serverObj["isDefault"] = server.isDefault();
+      serverObj["allowPathMapping"] = server.allowPathMapping();
+
+      json::Array pathMapsArray;
+      for (const SessionServerPathMapping& mapping : server.pathMappings())
+      {
+         json::Object mappingObj;
+         mappingObj["localPath"] = mapping.localPath();
+         mappingObj["remotePath"] = mapping.remotePath();
+         pathMapsArray.push_back(mappingObj);
+      }
+      serverObj["pathMappings"] = pathMapsArray;
 
       serversArray.push_back(serverObj);
    }

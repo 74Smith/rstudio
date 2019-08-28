@@ -133,9 +133,15 @@ void SessionServerSettingsDialog::addServer()
 
    std::string serverName = dialog.getServerName().toStdString();
    std::string serverUrl = dialog.getServerUrl().toStdString();
+   bool allowPathMapping = dialog.getAllowPathMapping();
+   std::vector<SessionServerPathMapping> mappings = dialog.getPathMappings();
 
    bool isDefault = ui->serversList->count() == 0;
-   boost::shared_ptr<SessionServer> pServer = boost::make_shared<SessionServer>(serverName, serverUrl, isDefault);
+   boost::shared_ptr<SessionServer> pServer = boost::make_shared<SessionServer>(serverName,
+                                                                                serverUrl,
+                                                                                isDefault,
+                                                                                allowPathMapping,
+                                                                                mappings);
    servers_.push_back(pServer);
    insertServerItem(pServer);
 }
@@ -150,7 +156,9 @@ void SessionServerSettingsDialog::modifyServer()
    SessionServerSettingsAddServerDialog dialog(this,
                                                servers_,
                                                QString::fromStdString(pServer->name()),
-                                               QString::fromStdString(pServer->url()));
+                                               QString::fromStdString(pServer->url()),
+                                               pServer->allowPathMapping(),
+                                               pServer->pathMappings());
 
    int result = dialog.exec();
    if (result == QDialog::Rejected)
@@ -158,9 +166,13 @@ void SessionServerSettingsDialog::modifyServer()
 
    std::string serverName = dialog.getServerName().toStdString();
    std::string serverUrl = dialog.getServerUrl().toStdString();
+   bool allowPathMapping = dialog.getAllowPathMapping();
+   std::vector<SessionServerPathMapping> mappings = dialog.getPathMappings();
 
    pServer->setName(serverName);
    pServer->setUrl(serverUrl);
+   pServer->setAllowPathMapping(allowPathMapping);
+   pServer->setPathMappings(mappings);
 
    ui->serversList->currentItem()->setText(labelFromServerItem(pServer));
 }
