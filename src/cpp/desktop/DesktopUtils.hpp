@@ -110,6 +110,14 @@ int getDpi();
 
 QFileDialog::Options standardFileDialogOptions();
 
+QString browseDirectory(const QString& caption,
+                        const QString& label,
+                        const QString& dir,
+                        QWidget* pOwner = nullptr);
+
+core::FilePath userHomePath();
+QString resolveAliasedPath(const QString& path);
+
 } // namespace desktop
 } // namespace rstudio
 

@@ -45,6 +45,8 @@ SessionServerSettingsAddPathMappingDialog::SessionServerSettingsAddPathMappingDi
 
    ui->buttonBox->button(QDialogButtonBox::StandardButton::Ok)->setEnabled(false);
 
+   connect(ui->pushButton, &QPushButton::clicked,
+           this, &SessionServerSettingsAddPathMappingDialog::browseFolder);
    connect(ui->lineEditLocalPath, &QLineEdit::textChanged,
            this, &SessionServerSettingsAddPathMappingDialog::textEdited);
    connect(ui->lineEditRemotePath, &QLineEdit::textChanged,
@@ -101,6 +103,15 @@ void SessionServerSettingsAddPathMappingDialog::accept()
 void SessionServerSettingsAddPathMappingDialog::reject()
 {
    QDialog::reject();
+}
+
+void SessionServerSettingsAddPathMappingDialog::browseFolder()
+{
+   QString folder = desktop::browseDirectory(QStringLiteral("Select a local path"),
+                                             QStringLiteral("Ok"),
+                                             ui->lineEditLocalPath->text());
+   if (folder.size() > 0)
+      ui->lineEditLocalPath->setText(resolveAliasedPath(folder));
 }
 
 void SessionServerSettingsAddPathMappingDialog::textEdited(const QString&)

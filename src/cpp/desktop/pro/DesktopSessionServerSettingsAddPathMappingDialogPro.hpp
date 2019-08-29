@@ -55,6 +55,7 @@ private:
    void showInvalidPathError();
    void showMappingExistsError();
 
+   void browseFolder();
    void textEdited(const QString&);
 
    QString localPath_;
