@@ -43,13 +43,13 @@ public class JobLauncherEnvironmentControls extends Composite
       String outer();
    }
    
-   public JobLauncherEnvironmentControls()
+   public JobLauncherEnvironmentControls(boolean browseButtonDisabled)
    {
-      file_ = new FileChooserTextBox("R Script", null, null,
+      file_ = new FileChooserTextBox("R Script", null, browseButtonDisabled, null,
             () -> RStudioGinjector.INSTANCE.getEventBus().fireEvent(
                   new LauncherJobScriptSelectedEvent(file_.getText())));
       
-      dir_ = new DirectoryChooserTextBox("Working Directory", null);
+      dir_ = new DirectoryChooserTextBox("Working Directory", browseButtonDisabled, null);
 
       initWidget(uiBinder.createAndBindUi(this));
    }

@@ -308,7 +308,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
                               user.username(),
                               pendingJobLauncherDialogInfo_.path(),
                               this::submitJob,
-                              rpcUrlPrefix).showModal();
+                              rpcUrlPrefix,
+                              sessionServer_).showModal();
                      }
                      else
                      {
@@ -319,7 +320,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
                               pendingJobLauncherDialogInfo_.workingDir(),
                               pendingJobLauncherDialogInfo_.code(),
                               this::submitJob,
-                              rpcUrlPrefix).showModal();
+                              rpcUrlPrefix,
+                              sessionServer_).showModal();
                      }
                   });
 

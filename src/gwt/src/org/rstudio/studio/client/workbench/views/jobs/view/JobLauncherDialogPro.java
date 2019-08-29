@@ -15,11 +15,15 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.aria.client.Roles;
+import com.google.gwt.core.client.JsArray;
+import org.rstudio.core.client.SessionServer;
+import org.rstudio.core.client.SessionServerPathMapping;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.launcher.model.Container;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
@@ -34,7 +38,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                FileSystemItem scriptPath,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, "../..");
+      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, "../..", null);
    }
 
    public JobLauncherDialogPro(String caption,
@@ -42,9 +46,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                String userName,
                                FileSystemItem scriptPath,
                                OperationWithInput<LauncherJob> operation,
-                               String rpcUrlPrefix)
+                               String rpcUrlPrefix,
+                               SessionServer server)
    {
-      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, rpcUrlPrefix);
+      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, rpcUrlPrefix, server);
    }
 
    public JobLauncherDialogPro(String caption,
@@ -55,7 +60,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                String code,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, source, userName, scriptPath, workingDir, code, operation, "../..");
+      this(caption, source, userName, scriptPath, workingDir, code, operation, "../..", null);
    }
 
    public JobLauncherDialogPro(String caption,
@@ -65,9 +70,19 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                FileSystemItem workingDir,
                                String code,
                                OperationWithInput<LauncherJob> operation,
-                               String rpcUrlPrefix)
+                               String rpcUrlPrefix,
+                               SessionServer server)
    {
       super(caption, Roles.getDialogRole(), operation);
+      sessionServer_ = server;
+
+      // for locally launched sessions, we need to determine if we should perform
+      // path translation (mapping) when launching jobs - if not, then we need to
+      // prevent the user from browsing a directory, as they need to manually enter
+      // a script path
+      boolean browseButtonDisabled = sessionServer_ != null &&
+            !Desktop.isRemoteDesktop() &&
+            !sessionServer_.getAllowPathMapping();
 
       String jobName;
       if (source == JobLauncherDialog.JobSource.Script)
@@ -78,7 +93,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       {
          jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
       }
-      envControls_ = new JobLauncherEnvironmentControls();
+      envControls_ = new JobLauncherEnvironmentControls(browseButtonDisabled);
       clusterControls_ = new JobLauncherClusterControls(jobName, rpcUrlPrefix);
 
       if (scriptPath != null)
@@ -193,6 +208,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    
    private final String code_;
    private final String user_;
+   private final SessionServer sessionServer_;
    private JobLauncherEnvironmentControls envControls_;
    private JobLauncherClusterControls clusterControls_;
 }

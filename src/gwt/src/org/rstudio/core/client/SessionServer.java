@@ -15,6 +15,7 @@
 package org.rstudio.core.client;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
 
 public class SessionServer extends JavaScriptObject
 {
@@ -26,5 +27,13 @@ public class SessionServer extends JavaScriptObject
 
    public native final String getUrl() /*-{
       return this.url;
+   }-*/;
+
+   public native final boolean getAllowPathMapping() /*-{
+      return this.allowPathMapping;
+   }-*/;
+
+   public native final JsArray<SessionServerPathMapping> getPathMappings() /*-{
+      return this.pathMappings;
    }-*/;
 }
