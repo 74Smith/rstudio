@@ -71,14 +71,31 @@ server2.example.com
 a55e5dc0-d6ae-11e3-9334-000c29635f71
 ```
 
-The secure cookie key is simply a unique value (in this case a UUID). Note that this file must have user read/write file permissions (i.e. 0600) to protect its contents from other users. You can create a secure cookie key using the `uuid` utility as follows:
+The secure cookie key file above is only an example; you need to generate your own unique key to share among the nodes in your cluster.
+
+### Key File Requirements
+
+The following are the requirements for the secure cookie key file:
+
+- The key value must have a minimum length of 128 bits (16 bytes/characters). RStudio won't start if the key is too weak.
+- The key file must have restrictive permissions (i.e. 0600) to protect its contents from other users.
+- The key file must be identical on all nodes in a load-balanced cluster, so that the nodes can communicate with each other.
+- The key must have a secret value that cannot be guessed. Randomly generating the value is recommended; see below for one mechanism for doing so.
+
+### Generating a Key 
+
+You can create a secure cookie key using the `uuid` utility as follows:
 
 ```bash
 sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
 sudo chmod 0600 /etc/rstudio/secure-cookie-key
 ```
 
-Note that the key must have a minimum length of 128 bits (16 bytes/characters). RStudio Server Pro will not start if the key is too weak! You do not need to generate a `secure-cookie-key` file on each server; generate it once, and copy it to each node along with the rest of the `/etc/rstudio` directory.
+This is the recommended method, but any mechanism that generates a unique, random value will work.
+
+You do not need to generate a `secure-cookie-key` file on each server; generate it once, and copy it to each node along with the rest of the `/etc/rstudio` directory.
+
+#### Key File Location
 
 You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, thought it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RSP and Package Manager simultaneously. For example:
 

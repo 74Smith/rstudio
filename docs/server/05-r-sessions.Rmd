@@ -815,7 +815,7 @@ where `/home/user1/project` is the full path to a directory owned by `user1`, `u
 
 #### LDAP and sssd
 
-If you're using [sssd](https://fedorahosted.org/sssd/) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
+If you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
 ```ini
 [domain/<domainname>]
@@ -824,7 +824,7 @@ enumerate = true
 
 Alternatively, the `auth-required-user-group` setting can be used. This setting allows RStudio Server Pro to enumerate only the members of the named groups rather than the entire user directory. Therefore, if you cannot enable user enumeration on your LDAP provider, you can instead create a group containing all RStudio users and supply it as the `auth-required-user-group`.
 
-You can read more about user enumeration in the [sssd FAQ](https://fedorahosted.org/sssd/wiki/FAQ#WhenshouldIenableenumerationinSSSDorWhyisenumerationdisabledbydefault).
+You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.org/SSSD.sssd/users/faq.html#when-should-i-enable-enumeration-in-sssd-or-why-is-enumeration-disabled-by-default).
 
 #### Shared Storage
 
@@ -871,10 +871,22 @@ It's also possible to configure an alternative default for user package installa
 */etc/rstudio/rsession.conf*
 
 ```ini
-r-libs-user=~/R/library
+r-libs-user=~/R/library/%v
 ```
 
-One benefit of establishing an alternative default user library path is that by doing this you can remove the R version component of the package library path (which the default path contains). This makes it possible to upgrade the major version of R on the server and have user's packages continue to work.
+R interprets `%v` to be the `major.minor` version of R; for example the above would cause R 3.6 to use a package library located at `~/R/library/3.6`.
+
+#### Unversioned R Library
+
+R doesn't guarantee ABI compatibility between minor versions, so when you use packages that include compiled code, you will want to ensure that each version of R has its own library. Otherwise, compiled code may cause crashes or other unexpected behavior when R is upgraded. 
+
+However, if you do not use any compiled packages, you can share a library between R versions (e.g. just `~/R/library`). This makes it possible to upgrade the major version of R on the server and have user's packages continue to work.
+
+#### Upgrading R 
+
+You can read more about package library considerations when upgrading R in the following article:
+
+[Upgrading to a New Version of R](https://shiny.rstudio.com/articles/upgrade-R.html)
 
 ### Discouraging User Installations {.pro-header}
 
@@ -1351,4 +1363,20 @@ It isn't necessary to hand-author these files; RStudio can generate them for you
 1. Remove the `~/.config/rstudio/keybindings/` folder
 2. Start a new R session and customize the keyboard shortcuts as desired
 3. Copy the new `.json` files from `~/.config/rstudio/keybindings` to `/etc/rstudio/keybindings` to make them active for all users on the server
+
+### Spelling
+
+You can define additional spelling dictionaries for RStudio by placing dictionary files in the following folders:
+
+#### Languages
+
+Define additional system languages by placing Hunspell `.aff` files in: 
+
+    /etc/rstudio/dictionaries/languages-system
+
+#### Dictionaries
+
+Define additional custom dictionaries by placing Hunspell`.dic` files in:
+
+    /etc/rstudio/dictionaries/custom
 
