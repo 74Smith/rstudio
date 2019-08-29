@@ -116,6 +116,7 @@ QString browseDirectory(const QString& caption,
                         QWidget* pOwner = nullptr);
 
 core::FilePath userHomePath();
+QString createAliasedPath(const QString& path);
 QString resolveAliasedPath(const QString& path);
 
 } // namespace desktop

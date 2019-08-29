@@ -109,7 +109,8 @@ void SessionServerSettingsAddPathMappingDialog::browseFolder()
 {
    QString folder = desktop::browseDirectory(QStringLiteral("Select a local path"),
                                              QStringLiteral("Ok"),
-                                             ui->lineEditLocalPath->text());
+                                             ui->lineEditLocalPath->text(),
+                                             this);
    if (folder.size() > 0)
       ui->lineEditLocalPath->setText(resolveAliasedPath(folder));
 }

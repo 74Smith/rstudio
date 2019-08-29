@@ -130,7 +130,8 @@ QString browseDirectory(const QString& caption,
    if (dialog.exec() == QDialog::Accepted)
       result = dialog.selectedFiles().value(0);
 
-   desktop::raiseAndActivateWindow(owner);
+   if (pOwner)
+      raiseAndActivateWindow(pOwner);
 
    return createAliasedPath(result);
 }
@@ -445,6 +446,13 @@ QFileDialog::Options standardFileDialogOptions()
 FilePath userHomePath()
 {
    return core::system::userHomePath("R_USER|HOME");
+}
+
+QString createAliasedPath(const QString& path)
+{
+   std::string aliased = FilePath::createAliasedPath(
+         FilePath(path.toUtf8().constData()), desktop::userHomePath());
+   return QString::fromUtf8(aliased.c_str());
 }
 
 QString resolveAliasedPath(const QString& path)

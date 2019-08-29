@@ -253,21 +253,6 @@ void GwtCallback::browseUrl(QString url)
    desktop::openUrl(qurl);
 }
 
-namespace {
-
-#ifndef Q_OS_MAC
-
-QString createAliasedPath(const QString& path)
-{
-   std::string aliased = FilePath::createAliasedPath(
-         FilePath(path.toUtf8().constData()), desktop::userHomePath());
-   return QString::fromUtf8(aliased.c_str());
-}
-
-#endif
-
-} // anonymous namespace
-
 #ifndef Q_OS_MAC
 
 QString GwtCallback::getOpenFileName(const QString& caption,
@@ -389,7 +374,6 @@ QString GwtCallback::getExistingDirectory(const QString& caption,
    return desktop::browseDirectory(caption,
                                    label,
                                    dir,
-                                   focusOwner,
                                    focusOwner ? pOwner_->asWidget() : qApp->focusWidget());
 }
 
