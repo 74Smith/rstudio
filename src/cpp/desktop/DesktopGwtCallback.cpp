@@ -1546,6 +1546,12 @@ QJsonObject GwtCallback::getSessionServer()
       return QJsonObject();
 }
 
+QJsonObject GwtCallback::getLauncherServer()
+{
+   SessionServer server = pLauncher_->getLauncherServer();
+   return server.toJson();
+}
+
 QJsonArray GwtCallback::getSessionServers()
 {
    QJsonArray serversArray;

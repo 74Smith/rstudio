@@ -21,6 +21,7 @@
 #include <QObject>
 
 #include <boost/optional.hpp>
+#include <boost/signals2.hpp>
 
 #include <core/FilePath.hpp>
 
@@ -176,6 +177,8 @@ public:
              SessionLocation sessionLocation,
              CloseServerSessions closeServerSessionsOnExit);
 
+   void addSaveHandler(const boost::function<void(void)>& onSave);
+
 private:
    friend SessionServerSettings& sessionServerSettings();
    SessionServerSettings();
@@ -184,6 +187,8 @@ private:
    SessionLocation sessionLocation_;
    CloseServerSessions closeServerSessionsOnExit_;
    core::FilePath optionsFile_;
+
+   boost::signals2::signal<void()> onSaveSignal_;
 };
 
 } // namespace desktop

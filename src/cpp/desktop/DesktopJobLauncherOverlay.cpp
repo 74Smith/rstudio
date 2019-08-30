@@ -43,18 +43,19 @@ namespace desktop {
 
 using namespace rstudio::core;
 
-#define kServerConnectSucceeded  "ServerConnectSucceeded"
-#define kServerConnectFailed     "ServerConnectFailed"
-#define kJobStatusStreamFailure  "JobStatusStreamFailure"
-#define kJobOutputStreamFailure  "JobOutputStreamFailure"
-#define kJobControlSuccess       "JobControlSuccess"
-#define kJobControlFailure       "JobControlFailure"
-#define kJobsEnabled             "JobsEnabled"
-#define kJobsDisabled            "JobsDisabled"
-#define kJobSubmitSuccess        "JobSubmitSuccess"
-#define kJobSubmitFailure        "JobSubmitFailure"
-#define kGetContainerUserSuccess "GetContainerUserSuccess"
-#define kGetContainerUserFailure "GetContainerUserFailure"
+#define kServerConnectSucceeded        "ServerConnectSucceeded"
+#define kServerConnectFailed           "ServerConnectFailed"
+#define kJobStatusStreamFailure        "JobStatusStreamFailure"
+#define kJobOutputStreamFailure        "JobOutputStreamFailure"
+#define kJobControlSuccess             "JobControlSuccess"
+#define kJobControlFailure             "JobControlFailure"
+#define kJobsEnabled                   "JobsEnabled"
+#define kJobsDisabled                  "JobsDisabled"
+#define kJobSubmitSuccess              "JobSubmitSuccess"
+#define kJobSubmitFailure              "JobSubmitFailure"
+#define kGetContainerUserSuccess       "GetContainerUserSuccess"
+#define kGetContainerUserFailure       "GetContainerUserFailure"
+#define kLauncherServerSettingsChanged "LauncherServerSettingsChanged"
 
 class JobLauncherImpl : public QObject,
                         public boost::enable_shared_from_this<JobLauncherImpl>
@@ -87,6 +88,10 @@ public:
 
    Error initialize()
    {
+      // add a save handler so we can notify the client whenever session server settings change
+      sessionServerSettings().addSaveHandler(boost::bind(&JobLauncherImpl::onSettingsSaved,
+                                                         shared_from_this()));
+
       // start a server to listen for RPC requests that need to be proxied
       // this is used by the session in cases where it cannot call to the desktop frame
       Error error = rpcRouteServer_.init("localhost", "0");
@@ -391,6 +396,29 @@ public:
 
       // keep compiler happy
       return 0;
+   }
+
+   SessionServer getLauncherServer()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         if (sessionServer_.has_value())
+         {
+            // get the latest version of this session server object
+            // so the client can get the most up-to-date mappings
+            SessionServer server = sessionServer_.get();
+            for (const SessionServer& sessionServer : sessionServerSettings().servers())
+            {
+               if (server == sessionServer)
+               {
+                  return sessionServer;
+               }
+            }
+         }
+      }
+      END_LOCK_MUTEX
+
+      return SessionServer("", "");
    }
 
 private:
@@ -1093,6 +1121,18 @@ private:
       pClient->execute(onResponse, onError);
    }
 
+   void onSettingsSaved()
+   {
+      RECURSIVE_LOCK_MUTEX(mutex_)
+      {
+         if (!sessionServer_.has_value())
+            return;
+
+         deliverEvent(kLauncherServerSettingsChanged);
+      }
+      END_LOCK_MUTEX
+   }
+
    boost::recursive_mutex mutex_;
    boost::shared_ptr<boost::asio::deadline_timer> pAuthRefreshTimer_;
 
@@ -1177,6 +1217,11 @@ void JobLauncher::signIn()
 int JobLauncher::getProxyPortNumber()
 {
    return pImpl_->getProxyPortNumber();
+}
+
+SessionServer JobLauncher::getLauncherServer()
+{
+   return pImpl_->getLauncherServer();
 }
 
 } // namespace desktop

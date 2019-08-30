@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
 import org.rstudio.core.client.StringUtil;
@@ -29,6 +30,9 @@ import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 
 import com.google.gwt.user.client.ui.Widget;
+
+import java.util.ArrayList;
+import java.util.Comparator;
 
 public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 {
@@ -115,6 +119,9 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    protected LauncherJob collectInput()
    {
       // build up launcher job definition based on UI selections
+      boolean transformPaths = !Desktop.isRemoteDesktop() &&
+            sessionServer_.getAllowPathMapping() &&
+            sessionServer_.getPathMappings().length() > 0;
 
       // if launcher settings not valid, return null
       LaunchSpec launcherSpec = clusterControls_.getLaunchSpec();
@@ -136,10 +143,20 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       jobSpec.exe = "/bin/bash";
       
       String rCommand;
-      if (StringUtil.isNullOrEmpty(envControls_.workingDir()))
+      String workingDir = envControls_.workingDir();
+
+      if (StringUtil.isNullOrEmpty(workingDir))
+      {
          rCommand = "";
+      }
       else
-         rCommand = "cd " + envControls_.workingDir() + " && ";
+      {
+         if (transformPaths)
+         {
+            workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
+         }
+         rCommand = "cd " + workingDir + " && ";
+      }
 
       rCommand += "R --slave --no-save --no-restore";
 
@@ -149,7 +166,12 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                                        false /*encodeLeadingTilde*/);
          if (!scriptPath.isEmpty())
          {
-            jobSpec.tags = new String[] {"rstudio-r-script-job:" + envControls_.scriptPath()};
+            if (transformPaths)
+            {
+               scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
+            }
+
+            jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
             rCommand += " -f " + scriptPath;
          }
          else
@@ -205,10 +227,54 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       tabPanel.selectTab(defaultTab);
       return tabPanel;
    }
+
+   private String transformPath(String path, JsArray<SessionServerPathMapping> pathMappings)
+   {
+      // ensure there are no trailing path characters on the path
+      // to ensure the below algorithm spits out a well-formed path without extra slashes
+      path = path.replaceFirst("\\/$", ""); // posix path character
+      path = path.replaceFirst("\\\\$", ""); // windows path character
+
+      Debug.log("Path is " + path);
+
+      // reverse sort the path mappings to ensure that the deepest matching path is used for the transform
+      // otherwise, we could incorrectly transform the path
+      // ex: both ~/test and ~/test/Documents would match the transform ~/test/Documents/test.R
+      ArrayList<SessionServerPathMapping> mappings = new ArrayList<>();
+      for (int i = 0; i < pathMappings.length(); ++i)
+      {
+         SessionServerPathMapping mapping = pathMappings.get(i);
+         mappings.add(mapping);
+      }
+
+      mappings.sort((mapping, otherMapping) ->
+      {
+         return otherMapping.getLocalPath().compareTo(mapping.getLocalPath());
+      });
+
+      for (SessionServerPathMapping mapping : mappings)
+      {
+         String localPath = mapping.getLocalPath();
+
+         if (StringUtil.isSubsequence(path, localPath))
+         {
+            Debug.log("Script path " + path + " is a subsequence of " + localPath);
+
+            String remotePath = mapping.getRemotePath();
+
+            Debug.log("Remote path is " + remotePath);
+            path = path.replace(localPath, remotePath);
+            Debug.log("New scriptPath is " + path);
+            break;
+         }
+      }
+
+      return path;
+   }
    
    private final String code_;
    private final String user_;
-   private final SessionServer sessionServer_;
+   private SessionServer sessionServer_;
    private JobLauncherEnvironmentControls envControls_;
    private JobLauncherClusterControls clusterControls_;
 }

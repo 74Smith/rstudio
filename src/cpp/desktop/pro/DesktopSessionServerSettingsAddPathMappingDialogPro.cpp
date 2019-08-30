@@ -73,7 +73,7 @@ QString SessionServerSettingsAddPathMappingDialog::getRemotePath() const
 
 void SessionServerSettingsAddPathMappingDialog::accept()
 {
-   std::string localPath = ui->lineEditLocalPath->text().toStdString();
+   std::string localPath = resolveAliasedPath(ui->lineEditLocalPath->text()).toStdString();
 
    // ensure the path exists
    FilePath path(localPath);
@@ -112,7 +112,7 @@ void SessionServerSettingsAddPathMappingDialog::browseFolder()
                                              ui->lineEditLocalPath->text(),
                                              this);
    if (folder.size() > 0)
-      ui->lineEditLocalPath->setText(resolveAliasedPath(folder));
+      ui->lineEditLocalPath->setText(folder);
 }
 
 void SessionServerSettingsAddPathMappingDialog::textEdited(const QString&)

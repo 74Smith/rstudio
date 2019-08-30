@@ -137,8 +137,14 @@ LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
 
 QJsonObject SessionServerPathMapping::toJson() const
 {
+   // ensure there are no trailing slashes on the path
+   std::string path = localPath();
+   boost::trim_right_if(path, boost::is_any_of("/\\"));
+
+   QString qLocalPath = QString::fromStdString(path);
+
    return {
-      { QStringLiteral("localPath"), QString::fromStdString(localPath()) },
+      { QStringLiteral("localPath"), createAliasedPath(qLocalPath) },
       { QStringLiteral("remotePath"), QString::fromStdString(remotePath()) }
    };
 }
@@ -525,6 +531,14 @@ void SessionServerSettings::save(const std::vector<SessionServer>& servers,
    servers_ = servers;
    sessionLocation_ = sessionLocation;
    closeServerSessionsOnExit_ = closeServerSessionsOnExit;
+
+   // notify listeners that the save has completed
+   onSaveSignal_();
+}
+
+void SessionServerSettings::addSaveHandler(const boost::function<void()>& onSave)
+{
+   onSaveSignal_.connect(onSave);
 }
 
 } // namespace desktop
