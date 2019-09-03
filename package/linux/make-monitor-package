@@ -38,6 +38,8 @@ elif [ "$DISTRO" == "opensuse" ]; then
   PLATFORM=suse
 elif [ "$DISTRO" == "opensuse15" ]; then
   PLATFORM=suse15
+elif [ "$DISTRO" == "fedora28" ]; then
+  PLATFORM=fedora28
 fi
 
 OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${PLATFORM}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
