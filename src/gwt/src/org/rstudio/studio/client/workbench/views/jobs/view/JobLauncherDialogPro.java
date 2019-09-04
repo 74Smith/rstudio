@@ -16,7 +16,6 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.JsArray;
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
 import org.rstudio.core.client.StringUtil;
@@ -235,8 +234,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       path = path.replaceFirst("\\/$", ""); // posix path character
       path = path.replaceFirst("\\\\$", ""); // windows path character
 
-      Debug.log("Path is " + path);
-
       // reverse sort the path mappings to ensure that the deepest matching path is used for the transform
       // otherwise, we could incorrectly transform the path
       // ex: both ~/test and ~/test/Documents would match the transform ~/test/Documents/test.R
@@ -258,13 +255,9 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 
          if (StringUtil.isSubsequence(path, localPath))
          {
-            Debug.log("Script path " + path + " is a subsequence of " + localPath);
 
             String remotePath = mapping.getRemotePath();
-
-            Debug.log("Remote path is " + remotePath);
             path = path.replace(localPath, remotePath);
-            Debug.log("New scriptPath is " + path);
             break;
          }
       }
