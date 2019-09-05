@@ -1,22 +1,26 @@
 define([
-  "base/js/events",
-  "base/js/namespace",
-  "base/js/promises"], 
+   "base/js/events",
+   "base/js/namespace",
+   "base/js/promises",
+   "base/js/utils",
+   "base/js/dialog",
+   "base/js/i18n"],
 
-function(events, Jupyter, promises) {
+function(events, Jupyter, promises, utils, dialog, i18n) {
 
    function load_ipython_extension() {
       promises.app_initialized.then(function(app) {
          if (app === "NotebookApp") {
             writeNotebookPath();
             registerHomeButton();
+            modifyLogoutButton();
          }
       });
    }
 
    function getBaseUrl() {
       var jupyterBaseUrl = Jupyter.notebook.base_url;
-      
+
       // rewrite the base URL to point to the workspaces session url
       var regex = /(s\/[\w]{5})([\w]{8}[\w]{8})/g;
       return jupyterBaseUrl.replace(regex, "$13c286bd33c286bd3")
@@ -62,10 +66,42 @@ function(events, Jupyter, promises) {
 
    function registerHomeButton() {
       var imageSrc = requirejs.toUrl("nbextensions/rsp_jupyter/rstudio.png");
-      var element = "<span id=\"rstudio_logo_widget\"><a href=\"" + getHomeUrl() + "\"><img class=\"current_kernel_logo\" alt=\"RStudio Home Page\" src=\"" + imageSrc + 
+      var element = "<span id=\"rstudio_logo_widget\"><a href=\"" + getHomeUrl() + "\"><img class=\"current_kernel_logo\" alt=\"RStudio Home Page\" src=\"" + imageSrc +
                     "\" title=\"RStudio Home Page\" style=\"display: inline; padding-right: 10px;\" height=\"32\"></a></span>";
 
-      $("#kernel_logo_widget").before(element);
+      $("#ipython_notebook").before(element);
+   }
+
+   function modifyLogoutButton() {
+      btn = $("button#logout")
+      btn.html("Quit");
+      btn.unbind();
+      btn.click(function () {
+         utils.ajax(utils.url_path_join(
+            utils.get_body_data("baseUrl"),
+            "api",
+            "shutdown"
+         ), {
+            type: "POST",
+            success: display_shutdown_dialog,
+            error: function (error) {
+               console.log(error);
+            }
+         });
+      });
+    }
+
+    function display_shutdown_dialog() {
+      var body = $("<div/>").append(
+            $("<p/>").text(i18n.msg._("You have shut down Jupyter. You can now close this tab."))
+      ).append(
+            $("<p/>").text(i18n.msg._("To use Jupyter again, you will need to relaunch it."))
+      );
+
+      dialog.modal({
+         title: i18n.msg._("Server stopped"),
+         body: body
+      })
    }
 
    return {
