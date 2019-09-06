@@ -51,7 +51,7 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
          Desktop.getFrame().getSessionServers(servers -> {
 
             // add a menu entry for a local desktop session
-            addItem(new ConnectionStatusPopupMenu.MenuItem(null, true,
+            addItem(new ConnectionStatusPopupMenu.MenuItem(null, !Desktop.isRemoteDesktop(),
                   (Command) () -> notify(null)));
             toolbarButton_.setText("Connected locally");
 
