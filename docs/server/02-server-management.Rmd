@@ -8,7 +8,7 @@ knit: bookdown::preview_chapter
 
 ### Configuration Files
 
-RStudio Server uses several configuration files all located within the `/etc/rstudio` directory. Configuration files include:
+RStudio Server uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
 
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
@@ -23,8 +23,13 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | load-balancer        | Load balancing configuration  [Pro]{.pro-feature}|
 | health-check         | Template for content to return for server health checks  [Pro]{.pro-feature}|
 | google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
-| file-locks           | Configuration for file locking
-| login.html           | Custom HTML for login page
+| file-locks           | Configuration for file locking |
+| login.html           | Custom HTML for login page |
+| themes/              | Custom editor color schemes |
+| keybindings/         | Custom IDE keybindings |
+| snippets/            | Editor snippet files |
+| templates/           | Default templates for new files created in the IDE |
+| dictionaries/        | Custom spelling languages and dictionaries |
 
 The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each RStudio user, so it should be given appropriate permissions (e.g. 644).
 
