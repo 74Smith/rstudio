@@ -857,6 +857,7 @@ int main(int argc, char* argv[])
       }
 
       bool forceShowSessionLocationDialog = (qApp->queryKeyboardModifiers() & Qt::AltModifier);
+      bool forceReuseSession = false;
 
       while (true)
       {
@@ -951,7 +952,7 @@ int main(int argc, char* argv[])
             {
                pLauncher = new RemoteDesktopSessionLauncher(launchServer.get(),
                                                             pAppLaunch.get(),
-                                                            forceSessionServerLaunch);
+                                                            forceSessionServerLaunch && !forceReuseSession);
             }
             else
             {
@@ -987,6 +988,7 @@ int main(int argc, char* argv[])
                // reconnect to the specified session
                launchServer = getLaunchServerFromUrl(server.url());
                sessionUrl.clear();
+               forceReuseSession = true;
             }
 
             // clear activation's cached main window to allow relaunching of sessions
