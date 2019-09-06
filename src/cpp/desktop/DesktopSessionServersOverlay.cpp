@@ -135,6 +135,18 @@ LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
    return result;
 }
 
+void DesktopSessionServers::setPendingSessionServerReconnect(const SessionServer& server)
+{
+   pendingSessionServerReconnect_ = server;
+}
+
+boost::optional<SessionServer> DesktopSessionServers::getPendingSessionServerReconnect()
+{
+   boost::optional<SessionServer> pendingReconnect = pendingSessionServerReconnect_;
+   pendingSessionServerReconnect_ = boost::none;
+   return pendingReconnect;
+}
+
 QJsonObject SessionServerPathMapping::toJson() const
 {
    // ensure there are no trailing slashes on the path

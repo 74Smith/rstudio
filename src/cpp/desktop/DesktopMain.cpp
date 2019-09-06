@@ -971,6 +971,29 @@ int main(int argc, char* argv[])
          desktop::activation().releaseLicense();
          options.cleanUpScratchTempDir();
 
+         boost::optional<SessionServer> pendingReconnect = sessionServers().getPendingSessionServerReconnect();
+         if (pendingReconnect.has_value())
+         {
+            // we need to reconnect to the specified session server
+            forceSessionServerLaunch = true;
+            const SessionServer& server = pendingReconnect.get();
+            if (server.label().empty())
+            {
+               // reconnect to a local session
+               launchServer = boost::none;
+            }
+            else
+            {
+               // reconnect to the specified session
+               launchServer = getLaunchServerFromUrl(server.url());
+               sessionUrl.clear();
+            }
+
+            // clear activation's cached main window to allow relaunching of sessions
+            desktop::activation().setMainWindow(nullptr);
+            continue;
+         }
+
          return result;
       }
    }

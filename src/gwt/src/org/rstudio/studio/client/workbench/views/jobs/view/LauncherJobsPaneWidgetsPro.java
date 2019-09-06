@@ -318,6 +318,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       // launcher is supported - we are notified of completion via a desktop hook
       Desktop.getFrame().setLauncherServer(server, isConnected -> {
          SessionServer oldServer = server_;
+         String noJobsText = list_.empty_.getText();
          server_ = server;
 
          if (!isConnected)
@@ -331,11 +332,15 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
                                          "Would you like to sign in now?",
                                       false,
                                       operation -> { Desktop.getFrame().connectToLauncherServer(); },
-                                      operation -> { if(oldServer != null){serverSelectionMenu_.setCheckedServer(oldServer);}},
+                                      operation -> { if(oldServer != null) {
+                                         serverSelectionMenu_.setCheckedServer(oldServer);
+                                         list_.empty_.setText(noJobsText);
+                                      }},
                                       true);
          }
          else
          {
+            list_.empty_.setText("No jobs are currently running");
             onServerAuth();
          }
       });
