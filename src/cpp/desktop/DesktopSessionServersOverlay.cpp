@@ -134,6 +134,16 @@ LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
    return result;
 }
 
+QJsonObject SessionServerPathMapping::toJson() const
+{
+   return QJsonObject();
+}
+
+SessionServerPathMapping SessionServerPathMapping::fromJson(const QJsonObject& pathMappingJson)
+{
+   return SessionServerPathMapping();
+}
+
 const std::string& SessionServer::label() const
 {
    if (!name().empty())
@@ -412,6 +422,10 @@ void SessionServerSettings::save(const std::vector<SessionServer>& servers,
    servers_ = servers;
    sessionLocation_ = sessionLocation;
    closeServerSessionsOnExit_ = closeServerSessionsOnExit;
+}
+
+void SessionServerSettings::addSaveHandler(const boost::function<void()>& onSave)
+{
 }
 
 } // namespace desktop

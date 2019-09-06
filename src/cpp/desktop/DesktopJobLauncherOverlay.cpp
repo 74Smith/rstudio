@@ -1179,5 +1179,10 @@ int JobLauncher::getProxyPortNumber()
    return pImpl_->getProxyPortNumber();
 }
 
+SessionServer JobLauncher::getLauncherServer()
+{
+   return SessionServer("", "");
+}
+
 } // namespace desktop
 } // namespace rstudio
