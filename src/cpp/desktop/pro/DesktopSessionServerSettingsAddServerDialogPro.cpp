@@ -16,6 +16,8 @@
 #include "DesktopSessionServerSettingsAddServerDialogPro.hpp"
 #include "ui_DesktopSessionServerSettingsAddServerDialogPro.h"
 
+#include "DesktopSessionServerSettingsAddPathMappingDialogPro.hpp"
+
 #include <QPushButton>
 
 #include <core/http/URL.hpp>
@@ -31,11 +33,14 @@ SessionServerSettingsAddServerDialog::SessionServerSettingsAddServerDialog(
    QWidget* parent,
    const std::vector<boost::shared_ptr<SessionServer>>& servers,
    const QString& serverName,
-   const QString& serverUrl) :
+   const QString& serverUrl,
+   bool allowPathMapping,
+   const std::vector<SessionServerPathMapping>& pathMappings) :
       QDialog(parent),
       servers_(servers),
       serverName_(serverName),
       serverUrl_(serverUrl),
+      pathMappings_(pathMappings),
       ui(new Ui::SessionServerSettingsAddServerDialog)
 {
    ui->setupUi(this);
@@ -45,12 +50,31 @@ SessionServerSettingsAddServerDialog::SessionServerSettingsAddServerDialog(
    setWindowModality(Qt::WindowModal);
 
    ui->buttonBox->button(QDialogButtonBox::StandardButton::Ok)->setEnabled(false);
+   ui->checkBox->setChecked(false);
+   ui->addButton->setEnabled(false);
+   ui->modifyButton->setEnabled(false);
+   ui->removeButton->setEnabled(false);
+   ui->mappingsList->setEnabled(false);
 
    connect(ui->lineEditServerUrl, &QLineEdit::textChanged,
            this, &SessionServerSettingsAddServerDialog::textEdited);
+   connect(ui->checkBox, &QCheckBox::toggled,
+           this, &SessionServerSettingsAddServerDialog::checkBoxToggled);
+   connect(ui->addButton, &QCheckBox::clicked,
+           this, &SessionServerSettingsAddServerDialog::addPathMapping);
+   connect(ui->modifyButton, &QCheckBox::clicked,
+           this, &SessionServerSettingsAddServerDialog::modifyPathMapping);
+   connect(ui->removeButton, &QCheckBox::clicked,
+           this, &SessionServerSettingsAddServerDialog::removePathMapping);
 
    ui->lineEditServerName->setText(serverName);
    ui->lineEditServerUrl->setText(serverUrl);
+   ui->checkBox->setChecked(allowPathMapping);
+
+   for (const SessionServerPathMapping& mapping : pathMappings_)
+   {
+      ui->mappingsList->addItem(labelFromMappingItem(mapping));
+   }
 }
 
 SessionServerSettingsAddServerDialog::~SessionServerSettingsAddServerDialog()
@@ -66,6 +90,76 @@ QString SessionServerSettingsAddServerDialog::getServerName() const
 QString SessionServerSettingsAddServerDialog::getServerUrl() const
 {
    return ui->lineEditServerUrl->text();
+}
+
+bool SessionServerSettingsAddServerDialog::getAllowPathMapping() const
+{
+   return ui->checkBox->isChecked();
+}
+
+std::vector<SessionServerPathMapping> SessionServerSettingsAddServerDialog::getPathMappings() const
+{
+   return pathMappings_;
+}
+
+void SessionServerSettingsAddServerDialog::addPathMapping()
+{
+   SessionServerSettingsAddPathMappingDialog dialog(this, pathMappings_);
+
+   int result = dialog.exec();
+   if (result == QDialog::Rejected)
+      return;
+
+   std::string localPath = dialog.getLocalPath().toStdString();
+   std::string remotePath = dialog.getRemotePath().toStdString();
+
+   SessionServerPathMapping mapping(localPath, remotePath);
+
+   pathMappings_.push_back(mapping);
+   ui->mappingsList->addItem(labelFromMappingItem(mapping));
+}
+
+void SessionServerSettingsAddServerDialog::modifyPathMapping()
+{
+   int row = ui->mappingsList->currentRow();
+   if (row < 0)
+      return;
+
+   SessionServerPathMapping& mapping = pathMappings_.at(row);
+   SessionServerSettingsAddPathMappingDialog dialog(this,
+                                                    pathMappings_,
+                                                    QString::fromStdString(mapping.localPath()),
+                                                    QString::fromStdString(mapping.remotePath()));
+
+   int result = dialog.exec();
+   if (result == QDialog::Rejected)
+      return;
+
+   std::string localPath = dialog.getLocalPath().toStdString();
+   std::string remotePath = dialog.getRemotePath().toStdString();
+
+   mapping.setLocalPath(localPath);
+   mapping.setRemotePath(remotePath);
+
+   ui->mappingsList->currentItem()->setText(labelFromMappingItem(mapping));
+}
+
+void SessionServerSettingsAddServerDialog::removePathMapping()
+{
+   int selectedIndex = ui->mappingsList->currentRow();
+   if (selectedIndex >= 0)
+   {
+      ui->mappingsList->takeItem(selectedIndex);
+      pathMappings_.erase(pathMappings_.begin() + selectedIndex);
+   }
+}
+
+QString SessionServerSettingsAddServerDialog::labelFromMappingItem(const SessionServerPathMapping& mapping)
+{
+   QString label = QString::fromStdString(mapping.localPath()) +
+                      QStringLiteral(" -> ") +
+                      QString::fromStdString(mapping.remotePath());
+   return label;
 }
 
 void SessionServerSettingsAddServerDialog::accept()
@@ -129,6 +223,14 @@ void SessionServerSettingsAddServerDialog::textEdited(const QString& text)
 {
    // only enable the ok button if there is text in the server url field
    ui->buttonBox->button(QDialogButtonBox::StandardButton::Ok)->setEnabled(text.length() > 0);
+}
+
+void SessionServerSettingsAddServerDialog::checkBoxToggled(bool enabled)
+{
+   ui->mappingsList->setEnabled(enabled);
+   ui->addButton->setEnabled(enabled);
+   ui->modifyButton->setEnabled(enabled);
+   ui->removeButton->setEnabled(enabled);
 }
 
 void SessionServerSettingsAddServerDialog::showInvalidUrlError()

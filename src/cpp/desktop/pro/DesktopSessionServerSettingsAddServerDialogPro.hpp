@@ -41,18 +41,29 @@ public:
    SessionServerSettingsAddServerDialog(QWidget* parent,
                                         const std::vector<boost::shared_ptr<SessionServer>>& servers,
                                         const QString& serverName = QString(),
-                                        const QString& serverUrl = QString());
+                                        const QString& serverUrl = QString(),
+                                        bool allowPathMapping = false,
+                                        const std::vector<SessionServerPathMapping>& pathMappings = {});
    ~SessionServerSettingsAddServerDialog() override;
 
    QString getServerName() const;
    QString getServerUrl() const;
+   bool getAllowPathMapping() const;
+   std::vector<SessionServerPathMapping> getPathMappings() const;
 
 public Q_SLOTS:
    void accept() override;
    void reject() override;
 
 private:
+   void addPathMapping();
+   void modifyPathMapping();
+   void removePathMapping();
+   QString labelFromMappingItem(const SessionServerPathMapping& mapping);
+
    void textEdited(const QString& text);
+   void checkBoxToggled(bool enabled);
+
    void showInvalidUrlError();
    void showServerExistsError();
    bool showInvalidServerError(const core::Error& error);
@@ -60,6 +71,7 @@ private:
    std::vector<boost::shared_ptr<SessionServer>> servers_;
    QString serverName_;
    QString serverUrl_;
+   std::vector<SessionServerPathMapping> pathMappings_;
    Ui::SessionServerSettingsAddServerDialog *ui;
 };
 

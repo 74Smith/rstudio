@@ -15,16 +15,23 @@
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.aria.client.Roles;
+import com.google.gwt.core.client.JsArray;
+import org.rstudio.core.client.SessionServer;
+import org.rstudio.core.client.SessionServerPathMapping;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.launcher.model.Container;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 
 import com.google.gwt.user.client.ui.Widget;
+
+import java.util.ArrayList;
+import java.util.Comparator;
 
 public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 {
@@ -34,7 +41,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                FileSystemItem scriptPath,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, "../..");
+      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, "../..", null);
    }
 
    public JobLauncherDialogPro(String caption,
@@ -42,9 +49,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                String userName,
                                FileSystemItem scriptPath,
                                OperationWithInput<LauncherJob> operation,
-                               String rpcUrlPrefix)
+                               String rpcUrlPrefix,
+                               SessionServer server)
    {
-      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, rpcUrlPrefix);
+      this(caption, source, userName, scriptPath, scriptPath.getParentPath(), null, operation, rpcUrlPrefix, server);
    }
 
    public JobLauncherDialogPro(String caption,
@@ -55,7 +63,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                String code,
                                OperationWithInput<LauncherJob> operation)
    {
-      this(caption, source, userName, scriptPath, workingDir, code, operation, "../..");
+      this(caption, source, userName, scriptPath, workingDir, code, operation, "../..", null);
    }
 
    public JobLauncherDialogPro(String caption,
@@ -65,9 +73,19 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                FileSystemItem workingDir,
                                String code,
                                OperationWithInput<LauncherJob> operation,
-                               String rpcUrlPrefix)
+                               String rpcUrlPrefix,
+                               SessionServer server)
    {
       super(caption, Roles.getDialogRole(), operation);
+      sessionServer_ = server;
+
+      // for locally launched sessions, we need to determine if we should perform
+      // path translation (mapping) when launching jobs - if not, then we need to
+      // prevent the user from browsing a directory, as they need to manually enter
+      // a script path
+      boolean browseButtonDisabled = sessionServer_ != null &&
+            !Desktop.isRemoteDesktop() &&
+            !sessionServer_.getAllowPathMapping();
 
       String jobName;
       if (source == JobLauncherDialog.JobSource.Script)
@@ -78,7 +96,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       {
          jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
       }
-      envControls_ = new JobLauncherEnvironmentControls();
+      envControls_ = new JobLauncherEnvironmentControls(browseButtonDisabled);
       clusterControls_ = new JobLauncherClusterControls(jobName, rpcUrlPrefix);
 
       if (scriptPath != null)
@@ -100,6 +118,9 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    protected LauncherJob collectInput()
    {
       // build up launcher job definition based on UI selections
+      boolean transformPaths = !Desktop.isRemoteDesktop() &&
+            sessionServer_.getAllowPathMapping() &&
+            sessionServer_.getPathMappings().length() > 0;
 
       // if launcher settings not valid, return null
       LaunchSpec launcherSpec = clusterControls_.getLaunchSpec();
@@ -121,10 +142,20 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       jobSpec.exe = "/bin/bash";
       
       String rCommand;
-      if (StringUtil.isNullOrEmpty(envControls_.workingDir()))
+      String workingDir = envControls_.workingDir();
+
+      if (StringUtil.isNullOrEmpty(workingDir))
+      {
          rCommand = "";
+      }
       else
-         rCommand = "cd " + envControls_.workingDir() + " && ";
+      {
+         if (transformPaths)
+         {
+            workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
+         }
+         rCommand = "cd " + workingDir + " && ";
+      }
 
       rCommand += "R --slave --no-save --no-restore";
 
@@ -134,7 +165,12 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                                                        false /*encodeLeadingTilde*/);
          if (!scriptPath.isEmpty())
          {
-            jobSpec.tags = new String[] {"rstudio-r-script-job:" + envControls_.scriptPath()};
+            if (transformPaths)
+            {
+               scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
+            }
+
+            jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
             rCommand += " -f " + scriptPath;
          }
          else
@@ -190,9 +226,48 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       tabPanel.selectTab(defaultTab);
       return tabPanel;
    }
+
+   private String transformPath(String path, JsArray<SessionServerPathMapping> pathMappings)
+   {
+      // ensure there are no trailing path characters on the path
+      // to ensure the below algorithm spits out a well-formed path without extra slashes
+      path = path.replaceFirst("\\/$", ""); // posix path character
+      path = path.replaceFirst("\\\\$", ""); // windows path character
+
+      // reverse sort the path mappings to ensure that the deepest matching path is used for the transform
+      // otherwise, we could incorrectly transform the path
+      // ex: both ~/test and ~/test/Documents would match the transform ~/test/Documents/test.R
+      ArrayList<SessionServerPathMapping> mappings = new ArrayList<>();
+      for (int i = 0; i < pathMappings.length(); ++i)
+      {
+         SessionServerPathMapping mapping = pathMappings.get(i);
+         mappings.add(mapping);
+      }
+
+      mappings.sort((mapping, otherMapping) ->
+      {
+         return otherMapping.getLocalPath().compareTo(mapping.getLocalPath());
+      });
+
+      for (SessionServerPathMapping mapping : mappings)
+      {
+         String localPath = mapping.getLocalPath();
+
+         if (StringUtil.isSubsequence(path, localPath))
+         {
+
+            String remotePath = mapping.getRemotePath();
+            path = path.replace(localPath, remotePath);
+            break;
+         }
+      }
+
+      return path;
+   }
    
    private final String code_;
    private final String user_;
+   private SessionServer sessionServer_;
    private JobLauncherEnvironmentControls envControls_;
    private JobLauncherClusterControls clusterControls_;
 }

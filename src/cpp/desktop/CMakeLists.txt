@@ -304,6 +304,7 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopUtilsPro.cpp
    pro/DesktopSessionServerSettingsDialogPro.cpp
    pro/DesktopSessionServerSettingsAddServerDialogPro.cpp
+   pro/DesktopSessionServerSettingsAddPathMappingDialogPro.cpp
    pro/DesktopSessionLaunchLocationDialogPro.cpp
 )
 if(WIN32)
@@ -342,6 +343,7 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    pro/DesktopProxyDialogPro.ui
    pro/DesktopSessionServerSettingsDialogPro.ui
    pro/DesktopSessionServerSettingsAddServerDialogPro.ui
+   pro/DesktopSessionServerSettingsAddPathMappingDialogPro.ui
    pro/DesktopSessionLaunchLocationDialogPro.ui
 )
 

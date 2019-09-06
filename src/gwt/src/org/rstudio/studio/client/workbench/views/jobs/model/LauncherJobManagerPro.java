@@ -308,7 +308,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
                               user.username(),
                               pendingJobLauncherDialogInfo_.path(),
                               this::submitJob,
-                              rpcUrlPrefix).showModal();
+                              rpcUrlPrefix,
+                              sessionServer_).showModal();
                      }
                      else
                      {
@@ -319,7 +320,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
                               pendingJobLauncherDialogInfo_.workingDir(),
                               pendingJobLauncherDialogInfo_.code(),
                               this::submitJob,
-                              rpcUrlPrefix).showModal();
+                              rpcUrlPrefix,
+                              sessionServer_).showModal();
                      }
                   });
 
@@ -349,6 +351,15 @@ public class LauncherJobManagerPro extends LauncherJobManager
                   GlobalDisplay.MSG_ERROR,
                   "Job Error",
                   "Jobs cannot be started on this server");
+            break;
+         case LauncherServerSettingsChanged:
+            Desktop.getFrame().getLauncherServer(server ->
+            {
+               // Update the session server when settings are changed
+               // this will ensure that the user can modify path mappings on the fly
+               // without having to change connected server or restart the desktop entirely
+               sessionServer_ = server;
+            });
             break;
       }
    }
