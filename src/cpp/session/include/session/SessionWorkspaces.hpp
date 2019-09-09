@@ -20,6 +20,8 @@
 
 #include <core/system/PosixUser.hpp>
 #include <core/system/FileScanner.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <core/json/Json.hpp>
 
@@ -31,6 +33,9 @@
 #include <session/SessionScopes.hpp>
 
 #include <session/SessionConstants.hpp>
+
+#include <session/prefs/UserPrefs.hpp>
+#include <session/prefs/UserState.hpp>
 
 // This header is basically for code and constant sharing between the
 // rserver and rworkspaces processes (since both have the session/include
@@ -65,32 +70,91 @@ inline bool writeTimeDescending(const core::FileInfo &first,
    return first.lastWriteTime() > second.lastWriteTime();
 }
 
-inline bool initializeUserSettings(const core::FilePath& userScratchPath,
-                                   core::Settings* pSettings)
+inline bool initializeUserSettings(core::json::Object* pSettings)
 {
-   // detemine path to user-settings file
-   using namespace core;
-   FilePath monitoredPath = userScratchPath.childPath(kMonitoredPath);
-   if (!monitoredPath.exists())
-      return false;
-   FilePath userSettingsPath = monitoredPath.childPath(kUserSettingsDir);
-   if (!userSettingsPath.exists())
-      return false;
-   FilePath userSettingsFile = userSettingsPath.childPath(kUserSettingsFile);
-   if (!userSettingsFile.exists())
-      return false;
+   core::FilePath defaultFile, exePath;
+   core::json::Object settings;
+   std::string contents;
 
-   // initialize settings for reading
-   Error error = pSettings->initialize(userSettingsFile);
+   // Get default values
+   core::Error error = core::system::executablePath("rworkspaces", &exePath);
    if (error)
    {
       LOG_ERROR(error);
       return false;
    }
-   else
+   error = core::readStringFromFile(
+         exePath.parent().complete("resources").complete(kUserPrefsSchemaFile), &contents);
+   if (error)
    {
-      return true;
+      LOG_ERROR(error);
+      return false;
    }
+   error = core::json::getSchemaDefaults(contents, &settings);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // Get system setting values if they exist
+   core::FilePath systemDefaults = core::system::xdg::systemConfigDir().complete(kUserPrefsFile);
+   if (systemDefaults.exists())
+   {
+      core::json::Value defaultValues;
+      error = core::readStringFromFile(systemDefaults, &contents);
+      if (error)
+      {
+         // This error isn't fatal; in the absence of valid system settings we can always use
+         // previously acquired defaults
+         LOG_ERROR(error);
+      }
+      else 
+      {
+         error = core::json::parse(contents, ERROR_LOCATION, &defaultValues);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+
+         // Merge system values over defaults
+         if (defaultValues.type() == core::json::ObjectType)
+         {
+            settings = core::json::merge(settings, defaultValues.get_obj());
+         }
+      }
+   }
+
+   // Get user values if they exist
+   core::FilePath userDefaults = core::system::xdg::userConfigDir().complete(kUserPrefsFile);
+   if (userDefaults.exists())
+   {
+      core::json::Value defaultValues;
+      error = core::readStringFromFile(userDefaults, &contents);
+      if (error)
+      {
+         // Just like system defaults, this error isn't fatal; in the absence of valid user settings
+         // we can always use previously acquired defaults
+         LOG_ERROR(error);
+      }
+      else 
+      {
+         error = core::json::parse(contents, ERROR_LOCATION, &defaultValues);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+
+         // Merge user values over defaults
+         if (defaultValues.type() == core::json::ObjectType)
+         {
+            settings = core::json::merge(settings, defaultValues.get_obj());
+         }
+      }
+   }
+
+   *pSettings = settings;
+   return true;
 }
 
 } // anonymous namespace
@@ -109,22 +173,22 @@ inline std::string workspacesHomeUrlPath()
    return path;
 }
 
-inline std::string getShowServerHome(const core::FilePath& userScratchPath)
+inline std::string getShowServerHome()
 {
-   core::Settings userSettings;
-   if (!initializeUserSettings(userScratchPath, &userSettings))
+   core::json::Object settings;
+   if (!initializeUserSettings(&settings))
       return kServerHomeSessions;
 
-   return userSettings.get(kServerHomeSetting, kServerHomeSessions);
+   return settings[kShowUserHomePage].get_str();
 }
 
-inline bool getReuseSessionsForProjectLinks(const core::FilePath& userScratchPath)
+inline bool getReuseSessionsForProjectLinks()
 {
-   core::Settings userSettings;
-   if (!initializeUserSettings(userScratchPath, &userSettings))
+   core::json::Object settings;
+   if (!initializeUserSettings(&settings))
       return true;
 
-   return userSettings.getBool(kReuseSessionsForProjectLinksSettings, true);
+   return settings[kReuseSessionsForProjectLinks].get_bool();
 }
 
 
@@ -357,9 +421,34 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    // get the context identifier (used to compute the scopedScratchPath
    // for the project)
    std::string contextIdentifier;
-   core::Settings userSettings;
-   if (initializeUserSettings(userScratchPath, &userSettings))
-      contextIdentifier = userSettings.get(kContextIdentifier);
+   core::FilePath stateFile = core::system::xdg::userDataDir().complete(kUserStateFile);
+   if (stateFile.exists())
+   {
+      std::string contents;
+      error = readStringFromFile(stateFile, &contents);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         json::Value state;
+         error = json::parse(contents, ERROR_LOCATION, &state);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else if (state.type() == json::ObjectType)
+         {
+            json::Object userState = state.get_obj();
+            auto it = userState.find(kContextIdentifier);
+            if (it != userState.end())
+            {
+               contextIdentifier = (*it).value().get_str();
+            }
+         }
+      }
+   }
 
    typedef std::map<std::string, json::Object> ProjectMapT;
    typedef ProjectMapT::iterator ProjectMapIterT;

@@ -327,8 +327,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    std::string showServerHomeSetting = kServerHomeNever;
    if (options().showUserHomePage())
    {
-      showServerHomeSetting = workspaces::getShowServerHome(
-                                       options().userScratchPath());
+      showServerHomeSetting = workspaces::getShowServerHome();
    }
    bool showServerHome =
       (showServerHomeSetting == kServerHomeAlways) ||
@@ -337,8 +336,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    TRACE(std::string("ShowServerHome: ") + (showServerHome ? "true" : "false"));
 
    // determine whether we are re-using sessions
-   bool reuseIdleSessions = workspaces::getReuseSessionsForProjectLinks(
-                                       options().userScratchPath());
+   bool reuseIdleSessions = workspaces::getReuseSessionsForProjectLinks();
    TRACE(std::string("ReuseIdleSessions: ") + (reuseIdleSessions ? "true" : "false"));
 
 
