@@ -441,6 +441,26 @@ boost::optional<SessionServer> getLaunchServerFromUrl(const std::string& url)
    return boost::optional<SessionServer>();
 }
 
+void initializeOptions(const boost::scoped_ptr<QApplication>& pApp)
+{
+   ProgramStatus status = desktop::optionsPro().read(pApp->arguments());
+   if (status.exit())
+   {
+      if (status.exitCode() == EXIT_FAILURE)
+      {
+         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                              desktop::activation().editionName(),
+                              QStringLiteral("Error reading command-line arguments: %1 exiting")
+                                 .arg(desktop::activation().editionName()));
+         errorMsg.addButton(QMessageBox::Close);
+         errorMsg.setWindowFlag(Qt::WindowContextHelpButtonHint, false);
+         errorMsg.exec();
+      }
+
+      qApp->exit(status.exitCode());
+   }
+}
+
 } // anonymous namespace
 
 int main(int argc, char* argv[])
@@ -465,7 +485,7 @@ int main(int argc, char* argv[])
 
       } while (dir.cdUp());
 #endif
-      
+
       initializeLang();
       initializeRenderingEngine(&arguments);
       
@@ -649,6 +669,8 @@ int main(int argc, char* argv[])
                               argv,
                               &pApp,
                               &pAppLaunch);
+
+      initializeOptions(pApp);
 
       // determine the filename that was passed to us
       QString filename;

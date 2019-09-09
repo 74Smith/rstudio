@@ -98,7 +98,10 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
    launcher.add_options()
       ("launcher-server-auth-refresh-seconds",
        value<int>(&launcherServerAuthRefreshSeconds_)->default_value(300),
-       "amount of seconds between automatic auth refreshes for connected launcher servers");
+       "amount of seconds between automatic auth refreshes for connected launcher servers")
+      ("session-server-connection-timeout-seconds",
+       value<int>(&sessionServerConnectionTimeoutSeconds_)->default_value(3),
+       "number of seconds to wait when connected to session servers before it is considered timed out");
 
    FilePath defaultConfigPath = getProConfigPath();
    std::string configFile = defaultConfigPath.exists() ?
@@ -185,9 +188,20 @@ bool OptionsPro::getAutodetectLicenseServer() const
    return autoDetectLicenseServer_;
 }
 
-int OptionsPro::launcherServerAuthRefreshSeconds() const
+boost::posix_time::time_duration OptionsPro::launcherServerAuthRefreshSeconds() const
 {
-   return launcherServerAuthRefreshSeconds_;
+   if (launcherServerAuthRefreshSeconds_ <= 0)
+      return boost::posix_time::pos_infin;
+
+   return boost::posix_time::seconds(launcherServerAuthRefreshSeconds_);
+}
+
+boost::posix_time::time_duration OptionsPro::sessionServerConnectionTimeoutSeconds() const
+{
+   if (sessionServerConnectionTimeoutSeconds_ <= 0)
+      return boost::posix_time::pos_infin;
+
+   return boost::posix_time::seconds(sessionServerConnectionTimeoutSeconds_);
 }
 
 } // namespace desktop

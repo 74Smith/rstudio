@@ -63,22 +63,6 @@ bool LicenseEngine::locateLicenseManager(
       const core::FilePath& installPath,
       bool devMode)
 {
-   ProgramStatus status = desktop::optionsPro().read(arguments);
-   if (status.exit())
-   {
-      if (status.exitCode() == EXIT_FAILURE)
-      {
-         emitLaunchError(tr("Error reading command-line arguments: %1 exiting")
-                             .arg(activation().editionName()));
-      }
-      else
-      {
-         // silent exit, e.g. after --help
-         emitLaunchError();
-      }
-      return false;
-   }
-
    // populate licenseManager values
    licenseManager_.mode = core::activation::LICENSE_UNKNOWN;
    licenseManager_.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
