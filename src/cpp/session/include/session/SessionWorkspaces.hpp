@@ -70,6 +70,41 @@ inline bool writeTimeDescending(const core::FileInfo &first,
    return first.lastWriteTime() > second.lastWriteTime();
 }
 
+inline core::Error mergeSettings(const core::FilePath& path, core::json::Object* pSettings)
+{
+   std::string contents;
+   core::json::Value values;
+
+   if (!path.exists())
+   {
+      // No work to do
+      return core::Success();
+   }
+
+   // Read the settings JSON 
+   core::Error error = core::readStringFromFile(path, &contents);
+   if (error)
+      return error;
+   error = core::json::parse(contents, ERROR_LOCATION, &values);
+   if (error)
+      return error;
+
+   // Extract and merge with settings given
+   if (values.type() == core::json::ObjectType)
+   {
+      *pSettings = core::json::merge(*pSettings, values.get_obj());
+   }
+   else
+   {
+      error = core::Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+      error.addProperty("description", "Unexpected JSON type in file (expected object)");
+      error.addProperty("path", path.absolutePath());
+      return error;
+   }
+
+   return core::Success();
+}
+
 inline bool initializeUserSettings(core::json::Object* pSettings)
 {
    core::FilePath defaultFile, exePath;
@@ -97,60 +132,21 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
       return false;
    }
 
-   // Get system setting values if they exist
-   core::FilePath systemDefaults = core::system::xdg::systemConfigDir().complete(kUserPrefsFile);
-   if (systemDefaults.exists())
+   error = mergeSettings(core::system::xdg::systemConfigDir().complete(kUserPrefsFile), &settings);
+   if (error)
    {
-      core::json::Value defaultValues;
-      error = core::readStringFromFile(systemDefaults, &contents);
-      if (error)
-      {
-         // This error isn't fatal; in the absence of valid system settings we can always use
-         // previously acquired defaults
-         LOG_ERROR(error);
-      }
-      else 
-      {
-         error = core::json::parse(contents, ERROR_LOCATION, &defaultValues);
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-
-         // Merge system values over defaults
-         if (defaultValues.type() == core::json::ObjectType)
-         {
-            settings = core::json::merge(settings, defaultValues.get_obj());
-         }
-      }
+      // This error isn't fatal; in the absence of valid system settings we can always use
+      // previously acquired defaults
+      LOG_ERROR(error);
    }
 
    // Get user values if they exist
-   core::FilePath userDefaults = core::system::xdg::userConfigDir().complete(kUserPrefsFile);
-   if (userDefaults.exists())
+   error = mergeSettings(core::system::xdg::userConfigDir().complete(kUserPrefsFile), &settings);
+   if (error)
    {
-      core::json::Value defaultValues;
-      error = core::readStringFromFile(userDefaults, &contents);
-      if (error)
-      {
-         // Just like system defaults, this error isn't fatal; in the absence of valid user settings
-         // we can always use previously acquired defaults
-         LOG_ERROR(error);
-      }
-      else 
-      {
-         error = core::json::parse(contents, ERROR_LOCATION, &defaultValues);
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-
-         // Merge user values over defaults
-         if (defaultValues.type() == core::json::ObjectType)
-         {
-            settings = core::json::merge(settings, defaultValues.get_obj());
-         }
-      }
+      // Just like system defaults, this error isn't fatal; in the absence of valid user settings
+      // we can always use previously acquired defaults
+      LOG_ERROR(error);
    }
 
    *pSettings = settings;
@@ -421,32 +417,18 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    // get the context identifier (used to compute the scopedScratchPath
    // for the project)
    std::string contextIdentifier;
-   core::FilePath stateFile = core::system::xdg::userDataDir().complete(kUserStateFile);
-   if (stateFile.exists())
+   core::json::Object settings;
+   error = mergeSettings(core::system::xdg::userDataDir().complete(kUserStateFile), &settings);
+   if (error)
    {
-      std::string contents;
-      error = readStringFromFile(stateFile, &contents);
-      if (error)
+      LOG_ERROR(error);
+   }
+   else
+   {
+      auto it = settings.find(kContextId);
+      if (it != settings.end())
       {
-         LOG_ERROR(error);
-      }
-      else
-      {
-         json::Value state;
-         error = json::parse(contents, ERROR_LOCATION, &state);
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-         else if (state.type() == json::ObjectType)
-         {
-            json::Object userState = state.get_obj();
-            auto it = userState.find(kContextIdentifier);
-            if (it != userState.end())
-            {
-               contextIdentifier = (*it).value().get_str();
-            }
-         }
+         contextIdentifier = (*it).value().get_str();
       }
    }
 
