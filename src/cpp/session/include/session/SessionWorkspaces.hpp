@@ -111,7 +111,7 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
    core::json::Object settings;
    std::string contents;
 
-   // Get default values
+   // Get default values from the preferences schema 
    core::Error error = core::system::executablePath("rworkspaces", &exePath);
    if (error)
    {
@@ -119,7 +119,8 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
       return false;
    }
    error = core::readStringFromFile(
-         exePath.parent().complete("resources").complete(kUserPrefsSchemaFile), &contents);
+         exePath.parent().parent().complete("resources").complete("schema")
+                .complete(kUserPrefsSchemaFile), &contents);
    if (error)
    {
       LOG_ERROR(error);
