@@ -27,6 +27,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
+#include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/sessions/SessionPidToContext.hpp>
@@ -73,10 +74,7 @@ FilePath recentProjectsDir()
 FilePath userSettingsDir()
 {
    using namespace core;
-   FilePath monitoredPath = options().userScratchPath().childPath(kMonitoredPath);
-   if (!monitoredPath.exists())
-      return FilePath();
-   FilePath userSettingsPath = monitoredPath.childPath(kUserSettingsDir);
+   FilePath userSettingsPath = core::system::xdg::userConfigDir();
    if (!userSettingsPath.exists())
       return FilePath();
 
@@ -153,8 +151,7 @@ json::Object getConfig()
 {
    json::Object configJson;
    configJson["reuseSessionsForProjectLinks"] =
-         workspaces::getReuseSessionsForProjectLinks(
-                                       options().userScratchPath());
+         workspaces::getReuseSessionsForProjectLinks();
    return configJson;
 }
 
