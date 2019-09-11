@@ -126,10 +126,12 @@ void formatEventRequest(const std::string& targetType,
                         const DistributedEvent& distEvt,
                         json::Object* pObj);
 
+#ifndef _WIN32
 // emit (broadcast) a distributed event to local server socket
 core::Error emitDistributedEvent(const std::string& targetType,
                                  const std::string& target,
                                  const DistributedEvent& distEvt);
+#endif
 
 // emit a distributed event to a specific server address via TCP
 core::Error emitDistributedEvent(const std::string& targetType,

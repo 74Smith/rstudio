@@ -123,6 +123,7 @@ void formatEventRequest(const std::string& targetType,
    (*pObj)[kDistEvtOrigin]     = distEvt.origin();
 }
 
+#ifndef _WIN32
 Error emitDistributedEvent(const std::string& targetType,
                            const std::string& target,
                            const DistributedEvent& distEvt)
@@ -136,6 +137,7 @@ Error emitDistributedEvent(const std::string& targetType,
    return socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
                                 kDistributedEventsEndpoint, event, &result);
 }
+#endif
 
 Error emitDistributedEvent(const std::string& targetType,
                            const std::string& target,

@@ -23,7 +23,11 @@
 #include <core/DistributedEvents.hpp>
 #include <core/Exec.hpp>
 #include <core/PeriodicCommand.hpp>
+
+#ifndef _WIN32
 #include <core/system/PosixUser.hpp>
+#endif
+
 #include <core/Thread.hpp>
 
 #include <r/RExec.hpp>
@@ -731,6 +735,7 @@ Error resetJobs(const json::JsonRpcRequest& /*request*/,
    return Success();
 }
 
+#ifndef _WIN32
 Error getJobContainerUser(const json::JsonRpcRequest& request,
                           json::JsonRpcResponse* pResponse) // see also rs_launcherJobContainerUser
 {
@@ -751,6 +756,7 @@ Error getJobContainerUser(const json::JsonRpcRequest& request,
    pResponse->setResult(containerUser);
    return Success();
 }
+#endif
 
 SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 {
@@ -805,6 +811,7 @@ SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
    return invokeServerRpc(method, request.toJsonObject());
 }
 
+#ifndef _WIN32
 SEXP rs_launcherJobContainerUser() // see also getJobContainerUser
 {
    r::sexp::Protect protect;
@@ -824,6 +831,7 @@ SEXP rs_launcherJobContainerUser() // see also getJobContainerUser
 
    return r::sexp::create(builder, &protect);
 }
+#endif
 
 void stopAllStreaming()
 {
@@ -889,7 +897,10 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_launcherStopStatusStream);
    RS_REGISTER_CALL_METHOD(rs_launcherStreamOutput);
    RS_REGISTER_CALL_METHOD(rs_launcherStopJob);
+
+#ifndef _WIN32
    RS_REGISTER_CALL_METHOD(rs_launcherJobContainerUser);
+#endif
 
    module_context::addSuspendHandler(module_context::SuspendHandler(onSuspend, onResume));
    module_context::events().onShutdown.connect(onShutdown);
@@ -900,7 +911,9 @@ Error initialize()
          (bind(module_context::registerRpcMethod, "launcher_jobs_refresh", periodicRefreshJobs))
          (bind(module_context::registerRpcMethod, "launcher_jobs_reset", resetJobs))
          (bind(module_context::registerAsyncRpcMethod, "validate_jobs_config", validateJobsConfigAsync))
+        #ifndef _WIN32
          (bind(module_context::registerRpcMethod, "get_job_container_user", getJobContainerUser))
+        #endif
          (bind(module_context::sourceModuleRFile, "JobLauncher.R"));
    return initBlock.execute();
 }
