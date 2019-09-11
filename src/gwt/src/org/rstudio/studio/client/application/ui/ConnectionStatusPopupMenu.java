@@ -53,7 +53,7 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
             // add a menu entry for a local desktop session
             addItem(new ConnectionStatusPopupMenu.MenuItem(null, !Desktop.isRemoteDesktop(),
                   (Command) () -> notify(null)));
-            toolbarButton_.setText("Connected locally");
+            toolbarButton_.setText("Local");
 
             addSeparator();
 
