@@ -30,7 +30,7 @@ getDiagnosticSessionStrace()
 {
    if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
       # redirect strace's output to append to our diagnostics file
-      echo "strace -o >(cat >> $RSESSION_DIAGNOSTICS_FILE)"
+      echo "strace -fttT -o >(cat >> $RSESSION_DIAGNOSTICS_FILE)"
    else
       echo ""
    fi
