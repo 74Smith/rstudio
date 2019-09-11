@@ -20,12 +20,14 @@
 
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
-#include <server_core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/FileMonitor.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
 
 #include <impls/FileOutputStream.hpp>
 #include <impls/ProcessSpawning.hpp>
@@ -127,16 +129,17 @@ void convertBindMountPathToRealPath(const JobPtr& pJob,
 
 } // anonymous namespace
 
-Api::Api(const FilePath& scratchPath,
+Api::Api(const std::string& hostname,
+         const FilePath& scratchPath,
          bool saveUnspecifiedOutput,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          boost::shared_ptr<IFrameworkCommunicator> comms,
          core::system::AsioProcessSupervisor& supervisor) :
    ApiBase(comms),
-   fileUtils_(scratchPath, saveUnspecifiedOutput),
+   fileUtils_(hostname, scratchPath, saveUnspecifiedOutput),
    jobExpirationTime_(jobExpirationTime), jobPruneCheckTime_(jobPruneCheckTime),
-   comms_(comms), supervisor_(supervisor)
+   comms_(comms), supervisor_(supervisor), hostname_(hostname)
 {
 }
 
@@ -161,23 +164,27 @@ Error Api::init()
                        onDelete();
                     }));
 
-   error = populateHost();
-   if (error)
-      return error;
-
+   // load IP addresses - these are cached and returned for each network request for a job
+   // to quickly indicate where the job is running
    error = populateIpAddresses();
    if (error)
       return error;
 
+   // initialize file utils, which handle job persistence
    error = fileUtils_.init();
    if (error)
       return error;
 
+   // perform bootstrapping to load jobs from file and initialize state
    error = bootstrap();
    if (error)
       return error;
 
-   // start the job pruner.
+   // start a file monitor to monitor for changes to job files, which indicate
+   // other plugins starting/modifying jobs and job commands
+   registerFileMonitor();
+
+   // start the job pruner which will prune jobs on an interval
    jobPruner_->restartPruneTimer();
 
    return Success();
@@ -194,18 +201,6 @@ JobStatusNotifierPtr Api::createJobStatusNotifier()
    // create job status notifier
    return boost::make_shared<JobStatusNotifier>(
             boost::bind(&FileUtils::writeJobToFile, &fileUtils_, _1, _2));
-}
-
-Error Api::populateHost()
-{
-   char hostname[HOST_NAME_MAX + 1];
-
-   int res = gethostname(hostname, HOST_NAME_MAX + 1);
-   if (res != 0)
-      return systemError(errno, ERROR_LOCATION);
-
-   hostname_ = std::string(hostname);
-   return Success();
 }
 
 Error Api::populateIpAddresses()
@@ -270,6 +265,7 @@ Error Api::bootstrap()
          }
       }
 
+      // re-persist job to reflect any changes to its status
       saveJob(pJob->lock(), pJob, true);
    }
 
@@ -277,6 +273,35 @@ Error Api::bootstrap()
    jobPruner_->pruneExpiredJobs();
 
    return Success();
+}
+
+void Api::registerFileMonitor()
+{
+   auto onError = [this](const Error& error)
+   {
+      LOG_ERROR(error);
+
+      // attempt to reregister the monitor
+      registerFileMonitor();
+   };
+
+   file_monitor::Callbacks callbacks;
+   callbacks.onRegistrationError = onError;
+   callbacks.onMonitoringError = onError;
+   callbacks.onFilesChanged = boost::bind(&Api::onFilesChanged,
+                                          boost::static_pointer_cast<Api>(shared_from_this()),
+                                          _1);
+   callbacks.onRegistered = boost::bind(&Api::onFileMonitorRegistered,
+                                        boost::static_pointer_cast<Api>(shared_from_this()),
+                                        _2);
+
+   file_monitor::registerMonitor(fileUtils_.rootJobsPath(),
+                                 true,
+                                 file_monitor::excludeDirectoryFilter(hostname_),
+                                 callbacks);
+
+   fileMonitorCheckTimer_.reset(new boost::asio::deadline_timer(comms_->ioService()));
+   pollFileMonitor();
 }
 
 void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
@@ -744,6 +769,78 @@ void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
 size_t Api::numJobs() const
 {
    return jobRepository_->numJobs();
+}
+
+void Api::pollFileMonitor(const boost::system::error_code& ec)
+{
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   file_monitor::checkForChanges();
+
+   fileMonitorCheckTimer_->expires_from_now(boost::posix_time::milliseconds(200));
+   fileMonitorCheckTimer_->async_wait(boost::bind(&Api::pollFileMonitor,
+                                                  boost::static_pointer_cast<Api>(shared_from_this()),
+                                                  boost::asio::placeholders::error));
+}
+
+void Api::onFileMonitorRegistered(const tree<FileInfo>& files)
+{
+   for (const FileInfo& fileInfo : files)
+   {
+      addOrUpdateJobFromFile(FilePath(fileInfo.absolutePath()));
+   }
+}
+
+void Api::onFilesChanged(const std::vector<FileChangeEvent>& events)
+{
+   for (const FileChangeEvent& event : events)
+   {
+      // skip removed files - this indicates the job was pruned but we handle pruning
+      // of the job object internall ourselves
+      if (event.type() == FileChangeEvent::FileRemoved)
+         continue;
+
+      addOrUpdateJobFromFile(FilePath(event.fileInfo().absolutePath()));
+   }
+}
+
+void Api::addOrUpdateJobFromFile(const FilePath& file)
+{
+   if (file.isRegularFile() && file.extension() == ".job")
+   {
+      JobPtr pJob;
+      Error error = fileUtils_.loadJobFromFile(file, &pJob);
+      if (error)
+      {
+         LOG_ERROR(error);
+         LOG_ERROR_MESSAGE("Could not load job file created by other node: " + file.absolutePath());
+         return;
+      }
+
+      // check to see if we already have this job
+      JobPtr pExistingJob = jobRepository_->getJobById(pJob->id, "*");
+      if (pExistingJob)
+      {
+         // notify listeners of the latest job state
+         boost::unique_lock<boost::mutex> jobLock = pExistingJob->lock();
+         notifier_->updateJobStatus(jobLock, pExistingJob, pJob->status);
+      }
+      else
+      {
+         // save the job in memory - we do not persist it because we do not own it
+         // the node that owns the job will handle persistence
+         jobRepository_->insertJob(pJob);
+
+         // notify listeners of the job state
+         // we first clear the pJob status so that the notifier
+         // can properly update the job status itself and notify as appropriate
+         boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+         std::string latestStatus = pJob->status;
+         pJob->status = "";
+         notifier_->updateJobStatus(jobLock, pJob, latestStatus);
+      }
+   }
 }
 
 } // namespace local

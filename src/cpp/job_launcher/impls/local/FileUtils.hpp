@@ -31,13 +31,16 @@ namespace local {
 class FileUtils : public boost::noncopyable
 {
 public:
-   FileUtils(const core::FilePath& scratchPath, bool saveUnspecifiedOutput);
+   FileUtils(const std::string& hostname,
+             const core::FilePath& scratchPath,
+             bool saveUnspecifiedOutput);
 
    core::Error init();
    core::Error createJobsDirectory();
    core::Error createOutputDirectory();
    core::Error ensureUserOutputDirectory(const std::string& username);
    core::FilePath getUserOutputDirectory(const std::string& username);
+   core::Error loadJobFromFile(const core::FilePath& file, JobPtr* pJob);
    core::Error loadJobsFromFile(std::vector<JobPtr>* pJobs);
    core::FilePath getJobFilePath(JobPtr pJob) const;
    core::FilePath getJobOutputPath(const std::string& user, const std::string& jobId,
@@ -47,9 +50,13 @@ public:
    void deleteJobFiles(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
    void deleteJobOutputFile(const std::string& user, const core::FilePath& outputFile);
 
+   core::FilePath rootJobsPath() const { return rootJobsPath_; }
+
 private:
+   std::string hostname_;
    core::FilePath scratchPath_;
    bool saveUnspecifiedOutput_;
+   core::FilePath rootJobsPath_;
    core::FilePath jobsPath_;
    core::FilePath outputPath_;
 };

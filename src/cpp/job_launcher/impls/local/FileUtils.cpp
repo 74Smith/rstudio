@@ -32,10 +32,18 @@ namespace local {
 using namespace core;
 using namespace core::system;
 
-FileUtils::FileUtils(const FilePath& scratchPath, bool saveUnspecifiedOutput) :
-   scratchPath_(scratchPath), saveUnspecifiedOutput_(saveUnspecifiedOutput)
+FileUtils::FileUtils(const std::string& hostname,
+                     const FilePath& scratchPath,
+                     bool saveUnspecifiedOutput) :
+   hostname_(hostname),
+   scratchPath_(scratchPath),
+   saveUnspecifiedOutput_(saveUnspecifiedOutput)
 {
-   jobsPath_ = scratchPath_.childPath("jobs");
+   // each host contains its own jobs directory so plugins in a load-balanced environment
+   // can determine when a job is started on a different node
+   rootJobsPath_ = scratchPath_.childPath("jobs");
+   jobsPath_ = rootJobsPath_.childPath(hostname);
+
    outputPath_ = scratchPath_.childPath("output");
 }
 
@@ -56,13 +64,21 @@ Error FileUtils::init()
 
 Error FileUtils::createJobsDirectory()
 {
-   // ensure path exists
-   Error error = jobsPath_.ensureDirectory();
+   // ensure job paths exist
+   Error error = rootJobsPath_.ensureDirectory();
    if (error)
       return error;
 
-   // change its file permissions so that only the current user has access
-   // this will prevent users of the system for peeking/modifying others' jobs
+   error = jobsPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   // change job paths file permissions so that only the current user has access
+   // this will prevent other users of the system from peeking/modifying others' jobs
+   error = core::system::changeFileMode(rootJobsPath_, core::system::UserReadWriteExecuteMode);
+   if (error)
+      return error;
+
    error = core::system::changeFileMode(jobsPath_, core::system::UserReadWriteExecuteMode);
    if (error)
       return error;
@@ -174,6 +190,11 @@ void FileUtils::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, 
    // otherwise, the job could be edited in-memory while attempting to be stored
    BOOST_ASSERT(jobLock.owns_lock());
 
+   // only persist the job if it was created on this host
+   // otherwise, we will let the other host handle all persistence for its own jobs
+   if (pJob->host != hostname_)
+      return;
+
    std::string jsonContents = json::write(pJob->toJson());
 
    Error error = core::writeStringToFile(getJobFilePath(pJob), jsonContents,
@@ -187,6 +208,15 @@ void FileUtils::deleteJobFiles(const boost::unique_lock<boost::mutex> &jobLock, 
    // assert that job lock is held - the job lock MUST be acquired before calling this method
    // otherwise, the job could be edited in-memory while attempting to determine which files to delete
    BOOST_ASSERT(jobLock.owns_lock());
+
+   // only delete the job files if the job was created on this host
+   // otherwise, we will let the other host clean up its own jobs
+   if (pJob->host != hostname_)
+   {
+      util::debugLog([&]() { return "Not deleting job files for job " +
+                                     pJob->id + " owned by host " + pJob->host; });
+      return;
+   }
 
    util::debugLog([&]() { return "Deleting job files for job: " + pJob->id; });
 
@@ -245,47 +275,69 @@ void FileUtils::deleteJobOutputFile(const std::string& user, const FilePath& out
    }
 }
 
+Error FileUtils::loadJobFromFile(const FilePath& file, JobPtr* pJob)
+{
+   // read the file contents from disk
+   std::string jobJson;
+   Error error = core::readStringFromFile(file, &jobJson, string_utils::LineEndingPosix);
+   if (error)
+      return error;
+
+   // deserialize the job from json to in-memory object
+   json::Value jobObject;
+   if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Could not deserialize job json for file " + file.absolutePath(),
+                         ERROR_LOCATION);
+   }
+
+   error = Job::fromJson(jobObject.get_obj(), pJob);
+   if (error)
+      return error;
+
+   return Success();
+}
+
 Error FileUtils::loadJobsFromFile(std::vector<JobPtr>* pJobs)
 {
    LOG_INFO_MESSAGE("Loading jobs from file...");
 
-   std::vector<FilePath> files;
-
-   Error error = jobsPath_.children(&files);
+   // iterate over each child directory of the root jobs path, which
+   // includes all jobs from all nodes in this "cluster" of local plugins
+   std::vector<FilePath> directories;
+   Error error = rootJobsPath_.children(&directories);
    if (error)
       return error;
 
-   for (const FilePath& file : files)
+   for (const FilePath& directory : directories)
    {
-      // only look at *.job files
-      if (file.absolutePath().find(".job") == std::string::npos)
+      if (!directory.isDirectory())
          continue;
 
-      // read the file contents from disk
-      std::string jobJson;
-      error = core::readStringFromFile(file, &jobJson, string_utils::LineEndingPosix);
+      std::vector<FilePath> files;
+      error = directory.children(&files);
       if (error)
          return error;
 
-      // deserialize the job from json to in-memory object
-      json::Value jobObject;
-      if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
+      for (const FilePath& file : files)
       {
-         // if we cannot parse the json, we don't consider this a hard failure,
-         // but we will log an error to inform the user that something is wrong
-         LOG_ERROR_MESSAGE("Could not deserialize job json for file " + file.absolutePath());
-         continue;
-      }
+         // only look at *.job files
+         if (file.absolutePath().find(".job") == std::string::npos)
+            continue;
 
-      JobPtr pJob;
-      error = Job::fromJson(jobObject.get_obj(), &pJob);
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not read job json as job object for file " + file.absolutePath());
-         continue;
-      }
+         JobPtr pJob;
+         error = loadJobFromFile(file, &pJob);
+         if (error)
+         {
+            // if we cannot load the job, we will just skip it and continue
+            // attempting to load the others
+            LOG_ERROR(error);
+            continue;
+         }
 
-      pJobs->push_back(pJob);
+         pJobs->push_back(pJob);
+      }
    }
 
    LOG_INFO_MESSAGE("Loaded " + safe_convert::numberToString(pJobs->size()) + " jobs from file");

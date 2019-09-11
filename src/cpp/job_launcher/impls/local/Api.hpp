@@ -21,7 +21,12 @@
 #include <boost/enable_shared_from_this.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/FileInfo.hpp>
+
+#include <core/collection/Tree.hpp>
+
 #include <core/system/PosixProcess.hpp>
+#include <core/system/FileChangeEvent.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/JobPruner.hpp>
@@ -39,7 +44,8 @@ using namespace plugins;
 class Api : public ApiBase
 {
 public:
-   Api(const core::FilePath& scratchPath,
+   Api(const std::string& hostname,
+       const core::FilePath& scratchPath,
        bool saveUnspecifiedOutput,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
@@ -95,12 +101,13 @@ private:
    std::string hostname_;
    std::vector<std::string> ipAddresses_;
 
+   // timer which periodically checks for file monitor events
+   boost::shared_ptr<boost::asio::deadline_timer> fileMonitorCheckTimer_;
+
    core::Error populateHost();
    core::Error populateIpAddresses();
-
-   void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
-
    core::Error bootstrap();
+   void registerFileMonitor();
 
    void startProcessWatchTimer(const JobPtr& pJob,
                                int count = 0);
@@ -114,6 +121,13 @@ private:
                             const JobPtr& pJob);
 
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
+
+   void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
+
+   void pollFileMonitor(const boost::system::error_code& ec = boost::system::error_code());
+   void onFileMonitorRegistered(const tree<core::FileInfo>& files);
+   void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
+   void addOrUpdateJobFromFile(const core::FilePath& file);
 };
 
 } // namespace local
