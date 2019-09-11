@@ -128,7 +128,7 @@ std::string newSessionUrl(const std::string& hostPageUrl)
 
 bool reuseSessionsForProjectLinks()
 {
-   return getReuseSessionsForProjectLinks(options().userScratchPath());
+   return getReuseSessionsForProjectLinks();
 }
 
 
