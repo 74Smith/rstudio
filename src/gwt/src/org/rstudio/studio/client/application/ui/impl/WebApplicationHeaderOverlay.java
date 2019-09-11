@@ -31,7 +31,6 @@ import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.application.ui.ConnectionStatusPopupMenu;
-import org.rstudio.studio.client.application.ui.ConnectionStatusToolbarButton;
 import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
