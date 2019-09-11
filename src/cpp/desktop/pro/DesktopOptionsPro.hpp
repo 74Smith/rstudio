@@ -18,6 +18,7 @@
 
 #include <boost/noncopyable.hpp>
 #include <boost/optional.hpp>
+#include <boost/date_time.hpp>
 
 #include <QSettings>
 
@@ -68,7 +69,8 @@ public:
    bool getAutodetectLicenseServer() const;
 
    // not persisted: only changed with conf file or command-line
-   int launcherServerAuthRefreshSeconds() const;
+   boost::posix_time::time_duration launcherServerAuthRefreshSeconds() const;
+   boost::posix_time::time_duration sessionServerConnectionTimeoutSeconds() const;
 
 private:
    OptionsPro() : settings_(
@@ -90,6 +92,7 @@ private:
    boost::optional<std::string> licenseServer_;
    bool autoDetectLicenseServer_ = true;
    int launcherServerAuthRefreshSeconds_;
+   int sessionServerConnectionTimeoutSeconds_;
 };
 
 } // namespace desktop

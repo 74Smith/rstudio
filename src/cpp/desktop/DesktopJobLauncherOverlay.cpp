@@ -751,8 +751,8 @@ private:
 
          auto restartAuthTimer = [=]()
          {
-            int refreshSeconds = desktop::optionsPro().launcherServerAuthRefreshSeconds();
-            pAuthRefreshTimer_->expires_from_now(boost::posix_time::seconds(refreshSeconds));
+            boost::posix_time::time_duration refreshTime = desktop::optionsPro().launcherServerAuthRefreshSeconds();
+            pAuthRefreshTimer_->expires_from_now(refreshTime);
             pAuthRefreshTimer_->async_wait(boost::bind(&JobLauncherImpl::onAuthRefreshTimer,
                                                        shared_from_this(),
                                                        boost::asio::placeholders::error));

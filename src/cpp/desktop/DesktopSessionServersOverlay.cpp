@@ -29,8 +29,8 @@
 #include <core/json/JsonRpc.hpp>
 
 #include "DesktopUtils.hpp"
-#include "DesktopOptions.hpp"
 
+#include "pro/DesktopOptionsPro.hpp"
 #include "pro/DesktopSessionLaunchLocationDialogPro.hpp"
 #include "pro/DesktopSessionServerSettingsDialogPro.hpp"
 
@@ -137,11 +137,14 @@ LaunchLocationResult DesktopSessionServers::showSessionLaunchLocationDialog()
 
 void DesktopSessionServers::setPendingSessionServerReconnect(const SessionServer& server)
 {
+   pendingSessionServerReconnect_ = server;
 }
 
 boost::optional<SessionServer> DesktopSessionServers::getPendingSessionServerReconnect()
 {
-   return boost::none;
+   boost::optional<SessionServer> pendingReconnect = pendingSessionServerReconnect_;
+   pendingSessionServerReconnect_ = boost::none;
+   return pendingReconnect;
 }
 
 QJsonObject SessionServerPathMapping::toJson() const
@@ -265,6 +268,7 @@ Error SessionServer::test()
    {
       error = http::sendRequest(url.hostname(),
                                 url.portStr(),
+                                desktop::optionsPro().sessionServerConnectionTimeoutSeconds(),
                                 request,
                                 &response);
    }
@@ -273,6 +277,7 @@ Error SessionServer::test()
       error = http::sendSslRequest(url.hostname(),
                                    url.portStr(),
                                    true,
+                                   desktop::optionsPro().sessionServerConnectionTimeoutSeconds(),
                                    request,
                                    &response);
    }

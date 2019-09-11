@@ -1,0 +1,160 @@
+/*
+ * ConnectionStatusPopupMenu.java
+ *
+ * Copyright (C) 2019 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+package org.rstudio.studio.client.application.ui;
+
+import java.util.function.Consumer;
+
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.user.client.Command;
+import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.ImageResource;
+
+import org.rstudio.core.client.SessionServer;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.widget.CheckableMenuItem;
+import org.rstudio.core.client.widget.ToolbarButton;
+import org.rstudio.core.client.widget.ToolbarMenuButton;
+import org.rstudio.core.client.widget.ToolbarPopupMenu;
+import org.rstudio.studio.client.application.Desktop;
+import org.rstudio.studio.client.workbench.commands.Commands;
+
+public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
+{
+   public ConnectionStatusPopupMenu(Commands commands, Consumer<SessionServer> onSelection)
+   {
+      onSelection_ = onSelection;
+
+      // initialize toolbar button
+      toolbarButton_ = new ToolbarMenuButton(
+            ToolbarButton.NoText,
+            ToolbarButton.NoTitle,
+            RESOURCES.connectionStatusLocal(),
+            this,
+            true);
+
+      if (!Desktop.hasDesktopFrame())
+         return;
+
+      Desktop.getFrame().getSessionServer(connectedServer -> {
+         Desktop.getFrame().getSessionServers(servers -> {
+
+            // add a menu entry for a local desktop session
+            addItem(new ConnectionStatusPopupMenu.MenuItem(null, !Desktop.isRemoteDesktop(),
+                  (Command) () -> notify(null)));
+            toolbarButton_.setText("Local");
+
+            addSeparator();
+
+            // add menu entries for each available session server
+            for (int i = 0; i < servers.length(); ++i)
+            {
+               final SessionServer server = servers.get(i);
+
+               if (connectedServer.getName() != null)
+               {
+                  // if we're currently connected to this session server remotely, check it
+                  addItem(new ConnectionStatusPopupMenu.MenuItem(server,
+                        server.getName() == connectedServer.getName(),
+                        (Command) () -> notify(server)));
+
+                  boolean isHttps = connectedServer.getUrl().indexOf("https") == 0;
+
+                  toolbarButton_.setLeftImage(isHttps ?
+                        RESOURCES.connectionStatusRemoteHttps() :
+                        RESOURCES.connectionStatusRemoteHttp());
+                  toolbarButton_.setText("Connected to " +
+                        StringUtil.truncate(connectedServer.getName(), 10, "..."));
+               }
+               else
+               {
+                  // otherwise just add it unchecked
+                  addItem(new ConnectionStatusPopupMenu.MenuItem(server, false,
+                        (Command) () -> notify(server)));
+               }
+            }
+
+            if (servers.length() > 0)
+            {
+               addSeparator();
+            }
+
+            addItem(commands.showSessionServerOptionsDialog().createMenuItem(false));
+         });
+      });
+   }
+
+   public ToolbarMenuButton getToolbarButton()
+   {
+      return toolbarButton_;
+   }
+
+   private void notify(SessionServer server)
+   {
+      onSelection_.accept(server);
+   }
+
+   interface Resources extends ClientBundle
+   {
+      @Source("connectionStatusLocal.png")
+      ImageResource connectionStatusLocal();
+
+      @Source("connectionStatusRemoteHttp.png")
+      ImageResource connectionStatusRemoteHttp();
+
+      @Source("connectionStatusRemoteHttps.png")
+      ImageResource connectionStatusRemoteHttps();
+   }
+
+   private static final Resources RESOURCES = (Resources) GWT.create(Resources.class);
+
+   class MenuItem extends CheckableMenuItem
+   {
+      public MenuItem(SessionServer server, boolean isChecked, Command command)
+      {
+         super(server == null ? "Local Desktop Session" : server.getName());
+
+         label_ = server == null ? "Local Desktop Session" : server.getName();
+         isChecked_ = isChecked;
+         command_ = command;
+
+         onStateChanged();
+      }
+
+      @Override
+      public String getLabel()
+      {
+         return label_;
+      }
+
+      @Override
+      public boolean isChecked()
+      {
+         return isChecked_;
+      }
+
+      @Override
+      public void onInvoked()
+      {
+         command_.execute();
+      }
+
+      private String label_;
+      private boolean isChecked_;
+      private Command command_;
+   }
+
+   private final Consumer<SessionServer> onSelection_;
+   private final ToolbarMenuButton toolbarButton_;
+}
