@@ -44,17 +44,24 @@ FileUtils::FileUtils(const std::string& hostname,
    rootJobsPath_ = scratchPath_.childPath("jobs");
    jobsPath_ = rootJobsPath_.childPath(hostname);
 
+   // each host also contains a directory for incoming job commands, which allow
+   // other nodes to request an operation be performed on a job
+   rootCommandsPath_ = scratchPath_.childPath("commands");
+   commandsPath_ = rootCommandsPath_.childPath(hostname);
+
    outputPath_ = scratchPath_.childPath("output");
 }
 
 Error FileUtils::init()
 {
-   // setup jobs directory
-   Error error = createJobsDirectory();
+   Error error = createJobDirectories();
    if (error)
       return error;
 
-   // setup output path
+   error = createCommandDirectories();
+   if (error)
+      return error;
+
    error = createOutputDirectory();
    if (error)
       return error;
@@ -62,7 +69,7 @@ Error FileUtils::init()
    return Success();
 }
 
-Error FileUtils::createJobsDirectory()
+Error FileUtils::createJobDirectories()
 {
    // ensure job paths exist
    Error error = rootJobsPath_.ensureDirectory();
@@ -80,6 +87,29 @@ Error FileUtils::createJobsDirectory()
       return error;
 
    error = core::system::changeFileMode(jobsPath_, core::system::UserReadWriteExecuteMode);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error FileUtils::createCommandDirectories()
+{
+   // ensure command directories exists
+   Error error = rootCommandsPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   error = commandsPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   // ensure file permissions as we do for job directories
+   error = core::system::changeFileMode(rootCommandsPath_, core::system::UserReadWriteExecuteMode);
+   if (error)
+      return error;
+
+   error = core::system::changeFileMode(commandsPath_, core::system::UserReadWriteExecuteMode);
    if (error)
       return error;
 
@@ -343,6 +373,56 @@ Error FileUtils::loadJobsFromFile(std::vector<JobPtr>* pJobs)
    LOG_INFO_MESSAGE("Loaded " + safe_convert::numberToString(pJobs->size()) + " jobs from file");
 
    return Success();
+}
+
+Error FileUtils::readCommandFromFile(const FilePath& file,
+                                     std::string* pJobId,
+                                     int* pJobCommand)
+{
+   std::string contents;
+   Error error = readStringFromFile(file, &contents);
+   if (error)
+      return error;
+
+   // read contents as json and return the job id and command
+   json::Value value;
+   error = json::parse(contents, ERROR_LOCATION, &value);
+   if (error)
+      return error;
+
+   if (value.type() != json::ObjectType)
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+   json::Object obj = value.get_obj();
+
+   error = json::readObject(obj,
+                            "jobId", pJobId,
+                            "command", pJobCommand);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error FileUtils::writeCommandFile(const std::string& host,
+                                  const std::string& jobId,
+                                  int jobCommand)
+{
+   FilePath commandsDir = rootCommandsPath_.childPath(host);
+   FilePath commandFile;
+
+   Error error = FilePath::uniqueFilePath(commandsDir.absolutePath(),
+                                          ".cmd",
+                                          &commandFile);
+   if (error)
+      return error;
+
+   json::Object commandObj;
+   commandObj["jobId"] = jobId;
+   commandObj["command"] = jobCommand;
+
+   std::string jsonStr = json::write(commandObj);
+   return writeStringToFile(commandFile, jsonStr);
 }
 
 } // namespace local

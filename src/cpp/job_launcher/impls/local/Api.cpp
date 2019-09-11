@@ -24,8 +24,9 @@
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
+#include <core/Thread.hpp>
+
 #include <core/system/Crypto.hpp>
-#include <core/system/FileMonitor.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 
@@ -180,8 +181,8 @@ Error Api::init()
    if (error)
       return error;
 
-   // start a file monitor to monitor for changes to job files, which indicate
-   // other plugins starting/modifying jobs and job commands
+   // start a file monitor to monitor for changes to job and commands files which are created
+   // by other plugins starting/modifying jobs / writing job commands
    registerFileMonitor();
 
    // start the job pruner which will prune jobs on an interval
@@ -272,6 +273,19 @@ Error Api::bootstrap()
    // prune any jobs that may have expired while the program was not running
    jobPruner_->pruneExpiredJobs();
 
+   // clear any expired commands file
+   std::vector<FilePath> files;
+   error = fileUtils_.commandsPath().children(&files);
+   if (error)
+      return error;
+
+   for (const FilePath& file : files)
+   {
+      error = file.removeIfExists();
+      if (error)
+         LOG_ERROR(error);
+   }
+
    return Success();
 }
 
@@ -281,26 +295,63 @@ void Api::registerFileMonitor()
    {
       LOG_ERROR(error);
 
+      // unregister existing file monitors
+      LOCK_MUTEX(monitorMutex_)
+      {
+         if (filesHandle_.has_value())
+         {
+            file_monitor::unregisterMonitor(filesHandle_.get());
+            filesHandle_ = boost::none;
+         }
+
+         if (commandsHandle_.has_value())
+         {
+            file_monitor::unregisterMonitor(commandsHandle_.get());
+            commandsHandle_ = boost::none;
+         }
+      }
+      END_LOCK_MUTEX
+
       // attempt to reregister the monitor
       registerFileMonitor();
    };
 
-   file_monitor::Callbacks callbacks;
-   callbacks.onRegistrationError = onError;
-   callbacks.onMonitoringError = onError;
-   callbacks.onFilesChanged = boost::bind(&Api::onFilesChanged,
-                                          boost::static_pointer_cast<Api>(shared_from_this()),
-                                          _1);
-   callbacks.onRegistered = boost::bind(&Api::onFileMonitorRegistered,
-                                        boost::static_pointer_cast<Api>(shared_from_this()),
-                                        _2);
-
+   // register monitor to listen for job file changes
+   file_monitor::Callbacks fileCallbacks;
+   fileCallbacks.onRegistrationError = onError;
+   fileCallbacks.onMonitoringError = onError;
+   fileCallbacks.onFilesChanged = boost::bind(&Api::onJobFilesChanged,
+                                              boost::static_pointer_cast<Api>(shared_from_this()),
+                                              _1);
+   fileCallbacks.onRegistered = boost::bind(&Api::onJobFileMonitorRegistered,
+                                            boost::static_pointer_cast<Api>(shared_from_this()),
+                                            _1, _2);
    file_monitor::registerMonitor(fileUtils_.rootJobsPath(),
                                  true,
                                  file_monitor::excludeDirectoryFilter(hostname_),
-                                 callbacks);
+                                 fileCallbacks);
 
-   fileMonitorCheckTimer_.reset(new boost::asio::deadline_timer(comms_->ioService()));
+   // register monitor to listen for incoming commands
+   file_monitor::Callbacks commandCallbacks;
+   commandCallbacks.onRegistrationError = onError;
+   commandCallbacks.onMonitoringError = onError;
+   commandCallbacks.onFilesChanged = boost::bind(&Api::onCommandFilesChanged,
+                                                 boost::static_pointer_cast<Api>(shared_from_this()),
+                                                 _1);
+   commandCallbacks.onRegistered = boost::bind(&Api::onCommandFileMonitorRegistered,
+                                               boost::static_pointer_cast<Api>(shared_from_this()),
+                                               _1, _2);
+   file_monitor::registerMonitor(fileUtils_.commandsPath(),
+                                 false,
+                                 boost::function<bool(const FileInfo&)>(), /* no filter*/
+                                 commandCallbacks);
+
+   LOCK_MUTEX(monitorMutex_)
+   {
+      fileMonitorCheckTimer_.reset(new boost::asio::deadline_timer(comms_->ioService()));
+   }
+   END_LOCK_MUTEX
+
    pollFileMonitor();
 }
 
@@ -581,16 +632,49 @@ void Api::controlJob(uint64_t requestId,
                      int operation,
                      const JobPtr& pJob)
 {
+   boost::optional<ErrorResponse> error = performControlJobOperation(requestId, operation, pJob);
+
+   if (error)
+   {
+      comms_->sendResponse(error.get());
+   }
+   else
+   {
+      comms_->sendResponse(JobControlResponse(requestId, nextResponseId(),
+                                              "Job command completed successfully", true));
+   }
+}
+
+boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestId,
+                                                               int operation,
+                                                               const JobPtr& pJob)
+{
    // lock the state of the job while we attempt to change its state
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   bool writeCommand = pJob->host != hostname_;
+   auto writeCommandOperation = [=]() -> boost::optional<ErrorResponse>
+   {
+      Error error = fileUtils_.writeCommandFile(pJob->host, pJob->id, operation);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return ErrorResponse(requestId,
+                              nextResponseId(),
+                              ResponseError::JobControlFailure,
+                              "Internal error");
+      }
+
+      return boost::none;
+   };
 
    // ensure the job has a pid
    if (!pJob->pid)
    {
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::JobControlFailure,
-                                         "Job pid unknown"));
-      return;
+      return ErrorResponse(requestId,
+                           nextResponseId(),
+                           ResponseError::JobControlFailure,
+                           "Job pid unknown");
    }
 
    // get pid of job to control
@@ -604,10 +688,15 @@ void Api::controlJob(uint64_t requestId,
       {
          if (pJob->status != Job::Status::Running)
          {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be running to suspend it"));
-            return;
+            return ErrorResponse(requestId,
+                                 nextResponseId(),
+                                 ResponseError::InvalidJobState,
+                                 "Job must be running to suspend it");
+         }
+
+         if (writeCommand)
+         {
+            return writeCommandOperation();
          }
 
          error = process_spawning::killProcess(pid, SIGSTOP, true);
@@ -620,10 +709,15 @@ void Api::controlJob(uint64_t requestId,
       {
          if (pJob->status != Job::Status::Running)
          {
-            comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                               ResponseError::InvalidJobState,
-                                               "Job must be running to stop it"));
-            return;
+            return ErrorResponse(requestId,
+                                 nextResponseId(),
+                                 ResponseError::InvalidJobState,
+                                 "Job must be running to stop it");
+         }
+
+         if (writeCommand)
+         {
+            return writeCommandOperation();
          }
 
          error = process_spawning::killProcess(pid, SIGTERM, true);
@@ -633,6 +727,11 @@ void Api::controlJob(uint64_t requestId,
       }
       case JobOperation::Kill:
       {
+         if (writeCommand)
+         {
+            return writeCommandOperation();
+         }
+
          error = process_spawning::killProcess(pid, SIGKILL, true);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Killed);
@@ -641,6 +740,11 @@ void Api::controlJob(uint64_t requestId,
       }
       case JobOperation::Resume:
       {
+         if (writeCommand)
+         {
+            return writeCommandOperation();
+         }
+
          error = process_spawning::killProcess(pid, SIGCONT, true);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
@@ -651,24 +755,23 @@ void Api::controlJob(uint64_t requestId,
       {
          // unsupported operation
          BOOST_ASSERT(false);
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest,
-                                            "Operation not supported"));
-         return;
+         return ErrorResponse(requestId,
+                              nextResponseId(),
+                              ResponseError::InvalidRequest,
+                              "Operation not supported");
       }
    }
 
    if (error)
    {
       LOG_ERROR(error);
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::JobControlFailure,
-                                         "Failed to change job state"));
-      return;
+      return ErrorResponse(requestId,
+                           nextResponseId(),
+                           ResponseError::JobControlFailure,
+                           "Failed to change job state");
    }
 
-   comms_->sendResponse(JobControlResponse(requestId, nextResponseId(),
-                                           "Job command completed successfully", true));
+   return boost::none;
 }
 
 boost::shared_ptr<OutputStream>
@@ -778,21 +881,31 @@ void Api::pollFileMonitor(const boost::system::error_code& ec)
 
    file_monitor::checkForChanges();
 
-   fileMonitorCheckTimer_->expires_from_now(boost::posix_time::milliseconds(200));
-   fileMonitorCheckTimer_->async_wait(boost::bind(&Api::pollFileMonitor,
-                                                  boost::static_pointer_cast<Api>(shared_from_this()),
-                                                  boost::asio::placeholders::error));
+   LOCK_MUTEX(monitorMutex_)
+   {
+      fileMonitorCheckTimer_->expires_from_now(boost::posix_time::milliseconds(200));
+      fileMonitorCheckTimer_->async_wait(boost::bind(&Api::pollFileMonitor,
+                                                     boost::static_pointer_cast<Api>(shared_from_this()),
+                                                     boost::asio::placeholders::error));
+   }
+   END_LOCK_MUTEX
 }
 
-void Api::onFileMonitorRegistered(const tree<FileInfo>& files)
+void Api::onJobFileMonitorRegistered(file_monitor::Handle handle, const tree<FileInfo>& files)
 {
+   LOCK_MUTEX(monitorMutex_)
+   {
+      filesHandle_ = handle;
+   }
+   END_LOCK_MUTEX
+
    for (const FileInfo& fileInfo : files)
    {
       addOrUpdateJobFromFile(FilePath(fileInfo.absolutePath()));
    }
 }
 
-void Api::onFilesChanged(const std::vector<FileChangeEvent>& events)
+void Api::onJobFilesChanged(const std::vector<FileChangeEvent>& events)
 {
    for (const FileChangeEvent& event : events)
    {
@@ -807,40 +920,96 @@ void Api::onFilesChanged(const std::vector<FileChangeEvent>& events)
 
 void Api::addOrUpdateJobFromFile(const FilePath& file)
 {
-   if (file.isRegularFile() && file.extension() == ".job")
+   if (!file.isRegularFile() || file.extension() != ".job")
+      return;
+
+   JobPtr pJob;
+   Error error = fileUtils_.loadJobFromFile(file, &pJob);
+   if (error)
    {
-      JobPtr pJob;
-      Error error = fileUtils_.loadJobFromFile(file, &pJob);
-      if (error)
-      {
-         LOG_ERROR(error);
-         LOG_ERROR_MESSAGE("Could not load job file created by other node: " + file.absolutePath());
-         return;
-      }
-
-      // check to see if we already have this job
-      JobPtr pExistingJob = jobRepository_->getJobById(pJob->id, "*");
-      if (pExistingJob)
-      {
-         // notify listeners of the latest job state
-         boost::unique_lock<boost::mutex> jobLock = pExistingJob->lock();
-         notifier_->updateJobStatus(jobLock, pExistingJob, pJob->status);
-      }
-      else
-      {
-         // save the job in memory - we do not persist it because we do not own it
-         // the node that owns the job will handle persistence
-         jobRepository_->insertJob(pJob);
-
-         // notify listeners of the job state
-         // we first clear the pJob status so that the notifier
-         // can properly update the job status itself and notify as appropriate
-         boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-         std::string latestStatus = pJob->status;
-         pJob->status = "";
-         notifier_->updateJobStatus(jobLock, pJob, latestStatus);
-      }
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not load job file created by other node: " + file.absolutePath());
+      return;
    }
+
+   // check to see if we already have this job
+   JobPtr pExistingJob = jobRepository_->getJobById(pJob->id, "*");
+   if (pExistingJob)
+   {
+      // notify listeners of the latest job state
+      boost::unique_lock<boost::mutex> jobLock = pExistingJob->lock();
+      notifier_->updateJobStatus(jobLock, pExistingJob, pJob->status);
+   }
+   else
+   {
+      // save the job in memory - we do not persist it because we do not own it
+      // the node that owns the job will handle persistence
+      jobRepository_->insertJob(pJob);
+
+      // notify listeners of the job state
+      // we first clear the pJob status so that the notifier
+      // can properly update the job status itself and notify as appropriate
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+      std::string latestStatus = pJob->status;
+      pJob->status = "";
+      notifier_->updateJobStatus(jobLock, pJob, latestStatus);
+   }
+}
+
+void Api::onCommandFileMonitorRegistered(file_monitor::Handle handle, const tree<FileInfo>& files)
+{
+   LOCK_MUTEX(monitorMutex_)
+   {
+      commandsHandle_ = handle;
+   }
+   END_LOCK_MUTEX
+
+   for (const FileInfo& fileInfo : files)
+   {
+      processCommandFile(FilePath(fileInfo.absolutePath()));
+   }
+}
+
+void Api::onCommandFilesChanged(const std::vector<FileChangeEvent>& events)
+{
+   for (const FileChangeEvent& event : events)
+   {
+      // skip removed files - the only process that should remove commands in this folder
+      // is our particular process, but not really anything to do if someone else removes them
+      if (event.type() == FileChangeEvent::FileRemoved)
+         continue;
+
+      processCommandFile(FilePath(event.fileInfo().absolutePath()));
+   }
+}
+
+void Api::processCommandFile(const FilePath& file)
+{
+   if (!file.isRegularFile() || file.extension() != ".cmd")
+      return;
+
+   std::string jobId;
+   int operation;
+
+   Error error = fileUtils_.readCommandFromFile(file, &jobId, &operation);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not read command file created by other node");
+      file.remove();
+      return;
+   }
+
+   JobPtr pJob = jobRepository_->getJobById(jobId, "*");
+   if (!pJob)
+   {
+      LOG_WARNING_MESSAGE("Received command for non-existent job: " + jobId);
+      file.remove();
+      return;
+   }
+
+   performControlJobOperation(0, operation, pJob);
+   file.remove();
 }
 
 } // namespace local

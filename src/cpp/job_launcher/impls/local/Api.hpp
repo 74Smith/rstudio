@@ -27,6 +27,7 @@
 
 #include <core/system/PosixProcess.hpp>
 #include <core/system/FileChangeEvent.hpp>
+#include <core/system/FileMonitor.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/JobPruner.hpp>
@@ -101,8 +102,15 @@ private:
    std::string hostname_;
    std::vector<std::string> ipAddresses_;
 
+   boost::optional<ErrorResponse> performControlJobOperation(uint64_t requestId,
+                                                             int operation,
+                                                             const JobPtr& pJob);
+
    // timer which periodically checks for file monitor events
    boost::shared_ptr<boost::asio::deadline_timer> fileMonitorCheckTimer_;
+   boost::optional<core::system::file_monitor::Handle> filesHandle_;
+   boost::optional<core::system::file_monitor::Handle> commandsHandle_;
+   boost::mutex monitorMutex_;
 
    core::Error populateHost();
    core::Error populateIpAddresses();
@@ -125,9 +133,14 @@ private:
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
    void pollFileMonitor(const boost::system::error_code& ec = boost::system::error_code());
-   void onFileMonitorRegistered(const tree<core::FileInfo>& files);
-   void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
+   void onJobFileMonitorRegistered(core::system::file_monitor::Handle handle,
+                                   const tree<core::FileInfo>& files);
+   void onJobFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
    void addOrUpdateJobFromFile(const core::FilePath& file);
+   void onCommandFileMonitorRegistered(core::system::file_monitor::Handle handle,
+                                       const tree<core::FileInfo>& files);
+   void onCommandFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
+   void processCommandFile(const core::FilePath& file);
 };
 
 } // namespace local

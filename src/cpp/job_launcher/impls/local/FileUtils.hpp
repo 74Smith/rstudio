@@ -36,10 +36,7 @@ public:
              bool saveUnspecifiedOutput);
 
    core::Error init();
-   core::Error createJobsDirectory();
-   core::Error createOutputDirectory();
-   core::Error ensureUserOutputDirectory(const std::string& username);
-   core::FilePath getUserOutputDirectory(const std::string& username);
+
    core::Error loadJobFromFile(const core::FilePath& file, JobPtr* pJob);
    core::Error loadJobsFromFile(std::vector<JobPtr>* pJobs);
    core::FilePath getJobFilePath(JobPtr pJob) const;
@@ -50,15 +47,34 @@ public:
    void deleteJobFiles(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
    void deleteJobOutputFile(const std::string& user, const core::FilePath& outputFile);
 
+   core::Error readCommandFromFile(const core::FilePath& file,
+                                   std::string* pJobId,
+                                   int* pJobCommand);
+
+   core::Error writeCommandFile(const std::string& host,
+                                const std::string& jobId,
+                                int jobCommand);
+
    core::FilePath rootJobsPath() const { return rootJobsPath_; }
+   core::FilePath rootCommandsPath() const { return rootCommandsPath_; }
+   core::FilePath commandsPath() const { return commandsPath_; }
 
 private:
+   core::Error createJobDirectories();
+   core::Error createCommandDirectories();
+   core::Error createOutputDirectory();
+   core::Error ensureUserOutputDirectory(const std::string& username);
+   core::FilePath getUserOutputDirectory(const std::string& username);
+
    std::string hostname_;
    core::FilePath scratchPath_;
    bool saveUnspecifiedOutput_;
    core::FilePath rootJobsPath_;
    core::FilePath jobsPath_;
+   core::FilePath rootCommandsPath_;
+   core::FilePath commandsPath_;
    core::FilePath outputPath_;
+
 };
 
 } // namespace local
