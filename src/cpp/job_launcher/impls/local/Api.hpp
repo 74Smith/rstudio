@@ -34,6 +34,7 @@
 
 #include "FileUtils.hpp"
 #include "LocalResourceUtilizationStream.hpp"
+#include "NetworkStateListener.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -100,7 +101,9 @@ private:
    // cached network info (so we don't need to look it up every time a new job is submitted
    // or when a network request comes in)
    std::string hostname_;
-   std::vector<std::string> ipAddresses_;
+   std::map<std::string, std::vector<std::string>> ipAddresses_;
+   boost::shared_ptr<NetworkStateListener> networkStateListener_;
+   boost::mutex networkMutex_;
 
    boost::optional<ErrorResponse> performControlJobOperation(uint64_t requestId,
                                                              int operation,
@@ -132,15 +135,36 @@ private:
 
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
+   static void pollFileMonitorCallback(const boost::weak_ptr<Api>& weak,
+                                       const boost::system::error_code& ec = boost::system::error_code());
    void pollFileMonitor(const boost::system::error_code& ec = boost::system::error_code());
+
+   static void onJobFileMonitorRegisteredCallback(const boost::weak_ptr<Api>& weak,
+                                                  core::system::file_monitor::Handle handle,
+                                                  const tree<core::FileInfo>& files);
    void onJobFileMonitorRegistered(core::system::file_monitor::Handle handle,
                                    const tree<core::FileInfo>& files);
+
+   static void onJobFilesChangedCallback(const boost::weak_ptr<Api>& weak,
+                                         const std::vector<core::system::FileChangeEvent>& events);
    void onJobFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
+
    void addOrUpdateJobFromFile(const core::FilePath& file);
+
+   static void onCommandFileMonitorRegisteredCallback(const boost::weak_ptr<Api>& weak,
+                                                      core::system::file_monitor::Handle handle,
+                                                      const tree<core::FileInfo>& files);
    void onCommandFileMonitorRegistered(core::system::file_monitor::Handle handle,
                                        const tree<core::FileInfo>& files);
+
+   static void onCommandFilesChangedCallback(const boost::weak_ptr<Api>& weak,
+                                             const std::vector<core::system::FileChangeEvent>& events);
    void onCommandFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
+
    void processCommandFile(const core::FilePath& file);
+
+   static void onNetworkStateChangedCallback(const boost::weak_ptr<Api>& weak);
+   void onNetworkStateChanged();
 };
 
 } // namespace local

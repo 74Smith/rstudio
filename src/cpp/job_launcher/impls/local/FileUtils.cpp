@@ -425,6 +425,41 @@ Error FileUtils::writeCommandFile(const std::string& host,
    return writeStringToFile(commandFile, jsonStr);
 }
 
+Error FileUtils::readIpAddressesFromFile(const FilePath& file,
+                                         std::vector<std::string>* pOutAddresses)
+{
+   std::string contents;
+   Error error = readStringFromFile(file, &contents);
+   if (error)
+      return error;
+
+   // parse contents as json array
+   json::Value value;
+   error = json::parse(contents, ERROR_LOCATION, &value);
+   if (error)
+      return error;
+
+   if (value.type() != json::ArrayType)
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+   // read IP addresses from json array into vecctor
+   json::Array array = value.get_array();
+   if (!json::fillVectorString(array, pOutAddresses))
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+   return Success();
+}
+
+Error FileUtils::writeIpAddressesFile(const std::vector<std::string>& ipAddresses)
+{
+   FilePath addrsFile = jobsPath_.childPath("addrs");
+
+   json::Array addrsArray = json::toJsonArray(ipAddresses);
+   std::string fileContents = json::write(addrsArray);
+
+   return writeStringToFile(addrsFile, fileContents);
+}
+
 } // namespace local
 } // namespace impls
 } // namespace job_launcher

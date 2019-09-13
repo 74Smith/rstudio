@@ -55,6 +55,11 @@ public:
                                 const std::string& jobId,
                                 int jobCommand);
 
+   core::Error readIpAddressesFromFile(const core::FilePath& file,
+                                       std::vector<std::string>* pOutAddresses);
+
+   core::Error writeIpAddressesFile(const std::vector<std::string>& ipAddresses);
+
    core::FilePath rootJobsPath() const { return rootJobsPath_; }
    core::FilePath rootCommandsPath() const { return rootCommandsPath_; }
    core::FilePath commandsPath() const { return commandsPath_; }
