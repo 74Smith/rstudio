@@ -168,6 +168,11 @@ Error Api::init()
                        }
                     }));
 
+   // initialize file utils, which handle job persistence
+   error = fileUtils_.init();
+   if (error)
+      return error;
+
    // load IP addresses - these are cached and returned for each network request for a job
    // to quickly indicate where the job is running
    error = populateIpAddresses();
@@ -181,11 +186,6 @@ Error Api::init()
                                   boost::bind(&Api::onNetworkStateChangedCallback,
                                               boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())))));
    networkStateListener_->initialize();
-
-   // initialize file utils, which handle job persistence
-   error = fileUtils_.init();
-   if (error)
-      return error;
 
    // perform bootstrapping to load jobs from file and initialize state
    error = bootstrap();
