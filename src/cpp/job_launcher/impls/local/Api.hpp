@@ -48,7 +48,8 @@ public:
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
        boost::shared_ptr<IFrameworkCommunicator> comms,
-       core::system::AsioProcessSupervisor& supervisor);
+       core::system::AsioProcessSupervisor& supervisor,
+       const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin);
 
    virtual ~Api() {}
    virtual core::Error init();

@@ -19,11 +19,13 @@
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
-#include <core/http/AsyncClient.hpp>
+#include <core/http/Cookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 
 #include <core/system/PosixSystem.hpp>
+
+#include <server_core/http/SecureCookie.hpp>
 
 #include <launcher/LauncherConfig.hpp>
 #include <launcher/Util.hpp>
@@ -38,10 +40,12 @@ using namespace core::system;
 
 NodeManager::NodeManager(boost::asio::io_service& ioService,
                          FileUtils& fileUtils,
-                         const std::string& hostname) :
+                         const std::string& hostname,
+                         const boost::posix_time::time_duration& nodeConnectionTimeout) :
    ioService_(ioService),
    fileUtils_(fileUtils),
-   hostname_(hostname)
+   hostname_(hostname),
+   nodeConnectionTimeout_(nodeConnectionTimeout)
 {
 }
 
@@ -299,6 +303,130 @@ void NodeManager::onNetworkStateChanged()
       LOG_ERROR(error);
       return;
    }
+}
+
+void NodeManager::connectToHost(const std::string& host,
+                                const std::string& uri,
+                                const std::string& username,
+                                const http::ResponseHandler& onResponse,
+                                const http::ErrorHandler& onError,
+                                const http::ChunkHandler& onChunk)
+{
+   // get the network addresses for the host
+   std::list<std::string> addresses;
+   LOCK_MUTEX(mutex_)
+   {
+      auto iter = ipAddresses_.find(host);
+      if (iter == ipAddresses_.end())
+      {
+         onError(systemError(boost::system::errc::host_unreachable,
+                             "No addresses found for host: " + host,
+                             ERROR_LOCATION));
+         return;
+      }
+
+      addresses = iter->second;
+   }
+   END_LOCK_MUTEX
+
+   connectToNextAddress(addresses, host, uri, username, onResponse, onError, onChunk);
+}
+
+void NodeManager::connectToNextAddress(const std::list<std::string>& addresses,
+                                       const std::string& host,
+                                       const std::string& uri,
+                                       const std::string& username,
+                                       const http::ResponseHandler& onResponse,
+                                       const http::ErrorHandler& onError,
+                                       const http::ChunkHandler& onChunk)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient;
+   const std::string& address = addresses.front();
+
+   if (config().enableSsl())
+   {
+      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService_,
+                                                              address,
+                                                              config().port(),
+                                                              true,
+                                                              std::string(),
+                                                              nodeConnectionTimeout_);
+   }
+   else
+   {
+      pClient = boost::make_shared<http::TcpIpAsyncClient>(ioService_,
+                                                           address,
+                                                           config().port(),
+                                                           nodeConnectionTimeout_);
+   }
+
+   pClient->request().setHost(address);
+   pClient->request().setUri(uri);
+   pClient->request().setMethod("GET");
+   pClient->request().setHeader("Cookie", createLauncherAuthCookie(username, pClient->request()));
+
+   pClient->execute(
+            onResponse,
+            boost::bind(&NodeManager::onConnectionErrorCallback,
+                        boost::weak_ptr<NodeManager>(shared_from_this()),
+                        _1, addresses, host, uri, username, onResponse, onError, onChunk),
+            onChunk);
+}
+
+void NodeManager::onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                            const Error& error,
+                                            std::list<std::string>& addresses,
+                                            const std::string& host,
+                                            const std::string& uri,
+                                            const std::string& username,
+                                            const http::ResponseHandler& onResponse,
+                                            const http::ErrorHandler& onError,
+                                            const http::ChunkHandler& onChunk)
+{
+   if (boost::shared_ptr<NodeManager> instance = weak.lock())
+   {
+      instance->onConnectionError(error, addresses, host, uri, username, onResponse, onError, onChunk);
+   }
+}
+
+void NodeManager::onConnectionError(const Error& error,
+                                    std::list<std::string>& addresses,
+                                    const std::string& host,
+                                    const std::string& uri,
+                                    const std::string& username,
+                                    const http::ResponseHandler& onResponse,
+                                    const http::ErrorHandler& onError,
+                                    const http::ChunkHandler& onChunk)
+{
+   util::debugError(error);
+
+   // pop the failed IP address from the list
+   addresses.pop_front();
+
+   if (addresses.empty())
+   {
+      onError(systemError(boost::system::errc::connection_refused,
+                          "Could not connect to remote host: " + host,
+                          ERROR_LOCATION));
+   }
+   else
+   {
+      // keep trying to connect with the remaining IP addresses
+      connectToNextAddress(addresses, host, uri, username, onResponse, onError, onChunk);
+   }
+}
+
+std::string NodeManager::createLauncherAuthCookie(const std::string& username,
+                                                  const http::Request& request)
+{
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie("user-id",
+                                                 username,
+                                                 request,
+                                                 boost::posix_time::time_duration(1, 0, 0, 0),
+                                                 "/",
+                                                 false);
+   return authCookie.cookieHeaderValue();
 }
 
 } // namespace local

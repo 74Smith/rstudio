@@ -134,7 +134,10 @@ int main(int argc, char** argv)
                                                options.scratchPath(),
                                                options.saveUnspecifiedOutput(),
                                                boost::posix_time::hours(options.jobExpiryHours()),
-                                               boost::posix_time::hours(1), comms, supervisor));
+                                               boost::posix_time::hours(1),
+                                               comms,
+                                               supervisor,
+                                               options.nodeConnectionTimeout()));
 
    // initialize process spawning operations
    impls::process_spawning::setRsandboxPath(options.rsandboxPath());

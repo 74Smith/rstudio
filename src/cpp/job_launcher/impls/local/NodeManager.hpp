@@ -22,7 +22,7 @@
 #include <boost/enable_shared_from_this.hpp>
 
 #include <core/Error.hpp>
-#include <core/http/Response.hpp>
+#include <core/http/AsyncClient.hpp>
 #include <core/system/FileMonitor.hpp>
 
 #include "FileUtils.hpp"
@@ -38,12 +38,19 @@ class NodeManager : public boost::enable_shared_from_this<NodeManager>
 public:
    NodeManager(boost::asio::io_service& ioService,
                FileUtils& fileUtils,
-               const std::string& hostname);
+               const std::string& hostname,
+               const boost::posix_time::time_duration& nodeConnectionTimeout);
    virtual ~NodeManager() {}
 
    core::Error init();
 
    std::vector<std::string> nodeAddresses(const std::string& host);
+   void connectToHost(const std::string& host,
+                      const std::string& uri,
+                      const std::string& username,
+                      const core::http::ResponseHandler& onResponse,
+                      const core::http::ErrorHandler& onError,
+                      const core::http::ChunkHandler& onChunk);
 
 private:
    boost::asio::io_service& ioService_;
@@ -59,6 +66,8 @@ private:
    std::string hostname_;
    std::map<std::string, std::list<std::string>> ipAddresses_;
    boost::shared_ptr<NetworkStateListener> networkStateListener_;
+
+   boost::posix_time::time_duration nodeConnectionTimeout_;
 
    core::Error populateIpAddresses();
 
@@ -83,6 +92,36 @@ private:
 
    static void onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak);
    void onNetworkStateChanged();
+
+   void connectToNextAddress(const std::list<std::string>& addresses,
+                             const std::string& host,
+                             const std::string& uri,
+                             const std::string& username,
+                             const core::http::ResponseHandler& onResponse,
+                             const core::http::ErrorHandler& onError,
+                             const core::http::ChunkHandler& onChunk);
+
+   static void onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                         const core::Error& error,
+                                         std::list<std::string>& addresses,
+                                         const std::string& host,
+                                         const std::string& uri,
+                                         const std::string& username,
+                                         const core::http::ResponseHandler& onResponse,
+                                         const core::http::ErrorHandler& onError,
+                                         const core::http::ChunkHandler& onChunk);
+
+   void onConnectionError(const core::Error& error,
+                          std::list<std::string>& addresses,
+                          const std::string& host,
+                          const std::string& uri,
+                          const std::string& username,
+                          const core::http::ResponseHandler& onResponse,
+                          const core::http::ErrorHandler& onError,
+                          const core::http::ChunkHandler& onChunk);
+
+   std::string createLauncherAuthCookie(const std::string& username,
+                                        const core::http::Request& request);
 };
 
 } // namespace local
