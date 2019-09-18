@@ -1,0 +1,93 @@
+/*
+ * NodeManager.hpp
+ *
+ * Copyright (C) 2019 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef LAUNCHER_IMPLS_NODE_MANAGER_HPP
+#define LAUNCHER_IMPLS_NODE_MANAGER_HPP
+
+#include <list>
+
+#include <boost/asio.hpp>
+#include <boost/enable_shared_from_this.hpp>
+
+#include <core/Error.hpp>
+#include <core/http/Response.hpp>
+#include <core/system/FileMonitor.hpp>
+
+#include "FileUtils.hpp"
+#include "NetworkStateListener.hpp"
+
+namespace rstudio {
+namespace job_launcher {
+namespace impls {
+namespace local {
+
+class NodeManager : public boost::enable_shared_from_this<NodeManager>
+{
+public:
+   NodeManager(boost::asio::io_service& ioService,
+               FileUtils& fileUtils,
+               const std::string& hostname);
+   virtual ~NodeManager() {}
+
+   core::Error init();
+
+   std::vector<std::string> nodeAddresses(const std::string& host);
+
+private:
+   boost::asio::io_service& ioService_;
+   FileUtils& fileUtils_;
+
+   // timer which periodically checks for file monitor events
+   boost::shared_ptr<boost::asio::deadline_timer> fileMonitorCheckTimer_;
+   boost::optional<core::system::file_monitor::Handle> addrsHandle_;
+   boost::mutex mutex_;
+
+   // cached network info (so we don't need to look it up every time a new job is submitted
+   // or when a network request comes in)
+   std::string hostname_;
+   std::map<std::string, std::list<std::string>> ipAddresses_;
+   boost::shared_ptr<NetworkStateListener> networkStateListener_;
+
+   core::Error populateIpAddresses();
+
+   void registerFileMonitor();
+
+   static void pollFileMonitorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                       const boost::system::error_code& ec = boost::system::error_code());
+   void pollFileMonitor(const boost::system::error_code& ec = boost::system::error_code());
+
+   static void onFileMonitorRegisteredCallback(const boost::weak_ptr<NodeManager>& weak,
+                                               core::system::file_monitor::Handle handle,
+                                               const tree<core::FileInfo>& files);
+   void onFileMonitorRegistered(core::system::file_monitor::Handle handle,
+                                const tree<core::FileInfo>& files);
+
+   static void onFilesChangedCallback(const boost::weak_ptr<NodeManager>& weak,
+                                      const std::vector<core::system::FileChangeEvent>& events);
+   void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
+
+   void updateNetworkFromFile(const core::FilePath& file,
+                              bool removed = false);
+
+   static void onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak);
+   void onNetworkStateChanged();
+};
+
+} // namespace local
+} // namespace impls
+} // namespace job_launcher
+} // namespace rstudio
+
+#endif // LAUNCHER_IMPLS_NODE_MANAGER_HPP
