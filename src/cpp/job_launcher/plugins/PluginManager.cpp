@@ -241,7 +241,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequ
                                  JobStatusResponseHandler onResponse, ErrorResponseHandler onError,
                                  OnCompleteHandler onComplete)
 {
-   JobStatusRequest cancelRequest(request.requestId, request.username, request.jobId, true);
+   JobStatusRequest cancelRequest(request.requestId, request.username, request.encodedJobId, request.jobId, true);
 
    pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest,
                                                      shared_from_this(), cluster, cancelRequest)));
@@ -261,7 +261,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobOutputRequ
                                  JobOutputResponseHandler onResponse, ErrorResponseHandler onError,
                                  OnCompleteHandler onComplete)
 {
-   JobOutputRequest cancelRequest(request.requestId, request.username, request.jobId, true);
+   JobOutputRequest cancelRequest(request.requestId, request.username, request.encodedJobId, request.jobId, true);
    pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest, shared_from_this(),
                                                      cluster, cancelRequest)));
 
@@ -273,7 +273,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobResourceUt
                                  JobResourceUtilizationResponseHandler onResponse,
                                  ErrorResponseHandler onError, OnCompleteHandler onComplete)
 {
-   JobResourceUtilizationRequest cancelRequest(request.requestId, request.username, request.jobId, true);
+   JobResourceUtilizationRequest cancelRequest(request.requestId, request.username, request.encodedJobId, request.jobId, true);
    cancelRequest.cancel = true;
 
    pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest,

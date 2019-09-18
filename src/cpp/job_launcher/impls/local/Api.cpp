@@ -35,6 +35,9 @@
 
 #include <launcher/Util.hpp>
 
+#include "LocalResourceUtilizationStream.hpp"
+#include "ProxiedResourceUtilizationStream.hpp"
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -138,9 +141,13 @@ Api::Api(const std::string& hostname,
          boost::shared_ptr<IFrameworkCommunicator> comms,
          core::system::AsioProcessSupervisor& supervisor) :
    ApiBase(comms),
+   comms_(comms),
    fileUtils_(hostname, scratchPath, saveUnspecifiedOutput),
-   jobExpirationTime_(jobExpirationTime), jobPruneCheckTime_(jobPruneCheckTime),
-   comms_(comms), supervisor_(supervisor), hostname_(hostname)
+   nodeManager_(new NodeManager(comms->ioService(), fileUtils_, hostname)),
+   hostname_(hostname),
+   jobExpirationTime_(jobExpirationTime),
+   jobPruneCheckTime_(jobPruneCheckTime),
+   supervisor_(supervisor)
 {
 }
 
@@ -173,28 +180,16 @@ Error Api::init()
    if (error)
       return error;
 
-   // load IP addresses - these are cached and returned for each network request for a job
-   // to quickly indicate where the job is running
-   error = populateIpAddresses();
+   // initialize NodeManager to handle communication/synchronization
+   // between nodes running in this cluster
+   error = nodeManager_->init();
    if (error)
       return error;
-
-   // start a network state listener to handle population of IP addresses when networks change
-   // this prevents IP addresses from going stale to ensure jobs are always reachable
-   // by keeping their most up-to-date IP information
-   networkStateListener_.reset(new NetworkStateListener(
-                                  boost::bind(&Api::onNetworkStateChangedCallback,
-                                              boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())))));
-   networkStateListener_->initialize();
 
    // perform bootstrapping to load jobs from file and initialize state
    error = bootstrap();
    if (error)
       return error;
-
-   // start a file monitor to monitor for changes to job and commands files which are created
-   // by other plugins starting/modifying jobs / writing job commands
-   registerFileMonitor();
 
    // start the job pruner which will prune jobs on an interval
    jobPruner_->restartPruneTimer();
@@ -213,39 +208,6 @@ JobStatusNotifierPtr Api::createJobStatusNotifier()
    // create job status notifier
    return boost::make_shared<JobStatusNotifier>(
             boost::bind(&FileUtils::writeJobToFile, &fileUtils_, _1, _2));
-}
-
-Error Api::populateIpAddresses()
-{
-   LOCK_MUTEX(networkMutex_)
-   {
-      // requires prior synchronization
-      std::vector<IpAddress> addrs;
-      Error error = core::system::ipAddresses(&addrs, true);
-      if (error)
-         return error;
-
-      // copy addresses to ip address list
-      std::vector<std::string> ipAddresses;
-      for (const IpAddress& addr : addrs)
-      {
-         // remove loop-back and link local addresses
-         if (addr.addr.find("127") != 0 &&
-             addr.addr.find("::1") != 0 &&
-             addr.addr.find("%") == std::string::npos)
-         {
-            ipAddresses.push_back(addr.addr);
-         }
-      }
-
-      ipAddresses_[hostname_] = ipAddresses;
-
-      // write IP address file to inform other nodes that our addresses have changed
-      return fileUtils_.writeIpAddressesFile(ipAddresses_[hostname_]);
-   }
-   END_LOCK_MUTEX
-
-   return Success();
 }
 
 Error Api::bootstrap()
@@ -295,86 +257,7 @@ Error Api::bootstrap()
    // prune any jobs that may have expired while the program was not running
    jobPruner_->pruneExpiredJobs();
 
-   // clear any expired commands file
-   std::vector<FilePath> files;
-   error = fileUtils_.commandsPath().children(&files);
-   if (error)
-      return error;
-
-   for (const FilePath& file : files)
-   {
-      error = file.removeIfExists();
-      if (error)
-         LOG_ERROR(error);
-   }
-
    return Success();
-}
-
-void Api::registerFileMonitor()
-{
-   auto onError = [this](const Error& error)
-   {
-      LOG_ERROR(error);
-
-      // unregister existing file monitors
-      LOCK_MUTEX(monitorMutex_)
-      {
-         if (filesHandle_.has_value())
-         {
-            file_monitor::unregisterMonitor(filesHandle_.get());
-            filesHandle_ = boost::none;
-         }
-
-         if (commandsHandle_.has_value())
-         {
-            file_monitor::unregisterMonitor(commandsHandle_.get());
-            commandsHandle_ = boost::none;
-         }
-      }
-      END_LOCK_MUTEX
-
-      // attempt to reregister the monitor
-      registerFileMonitor();
-   };
-
-   // register monitor to listen for job file changes
-   file_monitor::Callbacks fileCallbacks;
-   fileCallbacks.onRegistrationError = onError;
-   fileCallbacks.onMonitoringError = onError;
-   fileCallbacks.onFilesChanged = boost::bind(&Api::onJobFilesChangedCallback,
-                                              boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                                              _1);
-   fileCallbacks.onRegistered = boost::bind(&Api::onJobFileMonitorRegisteredCallback,
-                                            boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                                            _1, _2);
-   file_monitor::registerMonitor(fileUtils_.rootJobsPath(),
-                                 true,
-                                 file_monitor::excludeDirectoryFilter(hostname_),
-                                 fileCallbacks);
-
-   // register monitor to listen for incoming commands
-   file_monitor::Callbacks commandCallbacks;
-   commandCallbacks.onRegistrationError = onError;
-   commandCallbacks.onMonitoringError = onError;
-   commandCallbacks.onFilesChanged = boost::bind(&Api::onCommandFilesChangedCallback,
-                                                 boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                                                 _1);
-   commandCallbacks.onRegistered = boost::bind(&Api::onCommandFileMonitorRegisteredCallback,
-                                               boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                                               _1, _2);
-   file_monitor::registerMonitor(fileUtils_.commandsPath(),
-                                 false,
-                                 boost::function<bool(const FileInfo&)>(), /* no filter*/
-                                 commandCallbacks);
-
-   LOCK_MUTEX(monitorMutex_)
-   {
-      fileMonitorCheckTimer_.reset(new boost::asio::deadline_timer(comms_->ioService()));
-   }
-   END_LOCK_MUTEX
-
-   pollFileMonitor();
 }
 
 void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
@@ -677,6 +560,7 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
    bool writeCommand = pJob->host != hostname_;
    auto writeCommandOperation = [=]() -> boost::optional<ErrorResponse>
    {
+      /* TODO: IMPLEMENMT CROSS-NODE
       Error error = fileUtils_.writeCommandFile(pJob->host, pJob->id, operation);
       if (error)
       {
@@ -688,6 +572,7 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
       }
 
       return boost::none;
+      */
    };
 
    // ensure the job has a pid
@@ -857,11 +742,43 @@ Api::createJobResourceUtilizationStream(uint64_t requestId,
 
    util::debugLog([&]() { return "Creating stream for job " + pJob->id; });
 
-   stream.reset(new LocalResourceUtilizationStream(
-                   pJob->pid.get(), requestId, comms_->ioService(),
-                   boost::bind(&ApiBase::onResourceDataCallback,
-                               boost::weak_ptr<ApiBase>(shared_from_this()),
-                               requestId, pJob->id, _1, _2, _3)));
+   if (pJob->host != hostname_)
+   {
+      /* TODO: IMPLEMENT CROSS NODE
+      // this job is running on a different host, so we'll need to proxy the resource
+      // request to that launcher node
+      // we only proxy requests in this manner for this particular endpoint because
+      // it would be more expensive and difficult to get this working via NFS file sharing
+      // and we perform every other endpoint via NFS because it is cheaper
+      // (a spiderweb of network traffic proxying is expensive, but it's the only feasible method here)
+      std::vector<std::string> ipAddresses;
+      LOCK_MUTEX(networkMutex_)
+      {
+         ipAddresses = ipAddresses_[pJob->host];
+      }
+      END_LOCK_MUTEX
+
+      stream.reset(new ProxiedResourceUtilizationStream(
+                      requestId,
+                      ipAddresses,
+                      boost::any_cast<std::string>(pJob->miscData["encodedJobId"]),
+                      comms_->ioService(),
+                      boost::bind(&ApiBase::onResourceDataCallback,
+                                  boost::weak_ptr<ApiBase>(shared_from_this()),
+                                  requestId, pJob->id, _1, _2, _3)));
+                                  */
+   }
+   else
+   {
+      stream.reset(new LocalResourceUtilizationStream(
+                      pJob->pid.get(),
+                      requestId,
+                      comms_->ioService(),
+                      boost::bind(&ApiBase::onResourceDataCallback,
+                                  boost::weak_ptr<ApiBase>(shared_from_this()),
+                                  requestId, pJob->id, _1, _2, _3)));
+   }
+
    return stream;
 }
 
@@ -869,13 +786,12 @@ void Api::getJobNetwork(uint64_t requestId,
                         const JobPtr& pJob)
 {
    // simply return the cached network info for every job
-   LOCK_MUTEX(networkMutex_)
-   {
-      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-      JobNetworkResponse response(requestId, nextResponseId(), pJob->host, ipAddresses_[pJob->host]);
-      comms_->sendResponse(response);
-   }
-   END_LOCK_MUTEX
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   JobNetworkResponse response(requestId,
+                               nextResponseId(),
+                               pJob->host,
+                               nodeManager_->nodeAddresses(pJob->host));
+   comms_->sendResponse(response);
 }
 
 void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
@@ -898,249 +814,6 @@ void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
 size_t Api::numJobs() const
 {
    return jobRepository_->numJobs();
-}
-
-void Api::pollFileMonitorCallback(const boost::weak_ptr<Api>& weak,
-                                  const boost::system::error_code& ec)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->pollFileMonitor(ec);
-   }
-}
-
-void Api::pollFileMonitor(const boost::system::error_code& ec)
-{
-   if (ec == boost::asio::error::operation_aborted)
-      return;
-
-   file_monitor::checkForChanges();
-
-   LOCK_MUTEX(monitorMutex_)
-   {
-      fileMonitorCheckTimer_->expires_from_now(boost::posix_time::milliseconds(200));
-      fileMonitorCheckTimer_->async_wait(boost::bind(&Api::pollFileMonitorCallback,
-                                                     boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
-                                                     boost::asio::placeholders::error));
-   }
-   END_LOCK_MUTEX
-}
-
-void Api::onJobFileMonitorRegisteredCallback(const boost::weak_ptr<Api>& weak,
-                                             file_monitor::Handle handle,
-                                             const tree<FileInfo>& files)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onJobFileMonitorRegistered(handle, files);
-   }
-}
-
-void Api::onJobFileMonitorRegistered(file_monitor::Handle handle, const tree<FileInfo>& files)
-{
-   LOCK_MUTEX(monitorMutex_)
-   {
-      filesHandle_ = handle;
-   }
-   END_LOCK_MUTEX
-
-   for (const FileInfo& fileInfo : files)
-   {
-      addOrUpdateJobFromFile(FilePath(fileInfo.absolutePath()));
-   }
-}
-
-void Api::onJobFilesChangedCallback(const boost::weak_ptr<Api>& weak,
-                                    const std::vector<FileChangeEvent>& events)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onJobFilesChanged(events);
-   }
-}
-
-void Api::onJobFilesChanged(const std::vector<FileChangeEvent>& events)
-{
-   for (const FileChangeEvent& event : events)
-   {
-      // skip removed files - this indicates the job was pruned but we handle pruning
-      // of the job object internall ourselves
-      if (event.type() == FileChangeEvent::FileRemoved)
-         continue;
-
-      addOrUpdateJobFromFile(FilePath(event.fileInfo().absolutePath()));
-   }
-}
-
-void Api::addOrUpdateJobFromFile(const FilePath& file)
-{
-   if (!file.isRegularFile())
-      return;
-
-   if (file.filename() == "addrs")
-   {
-      LOCK_MUTEX(networkMutex_)
-      {
-         std::string host = file.parent().filename();
-
-         std::vector<std::string> ipAddresses;
-         Error error = fileUtils_.readIpAddressesFromFile(file, &ipAddresses);
-         if (error)
-         {
-            LOG_ERROR(error);
-            LOG_ERROR_MESSAGE("Could not update IP addresses for node " + host);
-            return;
-         }
-
-         ipAddresses_[host] = ipAddresses;
-      }
-      END_LOCK_MUTEX
-
-      return;
-   }
-
-   if (file.extension() != ".job")
-      return;
-
-   JobPtr pJob;
-   Error error = fileUtils_.loadJobFromFile(file, &pJob);
-   if (error)
-   {
-      LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Could not load job file created by other node: " + file.absolutePath());
-      return;
-   }
-
-   // check to see if we already have this job
-   JobPtr pExistingJob = jobRepository_->getJobById(pJob->id, "*");
-   if (pExistingJob)
-   {
-      // update job state
-      boost::unique_lock<boost::mutex> jobLock = pExistingJob->lock();
-      pExistingJob->pid = pJob->pid;
-      pExistingJob->exitCode = pJob->exitCode;
-
-      // set the last update time to now to ensure that
-      // we will not be bitten by clock skew across nodes
-      pExistingJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
-
-      // notify listeners of the latest job state
-      notifier_->updateJobStatus(jobLock, pExistingJob, pJob->status);
-   }
-   else
-   {
-      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-
-      // save the job in memory - we do not persist it because we do not own it
-      // the node that owns the job will handle persistence
-      jobRepository_->insertJob(pJob);
-
-      // clear the pJob status so that the notifier
-      // can properly update the job status itself and notify as appropriate
-      std::string latestStatus = pJob->status;
-      pJob->status = "";
-
-      // set the last update time to now to ensure that
-      // we will not be bitten by clock skew across nodes
-      pJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
-
-      // notify listeners of the job state
-      notifier_->updateJobStatus(jobLock, pJob, latestStatus);
-   }
-}
-
-void Api::onCommandFileMonitorRegisteredCallback(const boost::weak_ptr<Api>& weak,
-                                                 file_monitor::Handle handle,
-                                                 const tree<FileInfo>& files)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onCommandFileMonitorRegistered(handle, files);
-   }
-}
-
-void Api::onCommandFileMonitorRegistered(file_monitor::Handle handle, const tree<FileInfo>& files)
-{
-   LOCK_MUTEX(monitorMutex_)
-   {
-      commandsHandle_ = handle;
-   }
-   END_LOCK_MUTEX
-
-   for (const FileInfo& fileInfo : files)
-   {
-      processCommandFile(FilePath(fileInfo.absolutePath()));
-   }
-}
-
-void Api::onCommandFilesChangedCallback(const boost::weak_ptr<Api>& weak,
-                                        const std::vector<FileChangeEvent>& events)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onCommandFilesChanged(events);
-   }
-}
-
-void Api::onCommandFilesChanged(const std::vector<FileChangeEvent>& events)
-{
-   for (const FileChangeEvent& event : events)
-   {
-      // skip removed files - the only process that should remove commands in this folder
-      // is our particular process, but not really anything to do if someone else removes them
-      if (event.type() == FileChangeEvent::FileRemoved)
-         continue;
-
-      processCommandFile(FilePath(event.fileInfo().absolutePath()));
-   }
-}
-
-void Api::processCommandFile(const FilePath& file)
-{
-   if (!file.isRegularFile() || file.extension() != ".cmd")
-      return;
-
-   std::string jobId;
-   int operation;
-
-   Error error = fileUtils_.readCommandFromFile(file, &jobId, &operation);
-   if (error)
-   {
-      LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Could not read command file created by other node");
-      file.remove();
-      return;
-   }
-
-   JobPtr pJob = jobRepository_->getJobById(jobId, "*");
-   if (!pJob)
-   {
-      LOG_WARNING_MESSAGE("Received command for non-existent job: " + jobId);
-      file.remove();
-      return;
-   }
-
-   performControlJobOperation(0, operation, pJob);
-   file.remove();
-}
-
-void Api::onNetworkStateChangedCallback(const boost::weak_ptr<Api>& weak)
-{
-   if (boost::shared_ptr<Api> instance = weak.lock())
-   {
-      instance->onNetworkStateChanged();
-   }
-}
-
-void Api::onNetworkStateChanged()
-{
-   // update IP addresses
-   Error error = populateIpAddresses();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
 }
 
 } // namespace local

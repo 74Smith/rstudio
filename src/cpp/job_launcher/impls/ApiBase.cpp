@@ -31,6 +31,17 @@ namespace impls {
 
 using namespace core;
 
+namespace {
+
+void stampEncodedJobId(const JobPtr& pJob,
+                       const std::string& encodedJobId)
+{
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+   pJob->miscData["encodedJobId"] = encodedJobId;
+}
+
+} // anonymouse namespace
+
 Error ApiBase::init()
 {
    comms_->registerRequestHandler((BootstrapRequestHandler)
@@ -596,6 +607,7 @@ void ApiBase::handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtili
    uint64_t requestId = request->requestId;
    const std::string& username = request->username;
    const std::string& jobId = request->jobId;
+   const std::string& encodedJobId = request->encodedJobId;
    bool cancel = request->cancel;
 
    util::debugLog([&]{return "Received getJobResourceUtilization request for " + username +
@@ -614,6 +626,10 @@ void ApiBase::handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtili
    JobPtr pJob;
    if (!getJob(requestId, jobId, username, &pJob))
       return;
+
+   // stamp the job with its encoded job id, so it can be used by any impls that need it
+   // (such as for proxying to other launchers, used by local launcher plugin)
+   stampEncodedJobId(pJob, encodedJobId);
 
    // grab exclusive access to the stream mutex to ensure that
    // it is impossible for a new stream to be created twice

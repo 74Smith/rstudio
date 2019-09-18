@@ -192,7 +192,9 @@ SubmitJobRequest::SubmitJobRequest(const json::Object& json) :
    }
 }
 
-JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username,
+JobStateRequest::JobStateRequest(uint64_t requestId,
+                                 const std::string& username,
+                                 const std::string& encodedJobId,
                                  const std::string& jobId,
                                  const boost::optional<std::set<std::string> >& fields,
                                  const boost::optional<std::vector<std::string> >& tags,
@@ -200,8 +202,9 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
                                  const boost::optional<std::string>& endTime,
                                  const boost::optional<std::vector<std::string> >& statuses) :
    PluginRequest(RequestType::JobStateRequest, requestId, username),
-   jobId(jobId), fields(fields), tags(tags), startTime(startTime), endTime(endTime), statuses(statuses)
+   encodedJobId(encodedJobId), jobId(jobId), fields(fields), tags(tags), startTime(startTime), endTime(endTime), statuses(statuses)
 {
+   data["encodedJobId"] = encodedJobId;
    data["jobId"] = jobId;
 
    if (fields)
@@ -231,7 +234,7 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
 JobStateRequest::JobStateRequest(const json::Object& json) :
    PluginRequest(json)
 {
-   Error error = json::readObject(json, "jobId", &jobId);
+   Error error = json::readObject(json, "encodedJobId", &encodedJobId, "jobId", &jobId);
    if (error)
    {
       LOG_ERROR(error);
@@ -305,12 +308,15 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
    }
 }
 
-JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
+JobStatusRequest::JobStatusRequest(uint64_t requestId,
+                                   const std::string& username,
+                                   const std::string& encodedJobId,
                                    const std::string& jobId,
                                    bool cancel) :
    PluginRequest(RequestType::JobStatusRequest, requestId, username),
-   jobId(jobId), cancel(cancel)
+   encodedJobId(encodedJobId), jobId(jobId), cancel(cancel)
 {
+   data["encodedJobId"] = encodedJobId;
    data["jobId"] = jobId;
    data["cancel"] = cancel;
 }
@@ -318,7 +324,7 @@ JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& userna
 JobStatusRequest::JobStatusRequest(const json::Object& json) :
    PluginRequest(json)
 {
-   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   Error error = json::readObject(json, "encodedJobId", &encodedJobId, "jobId", &jobId, "cancel", &cancel);
    if (error)
    {
       LOG_ERROR(error);
@@ -327,11 +333,15 @@ JobStatusRequest::JobStatusRequest(const json::Object& json) :
    }
 }
 
-JobControlRequest::JobControlRequest(uint64_t requestId, const std::string& username,
-                                     const std::string& jobId, int operation) :
+JobControlRequest::JobControlRequest(uint64_t requestId,
+                                     const std::string& username,
+                                     const std::string& encodedJobId,
+                                     const std::string& jobId,
+                                     int operation) :
    PluginRequest(RequestType::JobControlRequest, requestId, username),
-   jobId(jobId), operation(operation)
+   encodedJobId(encodedJobId), jobId(jobId), operation(operation)
 {
+   data["encodedJobId"] = encodedJobId;
    data["jobId"] = jobId;
    data["operation"] = operation;
 }
@@ -339,7 +349,7 @@ JobControlRequest::JobControlRequest(uint64_t requestId, const std::string& user
 JobControlRequest::JobControlRequest(const json::Object& json) :
    PluginRequest(json)
 {
-   Error error = json::readObject(json, "jobId", &jobId, "operation", &operation);
+   Error error = json::readObject(json, "encodedJobId", &encodedJobId, "jobId", &jobId, "operation", &operation);
    if (error)
    {
       LOG_ERROR(error);
@@ -348,18 +358,25 @@ JobControlRequest::JobControlRequest(const json::Object& json) :
    }
 }
 
-JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
-                                   const std::string& jobId, bool cancel) :
+JobOutputRequest::JobOutputRequest(uint64_t requestId,
+                                   const std::string& username,
+                                   const std::string& encodedJobId,
+                                   const std::string& jobId,
+                                   bool cancel) :
    PluginRequest(RequestType::JobOutputRequest, requestId, username),
-   jobId(jobId), cancel(cancel)
+   encodedJobId(encodedJobId), jobId(jobId), cancel(cancel)
 {
+   data["encodedJobId"] = encodedJobId;
    data["jobId"] = jobId;
    data["cancel"] = cancel;
 }
 
-JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
-                                   const std::string& jobId, int outType) :
-   JobOutputRequest(requestId, username, jobId, false)
+JobOutputRequest::JobOutputRequest(uint64_t requestId,
+                                   const std::string& username,
+                                   const std::string& encodedJobId,
+                                   const std::string& jobId,
+                                   int outType) :
+   JobOutputRequest(requestId, username, encodedJobId, jobId, false)
 {
    outputType = outType;
    data["outputType"] = outputType;
@@ -368,7 +385,7 @@ JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& userna
 JobOutputRequest::JobOutputRequest(const json::Object& json) :
    PluginRequest(json)
 {
-   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   Error error = json::readObject(json, "encodedJobId", &encodedJobId, "jobId", &jobId, "cancel", &cancel);
    if (error)
    {
       LOG_ERROR(error);
@@ -385,11 +402,15 @@ JobOutputRequest::JobOutputRequest(const json::Object& json) :
    }
 }
 
-JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId, const std::string& username,
-                                                             const std::string& jobId, bool cancel) :
+JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId,
+                                                             const std::string& username,
+                                                             const std::string& encodedJobId,
+                                                             const std::string& jobId,
+                                                             bool cancel) :
    PluginRequest(RequestType::JobResourceUtilizationRequest, requestId, username),
-   jobId(jobId), cancel(cancel)
+   encodedJobId(encodedJobId), jobId(jobId), cancel(cancel)
 {
+   data["encodedJobId"] = encodedJobId;
    data["jobId"] = jobId;
    data["cancel"] = cancel;
 }
@@ -397,7 +418,7 @@ JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId,
 JobResourceUtilizationRequest::JobResourceUtilizationRequest(const json::Object& json) :
    PluginRequest(json)
 {
-   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   Error error = json::readObject(json, "encodedJobId", &encodedJobId, "jobId", &jobId, "cancel", &cancel);
    if (error)
    {
       LOG_ERROR(error);
@@ -406,18 +427,21 @@ JobResourceUtilizationRequest::JobResourceUtilizationRequest(const json::Object&
    }
 }
 
-JobNetworkRequest::JobNetworkRequest(uint64_t requestId, const std::string& username,
+JobNetworkRequest::JobNetworkRequest(uint64_t requestId,
+                                     const std::string& username,
+                                     const std::string& encodedJobId,
                                      const std::string& jobId) :
    PluginRequest(RequestType::JobNetworkRequest, requestId, username),
-   jobId(jobId)
+   encodedJobId(encodedJobId), jobId(jobId)
 {
+   data["encodedJobId"] = encodedJobId;
    data["jobId"] = jobId;
 }
 
 JobNetworkRequest::JobNetworkRequest(const json::Object& json) :
    PluginRequest(json)
 {
-   Error error = json::readObject(json, "jobId", &jobId);
+   Error error = json::readObject(json, "encodedJobId", &encodedJobId, "jobId", &jobId);
    if (error)
    {
       LOG_ERROR(error);

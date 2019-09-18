@@ -179,7 +179,9 @@ typedef boost::function<void(boost::shared_ptr<SubmitJobRequest>)> SubmitJobRequ
 // used to get current state of a job
 struct JobStateRequest : public PluginRequest
 {
-   JobStateRequest(uint64_t requestId, const std::string& username,
+   JobStateRequest(uint64_t requestId,
+                   const std::string& username,
+                   const std::string& encodedJobId,
                    const std::string& jobId,
                    const boost::optional<std::set<std::string> >& fields = boost::none,
                    const boost::optional<std::vector<std::string> >& tags = boost::none,
@@ -192,6 +194,7 @@ struct JobStateRequest : public PluginRequest
 
    // job to get state for
    // a * represents all jobs for the particular user
+   std::string encodedJobId;
    std::string jobId;
 
    // field filtering - only these fields (and jobId) should be returned
@@ -217,14 +220,18 @@ typedef boost::function<void(boost::shared_ptr<JobStateRequest>)> JobStateReques
 // used to get the status updates for a job or multiple jobs at once
 struct JobStatusRequest : public PluginRequest
 {
-   JobStatusRequest(uint64_t requestId, const std::string& username,
-                    const std::string& jobId, bool cancel = false);
+   JobStatusRequest(uint64_t requestId,
+                    const std::string& username,
+                    const std::string& encodedJobId,
+                    const std::string& jobId,
+                    bool cancel = false);
    JobStatusRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobStatusRequest; }
 
    // specific job to get status for
    // a * represents all jobs for the particular user
+   std::string encodedJobId;
    std::string jobId;
 
    // flag used to indicate whether or not to cancel the outstanding operation
@@ -239,12 +246,16 @@ typedef boost::function<void(boost::shared_ptr<JobStatusRequest>)> JobStatusRequ
 // used to request a job be controlled in some way, such as to suspend/stop/resume it
 struct JobControlRequest : public PluginRequest
 {
-   JobControlRequest(uint64_t requestId, const std::string& username,
-                     const std::string& jobId, int operation);
+   JobControlRequest(uint64_t requestId,
+                     const std::string& username,
+                     const std::string& encodedJobId,
+                     const std::string& jobId,
+                     int operation);
    JobControlRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobControlRequest; }
 
+   std::string encodedJobId;
    std::string jobId;
    int operation;
 };
@@ -255,14 +266,21 @@ typedef boost::function<void(boost::shared_ptr<JobControlRequest>)> JobControlRe
 // used to get output (stdout/stderr) of the job
 struct JobOutputRequest : public PluginRequest
 {
-   explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+   explicit JobOutputRequest(uint64_t requestId,
+                             const std::string& username,
+                             const std::string& encodedJobId,
+                             const std::string& jobId,
                              bool cancel = false);
-   explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+   explicit JobOutputRequest(uint64_t requestId,
+                             const std::string& username,
+                             const std::string& encodedJobId,
+                             const std::string& jobId,
                              int outputType);
    explicit JobOutputRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobOutputRequest; }
 
+   std::string encodedJobId;
    std::string jobId;
    int outputType;
 
@@ -278,12 +296,16 @@ typedef boost::function<void(boost::shared_ptr<JobOutputRequest>)> JobOutputRequ
 // used to get continuous updates about a job's resource utilization
 struct JobResourceUtilizationRequest : public PluginRequest
 {
-   JobResourceUtilizationRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+   JobResourceUtilizationRequest(uint64_t requestId,
+                                 const std::string& username,
+                                 const std::string& encodedJobId,
+                                 const std::string& jobId,
                                  bool cancel = false);
    JobResourceUtilizationRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobResourceUtilizationRequest; }
 
+   std::string encodedJobId;
    std::string jobId;
 
    // flag used to indicate whether or not to cancel the outstanding operation
@@ -299,11 +321,15 @@ JobResourceUtilizationRequestHandler;
 // used to get network information for the host running a job
 struct JobNetworkRequest : public PluginRequest
 {
-   JobNetworkRequest(uint64_t requestId, const std::string& username, const std::string& jobId);
+   JobNetworkRequest(uint64_t requestId,
+                     const std::string& username,
+                     const std::string& encodedJobId,
+                     const std::string& jobId);
    JobNetworkRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobNetworkRequest; }
 
+   std::string encodedJobId;
    std::string jobId;
 };
 

@@ -22,6 +22,8 @@
 #include <impls/EntryPoint.hpp>
 #include <impls/ProcessSpawning.hpp>
 
+#include <launcher/LauncherConfig.hpp>
+
 #include "Api.hpp"
 #include "Options.hpp"
 
@@ -115,6 +117,16 @@ int main(int argc, char** argv)
 
    // enable file monitor
    file_monitor::initialize();
+
+   // parse launcher config so we can determine which port we need to use
+   // for inter-plugin communication (for load balanced setups)
+   rstudio::job_launcher::Config& config = rstudio::job_launcher::config();
+   error = config.read();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
 
    // initialize api to process requests from launcher framework
    boost::shared_ptr<impls::local::Api> api(new impls::local::Api(

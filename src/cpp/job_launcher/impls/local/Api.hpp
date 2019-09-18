@@ -21,20 +21,16 @@
 #include <boost/enable_shared_from_this.hpp>
 
 #include <core/FilePath.hpp>
-#include <core/FileInfo.hpp>
-
 #include <core/collection/Tree.hpp>
-
 #include <core/system/PosixProcess.hpp>
-#include <core/system/FileChangeEvent.hpp>
-#include <core/system/FileMonitor.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/JobPruner.hpp>
+#include <impls/ResourceUtilizationStream.hpp>
 
 #include "FileUtils.hpp"
-#include "LocalResourceUtilizationStream.hpp"
 #include "NetworkStateListener.hpp"
+#include "NodeManager.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -90,35 +86,19 @@ protected:
 private:
    typedef boost::shared_ptr<Api> SharedThis;
 
+   boost::shared_ptr<IFrameworkCommunicator> comms_;
    FileUtils fileUtils_;
+   boost::shared_ptr<NodeManager> nodeManager_;
+   std::string hostname_;
+
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
-   boost::shared_ptr<IFrameworkCommunicator> comms_;
+
    core::system::AsioProcessSupervisor& supervisor_;
 
    JobPrunerPtr jobPruner_;
 
-   // cached network info (so we don't need to look it up every time a new job is submitted
-   // or when a network request comes in)
-   std::string hostname_;
-   std::map<std::string, std::vector<std::string>> ipAddresses_;
-   boost::shared_ptr<NetworkStateListener> networkStateListener_;
-   boost::mutex networkMutex_;
-
-   boost::optional<ErrorResponse> performControlJobOperation(uint64_t requestId,
-                                                             int operation,
-                                                             const JobPtr& pJob);
-
-   // timer which periodically checks for file monitor events
-   boost::shared_ptr<boost::asio::deadline_timer> fileMonitorCheckTimer_;
-   boost::optional<core::system::file_monitor::Handle> filesHandle_;
-   boost::optional<core::system::file_monitor::Handle> commandsHandle_;
-   boost::mutex monitorMutex_;
-
-   core::Error populateHost();
-   core::Error populateIpAddresses();
    core::Error bootstrap();
-   void registerFileMonitor();
 
    void startProcessWatchTimer(const JobPtr& pJob,
                                int count = 0);
@@ -135,36 +115,9 @@ private:
 
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
-   static void pollFileMonitorCallback(const boost::weak_ptr<Api>& weak,
-                                       const boost::system::error_code& ec = boost::system::error_code());
-   void pollFileMonitor(const boost::system::error_code& ec = boost::system::error_code());
-
-   static void onJobFileMonitorRegisteredCallback(const boost::weak_ptr<Api>& weak,
-                                                  core::system::file_monitor::Handle handle,
-                                                  const tree<core::FileInfo>& files);
-   void onJobFileMonitorRegistered(core::system::file_monitor::Handle handle,
-                                   const tree<core::FileInfo>& files);
-
-   static void onJobFilesChangedCallback(const boost::weak_ptr<Api>& weak,
-                                         const std::vector<core::system::FileChangeEvent>& events);
-   void onJobFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
-
-   void addOrUpdateJobFromFile(const core::FilePath& file);
-
-   static void onCommandFileMonitorRegisteredCallback(const boost::weak_ptr<Api>& weak,
-                                                      core::system::file_monitor::Handle handle,
-                                                      const tree<core::FileInfo>& files);
-   void onCommandFileMonitorRegistered(core::system::file_monitor::Handle handle,
-                                       const tree<core::FileInfo>& files);
-
-   static void onCommandFilesChangedCallback(const boost::weak_ptr<Api>& weak,
-                                             const std::vector<core::system::FileChangeEvent>& events);
-   void onCommandFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
-
-   void processCommandFile(const core::FilePath& file);
-
-   static void onNetworkStateChangedCallback(const boost::weak_ptr<Api>& weak);
-   void onNetworkStateChanged();
+   boost::optional<ErrorResponse> performControlJobOperation(uint64_t requestId,
+                                                             int operation,
+                                                             const JobPtr& pJob);
 };
 
 } // namespace local

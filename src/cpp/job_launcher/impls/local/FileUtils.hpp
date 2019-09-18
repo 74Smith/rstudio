@@ -16,6 +16,8 @@
 #ifndef LAUNCHER_IMPLS_LOCAL_FILE_UTILS_HPP
 #define LAUNCHER_IMPLS_LOCAL_FILE_UTILS_HPP
 
+#include <list>
+
 #include <boost/array.hpp>
 
 #include <core/Error.hpp>
@@ -47,26 +49,15 @@ public:
    void deleteJobFiles(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
    void deleteJobOutputFile(const std::string& user, const core::FilePath& outputFile);
 
-   core::Error readCommandFromFile(const core::FilePath& file,
-                                   std::string* pJobId,
-                                   int* pJobCommand);
-
-   core::Error writeCommandFile(const std::string& host,
-                                const std::string& jobId,
-                                int jobCommand);
-
    core::Error readIpAddressesFromFile(const core::FilePath& file,
-                                       std::vector<std::string>* pOutAddresses);
+                                       std::list<std::string>* pOutAddresses);
 
-   core::Error writeIpAddressesFile(const std::vector<std::string>& ipAddresses);
+   core::Error writeIpAddressesFile(const std::list<std::string>& ipAddresses);
 
    core::FilePath rootJobsPath() const { return rootJobsPath_; }
-   core::FilePath rootCommandsPath() const { return rootCommandsPath_; }
-   core::FilePath commandsPath() const { return commandsPath_; }
 
 private:
    core::Error createJobDirectories();
-   core::Error createCommandDirectories();
    core::Error createOutputDirectory();
    core::Error ensureUserOutputDirectory(const std::string& username);
    core::FilePath getUserOutputDirectory(const std::string& username);
@@ -76,8 +67,6 @@ private:
    bool saveUnspecifiedOutput_;
    core::FilePath rootJobsPath_;
    core::FilePath jobsPath_;
-   core::FilePath rootCommandsPath_;
-   core::FilePath commandsPath_;
    core::FilePath outputPath_;
 
 };
