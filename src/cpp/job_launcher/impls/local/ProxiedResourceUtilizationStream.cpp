@@ -26,6 +26,8 @@
 #include <launcher/LauncherConfig.hpp>
 #include <launcher/Util.hpp>
 
+#include "NodeManager.hpp"
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -34,50 +36,27 @@ namespace local {
 using namespace core;
 
 ProxiedResourceUtilizationStream::ProxiedResourceUtilizationStream(
+      const boost::shared_ptr<NodeManager>& nodeManager,
       uint64_t requestId,
-      const std::vector<std::string>& ipAddresses,
+      const std::string& node,
       const std::string& encodedJobId,
-      boost::asio::io_service& ioService,
+      const std::string& username,
       OnResourceStreamDataFunc onData) :
-   ResourceUtilizationStream(requestId, ioService, onData),
-   encodedJobId_(encodedJobId)
+   ResourceUtilizationStream(requestId, nodeManager->ioService(), onData),
+   nodeManager_(nodeManager),
+   node_(node),
+   encodedJobId_(encodedJobId),
+   username_(username)
 {
-   // convert the vector into a list
-   std::copy(ipAddresses.begin(), ipAddresses.end(), std::back_inserter(ipAddresses_));
 }
 
 Error ProxiedResourceUtilizationStream::init()
 {
-   // connect to the remote launcher instance
-   connectToStream();
-   return Success();
-}
-
-void ProxiedResourceUtilizationStream::connectToStream()
-{
-   boost::shared_ptr<http::IAsyncClient> pClient;
-   const std::string& address = ipAddresses_.front();
-
-   if (config().enableSsl())
-   {
-      pClient = boost::make_shared<http::TcpIpAsyncClientSsl>(ioService_,
-                                                              address,
-                                                              config().port(),
-                                                              true);
-   }
-   else
-   {
-      pClient = boost::make_shared<http::TcpIpAsyncClient>(ioService_,
-                                                           address,
-                                                           config().port());
-   }
-
-   std::string uri = "/jobs/" + encodedJobId_ + "/resourceUtilization";
-
-   pClient->request().setHost(address);
-   pClient->request().setUri(uri);
-
-   pClient->execute(
+   // connect to the remote launcher instance's resource utilization stream for this job
+   nodeManager_->connectToNode(
+            node_,
+            "/jobs/" + encodedJobId_ + "/resourceUtilization",
+            username_,
             boost::bind(&ProxiedResourceUtilizationStream::onErrorCallback,
                         boost::weak_ptr<ProxiedResourceUtilizationStream>(shared_from_this()),
                         systemError(boost::system::errc::protocol_error,
@@ -89,6 +68,8 @@ void ProxiedResourceUtilizationStream::connectToStream()
             boost::bind(&ProxiedResourceUtilizationStream::onChunkCallback,
                         boost::weak_ptr<ProxiedResourceUtilizationStream>(shared_from_this()),
                         _1, _2));
+
+   return Success();
 }
 
 void ProxiedResourceUtilizationStream::onErrorCallback(
@@ -103,23 +84,10 @@ void ProxiedResourceUtilizationStream::onErrorCallback(
 
 void ProxiedResourceUtilizationStream::onError(const Error& error)
 {
-   util::debugError(error);
+   LOG_ERROR(error);
 
-   // pop the failed IP address from the list
-   ipAddresses_.pop_front();
-
-   if (ipAddresses_.empty())
-   {
-      LOG_ERROR_MESSAGE("Could not connect to remote resource utilization stream for job: " + encodedJobId_);
-
-      // finish the stream
-      reportMetrics(json::Object(), true);
-   }
-   else
-   {
-      // keep trying to connect with the remaining IP addresses
-      connectToStream();
-   }
+   // finish the stream
+   reportMetrics(json::Object(), true);
 }
 
 bool ProxiedResourceUtilizationStream::onChunkCallback(
@@ -139,6 +107,13 @@ bool ProxiedResourceUtilizationStream::onChunk(
       const http::Response& response,
       const std::string& chunk)
 {
+   if (chunk.empty())
+   {
+      // stream is finished
+      reportMetrics(json::Object(), true);
+      return false;
+   }
+
    // split each object by newline
    std::vector<std::string> objects;
    boost::split(objects, chunk, boost::is_any_of("\n"));
@@ -177,6 +152,7 @@ bool ProxiedResourceUtilizationStream::onChunk(
 
 void ProxiedResourceUtilizationStream::cleanup()
 {
+   // nothing to do
 }
 
 } // namespace local

@@ -28,6 +28,8 @@
 #include <impls/JobPruner.hpp>
 #include <impls/ResourceUtilizationStream.hpp>
 
+#include <launcher/plugins/PluginRequest.hpp>
+
 #include "FileUtils.hpp"
 #include "NetworkStateListener.hpp"
 #include "NodeManager.hpp"
@@ -57,32 +59,28 @@ public:
    size_t numJobs() const;
 
 protected:
-   virtual JobStatusNotifierPtr createJobStatusNotifier();
-   virtual JobRepositoryPtr createJobRepository();
+   virtual JobStatusNotifierPtr createJobStatusNotifier() override;
+   virtual JobRepositoryPtr createJobRepository() override;
 
    // request handler impls
-   virtual void getClusterInfo(uint64_t requestId,
-                               const std::string& username);
+   virtual void getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request) override;
 
-   virtual void submitJob(uint64_t requestId,
-                          const std::string& username,
-                          JobPtr pJob);
+   virtual void submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
+                          JobPtr pJob) override;
 
-   virtual void controlJob(uint64_t requestId,
-                           int operation,
-                           const JobPtr& pJob);
+   virtual void controlJob(const boost::shared_ptr<JobControlRequest>& request,
+                           const JobPtr& pJob) override;
 
    virtual boost::shared_ptr<OutputStream>
-   createJobOutputStream(uint64_t requestId,
-                         int outputType,
-                         const JobPtr& pJob);
+   createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
+                         const JobPtr& pJob) override;
 
    virtual boost::shared_ptr<ResourceUtilizationStream>
-   createJobResourceUtilizationStream(uint64_t requestId,
-                                      const JobPtr& pJob);
+   createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtilizationRequest>& request,
+                                      const JobPtr& pJob) override;
 
-   virtual void getJobNetwork(uint64_t requestId,
-                              const JobPtr& pJob);
+   virtual void getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request,
+                              const JobPtr& pJob) override;
 
 private:
    typedef boost::shared_ptr<Api> SharedThis;

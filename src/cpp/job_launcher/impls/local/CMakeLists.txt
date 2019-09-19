@@ -26,6 +26,7 @@ set (LOCAL_LAUNCHER_SOURCE_FILES
    NetworkStateListener.cpp
    NodeManager.cpp
    Options.cpp
+   ProxiedOutputStream.cpp
    ProxiedResourceUtilizationStream.cpp
    ResourceUtilization.cpp
 )

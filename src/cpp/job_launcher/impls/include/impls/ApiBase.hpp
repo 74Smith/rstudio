@@ -77,29 +77,25 @@ protected:
    virtual JobRepositoryPtr createJobRepository() = 0;
 
    // virtual base overloads which perform actual implementation
-   virtual void onBootstrapRequest(uint64_t requestId);
+   virtual void onBootstrapRequest(const boost::shared_ptr<BootstrapRequest>& request);
 
-   virtual void getClusterInfo(uint64_t requestId,
-                               const std::string& username);
+   virtual void getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request);
 
-   virtual void submitJob(uint64_t requestId,
-                          const std::string& username,
+   virtual void submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
                           JobPtr pJob);
 
    virtual boost::shared_ptr<ResourceUtilizationStream>
-   createJobResourceUtilizationStream(uint64_t requestId,
+   createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtilizationRequest>& request,
                                       const JobPtr& pJob);
 
    virtual boost::shared_ptr<OutputStream>
-   createJobOutputStream(uint64_t requestId,
-                         int outputStream,
+   createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
                          const JobPtr& pJob);
 
-   virtual void controlJob(uint64_t requestId,
-                           int operation,
+   virtual void controlJob(const boost::shared_ptr<JobControlRequest>& request,
                            const JobPtr& pJob);
 
-   virtual void getJobNetwork(uint64_t requestId,
+   virtual void getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request,
                               const JobPtr& pJob);
 
    template <typename T>

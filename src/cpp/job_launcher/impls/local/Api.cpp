@@ -36,6 +36,7 @@
 #include <launcher/Util.hpp>
 
 #include "LocalResourceUtilizationStream.hpp"
+#include "ProxiedOutputStream.hpp"
 #include "ProxiedResourceUtilizationStream.hpp"
 
 namespace rstudio {
@@ -353,20 +354,22 @@ void Api::onProcessWatchTimer(const boost::shared_ptr<boost::asio::deadline_time
    startProcessWatchTimer(pJob, ++count);
 }
 
-void Api::getClusterInfo(uint64_t requestId,
-                         const std::string& username)
+void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 {
    json::Array configParams;
    configParams.push_back(JobConfig("pamProfile", "string").toJson());
    configParams.push_back(JobConfig("encryptedPassword", "string").toJson());
 
-   ClusterInfoResponse response(requestId, nextResponseId(), false, json::Array(),
-                                configParams, json::Array());
+   ClusterInfoResponse response(request->requestId,
+                                nextResponseId(),
+                                false,
+                                json::Array(),
+                                configParams,
+                                json::Array());
    comms_->sendResponse(response);
 }
 
-void Api::submitJob(uint64_t requestId,
-                    const std::string& username,
+void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
                     JobPtr pJob)
 {
    // assign a unique id to the job
@@ -394,7 +397,7 @@ void Api::submitJob(uint64_t requestId,
       if (error)
       {
          std::string json = json::write(mount.toJson());
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Invalid mount: " + json + " - " +
                                             error.getProperty("description")));
@@ -421,14 +424,14 @@ void Api::submitJob(uint64_t requestId,
       std::string iv;
       if (!pJob->getJobConfig("initializationVector", &iv))
       {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
                                             ResponseError::InvalidRequest, "initializationVector required"));
          return;
       }
 
       if (iv.length() < 8)
       {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
                                             ResponseError::InvalidRequest, "initializationVector too small "
                                             "- must be at least 8 bytes"));
          return;
@@ -439,7 +442,7 @@ void Api::submitJob(uint64_t requestId,
                                                        iv, &decryptedPassword);
       if (error)
       {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
                                             ResponseError::InvalidRequest, "Password or initializationVector"
                                             " format is invalid"));
          return;
@@ -506,8 +509,10 @@ void Api::submitJob(uint64_t requestId,
    {
       LOG_ERROR(error);
 
-      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                         ResponseError::UnknownError, "Could not launch process"));
+      comms_->sendResponse(ErrorResponse(request->requestId,
+                                         nextResponseId(),
+                                         ResponseError::UnknownError,
+                                         "Could not launch process"));
       return;
    }
 
@@ -531,14 +536,16 @@ void Api::submitJob(uint64_t requestId,
    lock.unlock();
 
    // send job state to client
-   comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
+   comms_->sendResponse(JobStateResponse(request->requestId, nextResponseId(), outJobJson));
 }
 
-void Api::controlJob(uint64_t requestId,
-                     int operation,
+void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
                      const JobPtr& pJob)
 {
-   boost::optional<ErrorResponse> error = performControlJobOperation(requestId, operation, pJob);
+   boost::optional<ErrorResponse> error = performControlJobOperation(
+            request->requestId,
+            request->operation,
+            pJob);
 
    if (error)
    {
@@ -546,8 +553,10 @@ void Api::controlJob(uint64_t requestId,
    }
    else
    {
-      comms_->sendResponse(JobControlResponse(requestId, nextResponseId(),
-                                              "Job command completed successfully", true));
+      comms_->sendResponse(JobControlResponse(request->requestId,
+                                              nextResponseId(),
+                                              "Job command completed successfully",
+                                              true));
    }
 }
 
@@ -683,52 +692,75 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
 }
 
 boost::shared_ptr<OutputStream>
-Api::createJobOutputStream(uint64_t requestId,
-                           int outputType,
+Api::createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
                            const JobPtr& pJob)
 {
+   boost::shared_ptr<OutputStream> stream;
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
-   // get the file paths of the job's output, specifying an empty path if it should be filtered out
-   // based on outputType parameter
-   boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
-   FilePath stdout = (outputType == JobOutputType::Stdout || outputType == JobOutputType::Both) ?
-            outputPaths.at(0) : FilePath();
-   FilePath stderr = (outputType == JobOutputType::Stderr || outputType == JobOutputType::Both) ?
-            outputPaths.at(1) : FilePath();
+   auto onDataCallback = boost::bind(&ApiBase::onOutputDataCallback,
+                                     boost::weak_ptr<ApiBase>(shared_from_this()),
+                                     request->requestId, pJob->id, _1, _2);
 
-   // it is possible that the output was specified to be written within a bind mount
-   // if this is the case, we need to actually stream the output from the mounting location,
-   // not the path within the bind mount (since it only exists in the user's process)
-   convertBindMountPathToRealPath(pJob, &stdout);
-   convertBindMountPathToRealPath(pJob, &stderr);
+   auto onErrorCallback = boost::bind(&ApiBase::onOutputErrorCallback,
+                                      boost::weak_ptr<ApiBase>(shared_from_this()),
+                                      request->requestId, pJob->id);
+   if (pJob->host != hostname_)
+   {
+      // job is running on a different host, so proxy to the remote launcher node
+      stream.reset(new ProxiedOutputStream(
+                      nodeManager_,
+                      pJob->host,
+                      request->outputType,
+                      request->encodedJobId,
+                      request->requestUsername,
+                      onDataCallback,
+                      onErrorCallback));
+   }
+   else
+   {
+      // get the file paths of the job's output, specifying an empty path if it should be filtered out
+      // based on outputType parameter
+      boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
+      FilePath stdout = (request->outputType == JobOutputType::Stdout ||
+                         request->outputType == JobOutputType::Both) ?
+               outputPaths.at(0) : FilePath();
+      FilePath stderr = (request->outputType == JobOutputType::Stderr ||
+                         request->outputType == JobOutputType::Both) ?
+               outputPaths.at(1) : FilePath();
 
-   // only stream output updates if the job is not in a terminal state
-   // if stream is false, the output stream will only flush the existing job output and then stop
-   bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
+      // it is possible that the output was specified to be written within a bind mount
+      // if this is the case, we need to actually stream the output from the mounting location,
+      // not the path within the bind mount (since it only exists in the user's process)
+      convertBindMountPathToRealPath(pJob, &stdout);
+      convertBindMountPathToRealPath(pJob, &stderr);
 
-   // create a new stream
-   boost::shared_ptr<OutputStream> stream(
-            new FileOutputStream(
-               supervisor_, streamingMode, pJob->user, stdout, stderr,
-               boost::bind(&ApiBase::onOutputDataCallback,
-                           boost::weak_ptr<ApiBase>(shared_from_this()),
-                           requestId, pJob->id, _1, _2),
-               boost::bind(&ApiBase::onOutputErrorCallback,
-                           boost::weak_ptr<ApiBase>(shared_from_this()),
-                           requestId, pJob->id)));
+      // only stream output updates if the job is not in a terminal state
+      // if stream is false, the output stream will only flush the existing job output and then stop
+      bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
+
+      // create a new stream
+      stream.reset(new FileOutputStream(
+                      supervisor_,
+                      streamingMode,
+                      pJob->user,
+                      stdout,
+                      stderr,
+                      onDataCallback,
+                      onErrorCallback));
+   }
 
    return stream;
 }
 
 boost::shared_ptr<ResourceUtilizationStream>
-Api::createJobResourceUtilizationStream(uint64_t requestId,
+Api::createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtilizationRequest>& request,
                                         const JobPtr& pJob)
 {
    boost::shared_ptr<ResourceUtilizationStream> stream;
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // check to make sure the job is running and has a valid pid before attempting to create the stream
-   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
    if (pJob->status != Job::Status::Running || !pJob->pid)
    {
       jobLock.unlock();
@@ -736,59 +768,47 @@ Api::createJobResourceUtilizationStream(uint64_t requestId,
       util::debugLog([&]() { return "Not creating stream for job " + pJob->id +
                              " - job is not running"; });
 
-      sendJobNotRunningError(requestId);
+      sendJobNotRunningError(request->requestId);
 
       return stream;
    }
 
    util::debugLog([&]() { return "Creating stream for job " + pJob->id; });
 
+   auto onDataCallback = boost::bind(&ApiBase::onResourceDataCallback,
+                                     boost::weak_ptr<ApiBase>(shared_from_this()),
+                                     request->requestId, pJob->id, _1, _2, _3);
+
    if (pJob->host != hostname_)
    {
-      /* TODO: IMPLEMENT CROSS NODE
-      // this job is running on a different host, so we'll need to proxy the resource
-      // request to that launcher node
-      // we only proxy requests in this manner for this particular endpoint because
-      // it would be more expensive and difficult to get this working via NFS file sharing
-      // and we perform every other endpoint via NFS because it is cheaper
-      // (a spiderweb of network traffic proxying is expensive, but it's the only feasible method here)
-      std::vector<std::string> ipAddresses;
-      LOCK_MUTEX(networkMutex_)
-      {
-         ipAddresses = ipAddresses_[pJob->host];
-      }
-      END_LOCK_MUTEX
-
+      // this job is running on a different host so we need
+      // to proxy the resource request to that launcher node
       stream.reset(new ProxiedResourceUtilizationStream(
-                      requestId,
-                      ipAddresses,
-                      boost::any_cast<std::string>(pJob->miscData["encodedJobId"]),
-                      comms_->ioService(),
-                      boost::bind(&ApiBase::onResourceDataCallback,
-                                  boost::weak_ptr<ApiBase>(shared_from_this()),
-                                  requestId, pJob->id, _1, _2, _3)));
-                                  */
+                      nodeManager_,
+                      request->requestId,
+                      pJob->host,
+                      request->requestUsername,
+                      request->encodedJobId,
+                      onDataCallback));
    }
    else
    {
       stream.reset(new LocalResourceUtilizationStream(
                       pJob->pid.get(),
-                      requestId,
+                      request->requestId,
                       comms_->ioService(),
-                      boost::bind(&ApiBase::onResourceDataCallback,
-                                  boost::weak_ptr<ApiBase>(shared_from_this()),
-                                  requestId, pJob->id, _1, _2, _3)));
+                      onDataCallback));
    }
 
    return stream;
 }
 
-void Api::getJobNetwork(uint64_t requestId,
+void Api::getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request,
                         const JobPtr& pJob)
 {
    // simply return the cached network info for every job
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-   JobNetworkResponse response(requestId,
+   JobNetworkResponse response(request->requestId,
                                nextResponseId(),
                                pJob->host,
                                nodeManager_->nodeAddresses(pJob->host));

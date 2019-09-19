@@ -305,22 +305,22 @@ void NodeManager::onNetworkStateChanged()
    }
 }
 
-void NodeManager::connectToHost(const std::string& host,
+void NodeManager::connectToNode(const std::string& node,
                                 const std::string& uri,
                                 const std::string& username,
                                 const http::ResponseHandler& onResponse,
                                 const http::ErrorHandler& onError,
                                 const http::ChunkHandler& onChunk)
 {
-   // get the network addresses for the host
+   // get the network addresses for the node
    std::list<std::string> addresses;
    LOCK_MUTEX(mutex_)
    {
-      auto iter = ipAddresses_.find(host);
+      auto iter = ipAddresses_.find(node);
       if (iter == ipAddresses_.end())
       {
          onError(systemError(boost::system::errc::host_unreachable,
-                             "No addresses found for host: " + host,
+                             "No addresses found for node: " + node,
                              ERROR_LOCATION));
          return;
       }
@@ -329,11 +329,11 @@ void NodeManager::connectToHost(const std::string& host,
    }
    END_LOCK_MUTEX
 
-   connectToNextAddress(addresses, host, uri, username, onResponse, onError, onChunk);
+   connectToNextAddress(addresses, node, uri, username, onResponse, onError, onChunk);
 }
 
 void NodeManager::connectToNextAddress(const std::list<std::string>& addresses,
-                                       const std::string& host,
+                                       const std::string& node,
                                        const std::string& uri,
                                        const std::string& username,
                                        const http::ResponseHandler& onResponse,
@@ -369,14 +369,14 @@ void NodeManager::connectToNextAddress(const std::list<std::string>& addresses,
             onResponse,
             boost::bind(&NodeManager::onConnectionErrorCallback,
                         boost::weak_ptr<NodeManager>(shared_from_this()),
-                        _1, addresses, host, uri, username, onResponse, onError, onChunk),
+                        _1, addresses, node, uri, username, onResponse, onError, onChunk),
             onChunk);
 }
 
 void NodeManager::onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& weak,
                                             const Error& error,
                                             std::list<std::string>& addresses,
-                                            const std::string& host,
+                                            const std::string& node,
                                             const std::string& uri,
                                             const std::string& username,
                                             const http::ResponseHandler& onResponse,
@@ -385,13 +385,13 @@ void NodeManager::onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& 
 {
    if (boost::shared_ptr<NodeManager> instance = weak.lock())
    {
-      instance->onConnectionError(error, addresses, host, uri, username, onResponse, onError, onChunk);
+      instance->onConnectionError(error, addresses, node, uri, username, onResponse, onError, onChunk);
    }
 }
 
 void NodeManager::onConnectionError(const Error& error,
                                     std::list<std::string>& addresses,
-                                    const std::string& host,
+                                    const std::string& node,
                                     const std::string& uri,
                                     const std::string& username,
                                     const http::ResponseHandler& onResponse,
@@ -406,13 +406,13 @@ void NodeManager::onConnectionError(const Error& error,
    if (addresses.empty())
    {
       onError(systemError(boost::system::errc::connection_refused,
-                          "Could not connect to remote host: " + host,
+                          "Could not connect to remote node: " + node,
                           ERROR_LOCATION));
    }
    else
    {
       // keep trying to connect with the remaining IP addresses
-      connectToNextAddress(addresses, host, uri, username, onResponse, onError, onChunk);
+      connectToNextAddress(addresses, node, uri, username, onResponse, onError, onChunk);
    }
 }
 

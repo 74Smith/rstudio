@@ -16,8 +16,6 @@
 #ifndef LAUNCHER_IMPLS_PROXIED_RESOURCE_UTIL_STREAM_HPP
 #define LAUNCHER_IMPLS_PROXIED_RESOURCE_UTIL_STREAM_HPP
 
-#include <list>
-
 #include <boost/enable_shared_from_this.hpp>
 
 #include <core/Error.hpp>
@@ -30,15 +28,18 @@ namespace job_launcher {
 namespace impls {
 namespace local {
 
+class NodeManager;
+
 class ProxiedResourceUtilizationStream
       : public ResourceUtilizationStream,
         public boost::enable_shared_from_this<ProxiedResourceUtilizationStream>
 {
 public:
-   ProxiedResourceUtilizationStream(uint64_t requestId,
-                                    const std::vector<std::string>& ipAddresses,
+   ProxiedResourceUtilizationStream(const boost::shared_ptr<NodeManager>& nodeManager,
+                                    uint64_t requestId,
+                                    const std::string& node,
                                     const std::string& encodedJobId,
-                                    boost::asio::io_service& ioService,
+                                    const std::string& username,
                                     OnResourceStreamDataFunc onData);
 
    virtual ~ProxiedResourceUtilizationStream() {}
@@ -49,8 +50,10 @@ protected:
    virtual void cleanup();
 
 private:
-   std::list<std::string> ipAddresses_;
+   boost::shared_ptr<NodeManager> nodeManager_;
+   std::string node_;
    std::string encodedJobId_;
+   std::string username_;
 
    void connectToStream();
 

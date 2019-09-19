@@ -255,7 +255,7 @@ test_context("LocalLauncherApiTests")
       FilePath stdoutFile = s_testDir.childPath("test.out");
       job.stdoutFile = stdoutFile.absolutePath();
 
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, s_testUser, job.toJson()));
 
       api->handleSubmitJob(jobRequest);
 
@@ -378,7 +378,7 @@ test_context("LocalLauncherApiTests")
       FilePath stdoutFile = s_testDir.childPath("test.out");
       job.stdoutFile = stdoutFile.absolutePath();
 
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, s_testUser, job.toJson()));
 
       // set up callback to retrieve the job id from the returned newly created job
       std::string jobId;
@@ -432,7 +432,8 @@ test_context("LocalLauncherApiTests")
       };
 
       // query for the job specified by the returned job id
-      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, "ENCODED-JOB-ID", jobId));
+      boost::shared_ptr<JobStateRequest> jobStateRequest(
+               new JobStateRequest(1, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId));
       api->handleGetJobState(jobStateRequest);
 
       comms->waitForExit();
@@ -467,9 +468,12 @@ test_context("LocalLauncherApiTests")
       job3.args = {"hello"};
 
       // submit jobs
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
-      boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(2, s_testUser, job2.toJson()));
-      boost::shared_ptr<SubmitJobRequest> jobRequest3(new SubmitJobRequest(3, s_testUser2, job3.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest(
+               new SubmitJobRequest(1, s_testUser, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest2(
+               new SubmitJobRequest(2, s_testUser, s_testUser, job2.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest3(
+               new SubmitJobRequest(3, s_testUser, s_testUser2, job3.toJson()));
       api->handleSubmitJob(jobRequest);
       api->handleSubmitJob(jobRequest2);
       api->handleSubmitJob(jobRequest3);
@@ -484,7 +488,8 @@ test_context("LocalLauncherApiTests")
       };
 
       // query for the all jobs for s_testUser
-      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(4, s_testUser, "*", "*"));
+      boost::shared_ptr<JobStateRequest> jobStateRequest2(
+               new JobStateRequest(4, s_testUser, s_testUser, "*", "*"));
       api->handleGetJobState(jobStateRequest2);
 
       // query for all jobs for all users
@@ -492,7 +497,7 @@ test_context("LocalLauncherApiTests")
       {
          checkJobSize(response, 3);
       };
-      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(5, "*", "*", "*"));
+      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(5, "*", "*", "*", "*"));
       api->handleGetJobState(jobStateRequest);
 
       comms->waitForExit();
@@ -547,7 +552,8 @@ test_context("LocalLauncherApiTests")
       };
       std::string startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
       std::string endTime = date_time::format(now - minutes(40), "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, "*", "*",
+      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, s_testUser,
+                                                                             "*", "*",
                                                                              boost::none, boost::none,
                                                                              startTime, endTime));
       api->handleGetJobState(jobStateRequest);
@@ -559,7 +565,8 @@ test_context("LocalLauncherApiTests")
       };
       startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
       endTime = date_time::format(now - minutes(25), "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(2, s_testUser, "*", "*",
+      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(2, s_testUser, s_testUser,
+                                                                              "*", "*",
                                                                               boost::none, boost::none,
                                                                               startTime, endTime));
       api->handleGetJobState(jobStateRequest2);
@@ -571,7 +578,8 @@ test_context("LocalLauncherApiTests")
       };
 
       endTime = date_time::format(now, "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(3, s_testUser, "*", "*",
+      boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(3, s_testUser, s_testUser,
+                                                                              "*", "*",
                                                                               boost::none, boost::none,
                                                                               boost::none, endTime));
       api->handleGetJobState(jobStateRequest3);
@@ -583,7 +591,8 @@ test_context("LocalLauncherApiTests")
       };
       startTime = date_time::format(now - minutes(10), "%Y-%m-%dT%H:%M:%S%F");
       endTime = date_time::format(now - minutes(3), "%Y-%m-%dT%H:%M:%S%F");
-      boost::shared_ptr<JobStateRequest> jobStateRequest4(new JobStateRequest(1, s_testUser, "*", "*",
+      boost::shared_ptr<JobStateRequest> jobStateRequest4(new JobStateRequest(1, s_testUser, s_testUser,
+                                                                              "*", "*",
                                                                               boost::none, boost::none,
                                                                               startTime, endTime));
       api->handleGetJobState(jobStateRequest4);
@@ -654,12 +663,15 @@ test_context("LocalLauncherApiTests")
       };
 
       // stream job status
-      boost::shared_ptr<JobStatusRequest> statusRequest(new JobStatusRequest(1, s_testUser, "*", "*"));
+      boost::shared_ptr<JobStatusRequest> statusRequest(
+               new JobStatusRequest(1, s_testUser, s_testUser, "*", "*"));
       api->handleGetJobStatus(statusRequest);
 
       // submit jobs / populate job ids
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(2, s_testUser, job.toJson()));
-      boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(3, s_testUser, job2.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest(
+               new SubmitJobRequest(2, s_testUser, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest2(
+               new SubmitJobRequest(3, s_testUser, s_testUser, job2.toJson()));
       api->handleSubmitJob(jobRequest);
       api->handleSubmitJob(jobRequest2);
 
@@ -673,7 +685,8 @@ test_context("LocalLauncherApiTests")
       }
 
       // cancel job status request
-      boost::shared_ptr<JobStatusRequest> cancelStatusRequest(new JobStatusRequest(1, s_testUser, "*", "*", true));
+      boost::shared_ptr<JobStatusRequest> cancelStatusRequest(
+               new JobStatusRequest(1, s_testUser, s_testUser, "*", "*", true));
       api->handleGetJobStatus(cancelStatusRequest);
 
       // open three job resource util streams - 2 for the first request, 1 for the second
@@ -734,11 +747,11 @@ test_context("LocalLauncherApiTests")
       };
 
       boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest(
-               new JobResourceUtilizationRequest(4, s_testUser, "ENCODED-JOB-ID", jobId1));
+               new JobResourceUtilizationRequest(4, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId1));
       boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest2(
-               new JobResourceUtilizationRequest(5, "*", "ENCODED-JOB-ID", jobId1));
+               new JobResourceUtilizationRequest(5, "*", "*", "ENCODED-JOB-ID", jobId1));
       boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest3(
-               new JobResourceUtilizationRequest(6, s_testUser, "ENCODED-JOB-ID2", jobId2));
+               new JobResourceUtilizationRequest(6, s_testUser, s_testUser, "ENCODED-JOB-ID2", jobId2));
 
       api->handleGetJobResourceUtilization(resourceRequest);
       api->handleGetJobResourceUtilization(resourceRequest2);
@@ -785,7 +798,8 @@ test_context("LocalLauncherApiTests")
                         "'time'] in [(__import__('time', __g, __g))]][0])(globals(), __import__('__builtin__', le"
                         "vel=0).__dict__['print'], (lambda f: (lambda x: x(x))(lambda y: f(lambda: y(y)()))))"};
 
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest(
+               new SubmitJobRequest(1, s_testUser, s_testUser, job.toJson()));
 
       std::string jobId;
 
@@ -850,9 +864,9 @@ test_context("LocalLauncherApiTests")
       };
 
       boost::shared_ptr<JobOutputRequest> outputRequest(
-               new JobOutputRequest(2, s_testUser, "ENCODED-JOB-ID", jobId, JobOutputType::Stdout));
+               new JobOutputRequest(2, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId, JobOutputType::Stdout));
       boost::shared_ptr<JobOutputRequest> outputRequest2(
-               new JobOutputRequest(3, s_testUser, "ENCODED-JOB-ID", jobId, JobOutputType::Stderr));
+               new JobOutputRequest(3, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId, JobOutputType::Stderr));
 
       api->handleGetJobOutput(outputRequest);
       api->handleGetJobOutput(outputRequest2);
@@ -870,9 +884,9 @@ test_context("LocalLauncherApiTests")
 
       // cleanup output streams
       boost::shared_ptr<JobOutputRequest> cleanupOutputRequest(
-               new JobOutputRequest(2, s_testUser, "ENCODED-JOB-ID", jobId, true));
+               new JobOutputRequest(2, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId, true));
       boost::shared_ptr<JobOutputRequest> cleanupOutputRequest2(
-               new JobOutputRequest(3, s_testUser, "ENCODED-JOB-ID", jobId, true));
+               new JobOutputRequest(3, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId, true));
 
       api->handleGetJobOutput(cleanupOutputRequest);
       api->handleGetJobOutput(cleanupOutputRequest2);
@@ -903,7 +917,8 @@ test_context("LocalLauncherApiTests")
                   "'time'] in [(__import__('time', __g, __g))]][0])(globals(), __import__('__builtin__', le"
                   "vel=0).__dict__['print'], (lambda f: (lambda x: x(x))(lambda y: f(lambda: y(y)()))))"};
 
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest(
+               new SubmitJobRequest(1, s_testUser, s_testUser, job.toJson()));
 
       std::string jobId;
 
@@ -937,7 +952,7 @@ test_context("LocalLauncherApiTests")
 
       // query for the job specified by the returned job id
       boost::shared_ptr<JobStateRequest> jobStateRequest(
-               new JobStateRequest(2, s_testUser, "ENCODED-JOB-ID", jobId));
+               new JobStateRequest(2, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId));
       api->handleGetJobState(jobStateRequest);
 
       // suspend the job
@@ -946,7 +961,7 @@ test_context("LocalLauncherApiTests")
          checkSuccessfulControlOperation(response);
       };
       boost::shared_ptr<JobControlRequest> controlRequest(
-               new JobControlRequest(3, s_testUser, "ENCODED-JOB-ID", jobId, JobOperation::Suspend));
+               new JobControlRequest(3, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId, JobOperation::Suspend));
       api->handleControlJob(controlRequest);
 
       // ensure suspended
@@ -955,7 +970,7 @@ test_context("LocalLauncherApiTests")
          checkJobStatus(response, jobId, impls::Job::Status::Suspended);
       };
       boost::shared_ptr<JobStateRequest> jobStateRequest2(
-               new JobStateRequest(4, s_testUser, "ENCODED-JOB-ID", jobId));
+               new JobStateRequest(4, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId));
       api->handleGetJobState(jobStateRequest2);
 
       // kill the job
@@ -964,7 +979,7 @@ test_context("LocalLauncherApiTests")
          checkSuccessfulControlOperation(response);
       };
       boost::shared_ptr<JobControlRequest> controlRequest2(
-               new JobControlRequest(5, s_testUser, "ENCODED-JOB-ID", jobId, JobOperation::Kill));
+               new JobControlRequest(5, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId, JobOperation::Kill));
       api->handleControlJob(controlRequest2);
 
       // ensure killed
@@ -973,7 +988,7 @@ test_context("LocalLauncherApiTests")
          checkJobStatus(response, jobId, impls::Job::Status::Killed);
       };
       boost::shared_ptr<JobStateRequest> jobStateRequest3(
-               new JobStateRequest(5, s_testUser, "ENCODED-JOB-ID", jobId));
+               new JobStateRequest(5, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId));
       api->handleGetJobState(jobStateRequest3);
 
       comms->waitForExit();
@@ -1027,7 +1042,8 @@ test_context("LocalLauncherApiTests")
       };
 
       // start streaming job statuses
-      boost::shared_ptr<JobStatusRequest> statusRequest(new JobStatusRequest(1, s_testUser, "*", "*"));
+      boost::shared_ptr<JobStatusRequest> statusRequest(
+               new JobStatusRequest(1, s_testUser, s_testUser, "*", "*"));
       api->handleGetJobStatus(statusRequest);
 
       // submit job / populate job ids
@@ -1043,7 +1059,8 @@ test_context("LocalLauncherApiTests")
                   "'time'] in [(__import__('time', __g, __g))]][0])(globals(), __import__('__builtin__', le"
                   "vel=0).__dict__['print'], (lambda f: (lambda x: x(x))(lambda y: f(lambda: y(y)()))))"};
 
-      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(2, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest(
+               new SubmitJobRequest(2, s_testUser, s_testUser, job.toJson()));
       api->handleSubmitJob(jobRequest);
 
       // wait for job to start
@@ -1076,7 +1093,7 @@ test_context("LocalLauncherApiTests")
          }
       };
       boost::shared_ptr<JobControlRequest> controlRequest(
-               new JobControlRequest(3, s_testUser, "ENCODED-JOB-ID", jobId, JobOperation::Suspend));
+               new JobControlRequest(3, s_testUser, s_testUser, "ENCODED-JOB-ID", jobId, JobOperation::Suspend));
       api->handleControlJob(controlRequest);
 
       // wait until we get the suspended job status

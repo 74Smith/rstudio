@@ -45,12 +45,14 @@ public:
    core::Error init();
 
    std::vector<std::string> nodeAddresses(const std::string& host);
-   void connectToHost(const std::string& host,
+   void connectToNode(const std::string& node,
                       const std::string& uri,
                       const std::string& username,
                       const core::http::ResponseHandler& onResponse,
                       const core::http::ErrorHandler& onError,
                       const core::http::ChunkHandler& onChunk);
+
+   boost::asio::io_service& ioService() const { return ioService_; }
 
 private:
    boost::asio::io_service& ioService_;
@@ -94,7 +96,7 @@ private:
    void onNetworkStateChanged();
 
    void connectToNextAddress(const std::list<std::string>& addresses,
-                             const std::string& host,
+                             const std::string& node,
                              const std::string& uri,
                              const std::string& username,
                              const core::http::ResponseHandler& onResponse,
@@ -104,7 +106,7 @@ private:
    static void onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& weak,
                                          const core::Error& error,
                                          std::list<std::string>& addresses,
-                                         const std::string& host,
+                                         const std::string& node,
                                          const std::string& uri,
                                          const std::string& username,
                                          const core::http::ResponseHandler& onResponse,
@@ -113,7 +115,7 @@ private:
 
    void onConnectionError(const core::Error& error,
                           std::list<std::string>& addresses,
-                          const std::string& host,
+                          const std::string& node,
                           const std::string& uri,
                           const std::string& username,
                           const core::http::ResponseHandler& onResponse,

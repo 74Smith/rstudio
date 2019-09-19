@@ -406,9 +406,11 @@ void Api::removeJobSubscriptionHandle(const std::string& key)
    subscriptionHandles_.erase(key);
 }
 
-void Api::getClusterInfo(uint64_t requestId,
-                         const std::string& username)
+void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 {
+   uint64_t requestId = request->requestId;
+   std::string username = request->username;
+
    std::vector<core::system::group::Group> groups;
    if (!getUserGroups(requestId, username, &groups))
       return;
@@ -459,10 +461,12 @@ void Api::getClusterInfo(uint64_t requestId,
    comms_->sendResponse(response);
 }
 
-void Api::submitJob(uint64_t requestId,
-                    const std::string& username,
+void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
                     JobPtr pJob)
 {
+   uint64_t requestId = request->requestId;
+   std::string username = request->username;
+
    std::vector<core::system::group::Group> groups;
    if (!getUserGroups(requestId, username, &groups))
       return;
@@ -678,9 +682,10 @@ void Api::submitJob(uint64_t requestId,
 }
 
 boost::shared_ptr<ResourceUtilizationStream>
-Api::createJobResourceUtilizationStream(uint64_t requestId,
+Api::createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtilizationRequest>& request,
                                         const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
    boost::shared_ptr<ResourceUtilizationStream> stream;
 
    // check to make sure the job is running before attempting to create the stream
@@ -709,10 +714,11 @@ Api::createJobResourceUtilizationStream(uint64_t requestId,
 }
 
 boost::shared_ptr<OutputStream>
-Api::createJobOutputStream(uint64_t requestId,
-                           int outputType,
+Api::createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
                            const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
+
    boost::shared_ptr<OutputStream> stream(
             new KubernetesOutputStream(pJob->id, kubernetesApi_,
                                        boost::bind(&ApiBase::onOutputDataCallback,
@@ -724,9 +730,10 @@ Api::createJobOutputStream(uint64_t requestId,
    return stream;
 }
 
-void Api::getJobNetwork(uint64_t requestId,
+void Api::getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request,
                         const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
 
    // fetch the network information for the cluster
@@ -750,14 +757,15 @@ void Api::getJobNetwork(uint64_t requestId,
     });
 }
 
-void Api::controlJob(uint64_t requestId,
-                     int operation,
+void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
                      const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
+   int operation = request->operation;
+   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+
    // lock the state of the job while we attempt to change its state
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
-
-   SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
 
    auto onError = [=](const Error& error)
    {

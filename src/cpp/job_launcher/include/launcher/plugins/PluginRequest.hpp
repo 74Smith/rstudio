@@ -103,7 +103,10 @@ struct JobOutputType
 // encapsulates a request to a plugin
 struct PluginRequest : public PluginMessage
 {
-   PluginRequest(int messageType, uint64_t requestId, const std::string& username);
+   PluginRequest(int messageType,
+                 uint64_t requestId,
+                 const std::string& requestUsername,
+                 const std::string& username);
    PluginRequest(const core::json::Object& object);
 
    // writes the request to JSON
@@ -118,6 +121,11 @@ struct PluginRequest : public PluginMessage
    static boost::shared_ptr<PluginRequest> fromJson(const core::json::Object& json);
 
    uint64_t requestId;
+
+   // the unadulterated username that came in with the request
+   std::string requestUsername;
+
+   // the transformed username
    std::string username;
 };
 
@@ -152,7 +160,9 @@ typedef boost::function<void(boost::shared_ptr<BootstrapRequest>)> BootstrapRequ
 // used to get detailed cluster information
 struct ClusterInfoRequest : public PluginRequest
 {
-   ClusterInfoRequest(uint64_t requestId, const std::string& username);
+   ClusterInfoRequest(uint64_t requestId,
+                      const std::string& requestUsername,
+                      const std::string& username);
    ClusterInfoRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::ClusterInfoRequest; }
@@ -164,7 +174,10 @@ typedef boost::function<void(boost::shared_ptr<ClusterInfoRequest>)> ClusterInfo
 // used to submit a new job to the cluster
 struct SubmitJobRequest : public PluginRequest
 {
-   SubmitJobRequest(uint64_t requestId, const std::string& username, const core::json::Object& job);
+   SubmitJobRequest(uint64_t requestId,
+                    const std::string& requestUsername,
+                    const std::string& username,
+                    const core::json::Object& job);
    SubmitJobRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::SubmitJobRequest; }
@@ -180,6 +193,7 @@ typedef boost::function<void(boost::shared_ptr<SubmitJobRequest>)> SubmitJobRequ
 struct JobStateRequest : public PluginRequest
 {
    JobStateRequest(uint64_t requestId,
+                   const std::string& requestUsername,
                    const std::string& username,
                    const std::string& encodedJobId,
                    const std::string& jobId,
@@ -221,6 +235,7 @@ typedef boost::function<void(boost::shared_ptr<JobStateRequest>)> JobStateReques
 struct JobStatusRequest : public PluginRequest
 {
    JobStatusRequest(uint64_t requestId,
+                    const std::string& requestUsername,
                     const std::string& username,
                     const std::string& encodedJobId,
                     const std::string& jobId,
@@ -247,6 +262,7 @@ typedef boost::function<void(boost::shared_ptr<JobStatusRequest>)> JobStatusRequ
 struct JobControlRequest : public PluginRequest
 {
    JobControlRequest(uint64_t requestId,
+                     const std::string& requestUsername,
                      const std::string& username,
                      const std::string& encodedJobId,
                      const std::string& jobId,
@@ -267,11 +283,13 @@ typedef boost::function<void(boost::shared_ptr<JobControlRequest>)> JobControlRe
 struct JobOutputRequest : public PluginRequest
 {
    explicit JobOutputRequest(uint64_t requestId,
+                             const std::string& requestUsername,
                              const std::string& username,
                              const std::string& encodedJobId,
                              const std::string& jobId,
                              bool cancel = false);
    explicit JobOutputRequest(uint64_t requestId,
+                             const std::string& requestUsername,
                              const std::string& username,
                              const std::string& encodedJobId,
                              const std::string& jobId,
@@ -297,6 +315,7 @@ typedef boost::function<void(boost::shared_ptr<JobOutputRequest>)> JobOutputRequ
 struct JobResourceUtilizationRequest : public PluginRequest
 {
    JobResourceUtilizationRequest(uint64_t requestId,
+                                 const std::string& requestUsername,
                                  const std::string& username,
                                  const std::string& encodedJobId,
                                  const std::string& jobId,
@@ -322,6 +341,7 @@ JobResourceUtilizationRequestHandler;
 struct JobNetworkRequest : public PluginRequest
 {
    JobNetworkRequest(uint64_t requestId,
+                     const std::string& requestUsername,
                      const std::string& username,
                      const std::string& encodedJobId,
                      const std::string& jobId);
