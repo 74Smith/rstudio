@@ -238,7 +238,9 @@ input, textarea {
   input[type=radio], input[type=checkbox], textarea[type=radio], textarea[type=checkbox] {
     border: none;
     margin: 2px 6px 2px 2px;
-    width: auto; }
+    width: auto;
+    vertical-align: middle;
+  }
   input:focus, textarea:focus {
     outline: 3px solid rgba(117, 170, 219, 0.2); }
   input.useDialog, textarea.useDialog {
@@ -2124,7 +2126,11 @@ table.contentListing {
 }
 
 .jobsRadioInput {
-  vertical-align: sub;
+  vertical-align: middle;
+}
+
+.jobsRadioLabel {
+  vertical-align: middle;
 }
 
 #currentJobsRadioLabel {
