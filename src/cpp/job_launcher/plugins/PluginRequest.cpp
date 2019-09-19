@@ -36,11 +36,27 @@ const NameToValueMap JobOperation::nameToValue =
    {"cancel", Cancel}
 };
 
+const ValueToNameMap JobOperation::valueToName =
+{
+   {Suspend, "suspend"},
+   {Resume, "resume"},
+   {Stop, "stop"},
+   {Kill, "cancel"},
+   {Cancel, "cancel"}
+};
+
 const NameToValueMap JobOutputType::nameToValue =
 {
    {"stdout", Stdout},
    {"stderr", Stderr},
    {"both", Both}
+};
+
+const ValueToNameMap JobOutputType::valueToName =
+{
+   {Stdout, "stdout"},
+   {Stderr, "stderr"},
+   {Both, "both"}
 };
 
 PluginRequest::PluginRequest(int messageType,

@@ -61,6 +61,17 @@ static bool enumStringToValue(const NameToValueMap& map, const std::string& oper
    return true;
 }
 
+typedef std::map<int, std::string> ValueToNameMap;
+static bool enumValueToString(const ValueToNameMap& map, int operation, std::string* pOut)
+{
+   ValueToNameMap::const_iterator iter = map.find(operation);
+   if (iter == map.end())
+      return false;
+
+   *pOut = iter->second;
+   return true;
+}
+
 // JobOperation enum
 // used to specify an action to perform on a job to control its state
 struct JobOperation
@@ -75,9 +86,16 @@ struct JobOperation
    };
 
    static const NameToValueMap nameToValue;
+   static const ValueToNameMap valueToName;
+
    static bool fromString(const std::string& operation, int* pOut)
    {
       return enumStringToValue(nameToValue, operation, pOut);
+   }
+
+   static bool toString(int operation, std::string* pOut)
+   {
+      return enumValueToString(valueToName, operation, pOut);
    }
 };
 
@@ -93,9 +111,16 @@ struct JobOutputType
    };
 
    static const NameToValueMap nameToValue;
+   static const ValueToNameMap valueToName;
+
    static bool fromString(const std::string& operation, int* pOut)
    {
       return enumStringToValue(nameToValue, operation, pOut);
+   }
+
+   static bool toString(int operation, std::string* pOut)
+   {
+      return enumValueToString(valueToName, operation, pOut);
    }
 };
 

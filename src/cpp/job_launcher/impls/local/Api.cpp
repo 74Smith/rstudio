@@ -542,56 +542,45 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
 void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
                      const JobPtr& pJob)
 {
-   boost::optional<ErrorResponse> error = performControlJobOperation(
-            request->requestId,
-            request->operation,
-            pJob);
+   uint64_t requestId = request->requestId;
+   int operation = request->operation;
 
-   if (error)
-   {
-      comms_->sendResponse(error.get());
-   }
-   else
-   {
-      comms_->sendResponse(JobControlResponse(request->requestId,
-                                              nextResponseId(),
-                                              "Job command completed successfully",
-                                              true));
-   }
-}
-
-boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestId,
-                                                               int operation,
-                                                               const JobPtr& pJob)
-{
    // lock the state of the job while we attempt to change its state
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
-   bool writeCommand = pJob->host != hostname_;
-   auto writeCommandOperation = [=]() -> boost::optional<ErrorResponse>
+   if (pJob->host != hostname_)
    {
-      /* TODO: IMPLEMENMT CROSS-NODE
-      Error error = fileUtils_.writeCommandFile(pJob->host, pJob->id, operation);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return ErrorResponse(requestId,
-                              nextResponseId(),
-                              ResponseError::JobControlFailure,
-                              "Internal error");
-      }
+      // job is running on a different host, so proxy the request to them
+      std::string uri = "/jobs/" + request->encodedJobId + "/control";
+      std::string operationStr;
 
-      return boost::none;
-      */
-   };
+      JobOperation::toString(operation, &operationStr);
+      json::Object postData;
+      postData["operation"] = operationStr;
+
+      nodeManager_->connectToNode(
+               pJob->host,
+               uri,
+               request->requestUsername,
+               postData,
+               boost::bind(&Api::onProxiedJobControlResponseCallback,
+                           boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
+                           _1, requestId, pJob->id, uri),
+               boost::bind(&Api::onProxiedJobControlErrorCallback,
+                           boost::weak_ptr<Api>(boost::static_pointer_cast<Api>(shared_from_this())),
+                           _1, requestId, pJob->id, uri),
+               http::ChunkHandler());
+      return;
+   }
 
    // ensure the job has a pid
    if (!pJob->pid)
    {
-      return ErrorResponse(requestId,
-                           nextResponseId(),
-                           ResponseError::JobControlFailure,
-                           "Job pid unknown");
+      comms_->sendResponse(ErrorResponse(requestId,
+                                         nextResponseId(),
+                                         ResponseError::JobControlFailure,
+                                         "Job pid unknown"));
+      return;
    }
 
    // get pid of job to control
@@ -605,15 +594,11 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
       {
          if (pJob->status != Job::Status::Running)
          {
-            return ErrorResponse(requestId,
-                                 nextResponseId(),
-                                 ResponseError::InvalidJobState,
-                                 "Job must be running to suspend it");
-         }
-
-         if (writeCommand)
-         {
-            return writeCommandOperation();
+            comms_->sendResponse(ErrorResponse(requestId,
+                                               nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to suspend it"));
+            return;
          }
 
          error = process_spawning::killProcess(pid, SIGSTOP, true);
@@ -626,15 +611,11 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
       {
          if (pJob->status != Job::Status::Running)
          {
-            return ErrorResponse(requestId,
-                                 nextResponseId(),
-                                 ResponseError::InvalidJobState,
-                                 "Job must be running to stop it");
-         }
-
-         if (writeCommand)
-         {
-            return writeCommandOperation();
+            comms_->sendResponse(ErrorResponse(requestId,
+                                               nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to stop it"));
+            return;
          }
 
          error = process_spawning::killProcess(pid, SIGTERM, true);
@@ -644,11 +625,6 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
       }
       case JobOperation::Kill:
       {
-         if (writeCommand)
-         {
-            return writeCommandOperation();
-         }
-
          error = process_spawning::killProcess(pid, SIGKILL, true);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Killed);
@@ -657,11 +633,6 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
       }
       case JobOperation::Resume:
       {
-         if (writeCommand)
-         {
-            return writeCommandOperation();
-         }
-
          error = process_spawning::killProcess(pid, SIGCONT, true);
          if (!error)
             notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
@@ -672,23 +643,133 @@ boost::optional<ErrorResponse> Api::performControlJobOperation(uint64_t requestI
       {
          // unsupported operation
          BOOST_ASSERT(false);
-         return ErrorResponse(requestId,
-                              nextResponseId(),
-                              ResponseError::InvalidRequest,
-                              "Operation not supported");
+         comms_->sendResponse(ErrorResponse(requestId,
+                                            nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Operation not supported"));
       }
    }
 
    if (error)
    {
       LOG_ERROR(error);
-      return ErrorResponse(requestId,
-                           nextResponseId(),
-                           ResponseError::JobControlFailure,
-                           "Failed to change job state");
+      comms_->sendResponse(ErrorResponse(requestId,
+                                         nextResponseId(),
+                                         ResponseError::JobControlFailure,
+                                         "Failed to change job state"));
+      return;
    }
 
-   return boost::none;
+   comms_->sendResponse(JobControlResponse(request->requestId,
+                                           nextResponseId(),
+                                           "Job command completed successfully",
+                                           true));
+}
+
+void Api::onProxiedJobControlResponseCallback(const boost::weak_ptr<Api>& weak,
+                                              const http::Response& response,
+                                              uint64_t requestId,
+                                              const std::string& jobId,
+                                              const std::string& uri)
+{
+   if (boost::shared_ptr<Api> instance = weak.lock())
+   {
+      instance->onProxiedJobControlResponse(response, requestId, jobId, uri);
+   }
+}
+
+void Api::onProxiedJobControlResponse(const http::Response& response,
+                                      uint64_t requestId,
+                                      const std::string& jobId,
+                                      const std::string& uri)
+{
+   auto onError = [&](const Error& error)
+   {
+      if (error)
+         LOG_ERROR(error);
+
+      LOG_ERROR_MESSAGE("Received unexpected error response from " + uri + ": " + response.body());
+      comms_->sendResponse(ErrorResponse(requestId,
+                                         nextResponseId(),
+                                         ResponseError::UnknownError,
+                                         "Error proxying command to job node"));
+   };
+
+   json::Value val;
+   Error error = json::parse(response.body(), ERROR_LOCATION, &val);
+   if (error || val.type() != json::ObjectType)
+   {
+      // received invalid error response
+      onError(error);
+      return;
+   }
+
+   json::Object obj = val.get_obj();
+
+   if (response.statusCode() != http::status::Ok)
+   {
+      // invalid response received - send an ErrorResponse
+      int errorCode = ResponseError::UnknownError;
+      std::string errorMessage;
+      error = json::readObject(obj,
+                               "errorCode", &errorCode,
+                               "errorMessage", &errorMessage);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      comms_->sendResponse(ErrorResponse(requestId,
+                                         nextResponseId(),
+                                         errorCode,
+                                         errorMessage));
+   }
+   else
+   {
+      // successful response - parse it and send it
+      std::string statusMessage;
+      bool operationComplete = false;
+      error = json::readObject(obj,
+                               "statusMessage", &statusMessage,
+                               "operationComplete", &operationComplete);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      comms_->sendResponse(JobControlResponse(requestId,
+                                              nextResponseId(),
+                                              statusMessage,
+                                              operationComplete));
+   }
+}
+
+void Api::onProxiedJobControlErrorCallback(const boost::weak_ptr<Api>& weak,
+                                           const Error& error,
+                                           uint64_t requestId,
+                                           const std::string& jobId,
+                                           const std::string& uri)
+{
+   if (boost::shared_ptr<Api> instance = weak.lock())
+   {
+      instance->onProxiedJobControlError(error, requestId, jobId, uri);
+   }
+}
+
+void Api::onProxiedJobControlError(const Error& error,
+                                   uint64_t requestId,
+                                   const std::string& jobId,
+                                   const std::string& uri)
+{
+   LOG_ERROR(error);
+   LOG_ERROR_MESSAGE("Error sending job command to " + uri + " for job " + jobId);
+
+   comms_->sendResponse(ErrorResponse(requestId,
+                                      nextResponseId(),
+                                      ResponseError::JobControlFailure,
+                                      "Error proxying command to job node"));
 }
 
 boost::shared_ptr<OutputStream>

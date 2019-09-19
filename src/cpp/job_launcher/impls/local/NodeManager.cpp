@@ -312,6 +312,17 @@ void NodeManager::connectToNode(const std::string& node,
                                 const http::ErrorHandler& onError,
                                 const http::ChunkHandler& onChunk)
 {
+   connectToNode(node, uri, username, json::Object(), onResponse, onError, onChunk);
+}
+
+void NodeManager::connectToNode(const std::string& node,
+                                const std::string& uri,
+                                const std::string& username,
+                                const json::Object& postData,
+                                const http::ResponseHandler& onResponse,
+                                const http::ErrorHandler& onError,
+                                const http::ChunkHandler& onChunk)
+{
    // get the network addresses for the node
    std::list<std::string> addresses;
    LOCK_MUTEX(mutex_)
@@ -329,19 +340,16 @@ void NodeManager::connectToNode(const std::string& node,
    }
    END_LOCK_MUTEX
 
-   connectToNextAddress(addresses, node, uri, username, onResponse, onError, onChunk);
+   boost::shared_ptr<ConnectionState> state(
+            new ConnectionState{ addresses, node, uri, username, json::Object(postData),
+                                 onResponse, onError, onChunk });
+   connectToNextAddress(state);
 }
 
-void NodeManager::connectToNextAddress(const std::list<std::string>& addresses,
-                                       const std::string& node,
-                                       const std::string& uri,
-                                       const std::string& username,
-                                       const http::ResponseHandler& onResponse,
-                                       const http::ErrorHandler& onError,
-                                       const http::ChunkHandler& onChunk)
+void NodeManager::connectToNextAddress(const boost::shared_ptr<ConnectionState>& state)
 {
    boost::shared_ptr<http::IAsyncClient> pClient;
-   const std::string& address = addresses.front();
+   const std::string& address = state->addresses.front();
 
    if (config().enableSsl())
    {
@@ -361,58 +369,49 @@ void NodeManager::connectToNextAddress(const std::list<std::string>& addresses,
    }
 
    pClient->request().setHost(address);
-   pClient->request().setUri(uri);
-   pClient->request().setMethod("GET");
-   pClient->request().setHeader("Cookie", createLauncherAuthCookie(username, pClient->request()));
+   pClient->request().setUri(state->uri);
+   pClient->request().setMethod(state->postData.empty() ? "GET" : "POST");
+   pClient->request().setHeader("Cookie", createLauncherAuthCookie(state->username, pClient->request()));
+
+   if (!state->postData.empty())
+      pClient->request().setBody(json::write(state->postData));
 
    pClient->execute(
-            onResponse,
+            state->onResponse,
             boost::bind(&NodeManager::onConnectionErrorCallback,
                         boost::weak_ptr<NodeManager>(shared_from_this()),
-                        _1, addresses, node, uri, username, onResponse, onError, onChunk),
-            onChunk);
+                        _1, state),
+            state->onChunk);
 }
 
 void NodeManager::onConnectionErrorCallback(const boost::weak_ptr<NodeManager>& weak,
                                             const Error& error,
-                                            std::list<std::string>& addresses,
-                                            const std::string& node,
-                                            const std::string& uri,
-                                            const std::string& username,
-                                            const http::ResponseHandler& onResponse,
-                                            const http::ErrorHandler& onError,
-                                            const http::ChunkHandler& onChunk)
+                                            const boost::shared_ptr<ConnectionState>& state)
 {
    if (boost::shared_ptr<NodeManager> instance = weak.lock())
    {
-      instance->onConnectionError(error, addresses, node, uri, username, onResponse, onError, onChunk);
+      instance->onConnectionError(error, state);
    }
 }
 
 void NodeManager::onConnectionError(const Error& error,
-                                    std::list<std::string>& addresses,
-                                    const std::string& node,
-                                    const std::string& uri,
-                                    const std::string& username,
-                                    const http::ResponseHandler& onResponse,
-                                    const http::ErrorHandler& onError,
-                                    const http::ChunkHandler& onChunk)
+                                    const boost::shared_ptr<ConnectionState>& state)
 {
    util::debugError(error);
 
    // pop the failed IP address from the list
-   addresses.pop_front();
+   state->addresses.pop_front();
 
-   if (addresses.empty())
+   if (state->addresses.empty())
    {
-      onError(systemError(boost::system::errc::connection_refused,
-                          "Could not connect to remote node: " + node,
-                          ERROR_LOCATION));
+      state->onError(systemError(boost::system::errc::connection_refused,
+                                 "Could not connect to remote node: " + state->node,
+                                 ERROR_LOCATION));
    }
    else
    {
       // keep trying to connect with the remaining IP addresses
-      connectToNextAddress(addresses, node, uri, username, onResponse, onError, onChunk);
+      connectToNextAddress(state);
    }
 }
 
@@ -423,7 +422,7 @@ std::string NodeManager::createLauncherAuthCookie(const std::string& username,
          http::secure_cookie::createSecureCookie("user-id",
                                                  username,
                                                  request,
-                                                 boost::posix_time::time_duration(1, 0, 0, 0),
+                                                 boost::posix_time::time_duration(0, 5, 0, 0), // 5 minutes
                                                  "/",
                                                  false);
    return authCookie.cookieHeaderValue();

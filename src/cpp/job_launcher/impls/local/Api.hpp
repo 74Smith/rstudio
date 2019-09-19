@@ -114,9 +114,27 @@ private:
 
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
-   boost::optional<ErrorResponse> performControlJobOperation(uint64_t requestId,
-                                                             int operation,
-                                                             const JobPtr& pJob);
+   static void onProxiedJobControlErrorCallback(const boost::weak_ptr<Api>& weak,
+                                                const core::Error& error,
+                                                uint64_t requestId,
+                                                const std::string& jobId,
+                                                const std::string& uri);
+
+   void onProxiedJobControlError(const core::Error& error,
+                                 uint64_t requestId,
+                                 const std::string& jobId,
+                                 const std::string& uri);
+
+   static void onProxiedJobControlResponseCallback(const boost::weak_ptr<Api>& weak,
+                                                   const core::http::Response& response,
+                                                   uint64_t requestId,
+                                                   const std::string& jobId,
+                                                   const std::string& uri);
+
+   void onProxiedJobControlResponse(const core::http::Response& response,
+                                    uint64_t requestId,
+                                    const std::string& jobId,
+                                    const std::string& uri);
 };
 
 } // namespace local

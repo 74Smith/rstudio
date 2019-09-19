@@ -49,15 +49,9 @@ Error ProxiedOutputStream::init()
 {
    // determine the output type we need to request for the stream
    std::string outputParam;
-   switch (outputType_)
-   {
-      case plugins::JobOutputType::Stdout:
-         outputParam = "?type=stdout";
-         break;
-      case plugins::JobOutputType::Stderr:
-         outputParam = "?type=stderr";
-         break;
-   }
+   std::string outputType;
+   if (plugins::JobOutputType::toString(outputType_, &outputType))
+      outputParam = "?type=" + outputType;
 
    // connect to the remote launcher instance's output stream for this job
    nodeManager_->connectToNode(
