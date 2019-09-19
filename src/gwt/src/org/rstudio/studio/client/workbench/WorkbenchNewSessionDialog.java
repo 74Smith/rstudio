@@ -461,7 +461,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    {
       public ProjectChooserTextBox()
       {
-         super(null, "", "Browse...", null);
+         super(null, "", "Browse...", null, true, null);
          
          addClickHandler(
          new ClickHandler() {
