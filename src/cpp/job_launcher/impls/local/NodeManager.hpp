@@ -92,6 +92,8 @@ private:
       core::http::ChunkHandler onChunk;
    };
 
+   std::map<std::string, boost::weak_ptr<ConnectionState>> nodeStreams_;
+
    core::Error populateIpAddresses();
 
    void registerFileMonitor();
@@ -112,6 +114,24 @@ private:
 
    void updateNetworkFromFile(const core::FilePath& file,
                               bool removed = false);
+
+   void startJobStatusStream(const std::string& node);
+
+   static void onJobStatusStreamErrorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                              const core::Error& error,
+                                              const std::string& node);
+
+   void onJobStatusStreamError(const core::Error& error,
+                               const std::string& node);
+
+   static bool onJobStatusStreamChunkCallback(const boost::weak_ptr<NodeManager>& weak,
+                                              const core::http::Response& response,
+                                              const std::string& chunk,
+                                              const std::string& node);
+
+   bool onJobStatusStreamChunk(const core::http::Response& response,
+                               const std::string& chunk,
+                               const std::string& node);
 
    static void onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak);
    void onNetworkStateChanged();

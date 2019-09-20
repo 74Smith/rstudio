@@ -273,6 +273,10 @@ void NodeManager::updateNetworkFromFile(const FilePath& file,
          }
 
          ipAddresses_[host] = ipAddresses;
+
+         // ensure we stream the job statuses from the node (if not already doing so)
+         if (!ipAddresses.empty())
+            startJobStatusStream(host);
       }
       else
       {
@@ -285,6 +289,217 @@ void NodeManager::updateNetworkFromFile(const FilePath& file,
 
    return;
 }
+
+void NodeManager::startJobStatusStream(const std::string& node)
+{
+   // REQUIRES PRIOR SYNCHRONIZATION
+
+   // only start the stream if we actually have addresses to attempt to connect to
+   auto iter = ipAddresses_.find(node);
+   if (iter == ipAddresses_.end())
+      return;
+
+   std::list<std::string> addresses = iter->second;
+   if (addresses.empty())
+      return;
+
+   // start streaming job statuses from the new node
+   // if we do not already have a stream open
+   auto nodeIter = nodeStreams_.find(node);
+   if (nodeIter != nodeStreams_.end())
+   {
+      boost::weak_ptr<ConnectionState> weak = nodeIter->second;
+      if (boost::shared_ptr<ConnectionState> state = weak.lock())
+      {
+         // already streaming - do not continue
+         return;
+      }
+   }
+
+   // not streaming, so we need to start a stream
+   std::string uri = "/jobs/status";
+   auto onResponse = boost::bind(&NodeManager::onJobStatusStreamErrorCallback,
+                                 boost::weak_ptr<NodeManager>(shared_from_this()),
+                                 systemError(boost::system::errc::protocol_error,
+                                             "Job status stream on node " + node +
+                                             " returned unexpected non-streaming response",
+                                             ERROR_LOCATION),
+                                 node);
+   auto onError = boost::bind(&NodeManager::onJobStatusStreamErrorCallback,
+                              boost::weak_ptr<NodeManager>(shared_from_this()),
+                              _1, node);
+   auto onChunk = boost::bind(&NodeManager::onJobStatusStreamChunkCallback,
+                              boost::weak_ptr<NodeManager>(shared_from_this()),
+                              _1, _2, node);
+
+   boost::shared_ptr<ConnectionState> state(
+            new ConnectionState{ addresses, node, uri, config().serverUser(), json::Object(),
+                                 onResponse, onError, onChunk });
+
+   // save connection state to indicate that we are attempting a stream connection with this node
+   // this ensures that other processes that trigger will not attempt to again connect to the node
+   nodeStreams_[node] = boost::weak_ptr<ConnectionState>(state);
+
+   connectToNextAddress(state);
+}
+
+void NodeManager::onJobStatusStreamErrorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                                 const Error& error,
+                                                 const std::string& node)
+{
+   if (boost::shared_ptr<NodeManager> instance = weak.lock())
+   {
+      instance->onJobStatusStreamError(error, node);
+   }
+}
+
+void NodeManager::onJobStatusStreamError(const Error& error,
+                                         const std::string& node)
+{
+   LOG_ERROR(error);
+
+   LOCK_MUTEX(mutex_)
+   {
+      // clear the connection state map to allow this node to be reconnected to
+      nodeStreams_.erase(node);
+   }
+   END_LOCK_MUTEX
+
+   // attempt to restart the node job status stream
+   // we will wait after a few seconds to ensure we do not chew up the CPU
+   // continuously spinning trying to connect to a bad node
+   boost::shared_ptr<boost::asio::deadline_timer> timer(
+            new boost::asio::deadline_timer(ioService_));
+   timer->expires_from_now(boost::posix_time::seconds(5));
+
+   boost::weak_ptr<NodeManager> weak(shared_from_this());
+
+   auto onTimerExpiration = [=](const boost::system::error_code& ec)
+   {
+      if (boost::shared_ptr<NodeManager> instance = weak.lock())
+      {
+         LOCK_MUTEX(instance->mutex_)
+         {
+            startJobStatusStream(node);
+         }
+         END_LOCK_MUTEX
+      }
+   };
+
+   timer->async_wait(onTimerExpiration);
+}
+
+bool NodeManager::onJobStatusStreamChunkCallback(const boost::weak_ptr<NodeManager>& weak,
+                                                 const http::Response& response,
+                                                 const std::string& chunk,
+                                                 const std::string& node)
+{
+   if (boost::shared_ptr<NodeManager> instance = weak.lock())
+   {
+      return instance->onJobStatusStreamChunk(response, chunk, node);
+   }
+
+   return false;
+}
+
+bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
+                                         const std::string& chunk,
+                                         const std::string& node)
+{
+   if (chunk.empty())
+   {
+      // the job status stream should never stop, so we need to reconnect to it
+      LOCK_MUTEX(mutex_)
+      {
+         nodeStreams_.erase(node);
+         startJobStatusStream(node);
+      }
+      END_LOCK_MUTEX
+
+      return false;
+   }
+
+   // split each object by newline
+   std::vector<std::string> objects;
+   boost::split(objects, chunk, boost::is_any_of("\n"));
+
+   for (const std::string& object : objects)
+   {
+      if (object.empty())
+         continue;
+
+      json::Value val;
+      Error error = json::parse(object, ERROR_LOCATION, &val);
+      if (error)
+      {
+         onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
+                                            "Received invalid job status stream object: " + object,
+                                            ERROR_LOCATION), node);
+
+         // close stream
+         return false;
+      }
+
+      if (val.type() != json::ObjectType)
+      {
+         onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
+                                            "Received invalid job status stream object: " + object,
+                                            ERROR_LOCATION), node);
+         return false;
+      }
+
+      json::Object statusObj;
+
+      // read the status object to determine the job that has updated
+      // fetch the latest job details, update the job info in memory,
+      // and then finally update any connected listeners to notify them
+      // that this job has changed state
+      // this ensures the most consistency for anyone making repeated calls to this same node
+      std::string jobId;
+      error = json::readObject(statusObj,
+                               "id", &jobId);
+      if (error)
+      {
+         onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
+                                            "Received invalid job status stream object: " + object,
+                                            ERROR_LOCATION), node);
+         return false;
+      }
+
+      //getJob(jobId, node);
+   }
+
+   return true;
+}
+
+/*
+void NodeManager::getJob(const std::string& jobId,
+                         const std::string& node)
+{
+   json::object jobObj;
+   JobPtr pJob;
+
+   error = Job::fromJson(jobObj, &pJob, false);
+   if (error)
+   {
+      onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
+                                         "Received invalid job from job status stream: " + object,
+                                         ERROR_LOCATION), node);
+      return false;
+   }
+
+      // check to see if we already have an entry for this job
+      JobPtr existingJob = jobRepository_->getJobById(pJob->id);
+      if (existingJob)
+      {
+         // job already exists, so update its status
+         std::string newStatus = pJob->status;
+
+         boost::unique_lock<boost::mute> jobLock = existingJob->lock();
+         notifier_->updateJobStatus(existingJob, pJob, status);
+      }
+}
+*/
 
 void NodeManager::onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak)
 {
