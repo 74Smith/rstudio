@@ -49,8 +49,12 @@ NodeManager::NodeManager(boost::asio::io_service& ioService,
 {
 }
 
-Error NodeManager::init()
+Error NodeManager::init(const JobRepositoryPtr& jobRepository,
+                        const JobStatusNotifierPtr& notifier)
 {
+   jobRepository_ = jobRepository;
+   notifier_ = notifier;
+
    // load IP addresses - these are cached and returned for each network request for a job
    // to quickly indicate where the job is running
    Error error = populateIpAddresses();
@@ -466,40 +470,112 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
          return false;
       }
 
-      //getJob(jobId, node);
+      getJob(jobId, node);
    }
 
    return true;
 }
 
-/*
 void NodeManager::getJob(const std::string& jobId,
                          const std::string& node)
 {
-   json::object jobObj;
-   JobPtr pJob;
+   boost::shared_ptr<ConnectionState> state;
 
+   LOCK_MUTEX(mutex_)
+   {
+      boost::weak_ptr<ConnectionState> weak = nodeStreams_[node];
+      state = weak.lock();
+      if (!state)
+      {
+         LOG_ERROR_MESSAGE("Could not fetch job " + jobId + " from node " + node +
+                           " - no connection state available");
+         return;
+      }
+   }
+   END_LOCK_MUTEX
+
+   // make a copy of the state so we do not modify the state being used for streaming
+   boost::shared_ptr<ConnectionState> connectionState(new ConnectionState(*state.get()));
+   connectionState->uri = "/jobs/" + jobId;
+
+   auto onResponse = boost::bind(&NodeManager::onGetJobResponseCallback,
+                                 boost::weak_ptr<NodeManager>(shared_from_this()),
+                                 _1);
+
+   auto onError = boost::bind(&NodeManager::onGetJobErrorCallback,
+                              boost::weak_ptr<NodeManager>(shared_from_this()),
+                              _1);
+
+   connectionState->onResponse = onResponse;
+   connectionState->onError = onError;
+   connectionState->onChunk = boost::function<bool(const http::Response&, const std::string&)>();
+
+   connectToNextAddress(state);
+}
+
+void NodeManager::onGetJobResponse(const http::Response& response)
+{
+   if (response.statusCode() != http::status::Ok)
+   {
+      LOG_ERROR_MESSAGE("Invalid status code: " + response.statusMessage());
+      return;
+   }
+
+   std::string object = response.body();
+
+   json::Value val;
+   Error error = json::parse(object, ERROR_LOCATION, &val);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (val.type() != json::ObjectType)
+   {
+      LOG_ERROR_MESSAGE("Invalid job object returned: " + object);
+      return;
+   }
+
+   json::Object jobObj;
+   JobPtr pJob;
    error = Job::fromJson(jobObj, &pJob, false);
    if (error)
    {
-      onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
-                                         "Received invalid job from job status stream: " + object,
-                                         ERROR_LOCATION), node);
-      return false;
+      LOG_ERROR_MESSAGE("Invalid job object returned: " + object);
+      return;
    }
 
-      // check to see if we already have an entry for this job
-      JobPtr existingJob = jobRepository_->getJobById(pJob->id);
-      if (existingJob)
-      {
-         // job already exists, so update its status
-         std::string newStatus = pJob->status;
+   // check to see if we already have an entry for this job
+   JobPtr existingJob = jobRepository_->getJobById(pJob->id, "*");
+   if (existingJob)
+   {
+      boost::unique_lock<boost::mutex> jobLock = existingJob->lock();
 
-         boost::unique_lock<boost::mute> jobLock = existingJob->lock();
-         notifier_->updateJobStatus(existingJob, pJob, status);
-      }
+      // job already exists, so update it and its status
+      std::string oldStatus = existingJob->status;
+
+      // update the only fields that can actually change post-submission
+      existingJob->pid = pJob->pid;
+      existingJob->exitCode = pJob->exitCode;
+      existingJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
+      existingJob->status = oldStatus;
+
+      notifier_->updateJobStatus(jobLock, existingJob, pJob->status);
+   }
+   else
+   {
+      // job does not yet exist, so add it and notify of its status
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+      pJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
+
+      std::string newStatus = pJob->status;
+      pJob->status = "";
+
+      jobRepository_->insertJob(pJob);
+      notifier_->updateJobStatus(jobLock, pJob, newStatus);
+   }
 }
-*/
 
 void NodeManager::onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak)
 {

@@ -184,7 +184,7 @@ Error Api::init()
 
    // initialize NodeManager to handle communication/synchronization
    // between nodes running in this cluster
-   error = nodeManager_->init();
+   error = nodeManager_->init(jobRepository_, notifier_);
    if (error)
       return error;
 

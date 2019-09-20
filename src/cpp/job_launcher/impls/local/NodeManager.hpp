@@ -25,6 +25,9 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/system/FileMonitor.hpp>
 
+#include <impls/JobRepository.hpp>
+#include <impls/JobStatusNotifier.hpp>
+
 #include "FileUtils.hpp"
 #include "NetworkStateListener.hpp"
 
@@ -42,7 +45,8 @@ public:
                const boost::posix_time::time_duration& nodeConnectionTimeout);
    virtual ~NodeManager() {}
 
-   core::Error init();
+   core::Error init(const JobRepositoryPtr& jobRepository,
+                    const JobStatusNotifierPtr& notifier);
 
    std::vector<std::string> nodeAddresses(const std::string& host);
 
@@ -66,6 +70,9 @@ public:
 private:
    boost::asio::io_service& ioService_;
    FileUtils& fileUtils_;
+
+   JobRepositoryPtr jobRepository_;
+   JobStatusNotifierPtr notifier_;
 
    // timer which periodically checks for file monitor events
    boost::shared_ptr<boost::asio::deadline_timer> fileMonitorCheckTimer_;
@@ -132,6 +139,19 @@ private:
    bool onJobStatusStreamChunk(const core::http::Response& response,
                                const std::string& chunk,
                                const std::string& node);
+
+   void getJob(const std::string& jobId,
+               const std::string& node);
+
+   static void onGetJobResponseCallback(const boost::weak_ptr<NodeManager>& weak,
+                                        const core::http::Response& response);
+
+   void onGetJobResponse(const core::http::Response& response);
+
+   static void onGetJobErrorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                     const core::Error& error);
+
+   void onGetJobError(const core::Error& error);
 
    static void onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak);
    void onNetworkStateChanged();
