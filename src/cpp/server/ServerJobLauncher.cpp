@@ -1180,11 +1180,11 @@ void constructJob(const std::string& sessionUrl,
    if (!launchParams.queues().empty())
       pJob->queues = launchParams.queues();
 
+   // enable stderr logging so any logs are available in the job output
+   pJob->args.push_back("--log-stderr");
+
    if (isContainerSession)
    {
-      // enable stderr logging since containers have an ephemeral syslog
-      pJob->args.push_back("--log-stderr");
-
       if (getServerBoolOption(kLauncherSessionsCreateContainerUser))
       {
          // create user within the container
