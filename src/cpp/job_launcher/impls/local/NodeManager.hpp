@@ -97,8 +97,11 @@ private:
       core::http::ResponseHandler onResponse;
       core::http::ErrorHandler onError;
       core::http::ChunkHandler onChunk;
+      boost::weak_ptr<core::http::IAsyncClient> client;
    };
 
+   std::uintmax_t connectionId_;
+   std::map<std::string, std::uintmax_t> nodeDownloads_;
    std::map<std::string, boost::weak_ptr<ConnectionState>> nodeStreams_;
 
    core::Error populateIpAddresses();
@@ -122,6 +125,15 @@ private:
    void updateNetworkFromFile(const core::FilePath& file,
                               bool removed = false);
 
+   void fetchNodeJobState(const std::string& node);
+
+   std::uintmax_t incrementConnectionId(const std::string& node,
+                                        bool saveId);
+
+   std::uintmax_t currentNodeDownloadId(const std::string& node);
+
+   void stopNodeStream(const std::string& node);
+
    void startJobStatusStream(const std::string& node);
 
    static void onJobStatusStreamErrorCallback(const boost::weak_ptr<NodeManager>& weak,
@@ -140,18 +152,30 @@ private:
                                const std::string& chunk,
                                const std::string& node);
 
-   void getJob(const std::string& jobId,
-               const std::string& node);
+   void getJob(const std::string& node,
+               const std::string& jobId);
 
    static void onGetJobResponseCallback(const boost::weak_ptr<NodeManager>& weak,
-                                        const core::http::Response& response);
+                                        const core::http::Response& response,
+                                        const std::string& node,
+                                        std::uintmax_t connectionId,
+                                        const std::string& jobId);
 
-   void onGetJobResponse(const core::http::Response& response);
+   void onGetJobResponse(const core::http::Response& response,
+                         const std::string& node,
+                         std::uintmax_t connectionId,
+                         const std::string& jobId);
 
    static void onGetJobErrorCallback(const boost::weak_ptr<NodeManager>& weak,
-                                     const core::Error& error);
+                                     const core::Error& error,
+                                     const std::string& node,
+                                     std::uintmax_t connectionId,
+                                     const std::string& jobId);
 
-   void onGetJobError(const core::Error& error);
+   void onGetJobError(const core::Error& error,
+                      const std::string& node,
+                      std::uintmax_t connectionId,
+                      const std::string& jobId);
 
    static void onNetworkStateChangedCallback(const boost::weak_ptr<NodeManager>& weak);
    void onNetworkStateChanged();

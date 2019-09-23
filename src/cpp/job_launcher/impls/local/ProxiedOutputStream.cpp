@@ -38,6 +38,7 @@ ProxiedOutputStream::ProxiedOutputStream(const boost::shared_ptr<NodeManager>& n
                                          OnOutputStreamDataFunc onData,
                                          OnOutputStreamErrorFunc onError) :
    OutputStream(onData, onError),
+   nodeManager_(nodeManager),
    node_(node),
    outputType_(outputType),
    encodedJobId_(encodedJobId),

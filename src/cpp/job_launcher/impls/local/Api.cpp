@@ -868,8 +868,8 @@ Api::createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtili
                       nodeManager_,
                       request->requestId,
                       pJob->host,
-                      request->requestUsername,
                       request->encodedJobId,
+                      request->requestUsername,
                       onDataCallback));
    }
    else
