@@ -41,7 +41,7 @@ const ValueToNameMap JobOperation::valueToName =
    {Suspend, "suspend"},
    {Resume, "resume"},
    {Stop, "stop"},
-   {Kill, "cancel"},
+   {Kill, "kill"},
    {Cancel, "cancel"}
 };
 

@@ -53,7 +53,7 @@ public:
        core::system::AsioProcessSupervisor& supervisor,
        const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin);
 
-   virtual ~Api() {}
+   virtual ~Api();
    virtual core::Error init();
 
    size_t numJobs() const;

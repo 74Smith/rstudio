@@ -53,6 +53,7 @@ public:
                                        std::list<std::string>* pOutAddresses);
 
    core::Error writeIpAddressesFile(const std::list<std::string>& ipAddresses);
+   core::Error removeIpAddressesFile();
 
    core::FilePath rootJobsPath() const { return rootJobsPath_; }
 

@@ -247,12 +247,8 @@ void NodeManager::onFilesChanged(const std::vector<FileChangeEvent>& events)
 {
    for (const FileChangeEvent& event : events)
    {
-      // skip removed files - this indicates the job was pruned but we handle pruning
-      // of the job object internall ourselves
-      if (event.type() == FileChangeEvent::FileRemoved)
-         continue;
-
-      updateNetworkFromFile(FilePath(event.fileInfo().absolutePath()));
+      updateNetworkFromFile(FilePath(event.fileInfo().absolutePath()),
+                            event.type() == FileChangeEvent::FileRemoved);
    }
 }
 
@@ -836,7 +832,8 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
       // the jobID we received from the launcher is encoded - we need to decode it so
       // we have the plugin's internal ID for the job
       std::string cluster;
-      if (!util::decodeJobId(jobId, &cluster, &jobId))
+      std::string decodedJobId;
+      if (!util::decodeJobId(jobId, &cluster, &decodedJobId))
       {
          onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
                                             "Received invalid malformed job ID in stream object: " + object,
@@ -845,7 +842,7 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
       }
 
       // check to see if we already have an entry for this job
-      JobPtr existingJob = jobRepository_->getJobById(jobId, "*");
+      JobPtr existingJob = jobRepository_->getJobById(decodedJobId, "*");
       if (existingJob)
       {
          // job exists in memory, compare its status, and if it differs,

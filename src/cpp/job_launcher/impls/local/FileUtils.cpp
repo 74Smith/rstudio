@@ -376,6 +376,12 @@ Error FileUtils::writeIpAddressesFile(const std::list<std::string>& ipAddresses)
    return writeStringToFile(addrsFile, fileContents);
 }
 
+Error FileUtils::removeIpAddressesFile()
+{
+   FilePath addrsFile = jobsPath_.childPath("addrs");
+   return addrsFile.removeIfExists();
+}
+
 } // namespace local
 } // namespace impls
 } // namespace job_launcher

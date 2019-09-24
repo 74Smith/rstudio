@@ -43,6 +43,7 @@ Field name | Description
 messageType | The type ID of the message. The ID for a given message type can be found in the section for the given message.
 requestId | The monotonically increasing request ID for this request. This should be saved by the plugin for use in responses.
 username | The username of the user that initiated the request. Used for auditing/security purposes. Some requests have the ability to specify `*` for this value, indicating all users' information should be returned. This can occur if a super user (admin user) makes a request, or if authorization is disabled.
+requestUsername | The actual username used when the request was submitted. This should be ignored in most plugins, and the `username` value above should be used. This field is provided for additional information if needed.
 
 **PluginResponse** (sent by the plugin to the `rstudio-launcher` binary)
 
@@ -259,6 +260,7 @@ Field name | Description | Value
 messageType | | 3
 username | The name of the user requesting job information. If all users' job information should be returned, this field will be "*". You must ensure the security of job objects and only allow authorized users access to their own jobs, as appropriate. | String
 jobId | The job ID to get information for. If all of the user's jobs information is requested, this will be "*". If username is "*", all jobs (for all users) in the entire system should be returned. | String
+encodedJobId | The job ID that the user requested, which is an encoded value which includes cluster information. This should be ignored by most plugins, but is provided for additional information. | String
 tags | If populated, return only jobs that match all specified tags. | String Array
 startTime | A time in the format `YYYY-MM-DDThh:mm:ss` indicating the earliest UTC submission time. Only jobs submitted at or after this point in time will be included in the result set. | String, optional.
 endTime | A time in the format `YYYY-MM-DDThh:mm:ss` indicating the latest UTC submission time. Only jobs submitted at or before this point in time will be included in the result set. | String, optional.
@@ -286,6 +288,7 @@ Field name | Description | Value
 messageType | | 4
 username | The name of the user requesting job information. If all users' job statuses should be streamed, this field will be "*". You must ensure the security of job objects and only allow authorized users access to their own jobs, as appropriate. | String
 jobId | The job ID to stream status for. If all of a particular users' job statuses should be streamed, this will be "*". | String
+encodedJobId | The job ID that the user requested, which is an encoded value which includes cluster information. This should be ignored by most plugins, but is provided for additional information. | String
 cancel | Flag used to indicate if the stream should be canceled. When this is set, the original `requestId` of the start of the stream will be used. | Boolean
 
 Once the stream has been started, the plugin is responsible for sending updates as they occur. If the stream should be canceled, a second `JobStatusRequest` will be sent with the cancel flag set to `true` and the `requestId` set to the same value as the `requestId` used to start the stream. When the stream is canceled, the plugin should stop sending updates for the particular stream.
@@ -299,6 +302,7 @@ Field name | Description | Value
 messageType | | 3
 sequences | An array of stream sequences indicating which requests this update satisfies. | StreamSequence Array
 jobId | The ID of the job which status has changed. | String
+encodedJobId | The job ID that the user requested, which is an encoded value which includes cluster information. This should be ignored by most plugins, but is provided for additional information. | String
 jobName | The name of the job. | String
 status | The status of the job. | String
 
@@ -415,6 +419,7 @@ Field name | Description | Value
 messageType | | 5
 username | Username of the initiator of this request. "*" if requested by a super user or auth is disabled. You must ensure that users can only control their own jobs, as appropriate. | String
 jobId | The job ID of the job to control. | String
+encodedJobId | The job ID that the user requested, which is an encoded value which includes cluster information. This should be ignored by most plugins, but is provided for additional information. | String
 operation | The operation to perform. | `JobOperation` (described below).
 
 
@@ -484,6 +489,7 @@ Field name | Description | Value
 messageType | | 7
 username | The username of the requestor. "*" if requested by a super user or auth is disabled. You must ensure that users can only view the resource utilization of their own jobs, as appropriate. | String
 jobId | The ID of the job for which to get resource utilization. | String
+encodedJobId | The job ID that the user requested, which is an encoded value which includes cluster information. This should be ignored by most plugins, but is provided for additional information. | String
 cancel | Flag used to indicate if the stream should be canceled. When this is set, the original `requestId` of the start of the stream will be used. | Boolean
 
 Once the stream has been started, the plugin is responsible for sending updates as they occur. If the stream should be canceled, a second `JobResourceUtilizationRequest` will be sent with the cancel flag set to `true` and the `requestId` set to the same value as the `requestId` used to start the stream. When the stream is canceled, the plugin should stop sending updates for the particular stream.
@@ -523,6 +529,7 @@ Field name | Description | Value
 messageType | | 8
 username | The username of the requestor. "*" if requested by a super user or auth is disabled. You must ensure that users can only view the network info of their own jobs, as appropriate. | String
 jobId | The ID of the job. | String
+encodedJobId | The job ID that the user requested, which is an encoded value which includes cluster information. This should be ignored by most plugins, but is provided for additional information. | String
 
 
 **JobNetworkResponse**

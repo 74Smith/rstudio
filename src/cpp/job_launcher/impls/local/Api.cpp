@@ -918,6 +918,13 @@ size_t Api::numJobs() const
    return jobRepository_->numJobs();
 }
 
+Api::~Api()
+{
+   // signify to any nodes in the cluster that this node is going down
+   // by removing its address file
+   fileUtils_.removeIpAddressesFile();
+}
+
 } // namespace local
 } // namespace impls
 } // namespace job_launcher
