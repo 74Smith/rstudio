@@ -444,18 +444,32 @@ boost::optional<SessionServer> getLaunchServerFromUrl(const std::string& url)
 
 ProgramStatus initializeOptions(const QStringList& arguments)
 {
-   return ProgramStatus::run();
+   ProgramStatus status = desktop::optionsPro().read(arguments);
+   if (status.exit())
+   {
+      if (status.exitCode() == EXIT_FAILURE)
+      {
+         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                              desktop::activation().editionName(),
+                              QStringLiteral("Error reading command-line arguments: %1 exiting")
+                                 .arg(desktop::activation().editionName()));
+         errorMsg.addButton(QMessageBox::Close);
+         errorMsg.setWindowFlag(Qt::WindowContextHelpButtonHint, false);
+         errorMsg.exec();
+      }
+   }
+
+   return status;
 }
 
 std::string getSessionServer()
 {
-   return std::string();
+   return desktop::optionsPro().getSessionServer();
 }
 
 std::string getSessionUrl()
 {
-   return std::string();
->>>>>>> open-source/master
+   return desktop::optionsPro().getSessionUrl();
 }
 
 } // anonymous namespace

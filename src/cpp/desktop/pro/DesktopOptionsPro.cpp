@@ -87,15 +87,14 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
          value<bool>(&autoDetectLicenseServer_)->default_value(true),
          "auto detect floating license server");
 
-   std::vector<std::string> fileIgnored;
-   options_description files("files");
-   files.add_options()
-      ("file",
-       value<std::vector<std::string>>(&fileIgnored)->default_value(std::vector<std::string>(), ""),
-       "file(s) to open");
-
    options_description launcher("launcher");
    launcher.add_options()
+      ("session-server",
+       value<std::string>(&sessionServer_)->default_value(""),
+       "session server to connect on application start")
+      ("session-url",
+       value<std::string>(&sessionUrl_)->default_value(""),
+       "the URL of the session to connect to on application start")
       ("launcher-server-auth-refresh-seconds",
        value<int>(&launcherServerAuthRefreshSeconds_)->default_value(300),
        "amount of seconds between automatic auth refreshes for connected launcher servers")
@@ -103,12 +102,19 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
        value<int>(&sessionServerConnectionTimeoutSeconds_)->default_value(3),
        "number of seconds to wait when connected to session servers before it is considered timed out");
 
+   std::vector<std::string> fileIgnored;
+   options_description files("files");
+   files.add_options()
+      ("file",
+       value<std::vector<std::string>>(&fileIgnored)->default_value(std::vector<std::string>(), ""),
+       "file(s) to open");
+
    FilePath defaultConfigPath = getProConfigPath();
    std::string configFile = defaultConfigPath.exists() ?
                                  defaultConfigPath.absolutePath() : "";
    program_options::OptionsDescription optionsDesc("rstudio-pro", configFile);
 
-   optionsDesc.commandLine.add(diagnostic).add(license).add(files).add(launcher);
+   optionsDesc.commandLine.add(diagnostic).add(license).add(launcher).add(files);
    optionsDesc.configFile.add(diagnostic).add(license).add(launcher);
    optionsDesc.positionalOptions.add("file", -1);
 
@@ -188,7 +194,17 @@ bool OptionsPro::getAutodetectLicenseServer() const
    return autoDetectLicenseServer_;
 }
 
-boost::posix_time::time_duration OptionsPro::launcherServerAuthRefreshSeconds() const
+std::string OptionsPro::getSessionServer() const
+{
+   return sessionServer_;
+}
+
+std::string OptionsPro::getSessionUrl() const
+{
+   return sessionUrl_;
+}
+
+boost::posix_time::time_duration OptionsPro::getLauncherServerAuthRefreshSeconds() const
 {
    if (launcherServerAuthRefreshSeconds_ <= 0)
       return boost::posix_time::pos_infin;
@@ -196,7 +212,7 @@ boost::posix_time::time_duration OptionsPro::launcherServerAuthRefreshSeconds() 
    return boost::posix_time::seconds(launcherServerAuthRefreshSeconds_);
 }
 
-boost::posix_time::time_duration OptionsPro::sessionServerConnectionTimeoutSeconds() const
+boost::posix_time::time_duration OptionsPro::getSessionServerConnectionTimeoutSeconds() const
 {
    if (sessionServerConnectionTimeoutSeconds_ <= 0)
       return boost::posix_time::pos_infin;

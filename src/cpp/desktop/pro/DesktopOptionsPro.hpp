@@ -69,8 +69,10 @@ public:
    bool getAutodetectLicenseServer() const;
 
    // not persisted: only changed with conf file or command-line
-   boost::posix_time::time_duration launcherServerAuthRefreshSeconds() const;
-   boost::posix_time::time_duration sessionServerConnectionTimeoutSeconds() const;
+   std::string getSessionServer() const;
+   std::string getSessionUrl() const;
+   boost::posix_time::time_duration getLauncherServerAuthRefreshSeconds() const;
+   boost::posix_time::time_duration getSessionServerConnectionTimeoutSeconds() const;
 
 private:
    OptionsPro() : settings_(
@@ -91,6 +93,8 @@ private:
    boost::optional<std::string> licenseProxy_;
    boost::optional<std::string> licenseServer_;
    bool autoDetectLicenseServer_ = true;
+   std::string sessionServer_;
+   std::string sessionUrl_;
    int launcherServerAuthRefreshSeconds_;
    int sessionServerConnectionTimeoutSeconds_;
 };

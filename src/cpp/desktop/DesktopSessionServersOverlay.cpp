@@ -268,7 +268,7 @@ Error SessionServer::test()
    {
       error = http::sendRequest(url.hostname(),
                                 url.portStr(),
-                                desktop::optionsPro().sessionServerConnectionTimeoutSeconds(),
+                                desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
                                 request,
                                 &response);
    }
@@ -277,7 +277,7 @@ Error SessionServer::test()
       error = http::sendSslRequest(url.hostname(),
                                    url.portStr(),
                                    true,
-                                   desktop::optionsPro().sessionServerConnectionTimeoutSeconds(),
+                                   desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
                                    request,
                                    &response);
    }
