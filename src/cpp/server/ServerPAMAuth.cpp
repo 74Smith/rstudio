@@ -87,6 +87,9 @@ const char * const kFormAction = "formAction";
 
 const char * const kStaySignedInDisplay = "staySignedInDisplay";
 
+const char * const kAuthTimeoutMinutes = "authTimeoutMinutes";
+const char * const kAuthTimeoutMinutesDisplay = "authTimeoutMinutesDisplay";
+
 std::string applicationURL(const http::Request& request,
                            const std::string& path = std::string())
 {
@@ -214,6 +217,9 @@ void signIn(const http::Request& request,
    variables["publicKeyUrl"] = applicationURL(request, kPublicKey);
    
    variables[kStaySignedInDisplay] = canStaySignedIn() ? "block" : "none";
+   int timeoutMinutes = server::options().authTimeoutMinutes();
+   variables[kAuthTimeoutMinutesDisplay] = timeoutMinutes > 0 ? "block" : "none";
+   variables[kAuthTimeoutMinutes] = safe_convert::numberToString(timeoutMinutes);
    if (server::options().authEncryptPassword())
       variables[kFormAction] = "action=\"javascript:void\" "
                                "onsubmit=\"submitRealForm();return false\"";
