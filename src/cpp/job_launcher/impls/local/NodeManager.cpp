@@ -258,67 +258,66 @@ void NodeManager::updateNetworkFromFile(const FilePath& file,
    if (!file.isRegularFile() || file.filename() != "addrs")
       return;
 
-   LOCK_MUTEX(mutex_)
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   // ip address file was created or modified
+   // add its information saved in the file
+   std::string host = file.parent().filename();
+
+   if (!removed)
    {
-      // ip address file was created or modified
-      // add its information saved in the file
-      std::string host = file.parent().filename();
-
-      if (!removed)
+      std::list<std::string> ipAddresses;
+      Error error = fileUtils_.readIpAddressesFromFile(file, &ipAddresses);
+      if (error)
       {
-         std::list<std::string> ipAddresses;
-         Error error = fileUtils_.readIpAddressesFromFile(file, &ipAddresses);
-         if (error)
-         {
-            LOG_ERROR(error);
-            LOG_ERROR_MESSAGE("Could not update IP addresses for node " + host);
-            return;
-         }
+         LOG_ERROR(error);
+         LOG_ERROR_MESSAGE("Could not update IP addresses for node " + host);
+         return;
+      }
 
-         // ensure we don't save any addresses from the node that we share
-         // to ensure that we don't attempt to connect to ourselves
-         // (some docker addresses may be present on all nodes in a fleet, for example)
-         std::list<std::string> uniqueAddresses;
-         for (const std::string& address : ipAddresses)
-         {
-            bool skipAddress = false;
+      // ensure we don't save any addresses from the node that we share
+      // to ensure that we don't attempt to connect to ourselves
+      // (some docker addresses may be present on all nodes in a fleet, for example)
+      std::list<std::string> uniqueAddresses;
+      for (const std::string& address : ipAddresses)
+      {
+         bool skipAddress = false;
 
-            for (const std::string& ourAddress : ipAddresses_[hostname_])
+         for (const std::string& ourAddress : ipAddresses_[hostname_])
+         {
+            if (address == ourAddress)
             {
-               if (address == ourAddress)
-               {
-                  skipAddress = true;
-                  break;
-               }
+               skipAddress = true;
+               break;
             }
-
-            if (!skipAddress)
-               uniqueAddresses.push_back(address);
          }
-         ipAddresses_[host] = uniqueAddresses;
 
-         // ensure we stream the job statuses from the node (if not already doing so)
-         if (!ipAddresses.empty())
-            fetchNodeJobState(host);
+         if (!skipAddress)
+            uniqueAddresses.push_back(address);
       }
-      else
-      {
-         // file was deleted - perhaps intentionall to remove the node from the pool
-         // in that case, delete its cached information
-         ipAddresses_.erase(host);
+      ipAddresses_[host] = uniqueAddresses;
 
-         // stop streaming connection to the node if we have one
-         stopNodeStream(host);
-      }
+      // ensure we stream the job statuses from the node (if not already doing so)
+      if (!ipAddresses.empty())
+         fetchNodeJobState(lock, host);
    }
-   END_LOCK_MUTEX
+   else
+   {
+      // file was deleted - perhaps intentionall to remove the node from the pool
+      // in that case, delete its cached information
+      ipAddresses_.erase(host);
+
+      // stop streaming connection to the node if we have one
+      stopNodeStream(lock, host);
+   }
 
    return;
 }
 
-void NodeManager::fetchNodeJobState(const std::string& node)
+void NodeManager::fetchNodeJobState(const boost::unique_lock<boost::mutex>& lock,
+                                    const std::string& node)
 {
-   // REQUIRES PRIOR SYNCHRONIZATION
+   BOOST_ASSERT(lock.owns_lock());
 
    // only attempt to connect if we have addresses to connect to
    auto iter = ipAddresses_.find(node);
@@ -343,7 +342,7 @@ void NodeManager::fetchNodeJobState(const std::string& node)
 
    // save our "connection id" to indicate that we are in the process of fetching job state for the node
    // any previously issued connection IDs will be invalidated so we do not overwrite with stale information
-   std::uintmax_t connectionId = incrementConnectionId(node, true);
+   std::uintmax_t connectionId = incrementConnectionId(lock, node, true);
 
    std::string uri = "/jobs";
    auto onResponse = boost::bind(&NodeManager::onGetJobResponseCallback,
@@ -360,10 +359,11 @@ void NodeManager::fetchNodeJobState(const std::string& node)
    connectToNextAddress(state);
 }
 
-std::uintmax_t NodeManager::incrementConnectionId(const std::string& node,
+std::uintmax_t NodeManager::incrementConnectionId(const boost::unique_lock<boost::mutex>& lock,
+                                                  const std::string& node,
                                                   bool saveId)
 {
-   // REQUIRES PRIOR SYNCHRONIZATION
+   BOOST_ASSERT(lock.owns_lock());
 
    std::uintmax_t id = ++connectionId_;
    if (saveId)
@@ -371,9 +371,10 @@ std::uintmax_t NodeManager::incrementConnectionId(const std::string& node,
    return id;
 }
 
-std::uintmax_t NodeManager::currentNodeDownloadId(const std::string& node)
+std::uintmax_t NodeManager::currentNodeDownloadId(const boost::unique_lock<boost::mutex>& lock,
+                                                  const std::string& node)
 {
-   // REQUIRES PRIOR SYNCHRONIZATION
+   BOOST_ASSERT(lock.owns_lock());
 
    auto iter = nodeDownloads_.find(node);
    if (iter == nodeDownloads_.end())
@@ -382,9 +383,10 @@ std::uintmax_t NodeManager::currentNodeDownloadId(const std::string& node)
    return iter->second;
 }
 
-void NodeManager::stopNodeStream(const std::string& node)
+void NodeManager::stopNodeStream(const boost::unique_lock<boost::mutex>& lock,
+                                 const std::string& node)
 {
-   // REQUIRES PRIOR SYNCHRONIZATION
+   BOOST_ASSERT(lock.owns_lock());
 
    auto nodeIter = nodeStreams_.find(node);
    if (nodeIter != nodeStreams_.end())
@@ -403,40 +405,38 @@ void NodeManager::stopNodeStream(const std::string& node)
 void NodeManager::getJob(const std::string& node,
                          const std::string& jobId)
 {
-   boost::shared_ptr<ConnectionState> connectionState;
+   boost::unique_lock<boost::mutex> lock(mutex_);
 
-   LOCK_MUTEX(mutex_)
+   boost::weak_ptr<ConnectionState> weak = nodeStreams_[node];
+   boost::shared_ptr<ConnectionState> state = weak.lock();
+   if (!state)
    {
-      boost::weak_ptr<ConnectionState> weak = nodeStreams_[node];
-      boost::shared_ptr<ConnectionState> state = weak.lock();
-      if (!state)
-      {
-         LOG_ERROR_MESSAGE("Could not fetch job " + jobId + " from node " + node +
-                           " - no connection state available");
-         return;
-      }
+      LOG_ERROR_MESSAGE("Could not fetch job " + jobId + " from node " + node +
+                        " - no connection state available");
+      return;
+   }
 
-      // make a copy of the state so we do not modify the state being used for streaming
-      connectionState.reset(new ConnectionState(*state.get()));
-      connectionState->uri = "/jobs/" + jobId;
+   // make a copy of the state so we do not modify the state being used for streaming
+   boost::shared_ptr<ConnectionState> connectionState(new ConnectionState(*state.get()));
+   connectionState->uri = "/jobs/" + jobId;
 
-      // get a connection ID for this request - this will allow us to ignore
-      // the response if it is older than a full jobs download for the node
-      std::uintmax_t connectionId = incrementConnectionId(node, false);
+   // get a connection ID for this request - this will allow us to ignore
+   // the response if it is older than a full jobs download for the node
+   std::uintmax_t connectionId = incrementConnectionId(lock, node, false);
 
-      auto onResponse = boost::bind(&NodeManager::onGetJobResponseCallback,
-                                    boost::weak_ptr<NodeManager>(shared_from_this()),
-                                    _1, node, connectionId, jobId);
+   lock.unlock();
 
-      auto onError = boost::bind(&NodeManager::onGetJobErrorCallback,
+   auto onResponse = boost::bind(&NodeManager::onGetJobResponseCallback,
                                  boost::weak_ptr<NodeManager>(shared_from_this()),
                                  _1, node, connectionId, jobId);
 
-      connectionState->onResponse = onResponse;
-      connectionState->onError = onError;
-      connectionState->onChunk = boost::function<bool(const http::Response&, const std::string&)>();
-   }
-   END_LOCK_MUTEX
+   auto onError = boost::bind(&NodeManager::onGetJobErrorCallback,
+                              boost::weak_ptr<NodeManager>(shared_from_this()),
+                              _1, node, connectionId, jobId);
+
+   connectionState->onResponse = onResponse;
+   connectionState->onError = onError;
+   connectionState->onChunk = boost::function<bool(const http::Response&, const std::string&)>();
 
    connectToNextAddress(connectionState);
 }
@@ -458,14 +458,14 @@ void NodeManager::onGetJobError(const Error& error,
                                 std::uintmax_t connectionId,
                                 const std::string& jobId)
 {
-   LOCK_MUTEX(mutex_)
-   {
-      // if this get job request is stale, just ignore the failure
-      // since we have a newer full download request
-      if (currentNodeDownloadId(node) > connectionId)
-         return;
-   }
-   END_LOCK_MUTEX
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   // if this get job request is stale, just ignore the failure
+   // since we have a newer full download request
+   if (currentNodeDownloadId(lock, node) > connectionId)
+      return;
+
+   lock.unlock();
 
    LOG_ERROR(error);
 
@@ -487,7 +487,7 @@ void NodeManager::onGetJobError(const Error& error,
          if (jobId == "*")
          {
             boost::unique_lock<boost::mutex> lock(mutex_);
-            instance->fetchNodeJobState(node);
+            instance->fetchNodeJobState(lock, node);
          }
          else
             instance->getJob(node, jobId);
@@ -517,12 +517,12 @@ void NodeManager::onGetJobResponse(const http::Response& response,
                                    const std::string& jobId)
 {
    // ignore this response if the connection ID is older than a full download for this node
-   LOCK_MUTEX(mutex_)
-   {
-      if (currentNodeDownloadId(node) > connectionId)
-         return;
-   }
-   END_LOCK_MUTEX
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   if (currentNodeDownloadId(lock, node) > connectionId)
+      return;
+
+   lock.unlock();
 
    if (response.statusCode() != http::status::Ok)
    {

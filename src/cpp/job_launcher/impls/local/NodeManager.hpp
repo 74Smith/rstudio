@@ -125,14 +125,18 @@ private:
    void updateNetworkFromFile(const core::FilePath& file,
                               bool removed = false);
 
-   void fetchNodeJobState(const std::string& node);
+   void fetchNodeJobState(const boost::unique_lock<boost::mutex>& lock,
+                          const std::string& node);
 
-   std::uintmax_t incrementConnectionId(const std::string& node,
+   std::uintmax_t incrementConnectionId(const boost::unique_lock<boost::mutex>& lock,
+                                        const std::string& node,
                                         bool saveId);
 
-   std::uintmax_t currentNodeDownloadId(const std::string& node);
+   std::uintmax_t currentNodeDownloadId(const boost::unique_lock<boost::mutex>& lock,
+                                        const std::string& node);
 
-   void stopNodeStream(const std::string& node);
+   void stopNodeStream(const boost::unique_lock<boost::mutex>& lock,
+                       const std::string& node);
 
    void startJobStatusStream(const std::string& node);
 
