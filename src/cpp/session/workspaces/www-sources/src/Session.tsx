@@ -117,7 +117,7 @@ export default class Session extends React.Component <ISessionProps> {
           <div className="itemDetails">
 
             <div className="itemHeader">
-              <a className="itemTitle" href="#" onClick={this.navigate}>{truncName}</a>
+              <a className="itemTitle" href="#" title={nameFormatted} onClick={this.navigate}>{truncName}</a>
               <div className="actionBar inline showTitles smallBar">
                 <button className="action" onClick={this.showInfo} style={{padding: '0px'}}>
                   <span className="infoIcon glyphicon glyphicon-info-sign"/>
@@ -139,6 +139,11 @@ export default class Session extends React.Component <ISessionProps> {
                   }
                   { session.r_version_label ? "(" + session.r_version_label + ")" : "" }
                 </span>
+                {!!session.label &&
+                  <span className="chunk">
+                    {session.label}
+                  </span>
+                }
               </div>
               <div className="itemInfo">
                 <span className="chunk">{getTruncatedString(session.working_dir_formatted)}</span>
