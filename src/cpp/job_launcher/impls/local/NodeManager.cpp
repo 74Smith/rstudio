@@ -135,34 +135,23 @@ std::vector<std::string> NodeManager::nodeAddresses(const std::string& host)
 
 void NodeManager::registerFileMonitor()
 {
-   auto onError = [this](const Error& error)
-   {
-      LOG_ERROR(error);
-
-      // unregister existing file monitors
-      LOCK_MUTEX(mutex_)
-      {
-         if (addrsHandle_.has_value())
-         {
-            file_monitor::unregisterMonitor(addrsHandle_.get());
-            addrsHandle_ = boost::none;
-         }
-      }
-      END_LOCK_MUTEX
-
-      // attempt to reregister the monitor
-      registerFileMonitor();
-   };
-
    // register monitor to listen for addrs file changes - this informs of of the available
    // notes to communicate with for load balancing purposes
    file_monitor::Callbacks callbacks;
+
+   auto onError = boost::bind(
+            &NodeManager::onFileMonitorErrorCallback,
+            boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
+            _1);
+
    callbacks.onRegistrationError = onError;
    callbacks.onMonitoringError = onError;
+
    callbacks.onFilesChanged = boost::bind(
             &NodeManager::onFilesChangedCallback,
             boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
             _1);
+
    callbacks.onRegistered = boost::bind(
             &NodeManager::onFileMonitorRegisteredCallback,
             boost::weak_ptr<NodeManager>(boost::static_pointer_cast<NodeManager>(shared_from_this())),
@@ -180,6 +169,54 @@ void NodeManager::registerFileMonitor()
    END_LOCK_MUTEX
 
    pollFileMonitor();
+}
+
+void NodeManager::onFileMonitorErrorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                             const Error& error)
+{
+   if (boost::shared_ptr<NodeManager> instance = weak.lock())
+   {
+      instance->onFileMonitorError(error);
+   }
+}
+
+void NodeManager::onFileMonitorError(const Error& error)
+{
+   LOG_ERROR(error);
+
+   // unregister existing file monitors
+   LOCK_MUTEX(mutex_)
+   {
+      if (addrsHandle_.has_value())
+      {
+         file_monitor::unregisterMonitor(addrsHandle_.get());
+         addrsHandle_ = boost::none;
+      }
+   }
+   END_LOCK_MUTEX
+
+   // attempt to reregister the monitor after a delay - this ensures that if
+   // there is a continual failure that we don't just spin and chew up the CPU
+   // however, since this is a critical component we need to keep trying the operation indefinitely
+   boost::shared_ptr<boost::asio::deadline_timer> timer(new boost::asio::deadline_timer(ioService_));
+   timer->expires_from_now(boost::posix_time::seconds(5));
+
+   boost::weak_ptr<NodeManager> weak(shared_from_this());
+
+   auto onTimerExpiration = [=](const boost::system::error_code& ec)
+   {
+      if (ec == boost::asio::error::operation_aborted)
+         return;
+
+      if (boost::shared_ptr<NodeManager> instance = weak.lock())
+      {
+         instance->registerFileMonitor();
+      }
+
+      timer->cancel();
+   };
+
+   timer->async_wait(onTimerExpiration);
 }
 
 void NodeManager::pollFileMonitorCallback(const boost::weak_ptr<NodeManager>& weak,
@@ -303,7 +340,7 @@ void NodeManager::updateNetworkFromFile(const FilePath& file,
    }
    else
    {
-      // file was deleted - perhaps intentionall to remove the node from the pool
+      // file was deleted - perhaps intentional to remove the node from the pool
       // in that case, delete its cached information
       ipAddresses_.erase(host);
 

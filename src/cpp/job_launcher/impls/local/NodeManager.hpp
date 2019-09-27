@@ -118,6 +118,10 @@ private:
    void onFileMonitorRegistered(core::system::file_monitor::Handle handle,
                                 const tree<core::FileInfo>& files);
 
+   static void onFileMonitorErrorCallback(const boost::weak_ptr<NodeManager>& weak,
+                                          const core::Error& error);
+   void onFileMonitorError(const core::Error& error);
+
    static void onFilesChangedCallback(const boost::weak_ptr<NodeManager>& weak,
                                       const std::vector<core::system::FileChangeEvent>& events);
    void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events);
