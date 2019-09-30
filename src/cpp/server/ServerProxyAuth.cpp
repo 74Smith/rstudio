@@ -92,7 +92,8 @@ void setAuthCookie(const core::http::Request& request,
                    http::Response* pResponse)
 {
    bool secureCookie = options().authCookiesForceSecure() ||
-                       options().getOverlayOption("ssl-enabled") == "1";
+                       options().getOverlayOption("ssl-enabled") == "1" ||
+                       boost::algorithm::starts_with(request.absoluteUri(), "https");
 
    core::http::secure_cookie::set(kUserIdCookie,
                                   username,

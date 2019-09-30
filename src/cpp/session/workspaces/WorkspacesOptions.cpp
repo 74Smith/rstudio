@@ -102,7 +102,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "whether or not jupyter labs jobs are enabled")
          ("jupyter-notebooks-enabled",
           value<std::string>(&jupyterNotebooksEnabled_)->default_value("0"),
-          "whether or not jupyter notebook jobs are enabled");
+          "whether or not jupyter notebook jobs are enabled")
+         ("use-secure-cookies",
+          value<bool>(&useSecureCookies_)->default_value(false),
+          "whether to mark cookies as secure");
+
    // read any session options that need to be available in workspaces
    options_description session("session") ;
    session.add_options()

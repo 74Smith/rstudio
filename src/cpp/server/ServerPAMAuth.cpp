@@ -265,7 +265,8 @@ void setSignInCookies(const core::http::Request& request,
    int authTimeoutMinutes = server::options().authTimeoutMinutes();
 
    bool secureCookie = options().authCookiesForceSecure() ||
-                       options().getOverlayOption("ssl-enabled") == "1";
+                       options().getOverlayOption("ssl-enabled") == "1" ||
+                       boost::algorithm::starts_with(request.absoluteUri(), "https");
 
    if (authTimeoutMinutes == 0)
    {
@@ -291,7 +292,7 @@ void setSignInCookies(const core::http::Request& request,
                                      secureCookie);
 
       // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
    else
    {
@@ -324,7 +325,7 @@ void setSignInCookies(const core::http::Request& request,
       persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
       pResponse->addCookie(persistCookie);
 
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
 }
 
