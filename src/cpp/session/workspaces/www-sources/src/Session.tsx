@@ -98,6 +98,18 @@ export default class Session extends React.Component <ISessionProps> {
 
     const iconClass = "itemImage " + iconType;
 
+    const isNewSession = new Date().getTime() - new Date(session.created).getTime() < 1000;
+    if (isNewSession) {
+      // we want to remove a class based on static data after an amount of time
+      // so a simple one time forceUpdate feels appropriate in this circumstance
+      const me = this;
+      setTimeout(() => me.forceUpdate(), 2000); 
+    }
+
+    // a very simple outline class instead of doing fancy animations
+    // as it scales with accessibility an meshes with other styles
+    const newOutline = isNewSession ? "newListItem" : "";
+
     const transitionClass = !!this.props.transitioning || status === "suspending" ? "transitioning" : "";
     const nameFormatted = session.display_name_formatted;
     const truncName = getTruncatedString(nameFormatted);
@@ -112,7 +124,7 @@ export default class Session extends React.Component <ISessionProps> {
 
     return (
       <div className={transitionClass}>
-        <div className="listItem navigable" onClick={this.navigate}>
+        <div className={`listItem navigable ${newOutline}`} onClick={this.navigate}>
           <div className={iconClass} />
           <div className="itemDetails">
 
