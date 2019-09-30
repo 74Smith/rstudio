@@ -292,7 +292,7 @@ void NodeManager::onFilesChanged(const std::vector<FileChangeEvent>& events)
 void NodeManager::updateNetworkFromFile(const FilePath& file,
                                         bool removed)
 {
-   if (!file.isRegularFile() || file.filename() != "addrs")
+   if (file.filename() != "addrs")
       return;
 
    boost::unique_lock<boost::mutex> lock(mutex_);
