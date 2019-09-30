@@ -107,7 +107,7 @@ export default class Session extends React.Component <ISessionProps> {
     }
 
     // a very simple outline class instead of doing fancy animations
-    // as it scales with accessibility an meshes with other styles
+    // as it scales with accessibility and meshes with other styles
     const newOutline = isNewSession ? "newListItem" : "";
 
     const transitionClass = !!this.props.transitioning || status === "suspending" ? "transitioning" : "";
