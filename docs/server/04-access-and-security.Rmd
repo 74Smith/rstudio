@@ -226,6 +226,7 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      proxy_set_header X-Forwarded-Host $host;
     }
   }
 }
@@ -252,6 +253,7 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      proxy_set_header X-Forwarded-Host $host;
     }
 ```
 
@@ -260,6 +262,8 @@ After adding these entries you'll then need to restart Nginx so that the proxy s
 ```bash
 sudo /etc/init.d/nginx restart
 ```
+
+Note that RStudio needs the `X-Forwarded-Host` header set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
 
 ### Apache Configuration
 
