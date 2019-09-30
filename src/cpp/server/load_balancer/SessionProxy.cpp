@@ -52,6 +52,9 @@ void writeProxyResponse(
       DIAGNOSTICS("Setting route cookie to " + config().localNode().toString(),
                   ptrConnection->request().uri());
 
+      bool secureCookie = options().authCookiesForceSecure() ||
+                          options().getOverlayOption("ssl-enabled") == "1";
+
       // make a copy of the response so we can add the route cookie
       responseWithRoute.assign(response);
       core::http::secure_cookie::set(kRouteCookie,
@@ -60,7 +63,7 @@ void writeProxyResponse(
                                      boost::posix_time::hours(24 * 365),
                                      "/",
                                      &responseWithRoute,
-                                     options().getOverlayOption("ssl-enabled") == "1");
+                                     secureCookie);
 
       pResponse = &responseWithRoute;
    }

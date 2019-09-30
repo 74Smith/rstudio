@@ -91,6 +91,9 @@ void setAuthCookie(const core::http::Request& request,
                    const std::string& username,
                    http::Response* pResponse)
 {
+   bool secureCookie = options().authCookiesForceSecure() ||
+                       options().getOverlayOption("ssl-enabled") == "1";
+
    core::http::secure_cookie::set(kUserIdCookie,
                                   username,
                                   request,
@@ -98,7 +101,7 @@ void setAuthCookie(const core::http::Request& request,
                                   boost::optional<boost::posix_time::time_duration>(),
                                   "/",
                                   pResponse,
-                                  options().getOverlayOption("ssl-enabled") == "1");
+                                  secureCookie);
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
