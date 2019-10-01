@@ -20,6 +20,8 @@ add_label () {
 
 gather_info () {
   date
+  echo "Server name:"
+  hostname
   add_label "Detect OS"
   OS='cat /etc/*-release'
   DISTRO=$($OS | grep DISTRIB_ID | cut -f2 -d "=")

@@ -83,7 +83,7 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
     const that = this;
     const model = this.props.display.model;
     const sortedSessions = model.sessions.sort((x, y) => {
-      return y.created - x.created;
+      return new Date(y.created).getTime() - new Date(x.created).getTime();
     });
     return sortedSessions.map((s: ISessionFormatted):JSX.Element => {
       const now = new Date().getTime();

@@ -96,10 +96,31 @@ The local plugin does not require configuration, and it is recommended you do no
 | server-user   | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server |
 | thread-pool-size | Size of the thread pool used by the plugin                                                                                        | **N**          | Number of CPUs * 2 |
 | enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled)                                                    | **N**          | 0              |
-| scratch-path | Scratch directory where the plugin writes temporary state                                                                             | **N**          | /var/lib/rstudio-launcher |
+| scratch-path | Scratch directory where the plugin writes temporary state                                                                             | **N**          | /var/lib/rstudio-launcher/{name of plugin} |
 | job-expiry-hours | Number of hours before completed jobs are removed from the system | **N** | 24
 | save-unspecified-output | Enables/disables saving of stdout/stderr that was not specified in submitted jobs. This will allow users to view their output even if they do not explicitly save it, at the cost of disk space. | **N** | 1 |
 | rsandbox-path | Location of `rsandbox` executable. | **N** | /usr/lib/rstudio-server/bin/rsandbox |
+
+##### Load Balancing Considerations
+
+In order to effectively load balance the local plugin, the following must be true across each instance of the plugin that you intend to balance:
+
+* Each hostname of the systems running the local plugin must be unique
+* Each local plugin must be configured the same - the name of the local plugin must also match across all instances in the load balancer pool
+* The `scratch-path` directory above must be located on shared storage so that all instances of the plugin may see the presence of other nodes. It is recommended that you create the directory on NFS first, and change the owner to the `server-user` above so that the directory will be correctly writeable by the plugin. These steps can be performed as follows (assuming default values for configuration are used):
+
+```
+sudo mkdir -p /var/lib/rstudio-launcher/Local
+sudo chown rstudio-server /var/lib/rstudio-launcher/Local
+
+# now, mount the path created above into all hosts that you will be load balancing
+```
+
+* Each local plugin node must be able to directly connect to the launcher service located on other nodes in the load balance pool
+* It is recommended that you use sticky sessions for load balancing so that each user will continue to be redirected to the same launcher instance. This is not required, but provides the most consistent view of the job state of the cluster.
+* When each node comes online, it downloads all jobs from the other nodes in the load balance pool, so if you frequently have a large amount of jobs in memory you may need to raise the `max-message-size` `/etc/rstudio/launcher.conf` parameter described above. The default of 5 MiB should be sufficient for a working load of approximately 1000 jobs (though this will vary based on average job size).
+
+Once these steps have been accomplished, simply start each instance of the launcher/local-plugin that you wish to load balance, and add each node to your desired load balancer.
 
 #### Kubernetes Plugin
 
@@ -114,7 +135,7 @@ It is recommended not to change the default values which come from the Job Launc
 | server-user       | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. | **N**  | rstudio-server     |
 | thread-pool-size  | Size of the thread pool used by the plugin.                                                                                  | **N**          | Number of CPUs * 2 |
 | enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled).                                               | **N**          | 0                  |
-| scratch-path      | Scratch directory where the plugin writes temporary state.                                                                   | **N**          | /var/lib/rstudio-launcher |
+| scratch-path      | Scratch directory where the plugin writes temporary state.                                                                   | **N**          | /var/lib/rstudio-launcher/{name of plugin} |
 | job-expiry-hours  | Number of hours before completed jobs are removed from the system.                                                           | **N**          | 24                 |
 | profile-config    | Path to the user and group profiles configuration file (explained in more detail below).                                     | **N**          | /etc/rstudio/launcher.kubernetes.profiles.conf |
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
@@ -368,7 +389,7 @@ When running into issues that you are unable to resolve, make sure to enable deb
 
 The Job Launcher can be load balanced. It is recommended that you use an active/active setup for maximum throughput and scalability. This means that you should have multiple Job Launcher nodes pointed to your specific cluster back-ends, and have a load balancer configured to round-robin traffic between them.
 
-The ability for the Job Launcher to be load balanced effectively depends on each plugin's individual design and whether or not it effectively supports load balancing. For example, the Local plugin does not provide load balancing capabilities. As such, the Local plugin should only be used in specific deployments scenarios and should not be used in most cases. However, the other RStudio plugins will work properly when used in a load balancing setup. Most plugins *should* support load balancing configurations, but you must be aware of which ones do not. RStudio cannot provide load balancing guarantees for third-party plugins.
+The ability for the Job Launcher to be load balanced effectively depends on each plugin's individual design and whether or not it effectively supports load balancing. All RStudio-developed plugins will work properly when used in a load balancing setup, but RStudio cannot provide load balancing guarantees for third-party plugins.
 
 The `/status` endpoint of the Job Launcher can be used to get the current health status and other connection information. Unlike other Job Launcher endpoints, this endpoint does not require authorization and may be queried by any monitoring or load balancing software to determine the health of a specific Job Launcher node. The `status` field indicates whether a node is experiencing no issues ("Green"), one or more plugins are restarting or unavailable ("Yellow") or all plugins have failed and service shutdown is imminent ("Red"). It is recommended that you reroute traffic to another launcher node if you receive a "Yellow" or "Red" status, or if the page fails to load.
 

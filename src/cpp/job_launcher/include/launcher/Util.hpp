@@ -35,6 +35,16 @@ void debugLog(const boost::shared_ptr<RoutingConnectionContext>& context,
 // helper debug log of an error object
 void debugError(const core::Error& error);
 
+// given an internal job ID, encode it into a user-facing job ID
+bool encodeJobId(const std::string& cluster,
+                 const std::string& jobId,
+                 std::string* pEncoded);
+
+// given a user-facing job ID, return the plugin's job ID
+bool decodeJobId(const std::string& jobId,
+                 std::string* pCluster,
+                 std::string* pRealId);
+
 } // namespace util
 } // namespace job_launcher
 } // namespace rstudio

@@ -32,21 +32,27 @@ namespace local {
 using namespace core;
 using namespace core::system;
 
-FileUtils::FileUtils(const FilePath& scratchPath, bool saveUnspecifiedOutput) :
-   scratchPath_(scratchPath), saveUnspecifiedOutput_(saveUnspecifiedOutput)
+FileUtils::FileUtils(const std::string& hostname,
+                     const FilePath& scratchPath,
+                     bool saveUnspecifiedOutput) :
+   hostname_(hostname),
+   scratchPath_(scratchPath),
+   saveUnspecifiedOutput_(saveUnspecifiedOutput)
 {
-   jobsPath_ = scratchPath_.childPath("jobs");
+   // each host contains its own jobs directory so plugins in a load-balanced environment
+   // do not step on each other's toes
+   rootJobsPath_ = scratchPath_.childPath("jobs");
+   jobsPath_ = rootJobsPath_.childPath(hostname);
+
    outputPath_ = scratchPath_.childPath("output");
 }
 
 Error FileUtils::init()
 {
-   // setup jobs directory
-   Error error = createJobsDirectory();
+   Error error = createJobDirectories();
    if (error)
       return error;
 
-   // setup output path
    error = createOutputDirectory();
    if (error)
       return error;
@@ -54,15 +60,23 @@ Error FileUtils::init()
    return Success();
 }
 
-Error FileUtils::createJobsDirectory()
+Error FileUtils::createJobDirectories()
 {
-   // ensure path exists
-   Error error = jobsPath_.ensureDirectory();
+   // ensure job paths exist
+   Error error = rootJobsPath_.ensureDirectory();
    if (error)
       return error;
 
-   // change its file permissions so that only the current user has access
-   // this will prevent users of the system for peeking/modifying others' jobs
+   error = jobsPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   // change job paths file permissions so that only the current user has access
+   // this will prevent other users of the system from peeking/modifying others' jobs
+   error = core::system::changeFileMode(rootJobsPath_, core::system::UserReadWriteExecuteMode);
+   if (error)
+      return error;
+
    error = core::system::changeFileMode(jobsPath_, core::system::UserReadWriteExecuteMode);
    if (error)
       return error;
@@ -174,6 +188,11 @@ void FileUtils::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, 
    // otherwise, the job could be edited in-memory while attempting to be stored
    BOOST_ASSERT(jobLock.owns_lock());
 
+   // only persist the job if it was created on this host
+   // otherwise, we will let the other host handle all persistence for its own jobs
+   if (pJob->host != hostname_)
+      return;
+
    std::string jsonContents = json::write(pJob->toJson());
 
    Error error = core::writeStringToFile(getJobFilePath(pJob), jsonContents,
@@ -187,6 +206,15 @@ void FileUtils::deleteJobFiles(const boost::unique_lock<boost::mutex> &jobLock, 
    // assert that job lock is held - the job lock MUST be acquired before calling this method
    // otherwise, the job could be edited in-memory while attempting to determine which files to delete
    BOOST_ASSERT(jobLock.owns_lock());
+
+   // only delete the job files if the job was created on this host
+   // otherwise, we will let the other host clean up its own jobs
+   if (pJob->host != hostname_)
+   {
+      util::debugLog([&]() { return "Not deleting job files for job " +
+                                     pJob->id + " owned by host " + pJob->host; });
+      return;
+   }
 
    util::debugLog([&]() { return "Deleting job files for job: " + pJob->id; });
 
@@ -245,12 +273,37 @@ void FileUtils::deleteJobOutputFile(const std::string& user, const FilePath& out
    }
 }
 
+Error FileUtils::loadJobFromFile(const FilePath& file, JobPtr* pJob)
+{
+   // read the file contents from disk
+   std::string jobJson;
+   Error error = core::readStringFromFile(file, &jobJson, string_utils::LineEndingPosix);
+   if (error)
+      return error;
+
+   // deserialize the job from json to in-memory object
+   json::Value jobObject;
+   if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Could not deserialize job json for file " + file.absolutePath(),
+                         ERROR_LOCATION);
+   }
+
+   error = Job::fromJson(jobObject.get_obj(), pJob);
+   if (error)
+      return error;
+
+   return Success();
+}
+
 Error FileUtils::loadJobsFromFile(std::vector<JobPtr>* pJobs)
 {
    LOG_INFO_MESSAGE("Loading jobs from file...");
 
+   // iterate over our jobs only, ignoring the other directories
+   // for other hosts (as that state is communicated via network as NFS is too expensive)
    std::vector<FilePath> files;
-
    Error error = jobsPath_.children(&files);
    if (error)
       return error;
@@ -261,27 +314,13 @@ Error FileUtils::loadJobsFromFile(std::vector<JobPtr>* pJobs)
       if (file.absolutePath().find(".job") == std::string::npos)
          continue;
 
-      // read the file contents from disk
-      std::string jobJson;
-      error = core::readStringFromFile(file, &jobJson, string_utils::LineEndingPosix);
-      if (error)
-         return error;
-
-      // deserialize the job from json to in-memory object
-      json::Value jobObject;
-      if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
-      {
-         // if we cannot parse the json, we don't consider this a hard failure,
-         // but we will log an error to inform the user that something is wrong
-         LOG_ERROR_MESSAGE("Could not deserialize job json for file " + file.absolutePath());
-         continue;
-      }
-
       JobPtr pJob;
-      error = Job::fromJson(jobObject.get_obj(), &pJob);
+      error = loadJobFromFile(file, &pJob);
       if (error)
       {
-         LOG_ERROR_MESSAGE("Could not read job json as job object for file " + file.absolutePath());
+         // if we cannot load the job, we will just skip it and continue
+         // attempting to load the others
+         LOG_ERROR(error);
          continue;
       }
 
@@ -291,6 +330,56 @@ Error FileUtils::loadJobsFromFile(std::vector<JobPtr>* pJobs)
    LOG_INFO_MESSAGE("Loaded " + safe_convert::numberToString(pJobs->size()) + " jobs from file");
 
    return Success();
+}
+
+Error FileUtils::readIpAddressesFromFile(const FilePath& file,
+                                         std::list<std::string>* pOutAddresses)
+{
+   std::string contents;
+   Error error = readStringFromFile(file, &contents);
+   if (error)
+      return error;
+
+   // parse contents as json array
+   json::Value value;
+   error = json::parse(contents, ERROR_LOCATION, &value);
+   if (error)
+      return error;
+
+   if (value.type() != json::ArrayType)
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+   // read IP addresses from json array into vecctor
+   std::vector<std::string> addresses;
+   json::Array array = value.get_array();
+   if (!json::fillVectorString(array, &addresses))
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+   // copy the vector to the list
+   std::copy(addresses.begin(), addresses.end(), std::back_inserter(*pOutAddresses));
+   return Success();
+}
+
+Error FileUtils::writeIpAddressesFile(const std::list<std::string>& ipAddresses)
+{
+   FilePath addrsFile = jobsPath_.childPath("addrs");
+
+   std::vector<std::string> addresses;
+
+   // copy list to vector
+   std::copy(ipAddresses.begin(), ipAddresses.end(), std::back_inserter(addresses));
+
+   // convert to json
+   json::Array addrsArray = json::toJsonArray(addresses);
+   std::string fileContents = json::write(addrsArray);
+
+   return writeStringToFile(addrsFile, fileContents);
+}
+
+Error FileUtils::removeIpAddressesFile()
+{
+   FilePath addrsFile = jobsPath_.childPath("addrs");
+   return addrsFile.removeIfExists();
 }
 
 } // namespace local

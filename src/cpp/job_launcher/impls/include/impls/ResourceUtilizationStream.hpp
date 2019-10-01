@@ -61,8 +61,9 @@ protected:
    void reportMetrics(const core::json::Object& metrics, bool complete);
    virtual void cleanup() = 0;
 
-private:
    boost::asio::io_service& ioService_;
+
+private:
    OnResourceStreamDataFunc onData_;
    std::map<uint64_t, plugins::StreamSequence> sequences_;
 
