@@ -63,6 +63,16 @@ There are several special values available for the `www-frame-origin` option:
 
 To interact programmatically with RStudio Server in an IFrame, see the [Tutorial API].
 
+## Additional Security Considerations
+
+To help mitigate against CSRF attacks, RStudio Server automatically rejects any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, or `Forwarded: host` headers. In some cases, such as if running behind a proxy that you cannot modify, this check may be too strict, and can prevent access to RStudio Server, causing requests to return a 400 status. To disable this check, add the following configuration:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-disable-origin-check=1
+```
+
 ## Secure Sockets (SSL) {.pro-header}
 
 ### SSL Configuration
