@@ -361,6 +361,10 @@ void setUserIdentifier(const http::Request& request,
    int staySignedInDays = server::options().authStaySignedInDays();
    int authTimeoutMinutes = server::options().authTimeoutMinutes();
 
+   bool secureCookie = options().authCookiesForceSecure() ||
+                       options().getOverlayOption("ssl-enabled") == "1" ||
+                       boost::algorithm::starts_with(request.absoluteUri(), "https");
+
    if (authTimeoutMinutes == 0)
    {
       // legacy auth expiration - users do not idle
@@ -381,10 +385,10 @@ void setUserIdentifier(const http::Request& request,
                                      expiry,
                                      "/",
                                      pResponse,
-                                     options().getOverlayOption("ssl-enabled") == "1");
+                                     secureCookie);
 
       // add cross site request forgery detection cookie
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
    else
    {
@@ -404,7 +408,7 @@ void setUserIdentifier(const http::Request& request,
                                      expiry,
                                      "/",
                                      pResponse,
-                                     options().getOverlayOption("ssl-enabled") == "1");
+                                     secureCookie);
 
       // set a cookie indicating whether or not we should persist the auth cookie
       // when it is automatically refreshed
@@ -413,11 +417,11 @@ void setUserIdentifier(const http::Request& request,
                                        staySignedIn ? "1" : "0",
                                        "/",
                                        true,
-                                       options().getOverlayOption("ssl-enabled") == "1");
+                                       secureCookie);
       persistCookie.setExpires(boost::posix_time::minutes(authTimeoutMinutes));
       pResponse->addCookie(persistCookie);
 
-      core::http::setCSRFTokenCookie(request, expiry, csrfToken, pResponse);
+      core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
 }
 

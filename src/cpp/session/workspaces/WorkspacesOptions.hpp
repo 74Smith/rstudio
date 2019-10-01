@@ -111,6 +111,11 @@ public:
       return firstProjectTemplatePath_;
    }
 
+   bool useSecureCookies() const
+   {
+      return useSecureCookies_;
+   }
+
    bool launcherSessionsEnabled() const
    {
       return launcherSessionsEnabled_ == "1";
@@ -131,6 +136,8 @@ public:
       return jupyterNotebooksEnabled_ == "1";
    }
 
+
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -144,6 +151,7 @@ private:
    std::string allowProjectSharing_;
    bool showUserHomePage_;
    std::string firstProjectTemplatePath_;
+   bool useSecureCookies_;
 
    std::string launcherSessionsEnabled_;
    std::string launcherJobsEnabled_;
