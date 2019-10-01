@@ -31,7 +31,8 @@ http::AsyncServer* httpServerCreate()
 {
    return new http::LocalStreamAsyncServer("RStudio",
                                            std::string(),
-                                           rstudio::core::system::EveryoneReadWriteMode);
+                                           rstudio::core::system::EveryoneReadWriteMode,
+                                           options().wwwDisableOriginCheck());
 }
 
 Error httpServerInit(http::AsyncServer* pAsyncServer)

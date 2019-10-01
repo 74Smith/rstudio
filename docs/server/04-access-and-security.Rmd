@@ -63,6 +63,16 @@ There are several special values available for the `www-frame-origin` option:
 
 To interact programmatically with RStudio Server in an IFrame, see the [Tutorial API].
 
+## Additional Security Considerations
+
+To help mitigate against CSRF attacks, RStudio Server automatically rejects any request originating from an `Origin` or `Referer` that does not match the `Host`, `X-Forwarded-Host`, or `Forwarded: host` headers. In some cases, such as if running behind a proxy that you cannot modify, this check may be too strict, and can prevent access to RStudio Server, causing requests to return a 400 status. To disable this check, add the following configuration:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+www-disable-origin-check=1
+```
+
 ## Secure Sockets (SSL) {.pro-header}
 
 ### SSL Configuration
@@ -236,6 +246,7 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      proxy_set_header X-Forwarded-Host $host;
     }
   }
 }
@@ -262,6 +273,7 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
       proxy_read_timeout 20d;
+      proxy_set_header X-Forwarded-Host $host;
     }
 ```
 
@@ -270,6 +282,8 @@ After adding these entries you'll then need to restart Nginx so that the proxy s
 ```bash
 sudo /etc/init.d/nginx restart
 ```
+
+Note that RStudio needs the `X-Forwarded-Host` header set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
 
 ### Apache Configuration
 
