@@ -4,7 +4,7 @@ export function getTruncatedString(str:string):string {
     return str;
   }
 
-  let truncName = str.substring(0, Math.min(str.length, max));
-  truncName = truncName + "...";
+  let truncName = str.substring(str.length - max, str.length);
+  truncName = "..." + truncName;
   return truncName;
 }
