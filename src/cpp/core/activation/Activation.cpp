@@ -384,9 +384,7 @@ std::string state()
       case LicenseActivated:
          return "Activated";
       case LicenseExpired:
-      {
          return "Expired";
-      }
    }
 
    return "Unknown";
