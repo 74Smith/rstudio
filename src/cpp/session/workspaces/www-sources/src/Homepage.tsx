@@ -1,7 +1,7 @@
 /*
  * Homepage.tsx
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -361,11 +361,12 @@ export default class Homepage extends React.Component <IHomepageProps, IHomepage
       <div id="rStudioFooter" className="band">
         <div className="bandContent verticalPadding">
           <div id="versionInfo">
-            RStudio Server Pro {model.version}, build {model.build} ({model.short_commit})
+            RStudio Server Pro {model.version}, "{model.release_name}" ({model.short_commit})
+            { model.debug_build && <span> - DEBUG</span> }
           </div>
           <div id="logos">
             <div id="copyright">
-              &copy; 2009 &ndash; 2019 &nbsp;
+              &copy; 2009 &ndash; {model.copyright_year} &nbsp;
               <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">RStudio, Inc.</a>
             </div>
           </div>
