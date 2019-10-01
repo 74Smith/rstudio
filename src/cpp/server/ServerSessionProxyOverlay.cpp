@@ -318,7 +318,9 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
             // stamp the base address on a response cookie to ensure we always have access to it
             // we persist the cookie so that users can link directly to the session if they wish
             // and be able to access it properly after closing their browser session
-            bool isSecure = boost::starts_with(pContext->request()->absoluteUri(), "https");
+            bool isSecure = options().authCookiesForceSecure() ||
+                            options().getOverlayOption("ssl-enabled") == "1" ||
+                            boost::algorithm::starts_with(pContext->request()->absoluteUri(), "https");
             http::Cookie cookie(*pContext->request().get(),
                                 kBaseAddressCookie,
                                 baseAddress,

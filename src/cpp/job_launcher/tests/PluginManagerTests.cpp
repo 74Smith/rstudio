@@ -153,8 +153,10 @@ test_context("PluginManagerTests")
       Error error = manager->start();
       CHECK_FALSE(error);
 
-      error = manager->sendRequest("Fake Cluster", JobStateRequest(1, "bdoe", "JOB-ID-1"),
-                                  JobStateResponseHandler(), onError);
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStateRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
+                                  JobStateResponseHandler(),
+                                   onError);
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
@@ -186,8 +188,10 @@ test_context("PluginManagerTests")
       Error error = manager->start();
       CHECK_FALSE(error);
 
-      error = manager->sendRequest("Fake Cluster 2", JobStateRequest(1, "bdoe", "JOB-ID-1"),
-                                  JobStateResponseHandler(), ErrorResponseHandler());
+      error = manager->sendRequest("Fake Cluster 2",
+                                   JobStateRequest(1, "bode", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
+                                  JobStateResponseHandler(),
+                                   ErrorResponseHandler());
       CHECK(error);
       manager->stop();
    }
@@ -218,16 +222,20 @@ test_context("PluginManagerTests")
       Error error = manager->start();
       CHECK_FALSE(error);
 
-      error = manager->sendRequest("Fake Cluster", JobStateRequest(1, "bdoe", "JOB-ID-1"),
-                                  JobStateResponseHandler(), ErrorResponseHandler());
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStateRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
+                                  JobStateResponseHandler(),
+                                   ErrorResponseHandler());
       CHECK_FALSE(error);
 
       // wait enough time for the plugin to be restarted (from not heartbeating)
       boost::this_thread::sleep(boost::posix_time::seconds(5));
 
       // send a new request - this should fail since the plugin is restarting
-      error = manager->sendRequest("Fake Cluster", JobStateRequest(2, "bdoe", "JOB-ID-1"),
-                                  JobStateResponseHandler(), ErrorResponseHandler());
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStateRequest(2, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
+                                  JobStateResponseHandler(),
+                                   ErrorResponseHandler());
       CHECK(error);
       manager->stop();
    }
@@ -267,8 +275,11 @@ test_context("PluginManagerTests")
       for (int i = 0; i < 10; ++i)
       {
          StreamCancellationHandle handle;
-         error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-1"),
-                                      &handle, JobStatusResponseHandler(), onError);
+         error = manager->sendRequest("Fake Cluster",
+                                      JobStatusRequest(i, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
+                                      &handle,
+                                      JobStatusResponseHandler(),
+                                      onError);
          handles.push_back(handle);
          CHECK_FALSE(error);
       }
@@ -331,7 +342,8 @@ test_context("PluginManagerTests")
 
       std::vector<StreamCancellationHandle> handles;
       StreamCancellationHandle handle;
-      error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStatusRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
                                    &handle, onResponse, onError);
       handles.push_back(handle);
       CHECK_FALSE(error);
@@ -339,7 +351,8 @@ test_context("PluginManagerTests")
       for (int i = 2; i < 10; ++i)
       {
          StreamCancellationHandle h;
-         error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-100"),
+         error = manager->sendRequest("Fake Cluster",
+                                      JobStatusRequest(i, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-100"),
                                       &h, JobStatusResponseHandler(), onError);
          handles.push_back(h);
          CHECK_FALSE(error);
@@ -390,7 +403,8 @@ test_context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
-      error = manager->sendRequest("Fake Cluster", JobStateRequest(1, "bdoe", "JOB-ID-1"),
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStateRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
                                    JobStateResponseHandler(), onError);
       CHECK_FALSE(error);
 
@@ -436,7 +450,8 @@ test_context("PluginManagerTests")
       };
 
       StreamCancellationHandle handle;
-      error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStatusRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
                                    &handle, JobStatusResponseHandler(), onError);
       CHECK_FALSE(error);
 
@@ -515,8 +530,9 @@ test_context("PluginManagerTests")
       };
 
       StreamCancellationHandle handle;
-      error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
-                                  &handle, onResponse, onError);
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStatusRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
+                                   &handle, onResponse, onError);
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
@@ -626,7 +642,8 @@ test_context("PluginManagerTests")
       };
 
       StreamCancellationHandle handle;
-      error = manager->sendRequest("Fake Cluster", JobResourceUtilizationRequest(1, "bdoe", "JOB-ID-1"),
+      error = manager->sendRequest("Fake Cluster",
+                                   JobResourceUtilizationRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
                                    &handle, onResponse, onError, onComplete);
       CHECK_FALSE(error);
 
@@ -713,8 +730,9 @@ test_context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
-      error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
-                                  &handle, onResponse, onError);
+      error = manager->sendRequest("Fake Cluster",
+                                   JobStatusRequest(1, "bdoe", "bdoe", "ENCODED-JOB-ID-1", "JOB-ID-1"),
+                                   &handle, onResponse, onError);
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);

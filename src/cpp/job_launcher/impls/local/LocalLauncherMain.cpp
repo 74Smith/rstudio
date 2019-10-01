@@ -13,12 +13,16 @@
  *
  */
 
+#include <core/system/FileMonitor.hpp>
+
 #include <server_core/http/SecureCookie.hpp>
 
 #include <impls/Constants.hpp>
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/EntryPoint.hpp>
 #include <impls/ProcessSpawning.hpp>
+
+#include <launcher/LauncherConfig.hpp>
 
 #include "Api.hpp"
 #include "Options.hpp"
@@ -27,14 +31,37 @@ using namespace rstudio::core;
 using namespace rstudio::core::system;
 using namespace rstudio::job_launcher;
 
+Error getHostname(std::string* pHostname)
+{
+   char hostname[HOST_NAME_MAX + 1];
+
+   int res = gethostname(hostname, HOST_NAME_MAX + 1);
+   if (res != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   *pHostname = std::string(hostname);
+   return Success();
+}
+
 int main(int argc, char** argv)
 {
+   // get the host name - this is needed for running in a load balanced context
+   // so that each local plugin instance can differentiate itself from instances
+   // running on other nodes
+   std::string hostname;
+   Error error = getHostname(&hostname);
+   if (error)
+   {
+      std::cerr << "Could not get host name - ensure the system host name is set up" << std::endl;
+      return EXIT_FAILURE;
+   }
+
    impls::local::Options& options = impls::local::options();
    boost::shared_ptr<impls::FrameworkCommunicator> comms;
    ProgramStatus status = impls::entry_point::initialize(
       argc,
       argv,
-      "rstudio-local-launcher",
+      "rstudio-local-launcher-" + hostname,
       &options,
       comms);
 
@@ -65,7 +92,7 @@ int main(int argc, char** argv)
    }
 
    // initialize secure cookie
-   Error error = http::secure_cookie::initialize(options.secureCookieKeyFile());
+   error = http::secure_cookie::initialize(options.secureCookieKeyFile());
    if (error)
    {
       LOG_ERROR(error);
@@ -88,12 +115,29 @@ int main(int argc, char** argv)
    // create a process supervisor to use for launching jobs
    AsioProcessSupervisor supervisor(comms->ioService());
 
+   // enable file monitor
+   file_monitor::initialize();
+
+   // parse launcher config so we can determine which port we need to use
+   // for inter-plugin communication (for load balanced setups)
+   rstudio::job_launcher::Config& config = rstudio::job_launcher::config();
+   error = config.read();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
    // initialize api to process requests from launcher framework
    boost::shared_ptr<impls::local::Api> api(new impls::local::Api(
+                                               hostname,
                                                options.scratchPath(),
                                                options.saveUnspecifiedOutput(),
                                                boost::posix_time::hours(options.jobExpiryHours()),
-                                               boost::posix_time::hours(1), comms, supervisor));
+                                               boost::posix_time::hours(1),
+                                               comms,
+                                               supervisor,
+                                               options.nodeConnectionTimeout()));
 
    // initialize process spawning operations
    impls::process_spawning::setRsandboxPath(options.rsandboxPath());
@@ -110,6 +154,9 @@ int main(int argc, char** argv)
 
    // kill all child processes, but don't bother waiting for them to exit
    supervisor.terminateAll(true);
+
+   // stop file monitoring
+   file_monitor::stop();
 
    return exitCode;
 }

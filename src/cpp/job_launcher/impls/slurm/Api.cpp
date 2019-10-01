@@ -120,9 +120,12 @@ JobRepositoryPtr Api::createJobRepository()
    return JobRepositoryPtr(new JobRepository());
 }
 
-void Api::getClusterInfo(uint64_t requestId, const std::string& username)
+void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 {
+   uint64_t requestId = request->requestId;
+   std::string username = request->username;
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
+
    Error error = slurmApi_->getPartitions(
       username,
       [instance, requestId, username](const std::vector<std::string>& partitions, Error error)
@@ -187,8 +190,11 @@ void Api::getClusterInfo(uint64_t requestId, const std::string& username)
             error.summary()));
 }
 
-void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob)
+void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr pJob)
 {
+   uint64_t requestId = request->requestId;
+   std::string username = request->username;
+
    std::vector<group::Group> groups;
    if (!getUserGroups(requestId, username, &groups))
       return;
@@ -308,8 +314,10 @@ void Api::submitJob(uint64_t requestId, const std::string& username, JobPtr pJob
             error.summary()));
 }
 
-void Api::controlJob(uint64_t requestId, int operation, const JobPtr& pJob)
+void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request, const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
+   int operation = request->operation;
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    SharedThis instance = boost::static_pointer_cast<Api>(shared_from_this());
@@ -368,10 +376,11 @@ void Api::controlJob(uint64_t requestId, int operation, const JobPtr& pJob)
    }
 }
 
-boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
-                                                           int outputType,
+boost::shared_ptr<OutputStream> Api::createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
                                                            const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
+   int outputType = request->outputType;
    boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // get the file paths of the job's output, specifying an empty path if it should be filtered out
@@ -409,9 +418,10 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(uint64_t requestId,
 }
 
 boost::shared_ptr<ResourceUtilizationStream> Api::createJobResourceUtilizationStream(
-   uint64_t requestId,
+   const boost::shared_ptr<JobResourceUtilizationRequest>& request,
    const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
    boost::shared_ptr<ResourceUtilizationStream> stream;
 
    // check to make sure the job is running before attempting to create the stream
@@ -439,8 +449,10 @@ boost::shared_ptr<ResourceUtilizationStream> Api::createJobResourceUtilizationSt
    return stream;
 }
 
-void Api::getJobNetwork(uint64_t requestId, const JobPtr& pJob)
+void Api::getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request, const JobPtr& pJob)
 {
+   uint64_t requestId = request->requestId;
+
    if (pJob->host.empty())
       return comms_->sendResponse(
          JobNetworkResponse(requestId, nextResponseId(), "" , std::vector<std::string>()));

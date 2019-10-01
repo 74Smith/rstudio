@@ -85,6 +85,12 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--jupyter-labs-enabled", jupyter::options().labsEnabled() ? "1" : "0"));
       pProfile->config.args.push_back(
          std::make_pair("--jupyter-notebooks-enabled", jupyter::options().notebooksEnabled() ? "1" : "0"));
+
+      // use secure cookies if configured
+      bool useSecureCookies = options().authCookiesForceSecure() ||
+                              options().getOverlayOption("ssl-enabled") == "1";
+      pProfile->config.args.push_back(
+         std::make_pair("--use-secure-cookies", useSecureCookies ? "1" : "0"));
    }
 
    // for both rworkspaces and rsession set an environment variable indicating

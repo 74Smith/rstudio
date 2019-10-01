@@ -118,7 +118,8 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    protected LauncherJob collectInput()
    {
       // build up launcher job definition based on UI selections
-      boolean transformPaths = !Desktop.isRemoteDesktop() &&
+      boolean transformPaths = sessionServer_ != null &&
+            !Desktop.isRemoteDesktop() &&
             sessionServer_.getAllowPathMapping() &&
             sessionServer_.getPathMappings().length() > 0;
 

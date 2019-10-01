@@ -59,7 +59,11 @@ core::ProgramStatus Options::readImpl(
        "special unprivileged mode - does not change user, runs without root, no impersonation, single user")
       (kConfigSecureCookieKeyFile,
        value<std::string>(&secureCookieKeyFile_)->default_value(""),
-       "secure cookie key file override path");
+       "secure cookie key file override path")
+      ("node-connection-timeout-seconds",
+       value<int>(&nodeConnectionTimeoutSeconds_)->default_value(3),
+       "amount of seconds to allow for outgoing connections to other nodes in a load balanced cluster "
+       "or 0 to use the system default");
 
    program_options::OptionsDescription optionsDesc("rstudio-local-launcher", configFile);
 
@@ -80,6 +84,14 @@ core::ProgramStatus Options::readImpl(
    }
 
    return status;
+}
+
+boost::posix_time::time_duration Options::nodeConnectionTimeout() const
+{
+   if (nodeConnectionTimeoutSeconds_ <= 0)
+      return boost::posix_time::pos_infin;
+
+   return boost::posix_time::seconds(nodeConnectionTimeoutSeconds_);
 }
 
 } // namespace local
