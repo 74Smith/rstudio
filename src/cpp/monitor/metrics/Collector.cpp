@@ -159,6 +159,45 @@ Error systemMemoryData(SystemMemoryData* pData)
          pData->swapPercent = (pData->swapUsed / pData->swapTotal) * 100;
    }
 
+   // now read memory info via cgroups and override if applicable
+   std::string data;
+   Error error = core::readStringFromFile(FilePath("/sys/fs/cgroup/memory/memory.limit_in_bytes"), &data);
+   if (!error)
+   {
+      boost::replace_last(data, "\n", "");
+      uint64_t limitInBytes = safe_convert::stringTo<uint64_t>(data, 0);
+      if (limitInBytes > pData->total)
+      {
+         // since the cgroup memory limit is greater than the actual system value
+         // that means the cgroup can use all of the host memory (if running in a container)
+         // or we are not running in a container at all - simply return the values we already fethed
+         return Success();
+      }
+      pData->total = limitInBytes;
+
+      error = core::readStringFromFile(FilePath("/sys/fs/cgroup/memory/memory.usage_in_bytes"), &data);
+      if (!error)
+      {
+         boost::replace_last(data, "\n", "");
+         uint64_t usageInBytes = safe_convert::stringTo<uint64_t>(data, 0);
+         pData->used = usageInBytes;
+
+         pData->available = pData->total - pData->used;
+         if (pData->total > 0)
+            pData->percent = (pData->used / pData->total) * 100.0;
+         else
+            pData->percent = 0.0;
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
+   else
+   {
+      LOG_ERROR(error);
+   }
+
    return Success();
 }
 
