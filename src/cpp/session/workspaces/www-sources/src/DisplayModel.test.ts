@@ -1,7 +1,7 @@
 /*
  * DisplayModel.test.ts
  *
- * Copyright (C) 2009-18 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -115,6 +115,8 @@ const session1: ISession = {
 const exampleModel: IModel = {
     "build" : "unknown",
     "commit" : "bf215885f756fec3b89e583c22ee1c8ca259d1b8",
+    "copyright_year" : 2019,
+    "debug_build" : true,
     "empty_project_id" : "cfc78a31",
     "jobs" : [ job1, job2 ],
     "jobs_error" : null,
@@ -126,6 +128,7 @@ const exampleModel: IModel = {
     "projects" : [ ],
     "recently_published" : [
     ],
+    "release_name" : "Martha Washington",
     "sessions" : [
        session1
     ],

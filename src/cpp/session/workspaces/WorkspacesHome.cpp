@@ -629,6 +629,13 @@ private:
       modelJson["version"] = RSTUDIO_VERSION;
       modelJson["commit"] = RSTUDIO_GIT_COMMIT;
       modelJson["build"] = RSTUDIO_BUILD_ID;
+      modelJson["release_name"] = RSTUDIO_RELEASE_NAME;
+      modelJson["copyright_year"] = RSTUDIO_COPYRIGHT_YEAR;
+#ifdef NDEBUG
+      modelJson["debug_build"] = false;
+#else
+      modelJson["debug_build"] = true;
+#endif
 
       // ID for empty projects and workspaces
       modelJson["empty_project_id"] = kProjectNoneId;

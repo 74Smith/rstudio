@@ -193,6 +193,9 @@ interface IModel {
    launcher_sessions: boolean;
    commit: string;
    version: string;
+   release_name: string;
+   copyright_year: number;
+   debug_build: boolean;
    build: string;
    timestamp: number;
    empty_project_id: string;
