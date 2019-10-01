@@ -21,13 +21,18 @@
 #include <boost/enable_shared_from_this.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/collection/Tree.hpp>
 #include <core/system/PosixProcess.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/JobPruner.hpp>
+#include <impls/ResourceUtilizationStream.hpp>
+
+#include <launcher/plugins/PluginRequest.hpp>
 
 #include "FileUtils.hpp"
-#include "LocalResourceUtilizationStream.hpp"
+#include "NetworkStateListener.hpp"
+#include "NodeManager.hpp"
 
 namespace rstudio {
 namespace job_launcher {
@@ -39,66 +44,58 @@ using namespace plugins;
 class Api : public ApiBase
 {
 public:
-   Api(const core::FilePath& scratchPath,
+   Api(const std::string& hostname,
+       const core::FilePath& scratchPath,
        bool saveUnspecifiedOutput,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
        boost::shared_ptr<IFrameworkCommunicator> comms,
-       core::system::AsioProcessSupervisor& supervisor);
+       core::system::AsioProcessSupervisor& supervisor,
+       const boost::posix_time::time_duration& nodeConnectionTimeout = boost::posix_time::pos_infin);
 
-   virtual ~Api() {}
+   virtual ~Api();
    virtual core::Error init();
 
    size_t numJobs() const;
 
 protected:
-   virtual JobStatusNotifierPtr createJobStatusNotifier();
-   virtual JobRepositoryPtr createJobRepository();
+   virtual JobStatusNotifierPtr createJobStatusNotifier() override;
+   virtual JobRepositoryPtr createJobRepository() override;
 
    // request handler impls
-   virtual void getClusterInfo(uint64_t requestId,
-                               const std::string& username);
+   virtual void getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request) override;
 
-   virtual void submitJob(uint64_t requestId,
-                          const std::string& username,
-                          JobPtr pJob);
+   virtual void submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
+                          JobPtr pJob) override;
 
-   virtual void controlJob(uint64_t requestId,
-                           int operation,
-                           const JobPtr& pJob);
+   virtual void controlJob(const boost::shared_ptr<JobControlRequest>& request,
+                           const JobPtr& pJob) override;
 
    virtual boost::shared_ptr<OutputStream>
-   createJobOutputStream(uint64_t requestId,
-                         int outputType,
-                         const JobPtr& pJob);
+   createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
+                         const JobPtr& pJob) override;
 
    virtual boost::shared_ptr<ResourceUtilizationStream>
-   createJobResourceUtilizationStream(uint64_t requestId,
-                                      const JobPtr& pJob);
+   createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtilizationRequest>& request,
+                                      const JobPtr& pJob) override;
 
-   virtual void getJobNetwork(uint64_t requestId,
-                              const JobPtr& pJob);
+   virtual void getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request,
+                              const JobPtr& pJob) override;
 
 private:
    typedef boost::shared_ptr<Api> SharedThis;
 
+   boost::shared_ptr<IFrameworkCommunicator> comms_;
    FileUtils fileUtils_;
+   boost::shared_ptr<NodeManager> nodeManager_;
+   std::string hostname_;
+
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
-   boost::shared_ptr<IFrameworkCommunicator> comms_;
+
    core::system::AsioProcessSupervisor& supervisor_;
 
    JobPrunerPtr jobPruner_;
-
-   // cached network info (so we don't need to look it up every time a new job is submitted
-   // or when a network request comes in)
-   std::string hostname_;
-   std::vector<std::string> ipAddresses_;
-
-   core::Error populateHost();
-   core::Error populateIpAddresses();
-
-   void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
    core::Error bootstrap();
 
@@ -114,6 +111,30 @@ private:
                             const JobPtr& pJob);
 
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
+
+   void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
+
+   static void onProxiedJobControlErrorCallback(const boost::weak_ptr<Api>& weak,
+                                                const core::Error& error,
+                                                uint64_t requestId,
+                                                const std::string& jobId,
+                                                const std::string& uri);
+
+   void onProxiedJobControlError(const core::Error& error,
+                                 uint64_t requestId,
+                                 const std::string& jobId,
+                                 const std::string& uri);
+
+   static void onProxiedJobControlResponseCallback(const boost::weak_ptr<Api>& weak,
+                                                   const core::http::Response& response,
+                                                   uint64_t requestId,
+                                                   const std::string& jobId,
+                                                   const std::string& uri);
+
+   void onProxiedJobControlResponse(const core::http::Response& response,
+                                    uint64_t requestId,
+                                    const std::string& jobId,
+                                    const std::string& uri);
 };
 
 } // namespace local

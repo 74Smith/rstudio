@@ -18,6 +18,8 @@
 
 #include <impls/OptionsBase.hpp>
 
+#include <boost/date_time.hpp>
+
 namespace rstudio {
 namespace job_launcher {
 namespace impls {
@@ -41,6 +43,7 @@ public:
    bool saveUnspecifiedOutput() const { return saveUnspecifiedOutput_; }
    bool unprivilegedMode() const { return unprivilegedMode_; }
    core::FilePath secureCookieKeyFile() const { return core::FilePath(secureCookieKeyFile_); }
+   boost::posix_time::time_duration nodeConnectionTimeout() const;
 
 protected:
    core::ProgramStatus readImpl(
@@ -55,6 +58,7 @@ private:
    bool saveUnspecifiedOutput_;
    bool unprivilegedMode_;
    std::string secureCookieKeyFile_;
+   int nodeConnectionTimeoutSeconds_;
 };
 
 } // namespace local

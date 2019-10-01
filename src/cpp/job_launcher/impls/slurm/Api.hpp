@@ -25,6 +25,8 @@
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/JobPruner.hpp>
 
+#include <launcher/plugins/PluginRequest.hpp>
+
 #include "SlurmApi.hpp"
 #include "SlurmJobWatcher.hpp"
 #include "SlurmTimeZone.hpp"
@@ -65,21 +67,20 @@ protected:
    JobRepositoryPtr createJobRepository() override;
 
    // Request handler impls
-   void getClusterInfo(uint64_t requestId, const std::string& username) override;
+   void getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request) override;
 
-   void submitJob(uint64_t requestId, const std::string& username, JobPtr pJob) override;
+   void submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr pJob) override;
 
-   void controlJob(uint64_t requestId, int operation, const JobPtr& pJob) override;
+   void controlJob(const boost::shared_ptr<JobControlRequest>& request, const JobPtr& pJob) override;
 
-   boost::shared_ptr<OutputStream> createJobOutputStream(uint64_t requestId,
-                                                         int outputType,
+   boost::shared_ptr<OutputStream> createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
                                                          const JobPtr& pJob) override;
 
    boost::shared_ptr<ResourceUtilizationStream>
-   createJobResourceUtilizationStream(uint64_t requestId,
+   createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtilizationRequest>& request,
                                       const JobPtr& pJob) override;
 
-   void getJobNetwork(uint64_t requestId, const JobPtr& pJob) override;
+   void getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request, const JobPtr& pJob) override;
 
 private:
    core::system::AsioProcessSupervisor& supervisor_;

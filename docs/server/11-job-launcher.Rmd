@@ -293,6 +293,12 @@ Jobs started from the RStudio console via `rstudioapi::submitJob()` have no spec
 
 Once it is configured, you can run the Job Launcher by invoking the command `sudo rstudio-launcher start`, and stop it with `sudo rstudio-launcher stop`. The Job Launcher must be run with root privileges, but similar to `rstudio-server`, privileges are immediately lowered. Root privileges are used only to impersonate users as necessary.
 
+## Load Balancing
+
+Both RStudio Server Pro and the Job Launcher services can be load balanced, providing maximum scalability and redundancy. When using the RStudio Server Pro load balancer with the Launcher, it is recommended to use the balancer type `user-hash` to spread the load between RSP instances fairly evenly. RSP should be configured to point to a load balanced instance of the Job Launcher, where in most cases the load balancer should be configured for sticky sessions, which will ensure that every instance of RSP connects to just one Job Launcher node, providing the most consistent view of the current job state. For more information on configuring the Job Launcher for load balancing, see the [Job Launcher documentation](https://docs.rstudio.com/job-launcher/`r params$version`/index.html).
+
+It should be noted that in most cases, load balancing is not needed for performance reasons, and is generally used for redundancy purposes. 
+
 ## Creating plugins
 
 Plugins allow communication with specific batch cluster / container orchestration systems like Platform LSF and Kubernetes. However, you may be using a system that RStudio does not natively support. Fortunately, the Job Launcher provides a fairly simple means of creating custom plugins that can allow you to spawn jobs on any cluster software you desire. 

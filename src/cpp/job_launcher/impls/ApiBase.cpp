@@ -90,13 +90,13 @@ void ApiBase::handleBootstrapRequest(boost::shared_ptr<BootstrapRequest> request
    }
    else
    {
-      onBootstrapRequest(request->requestId);
+      onBootstrapRequest(request);
    }
 }
 
 void ApiBase::handleGetClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
 {
-   getClusterInfo(request->requestId, request->username);
+   getClusterInfo(request);
 }
 
 void ApiBase::handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request)
@@ -146,7 +146,7 @@ void ApiBase::handleSubmitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   submitJob(requestId, request->username, pJob);
+   submitJob(request, pJob);
 }
 
 void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
@@ -470,8 +470,7 @@ void ApiBase::handleControlJob(boost::shared_ptr<JobControlRequest> request)
       }
    }
 
-
-   controlJob(requestId, operation, pJob);
+   controlJob(request, pJob);
 }
 
 void ApiBase::handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request)
@@ -500,7 +499,7 @@ void ApiBase::handleGetJobOutput(boost::shared_ptr<JobOutputRequest> request)
    if (!getJob(requestId, jobId, username, &pJob))
       return;
 
-   boost::shared_ptr<OutputStream> stream = createJobOutputStream(requestId, outputType, pJob);
+   boost::shared_ptr<OutputStream> stream = createJobOutputStream(request, pJob);
    if (!stream)
        return;
 
@@ -622,7 +621,7 @@ void ApiBase::handleGetJobResourceUtilization(boost::shared_ptr<JobResourceUtili
    if (streamIter == resourceStreams_.end())
    {
       boost::shared_ptr<ResourceUtilizationStream> stream =
-            createJobResourceUtilizationStream(requestId, pJob);
+            createJobResourceUtilizationStream(request, pJob);
 
       if (!stream)
          return;
@@ -697,25 +696,23 @@ void ApiBase::handleGetJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
    if (!getJob(requestId, jobId, username, &pJob))
       return;
 
-   getJobNetwork(requestId, pJob);
+   getJobNetwork(request, pJob);
 }
 
-void ApiBase::onBootstrapRequest(uint64_t requestId)
+void ApiBase::onBootstrapRequest(const boost::shared_ptr<BootstrapRequest>& request)
 {
    // most plugins should not need to implement this, so
    // we provide the default implementation here
-   BootstrapResponse response(requestId, nextResponseId());
+   BootstrapResponse response(request->requestId, nextResponseId());
    comms_->sendResponse(response);
 }
 
-void ApiBase::getClusterInfo(uint64_t requestId,
-                             const std::string& username)
+void ApiBase::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
 {
    LOG_ERROR_MESSAGE("getClusterInfo not implemented");
 }
 
-void ApiBase::submitJob(uint64_t requestId,
-                        const std::string& username,
+void ApiBase::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
                         JobPtr pJob)
 {
    LOG_ERROR_MESSAGE("submitJob not implemented");
@@ -742,16 +739,14 @@ void ApiBase::cancelJobStatusStream(uint64_t requestId,
    jobStatusStream_->removeRequestId(requestId);
 }
 
-void ApiBase::controlJob(uint64_t requestId,
-                         int operation,
+void ApiBase::controlJob(const boost::shared_ptr<JobControlRequest>& request,
                          const JobPtr& pJob)
 {
    LOG_ERROR_MESSAGE("controlJob not implemented");
 }
 
 boost::shared_ptr<OutputStream>
-ApiBase::createJobOutputStream(uint64_t requestId,
-                               int outputType,
+ApiBase::createJobOutputStream(const boost::shared_ptr<JobOutputRequest>& request,
                                const JobPtr& pJob)
 {
    LOG_ERROR_MESSAGE("createJobOutputStream not implemented");
@@ -812,14 +807,14 @@ void ApiBase::onOutputErrorCallback(boost::weak_ptr<ApiBase> weak,
 }
 
 boost::shared_ptr<ResourceUtilizationStream>
-ApiBase::createJobResourceUtilizationStream(uint64_t requestId,
+ApiBase::createJobResourceUtilizationStream(const boost::shared_ptr<JobResourceUtilizationRequest>& request,
                                             const JobPtr& pJob)
 {
    LOG_ERROR_MESSAGE("createJobResourceUtilizationStream not implemented");
    return boost::shared_ptr<ResourceUtilizationStream>();
 }
 
-void ApiBase::getJobNetwork(uint64_t requestId,
+void ApiBase::getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request,
                             const JobPtr& pJob)
 {
    LOG_ERROR_MESSAGE("getJobNetwork not implemented");

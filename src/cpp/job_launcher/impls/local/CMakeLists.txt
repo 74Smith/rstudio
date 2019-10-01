@@ -23,7 +23,11 @@ set (LOCAL_LAUNCHER_SOURCE_FILES
    Api.cpp
    FileUtils.cpp
    LocalResourceUtilizationStream.cpp
+   NetworkStateListener.cpp
+   NodeManager.cpp
    Options.cpp
+   ProxiedOutputStream.cpp
+   ProxiedResourceUtilizationStream.cpp
    ResourceUtilization.cpp
 )
 
