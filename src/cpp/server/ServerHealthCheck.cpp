@@ -20,6 +20,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
+#include <core/activation/Activation.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/PeriodicCommand.hpp>
@@ -40,6 +41,7 @@
 
 #include "monitor/MonitorConstants.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerActivation.hpp"
 
 using namespace rstudio::core;
 
@@ -67,7 +69,10 @@ struct HealthCheck
                  "cpu-percent: #cpu-percent#\n"
                  "memory-percent: #memory-percent#\n"
                  "swap-percent: #swap-percent#\n"
-                 "load-average: #load-average#")
+                 "load-average: #load-average#\n"
+                 "license-status: #license-status#\n"
+                 "license-days-left: #license-days-left#\n"
+                 "license-allow-product-usage: #license-allow-product-usage#")
    {
    }
 
@@ -120,12 +125,22 @@ void writeResponse(const std::string& healthCheckTemplate,
 {
    http::Response* pResponse = &ptrConnection->response();
 
+   // system info
    std::map<std::string,std::string> vars;
    vars["cpu-percent"] = formatStat(util.cpuPercent);
    vars["memory-percent"] = formatStat(util.memoryPercent);
    vars["swap-percent"] = formatStat(util.swapPercent);
    vars["load-average"] = formatStat(util.loadAverage);
 
+   // license info
+   vars["license-status"] = core::activation::state();
+   vars["license-days-left"] = safe_convert::numberToString(core::activation::daysLeft());
+   bool allowProductUsage = server::activation::allowProductUsage();
+   vars["license-allow-product-usage"] = allowProductUsage ? "1" : "0";
+   if (!allowProductUsage)
+      pResponse->setStatusCode(http::status::InternalServerError);
+
+   // session info
    size_t numSessions = 0;
    if (launcherSessions.has_value())
       numSessions = launcherSessions->size();

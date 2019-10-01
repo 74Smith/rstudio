@@ -66,6 +66,12 @@ bool leaseResponse();
 // expiring soon. If "includeNonAlert" is true, then non-warning states are also returned.
 std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays, bool includeNonAlert = false);
 
+// Returns the current status string of the license without the annotations in currentLicenseStateMessage
+std::string state();
+
+// Returns the number of days left before the license expires (or 0 if expired)
+int daysLeft();
+
 // Get number of allowed concurrent active users for this license
 uint32_t users();
 

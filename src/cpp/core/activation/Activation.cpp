@@ -374,6 +374,39 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    return message;
 }
 
+std::string state()
+{
+   LicenseState state = s_licenseState.get();
+   switch (state.status)
+   {
+      case LicenseEvaluation:
+         return "Trial";
+      case LicenseActivated:
+         return "Activated";
+      case LicenseExpired:
+      {
+         return "Expired";
+      }
+   }
+
+   return "Unknown";
+}
+
+int daysLeft()
+{
+   LicenseState state = s_licenseState.get();
+   if (state.status == LicenseEvaluation)
+   {
+      return state.daysLeft;
+   }
+   else
+   {
+      int daysLeft;
+      isNearToExpiration(state.expiration, 0, &daysLeft);
+      return daysLeft;
+   }
+}
+
 bool updateLicenseState(const LicenseManager& licenseManager)
 {
    return updateLicenseState(licenseManager, &s_licenseState);
