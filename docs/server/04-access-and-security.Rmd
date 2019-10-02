@@ -285,6 +285,15 @@ sudo /etc/init.d/nginx restart
 
 Note that RStudio needs the `X-Forwarded-Host` header set for various security reasons, and nginx does not supply this header by default. It must contain the original `Host` value of the request, which is usually set to `$host` in the nginx configuration file.
 
+In some cases, such as when streaming job statuses from the launcher, the default response buffering in nginx can be too slow for delivering real-time updates, especially when configured to use SSL. If job output streams are not working properly from the home page, we recommend disabling response buffering by adding the following line under the `server` directive:
+
+```r
+server {
+  # ... follows previous configuration
+  proxy_buffering off;
+}
+```
+
 ### Apache Configuration
 
 To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio Server you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details.
