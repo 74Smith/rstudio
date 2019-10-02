@@ -26,6 +26,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerLicense.hpp>
+#include <server/ServerPaths.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
@@ -159,7 +160,7 @@ void proxyAdminRequest(
    }
 
    // create async client
-   FilePath streamPath(kServerAdminSocketPath);
+   FilePath streamPath(core::system::getenv(kServerAdminSocketPathEnvVar));
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
 
@@ -349,6 +350,9 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kServerRpcSecretEnvVar,
                                  core::socket_rpc::secret()));
+      environment.push_back(std::make_pair(
+                                 kServerAdminSocketPathEnvVar,
+                                 adminSocketPath().absolutePath()));
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,

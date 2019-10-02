@@ -106,7 +106,7 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
 
       // register log handler
-      monitor::initializeMonitorClient(kMonitorSocketPath,
+      monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
                                        server().ioService());
       core::system::addLogWriter(monitor::client().createLogWriter(

@@ -26,6 +26,8 @@
 
 #include <core/r_util/RSessionContext.hpp>
 
+#include <core/system/Environment.hpp>
+
 #include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
@@ -461,10 +463,11 @@ void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pC
 void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::Value result;
-   Error error = core::socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
-                                                    "/user-licensing-limits",
-                                                    json::Object(),
-                                                    &result);
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   Error error = core::socket_rpc::invokeRpc(socketPath,
+                                             "/user-licensing-limits",
+                                             json::Object(),
+                                             &result);
    if (!error)
    {
       json::JsonRpcResponse response;

@@ -20,6 +20,8 @@
 #include <core/r_util/RSessionContext.hpp>
 #include <core/SocketRpc.hpp>
 
+#include <core/system/Environment.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -134,7 +136,8 @@ Error emitDistributedEvent(const std::string& targetType,
 
    // and broadcast it!
    json::Value result;
-   return socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
+   FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
+   return socket_rpc::invokeRpc(socketPath,
                                 kDistributedEventsEndpoint, event, &result);
 }
 #endif

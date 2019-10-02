@@ -125,7 +125,8 @@ bool killLauncherSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
 
    // send rpc request
    json::Value result;
-   Error error = socket_rpc::invokeRpc(FilePath(kRStudioServerLocalStream),
+   FilePath localSocket(core::system::getenv(kServerLocalSocketPathEnvVar));
+   Error error = socket_rpc::invokeRpc(localSocket,
                                        "/job_launcher_rpc/kill_session",
                                        rpcJson,
                                        &result);

@@ -17,17 +17,18 @@
 #define SERVER_ADMIN_CONSTANTS_HPP
 
 
-#define kAdminMonitorDataPath      "admin-monitor-data-path"
-#define kAdminRrdRrdToolBinary     "admin-rrd-rrdtool-binary"
-#define kAdminWwwPath              "admin-www-path"
-#define kAdminWwwFrameOrigin       "www-frame-origin"
-#define kAdminUpstreamVersion      "admin-upstream-version"
-#define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
-#define kAdminUsernameHeader       "X-RStudio-Admin-Username"
-#define kAdminSuperuserHeader      "X-RStudio-Admin-Superuser"
-#define kAdminLoginAsUserHeader    "X-RStudio-Admin-LoginAsUser"
-#define kAdminMonitorMinuteArchiveDays "admin-monitor-minute-archive-days"
-#define kAdminMonitorLogUseServerTimeZone "admin-monitor-log-use-server-time-zone"
+#define kAdminMonitorDataPath              "admin-monitor-data-path"
+#define kAdminRrdRrdToolBinary             "admin-rrd-rrdtool-binary"
+#define kAdminWwwPath                      "admin-www-path"
+#define kAdminWwwFrameOrigin               "www-frame-origin"
+#define kAdminUpstreamVersion              "admin-upstream-version"
+#define kServerAdminSocket                 "rserver-admin.socket"
+#define kServerAdminSocketPathEnvVar       "RS_SERVER_ADMIN_SOCKET_PATH"
+#define kAdminUsernameHeader               "X-RStudio-Admin-Username"
+#define kAdminSuperuserHeader              "X-RStudio-Admin-Superuser"
+#define kAdminLoginAsUserHeader            "X-RStudio-Admin-LoginAsUser"
+#define kAdminMonitorMinuteArchiveDays     "admin-monitor-minute-archive-days"
+#define kAdminMonitorLogUseServerTimeZone  "admin-monitor-log-use-server-time-zone"
 
 #endif // SERVER_ADMIN_CONSTANTS_HPP
 

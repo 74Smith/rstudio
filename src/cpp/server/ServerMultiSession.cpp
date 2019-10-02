@@ -35,6 +35,7 @@
 
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
@@ -161,9 +162,8 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    // (and if necessary create) the rworkspaces process
 
    // create async client for the main server url
-   FilePath streamPath(kRStudioServerLocalStream);
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ioService, streamPath));
+    new http::LocalStreamAsyncClient(ioService, serverLocalSocketPath()));
 
    // build URI
    r_util::SessionScope scope = session::workspaces::workspacesSessionScope();

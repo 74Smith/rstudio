@@ -52,6 +52,7 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerProcessSupervisor.hpp>
+#include <server/ServerPaths.hpp>
 
 #include "ServerAddins.hpp"
 #include "ServerBrowser.hpp"
@@ -533,6 +534,25 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
+      // initialize server data directory
+      FilePath serverDataDir = options.serverDataDir();
+      if (!serverDataDir.exists())
+      {
+         error = serverDataDir.ensureDirectory();
+         if (error)
+            return core::system::exitFailure(error, ERROR_LOCATION);
+
+         if (core::system::effectiveUserIsRoot())
+         {
+            error = file_utils::changeOwnership(serverDataDir, options.serverUser());
+            if (error)
+               return core::system::exitFailure(error, ERROR_LOCATION);
+         }
+      }
+
+      // export important environment variables
+      core::system::setenv(kSessionTmpDirEnvVar, sessionTmpDir().absolutePath());
+
       // initialize File Lock
       FileLock::initialize();
 
@@ -562,7 +582,7 @@ int main(int argc, char * const argv[])
 
       // initialize monitor (needs to happen post http server init for access
       // to the server's io service)
-      monitor::initializeMonitorClient(kMonitorSocketPath,
+      monitor::initializeMonitorClient(monitorSocketPath().absolutePath(),
                                        server::options().monitorSharedSecret(),
                                        s_pHttpServer->ioService());
 
