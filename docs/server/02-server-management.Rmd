@@ -203,7 +203,6 @@ When using the file logger, the following can also be specified:
 Config Option            | Description                                                                                        | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------
 log-dir                  | The log directory to store log files in. The resulting log file name is based on the binary name (and optionally the process ID). | `/var/log/rstudio-server`
-logger-type              | The type of logger to use. Can be one of `stderr`, `syslog`, or `file`.                            | `syslog`
 log-file-mode            | The filemode to use when creating the log file. Must be a valid POSIX octal file mode.             | `666` (All read/write)
 log-file-include-pid     | Whether to include the process id in the filename. Useful for differentiating between multiple processes of the same name. Can be `0` (false) or `1` (true) | `0` (false)
 rotate                   | Whether or not to rotate the log file as it reaches maximum size. Can be `0` (false) or `1` (true) | `1` (true)
