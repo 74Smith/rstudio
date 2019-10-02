@@ -218,7 +218,8 @@ Error initialize()
            << ";" << std::endl
            << indent << "ssl_certificate_key "
            << getServerPathOption(kSslCertificateKey)
-           << ";" << std::endl;
+           << ";" << std::endl
+           << indent << "proxy_buffering off;" << std::endl;
 
       vars["ssl-directives"] = ostr.str();
 
