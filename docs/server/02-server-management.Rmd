@@ -41,6 +41,16 @@ Whenever making changes to configuration files you need to restart the server fo
 $ sudo rstudio-server restart
 ```
 
+### Configuring the run-time data directory
+
+RStudio Server Pro needs to write several temporary files while running to function properly. The directory at which these files is written can be set by the `server-data-dir` configuration option by modifying `/etc/rstudio/rserver.conf` like so:
+
+```r
+server-data-dir=/var/run/rstudio-server
+```
+
+The data directory defaults to `/var/run/rstudio-server` but you can change it to any directory. The specified location must be readable by any users of RStudio Server.
+
 ### Stopping and Starting
 
 During installation RStudio Server is automatically registered as a daemon which starts along with the rest of the system. The exact nature of this will depend on the init system in use on your system:
