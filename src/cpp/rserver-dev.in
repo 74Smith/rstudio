@@ -18,8 +18,7 @@
 # remove stream files/dirs
 cleanupStreams()
 {
-   rm -rf /var/run/rstudio-server
-   rm -rf /var/run/rstudio-server
+   rm -rf /tmp/rstudio-server
 }
 cleanupStreams
 
