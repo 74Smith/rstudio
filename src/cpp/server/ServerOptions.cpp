@@ -358,6 +358,10 @@ ProgramStatus Options::read(int argc,
    // report deprecation warnings
    reportDeprecationWarnings(dep, osWarnings);
 
+   // check auth revocation dir - if unspecified, it should be put under the server data dir
+   if (authRevocationListDir_.empty())
+      authRevocationListDir_ = serverDataDir_;
+
    // call overlay hooks
    resolveOverlayOptions();
    std::string errMsg;
@@ -405,10 +409,6 @@ ProgramStatus Options::read(int argc,
          }
       }
    }
-
-   // check auth revocation dir - if unspecified, it should be put under the server data dir
-   if (authRevocationListDir_.empty())
-      authRevocationListDir_ = serverDataDir_;
 
    // convert relative paths by completing from the system installation
    // path (this allows us to be relocatable)
