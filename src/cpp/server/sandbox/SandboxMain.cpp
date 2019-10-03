@@ -247,7 +247,10 @@ int main(int argc, char * const argv[])
       // command-line. Maybe a little confusing.
 
       // initiate a PAM session. intentionally not closed on destruct.
-      PAMSession pamSession(options.pamProfile(), false, false);
+      PAMSession pamSession(options.pamProfile(),
+                            false,
+                            false,
+                            options.pamRequirePasswordPrompt());
       if (!options.pamProfile().empty()) {
          // login (assume priv first)
          executePrivileged(options.username(),

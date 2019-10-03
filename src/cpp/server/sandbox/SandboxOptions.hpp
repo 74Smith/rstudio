@@ -66,6 +66,8 @@ public:
 
    std::string pamProfile() const { return pamProfile_; }
 
+   bool pamRequirePasswordPrompt() const { return pamRequirePasswordPrompt_; }
+
    bool unprivileged() const { return unprivileged_; }
 
    const std::vector<Mount>& mounts() const { return mounts_; }
@@ -86,6 +88,7 @@ public:
 private:
    std::string username_;
    std::string pamProfile_;
+   bool pamRequirePasswordPrompt_;
    bool unprivileged_;
    std::vector<Mount> mounts_;
    std::string command_;

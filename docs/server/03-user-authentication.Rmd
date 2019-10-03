@@ -73,6 +73,12 @@ sudo /usr/lib/rstudio-server/bin/pamtester --verbose rstudio <username> authenti
 
 You can find more detailed documentation on using `pamtester` here: [http://linux.die.net/man/1/pamtester](http://linux.die.net/man/1/pamtester).
 
+Additionally, RStudio Server expects the PAM password prompt text when logging in to be `Password:`. If you use a nonstandard password prompt, you must disable strict prompt matching by modifying `/etc/rstudio/rserver.conf` like so:
+
+```r
+auth-pam-require-password-prompt=0
+```
+
 ## Restricting Access to Specific Users
 
 ### Minimum User Id
