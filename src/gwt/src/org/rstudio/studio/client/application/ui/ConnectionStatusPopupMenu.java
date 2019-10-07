@@ -123,9 +123,11 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
    {
       public MenuItem(SessionServer server, boolean isChecked, Command command)
       {
-         super(server == null ? "Local Desktop Session" : server.getName());
+         super(server == null ? "Local Desktop Session" :
+               StringUtil.truncate(server.getName(), 45, "..."));
 
-         label_ = server == null ? "Local Desktop Session" : server.getName();
+         label_ = server == null ? "Local Desktop Session" :
+               StringUtil.truncate(server.getName(), 45, "...");
          isChecked_ = isChecked;
          command_ = command;
 
