@@ -110,7 +110,7 @@ public class WebApplicationHeaderOverlay
    public void addConnectionStatusToolbar(Context context)
    {
       connectionStatusPopupMenu_ =
-            new ConnectionStatusPopupMenu(commands_, (SessionServer server) -> changeSessionServer(server));
+            new ConnectionStatusPopupMenu(commands_, eventBus_, (SessionServer server) -> changeSessionServer(server));
       context.addProjectRightCommand(connectionStatusPopupMenu_.getToolbarButton());
       context.addProjectRightCommandSeparator();
    }

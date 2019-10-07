@@ -1125,9 +1125,6 @@ private:
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
-         if (!sessionServer_.has_value())
-            return;
-
          deliverEvent(kLauncherServerSettingsChanged);
       }
       END_LOCK_MUTEX
