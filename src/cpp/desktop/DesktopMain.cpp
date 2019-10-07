@@ -1036,6 +1036,7 @@ int main(int argc, char* argv[])
          if (remoteLaunch &&
              boost::static_pointer_cast<RemoteDesktopSessionLauncher>(pSessionLauncher)->failedToLaunch())
          {
+            forceSessionServerLaunch = false;
             forceShowSessionLocationDialog = true;
             continue;
          }

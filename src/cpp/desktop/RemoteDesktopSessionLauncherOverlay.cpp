@@ -37,6 +37,7 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
    pMainWindow_->setAttribute(Qt::WA_DeleteOnClose);
    pMainWindow_->setRemoteDesktopSessionLauncher(this);
    pMainWindow_->setAppLauncher(pAppLaunch_);
+   pMainWindow_->setWindowTitle(QString::fromStdString("Connect to " + server_.label()));
    pAppLaunch_->setActivationWindow(pMainWindow_);
 
    desktop::options().restoreMainWindowBounds(pMainWindow_);
