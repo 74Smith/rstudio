@@ -1390,7 +1390,7 @@ void GwtCallback::showLicenseDialog()
 
 void GwtCallback::showSessionServerOptionsDialog()
 {
-   sessionServers().showSessionServerOptionsDialog();
+   sessionServers().showSessionServerOptionsDialog(pMainWindow_);
 }
 
 QString GwtCallback::getInitMessages()
