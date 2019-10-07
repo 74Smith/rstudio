@@ -229,10 +229,9 @@ void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& resp
 
 WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
 {
-   static std::string workspacesUrl;
-   if (!workspacesUrl.empty())
+   if (!workspacesUrl_.empty())
    {
-      return WorkspacesRequestState(true, workspacesUrl);
+      return WorkspacesRequestState(true, workspacesUrl_);
    }
 
    std::string url = server_.url();
@@ -256,11 +255,11 @@ WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
    }
    else if (response.statusCode() == http::status::MovedPermanently)
    {
-      workspacesUrl = response.headerValue("Location");
-      if (!boost::ends_with(workspacesUrl, "/"))
-         workspacesUrl += "/";
+      workspacesUrl_ = response.headerValue("Location");
+      if (!boost::ends_with(workspacesUrl_, "/"))
+         workspacesUrl_ += "/";
 
-      return WorkspacesRequestState(true, workspacesUrl);
+      return WorkspacesRequestState(true, workspacesUrl_);
    }
    else if (response.statusCode() == http::status::NotFound)
    {

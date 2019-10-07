@@ -164,6 +164,7 @@ private:
    bool signingIn_;
    bool failedToLaunch_;
 
+   std::string workspacesUrl_;
    std::map<std::string, QNetworkCookie> authCookies_;
 };
 
