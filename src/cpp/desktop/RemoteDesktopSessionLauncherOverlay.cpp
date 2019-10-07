@@ -179,13 +179,22 @@ Error RemoteDesktopSessionLauncher::sendRequest(const http::Request& request,
 
    if (url.protocol() == "https")
    {
-      Error error = http::sendSslRequest(url.hostname(), url.portStr(), true, request, pResponse);
+      Error error = http::sendSslRequest(url.hostname(),
+                                         url.portStr(),
+                                         true,
+                                         desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
+                                         request,
+                                         pResponse);
       if (error)
          return error;
    }
    else
    {
-      Error error = http::sendRequest(url.hostname(), url.portStr(), request, pResponse);
+      Error error = http::sendRequest(url.hostname(),
+                                      url.portStr(),
+                                      desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
+                                      request,
+                                      pResponse);
       if (error)
          return error;
    }
@@ -404,10 +413,13 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 
 void RemoteDesktopSessionLauncher::handleLaunchError(const Error& error)
 {
+   failedToLaunch_ = true;
+   pMainWindow_->hide();
+
    LOG_ERROR(error);
 
    // display the error to the user and inform them their session cannot be launched
-   showError(pMainWindow_,
+   showError(nullptr,
              QString::fromUtf8("Session Launch Error"),
              QString::fromUtf8("Could not connect to remote session"),
              QString::fromStdString(error.getProperty("description")));
