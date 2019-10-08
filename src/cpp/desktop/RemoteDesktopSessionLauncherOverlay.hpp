@@ -131,6 +131,8 @@ public:
 
    bool failedToLaunch() const { return failedToLaunch_; }
 
+   void closeOnSignOut();
+
 public Q_SLOTS:
    void onCookieAdded(const QNetworkCookie& cookie);
 

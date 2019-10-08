@@ -437,5 +437,23 @@ void RemoteDesktopSessionLauncher::closeAllSatellites()
    }
 }
 
+void RemoteDesktopSessionLauncher::closeOnSignOut()
+{
+   auto onUrlChanged = [=](const QUrl& url)
+   {
+      // if we are ever redirected back to the home page for any reason
+      // redirect the user to create a new launcher session by showing them
+      // the rdplaunch page instead (as we don't want to show the user the home
+      // page UI in remote desktop mode)
+      if (url.toString().toStdString().find("auth-sign-out") ||
+          url.toString().toStdString().find("auth-sign-in"))
+      {
+         pMainWindow_->close();
+      }
+   };
+
+   connect(pMainWindow_, &MainWindow::urlChanged, onUrlChanged);
+}
+
 } // namespace desktop
 } // namespace rstudio
