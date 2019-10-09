@@ -115,7 +115,14 @@ rsession-diagnostics-dir=/tmp/diagnostics
 
 Be aware that this directory should be accessible by all users of the system. If it does not exist, RStudio will attempt to create it and set its permissions to Read/Write/Execute for everyone (file permissions of 777).
 
-Strace information can also be collected by enabling the `rsession-diagnostics-strace-enabled` flag in the `/etc/rstudio/rserver.conf` file and setting its value to `1`. Before using this setting, ensure that strace is installed and is available on your users' path. 
+Strace information can be included in the diagnostics file by adding the `rsession-diagnostics-strace-enabled` flag as shown below. Before using this setting, ensure that strace is installed and is available on your users' path.
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+rsession-diagnostics-enabled=1
+rsession-diagnostics-strace-enabled=1
+```
 
 We recommend that you send these files to RStudio support to aid in troubleshooting any session launch issues should they arise.
 
@@ -828,7 +835,7 @@ You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.o
 
 #### Shared Storage
 
-To use Project Sharing, a directory must be specified to which all users on the server can read and write. In a single-server installation, RStudio uses this location by default:
+To use Project Sharing, a directory must be specified to which all users on the server can read and write. It must also have the [sticky bit](https://en.wikipedia.org/wiki/Sticky_bit) set, so that users cannot remove each others' content. In a single-server installation, RStudio uses this location by default:
 
     /var/lib/rstudio-server/shared-storage
 

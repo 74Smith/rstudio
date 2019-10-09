@@ -1078,9 +1078,35 @@ FilePath findProgram(const std::string& name)
    }
 }
 
+bool addTinytexToPathIfNecessary()
+{
+   // avoid some pathological cases where e.g. TinyTeX folder
+   // exists but doesn't have the pdflatex binary (don't
+   // attempt to re-add the folder multiple times)
+   static bool s_added = false;
+   if (s_added)
+      return true;
+   
+   if (!module_context::findProgram("pdflatex").empty())
+      return false;
+   
+   std::string binDir;
+   Error error = r::exec::RFunction(".rs.tinytexBin").call(&binDir);
+   if (error)
+      LOG_ERROR(error);
+   
+   FilePath binPath = module_context::resolveAliasedPath(binDir);
+   if (!binPath.exists())
+      return false;
+   
+   s_added = true;
+   core::system::addToSystemPath(binPath);
+   return true;
+}
 
 bool isPdfLatexInstalled()
 {
+   addTinytexToPathIfNecessary();
    return !module_context::findProgram("pdflatex").empty();
 }
 
@@ -2467,6 +2493,98 @@ bool usingMingwGcc49()
    return false;
 }
 #endif
+
+namespace {
+
+void warnXcodeLicense()
+{
+   const char* msg = 1 + R"EOF(
+Warning: macOS is reporting that you have not yet agreed to the Xcode license.
+This can occur if Xcode has been updated or reinstalled (e.g. as part of a macOS update).
+Some features (e.g. Git / SVN) may be disabled.
+
+Please run:
+
+    sudo xcodebuild -license accept
+
+in a terminal to accept the Xcode license, and then restart RStudio.
+)EOF";
+   
+   std::cerr << msg << std::endl;
+}
+
+} // end anonymous namespace
+
+bool isMacOS()
+{
+#ifdef __APPLE__
+   return true;
+#else
+   return false;
+#endif
+}
+
+bool hasMacOSDeveloperTools()
+{
+   if (!isMacOS())
+      return false;
+   
+   core::system::ProcessResult result;
+   Error error = core::system::runCommand(
+            "/usr/bin/xcrun --find --show-sdk-path",
+            core::system::ProcessOptions(),
+            &result);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   if (result.exitStatus == 69)
+      checkXcodeLicense();
+
+   return result.exitStatus == 0;
+}
+
+bool hasMacOSCommandLineTools()
+{
+   if (!isMacOS())
+      return false;
+   
+   return FilePath("/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk").exists();
+}
+
+void checkXcodeLicense()
+{
+#ifdef __APPLE__
+   
+   // avoid repeatedly warning the user
+   static bool s_licenseChecked;
+   if (s_licenseChecked)
+      return;
+   
+   s_licenseChecked = true;
+   
+   core::system::ProcessResult result;
+   Error error = core::system::runCommand(
+            "/usr/bin/xcrun --find --show-sdk-path",
+            core::system::ProcessOptions(),
+            &result);
+   
+   // if an error occurs, log it but avoid otherwise annoying the user
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+   
+   // exit code 69 implies license error
+   if (result.exitStatus == 69)
+      warnXcodeLicense();
+   
+#endif
+}
 
 Error initialize()
 {

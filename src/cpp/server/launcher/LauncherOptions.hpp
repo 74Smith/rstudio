@@ -69,6 +69,11 @@ public:
       return pamSessionsEnabled_;
    }
 
+   bool pamSessionsRequirePasswordPrompt() const
+   {
+      return pamSessionsRequirePasswordPrompt_;
+   }
+
    std::string monitorSharedSecret() const
    {
       return secrets_.get(kMonitorSharedSecretEnvVar);
@@ -124,6 +129,7 @@ private:
    std::string pamProfile_;
    bool pamSessionsClose_;
    bool pamSessionsEnabled_;
+   bool pamSessionsRequirePasswordPrompt_;
    core::secure_dictionary::SecureDictionary secrets_;
    core::FilePath rVersionsPath_;
    std::string sharedStoragePath_;

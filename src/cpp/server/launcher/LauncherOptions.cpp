@@ -68,6 +68,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("pam-sessions-enabled",
        value<bool>(&pamSessionsEnabled_)->default_value(true),
        "whether or not to use PAM sessions")
+      ("pam-sessions-require-password-prompt",
+       value<bool>(&pamSessionsRequirePasswordPrompt_)->default_value(true),
+       "whether or not to require the default Password: prompt for sending password")
       (kSharedStoragePath,
        value<std::string>(&sharedStoragePath_)->default_value(""))
       (kServerProjectSharing,

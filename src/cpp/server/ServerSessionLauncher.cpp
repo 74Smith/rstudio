@@ -241,6 +241,8 @@ std::vector<std::string> getLauncherArgs()
       args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
       args.push_back("--pam-sessions-close");
       args.push_back(server::getServerStringOption(kAuthPamSessionsClose));
+      args.push_back("--pam-sessions-require-password-prompt");
+      args.push_back(server::options().authPamRequirePasswordPrompt() ? "1" : "0");
    }
    else
    {
