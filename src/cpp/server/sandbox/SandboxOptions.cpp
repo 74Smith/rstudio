@@ -40,6 +40,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           value<std::string>(&pamProfile_)
                      ->default_value(""),
           "name of PAM profile (optional)")
+         ("pam-require-password-prompt",
+          value<bool>(&pamRequirePasswordPrompt_)
+                     ->default_value(true),
+          "whether to require the default Password: prompt before sending password via PAM")
          ("unprivileged,u",
           bool_switch(&unprivileged_),
           "name of PAM profile (optional)")
