@@ -28,13 +28,13 @@ namespace desktop {
 
 SessionServerSettingsDialog::SessionServerSettingsDialog(QWidget* parent) :
    QDialog(parent),
-   ui(new Ui::SessionServerSettingsDialog)
+   ui(new Ui::SessionServerSettingsDialog),
+   dirty_(false)
 {
    ui->setupUi(this);
 
    setWindowIcon(QIcon(QString::fromUtf8(":/icons/RStudio.ico")));
    setWindowFlags((windowFlags() | Qt::Dialog | Qt::MSWindowsFixedSizeDialogHint) & ~Qt::WindowContextHelpButtonHint);
-   setWindowModality(Qt::WindowModal);
 
    ui->modifyButton->setEnabled(false);
    ui->removeButton->setEnabled(false);
@@ -131,6 +131,8 @@ void SessionServerSettingsDialog::addServer()
    if (result == QDialog::Rejected)
       return;
 
+   dirty_ = true;
+
    std::string serverName = dialog.getServerName().toStdString();
    std::string serverUrl = dialog.getServerUrl().toStdString();
    bool allowPathMapping = dialog.getAllowPathMapping();
@@ -163,6 +165,8 @@ void SessionServerSettingsDialog::modifyServer()
    int result = dialog.exec();
    if (result == QDialog::Rejected)
       return;
+
+   dirty_ = true;
 
    std::string serverName = dialog.getServerName().toStdString();
    std::string serverUrl = dialog.getServerUrl().toStdString();
@@ -219,6 +223,8 @@ void SessionServerSettingsDialog::removeServer()
    int selectedIndex = ui->serversList->currentRow();
    if (selectedIndex >= 0)
    {
+      dirty_ = true;
+
       ui->serversList->takeItem(selectedIndex);
       bool removedItemIsDefault = servers_.at(selectedIndex)->isDefault();
       servers_.erase(servers_.begin() + selectedIndex);
@@ -245,6 +251,8 @@ void SessionServerSettingsDialog::setDefaultServer()
    int index = ui->serversList->currentRow();
    if (index < 0)
       return;
+
+   dirty_ = true;
 
    boost::shared_ptr<SessionServer> newDefaultServer = servers_.at(index);
    updateDefaultServer(newDefaultServer);
@@ -342,7 +350,8 @@ void SessionServerSettingsDialog::accept()
 
 void SessionServerSettingsDialog::reject()
 {
-   QDialog::reject();
+   if (showCancelMessage())
+      QDialog::reject();
 }
 
 void SessionServerSettingsDialog::showInvalidServerError(const Error& error)
@@ -359,6 +368,24 @@ void SessionServerSettingsDialog::showValidServerMessage()
             QString::fromUtf8("Session Server Connected"),
             QString::fromUtf8("Successfully connected to session server"),
             QString());
+}
+
+bool SessionServerSettingsDialog::showCancelMessage()
+{
+   if (dirty_)
+   {
+      return showYesNoDialog(
+               QMessageBox::Information,
+               this,
+               QStringLiteral("Discard Changes"),
+               QStringLiteral("Do you wish to close the settings dialog and discard unsaved changes?"),
+               QStringLiteral(),
+               false);
+   }
+   else
+   {
+      return true;
+   }
 }
 
 } // desktop

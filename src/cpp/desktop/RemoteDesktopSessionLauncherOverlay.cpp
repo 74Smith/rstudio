@@ -37,6 +37,7 @@ void RemoteDesktopSessionLauncher::launchFirstSession()
    pMainWindow_->setAttribute(Qt::WA_DeleteOnClose);
    pMainWindow_->setRemoteDesktopSessionLauncher(this);
    pMainWindow_->setAppLauncher(pAppLaunch_);
+   pMainWindow_->setWindowTitle(QString::fromStdString("Connect to " + server_.label()));
    pAppLaunch_->setActivationWindow(pMainWindow_);
 
    desktop::options().restoreMainWindowBounds(pMainWindow_);
@@ -179,13 +180,22 @@ Error RemoteDesktopSessionLauncher::sendRequest(const http::Request& request,
 
    if (url.protocol() == "https")
    {
-      Error error = http::sendSslRequest(url.hostname(), url.portStr(), true, request, pResponse);
+      Error error = http::sendSslRequest(url.hostname(),
+                                         url.portStr(),
+                                         true,
+                                         desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
+                                         request,
+                                         pResponse);
       if (error)
          return error;
    }
    else
    {
-      Error error = http::sendRequest(url.hostname(), url.portStr(), request, pResponse);
+      Error error = http::sendRequest(url.hostname(),
+                                      url.portStr(),
+                                      desktop::optionsPro().getSessionServerConnectionTimeoutSeconds(),
+                                      request,
+                                      pResponse);
       if (error)
          return error;
    }
@@ -219,10 +229,9 @@ void RemoteDesktopSessionLauncher::showUserSignInPage(const http::Response& resp
 
 WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
 {
-   static std::string workspacesUrl;
-   if (!workspacesUrl.empty())
+   if (!workspacesUrl_.empty())
    {
-      return WorkspacesRequestState(true, workspacesUrl);
+      return WorkspacesRequestState(true, workspacesUrl_);
    }
 
    std::string url = server_.url();
@@ -246,11 +255,11 @@ WorkspacesRequestState RemoteDesktopSessionLauncher::getWorkspacesUrl()
    }
    else if (response.statusCode() == http::status::MovedPermanently)
    {
-      workspacesUrl = response.headerValue("Location");
-      if (!boost::ends_with(workspacesUrl, "/"))
-         workspacesUrl += "/";
+      workspacesUrl_ = response.headerValue("Location");
+      if (!boost::ends_with(workspacesUrl_, "/"))
+         workspacesUrl_ += "/";
 
-      return WorkspacesRequestState(true, workspacesUrl);
+      return WorkspacesRequestState(true, workspacesUrl_);
    }
    else if (response.statusCode() == http::status::NotFound)
    {
@@ -404,10 +413,13 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
 
 void RemoteDesktopSessionLauncher::handleLaunchError(const Error& error)
 {
+   failedToLaunch_ = true;
+   pMainWindow_->hide();
+
    LOG_ERROR(error);
 
    // display the error to the user and inform them their session cannot be launched
-   showError(pMainWindow_,
+   showError(nullptr,
              QString::fromUtf8("Session Launch Error"),
              QString::fromUtf8("Could not connect to remote session"),
              QString::fromStdString(error.getProperty("description")));
@@ -427,6 +439,20 @@ void RemoteDesktopSessionLauncher::closeAllSatellites()
 
 void RemoteDesktopSessionLauncher::closeOnSignOut()
 {
+   auto onUrlChanged = [=](const QUrl& url)
+   {
+      // if we are ever redirected back to the home page for any reason
+      // redirect the user to create a new launcher session by showing them
+      // the rdplaunch page instead (as we don't want to show the user the home
+      // page UI in remote desktop mode)
+      if (url.toString().toStdString().find("auth-sign-out") ||
+          url.toString().toStdString().find("auth-sign-in"))
+      {
+         pMainWindow_->close();
+      }
+   };
+
+   connect(pMainWindow_, &MainWindow::urlChanged, onUrlChanged);
 }
 
 } // namespace desktop

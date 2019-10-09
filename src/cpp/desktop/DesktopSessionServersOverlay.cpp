@@ -119,7 +119,7 @@ DesktopSessionServers::DesktopSessionServers() = default;
 
 void DesktopSessionServers::showSessionServerOptionsDialog(QWidget* parent)
 {
-   SessionServerSettingsDialog dialog;
+   SessionServerSettingsDialog dialog(parent);
    dialog.exec();
 }
 

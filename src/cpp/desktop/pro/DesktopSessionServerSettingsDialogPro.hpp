@@ -64,10 +64,12 @@ private:
 
    void showInvalidServerError(const core::Error& error);
    void showValidServerMessage();
+   bool showCancelMessage();
 
    Ui::SessionServerSettingsDialog *ui;
    std::vector<boost::shared_ptr<SessionServer>> servers_;
    boost::shared_ptr<SessionServer> pDefaultServer_;
+   bool dirty_;
 };
 
 } // desktop

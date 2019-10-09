@@ -28,12 +28,20 @@ import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarMenuButton;
 import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.studio.client.application.Desktop;
+import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.LauncherServerEvent;
+import org.rstudio.studio.client.application.events.LauncherServerHandler;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
 public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
+                                       implements LauncherServerHandler
 {
-   public ConnectionStatusPopupMenu(Commands commands, Consumer<SessionServer> onSelection)
+   public ConnectionStatusPopupMenu(Commands commands,
+                                    EventBus events,
+                                    Consumer<SessionServer> onSelection)
    {
+      commands_ = commands;
+      events.addHandler(LauncherServerEvent.TYPE, this);
       onSelection_ = onSelection;
 
       // initialize toolbar button
@@ -47,13 +55,40 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
       if (!Desktop.hasDesktopFrame())
          return;
 
-      Desktop.getFrame().getSessionServer(connectedServer -> {
-         Desktop.getFrame().getSessionServers(servers -> {
+      buildMenu();
+   }
 
+   public void onLauncherServerEvent(LauncherServerEvent event)
+   {
+      switch (event.eventType())
+      {
+         case LauncherServerSettingsChanged:
+            buildMenu();
+            break;
+      }
+   }
+
+   private void buildMenu()
+   {
+      clearItems();
+
+      toolbarButton_.setText("Local");
+
+      Desktop.getFrame().getSessionServer(connectedServer -> {
+         if (connectedServer.getName() != null) {
+            boolean isHttps = connectedServer.getUrl().indexOf("https") == 0;
+
+            toolbarButton_.setLeftImage(isHttps ?
+                  RESOURCES.connectionStatusRemoteHttps() :
+                  RESOURCES.connectionStatusRemoteHttp());
+            toolbarButton_.setText("Connected to " +
+                  StringUtil.truncate(connectedServer.getName(), 10, "..."));
+         }
+
+         Desktop.getFrame().getSessionServers(servers -> {
             // add a menu entry for a local desktop session
             addItem(new ConnectionStatusPopupMenu.MenuItem(null, !Desktop.isRemoteDesktop(),
                   (Command) () -> notify(null)));
-            toolbarButton_.setText("Local");
 
             addSeparator();
 
@@ -68,14 +103,6 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
                   addItem(new ConnectionStatusPopupMenu.MenuItem(server,
                         server.getName() == connectedServer.getName(),
                         (Command) () -> notify(server)));
-
-                  boolean isHttps = connectedServer.getUrl().indexOf("https") == 0;
-
-                  toolbarButton_.setLeftImage(isHttps ?
-                        RESOURCES.connectionStatusRemoteHttps() :
-                        RESOURCES.connectionStatusRemoteHttp());
-                  toolbarButton_.setText("Connected to " +
-                        StringUtil.truncate(connectedServer.getName(), 10, "..."));
                }
                else
                {
@@ -90,7 +117,7 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
                addSeparator();
             }
 
-            addItem(commands.showSessionServerOptionsDialog().createMenuItem(false));
+            addItem(commands_.showSessionServerOptionsDialog().createMenuItem(false));
          });
       });
    }
@@ -123,9 +150,11 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
    {
       public MenuItem(SessionServer server, boolean isChecked, Command command)
       {
-         super(server == null ? "Local Desktop Session" : server.getName());
+         super(server == null ? "Local Desktop Session" :
+               StringUtil.truncate(server.getName(), 45, "..."));
 
-         label_ = server == null ? "Local Desktop Session" : server.getName();
+         label_ = server == null ? "Local Desktop Session" :
+               StringUtil.truncate(server.getName(), 45, "...");
          isChecked_ = isChecked;
          command_ = command;
 
@@ -155,6 +184,7 @@ public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
       private Command command_;
    }
 
+   private final Commands commands_;
    private final Consumer<SessionServer> onSelection_;
    private final ToolbarMenuButton toolbarButton_;
 }
