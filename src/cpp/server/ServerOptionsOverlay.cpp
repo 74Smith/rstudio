@@ -784,7 +784,9 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          if (error)
          {
             *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +
-                       sharedStorageDir + ") must be writable by all users.";
+                       sharedStorageDir + ") must have read, write, and "
+                       "execute permissions for all users, and the sticky "
+                       "bit set.";
             return false;
          }
       }
