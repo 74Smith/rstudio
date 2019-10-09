@@ -835,7 +835,7 @@ You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.o
 
 #### Shared Storage
 
-To use Project Sharing, a directory must be specified to which all users on the server can read and write. In a single-server installation, RStudio uses this location by default:
+To use Project Sharing, a directory must be specified to which all users on the server can read and write. It must also have the [sticky bit](https://en.wikipedia.org/wiki/Sticky_bit) set, so that users cannot remove each others' content. In a single-server installation, RStudio uses this location by default:
 
     /var/lib/rstudio-server/shared-storage
 
