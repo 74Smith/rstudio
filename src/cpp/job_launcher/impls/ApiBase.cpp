@@ -893,6 +893,7 @@ bool ApiBase::getUserGroups(uint64_t requestId,
    Error error = system::group::userGroups(username, pGroups);
    if (error)
    {
+      LOG_ERROR(error);
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::UnknownError,
                                          "Could not get groups for user " + username));
