@@ -26,8 +26,9 @@ class PAMSession : public PAM
 public:
    PAMSession(const std::string& service,
               bool silent,
-              bool closeOnDestroy = true)
-      : PAM(service, silent, closeOnDestroy)
+              bool closeOnDestroy = true,
+              bool requirePasswordPrompt = true)
+      : PAM(service, silent, closeOnDestroy, requirePasswordPrompt)
    {
    }
 

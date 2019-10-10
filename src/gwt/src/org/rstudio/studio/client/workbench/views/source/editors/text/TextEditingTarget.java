@@ -1252,6 +1252,24 @@ public class TextEditingTarget implements
       view_.showRequiredPackagesMissingWarning(packages);
    }
    
+   public void showTexInstallationMissingWarning(String message)
+   {
+      view_.showTexInstallationMissingWarning(message);
+   }
+   
+   public void installTinyTeX()
+   {
+      Command onInstall = () -> {
+         String code = "tinytex::install_tinytex()";
+         events_.fireEvent(new SendToConsoleEvent(code, true));
+      };
+      
+      dependencyManager_.withTinyTeX(
+            "Installing tinytex",
+            "Installing TinyTeX",
+            onInstall);
+   }
+   
    private void jumpToPreviousFunction()
    {
       Scope jumpTo = scopeHelper_.getPreviousFunction(
@@ -1305,8 +1323,7 @@ public class TextEditingTarget implements
                                           fileType_,
                                           extendedType_,
                                           events_,
-                                          session_,
-                                          server_);
+                                          session_);
 
       roxygenHelper_ = new RoxygenHelper(docDisplay_, view_);
       packageDependencyHelper_ = new TextEditingTargetPackageDependencyHelper(this, docUpdateSentinel_, docDisplay_);

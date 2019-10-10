@@ -243,7 +243,7 @@ public Q_SLOTS:
 
    QString getScrollingCompensationType();
 
-   bool isOSXMavericks();
+   bool isMacOS();
    bool isCentOS();
 
    void setBusy(bool busy);
@@ -273,6 +273,8 @@ public Q_SLOTS:
    void getJobContainerUser();
    void validateJobsConfig();
    int getProxyPortNumber();
+
+   void signOut();
 
 private:
    void invokeReflowComment();

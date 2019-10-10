@@ -214,7 +214,10 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    {
       // initiate a PAM session -- create as shared_ptr so that we
       // can bind it into the child process exit handler
-      pPAM.reset(new PAMSession(options().pamProfile(), false, options().pamSessionsClose()));
+      pPAM.reset(new PAMSession(options().pamProfile(),
+                                false,
+                                options().pamSessionsClose(),
+                                options().pamSessionsRequirePasswordPrompt()));
 
       // login (assume priv first)
       executePrivileged(boost::bind(&PAMSession::login, pPAM,

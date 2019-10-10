@@ -1,7 +1,7 @@
 /*
  * ProjectSharingPreferencesPanePro.java
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-19 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.projects.ui.prefs;
 
 import org.rstudio.core.client.CommandWithArg;
+import org.rstudio.core.client.prefs.RestartRequirement;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.projects.model.ProjectUserRole;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
@@ -89,21 +90,23 @@ public class ProjectSharingPreferencesPanePro
    }
    
    @Override
-   public boolean onApply(RProjectOptions prefs)
+   public RestartRequirement onApply(RProjectOptions prefs)
    {
+      RestartRequirement restartRequirement = new RestartRequirement();
+
       // it's possible we'll have nothing to do if the pane failed to init due
       // to RPC errors
       if (initialUsers_ == null ||
           contents_ == null ||
           contents_.getSharedUsers() == null)
       {
-         return false;
+         return restartRequirement;
       }
       
       // do nothing if the user lists are equal
       if (!contents_.isDirty())
       {
-         return false;
+         return restartRequirement;
       }
       
       server_.validateSharingConfig(
@@ -166,7 +169,7 @@ public class ProjectSharingPreferencesPanePro
                   error.getMessage());
          }
       });
-      return false;
+      return restartRequirement;
    }
    
    private final ProjectsServerOperations server_;
