@@ -111,10 +111,10 @@ bool deleteStaleSessions()
 
    system::Options env;
    env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));
-   env.push_back(std::make_pair(kServerTmpDirEnvVar, serverTmpDir().absolutePath());
-   env.push_back(std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().absolutePath());
-   env.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().absolutePath());
-   env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().absolutePath());
+   env.push_back(std::make_pair(kServerTmpDirEnvVar, serverTmpDir().absolutePath()));
+   env.push_back(std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().absolutePath()));
+   env.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().absolutePath()));
+   env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().absolutePath()));
 
    system::ProcessOptions processOptions;
    processOptions.environment = env;
