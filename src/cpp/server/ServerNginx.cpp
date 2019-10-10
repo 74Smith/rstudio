@@ -34,9 +34,11 @@
 #include <core/system/PosixGroup.hpp>
 #include <core/system/Environment.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerLicense.hpp>
-#include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
+#include <server/ServerProcessMonitor.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
 
@@ -229,7 +231,7 @@ Error initialize()
       vars["ssl-headers"] = headers.str();
    }
 
-   vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver/rserver.socket:/";
+   vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().absolutePath() + ":/";
    if (!options.serverUser().empty())
    {
       // default group name to username

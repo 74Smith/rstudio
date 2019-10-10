@@ -793,16 +793,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    }
 
    // fixup revocation list default path
-   if (server::options().authRevocationListDir() == "/var/run/rstudio-server")
+   if (server::options().authRevocationListDir() == server::options().serverDataDir())
    {
-      // the default /var/run location was specified - the default for pro
+      // the default location was specified - the default for pro
       // should be the shared storage path
       server::options().authRevocationListDir_ = sharedStorageDir;
    }
 
    // check appropriate usage of revocation list in load balanced environment
-   FilePath revocationListDir(server::options().authRevocationListDir());
-   if (!revocationListDir.isWithin(FilePath(sharedStorageDir)) &&
+   if (!server::options().authRevocationListDir().isWithin(FilePath(sharedStorageDir)) &&
        load_balancer::isLoadBalanced())
    {
       LOG_WARNING_MESSAGE("auth-revocation-list-dir should be within the shared storage path "

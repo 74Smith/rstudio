@@ -51,7 +51,6 @@
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
 #define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
 #define kEventTimestampHeader   "X-RS-Distributed-Event-Timestamp"
-#define kSessionTmpDir "/tmp/rstudio-rsession"
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
@@ -407,7 +406,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
       return proxyLauncherSessionEvent(pConnection, request, target, targetType, originSessionId);
 
    // enumerate all the local session streams
-   FilePath sessionsDir(kSessionLocalStreamsDir);
+   FilePath sessionsDir(core::system::getenv(kSessionTmpDirEnvVar));
    std::vector<FilePath> streamPaths;
    error = sessionsDir.childrenRecursive(boost::bind(
                    accumulateStreams, _2, validator, &streamPaths));

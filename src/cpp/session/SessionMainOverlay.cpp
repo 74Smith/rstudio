@@ -32,7 +32,7 @@
 
 #include "modules/overlay/AdminNotification.hpp"
 
-#define kServerTmpDir "/tmp/rstudio-rserver"
+#define kServerTmpDirEnvVar "RS_SERVER_TMP_DIR"
 
 using namespace rstudio::core ;
 
@@ -58,7 +58,7 @@ void createGlobalActiveSession()
 
       std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
       if (rootDir.empty())
-         rootDir = kServerTmpDir;
+         rootDir = core::system::getenv(kServerTmpDirEnvVar);
 
       FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
       if (!activeSessionsDir.exists())
@@ -96,7 +96,7 @@ r_util::GlobalActiveSessions& getGlobalActiveSessions()
    {
       std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
       if (rootDir.empty())
-         rootDir = kServerTmpDir;
+         rootDir = core::system::getenv(kServerTmpDirEnvVar);
 
       FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
       pActiveSessions.reset(new r_util::GlobalActiveSessions(activeSessionsDir));

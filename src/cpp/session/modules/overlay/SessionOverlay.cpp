@@ -158,7 +158,7 @@ void initMonitorClient()
       //
       // we will simply fallback to creating a regular unix domain monitor client,
       // though the data is not likely to reach its destination
-      monitor::initializeMonitorClient(kMonitorSocketPath,
+      monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        core::system::getenv(kRstudioRpcCookieEnvVar),
                                        s_ioService,
                                        false);

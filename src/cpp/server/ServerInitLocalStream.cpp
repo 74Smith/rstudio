@@ -13,14 +13,13 @@
  *
  */
 
-
-
 #include <core/Error.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
-#include <server/ServerOptions.hpp>
 #include <server/ServerConstants.hpp>
+#include <server/ServerOptions.hpp>
+#include <server/ServerPaths.hpp>
 
 using namespace rstudio::core;
 
@@ -37,8 +36,7 @@ http::AsyncServer* httpServerCreate()
 
 Error httpServerInit(http::AsyncServer* pAsyncServer)
 {
-   return dynamic_cast<http::LocalStreamAsyncServer*>(pAsyncServer)->init(
-                          FilePath(kRStudioServerLocalStream));
+   return dynamic_cast<http::LocalStreamAsyncServer*>(pAsyncServer)->init(serverLocalSocketPath());
 }
 
 } // namespace server

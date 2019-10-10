@@ -13,7 +13,8 @@
  *
  */
 
-#define kLauncherSocketPath          "/tmp/rstudio-rserver/rserver-launcher.socket"
+#define kLauncherSocket              "rserver-launcher.socket"
+#define kLauncherSocketPathEnvVar    "RS_LAUNCHER_SOCKET_PATH"
 #define kLauncherSharedSecretEnvVar  "RS_LAUNCHER_SHARED_SECRET"
 #define kLauncherSharedSecretHeader  "X-RS-Launcher-Secret"
 #define kLaunchEndpoint              "/launch-session"

@@ -18,6 +18,8 @@
 
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
+
+#include <core/system/Environment.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixUser.hpp>
 
@@ -126,7 +128,7 @@ void Server::handleSessionLaunch(
 
 Error Server::init()
 {
-   Error error = httpServer_.init(FilePath(std::string(kLauncherSocketPath)));
+   Error error = httpServer_.init(FilePath(core::system::getenv(kLauncherSocketPathEnvVar)));
    if (error)
       return error;
 

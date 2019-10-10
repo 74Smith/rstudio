@@ -33,6 +33,8 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
+#include <core/system/Environment.hpp>
+
 #include <server_core/http/HeaderConstants.hpp>
 
 #include <monitor/MonitorClient.hpp>
@@ -251,7 +253,7 @@ int main(int argc, char * const argv[])
                                               "RStudio Admin",
                                               std::string(),
                                               rstudio::core::system::UserReadWriteMode));
-      error = s_pHttpServer->init(FilePath(kServerAdminSocketPath));
+      error = s_pHttpServer->init(FilePath(system::getenv(kServerAdminSocketPathEnvVar)));
       if (error)
       {
          LOG_ERROR(error);
@@ -268,7 +270,7 @@ int main(int argc, char * const argv[])
 
       // register log handler
       using namespace rstudio;
-      monitor::initializeMonitorClient(kMonitorSocketPath,
+      monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
                                        s_pHttpServer->ioService());
       rstudio::core::system::addLogWriter(monitor::client().createLogWriter(

@@ -27,13 +27,16 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <core/SocketRpc.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include <server/ServerConstants.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerProcessSupervisor.hpp>
 #include <server/ServerScheduler.hpp>
 
-#include <server/ServerPasswordManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPasswordManager.hpp>
+#include <server/ServerPaths.hpp>
 
 #include <session/SessionScopes.hpp>
 
@@ -73,11 +76,11 @@ std::string s_rpcSecret;
 
 FilePath getGlobalSessionsDir()
 {
-   std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
+   FilePath rootDir = FilePath(options().getOverlayOption(kSessionSharedStoragePath));
    if (rootDir.empty())
-      rootDir = kServerTmpDir;
+      rootDir = serverTmpDir();
 
-   FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions");
+   FilePath activeSessionsDir = rootDir.childPath("sessions");
    return activeSessionsDir;
 }
 
@@ -108,6 +111,10 @@ bool deleteStaleSessions()
 
    system::Options env;
    env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));
+   env.push_back(std::make_pair(kServerTmpDirEnvVar, serverTmpDir().absolutePath()));
+   env.push_back(std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().absolutePath()));
+   env.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().absolutePath()));
+   env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().absolutePath()));
 
    system::ProcessOptions processOptions;
    processOptions.environment = env;
@@ -163,6 +170,12 @@ Error initialize()
             LOG_ERROR(error);
       }
    }
+
+   // initialize important environment variables
+   core::system::setenv(kServerTmpDirEnvVar, serverTmpDir().absolutePath());
+   core::system::setenv(kServerRpcSocketPathEnvVar, serverRpcSocketPath().absolutePath());
+   core::system::setenv(kServerLocalSocketPathEnvVar, serverLocalSocketPath().absolutePath());
+   core::system::setenv(kMonitorSocketPathEnvVar, monitorSocketPath().absolutePath());
 
    // schedule callback to check for timed out sessions
    // that should be killed

@@ -18,7 +18,9 @@
 #include <core/system/FileMode.hpp>
 #include <core/system/Environment.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
 
 #include <monitor/MonitorConstants.hpp>
@@ -153,7 +155,7 @@ void registerMonitorProcess()
    std::vector<std::string> args;
 
    args.push_back("--" kMonitorDomainSocket);
-   args.push_back(kMonitorSocketPath);
+   args.push_back(monitorSocketPath().absolutePath());
    forwardOption(kMonitorDataPath, &args);
    args.push_back("--" kMonitorRStudioSessionMetrics);
    args.push_back("1");

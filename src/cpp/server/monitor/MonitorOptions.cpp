@@ -45,7 +45,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    monitor.add_options()
      (kMonitorDomainSocket,
       value<std::string>(&domainSocket_)
-                           ->default_value(kMonitorSocketPath),
+                           ->default_value("/var/run/rstudio-server/rstudio-rserver/rserver-monitor.socket"),
      "path for unix domain socket to listen on")
      (kMonitorDataPath,
       value<std::string>(&monitorDataPath_)

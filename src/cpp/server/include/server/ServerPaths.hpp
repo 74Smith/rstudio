@@ -20,10 +20,15 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include <server_core/launcher/LauncherConstants.hpp>
+
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptions.hpp>
 
 #include <session/SessionConstants.hpp>
+
+#include "../admin/include/admin/AdminConstants.hpp"
+#include "../ServerSessionRpc.hpp"
 
 namespace rstudio {
 namespace server {
@@ -31,8 +36,11 @@ namespace server {
 using namespace core;
 
 inline FilePath serverTmpDir() { return options().serverDataDir().childPath(kServerTmpDir); }
+inline FilePath serverRpcSocketPath() { return serverTmpDir().childPath(kSessionServerRpcSocket); }
 inline FilePath serverLocalSocketPath() { return serverTmpDir().childPath(kServerLocalSocket); }
 inline FilePath monitorSocketPath() { return serverTmpDir().childPath(kMonitorSocket); }
+inline FilePath adminSocketPath() { return serverTmpDir().childPath(kServerAdminSocket); }
+inline FilePath launcherSocketPath() { return serverTmpDir().childPath(kLauncherSocket); }
 inline FilePath sessionTmpDir() { return options().serverDataDir().childPath(kSessionTmpDir); }
 
 } // namespace server

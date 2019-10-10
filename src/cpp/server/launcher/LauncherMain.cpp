@@ -458,7 +458,7 @@ int main(int argc, char * const argv[])
              boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 
          // register async log handler
-         monitor::initializeMonitorClient(kMonitorSocketPath,
+         monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                           options.monitorSharedSecret(),
                                           server.ioService());
          core::system::addLogWriter(monitor::client().createLogWriter(

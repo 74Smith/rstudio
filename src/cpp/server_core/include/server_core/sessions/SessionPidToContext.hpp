@@ -32,10 +32,12 @@
 #include <core/SocketRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
+#include <core/system/Environment.hpp>
+
 #include <server_core/sessions/SessionLocalStreams.hpp>
 
-#define kRStudioServerLocalStream     "/tmp/rstudio-rserver/rserver.socket"
-#define kSessionTmpDir                "/tmp/rstudio-rsession"
+#define kServerLocalSocketPathEnvVar "RS_SERVER_LOCAL_SOCKET_PATH"
+#define kSessionTmpDirEnvVar         "RS_SESSION_TMP_DIR"
 
 namespace rstudio {
 namespace server_core {
@@ -79,7 +81,8 @@ inline pid_t findSessionPid(const std::string& sessionId,
 {
    boost::shared_ptr<core::FilePath> filePath;
 
-   core::FilePath pidDir(std::string(kSessionTmpDir) + "/" + username + "-ds");
+   core::FilePath sessionTmpDir(core::system::getenv(kSessionTmpDirEnvVar));
+   core::FilePath pidDir = sessionTmpDir.childPath(username + "-ds");
    if (pidDir.exists())
    {
       pidDir.childrenRecursive(boost::bind(findPidFile,
@@ -100,7 +103,8 @@ inline pid_t findSessionPid(const std::string& sessionId,
 
 inline pid_t readSingleSessionPid(const std::string& username)
 {
-   core::FilePath pidFile(std::string(kSessionTmpDir) + "/" + username + "-d.pid");
+   core::FilePath sessionTmpDir(core::system::getenv(kSessionTmpDirEnvVar));
+   core::FilePath pidFile = sessionTmpDir.childPath(username + "-d.pid");
    if (pidFile.exists())
    {
       pid_t pid = readPid(pidFile);
@@ -273,7 +277,7 @@ inline void sendMethodToLocalServer(
    // can connect to rserver socket
 
    // get the stream path for rserver
-   core::FilePath streamPath = core::FilePath(kRStudioServerLocalStream);
+   core::FilePath streamPath(core::system::getenv(kServerLocalSocketPathEnvVar));
 
    std::string url = "/";
    sendMethodToSession(streamPath, url, ioService, method, params,
@@ -317,12 +321,12 @@ inline void sendMethodToLauncherSession(
    // all job launcher rpcs are routed through the server process
    // so that the proper request signing can be done
    //
-   // note: we use the rserver.socket here instead of the rpc socket
+   // note: we use the local socket here instead of the rpc socket
    // because in job launcher mode, the rpc socket does not exist
    // this is because sessions must connect back via TCP since
    // sessions exist on different nodes than the server process
    // and nginx proxies http requests to the main socket
-   core::FilePath streamPath = core::FilePath(kRStudioServerLocalStream);
+   core::FilePath streamPath(core::system::getenv(kServerLocalSocketPathEnvVar));
 
    std::string url = "/job_launcher_session_rpc/" + username + "/" + sessionId + "/";
    sendMethodToSession(streamPath, url, ioService, method, params,

@@ -26,6 +26,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerLicense.hpp>
+#include <server/ServerPaths.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
@@ -159,9 +160,8 @@ void proxyAdminRequest(
    }
 
    // create async client
-   FilePath streamPath(kServerAdminSocketPath);
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+    new http::LocalStreamAsyncClient(ptrConnection->ioService(), adminSocketPath()));
 
    // assign request and set extra header with username & su status
    pClient->request().assign(ptrConnection->request());
@@ -349,6 +349,25 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kServerRpcSecretEnvVar,
                                  core::socket_rpc::secret()));
+      environment.push_back(std::make_pair(
+                                 kServerAdminSocketPathEnvVar,
+                                 adminSocketPath().absolutePath()));
+      environment.push_back(std::make_pair(
+                                 kServerTmpDirEnvVar,
+                                 serverTmpDir().absolutePath()));
+      environment.push_back(std::make_pair(
+                                 kServerLocalSocketPathEnvVar,
+                                 serverLocalSocketPath().absolutePath()));
+      environment.push_back(std::make_pair(
+                                 kMonitorSocketPathEnvVar,
+                                 monitorSocketPath().absolutePath()));
+      environment.push_back(std::make_pair(
+                                 kServerRpcSocketPathEnvVar,
+                                 serverRpcSocketPath().absolutePath()));
+      environment.push_back(std::make_pair(
+                                 kSessionTmpDirEnvVar,
+                                 sessionTmpDir().absolutePath()));
+
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,

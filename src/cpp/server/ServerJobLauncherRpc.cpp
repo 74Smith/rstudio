@@ -29,6 +29,7 @@
 #include <monitor/MonitorConstants.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
 #include <server/ServerSessionManager.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
@@ -1715,9 +1716,10 @@ void getSessionResourceUtilization(const std::string& username,
 void proxyMonitorRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // create connection to local monitor socket
-   FilePath streamPath(kMonitorSocketPath);
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-       new core::http::LocalStreamAsyncClient(pConnection->ioService(), streamPath, true));
+       new core::http::LocalStreamAsyncClient(pConnection->ioService(),
+                                              monitorSocketPath(),
+                                              true));
 
    auto onSuccess = [=](const http::Response& response)
    {

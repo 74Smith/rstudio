@@ -42,6 +42,7 @@
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -614,7 +615,7 @@ Error enqueueSessionLaunch(
    // emit launch request
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(ioService, 
-         FilePath(std::string(kLauncherSocketPath)),
+         launcherSocketPath(),
          false, // log to stderr
          serverUserUid));
    http::Request& req = pClient->request();
@@ -680,6 +681,9 @@ Error initialize()
    environment.push_back(std::make_pair(
                               kRStudioMinimumUserId,
                               safe_convert::numberToString(server::options().authMinimumUserId())));
+   environment.push_back(std::make_pair(
+                              kLauncherSocketPathEnvVar,
+                              launcherSocketPath().absolutePath()));
    if (getServerBoolOption(kServerRVersionsMultiple))
    {
       environment.push_back(std::make_pair(

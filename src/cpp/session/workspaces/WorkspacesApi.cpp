@@ -37,7 +37,7 @@
 
 #include "WorkspacesOptions.hpp"
 
-#define kServerTmpDir                "/tmp/rstudio-rserver"
+#define kServerTmpDirEnvVar "RS_SERVER_TMP_DIR"
 
 using namespace rstudio::core ;
 
@@ -352,7 +352,7 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
    // destroy system session data
    std::string rootDir = options().sharedStoragePath().absolutePath();
    if (rootDir.empty())
-      rootDir = kServerTmpDir;
+      rootDir = core::system::getenv(kServerTmpDirEnvVar);
 
    FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
    boost::shared_ptr<GlobalActiveSession> globalActiveSession =
