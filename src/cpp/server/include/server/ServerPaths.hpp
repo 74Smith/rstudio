@@ -16,7 +16,7 @@
 #ifndef SERVER_PATHS_HPP
 #define SERVER_PATHS_HPP
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -35,13 +35,13 @@ namespace server {
 
 using namespace core;
 
-inline FilePath serverTmpDir() { return options().serverDataDir().childPath(kServerTmpDir); }
-inline FilePath serverRpcSocketPath() { return serverTmpDir().childPath(kSessionServerRpcSocket); }
-inline FilePath serverLocalSocketPath() { return serverTmpDir().childPath(kServerLocalSocket); }
-inline FilePath monitorSocketPath() { return serverTmpDir().childPath(kMonitorSocket); }
-inline FilePath adminSocketPath() { return serverTmpDir().childPath(kServerAdminSocket); }
-inline FilePath launcherSocketPath() { return serverTmpDir().childPath(kLauncherSocket); }
-inline FilePath sessionTmpDir() { return options().serverDataDir().childPath(kSessionTmpDir); }
+inline FilePath serverTmpDir() { return options().serverDataDir().completeChildPath(kServerTmpDir); }
+inline FilePath serverRpcSocketPath() { return serverTmpDir().completeChildPath(kSessionServerRpcSocket); }
+inline FilePath serverLocalSocketPath() { return serverTmpDir().completeChildPath(kServerLocalSocket); }
+inline FilePath monitorSocketPath() { return serverTmpDir().completeChildPath(kMonitorSocket); }
+inline FilePath adminSocketPath() { return serverTmpDir().completeChildPath(kServerAdminSocket); }
+inline FilePath launcherSocketPath() { return serverTmpDir().completeChildPath(kLauncherSocket); }
+inline FilePath sessionTmpDir() { return options().serverDataDir().completeChildPath(kSessionTmpDir); }
 
 } // namespace server
 } // namespace rstudio

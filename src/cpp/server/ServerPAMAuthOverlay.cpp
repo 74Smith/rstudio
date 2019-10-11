@@ -26,6 +26,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
 
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
 namespace server {
 namespace pam_auth {

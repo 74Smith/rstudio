@@ -18,7 +18,7 @@
 
 #include <QObject>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/activation/LicenseError.hpp>
 #include "pro/DesktopLicenseEnginePro.hpp"
 
