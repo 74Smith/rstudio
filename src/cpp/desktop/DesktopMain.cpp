@@ -997,7 +997,7 @@ int main(int argc, char* argv[])
                                                             sessionUrl);
             }
 
-            pLauncher->launchFirstSession();
+            pLauncher->launchFirstSession(installPath, devMode, pApp->arguments());
             pSessionLauncher.reset(pLauncher);
          }
 

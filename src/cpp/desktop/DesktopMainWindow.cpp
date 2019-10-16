@@ -519,7 +519,7 @@ void MainWindow::onUrlChanged(QUrl url)
 
 void MainWindow::onLoadFinished(bool ok)
 {
-   if (ok)
+   if (ok || pRemoteSessionLauncher_)
       return;
 
    std::map<std::string,std::string> vars;

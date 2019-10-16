@@ -31,7 +31,36 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace desktop {
 
-void RemoteDesktopSessionLauncher::launchFirstSession()
+void RemoteDesktopSessionLauncher::launchFirstSession(const core::FilePath& installPath,
+                                                      bool devMode,
+                                                      const QStringList& arguments)
+{
+   connect(&activation(), &DesktopActivation::launchFirstSession,
+           this, &RemoteDesktopSessionLauncher::onLaunchFirstSession, Qt::QueuedConnection);
+   connect(&activation(), &DesktopActivation::launchError,
+           this, &RemoteDesktopSessionLauncher::onLaunchError, Qt::QueuedConnection);
+   activation().getInitialLicense(arguments, installPath, devMode);
+}
+
+void RemoteDesktopSessionLauncher::onLaunchError(QString message)
+{
+   qApp->setQuitOnLastWindowClosed(true);
+   if (!message.isEmpty())
+   {
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           desktop::activation().editionName(), message);
+      errorMsg.addButton(QMessageBox::Close);
+      errorMsg.setWindowFlag(Qt::WindowContextHelpButtonHint, false);
+      errorMsg.exec();
+   }
+
+   if (pMainWindow_)
+      pMainWindow_->quit();
+   else
+      qApp->exit(EXIT_FAILURE);
+}
+
+void RemoteDesktopSessionLauncher::onLaunchFirstSession()
 {
    pMainWindow_ = new MainWindow(QUrl(QString::fromStdString(server_.url())), true);
    pMainWindow_->setAttribute(Qt::WA_DeleteOnClose);
