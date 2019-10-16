@@ -960,6 +960,8 @@ int main(int argc, char* argv[])
             Error error = launchServer->test();
             if (error)
             {
+               LOG_ERROR(error);
+
                bool continueConnecting =
                      showYesNoDialog(QMessageBox::Warning,
                                      nullptr,
@@ -969,6 +971,7 @@ int main(int argc, char* argv[])
                                                        "Do you want to attempt to connect anyway?"),
                                      QString::fromStdString(error.getProperty("description")),
                                      false);
+
                if (!continueConnecting)
                {
                   if (forceSessionServerLaunch)

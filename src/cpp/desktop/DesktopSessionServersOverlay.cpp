@@ -293,17 +293,21 @@ Error SessionServer::test()
       json::JsonRpcResponse jsonResponse;
       if (!json::JsonRpcResponse::parse(response.body(), &jsonResponse))
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "Server " + url_ + " returned invalid response: " + response.body(),
-                            ERROR_LOCATION);
+         Error responseError = systemError(boost::system::errc::protocol_error,
+                                           "Server " + url_ + " returned invalid response: " + response.statusMessage(),
+                                           ERROR_LOCATION);
+         responseError.addProperty("responseBody", response.body());
+         return responseError;
       }
 
       json::Value jsonResult = jsonResponse.result();
       if (jsonResult.type() != json::ObjectType)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "Server " + url_ + " returned invalid response: " + response.body(),
-                            ERROR_LOCATION);
+         Error responseError = systemError(boost::system::errc::protocol_error,
+                                           "Server " + url_ + " returned invalid response: " + response.statusMessage(),
+                                           ERROR_LOCATION);
+         responseError.addProperty("responseBody", response.body());
+         return responseError;
       }
 
       json::Object responseObject = jsonResult.get_obj();
