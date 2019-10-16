@@ -1041,6 +1041,7 @@ int main(int argc, char* argv[])
          {
             forceSessionServerLaunch = false;
             forceShowSessionLocationDialog = true;
+            desktop::activation().setMainWindow(nullptr);
             continue;
          }
 
