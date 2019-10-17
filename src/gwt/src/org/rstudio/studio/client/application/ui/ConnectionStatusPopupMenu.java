@@ -26,14 +26,14 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.widget.CheckableMenuItem;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarMenuButton;
-import org.rstudio.core.client.widget.ToolbarPopupMenu;
+import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.LauncherServerEvent;
 import org.rstudio.studio.client.application.events.LauncherServerHandler;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
-public class ConnectionStatusPopupMenu extends ToolbarPopupMenu
+public class ConnectionStatusPopupMenu extends ScrollableToolbarPopupMenu
                                        implements LauncherServerHandler
 {
    public ConnectionStatusPopupMenu(Commands commands,

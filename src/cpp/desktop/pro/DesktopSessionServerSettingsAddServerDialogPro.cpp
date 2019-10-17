@@ -198,6 +198,8 @@ void SessionServerSettingsAddServerDialog::accept()
    Error error = server.test();
    if (error)
    {
+      LOG_ERROR(error);
+
       // cannot connect to the server - ask the user if they want to save the settings anyway
       if (showInvalidServerError(error))
       {

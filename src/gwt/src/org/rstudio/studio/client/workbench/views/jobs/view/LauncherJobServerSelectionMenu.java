@@ -17,12 +17,12 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.user.client.Command;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.widget.CheckableMenuItem;
-import org.rstudio.core.client.widget.ToolbarPopupMenu;
+import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.Desktop;
 
 import java.util.function.Consumer;
 
-public class LauncherJobServerSelectionMenu extends ToolbarPopupMenu
+public class LauncherJobServerSelectionMenu extends ScrollableToolbarPopupMenu
 {
    public LauncherJobServerSelectionMenu()
    {
