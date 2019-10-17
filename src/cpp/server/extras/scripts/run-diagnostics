@@ -126,7 +126,7 @@ gather_info () {
   [ -f $RSP_LOG_PATH ] && cat $RSP_LOG_PATH
 
   add_label "Job Launcher logs in the system log"
-  [ -f $SYS_LOG_PATH ] && { cat $SYS_LOG_PATH | grep rstudio-launcher; cat $SYS_LOG_PATH | grep rstudio-local-launcher; cat $SYS_LOG_PATH | grep rstudio-kubernetes-launcher; cat $SYS_LOG_PATH | grep rstudio-slurm-launcher;}
+  [ -f $SYS_LOG_PATH ] && { cat $SYS_LOG_PATH | grep rstudio-launcher; cat $SYS_LOG_PATH | grep rstudio-*-launcher; }
 
   add_label "Job Launcher debug logs"
   LAUNCHER_CONF_FILE="/etc/rstudio/launcher.conf"
