@@ -139,6 +139,7 @@ public class DesktopApplicationHeader implements ApplicationHeader,
             {
                overlay_.addRVersionsToolbar(DesktopApplicationHeader.this);
                overlay_.addSessionsToolbar(DesktopApplicationHeader.this);
+               addQuitSessionButton(commands);
             }
 
             new JSObjectStateValue(
@@ -248,6 +249,16 @@ public class DesktopApplicationHeader implements ApplicationHeader,
       }
    }
 
+   private void addQuitSessionButton(Commands commands)
+   {
+      if (session_.getSessionInfo().getAllowFullUI())
+      {
+         addRightCommandSeparator();
+         addRightCommand(commands.quitSession().createToolbarButton());
+      }
+
+   }
+
    interface Resources extends ClientBundle
    {
       @Source("signOut_2x.png")
@@ -288,6 +299,13 @@ public class DesktopApplicationHeader implements ApplicationHeader,
    void onPasteDummy()
    {
       fireEditEvent(EditEvent.TYPE_PASTE);
+      Desktop.getFrame().clipboardPaste();
+   }
+   
+   @Handler
+   void onPasteWithIndentDummy()
+   {
+      fireEditEvent(EditEvent.TYPE_PASTE_WITH_INDENT);
       Desktop.getFrame().clipboardPaste();
    }
 
