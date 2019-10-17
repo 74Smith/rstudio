@@ -125,6 +125,51 @@ gather_info () {
   RSP_LOG_PATH="/var/lib/rstudio-server/monitor/log/rstudio-server.log"
   [ -f $RSP_LOG_PATH ] && cat $RSP_LOG_PATH
 
+  add_label "Job Launcher logs in the system log"
+  [ -f $SYS_LOG_PATH ] && { cat $SYS_LOG_PATH | grep rstudio-launcher; cat $SYS_LOG_PATH | grep rstudio-*-launcher; }
+
+  add_label "Job Launcher debug logs"
+  LAUNCHER_CONF_FILE="/etc/rstudio/launcher.conf"
+  LAUNCHER_SCRATCH_PATH="/var/lib/rstudio-launcher"
+  declare -a LAUNCHER_CONF_FILES
+  cat $LAUNCHER_CONF_FILE | while read LINE; do
+    if [[ $LINE =~ "scratch-path" ]]; then
+      scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
+      if [ -z "$scratchPath" ]; then
+        continue
+      fi
+      LAUNCHER_SCRATCH_PATH="${scratchPath}"
+    elif [[ $LINE =~ "config-file" ]]; then
+      configFile=$(echo $LINE | sed -n /^config-file=/s/^config-file=//p)
+      if [ -z "$configFile" ]; then
+        continue
+      fi
+      LAUNCHER_CONF_FILES+=("${configFile}")
+    fi
+  done
+  
+  LAUNCHER_LOG_FILES=($(find $LAUNCHER_SCRATCH_PATH -name "*.log"))
+  for LOG_FILE in "${LAUNCHER_LOG_FILES[@]}"; do 
+    add_label $LOG_FILE
+    cat $LOG_FILE
+  done
+
+  for CONF_FILE in "${LAUNCHER_CONF_FILES[@]}"; do
+    cat $CONF_FILE | while read LINE; do
+      if [[ $LINE =~ "scratch-path" ]]; then
+        scratchPath=$(echo $LINE | sed -n /^scratch-path=/s/^scratch-path=//p)
+        if [ -z "$scratchPath" ]; then
+          continue
+        fi
+        PLUGIN_LOG_FILES=($(find $scratchPath -name "*.log"))
+        for LOG_FILE in "${PLUGIN_LOG_FILES[@]}"; do 
+          add_label $LOG_FILE
+          cat $LOG_FILE
+        done
+      fi
+    done
+  done
+
   add_label "Java environment"
   echo "whereis: $(whereis java)"
   echo "version: $(java -version)"
