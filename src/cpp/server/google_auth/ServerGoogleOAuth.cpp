@@ -18,8 +18,8 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/format.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/Settings.hpp>
 #include <core/FileSerializer.hpp>
 
@@ -150,13 +150,13 @@ ClientSecret& clientSecret()
       if (instance.id.empty())
       {
          LOG_ERROR_MESSAGE("Required field 'client-id' not found in " +
-                           secretFilePath.absolutePath());
+                           secretFilePath.getAbsolutePath());
       }
 
       if (instance.secret.empty())
       {
          LOG_ERROR_MESSAGE("Required field 'client-secret' not found in " +
-                           secretFilePath.absolutePath());
+                           secretFilePath.getAbsolutePath());
       }
    }
 
@@ -331,10 +331,10 @@ void handleGoogleJsonResponse(
    if (response.statusCode() == http::status::Ok)
    {
       json::Value jsonBody;
-      if (json::parse(response.body(), &jsonBody) &&
+      if (!jsonBody.parse(response.body()) &&
           json::isType<json::Object>(jsonBody))
       {
-         handler(pConn, authState, jsonBody.get_obj());
+         handler(pConn, authState, jsonBody.getObject());
       }
       else
       {
@@ -639,7 +639,7 @@ void signIn(const core::http::Request& request,
    // get the path to the login file
    Options& options = server::options();
    FilePath wwwPath(options.wwwLocalPath());
-   FilePath signInFilePath = wwwPath.complete(
+   FilePath signInFilePath = wwwPath.completePath(
                                     "templates/google-oauth-sign-in.htm");
 
    // setup template variables

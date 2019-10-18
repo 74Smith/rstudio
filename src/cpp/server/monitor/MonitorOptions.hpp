@@ -12,7 +12,7 @@
 
 #include <boost/utility.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <monitor/Monitor.hpp>
 #include <monitor/MonitorConstants.hpp>
@@ -57,32 +57,32 @@ public:
 
    core::FilePath rrdPath() const
    {
-      return monitorDataPath().childPath(kMonitorRrdDir);
+      return monitorDataPath().completeChildPath(kMonitorRrdDir);
    }
 
    core::FilePath logPath() const
    {
-      return monitorDataPath().childPath(kMonitorLogDir);
+      return monitorDataPath().completeChildPath(kMonitorLogDir);
    }
 
    core::FilePath eventsPath() const
    {
-      return monitorDataPath().childPath(kMonitorEventsDir);
+      return monitorDataPath().completeChildPath(kMonitorEventsDir);
    }
 
    core::FilePath commandsPath() const
    {
-      return monitorDataPath().childPath(kMonitorCommandsDir);
+      return monitorDataPath().completeChildPath(kMonitorCommandsDir);
    }
 
    core::FilePath rConsolePath() const
    {
-      return auditDataPath().childPath(kAuditRConsoleDir);
+      return auditDataPath().completeChildPath(kAuditRConsoleDir);
    }
 
    core::FilePath rSessionsPath() const
    {
-      return auditDataPath().childPath(kAuditRSessionsDir);
+      return auditDataPath().completeChildPath(kAuditRSessionsDir);
    }
 
    int auditRConsoleUserLimitMonths() const

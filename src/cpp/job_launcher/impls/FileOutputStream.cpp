@@ -18,7 +18,7 @@
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <impls/ProcessSpawning.hpp>
 
@@ -71,14 +71,14 @@ Error FileOutputStream::init()
 
       // launch tail to get the stdout/stderr
       Error error = process_spawning::runCommandAsync(supervisor_,
-                                                      buildTailCommand(stdoutFile_.absolutePath()),
+                                                      buildTailCommand(stdoutFile_.getAbsolutePath()),
                                                       user_, callbacks, &stdoutChild_);
       if (error)
          return error;
    }
    else
    {
-      if (!stdoutFile_.empty())
+      if (!stdoutFile_.isEmpty())
       {
          // launch tail process to receive standard output data
          ProcessCallbacks stdoutCallbacks;
@@ -92,13 +92,13 @@ Error FileOutputStream::init()
 
          // launch tail process to get stdout data
          Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         buildTailCommand(stdoutFile_.absolutePath()),
+                                                         buildTailCommand(stdoutFile_.getAbsolutePath()),
                                                          user_, stdoutCallbacks, &stdoutChild_);
          if (error)
             return error;
       }
 
-      if (!stderrFile_.empty())
+      if (!stderrFile_.isEmpty())
       {
 
          ProcessCallbacks stderrCallbacks;
@@ -112,7 +112,7 @@ Error FileOutputStream::init()
 
          // launch tail process to receive standard error data
          Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         buildTailCommand(stderrFile_.absolutePath()),
+                                                         buildTailCommand(stderrFile_.getAbsolutePath()),
                                                          user_, stderrCallbacks, &stderrChild_);
          if (error)
             return error;
@@ -174,12 +174,12 @@ void FileOutputStream::onExit(ProcessOutputType whichExited, int exitCode)
    if (whichExited == ProcessOutputType::Stdout)
    {
       stdoutExited_ = true;
-      bothExited = stderrFile_.empty() || stderrExited_;
+      bothExited = stderrFile_.isEmpty() || stderrExited_;
    }
    else if (whichExited == ProcessOutputType::Stderr)
    {
       stderrExited_ = true;
-      bothExited = stdoutFile_.empty() || stdoutExited_;
+      bothExited = stdoutFile_.isEmpty() || stdoutExited_;
    }
    else
    {

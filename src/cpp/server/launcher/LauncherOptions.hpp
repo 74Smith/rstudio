@@ -22,7 +22,7 @@
 
 #include <server_core/SecureDictionary.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 

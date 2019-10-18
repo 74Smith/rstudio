@@ -428,7 +428,7 @@ bool isHiddenFile(const FilePath& filePath)
 
 bool isHiddenFile(const FileInfo& fileInfo)
 {
-   return isHiddenFile(fileInfo.absolutePath());
+   return isHiddenFile(fileInfo.getAbsolutePath());
 }
 
 bool isReadOnly(const FilePath& filePath)

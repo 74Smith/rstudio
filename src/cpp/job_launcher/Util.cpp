@@ -18,6 +18,7 @@
 #include <boost/format.hpp>
 
 #include <core/system/Crypto.hpp>
+#include <core/Log.hpp>
 
 #include <launcher/Routing.hpp>
 

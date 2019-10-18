@@ -11,9 +11,9 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/DateTime.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 
 using namespace rstudio::core;
@@ -22,8 +22,8 @@ namespace rstudio {
 namespace monitor {
 
 EventDatabase::EventDatabase(const FilePath& eventsDir)
-   : eventDBFile_(eventsDir.childPath("events_v2")),
-     rotatedEventDBFile_(eventsDir.childPath("events_v2_rotated"))
+   : eventDBFile_(eventsDir.completeChildPath("events_v2")),
+     rotatedEventDBFile_(eventsDir.completeChildPath("events_v2_rotated"))
 {
 }
 
@@ -61,7 +61,7 @@ void EventDatabase::rotateEventDB()
    // rotate/remove every 10 megabytes
    const size_t kLogMax = 10*1024*1024;
 
-   if (eventDBFile_.exists() && eventDBFile_.size() > kLogMax)
+   if (eventDBFile_.exists() && eventDBFile_.getSize() > kLogMax)
    {
       // first remove the rotated log file if it exists
       Error error = rotatedEventDBFile_.removeIfExists();

@@ -11,7 +11,7 @@
 #include <boost/utility.hpp>
 #include <boost/regex.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <monitor/events/Event.hpp>
 

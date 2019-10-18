@@ -21,8 +21,8 @@
 
 #include <core/Log.hpp>
 #include <core/BoostThread.hpp>
-#include <core/Error.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/system/PosixUser.hpp>

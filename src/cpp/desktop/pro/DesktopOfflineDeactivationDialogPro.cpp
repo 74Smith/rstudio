@@ -74,7 +74,7 @@ void OfflineDeactivationDialog::deactivate()
    {
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(), tr("Failed to generate offline deactivation."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
       onError_();
    }
 }
@@ -90,7 +90,7 @@ core::FilePath OfflineDeactivationDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return core::FilePath();
 
-   std::string savePath = core::system::userHomePath().complete("offline-deactivate-request").absolutePathNative();
+   std::string savePath = core::system::userHomePath().completePath("offline-deactivate-request").getAbsolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Request File"),
@@ -105,7 +105,7 @@ core::FilePath OfflineDeactivationDialog::save(const QString& requestText)
    {
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(), tr("Unable to create offline request file."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
       return core::FilePath();
    }
    return outFile;

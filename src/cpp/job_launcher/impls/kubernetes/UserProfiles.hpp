@@ -22,7 +22,7 @@
 #include <boost/utility.hpp>
 
 #include <core/ConfigProfile.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/system/PosixGroup.hpp>
 
 #include <impls/Job.hpp>

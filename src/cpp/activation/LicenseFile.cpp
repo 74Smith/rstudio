@@ -25,7 +25,7 @@
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Crypto.hpp>
 
@@ -103,18 +103,18 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file,
    // attempt to parse as JSON, and bail if unsuccessful or we didn't get an object back
    std::string licenseText(decrypted.begin(), decrypted.end());
    json::Value licenseData;
-   if (!json::parse(licenseText, &licenseData))
+   if (licenseData.parse(licenseText))
    {
       return LF_E_PARSE;
    }
-   if (licenseData.type() != json::ObjectType)
+   if (!licenseData.isObject())
    {
       return LF_E_PARSE;
    }
 
    // figure out what kind of license we're dealing with
    std::string licenseType;
-   error = json::readObject(licenseData.get_obj(), "type", &licenseType);
+   error = json::readObject(licenseData.getObject(), "type", &licenseType);
    if (error) 
    {
       return LF_E_FIELDS;
@@ -133,7 +133,7 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file,
       return LF_E_LICENSE_TYPE;
    }
 
-   return (*pFile)->loadLicenseData(licenseData.get_obj());
+   return (*pFile)->loadLicenseData(licenseData.getObject());
 }
 
 HRESULT LicenseFile::loadLicenseData(const json::Object& data)

@@ -23,8 +23,8 @@
 #include <boost/function.hpp>
 #include <boost/thread/mutex.hpp>
 
-#include <core/Error.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <launcher/plugins/PluginResponse.hpp>
 

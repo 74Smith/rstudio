@@ -73,7 +73,7 @@ void PasswordManager::set(const std::string& username,
       // if the cache was full then try clearing it and adding again
       if (error)
       {
-         if (error.code() == boost::system::errc::not_enough_memory)
+         if (error.getCode() == boost::system::errc::not_enough_memory)
          {
             // remove all existing entries
             dictionary_.removeAll();

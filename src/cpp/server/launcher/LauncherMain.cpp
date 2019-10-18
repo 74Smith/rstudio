@@ -22,7 +22,7 @@
 #include <boost/make_shared.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 
@@ -118,9 +118,9 @@ std::vector<core::r_util::RVersion> readRVersions(bool logErrors = true)
    static std::time_t lastWriteTime = 0;
 
    FilePath versionsPath = options().rVersionsPath();
-   if (!versionsPath.empty())
+   if (!versionsPath.isEmpty())
    {
-      std::time_t writeTime = versionsPath.lastWriteTime();
+      std::time_t writeTime = versionsPath.getLastWriteTime();
 
       // only re-read the file contents if they have changed
       // we allow re-reads for older timestamps in case a previous version
@@ -165,7 +165,7 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
 
    for (const r_util::RVersion& version : versions)
    {
-      LOG_INFO_MESSAGE("R version: " + version.number() + " - " + version.homeDir().absolutePath());
+      LOG_INFO_MESSAGE("R version: " + version.number() + " - " + version.homeDir().getAbsolutePath());
    }
 
    // set up environment for found system version - this ensures that
@@ -192,7 +192,7 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
 
    // convert the R versions to JSON representation to pass to rsession
    json::Array versionsJson = r_util::versionsToJson(versions);
-   core::system::setenv(&profile.config.environment, kRStudioRVersionsJson, json::write(versionsJson));
+   core::system::setenv(&profile.config.environment, kRStudioRVersionsJson, versionsJson.write());
 
    return versions;
 }
@@ -338,7 +338,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
          r_util::RVersion profileVersion;
          for (const r_util::RVersion& version : rVersions)
          {
-            if (boost::starts_with(version.homeDir().absolutePath(), profileRVersion))
+            if (boost::starts_with(version.homeDir().getAbsolutePath(), profileRVersion))
             {
                profileVersion = version;
                break;
@@ -404,7 +404,9 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log
-      initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
+      core::log::setLogLevel(core::log::LogLevel::WARN);
+      core::log::setProgramId(kProgramIdentity);
+      system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -428,7 +430,8 @@ int main(int argc, char * const argv[])
          return status.exitCode() ;
 
       // enable stderr logging if requested
-      core::system::setLogToStderr(options.logStderr());
+      if(options.logStderr())
+         system::initializeStderrLog(kProgramIdentity, core::log::LogLevel::WARN);
 
       if (!options.stdinMode())
       {
@@ -461,8 +464,7 @@ int main(int argc, char * const argv[])
          monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                           options.monitorSharedSecret(),
                                           server.ioService());
-         core::system::addLogWriter(monitor::client().createLogWriter(
-                                                               kProgramIdentity));
+         core::log::addLogDestination(monitor::client().createLogDestination(kProgramIdentity));
 
          // run single threaded HTTP server
          error = server.run();
@@ -483,22 +485,21 @@ int main(int argc, char * const argv[])
 
          // parse input to json object
          json::Value inputJsonValue;
-         if (!json::parse(input, &inputJsonValue))
+         if (inputJsonValue.parse(input))
          {
             LOG_ERROR_MESSAGE("Unable to parse input: " + input);
             return EXIT_FAILURE;
          }
 
-         if (inputJsonValue.type() != json::ObjectType)
+         if (!inputJsonValue.isObject())
          {
             LOG_ERROR_MESSAGE("Input json was not a json object: " + input);
             return EXIT_FAILURE;
          }
 
          // convert json to launch profile
-         const json::Object& inputJson = inputJsonValue.get_obj();
-         r_util::SessionLaunchProfile profile =
-                           r_util::sessionLaunchProfileFromJson(inputJson);
+         const json::Object& inputJson = inputJsonValue.getObject();
+         r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(inputJson);
 
          // read R versions only if we are launching an R session
          std::vector<r_util::RVersion> rVersions;

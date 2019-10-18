@@ -23,14 +23,14 @@
 #include <boost/asio.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/System.hpp>
 #include <core/system/FileMode.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
@@ -115,7 +115,7 @@ void emitJson(server* s, websocketpp::connection_hdl hdl,
 {
    // convert the json object to a string
    std::ostringstream ss;
-   core::json::write(json, ss);
+   json.write(ss);
 
    // make sure this handle still refers to a connection before we try to
    // send data over it
@@ -174,14 +174,14 @@ void emitError(server* s, websocketpp::connection_hdl hdl,
    err["type"]    = "error";
    err["seq"]     = seq;
    err["message"] = error.getProperty("message");
-   err["code"]    = error.code().value();
+   err["code"]    = error.getCode();
    emitJson(s, hdl, err);
 }
 
 core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
                              json::Object data, json::Value* result)
 {
-   std::string op = data["op"].get_str();
+   std::string op = data["op"].getString();
    core::Error err = Success();
 
    // acquire a lock for performing the operation--we don't want two connections
@@ -192,32 +192,32 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    {
       if (op == "set")
       {
-         std::string path = data["path"].get_str();
+         std::string path = data["path"].getString();
          err = s_base.setValue(path, data["val"]);
          if (result)
             *result = json::Value();
       }
       else if (op == "val")
       {
-         std::string path = data["path"].get_str();
+         std::string path = data["path"].getString();
          if (result)
             *result = s_base.get(path);
       }
       else if (op == "remove")
       {
-         std::string path = data["path"].get_str();
+         std::string path = data["path"].getString();
          err = s_base.remove(path);
       }
       else if (op == "on" || op == "off")
       {
-         std::string path = data["path"].get_str();
-         std::string event = data["event"].get_str();
-         std::string key = data["key"].get_str();
+         std::string path = data["path"].getString();
+         std::string event = data["event"].getString();
+         std::string key = data["key"].getString();
          if (op == "on")
          {
-            std::string startKey = data["start_key"].get_str();
-            bool once = data["once"].get_bool();
-            bool newValues = data["new_values"].get_bool();
+            std::string startKey = data["start_key"].getString();
+            bool once = data["once"].getBool();
+            bool newValues = data["new_values"].getBool();
             err = s_base.addEventListener(path, 
                   newValues,
                   boost::make_shared<FilebaseEventListener>(
@@ -265,7 +265,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
       }
       else if (op == "cancel_disconnect") 
       {
-         std::string path = data["path"].get_str();
+         std::string path = data["path"].getString();
          std::map<websocketpp::connection_hdl, json::Array>::iterator it =
                hdlDisconnect.find(hdl);
          if (it != hdlDisconnect.end())
@@ -275,14 +275,14 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
 
             // insert all those operations which have a path not beginning
             // with the path given
-            for (json::Array::iterator opIt = it->second.begin();
+            for (json::Array::Iterator opIt = it->second.begin();
                  opIt != it->second.end(); 
                  opIt++)
             {
-               if ((*opIt).type() == json::ObjectType)
+               if ((*opIt).isObject())
                {
                   std::string opPath;
-                  Error objError = json::readObject((*opIt).get_obj(),
+                  Error objError = json::readObject((*opIt).getObject(),
                         "path", &opPath);
                   if (!objError && opPath.length() >= path.length() &&
                       opPath.substr(0, path.length()) == path)
@@ -348,11 +348,11 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
             hdlDisconnect.find(hdl);
       if (it != hdlDisconnect.end())
       {
-         for (json::Array::iterator opIt = it->second.begin();
+         for (json::Array::Iterator opIt = it->second.begin();
               opIt != it->second.end();
               opIt++)
          {
-            performOperation(s, hdl, (*opIt).get_obj(), NULL);
+            performOperation(s, hdl, (*opIt).getObject(), NULL);
          }
          hdlDisconnect.erase(it);
       }
@@ -381,7 +381,7 @@ void onHttp(server* s, websocketpp::connection_hdl hdl) {
     std::stringstream output;
     json::Value data = s_base.get("");
     output << "<html><body><pre>" << std::endl;
-    json::writeFormatted(data, output);
+   data.writeFormatted(output);
     output << "</pre></body><html>" << std::endl;
 
     con->set_status(websocketpp::http::status_code::ok);
@@ -395,32 +395,32 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 
    // deserialize the message
    json::Value payload;
-   json::parse(msg->get_payload(), &payload);
+   payload.parse(msg->get_payload());
 
    // we only understand objects
-   if (payload.type() != json::ObjectType)
+   if (!payload.isObject())
    {
       return;
    }
 
    // extract the desired operation
-   json::Object data = payload.get_obj();
+   json::Object data = payload.getObject();
    json::Value result;
 
    // perform it!
    core::Error err = performOperation(s, hdl, data, &result);
 
    // emit a sequenced result if requested
-   json::Object::iterator seqIt = data.find("seq");
-   if (seqIt != data.end() && (*seqIt).value().type() == core::json::IntegerType)
+   json::Object::Iterator seqIt = data.find("seq");
+   if (seqIt != data.end() && (*seqIt).getValue().getType() == json::Type::INTEGER)
    {
       if (err)
       {
-         emitError(s, hdl, (*seqIt).value().get_int(), err);
+         emitError(s, hdl, (*seqIt).getValue().getInt(), err);
       }
       else
       {
-         emitResult(s, hdl, (*seqIt).value().get_int(), result);
+         emitResult(s, hdl, (*seqIt).getValue().getInt(), result);
       }
    }
    else
@@ -460,7 +460,7 @@ public:
 
       // acquire an advisory lock on the file to let the server know we're alive
       FilePath lockFilePath =
-            sentryPath_.parent().complete(sentryPath_.stem() + ".lock");
+            sentryPath_.getParent().completePath(sentryPath_.getStem() + ".lock");
       error = fileLock_.acquire(lockFilePath);
       if (error)
          LOG_ERROR(error);
@@ -594,7 +594,7 @@ int main(int argc, char** argv)
          LOG_ERROR(err);
          return EXIT_FAILURE;
       }
-      if (core::json::parse(initialContents, &initialData))
+      if (!initialData.parse(initialContents))
       {
          s_base.setValue("/", initialData);
       }

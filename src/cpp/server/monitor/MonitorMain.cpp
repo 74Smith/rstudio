@@ -6,7 +6,7 @@
  */
 
 #include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
 
@@ -57,7 +57,10 @@ int main(int argc, char * const argv[])
          std::cerr << error << std::endl;
          return EXIT_FAILURE;
       }
-      initializeSystemLog(exePath.stem(), core::system::kLogLevelWarning);
+
+      core::log::setLogLevel(core::log::LogLevel::WARN);
+      core::log::setProgramId(exePath.getStem());
+      core::system::initializeSystemLog(exePath.getStem(), core::log::LogLevel::WARN);
 
       // ignore SIGPIPE
       error = core::system::ignoreSignal(core::system::SigPipe);
@@ -94,7 +97,7 @@ int main(int argc, char * const argv[])
       {
          // create rrd tool
          pRRDTool.reset(new rrd::RRDTool(options.rrdRrdtoolBinary(),
-                                         options.rrdPath().absolutePath(),
+                                         options.rrdPath().getAbsolutePath(),
                                          kMonitorRrdStep,
                                          kMonitorRrdHeartbeat,
                                          kMonitorRrdArchiveOneMinute,

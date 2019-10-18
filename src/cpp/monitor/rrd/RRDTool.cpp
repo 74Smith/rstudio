@@ -13,9 +13,9 @@
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
@@ -155,7 +155,7 @@ Error RRDTool::initialize()
       return error;
 
    // change to rrd path
-   submitCommand(Command("cd", rrdRootPath_.absolutePath()),
+   submitCommand(Command("cd", rrdRootPath_.getAbsolutePath()),
                  handleCommandResponse);
 
    return Success();
@@ -184,7 +184,7 @@ void RRDTool::createRRDFile(const core::FilePath& rrdPath,
    std::vector<std::string> args;
 
    // filename
-   args.push_back(rrdPath.filename());
+   args.push_back(rrdPath.getFilename());
 
    // specify interval
    args.push_back("--step");
@@ -227,7 +227,7 @@ void RRDTool::updateRRDFile(const core::FilePath& rrdPath,
    std::vector<std::string> args;
 
    // filename
-   args.push_back(rrdPath.filename());
+   args.push_back(rrdPath.getFilename());
 
    // args (timestamp and value)
    std::ostringstream ostr;
@@ -258,7 +258,7 @@ FilePath RRDTool::rrdPathForMetric(const metrics::Metric& metric)
    std::string dbFile = boost::str(fmt % metric.scope()
                                        % metric.data().name);
 
-   return rrdRootPath_.childPath(dbFile);
+   return rrdRootPath_.completeChildPath(dbFile);
 }
 
 
@@ -289,7 +289,7 @@ FilePath RRDTool::rrdPathForMetric(const metrics::MultiMetric& metric)
 {
    boost::format fmt("%1%.rrd");
    std::string dbFile = boost::str(fmt % metric.scope());
-   return rrdRootPath_.childPath(dbFile);
+   return rrdRootPath_.completeChildPath(dbFile);
 }
 
 void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,

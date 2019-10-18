@@ -20,7 +20,7 @@
 #include "ActivationSystem.hpp"
 
 #include <core/system/System.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include "limelm-config.h"
 
@@ -39,15 +39,15 @@ std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
    FilePath adminConfig = adminVerifyConfigPath(false);
    if (adminConfig.exists())
    {
-      return std::make_tuple(adminConfig.absolutePathNative(), false);
+      return std::make_tuple(adminConfig.getAbsolutePathNative(), false);
    }
 
    FilePath userConfig = core::system::userSettingsPath(
                                          core::system::userHomePath("R_USER|HOME"),
-                                         LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
+                                         LICENSE_MANAGER_USER_VERIFY_CONFIG).completePath("verify");
    if (userConfig.exists())
    {
-      return std::make_tuple(userConfig.absolutePathNative(), true );
+      return std::make_tuple(userConfig.getAbsolutePathNative(), true );
    }
 
    return std::make_tuple(std::string(), false);
@@ -71,7 +71,7 @@ core::Error VerifyConfig::init(bool initialize, bool userspaceInit)
    // Side effect of following call: sets userspace_ to reflect actual determination on whether
    // licensing is running in userspace mode or regular mode.
    FilePath verifyConfigPath = getVerifyConfigPath(userspaceInit);
-   if (verifyConfigPath.empty())
+   if (verifyConfigPath.isEmpty())
    {
       return systemError(boost::system::errc::no_such_file_or_directory, ERROR_LOCATION);
    }
@@ -151,7 +151,7 @@ FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)
 
    FilePath userConfig = core::system::userSettingsPath(
                                          core::system::userHomePath("R_USER|HOME"),
-                                         LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
+                                         LICENSE_MANAGER_USER_VERIFY_CONFIG).completePath("verify");
    if (userConfig.exists() || userspaceInit)
    {
       // either already have a user-mode file, or requested it be created
@@ -175,9 +175,8 @@ void VerifyConfig::reportVerifyPath()
    json["initialized"] = !path.empty();
    json["result"] = static_cast<int>(core::activation::LicError::OK);
 
-   std::ostringstream ostr;
-   core::json::write(json, ostr);
-   std::cout << ostr.str() << "\n";
+   json.write(std::cout);
+   std::cout << "\n";
    std::cout.flush();
 }
 

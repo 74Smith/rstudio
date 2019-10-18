@@ -124,18 +124,18 @@ bool ProxiedResourceUtilizationStream::onChunk(
          continue;
 
       json::Value val;
-      Error error = json::parse(object, ERROR_LOCATION, &val);
+      Error error = val.parse(object);
       if (error)
       {
          LOG_ERROR_MESSAGE("Received invalid resource stream object: " + object);
-         LOG_ERROR(error);
+         log::logError(error, ERROR_LOCATION);
 
          // close stream
          reportMetrics(json::Object(), true);
          return false;
       }
 
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
          LOG_ERROR_MESSAGE("Received invalid resource stream object: " + object);
 
@@ -143,7 +143,7 @@ bool ProxiedResourceUtilizationStream::onChunk(
          return false;
       }
 
-      json::Object metrics = val.get_obj();
+      json::Object metrics = val.getObject();
       reportMetrics(metrics, false);
    }
 

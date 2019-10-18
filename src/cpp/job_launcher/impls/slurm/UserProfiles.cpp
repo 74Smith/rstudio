@@ -18,8 +18,8 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/shared_ptr.hpp>
 
-#include <core/FilePath.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <impls/Util.hpp>
 

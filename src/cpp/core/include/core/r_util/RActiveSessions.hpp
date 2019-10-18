@@ -26,7 +26,7 @@
 #include <core/DateTime.hpp>
 #include <shared_core/SafeConvert.hpp>
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
 #include <core/r_util/RProjectFile.hpp>

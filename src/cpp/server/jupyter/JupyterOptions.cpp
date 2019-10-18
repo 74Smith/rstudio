@@ -15,7 +15,7 @@
 
 #include <server/jupyter/JupyterOptions.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include "../ServerJobLauncher.hpp"
 
@@ -95,7 +95,7 @@ ProgramStatus Options::read()
 
    // define program options
    FilePath defaultConfigPath("/etc/rstudio/jupyter.conf");
-   std::string configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
+   std::string configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
    program_options::OptionsDescription optionsDesc("jupyter", configFile);
 
    optionsDesc.commandLine.add(options);

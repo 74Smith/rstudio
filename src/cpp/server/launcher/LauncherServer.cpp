@@ -16,7 +16,7 @@
 #include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 
 #include <core/system/Environment.hpp>
@@ -108,8 +108,8 @@ void Server::handleSessionLaunch(
 
    // parse request
    json::Value jsonProfile;
-   if (!json::parse(ptrConnection->request().body(), &jsonProfile) ||
-       jsonProfile.type() != json::ObjectType)
+   if (jsonProfile.parse(ptrConnection->request().body()) ||
+       !jsonProfile.isObject())
    {
       json::setJsonRpcError(Error(json::errc::ParseError, ERROR_LOCATION),
             &(ptrConnection->response()));
@@ -118,7 +118,7 @@ void Server::handleSessionLaunch(
 
    // convert json to launch profile
    r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(
-      jsonProfile.get_obj());
+      jsonProfile.getObject());
    onLaunch_(profile);
 
    // complete connection
@@ -133,14 +133,13 @@ Error Server::init()
       return error;
 
    // find user id to validate against
-   core::system::user::User serverUser;
-   error = core::system::user::userFromUsername(
-         options().serverUser(), &serverUser);
+   core::system::User serverUser;
+   error = core::system::User::getUserFromIdentifier(options().serverUser(), serverUser);
    if (error)
       LOG_ERROR(error);
 
    httpServer_.addHandler(kLaunchEndpoint, boost::bind(
-            &Server::handleSessionLaunch, this, serverUser.userId, _1));
+            &Server::handleSessionLaunch, this, serverUser.getUserId(), _1));
    return Success();
 }
 

@@ -16,7 +16,7 @@
 #ifndef LAUNCHER_IMPLS_SLURM_SLURM_OBJECT_HELPERS_HPP
 #define LAUNCHER_IMPLS_SLURM_SLURM_OBJECT_HELPERS_HPP
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <impls/Job.hpp>
 

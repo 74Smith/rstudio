@@ -18,11 +18,11 @@
 #include <boost/algorithm/string/replace.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/DateTime.hpp>
 #include <core/BoostThread.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 
@@ -106,7 +106,7 @@ ProcessInfo::ProcessInfo(PidType pid)
    procDir_ = FilePath(dir);
 
    std::vector<std::string> fields;
-   Error error = readStatFields(procDir_.childPath("stat"), 13, &fields);
+   Error error = readStatFields(procDir_.completeChildPath("stat"), 13, &fields);
    if (error)
    {
       logErrorIfNecessary(error, ERROR_LOCATION);
@@ -127,7 +127,7 @@ ProcessInfo::ProcessInfo(PidType pid)
    ppid_ = safe_convert::stringTo<PidType>(ppidStr, 0);
 
    //get process arguments
-   error = readArguments(procDir_.childPath("cmdline"), &arguments_);
+   error = readArguments(procDir_.completeChildPath("cmdline"), &arguments_);
    if (error)
    {
       logErrorIfNecessary(error, ERROR_LOCATION);
@@ -137,7 +137,7 @@ ProcessInfo::ProcessInfo(PidType pid)
 
 Error ProcessInfo::userIds(UserIds* pUserIds) const
 {
-   FilePath statusFilePath = procDir_.childPath("status");
+   FilePath statusFilePath = procDir_.completeChildPath("status");
    std::vector<std::string> lines;
    Error error = core::readStringVectorFromFile(statusFilePath, &lines);
    if (error)
@@ -176,12 +176,12 @@ Error ProcessInfo::username(std::string* pUsername) const
    if (error)
       return error;
 
-   core::system::user::User user;
-   error = core::system::user::userFromId(ids.effective, &user);
+   core::system::User user;
+   error = core::system::User::getUserFromIdentifier(ids.effective, user);
    if (error)
       return error;
 
-   *pUsername = user.username;
+   *pUsername = user.getUsername();
    return Success();
 }
 
@@ -195,7 +195,7 @@ Error ProcessInfo::cpuTimes(CpuTimes* pCpuTimes) const
 
    // read fields
    std::vector<std::string> fields;
-   Error error = readStatFields(procDir_.childPath("stat"), 15, &fields);
+   Error error = readStatFields(procDir_.completeChildPath("stat"), 15, &fields);
    if (error)
       return error;
 
@@ -257,7 +257,7 @@ Error ProcessInfo::memoryInfo(MemoryInfo* pMemoryInfo) const
 
    // read the memory fields
    std::vector<std::string> fields;
-   Error error = readStatFields(procDir_.childPath("statm"), 2, &fields);
+   Error error = readStatFields(procDir_.completeChildPath("statm"), 2, &fields);
    if (error)
       return error;
 
@@ -316,7 +316,7 @@ std::vector<ProcessInfo> getProcessesByFilter(ProcessFilter filter)
 
    // get all of the children of the /proc directory
    std::vector<FilePath> procDirs;
-   Error error = FilePath("/proc").children(&procDirs);
+   Error error = FilePath("/proc").getChildren(procDirs);
    if (error)
    {
       LOG_ERROR(error);
@@ -326,9 +326,9 @@ std::vector<ProcessInfo> getProcessesByFilter(ProcessFilter filter)
    // enumerate them
    BOOST_FOREACH(const FilePath& procDir, procDirs)
    {
-      if (isNumber(procDir.filename()))
+      if (isNumber(procDir.getFilename()))
       {
-         PidType pid = safe_convert::stringTo<PidType>(procDir.filename(), 0);
+         PidType pid = safe_convert::stringTo<PidType>(procDir.getFilename(), 0);
          ProcessInfo procInfo(pid);
          if (!procInfo.empty())
          {

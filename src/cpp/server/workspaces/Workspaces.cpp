@@ -15,7 +15,7 @@
 
 #include "Workspaces.hpp"
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/system/Environment.hpp>
 
 #include <session/SessionWorkspaces.hpp>
@@ -45,7 +45,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
    {
       // use the rworkspaces binary rather than the rsession binary
       pProfile->executablePath =
-                    getServerPathOption(kServerWorkspacesPath).absolutePath();
+                    getServerPathOption(kServerWorkspacesPath).getAbsolutePath();
 
       // strip the command line
       pProfile->config.args.clear();
@@ -53,7 +53,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // forward the www path argument
       pProfile->config.args.push_back(
          std::make_pair("--" kWorkspacesWwwPath,
-                 getServerPathOption(kWorkspacesWwwPath).absolutePath())
+                 getServerPathOption(kWorkspacesWwwPath).getAbsolutePath())
       );
 
       // forward the frame origin

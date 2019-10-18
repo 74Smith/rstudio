@@ -18,7 +18,7 @@
 
 #include "AclProvider.hpp"
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <acl/libacl.h>
 

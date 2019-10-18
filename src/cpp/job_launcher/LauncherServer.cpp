@@ -17,14 +17,14 @@
 
 #include <iostream>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/FileLock.hpp>
 #include <core/http/SslAsyncServer.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/text/TemplateFilter.hpp>
 
@@ -63,8 +63,8 @@ bool isAdmin(const std::string& user,
 
    bool belongs;
 
-   core::system::user::User userObj;
-   Error error = core::system::user::userFromUsername(user, &userObj);
+   core::system::User userObj;
+   Error error = core::system::User::getUserFromIdentifier(user, userObj);
    if (error)
    {
       LOG_ERROR(error);
@@ -216,7 +216,7 @@ Error Server::init()
    {
       FilePath socketFile(unixSocketPath_);
       LOG_INFO_MESSAGE("Initializing LocalStreamAsyncServer with unix socket path " +
-                       socketFile.absolutePath());
+                       socketFile.getAbsolutePath());
       error = boost::static_pointer_cast<http::LocalStreamAsyncServer>(httpServer_)->init(socketFile);
    }
 

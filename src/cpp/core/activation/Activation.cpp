@@ -24,7 +24,7 @@
 #include <core/activation/ActivationMessage.hpp>
 #include <core/DateTime.hpp>
 #include <core/PeriodicCommand.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -117,7 +117,7 @@ core::Error validateMessage(const std::string& message, json::Object* pJsonObjec
 {
    // parse the json and verify it's an object
    json::Value statusJsonValue;
-   if (!json::parse(message, &statusJsonValue) ||
+   if (statusJsonValue.parse(message) ||
        !json::isType<json::Object>(statusJsonValue))
    {
       LOG_ERROR_MESSAGE("Invalid json for license status: " + message);
@@ -125,7 +125,7 @@ core::Error validateMessage(const std::string& message, json::Object* pJsonObjec
    }
 
    // convert to object
-   *pJsonObject = statusJsonValue.get_value<json::Object>();
+   *pJsonObject = statusJsonValue.getValue<json::Object>();
    return Success();
 }
 
@@ -151,7 +151,7 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
    options.createNewConsole = true;
 #endif
 
-   core::Error error = core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
+   core::Error error = core::system::runProgram(licenseManager.licenseManagerPath.getAbsolutePath(),
                                                 cmdWithArgs, "", options, pResult);
    if (error)
    {

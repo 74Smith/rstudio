@@ -49,7 +49,9 @@ websocketpp::lib::shared_ptr<boost::asio::ssl::context> tlsInit(websocketpp::con
 
 int main(int argc, char** argv)
 {
-   initializeStderrLog("wsexec", kLogLevelInfo);
+   log::setLogLevel(log::LogLevel::INFO);
+   log::setProgramId("wsexec");
+   initializeStderrLog("wsexec", log::LogLevel::INFO);
 
    if (argc < 2)
       return exitFailure("No auth token specified", ERROR_LOCATION);

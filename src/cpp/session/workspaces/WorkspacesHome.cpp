@@ -15,7 +15,7 @@
 
 #include "WorkspacesHome.hpp"
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 
 #include <core/collection/MruList.hpp>
@@ -23,7 +23,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <core/r_util/RUserData.hpp>
 
@@ -52,28 +52,28 @@ namespace {
 
 Error initializeMruPath()
 {
-   FilePath monitoredPath = options().userScratchPath().complete(kMonitoredPath);
+   FilePath monitoredPath = options().userScratchPath().completePath(kMonitoredPath);
 
    Error error = monitoredPath.ensureDirectory();
    if (error)
       return error;
 
-   FilePath listPath = monitoredPath.complete(kListsPath);
+   FilePath listPath = monitoredPath.completePath(kListsPath);
    return listPath.ensureDirectory();
 }
 
 collection::MruList notebookMru()
 {
    FilePath mruPath = options().userScratchPath()
-                               .complete(kMonitoredPath)
-                               .complete(kListsPath)
-                               .complete("notebooks");
+                               .completePath(kMonitoredPath)
+                               .completePath(kListsPath)
+                               .completePath("notebooks");
    return collection::MruList(mruPath, 10);
 }
 
 bool sessionNotExecuting(const json::Value& sessionJsonValue)
 {
-   const json::Object& sessionJson = sessionJsonValue.get_obj();
+   const json::Object& sessionJson = sessionJsonValue.getObject();
    bool isExecuting = true;
    Error error = json::readObject(sessionJson, "executing", &isExecuting);
    if (error)
@@ -84,27 +84,27 @@ bool sessionNotExecuting(const json::Value& sessionJsonValue)
 bool isProjectSession(const std::string& projectId,
                       const json::Value& sessionJsonValue)
 {
-   const json::Object& sessionJson = sessionJsonValue.get_obj();
-   json::Object::iterator it = sessionJson.find("project");
+   const json::Object& sessionJson = sessionJsonValue.getObject();
+   json::Object::Iterator it = sessionJson.find("project");
 
    return it != sessionJson.end() &&
-          json::isType<std::string>((*it).value()) &&
-          ((*it).value().get_str() == projectId);
+          json::isType<std::string>((*it).getValue()) &&
+          ((*it).getValue().getString() == projectId);
 }
 
 std::string findSessionUrl(const json::Array& sessionsJson,
                            boost::function<bool(const json::Value&)> filter)
 {
    // reverse iterate and look for a session that isn't executing
-   json::Array::reverse_iterator it = std::find_if(
-                                             sessionsJson.rbegin(),
-                                             sessionsJson.rend(),
-                                             filter);
+   json::Array::ReverseIterator it = std::find_if(
+      sessionsJson.rbegin(),
+      sessionsJson.rend(),
+      filter);
 
    if (it != sessionsJson.rend())
    {
       std::string url;
-      Error error = json::readObject((*it).get_obj(), "url", &url);
+      Error error = json::readObject((*it).getObject(), "url", &url);
       if (error)
          LOG_ERROR(error);
       return url;
@@ -162,12 +162,12 @@ std::string projectActionUrl(const std::string& action,
 bool hasProjectId(const std::string& projectId,
                   const json::Value& sharedProjectValueJson)
 {
-   const json::Object& sharedProjectJson = sharedProjectValueJson.get_obj();
-   json::Object::iterator it = sharedProjectJson.find("project_id");
+   const json::Object& sharedProjectJson = sharedProjectValueJson.getObject();
+   json::Object::Iterator it = sharedProjectJson.find("project_id");
 
    return it != sharedProjectJson.end() &&
-          json::isType<std::string>((*it).value()) &&
-          ((*it).value().get_str() == projectId);
+          json::isType<std::string>((*it).getValue()) &&
+          ((*it).getValue().getString() == projectId);
 }
 
 void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
@@ -176,7 +176,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
    for (const json::Value& valueJson : *pProjects)
    {
       // get an alias to the project object
-      json::Object projectJson = valueJson.get_obj();
+      json::Object projectJson = valueJson.getObject();
 
       // get the id
       std::string id;
@@ -188,7 +188,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
       projectJson["owner"] = "Me";
 
       // see if we can find a shared project with the same id
-      json::Array::iterator it = std::find_if(
+      json::Array::Iterator it = std::find_if(
                                 sharedProjectsJson.begin(),
                                 sharedProjectsJson.end(),
                                 boost::bind(hasProjectId, id, _1));
@@ -196,7 +196,7 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
       if (it != sharedProjectsJson.end())
       {
          std::string owner;
-         Error error = json::readObject((*it).get_obj(), "project_owner", &owner);
+         Error error = json::readObject((*it).getObject(), "project_owner", &owner);
          if (error)
             LOG_ERROR(error);
          projectJson["owner"] = owner;
@@ -212,7 +212,7 @@ void amendProjectsWithUrl(const std::string& hostPageUrl,
    for (const json::Value& valueJson : *pObjects)
    {
       // get the object
-      json::Object projectJson = valueJson.get_obj();
+      json::Object projectJson = valueJson.getObject();
 
       // get project id
       std::string projectId;
@@ -238,12 +238,7 @@ void amendProjectsWithUrl(const std::string& hostPageUrl,
 
       // not associated with a project (unexpected)
       else
-      {
-         std::ostringstream ostr;
-         json::write(projectJson, ostr);
-         LOG_WARNING_MESSAGE(
-            "Encountered object without project context: " + ostr.str());
-      }
+         LOG_WARNING_MESSAGE("Encountered object without project context: " + projectJson.write());
    }
 }
 
@@ -255,7 +250,7 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
    for (const json::Value& valueJson : *pRecentlyPublished)
    {
       // get the object
-      json::Object publishedJson = valueJson.get_obj();
+      json::Object publishedJson = valueJson.getObject();
 
       // determine edit url
       std::string editUrl;
@@ -282,9 +277,9 @@ void amendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
       // a new session if necessary)
       else
       {
-         if (sessionsJson.size() > 0)
+         if (sessionsJson.getSize() > 0)
          {
-            Error error = json::readObject(sessionsJson[0].get_obj(),
+            Error error = json::readObject(sessionsJson[0].getObject(),
                                            "url",
                                            &editUrl);
             if (error)
@@ -442,7 +437,7 @@ private:
       pConnection->response().setNoCacheHeaders();
       pConnection->response().setContentType("application/json");
       std::stringstream str;
-      json::writeFormatted(modelJson, str);
+      modelJson.writeFormatted(str);
       pConnection->response().setBody(str);
       pConnection->writeResponse();
    }
@@ -456,20 +451,20 @@ private:
 
       // Clone the model (as it's immutable to us)
       json::Object result = modelJson;
-      if (json::parse(response.body(), &rpcResult) && rpcResult.type() == json::ObjectType) 
+      if (!rpcResult.parse(response.body()) && rpcResult.isObject())
       {
-         json::Object obj = rpcResult.get_obj();
+         json::Object obj = rpcResult.getObject();
          auto it = obj.find("jobs");
          if (it != obj.end())
          {
-            json::Value jobsValue = (*it).value();
+            json::Value jobsValue = (*it).getValue();
             result["jobs"] = jobsValue;
 
             // add jupyter sessions to the list of sessions
             json::Array jupyterSessions;
-            api::jupyterSessionsFromJobs(jobsValue.get_array(), hostPageUrl, &jupyterSessions);
+            api::jupyterSessionsFromJobs(jobsValue.getArray(), hostPageUrl, &jupyterSessions);
             for (const json::Value& val : jupyterSessions)
-               result["sessions"].get_array().push_back(val);
+               result["sessions"].getArray().push_back(val);
          }
          else
          {
@@ -494,7 +489,7 @@ private:
                            const Error& error)
    {
       json::Object result = modelJson;
-      result["jobs_error"] = error.summary();
+      result["jobs_error"] = error.getSummary();
       emitModelJson(result, pConnection);
    }
 
@@ -588,19 +583,19 @@ private:
          LOG_ERROR(error);
       for (const std::string& notebook : notebookMruList.contents())
       {
-         FilePath notebookPath = options().userHomePath().complete(notebook);
+         FilePath notebookPath = options().userHomePath().completePath(notebook);
          
          // if the notebook no longer exists, don't include it in the model
          if (!notebookPath.exists())
             continue;
 
-         FilePath notebookDir = notebookPath.parent();
+         FilePath notebookDir = notebookPath.getParent();
          std::string aliasedDir = FilePath::createAliasedPath(notebookDir, options().userHomePath());
 
          json::Object notebookJson;
-         notebookJson["name"] = notebookPath.filename();
+         notebookJson["name"] = notebookPath.getFilename();
          notebookJson["path"] = aliasedDir;
-         notebookJson["last_used"] = static_cast<double>(notebookPath.lastWriteTime()) * 1000.0;
+         notebookJson["last_used"] = static_cast<double>(notebookPath.getLastWriteTime()) * 1000.0;
 
          notebooksJson.push_back(notebookJson);
       }
@@ -644,13 +639,13 @@ private:
 
       // available workbenches
       json::Array workbenches;
-      workbenches.push_back(kWorkbenchRStudio);
+      workbenches.push_back(json::Value(kWorkbenchRStudio));
 
       if (options().jupyterLabsEnabled())
-         workbenches.push_back(kWorkbenchJupyterLab);
+         workbenches.push_back(json::Value(kWorkbenchJupyterLab));
 
       if (options().jupyterNotebooksEnabled())
-         workbenches.push_back(kWorkbenchJupyterNotebook);
+         workbenches.push_back(json::Value(kWorkbenchJupyterNotebook));
 
       modelJson["workbenches"] = workbenches;
 
@@ -783,11 +778,11 @@ void newSessionUrlRequestHandler(
 
    // read session creation parameters if present 
    json::Value params;
-   if (json::parse(request.body(), &params) && params.type() == json::ObjectType)
+   if (!params.parse(request.body()) && params.isObject())
    {
       // we'll use defaults if empty, but if parameters are present, enforce that they're what we
       // expect
-      const json::Object& paramObj = params.get_obj();
+      const json::Object& paramObj = params.getObject();
       Error error = json::readObject(paramObj,
             "project_id",        &projectId,
             "working_directory", &workingDir);
@@ -801,14 +796,14 @@ void newSessionUrlRequestHandler(
       auto it = paramObj.find("launch_parameters");
       if (it != paramObj.end())
       {
-         launchParams = (*it).value();
+         launchParams = (*it).getValue();
       }
 
       // determine if this is an R or Jupyter session (defaulting to R session)
       it = paramObj.find("workbench");
       if (it != paramObj.end())
       {
-         workbench = (*it).value().get_str();
+         workbench = (*it).getValue().getString();
       }
 
       error = json::getOptionalParam(paramObj, "path", std::string(), &path);
@@ -854,7 +849,7 @@ void newSessionUrlRequestHandler(
    pResponse->setNoCacheHeaders();
    pResponse->setContentType("application/json");
    std::stringstream str;
-   json::write(result, str);
+   result.write(str);
    pResponse->setBody(str);
 }
 
@@ -865,9 +860,9 @@ void deleteSessionDirRequestHandler(
 
    // read params
    json::Value params;
-   if (json::parse(request.body(), &params) && params.type() == json::ObjectType)
+   if (!params.parse(request.body()) && params.isObject())
    {
-      Error error = json::readObject(params.get_obj(), "session_id", &sessionId);
+      Error error = json::readObject(params.getObject(), "session_id", &sessionId);
       if (error)
       {
          LOG_ERROR(error);
@@ -1055,7 +1050,7 @@ void updateSessionLaunchParamsHandler(
       const http::Request& request, core::http::Response* pResponse)
 {
    json::Value params;
-   if (json::parse(request.body(), &params) && params.type() != json::ObjectType)
+   if (params.parse(request.body()) && !params.isObject())
    {
       Error error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
       LOG_ERROR(error);
@@ -1065,7 +1060,7 @@ void updateSessionLaunchParamsHandler(
 
    std::string sessionId;
    json::Object launchParams;
-   Error error = json::readObject(params.get_obj(),
+   Error error = json::readObject(params.getObject(),
             "session_id", &sessionId,
             "launch_parameters", &launchParams);
    if (error)
@@ -1127,7 +1122,7 @@ void downloadSessionRequestHandler(const core::http::Request& request,
    payload["serverUrl"] = serverUrl;
 
    pResponse->setContentType("application/x-rdp-rsp");
-   pResponse->setBody(json::write(payload));
+   pResponse->setBody(payload.write());
 }
 
 void initialize()

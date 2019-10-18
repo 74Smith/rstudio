@@ -21,10 +21,10 @@
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/trim.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <core/system/Process.hpp>
 #include <core/system/Environment.hpp>
@@ -212,7 +212,7 @@ void handleCustomResult(const core::system::ProcessResult& result,
    if (result.exitStatus != EXIT_SUCCESS)
    {
       LOG_ERROR_MESSAGE("Unexpected error running " +
-                        config().balancerScript().absolutePath() +
+                        config().balancerScript().getAbsolutePath() +
                         ": " + result.stdErr);
    }
    else
@@ -269,7 +269,7 @@ void balanceByCustom(const std::string& username,
    // run the balancer script asynchronously
    FilePath scriptPath = config().balancerScript();
    Error error = server::process_supervisor::runProgram(
-                    scriptPath.absolutePath(),
+                    scriptPath.getAbsolutePath(),
                     std::vector<std::string>(),
                     std::string(),
                     options,

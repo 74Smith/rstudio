@@ -22,6 +22,7 @@
 
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/Log.hpp>
 
 #include <core/http/Util.hpp>
 
@@ -297,12 +298,12 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
 {
    // create a temporary file for the request
    FilePath tempFilePath;
-   Error error = FilePath::tempFilePath(&tempFilePath);
+   Error error = FilePath::tempFilePath(tempFilePath);
    if (error)
    {
       reportError("generating temporary offline request file",
                   core::activation::LicError::FAIL,
-                  error.summary());
+                  error.getSummary());
    }
 
    // remove on exit
@@ -316,9 +317,9 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
 
    // perform the request
 #if _WIN32
-   HRESULT hr = generator(tempFilePath.absolutePathW().c_str());
+   HRESULT hr = generator(tempFilePath.getAbsolutePathW().c_str());
 #else
-   HRESULT hr = generator(tempFilePath.absolutePath().c_str());
+   HRESULT hr = generator(tempFilePath.getAbsolutePath().c_str());
 #endif
    if (hr != TA_OK)
    {
@@ -333,7 +334,7 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
    {
       std::stringstream msg;
       msg << "Error reading offline " + type + " request ("
-          << error.summary() << ")";
+          << error.getSummary() << ")";
       reportFailed("generating offline", core::activation::LicError::FAIL, msg.str());
       return EXIT_FAILURE;
    }

@@ -18,7 +18,7 @@
 
 #include <boost/enable_shared_from_this.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <impls/JobPruner.hpp>
 #include <impls/JobRepository.hpp>

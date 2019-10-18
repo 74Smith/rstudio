@@ -19,6 +19,7 @@ set(SANDBOX_SOURCE_FILES
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${SHARED_CORE_SOURCE_DIR}/include
    ${SERVER_CORE_SOURCE_DIR}/include
 )
 

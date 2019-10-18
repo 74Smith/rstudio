@@ -276,10 +276,10 @@ test_context("ApiTests")
       CHECK(success);
 
       core::json::Value response;
-      REQUIRE(core::json::parse(body, &response));
-      REQUIRE(response.type() == core::json::ObjectType);
-      core::json::Value isAdmin = response.get_obj()["isAdmin"];
-      CHECK((isAdmin.type() == core::json::BooleanType && isAdmin.get_bool()));
+      REQUIRE(!response.parse(body));
+      REQUIRE(response.isObject());
+      core::json::Value isAdmin = response.getObject()["isAdmin"];
+      CHECK((isAdmin.isBool() && isAdmin.getBool()));
 
       // check that regular user shows as non admin
       success = false;
@@ -295,10 +295,10 @@ test_context("ApiTests")
       // verify that we received the correct status
       CHECK(success);
 
-      REQUIRE(core::json::parse(body, &response));
-      REQUIRE(response.type() == core::json::ObjectType);
-      core::json::Value isUserAdmin = response.get_obj()["isAdmin"];
-      CHECK((isUserAdmin.type() == core::json::BooleanType && !isUserAdmin.get_bool()));
+      REQUIRE(!response.parse(body));
+      REQUIRE(response.isObject());
+      core::json::Value isUserAdmin = response.getObject()["isAdmin"];
+      CHECK((isUserAdmin.isBool() && !isUserAdmin.getBool()));
 
       server->stop();
       server->waitUntilStopped();
@@ -395,7 +395,7 @@ test_context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["messageType"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
-      pluginFixture.jobStateResponse = json::write(responseJson);
+      pluginFixture.jobStateResponse = responseJson.write();
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
       clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
@@ -429,10 +429,10 @@ test_context("ApiTests")
 
       // verify that we received the single job object and that it is correct
       json::Value jobResponse;
-      CHECK(json::parse(body, &jobResponse));
-      CHECK(jobResponse.type() == json::ObjectType);
+      CHECK(!jobResponse.parse(body));
+      CHECK(jobResponse.isObject());
 
-      const json::Object& obj = jobResponse.get_obj();
+      const json::Object& obj = jobResponse.getObject();
 
       std::string id;
       std::string name;
@@ -445,9 +445,9 @@ test_context("ApiTests")
       CHECK(id == jobId);
 
       // check that other returned params are the same
-      CHECK(name == jobObj["name"].get_value<std::string>());
-      CHECK(status == jobObj["status"].get_value<std::string>());
-      CHECK(exitCode == jobObj["exitCode"].get_value<int>());
+      CHECK(name == jobObj["name"].getValue<std::string>());
+      CHECK(status == jobObj["status"].getValue<std::string>());
+      CHECK(exitCode == jobObj["exitCode"].getValue<int>());
 
       server->stop();
       server->waitUntilStopped();
@@ -471,7 +471,7 @@ test_context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["messageType"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
-      pluginFixture.jobStateResponse = json::write(responseJson);
+      pluginFixture.jobStateResponse = responseJson.write();
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
       clusters.push_back(boost::shared_ptr<Cluster>(
@@ -529,7 +529,7 @@ test_context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["messageType"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
-      std::string responseStr = json::write(responseJson);
+      std::string responseStr = responseJson.write();
       fixture1.jobStateResponse = responseStr;
       fixture2.jobStateResponse = responseStr;
 
@@ -578,18 +578,18 @@ test_context("ApiTests")
 
       // verify that we received two of the same job object and that they are correct
       json::Value jobResponse;
-      CHECK(json::parse(body, &jobResponse));
-      CHECK(jobResponse.type() == json::ArrayType);
+      CHECK(!jobResponse.parse(body));
+      CHECK(jobResponse.isArray());
 
-      const json::Array& responseArray = jobResponse.get_array();
-      CHECK(responseArray.size() == 2);
+      const json::Array& responseArray = jobResponse.getArray();
+      CHECK(responseArray.getSize() == 2);
 
       std::vector<std::string> jobIds;
       for (json::Value jobJson : responseArray)
       {
-         CHECK(jobJson.type() == json::ObjectType);
+         CHECK(jobJson.isObject());
 
-         const json::Object& obj = jobJson.get_obj();
+         const json::Object& obj = jobJson.getObject();
 
          std::string id;
          std::string name;
@@ -603,9 +603,9 @@ test_context("ApiTests")
          CHECK((id == jobId1 || id == jobId2));
 
          // check that other returned params are the same
-         CHECK(name == jobObj["name"].get_value<std::string>());
-         CHECK(status == jobObj["status"].get_value<std::string>());
-         CHECK(exitCode == jobObj["exitCode"].get_value<int>());
+         CHECK(name == jobObj["name"].getValue<std::string>());
+         CHECK(status == jobObj["status"].getValue<std::string>());
+         CHECK(exitCode == jobObj["exitCode"].getValue<int>());
       }
 
       // check to make sure the two job ids returned are different
@@ -637,41 +637,41 @@ test_context("ApiTests")
       responseJson["id"] = "MyJobId";
       responseJson["name"] = "Happy little job";
       responseJson["status"] = "Running";
-      std::string responseStr = json::write(responseJson);
+      std::string responseStr = responseJson.write();
       fixture1.jobStatusResponses.push_back(responseStr);
       sequence["seqId"] = 1;
-      sequencesArray.at(0) = sequence;
+      sequencesArray.getValueAt(0) = sequence;
       responseJson["sequences"] = sequencesArray;
       responseJson["responseId"] = 1;
       responseJson["TEST_responseId"] = 1;
       responseJson["status"] = "Pending";
-      responseStr = json::write(responseJson);
+      responseStr = responseJson.write();
       fixture1.jobStatusResponses.push_back(responseStr);
       sequence["seqId"] = 3;
-      sequencesArray.at(0) = sequence;
+      sequencesArray.getValueAt(0) = sequence;
       responseJson["sequences"] = sequencesArray;
       responseJson["responseId"] = 3;
       responseJson["TEST_responseId"] = 3;
       responseJson["status"] = "Complete";
-      responseStr = json::write(responseJson);
+      responseStr = responseJson.write();
       fixture1.jobStatusResponses.push_back(responseStr);
       sequence["seqId"] = 1;
-      sequencesArray.at(0) = sequence;
+      sequencesArray.getValueAt(0) = sequence;
       responseJson["sequences"] = sequencesArray;
       responseJson["id"] = "MyJobId2";
       responseJson["name"] = "My moonlight job";
       responseJson["status"] = "Running";
       responseJson["responseId"] = 1;
       responseJson["TEST_responseId"] = 1;
-      responseStr = json::write(responseJson);
+      responseStr = responseJson.write();
       fixture2.jobStatusResponses.push_back(responseStr);
       responseJson["status"] = "Failed";
       sequence["seqId"] = 2;
-      sequencesArray.at(0) = sequence;
+      sequencesArray.getValueAt(0) = sequence;
       responseJson["sequences"] = sequencesArray;
       responseJson["responseId"] = 2;
       responseJson["TEST_responseId"] = 2;
-      responseStr = json::write(responseJson);
+      responseStr = responseJson.write();
       fixture2.jobStatusResponses.push_back(responseStr);
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
@@ -743,15 +743,15 @@ test_context("ApiTests")
       BOOST_FOREACH(const std::string& chunk, chunks)
       {
          json::Value val;
-         CHECK(json::parse(chunk, &val));
-         CHECK(val.type() == json::ObjectType);
+         CHECK(!val.parse(chunk));
+         CHECK(val.isObject());
 
-         json::Object obj = val.get_obj();
+         json::Object obj = val.getObject();
 
-         std::string id = obj["id"].get_value<std::string>();
+         std::string id = obj["id"].getValue<std::string>();
          CHECK((id == jobId1 || id == jobId2));
 
-         int responseId = obj["TEST_responseId"].get_value<int>();
+         int responseId = obj["TEST_responseId"].getValue<int>();
 
          if (id == jobId1)
             CHECK(responseId == expectedSeq1++);
@@ -779,14 +779,14 @@ test_context("ApiTests")
       responseJson["outputType"] = "mixed";
       responseJson["seqId"] = 2;
       responseJson["complete"] = true;
-      std::string responseStr = json::write(responseJson);
+      std::string responseStr = responseJson.write();
       pluginFixture.jobOutputResponses.push_back(responseStr);
       responseJson["responseId"] = 1;
       responseJson["seqId"] = 1;
       responseJson["output"] = output1;
       responseJson["outputType"] = "mixed";
       responseJson["complete"] = false;
-      responseStr = json::write(responseJson);
+      responseStr = responseJson.write();
       pluginFixture.jobOutputResponses.push_back(responseStr);
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
@@ -841,17 +841,17 @@ test_context("ApiTests")
 
       // verify that the chunks are ordered properly
       json::Value chunk1;
-      CHECK(json::parse(chunks.at(0), &chunk1));
-      CHECK(chunk1.type() == json::ObjectType);
-      json::Object obj1 = chunk1.get_obj();
-      std::string receivedOutput1 = obj1["output"].get_str();
+      CHECK(!chunk1.parse(chunks.at(0)));
+      CHECK(chunk1.isObject());
+      json::Object obj1 = chunk1.getObject();
+      std::string receivedOutput1 = obj1["output"].getString();
 
       json::Value chunk2;
-      CHECK(json::parse(chunks.at(1), &chunk2));
+      CHECK(!chunk2.parse(chunks.at(1)));
 
-      CHECK(chunk2.type() == json::ObjectType);
-      json::Object obj2 = chunk2.get_obj();
-      std::string receivedOutput2 = obj2["output"].get_str();
+      CHECK(chunk2.isObject());
+      json::Object obj2 = chunk2.getObject();
+      std::string receivedOutput2 = obj2["output"].getString();
 
       CHECK(receivedOutput1 == output1);
       CHECK(receivedOutput2 == output2);

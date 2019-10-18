@@ -20,8 +20,8 @@
 
 #include <boost/array.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <impls/Job.hpp>
 

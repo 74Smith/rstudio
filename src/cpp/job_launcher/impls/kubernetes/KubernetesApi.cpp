@@ -169,9 +169,9 @@ void KubernetesApi::getResourceImpl(boost::asio::io_service& ioService,
        }
 
        json::Value value;
-       json::parse(response.body(), &value);
+       value.parse(response.body());
 
-       if (value.type() != json::ObjectType)
+       if (!value.isObject())
        {
           onError(systemError(boost::system::errc::protocol_error,
                               "Invalid body returned from get resource at " + url + ": " +
@@ -180,7 +180,7 @@ void KubernetesApi::getResourceImpl(boost::asio::io_service& ioService,
           return;
        }
 
-       onGetResource(value.get_obj());
+       onGetResource(value.getObject());
     }, onError);
 }
 
@@ -252,9 +252,9 @@ void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
       }
 
       json::Value value;
-      json::parse(response.body(), &value);
+      value.parse(response.body());
 
-      if (value.type() != json::ObjectType)
+      if (!value.isObject())
       {
          onError(systemError(boost::system::errc::protocol_error,
                              "Invalid body returned from get collection at " + modifiedUrl
@@ -263,7 +263,7 @@ void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
          return;
       }
 
-      const json::Object& list = value.get_obj();
+      const json::Object& list = value.getObject();
 
       json::Object metadata;
       json::Array items;
@@ -288,7 +288,7 @@ void KubernetesApi::getCollectionImpl(boost::asio::io_service& ioService,
 
       for (const json::Value& val : items)
       {
-         if (val.type() != json::ObjectType)
+         if (!val.isObject())
          {
             onError(systemError(boost::system::errc::protocol_error,
                                 "Invalid body returned from get resource at " + modifiedUrl
@@ -348,7 +348,7 @@ void KubernetesApi::createResourceImpl(boost::asio::io_service& ioService,
 {
    boost::shared_ptr<http::IAsyncClient> pClient = createKubernetesClient(ioService);
    pClient->request().setMethod("POST");
-   pClient->request().setBody(json::write(resource));
+   pClient->request().setBody(resource.write());
    pClient->request().setUri(url);
    pClient->execute(
     [=](const http::Response& response)
@@ -366,9 +366,9 @@ void KubernetesApi::createResourceImpl(boost::asio::io_service& ioService,
        }
 
        json::Value value;
-       json::parse(response.body(), &value);
+       value.parse(response.body());
 
-       if (value.type() != json::ObjectType)
+       if (!value.isObject())
        {
           onError(systemError(boost::system::errc::protocol_error,
                               "Invalid body returned from create resource at " + url +
@@ -377,7 +377,7 @@ void KubernetesApi::createResourceImpl(boost::asio::io_service& ioService,
           return;
        }
 
-       onResourceCreated(value.get_obj());
+       onResourceCreated(value.getObject());
     }, onError);
 }
 
@@ -508,9 +508,9 @@ void KubernetesApi::getJobServiceImpl(boost::asio::io_service& ioService,
    auto getServiceFromCollection = [=](const json::Array& collection)
    {
       json::Object service;
-      if (collection.size() > 0)
+      if (collection.getSize() > 0)
       {
-         service = collection.at(0).get_obj();
+         service = collection.getValueAt(0).getObject();
       }
       return service;
    };
@@ -638,7 +638,7 @@ void KubernetesApi::deleteJobPods(const std::string& jobName,
    getJobPods(jobName,
     [=](const json::Array& pods)
     {
-       unsigned int numPods = pods.size();
+       unsigned int numPods = pods.getSize();
 
        if (numPods == 0)
        {
@@ -651,7 +651,7 @@ void KubernetesApi::deleteJobPods(const std::string& jobName,
 
        for (const json::Value& val : pods)
        {
-          const json::Object& pod = val.get_obj();
+          const json::Object& pod = val.getObject();
 
           json::Object metadata;
           Error error = json::readObject(pod, "metadata", &metadata);
@@ -688,7 +688,7 @@ void KubernetesApi::deleteJobService(const std::string& jobName,
    getJobService(jobName,
     [=](const json::Object& service)
     {
-       if (service.empty())
+       if (service.isEmpty())
        {
           onServiceDeleted(); // no service
           return;
@@ -827,7 +827,7 @@ void KubernetesApi::writeStdinToJob(const std::string& jobName,
     {
        for (const json::Value& val : pods)
        {
-          const json::Object& pod = val.get_obj();
+          const json::Object& pod = val.getObject();
 
           json::Object metadata;
           json::Object status;
@@ -963,8 +963,8 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
           util::debugLog([&]() { return "Received watch " + modifiedUri + " object: " + jsonObj; });
 
           json::Value value;
-          if (!json::parse(jsonObj, &value) ||
-              value.type() != json::ObjectType)
+          if (value.parse(jsonObj) ||
+              !value.isObject())
           {
              // capture weak reference of the client here, otherwise
              // the client would hold a strong reference to itself (within its callbacks)
@@ -978,7 +978,7 @@ KubernetesApi::StreamHandle KubernetesApi::watch(const std::string& uri,
              return true;
           }
 
-          onWatchUpdateHandler(value.get_obj());
+          onWatchUpdateHandler(value.getObject());
        }
 
        return true;

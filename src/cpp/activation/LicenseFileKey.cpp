@@ -58,10 +58,10 @@ HRESULT LicenseFileKey::loadLicenseData(const json::Object& data)
    // read each feature field; ignore anything that doesn't look like a feature
    for (auto val : fields)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
          continue;
       std::string name, value;
-      error = json::readObject(val.get_obj(), 
+      error = json::readObject(val.getObject(),
          "name",  &name,
          "value", &value);
       if (error)

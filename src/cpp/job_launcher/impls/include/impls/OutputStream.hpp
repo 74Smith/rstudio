@@ -23,7 +23,7 @@
 #include <boost/function.hpp>
 #include <boost/thread/mutex.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/PosixProcess.hpp>
 

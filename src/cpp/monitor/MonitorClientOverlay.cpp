@@ -19,9 +19,9 @@
 #include <boost/shared_ptr.hpp>
 
 #include <core/Log.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/DateTime.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/SocketRpc.hpp>
 
 #include <core/http/Request.hpp>
@@ -83,9 +83,7 @@ void createMonitorRequest(const std::string& auth,
    else
       pRequest->setHeader(kRstudioRpcCookieHeader, auth);
 
-   std::ostringstream ostr;
-   json::write(bodyJson, ostr);
-   pRequest->setBody(ostr.str());
+   pRequest->setBody(bodyJson.write());
 }
 
 void createMonitorRequest(const std::string& tcpAddress,
@@ -318,12 +316,12 @@ void sendMetricsAsyncImpl(const AsyncClient& client,
 }
 
 core::json::Object logEntryAsJson(const std::string& programIdentity,
-                                  core::system::LogLevel level,
+                                  core::log::LogLevel level,
                                   const std::string& message)
 {
    core::json::Object fieldsJson;
    fieldsJson[kMonitorLogProgramIdentity] = programIdentity;
-   fieldsJson[kMonitorLogLevel] = level;
+   fieldsJson[kMonitorLogLevel] = static_cast<int>(level);
    fieldsJson[kMonitorLogMessage] = message;
    return fieldsJson;
 }

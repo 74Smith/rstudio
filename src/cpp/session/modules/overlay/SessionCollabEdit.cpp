@@ -178,7 +178,7 @@ void safeGetCurrentSourceDoc(
    boost::shared_ptr<source_database::SourceDocument> pDoc(
             new source_database::SourceDocument());
    Error error = source_database::get(s_activeFileId, pDoc);
-   if (error && error.code() == boost::system::errc::no_such_file_or_directory)
+   if (error && error.getCode() == boost::system::errc::no_such_file_or_directory)
    {
       // this is a recoverable sync state (we don't have the doc any more) 
       s_activeFileId = "";
@@ -276,7 +276,7 @@ void onCollabServerStarted(const FilePath& sourceFile,
    }
 
    // connect to the server ourselves
-   CollabServer server(hostPort, hostNode, sourceFile.absolutePath());
+   CollabServer server(hostPort, hostNode, sourceFile.getAbsolutePath());
    connectCollabServer(server);
 
    emitDistributedProjectEvent(DistributedEvent(DistEvtCollabStarted,
@@ -313,7 +313,7 @@ void onCollabServerCompleted(const std::string& id)
    if (!error)
    {
       json::Object evt;
-      evt[kSourceFile] = path.absolutePath();
+      evt[kSourceFile] = path.getAbsolutePath();
       emitDistributedProjectEvent(DistributedEvent(DistEvtCollabEnded,
                                                    evt,
                                                    module_context::activeSession().id()));
@@ -340,7 +340,7 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    // entry at revision A0, containing an insertion of the whole document's
    // contents from the source database.
    json::Array fileContents;
-   fileContents.push_back(doc.contents());
+   fileContents.push_back(json::Value(doc.contents()));
 
    core::json::Object historyEntry;
    historyEntry["a"] = ""; // user ID (empty)
@@ -376,13 +376,13 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
          LOG_ERROR(error);
    }
 
-   error = FilePath::tempFilePath(pOutput);
+   error = FilePath::tempFilePath(*pOutput);
    if (error)
       return error;
 
    // write to the file
    std::ostringstream ss;
-   core::json::write(root, ss);
+   root.write(ss);
    return core::writeStringToFile(*pOutput, ss.str());
 }
 
@@ -427,7 +427,7 @@ void startCollabServer()
    // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
    error = host->start(
-            initialDataPath.absolutePath(),
+            initialDataPath.getAbsolutePath(),
             s_serverSupervisor,
             boost::bind(onCollabServerStarted, sourceFilePath,
                         initialDataPath, _1),
@@ -485,10 +485,10 @@ void onSourceFileMatched(const DistributedEvent& event)
 {
    // extract last modified time from event
    const json::Object& eventData = event.data();
-   json::Object::iterator it = eventData.find(kUpdateTime);
-   if (it == event.data().end() || (*it).value().type() != json::IntegerType)
+   json::Object::Iterator it = eventData.find(kUpdateTime);
+   if (it == event.data().end() || (*it).getValue().getType() != json::Type::INTEGER)
       return;
-   std::time_t updateTime = (*it).value().get_int64();
+   std::time_t updateTime = (*it).getValue().getInt64();
 
    // extract last modified time from our own source db
    boost::shared_ptr<source_database::SourceDocument> pDoc;
@@ -508,7 +508,7 @@ void onSourceFileMatched(const DistributedEvent& event)
       // the other session has a more recent change to the document; ask it to
       // start the collab server
       json::Object evt;
-      evt[kSourceFile] = s_activeFile.absolutePath();
+      evt[kSourceFile] = s_activeFile.getAbsolutePath();
       evt[kUpdateTime] = static_cast<boost::int64_t>(pDoc->lastContentUpdate());
       emitDistributedSessionEvent(event.origin(), DistributedEvent(DistEvtCollabStartRequested,
                                                                    evt,
@@ -555,13 +555,13 @@ void onDistributedEvent(const DistributedEvent& event)
             return;
          }
       }
-      if (sourceFile == s_activeFile.absolutePath())
+      if (sourceFile == s_activeFile.getAbsolutePath())
       {
          onSourceFileMatched(event);
       }
    }
    else if (event.type() == DistEvtCollabStarted &&
-            sourceFile == s_activeFile.absolutePath())
+            sourceFile == s_activeFile.getAbsolutePath())
    {
       // check to see whether we already know about a server for this source
       // document (ignore if so)
@@ -581,7 +581,7 @@ void onDistributedEvent(const DistributedEvent& event)
       }
    }
    else if (event.type() == DistEvtCollabStartRequested &&
-            sourceFile == s_activeFile.absolutePath())
+            sourceFile == s_activeFile.getAbsolutePath())
    {
       // this event is emitted by another session when it wants us to start a
       // collaborative session, so do so
@@ -600,12 +600,12 @@ void onDistributedEvent(const DistributedEvent& event)
       // because of NFS file attribute caching we may not be able to get the
       // most recent update time, so pull it from the event and update the
       // source doc if it doesn't already have the correct time
-      json::Object::iterator it = event.data().find(kWriteTime);
+      json::Object::Iterator it = event.data().find(kWriteTime);
       if (it != event.data().end() && 
-          (*it).value().type() == json::IntegerType &&
-          (*it).value().get_int64() != pDoc->lastKnownWriteTime())
+          (*it).getValue().getType() == json::Type::INTEGER &&
+          (*it).getValue().getInt64() != pDoc->lastKnownWriteTime())
       {
-         pDoc->setLastKnownWriteTime((*it).value().get_int64());
+         pDoc->setLastKnownWriteTime((*it).getValue().getInt64());
          pDoc->setDirty(false);
          error = source_database::put(pDoc);
          if (error)
@@ -750,7 +750,7 @@ void onSourceEditorFileSaved(FilePath path)
    {
       // use non-resolved path name for other sessions
       json::Object distSave;
-      distSave[kSourceFile] = s_activeFile.absolutePath();
+      distSave[kSourceFile] = s_activeFile.getAbsolutePath();
       distSave[kWriteTime] = static_cast<boost::int64_t>(writeTime);
 
       emitDistributedProjectEvent(DistributedEvent(DistEvtFileSaved,
@@ -780,7 +780,7 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
 
    // let other sessions in this project know which file we're editing
    json::Object evt;
-   evt[kSourceFile] = s_activeFile.absolutePath();
+   evt[kSourceFile] = s_activeFile.getAbsolutePath();
    evt[kUpdateTime] = static_cast<boost::int64_t>(lastUpdateTime);
    emitDistributedProjectEvent(DistributedEvent(DistEvtActiveFileChanged,
                                                 evt,

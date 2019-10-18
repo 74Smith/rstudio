@@ -104,7 +104,7 @@ FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
       return licenseFile;
 
    // check admin-level verify config
-   licenseFile = findLicenseFile(adminVerifyConfigPath(false).parent());
+   licenseFile = findLicenseFile(adminVerifyConfigPath(false).getParent());
    if (licenseFile.exists())
       return licenseFile;
   
@@ -122,7 +122,7 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    
    // list the children of the search dir 
    std::vector<FilePath> children;
-   Error error = searchDir.children(&children);
+   Error error = searchDir.getChildren(children);
 
    // if an error occurred, we just treat the directory as empty
    if (error)
@@ -136,7 +136,7 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
       {
          // it'd be unusual to find two license files in the same directory,
          // but if we do, select the most recent
-         if (!candidate.exists() || it.lastWriteTime() > candidate.lastWriteTime())
+         if (!candidate.exists() || it.getLastWriteTime() > candidate.getLastWriteTime())
          {
             candidate = it;
          }
@@ -155,7 +155,7 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
    PLATFORM_STR value;
    if (platformToUtf8(key) == "license-file")
    {
-      value = utf8ToPlatform(licenseFile_.absolutePath());
+      value = utf8ToPlatform(licenseFile_.getAbsolutePath());
    }
    else if (pLicenseData_)
    {
@@ -233,7 +233,7 @@ int ActivationContextFile::status()
       // and the location of the file we saw it in
       core::activation::LicenseError error = getLicenseError(hr);
       std::stringstream msg;
-      msg << licenseFile_.absolutePath() << ": " << error.message;
+      msg << licenseFile_.getAbsolutePath() << ": " << error.message;
       reportFailed("status", error.licError, msg.str());
       return EXIT_FAILURE;
    }
@@ -251,7 +251,7 @@ int ActivationContextFile::deactivate()
    msg << "The 'deactivate' command cannot be used with a license file "
           "(no deactivation is necessary). If you wish to deactivate a "
           "license key, remove the license file at " <<
-          licenseFile_.absolutePath() << " first.";
+          licenseFile_.getAbsolutePath() << " first.";
    reportFailed("deactivate", core::activation::LicError::FAIL, msg.str());
    return EXIT_SUCCESS;
 }
@@ -262,7 +262,7 @@ int ActivationContextFile::activate()
    msg << "The 'activate' command cannot be used because a license file "
           "is present. If you wish to activate using a license "
           "key instead of a file, remove the license file at " <<
-          licenseFile_.absolutePath() << " first.";
+          licenseFile_.getAbsolutePath() << " first.";
    reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
    return EXIT_FAILURE;
 }
@@ -297,7 +297,7 @@ int ActivationContextFile::verify()
       statusJson["licensee"] = licensee;
       if (licenseFile_.exists())
       {
-         statusJson["license-file"] = licenseFile_.absolutePath();
+         statusJson["license-file"] = licenseFile_.getAbsolutePath();
       }
    }
 
@@ -368,12 +368,12 @@ int ActivationContextFile::activateFile(const std::string& path)
    FilePath licenseDir;
    if (licenseFile_.exists())
    {
-      licenseDir = licenseFile_.parent();
+      licenseDir = licenseFile_.getParent();
       Error error = licenseFile_.remove();
       if (error)
       {
          std::stringstream msg;
-         msg << "The existing license file " << licenseFile_.absolutePath()
+         msg << "The existing license file " << licenseFile_.getAbsolutePath()
              << " could not be removed. Remove it manually and try again.";
          reportFailed("removing file", core::activation::LicError::FAIL, msg.str());
          return EXIT_FAILURE;
@@ -394,7 +394,7 @@ int ActivationContextFile::activateFile(const std::string& path)
       }
       else
       {
-         licenseDir = FilePath(LICENSE_MANAGER_VERIFY_CONFIG).parent();
+         licenseDir = FilePath(LICENSE_MANAGER_VERIFY_CONFIG).getParent();
       }
    }
 
@@ -409,14 +409,14 @@ int ActivationContextFile::activateFile(const std::string& path)
    }
 
    // form the destination path and perform the copy
-   FilePath destFile = licenseDir.complete(licenseFile.stem() + 
+   FilePath destFile = licenseDir.completePath(licenseFile.getStem() +
          LICENSE_FILE_EXT);
    Error error = licenseFile.copy(destFile);
    if (error)
    {
       std::stringstream msg;
       msg << "Could not install the license file to "
-          << destFile.absolutePath() << "; ensure that the permissions "
+          << destFile.getAbsolutePath() << "; ensure that the permissions "
           << "are correct.";
       reportFailed("install license file", core::activation::LicError::FAIL, msg.str());
       return EXIT_FAILURE;
@@ -431,7 +431,7 @@ int ActivationContextFile::activateFile(const std::string& path)
    {
       std::stringstream msg;
       msg << "Warning: could not make the installed license file "
-          << destFile.absolutePath() << " readable by everyone; "
+          << destFile.getAbsolutePath() << " readable by everyone; "
           << "privilege may be required to read it.";
       reportError("activate file", core::activation::LicError::PERMISSION, msg.str());
    }

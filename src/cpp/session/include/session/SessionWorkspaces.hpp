@@ -23,7 +23,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionContext.hpp>
@@ -85,20 +85,20 @@ inline core::Error mergeSettings(const core::FilePath& path, core::json::Object*
    core::Error error = core::readStringFromFile(path, &contents);
    if (error)
       return error;
-   error = core::json::parse(contents, ERROR_LOCATION, &values);
+   error = values.parse(contents);
    if (error)
-      return error;
+      return core::Error(error.getCode(), error.getName(), "Failed to parse settings.", error, ERROR_LOCATION);
 
    // Extract and merge with settings given
-   if (values.type() == core::json::ObjectType)
+   if (values.isObject())
    {
-      *pSettings = core::json::merge(*pSettings, values.get_obj());
+      *pSettings = core::json::Object::mergeObjects(*pSettings, values.getObject());
    }
    else
    {
       error = core::Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
       error.addProperty("description", "Unexpected JSON type in file (expected object)");
-      error.addProperty("path", path.absolutePath());
+      error.addProperty("path", path.getAbsolutePath());
       return error;
    }
 
@@ -119,21 +119,21 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
       return false;
    }
    error = core::readStringFromFile(
-         exePath.parent().parent().complete("resources").complete("schema")
-                .complete(kUserPrefsSchemaFile), &contents);
+         exePath.getParent().getParent().completePath("resources").completePath("schema")
+                .completePath(kUserPrefsSchemaFile), &contents);
    if (error)
    {
       LOG_ERROR(error);
       return false;
    }
-   error = core::json::getSchemaDefaults(contents, &settings);
+   error = core::json::Object::getSchemaDefaults(contents, settings);
    if (error)
    {
       LOG_ERROR(error);
       return false;
    }
 
-   error = mergeSettings(core::system::xdg::systemConfigDir().complete(kUserPrefsFile), &settings);
+   error = mergeSettings(core::system::xdg::systemConfigDir().completePath(kUserPrefsFile), &settings);
    if (error)
    {
       // This error isn't fatal; in the absence of valid system settings we can always use
@@ -142,7 +142,7 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
    }
 
    // Get user values if they exist
-   error = mergeSettings(core::system::xdg::userConfigDir().complete(kUserPrefsFile), &settings);
+   error = mergeSettings(core::system::xdg::userConfigDir().completePath(kUserPrefsFile), &settings);
    if (error)
    {
       // Just like system defaults, this error isn't fatal; in the absence of valid user settings
@@ -176,7 +176,7 @@ inline std::string getShowServerHome()
    if (!initializeUserSettings(&settings))
       return kServerHomeSessions;
 
-   return settings[kShowUserHomePage].get_str();
+   return settings[kShowUserHomePage].getString();
 }
 
 inline bool getReuseSessionsForProjectLinks()
@@ -185,7 +185,7 @@ inline bool getReuseSessionsForProjectLinks()
    if (!initializeUserSettings(&settings))
       return true;
 
-   return settings[kReuseSessionsForProjectLinks].get_bool();
+   return settings[kReuseSessionsForProjectLinks].getBool();
 }
 
 
@@ -204,7 +204,7 @@ inline core::FilePath workspacesLocalStreamPath(const std::string& username)
 
 inline core::FilePath getSharedProjectsPath(const core::FilePath& sharedStoragePath)
 {
-   return sharedStoragePath.childPath(kProjectSharedDir);
+   return sharedStoragePath.completeChildPath(kProjectSharedDir);
 }
 
 inline core::json::Array getActiveSessions(
@@ -293,8 +293,8 @@ inline core::Error getSharedProjects(int maxRecords,
       return error;
 
    // extract current user information
-   core::system::user::User currentUser;
-   error = core::system::user::currentUser(&currentUser);
+   core::system::User currentUser;
+   error = core::system::User::getCurrentUser(currentUser);
    if (error)
       return error;
 
@@ -305,7 +305,7 @@ inline core::Error getSharedProjects(int maxRecords,
         it != sharedProjectFiles.end(); it++)
    {
       FilePath filePath(it->absolutePath());
-      if (filePath.extensionLowerCase() != kProjectEntryExt)
+      if (filePath.getExtensionLowerCase() != kProjectEntryExt)
          continue;
       projectEntries.push_back(*it);
    }
@@ -328,25 +328,25 @@ inline core::Error getSharedProjects(int maxRecords,
 
       // skip files that don't parse or don't parse to JSON objects
       json::Value entryVal;
-      if (!json::parse(contents, &entryVal))
+      if (entryVal.parse(contents))
          continue;
-      if (entryVal.type() != json::ObjectType)
+      if (!entryVal.isObject())
          continue;
-      json::Object entry = entryVal.get_obj();
+      json::Object entry = entryVal.getObject();
 
       // ensure that the project's .Rproj entry is valid if present
-      json::Object::iterator fileIt = entry.find(kProjectEntryFile);
+      json::Object::Iterator fileIt = entry.find(kProjectEntryFile);
       if (fileIt != entry.end() &&
-          (*fileIt).value().type() == json::StringType)
+          (*fileIt).getValue().isString())
       {
-         if (!FilePath((*fileIt).value().get_str()).exists())
+         if (!FilePath((*fileIt).getValue().getString()).exists())
             continue;
       }
 
       // validate that we're on the list of users the project is shared with
       // (we should already be on the list since we were able to read the file,
       // so this validation is secondary)
-      json::Object::iterator entryIt = entry.find(kProjectEntrySharedWith);
+      json::Object::Iterator entryIt = entry.find(kProjectEntrySharedWith);
       if (entryIt == entry.end())
          continue;
 
@@ -354,7 +354,7 @@ inline core::Error getSharedProjects(int maxRecords,
       entry["shared_at"] = date_time::millisecondsSinceEpoch(it->lastWriteTime());
 
       // get the project id
-      std::string projectDir = entry["project_dir"].get_str();
+      std::string projectDir = entry["project_dir"].getString();
       r_util::ProjectId projectId = session::projectToProjectId(
            userScratchPath, sharedStoragePath, projectDir);
       entry["project_id"] = projectId.asString();
@@ -366,22 +366,22 @@ inline core::Error getSharedProjects(int maxRecords,
          continue;
 
       // extract the list of shared users
-      json::Value arrVal = (*entryIt).value();
-      if (arrVal.type() != json::ArrayType)
+      json::Value arrVal = (*entryIt).getValue();
+      if (!arrVal.isArray())
          continue;
-      json::Array arr = arrVal.get_array();
-      for (json::Array::iterator arrIt = arr.begin();
+      json::Array arr = arrVal.getArray();
+      for (json::Array::Iterator arrIt = arr.begin();
            arrIt != arr.end(); arrIt++)
       {
-         if ((*arrIt).type() != json::StringType)
+         if (!(*arrIt).isString())
             continue;
-         if ((*arrIt).get_str() == currentUser.username)
+         if ((*arrIt).getString() == currentUser.getUsername())
          {
             // we're on the list! save this entry and finish up if we hit a
             // user-specified max
             result.push_back(entry);
             if (maxRecords > 0 &&
-                result.size() >= static_cast<unsigned>(maxRecords))
+                result.getSize() >= static_cast<unsigned>(maxRecords))
                break;
          }
       }
@@ -399,13 +399,13 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    // get path to recent projects list (return success / empty list
    // if it doesn't yet exist)
    using namespace core;
-   FilePath monitoredPath = userScratchPath.childPath(kMonitoredPath);
+   FilePath monitoredPath = userScratchPath.completeChildPath(kMonitoredPath);
    if (!monitoredPath.exists())
       return Success();
-   FilePath listsPath = monitoredPath.childPath(kListsPath);
+   FilePath listsPath = monitoredPath.completeChildPath(kListsPath);
    if (!listsPath.exists())
       return Success();
-   FilePath projectMruPath = listsPath.childPath(kProjectMruList);
+   FilePath projectMruPath = listsPath.completeChildPath(kProjectMruList);
    if (!projectMruPath.exists())
       return Success();
 
@@ -419,7 +419,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    // for the project)
    std::string contextIdentifier;
    core::json::Object settings;
-   error = mergeSettings(core::system::xdg::userDataDir().complete(kUserStateFile), &settings);
+   error = mergeSettings(core::system::xdg::userDataDir().completePath(kUserStateFile), &settings);
    if (error)
    {
       LOG_ERROR(error);
@@ -429,7 +429,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       auto it = settings.find(kContextId);
       if (it != settings.end())
       {
-         contextIdentifier = (*it).value().get_str();
+         contextIdentifier = (*it).getValue().getString();
       }
    }
 
@@ -444,7 +444,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       // convert .Rproj to directory
       FilePath projPath = FilePath::resolveAliasedPath(project, userHomePath);
       if (!projPath.isDirectory())
-         projPath = projPath.parent();
+         projPath = projPath.getParent();
       project = FilePath::createAliasedPath(projPath, userHomePath);
 
       // skip if directory doesn't exist
@@ -462,7 +462,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
          continue;
 
       // get the canonical (but aliased) path of the project directory
-      FilePath canonicalPath = FilePath(projPath.canonicalPath());
+      FilePath canonicalPath = FilePath(projPath.getCanonicalPath());
       std::string canonicalAliasedPath = FilePath::createAliasedPath(canonicalPath, userHomePath);
 
       core::r_util::ProjectId projectId = projectToProjectId(
@@ -470,7 +470,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
                                                  sharedStoragePath,
                                                  project);
       json::Object projectJson;
-      projectJson["name"] = projPath.filename();
+      projectJson["name"] = projPath.getFilename();
       projectJson["path"] = project;
       projectJson["id"] = projectId.asString();
       projectJson["canonical_path"] = canonicalAliasedPath;
@@ -478,12 +478,12 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       projectJson["last_used"] = json::Value();
       if (!contextIdentifier.empty())
       {
-         FilePath persistentStatePath = projPath.childPath(".Rproj.user/" +
+         FilePath persistentStatePath = projPath.completeChildPath(".Rproj.user/" +
                                  contextIdentifier + "/persistent-state");
          if (persistentStatePath.exists())
          {
             projectJson["last_used"] = date_time::millisecondsSinceEpoch(
-                                         persistentStatePath.lastWriteTime());
+                                         persistentStatePath.getLastWriteTime());
          }
       }
 

@@ -9,8 +9,8 @@
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
-#include <core/SafeConvert.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <core/system/Environment.hpp>
 

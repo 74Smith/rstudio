@@ -19,13 +19,13 @@
 
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <server_core/http/HeaderConstants.hpp>
 
@@ -125,14 +125,14 @@ public:
          if (column.defaultDescending)
          {
             core::json::Array sortingJson;
-            sortingJson.push_back("desc");
-            sortingJson.push_back("asc");
+            sortingJson.push_back(core::json::Value("desc"));
+            sortingJson.push_back(core::json::Value("asc"));
             colJson["asSorting"] = sortingJson;
          }
          colsJson.push_back(colJson);
       }
       std::ostringstream ostrColsJson;
-      core::json::write(colsJson, ostrColsJson);
+      colsJson.write(ostrColsJson);
 
       std::string fmtStr;
       if (includeHeader_)
@@ -287,12 +287,12 @@ public:
       for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
       {
          core::json::Object rowJson = rowAsJson(pTargetEntries->at(i));
-         if (!rowJson.empty())
+         if (!rowJson.isEmpty())
             rowsJson.push_back(rowJson);
       }
       dataJson["aaData"] = rowsJson;
       std::stringstream str;
-      core::json::write(dataJson, str);
+      dataJson.write(str);
 
       // set response
       pResponse->setNoCacheHeaders();

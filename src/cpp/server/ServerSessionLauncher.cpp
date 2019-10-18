@@ -217,7 +217,7 @@ core::Error writeSessionLaunchProfile(const r_util::SessionLaunchProfile& profil
    using namespace r_util;
    json::Object profileJson = sessionLaunchProfileToJson(launchProfile);
    std::ostringstream ostr;
-   json::write(profileJson, ostr);
+   profileJson.write(ostr);
 
    *pStr = ostr.str();
    return Success();
@@ -406,9 +406,9 @@ void getLauncherSessions(boost::function<void(std::vector<server_core::sessions:
     {
        // each entry is  an active session (pending or running state)
        std::vector<server_core::sessions::SessionInfo> sessionInfos;
-       for (json::Array::iterator it = jobs.begin(); it != jobs.end(); ++it)
+       for (json::Array::Iterator it = jobs.begin(); it != jobs.end(); ++it)
        {
-          const json::Object& jobObj = (*it).get_obj();
+          const json::Object& jobObj = (*it).getObject();
 
           server_core::sessions::SessionInfo info;
 
@@ -658,15 +658,14 @@ Error initialize()
 
    // look up the user ID for the server user (we expect the socket to be
    // owned by this user)
-   core::system::user::User serverUser;
-   Error error = core::system::user::userFromUsername(
-         options().serverUser(), &serverUser);
+   core::system::User serverUser;
+   Error error = core::system::User::getUserFromIdentifier(options().serverUser(), serverUser);
    if (error)
       return error;
 
    // install a custom handler for session launching
    sessionManager().setSessionLaunchFunction(
-            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, _1, _2, _3, _4, _5));
+            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.getUserId(), _1, _2, _3, _4, _5));
 
    std::vector<std::string> args = getLauncherArgs();
 
@@ -683,13 +682,13 @@ Error initialize()
                               safe_convert::numberToString(server::options().authMinimumUserId())));
    environment.push_back(std::make_pair(
                               kLauncherSocketPathEnvVar,
-                              launcherSocketPath().absolutePath()));
+                              launcherSocketPath().getAbsolutePath()));
    if (getServerBoolOption(kServerRVersionsMultiple))
    {
       environment.push_back(std::make_pair(
                               kRStudioRVersionsPath,
                               server::getServerPathOption(kRVersionsPath)
-                                                          .absolutePath()));
+                                                          .getAbsolutePath()));
    }
 
    if (!usePamSessions())

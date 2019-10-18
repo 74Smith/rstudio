@@ -20,7 +20,7 @@
 #include <boost/asio.hpp>
 #include <boost/system/error_code.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 namespace rstudio {
 namespace job_launcher {

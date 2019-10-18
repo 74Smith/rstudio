@@ -362,15 +362,15 @@ bool handleLicenseError(
       boost::shared_ptr<http::AsyncConnection> ptrConnection,
       const Error& error)
 {
-   if (error.code() == boost::system::errc::operation_not_permitted)
+   if (error.getCode() == boost::system::errc::operation_not_permitted)
    {
       std::string licenseError = error.getProperty("licenseError");
       if (licenseError.empty())
          return false;
 
       json::setJsonRpcError(licenseError == "users" ?
-                               json::errc::MaxUsersReached :
-                               json::errc::MaxSessionsReached,
+                               Error(json::errc::MaxUsersReached, ERROR_LOCATION) :
+                               Error(json::errc::MaxSessionsReached, ERROR_LOCATION),
                             &(ptrConnection->response())) ;
       return true;
    }

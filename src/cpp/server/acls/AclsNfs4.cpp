@@ -20,8 +20,8 @@
 #include <iostream>
 
 #include <core/system/PosixUser.hpp>
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include "libacl_nfs4.h"
 
@@ -101,13 +101,13 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
       who = who.substr(0, pos);
 
    // look up the user ID 
-   core::system::user::User principal;
-   Error error = core::system::user::userFromUsername(who, &principal);
+   core::system::User principal;
+   Error error = core::system::User::getUserFromIdentifier(who, principal);
    if (error) 
       return error;
 
    // return the user id
-   *pUid = principal.userId;
+   *pUid = principal.getUserId();
    return Success();
 }
 
@@ -156,13 +156,13 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
    // CONSIDER: should we check for an existing entry to update?
    
    // look up the user we're creating an entry for
-   core::system::user::User principal;
-   Error error = core::system::user::userFromId(uid, &principal);
+   core::system::User principal;
+   Error error = core::system::User::getUserFromIdentifier(uid, principal);
    if (error)
       return error;
 
    // build up the principal string
-   std::string principalName = principal.username;
+   std::string principalName = principal.getUsername();
    if (!domain_.empty())
       principalName += std::string("@") + domain_;
    
@@ -201,7 +201,7 @@ nfs4_acl* Nfs4Acl::acl() const
 
 Error Nfs4Acl::apply()
 {
-   if (::nfs4_set_acl(acl_, path_.absolutePath().c_str()) != 0)
+   if (::nfs4_set_acl(acl_, path_.getAbsolutePath().c_str()) != 0)
       return systemError(errno, ERROR_LOCATION);
    return Success();
 }
@@ -219,7 +219,7 @@ Nfs4AclProvider::Nfs4AclProvider(const std::string& domain)
 Error Nfs4AclProvider::getAcl(const core::FilePath &path, 
       boost::shared_ptr<Acl>* pAcl) const
 {
-   nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
+   nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.getAbsolutePath().c_str());
    if (pPathAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
    pAcl->reset(new Nfs4Acl(pPathAcl, domain_, path));
@@ -240,7 +240,7 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    Error error;
    
    // extract parent dir's ACL
-   nfs4_acl* pAcl = ::nfs4_acl_for_path(path.parent().absolutePath().c_str());
+   nfs4_acl* pAcl = ::nfs4_acl_for_path(path.getParent().getAbsolutePath().c_str());
    if (pAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
 
@@ -267,7 +267,7 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
 
    // now get the ACL for the file to be reset
    ::nfs4_free_acl(pAcl);
-   pAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
+   pAcl = ::nfs4_acl_for_path(path.getAbsolutePath().c_str());
    if (pAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
 
@@ -289,7 +289,7 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    }
 
    // apply the new ACL
-   if (::nfs4_set_acl(pAcl, path.absolutePath().c_str()) != 0)
+   if (::nfs4_set_acl(pAcl, path.getAbsolutePath().c_str()) != 0)
       error = systemError(errno, ERROR_LOCATION);
 
    // clean up

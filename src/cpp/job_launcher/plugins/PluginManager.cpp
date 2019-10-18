@@ -20,7 +20,7 @@
 #include <boost/foreach.hpp>
 
 #include <core/http/Response.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/Thread.hpp>
@@ -459,8 +459,8 @@ bool PluginManager::isUserAllowedAccess(const std::string& user, const std::stri
       return true;
 
    // get the user object from the supplied username
-   core::system::user::User userHandle;
-   Error error = core::system::user::userFromUsername(user, &userHandle);
+   core::system::User userHandle;
+   Error error = core::system::User::getUserFromIdentifier(user, userHandle);
    if (error)
    {
       // if the user object does not exist return access denied and log the error

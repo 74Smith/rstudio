@@ -15,7 +15,7 @@
 
 #include <boost/asio.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/http/AsyncClient.hpp>
 #include <core/http/ChunkProxy.hpp>
@@ -266,7 +266,9 @@ Error initServer()
 
 int main(int argc, char** argv)
 {
-   core::system::initializeStderrLog("launcher-proxy", core::system::kLogLevelInfo);
+   core::log::setLogLevel(core::log::LogLevel::INFO);
+   core::log::setProgramId("launcher-proxy");
+   core::system::initializeStderrLog("launcher-proxy", core::log::LogLevel::INFO);
 
    if (argc > 1)
       s_proxyPort = argv[1];

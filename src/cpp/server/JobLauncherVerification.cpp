@@ -46,7 +46,7 @@ typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> Launche
 LauncherClient s_launcherClient;
 boost::asio::io_service s_ioService;
 boost::shared_ptr<boost::thread> s_serverThread;
-core::system::user::User s_userInfo;
+core::system::User s_userInfo;
 
 void serverThreadFunc()
 {
@@ -138,7 +138,7 @@ Error ensureServerUserIsLauncherAdmin()
        {
           LOG_ERROR_MESSAGE("Unable to determine if server user is a Job Launcher admin - "
                             "could not read payload returned by Job Launcher: " +
-                            json::write(user));
+                            user.write());
           error = err;
           return;
        }
@@ -175,7 +175,7 @@ Error fetchClusters(std::set<std::string>* pClusters,
     {
        json::Array clustersArray;
        json::readObject(info, "clusters", &clustersArray);
-       if (clustersArray.size() == 0)
+       if (clustersArray.getSize() == 0)
        {
           error = systemError(boost::system::errc::protocol_error,
                               "The Job Launcher service returned no clusters - "
@@ -187,7 +187,7 @@ Error fetchClusters(std::set<std::string>* pClusters,
 
        for (const json::Value& val : clustersArray)
        {
-          const json::Object& cluster = val.get_obj();
+          const json::Object& cluster = val.getObject();
 
           std::string name;
           bool supportsContainers;
@@ -279,14 +279,14 @@ Error switchUser(const std::string& username)
 
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
-   FilePath scratchPath = core::system::userSettingsPath(FilePath(s_userInfo.homeDirectory), "rstudio");
+   FilePath scratchPath = core::system::userSettingsPath(s_userInfo.getHomePath(), "rstudio");
    *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
 }
 
 Error createSession(r_util::SessionContext* pContext)
 {
    // sesion must be created as the user so filesystem permissions are correct
-   Error error = switchUser(s_userInfo.username);
+   Error error = switchUser(s_userInfo.getUsername());
    if (error)
       return error;
 
@@ -302,7 +302,7 @@ Error createSession(r_util::SessionContext* pContext)
    }
 
    r_util::SessionScope scope = r_util::SessionScope::projectNone(id);
-   *pContext = r_util::SessionContext(s_userInfo.username, scope);
+   *pContext = r_util::SessionContext(s_userInfo.getUsername(), scope);
 
    switchUser(options().serverUser());
    return Success();
@@ -311,11 +311,11 @@ Error createSession(r_util::SessionContext* pContext)
 Error createAdhocJobScript(FilePath* pPath)
 {
    // script must be created as the user so filesystem permissions are correct
-   Error error = switchUser(s_userInfo.username);
+   Error error = switchUser(s_userInfo.getUsername());
    if (error)
       return error;
 
-   error = FilePath::uniqueFilePath(s_userInfo.homeDirectory, pPath);
+   error = FilePath::uniqueFilePath(s_userInfo.getHomePath().getAbsolutePath(), *pPath);
    if (error)
    {
       switchUser(options().serverUser());
@@ -331,7 +331,7 @@ Error createAdhocJobScript(FilePath* pPath)
 Error destroySession(const r_util::SessionContext& context)
 {
    // must switch users to properly destroy user's session
-   Error error = switchUser(s_userInfo.username);
+   Error error = switchUser(s_userInfo.getUsername());
    if (error)
       return error;
 
@@ -349,7 +349,7 @@ Error destroySession(const r_util::SessionContext& context)
 Error deleteScript(const FilePath& script)
 {
    // must switch users to properly destroy user's session
-   Error error = switchUser(s_userInfo.username);
+   Error error = switchUser(s_userInfo.getUsername());
    if (error)
       return error;
 
@@ -398,8 +398,8 @@ Error launchSession(const std::string& cluster,
        }
 
        json::Value responseVal;
-       json::parse(response.body(), &responseVal);
-       error = rstudio::job_launcher::impls::Job::fromJson(responseVal.get_obj(), ppJob, false);
+       responseVal.parse(response.body());
+       error = rstudio::job_launcher::impls::Job::fromJson(responseVal.getObject(), ppJob, false);
      },
      [workItem, &error](const Error& err) mutable
      {
@@ -442,18 +442,18 @@ Error launchAdhocJob(const std::string& cluster,
    // create a simple adhoc job to ensure R is installed
    rstudio::job_launcher::impls::Container container;
    container.image = image;
-   container.runAsGroupId = s_userInfo.groupId;
-   container.runAsUserId = s_userInfo.userId;
+   container.runAsGroupId = s_userInfo.getGroupId();
+   container.runAsUserId = s_userInfo.getUserId();
 
    rstudio::job_launcher::impls::Job job;
    job.exe = "/bin/bash";
-   job.user = s_userInfo.username;
+   job.user = s_userInfo.getUsername();
    job.name = "Adhoc Test Job";
    job.cluster = cluster;
-   job.args = {"R", "--slave", "--no-save", "--no-restore", "-f", script.absolutePath()};
+   job.args = {"R", "--slave", "--no-save", "--no-restore", "-f", script.getAbsolutePath()};
    job.container = container;
 
-   error = job_launcher::submitJob(s_userInfo.username, job, true, s_launcherClient,
+   error = job_launcher::submitJob(s_userInfo.getUsername(), job, true, s_launcherClient,
     [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)
     {
        *ppJob = pJob;
@@ -674,7 +674,7 @@ std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
    s_launcherClient->getJobOutput(pJob->id, pJob->user,
     [workItem, &jobOutput, &jobErr](const json::Object& outputObj)
     {
-       if (outputObj.empty())
+       if (outputObj.isEmpty())
           return false;
 
        std::string outputType, output;
@@ -682,7 +682,7 @@ std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
        if (error)
        {
           LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
-                            json::write(outputObj));
+                            outputObj.write());
           LOG_ERROR(error);
           return false;
        }
@@ -727,7 +727,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
    s_launcherClient->getJobOutput(pJob->id, pJob->user,
     [workItem, pOutput, strMatch, &error, &jobOutput, &jobErr](const json::Object& outputObj)
     {
-       if (outputObj.empty())
+       if (outputObj.isEmpty())
        {
           error = systemError(boost::system::errc::protocol_error,
                               "Jupyter Session failed to run",
@@ -741,7 +741,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
        if (error)
        {
           error = systemError(boost::system::errc::protocol_error,
-                              "Could not parse job output stream object: " + json::write(outputObj),
+                              "Could not parse job output stream object: " + outputObj.write(),
                               ERROR_LOCATION);
           return false;
        }
@@ -847,7 +847,7 @@ Error verifyJupyterSession(const std::string& cluster,
       scope = r_util::SessionScope::jupyterNotebookSession(sessionId);
 
    rstudio::job_launcher::impls::JobPtr pJob;
-   r_util::SessionContext context(s_userInfo.username, scope);
+   r_util::SessionContext context(s_userInfo.getUsername(), scope);
 
    Error error = launchSession(cluster, image, context, &pJob);
    if (error)
@@ -1080,7 +1080,7 @@ Error initialize()
 
    // cache user information for the job launcher user
    std::string username = getServerStringOption(kVerifyInstallationUserOption);
-   Error error = core::system::user::userFromUsername(username, &s_userInfo);
+   Error error = core::system::User::getUserFromIdentifier(username, s_userInfo);
    if (error)
       return error;
 

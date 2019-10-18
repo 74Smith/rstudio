@@ -18,7 +18,7 @@
 #include <iostream>
 
 #include <core/DistributedEvents.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/FileLock.hpp>
 #include <core/text/TemplateFilter.hpp>
@@ -235,14 +235,14 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       pResponse->setNoCacheHeaders();
 
       // return the index page with the token
-      pResponse->setFile(options().wwwPath().complete(
+      pResponse->setFile(options().wwwPath().completePath(
             uri.substr(uri.rfind('/') + 1)), 
             request, text::TemplateFilter(vars));
    }
    else
    {
       http::util::fileRequestHandler(
-                     options().wwwPath().absolutePath(),
+                     options().wwwPath().getAbsolutePath(),
                      kWorkspacesHome,
                      request, pResponse);
    }
@@ -279,7 +279,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    {
       // if the monitored directory has not yet been created,
       // this is a new user
-      if (!userScratchPath.childPath("monitored").exists())
+      if (!userScratchPath.completeChildPath("monitored").exists())
          newUser = true;
    }
    else
@@ -302,16 +302,16 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          FilePath templatePath = FilePath(options().firstProjectTemplatePath());
          if (templatePath.exists())
          {
-            Error error = templatePath.copyDirectoryRecursive(options().userHomePath().childPath(templatePath.filename()));
+            Error error = templatePath.copyDirectoryRecursive(options().userHomePath().completeChildPath(templatePath.getFilename()));
             if (error)
                LOG_ERROR(error);
             else
             {
-               FilePath firstProjPath = options().userHomePath().childPath(templatePath.filename()).childPath(templatePath.filename() + ".Rproj");
+               FilePath firstProjPath = options().userHomePath().completeChildPath(templatePath.getFilename()).completeChildPath(templatePath.getFilename() + ".Rproj");
                if (firstProjPath.exists())
-                  firstProjectPath = firstProjPath.absolutePath();
+                  firstProjectPath = firstProjPath.getAbsolutePath();
                else
-                  LOG_WARNING_MESSAGE("Could not find first project path " + firstProjPath.absolutePath() + ". Please ensure the template contains an Rproj file.");
+                  LOG_WARNING_MESSAGE("Could not find first project path " + firstProjPath.getAbsolutePath() + ". Please ensure the template contains an Rproj file.");
             }
          }
       }
@@ -435,9 +435,9 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                  project,
                                  options().userHomePath());
          if (projectFilePath.exists() &&
-             !r_util::projectFromDirectory(projectFilePath).empty() &&
+             !r_util::projectFromDirectory(projectFilePath).isEmpty() &&
              (options().allowProjectSharing() ||
-              !r_util::isSharedPath(projectFilePath.absolutePath(),
+              !r_util::isSharedPath(projectFilePath.getAbsolutePath(),
                                     options().userHomePath())))
          {
             validatedScopeFromSession(pIdleSession, &scope);
@@ -484,7 +484,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
             projSettings.setNextSessionProject(""); // one shot
             projectFile = nextSessionProject;
          }
-         else if (!lastProjectPath.empty())
+         else if (!lastProjectPath.isEmpty())
          {
             projSettings.setLastProjectPath(FilePath()); // one shot
             projectFile = FilePath::createAliasedPath(lastProjectPath,
@@ -499,7 +499,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                                              options().userHomePath());
             if (projPath.exists() && !projPath.isDirectory())
             {
-               FilePath projDirPath = projPath.parent();
+               FilePath projDirPath = projPath.getParent();
                project = FilePath::createAliasedPath(projDirPath,
                                                      options().userHomePath());
             }
@@ -515,7 +515,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          // verify that it exists and isn't a disallowed shared project
          if (projPath.exists() &&
              (options().allowProjectSharing() ||
-              !r_util::isSharedPath(projPath.absolutePath(),
+              !r_util::isSharedPath(projPath.getAbsolutePath(),
                                     options().userHomePath())))
          {
             TRACE("Allocating new session for project");
@@ -603,8 +603,7 @@ void handleRpcRequest(
 
    // parse request
    json::JsonRpcRequest request;
-   Error error = json::parseJsonRpcRequest(ptrConnection->request().body(),
-                                           &request);
+   Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
    if (error)
    {
       LOG_ERROR(error);
@@ -647,7 +646,7 @@ void pageNotFoundHandler(const http::Request& request,
          request.cookieValue("csrf-token"), 
          true /* isAttribute */);
 
-   FilePath notFoundTemplate = options().wwwPath().childPath("404.htm");
+   FilePath notFoundTemplate = options().wwwPath().completeChildPath("404.htm");
    core::Error err = core::text::renderTemplate(notFoundTemplate, vars, os);
 
    if (err)
@@ -845,7 +844,7 @@ void showErrorPage(const core::Error& error,
    std::ostringstream os;
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
-   vars["error_message"] = error.summary();
+   vars["error_message"] = error.getSummary();
    vars["error_description"] = error.getProperty("description");
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
    vars["workspaces_url"] = workspacesHomeUrlPath();
@@ -853,7 +852,7 @@ void showErrorPage(const core::Error& error,
          request.cookieValue("csrf-token"), 
          true /* isAttribute */);
 
-   FilePath errorTemplate = options().wwwPath().childPath("error.htm");
+   FilePath errorTemplate = options().wwwPath().completeChildPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
    if (err)
    {

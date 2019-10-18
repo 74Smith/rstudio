@@ -20,7 +20,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/Exec.hpp>
 #include <core/ProgramStatus.hpp>
@@ -103,7 +103,7 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
          request.cookieValue("csrf-token"), 
          true /* isAttribute */);
    std::ostringstream pageStream;
-   FilePath indexTemplate = rstudio::admin::options().wwwPath().childPath("templates/index.html");
+   FilePath indexTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/index.html");
    rstudio::core::text::renderTemplate(indexTemplate, vars, pageStream);
 
    // prevent framing this page
@@ -130,7 +130,7 @@ void defaultRequestHandler(const http::Request& request,
    else
    {
       std::string file = http::util::pathAfterPrefix(request, kAdminUri);
-      FilePath filePath = rstudio::admin::options().wwwPath().childPath(file);
+      FilePath filePath = rstudio::admin::options().wwwPath().completeChildPath(file);
 
       if (!filePath.exists() ||
           filePath.isDirectory())
@@ -162,7 +162,7 @@ void pageNotFoundHandler(const http::Request& request,
    std::map<std::string, std::string> vars;
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
 
-   FilePath notFoundTemplate = rstudio::admin::options().wwwPath().childPath("404.htm");
+   FilePath notFoundTemplate = rstudio::admin::options().wwwPath().completeChildPath("404.htm");
    rstudio::core::Error err = rstudio::core::text::renderTemplate(notFoundTemplate, vars, os);
 
    if (err)
@@ -229,7 +229,11 @@ int main(int argc, char * const argv[])
    { 
       // initialize log
       const char * const kProgramIdentity = "rserver-admin";
-      initializeSystemLog(kProgramIdentity, rstudio::core::system::kLogLevelWarning);
+      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
+      rstudio::core::log::setProgramId(kProgramIdentity);
+      rstudio::core::system::initializeSystemLog(
+         kProgramIdentity,
+         rstudio::core::log::LogLevel::WARN);
 
       // ignore SIGPIPE
       Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
@@ -273,8 +277,7 @@ int main(int argc, char * const argv[])
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
                                        s_pHttpServer->ioService());
-      rstudio::core::system::addLogWriter(monitor::client().createLogWriter(
-                                                         kProgramIdentity));
+      rstudio::core::log::addLogDestination(monitor::client().createLogDestination(kProgramIdentity));
 
       // perform init
       ExecBlock initBlock;

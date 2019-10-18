@@ -16,6 +16,7 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <core/Log.hpp>
 #include <core/json/JsonRpc.hpp>
 
 #include "ServerJobLauncherParams.hpp"
@@ -70,7 +71,7 @@ json::Object LaunchParameters::toJson() const
    json::Array queuesArray;
    for (const std::string& queue: queues_)
    {
-      queuesArray.push_back(queue);
+      queuesArray.push_back(json::Value(queue));
    }
    result["queues"] = queuesArray;
 
@@ -98,20 +99,20 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
       return error;
 
    // convert values to types
-   for (size_t i = 0; i < limits.size(); ++i)
+   for (size_t i = 0; i < limits.getSize(); ++i)
    {
       // ignore non-objects
-      if (limits[i].type() != json::ObjectType)
+      if (!limits[i].isObject())
       {
          std::stringstream oss;
-         json::write(limits[i], oss);
+         limits[i].write(oss);
          LOG_ERROR_MESSAGE("Unexpected JSON value '" + oss.str() + "' in resource limits.");
          continue;
       }
 
       rstudio::job_launcher::impls::ResourceLimit limit;
       Error error = rstudio::job_launcher::impls::ResourceLimit::fromJson(
-            limits[i].get_obj(), &limit);
+            limits[i].getObject(), &limit);
       if (error)
       {
          LOG_ERROR(error);
@@ -122,19 +123,19 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
       }
    }
    
-   for (size_t i = 0; i < constraints.size(); ++i)
+   for (size_t i = 0; i < constraints.getSize(); ++i)
    {
-      if (constraints[i].type() != json::ObjectType)
+      if (!constraints[i].isObject())
       {
          std::stringstream oss;
-         json::write(constraints[i], oss);
+         constraints[i].write(oss);
          LOG_ERROR_MESSAGE("Unexpected JSON value '" + oss.str() + "' in placement constraints.");
          continue;
       }
 
       rstudio::job_launcher::impls::PlacementConstraint constraint;
       Error error = rstudio::job_launcher::impls::PlacementConstraint::fromJson(
-            constraints[i].get_obj(), &constraint);
+            constraints[i].getObject(), &constraint);
       if (error)
       {
          LOG_ERROR(error);
@@ -145,12 +146,12 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
       }
    }
 
-   for (size_t i = 0; i < queues.size(); ++i)
+   for (size_t i = 0; i < queues.getSize(); ++i)
    {
-      if (queues[i].type() != rapidjson::kStringType)
+      if (!queues[i].isString())
          return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
-      pOut->queues_.emplace_back(queues[i].get_str());
+      pOut->queues_.emplace_back(queues[i].getString());
    }
 
    return Success();

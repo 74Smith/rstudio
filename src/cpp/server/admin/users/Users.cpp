@@ -17,9 +17,9 @@
 
 #include <boost/math/special_functions/fpclassify.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/FileInfo.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/PerformanceTimer.hpp>
 #include <core/system/System.hpp>
 
@@ -244,7 +244,7 @@ Error getMetricAverage(const std::string& username,
    std::string userRRD = boost::str(fmt % username % rrd);
 
    // compute the path to the rrd file
-   FilePath rrdFilePath = options().rrdPath().childPath(userRRD + ".rrd");
+   FilePath rrdFilePath = options().rrdPath().completeChildPath(userRRD + ".rrd");
 
    // if it doesn't exist then we return 0
    if (!rrdFilePath.exists())

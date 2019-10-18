@@ -18,7 +18,7 @@
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
 #include <core/PeriodicCommand.hpp>
@@ -134,7 +134,7 @@ bool expirationFilter(const core::http::Request& request,
       pResponse->setStatusCode(http::status::Ok);
       pResponse->setNoCacheHeaders();
       FilePath wwwPath(server::options().wwwLocalPath());
-      pResponse->setFile(wwwPath.complete("expired.htm"), request);
+      pResponse->setFile(wwwPath.completePath("expired.htm"), request);
       return false;
    }
    else

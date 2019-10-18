@@ -19,7 +19,7 @@
 #include <boost/foreach.hpp>
 
 #include <core/Exec.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <core/r_util/RVersionsPosix.hpp>
 
@@ -44,7 +44,7 @@ void rVersionToJson(const r_util::RVersion& version,
 {
    (*pObj)["version"] = version.number();
    (*pObj)["label"] = version.label();
-   (*pObj)["r_home"] = version.homeDir().absolutePath();
+   (*pObj)["r_home"] = version.homeDir().getAbsolutePath();
 }
 
 json::Array rVersionsAsJson(const std::string& rVersionsJson)
@@ -53,14 +53,14 @@ json::Array rVersionsAsJson(const std::string& rVersionsJson)
       return json::Array();
 
    json::Value val;
-   if (!json::parse(rVersionsJson, &val) ||
-       val.type() != json::ArrayType)
+   if (val.parse(rVersionsJson) ||
+       !val.isArray())
    {
       LOG_ERROR_MESSAGE("Could not parse R Versions Json: " + rVersionsJson);
       return json::Array();
    }
 
-   const json::Array& versionsArray = val.get_array();
+   const json::Array& versionsArray = val.getArray();
 
    std::vector<r_util::RVersion> versions;
    Error error = r_util::rVersionsFromJson(versionsArray, &versions);
@@ -85,7 +85,7 @@ json::Array rVersionsAsJson()
 {
    json::Array versionsJson;
    FilePath versionsPath = options().rVersionsPath();
-   if (!versionsPath.empty())
+   if (!versionsPath.isEmpty())
    {
       // read the available versions from the versions file
       std::vector<r_util::RVersion> versions;

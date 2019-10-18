@@ -25,7 +25,7 @@
 #include <boost/function.hpp>
 #include <boost/weak_ptr.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/system/PosixProcess.hpp>
 
 #include <impls/Job.hpp>

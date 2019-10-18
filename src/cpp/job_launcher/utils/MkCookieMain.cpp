@@ -16,7 +16,7 @@
 #include <core/http/Cookie.hpp>
 #include <server_core/http/SecureCookie.hpp>
 #include <core/http/Request.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 
 using namespace rstudio::core;
@@ -24,7 +24,9 @@ using namespace system;
 
 int main(int argc, char** argv)
 {
-   initializeStderrLog("mkcookie", kLogLevelInfo);
+   log::setLogLevel(log::LogLevel::INFO);
+   log::setProgramId("mkcookie");
+   initializeStderrLog("mkcookie", log::LogLevel::INFO);
 
    if (argc < 2)
       return exitFailure("No user-id specified", ERROR_LOCATION);

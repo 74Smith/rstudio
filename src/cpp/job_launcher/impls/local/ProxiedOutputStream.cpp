@@ -124,19 +124,19 @@ bool ProxiedOutputStream::onChunk(
          continue;
 
       json::Value val;
-      Error error = json::parse(object, ERROR_LOCATION, &val);
+      Error error = val.parse(object);
       if (error)
       {
          LOG_ERROR_MESSAGE("Received invalid output stream object for job " + encodedJobId_ +
                            " : " + object);
-         LOG_ERROR(error);
+         log::logError(error, ERROR_LOCATION);
 
          // close stream
          completeStream();
          return false;
       }
 
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
          LOG_ERROR_MESSAGE("Received invalid output stream object: for job " +
                            encodedJobId_ + " : " + object);
@@ -144,7 +144,7 @@ bool ProxiedOutputStream::onChunk(
          return false;
       }
 
-      json::Object output = val.get_obj();
+      json::Object output = val.getObject();
 
       // deliver this object as-is except add the correct sequence ID
       output["seqId"] = getNextSeqId();

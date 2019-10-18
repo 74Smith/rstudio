@@ -21,7 +21,7 @@
 #include <boost/date_time/posix_time/posix_time.hpp>
 
 #include <core/activation/Activation.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/PeriodicCommand.hpp>
 
@@ -88,7 +88,7 @@ HealthCheck readHealthCheck()
 {
    // see if we have a health check template, if we do then read and return it
    std::vector<FilePath> rstudioConfigFiles;
-   Error error = FilePath("/etc/rstudio").children(&rstudioConfigFiles);
+   Error error = FilePath("/etc/rstudio").getChildren(rstudioConfigFiles);
    if (error)
    {
       LOG_ERROR(error);
@@ -97,7 +97,7 @@ HealthCheck readHealthCheck()
 
    BOOST_FOREACH(const FilePath& configFile, rstudioConfigFiles)
    {
-      std::string filename = configFile.filename();
+      std::string filename = configFile.getFilename();
       if (boost::algorithm::starts_with(filename, "health-check"))
       {
          std::string contents;
@@ -143,7 +143,7 @@ void writeResponse(const std::string& healthCheckTemplate,
    // session info
    size_t numSessions = 0;
    if (launcherSessions.has_value())
-      numSessions = launcherSessions->size();
+      numSessions = launcherSessions->getSize();
    else
       numSessions = util.activeSessions;
    vars["active-sessions"] = safe_convert::numberToString(numSessions);
@@ -229,7 +229,7 @@ bool pollIdleSessions()
    {
       auto onComplete = [=](const json::Array& sessions)
       {
-         updateIdleTime(sessions.size());
+         updateIdleTime(sessions.getSize());
       };
 
       auto onError = [=](const Error& error)

@@ -19,7 +19,7 @@
 #include <boost/bind.hpp>
 #include <boost/shared_ptr.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Exec.hpp>
 
 #include <core/system/Environment.hpp>
@@ -97,7 +97,7 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    if (json::isType<json::Object>(rVersionJson))
    {
       std::string version, rHome, label;
-      Error error = json::readObject(rVersionJson.get_obj(),
+      Error error = json::readObject(rVersionJson.getObject(),
                                      "version", &version,
                                      "r_home", &rHome,
                                      "label", &label);

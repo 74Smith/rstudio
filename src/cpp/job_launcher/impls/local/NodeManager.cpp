@@ -292,14 +292,14 @@ void NodeManager::onFilesChanged(const std::vector<FileChangeEvent>& events)
 void NodeManager::updateNetworkFromFile(const FilePath& file,
                                         bool removed)
 {
-   if (file.filename() != "addrs")
+   if (file.getFilename() != "addrs")
       return;
 
    boost::unique_lock<boost::mutex> lock(mutex_);
 
    // ip address file was created or modified
    // add its information saved in the file
-   std::string host = file.parent().filename();
+   std::string host = file.getParent().getFilename();
 
    if (!removed)
    {
@@ -574,10 +574,10 @@ void NodeManager::onGetJobResponse(const http::Response& response,
    std::string payload = response.body();
 
    json::Value val;
-   Error error = json::parse(payload, ERROR_LOCATION, &val);
+   Error error = val.parse(payload);
    if (error)
    {
-      LOG_ERROR(error);
+      log::logError(error, ERROR_LOCATION);
       return;
    }
 
@@ -585,7 +585,7 @@ void NodeManager::onGetJobResponse(const http::Response& response,
 
    if (jobId == "*")
    {
-      if (val.type() != json::ArrayType)
+      if (!val.isArray())
       {
          onGetJobError(systemError(boost::system::errc::protocol_error,
                                    "Invalid jobs array returned from node " + node +
@@ -595,10 +595,10 @@ void NodeManager::onGetJobResponse(const http::Response& response,
          return;
       }
 
-      json::Array jobsArray = val.get_array();
+      json::Array jobsArray = val.getArray();
       for (const json::Value& jobVal : jobsArray)
       {
-         if (jobVal.type() != json::ObjectType)
+         if (!jobVal.isObject())
          {
             onGetJobError(systemError(boost::system::errc::protocol_error,
                                       "Invalid job objected returned from node " + node +
@@ -608,12 +608,12 @@ void NodeManager::onGetJobResponse(const http::Response& response,
             return;
          }
 
-         jobObjects.push_back(jobVal.get_value<json::Object>());
+         jobObjects.push_back(jobVal.getValue<json::Object>());
       }
    }
    else
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
          onGetJobError(systemError(boost::system::errc::protocol_error,
                                    "Invalid job objected returned from node " + node +
@@ -623,7 +623,7 @@ void NodeManager::onGetJobResponse(const http::Response& response,
          return;
       }
 
-      jobObjects.push_back(val.get_value<json::Object>());
+      jobObjects.push_back(val.getValue<json::Object>());
    }
 
    for (const json::Object& jobObj : jobObjects)
@@ -634,7 +634,7 @@ void NodeManager::onGetJobResponse(const http::Response& response,
       {
          onGetJobError(systemError(boost::system::errc::protocol_error,
                                    "Invalid job objected returned from node " + node +
-                                   + " - " + json::write(jobObj),
+                                   + " - " + jobObj.write(),
                                    ERROR_LOCATION),
                        node, connectionId, jobId);
          return;
@@ -648,7 +648,7 @@ void NodeManager::onGetJobResponse(const http::Response& response,
       {
          onGetJobError(systemError(boost::system::errc::protocol_error,
                                    "Invalid job objected returned from node " + node +
-                                   + " - " + json::write(jobObj),
+                                   + " - " + jobObj.write(),
                                    ERROR_LOCATION),
                        node, connectionId, jobId);
          return;
@@ -830,7 +830,7 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
          continue;
 
       json::Value val;
-      Error error = json::parse(object, ERROR_LOCATION, &val);
+      Error error = val.parse(object);
       if (error)
       {
          onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
@@ -841,7 +841,7 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
          return false;
       }
 
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
          onJobStatusStreamError(systemError(boost::system::errc::protocol_error,
                                             "Received invalid job status stream object: " + object,
@@ -849,7 +849,7 @@ bool NodeManager::onJobStatusStreamChunk(const http::Response& response,
          return false;
       }
 
-      json::Object statusObj = val.get_obj();
+      json::Object statusObj = val.getObject();
 
       // read the status object to determine the job that has updated
       // fetch the latest job details if the status has changed
@@ -985,11 +985,11 @@ void NodeManager::connectToNextAddress(const boost::shared_ptr<ConnectionState>&
 
    pClient->request().setHost(address);
    pClient->request().setUri(state->uri);
-   pClient->request().setMethod(state->postData.empty() ? "GET" : "POST");
+   pClient->request().setMethod(state->postData.isEmpty() ? "GET" : "POST");
    pClient->request().setHeader("Cookie", createLauncherAuthCookie(state->username, pClient->request()));
 
-   if (!state->postData.empty())
-      pClient->request().setBody(json::write(state->postData));
+   if (!state->postData.isEmpty())
+      pClient->request().setBody(state->postData.write());
 
    // stamp required auth signature on request
    Error error = server_core::sessions::signRequest(launcherKey(), pClient->request(), false);

@@ -82,13 +82,13 @@ void OfflineActivationDialog::generate()
    {
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(), tr("Failed to generate offline activation."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
    }
 }
 
 void OfflineActivationDialog::activate()
 {
-   std::string loadPath = core::system::userHomePath().complete("offline-activate-response.txt").absolutePathNative();
+   std::string loadPath = core::system::userHomePath().completePath("offline-activate-response.txt").getAbsolutePathNative();
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Open Offline Activation File"),
             QString::fromStdString(loadPath));
@@ -112,7 +112,7 @@ void OfflineActivationDialog::activate()
    {
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(), tr("Failed to activate offline."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
    }
 }
 
@@ -127,7 +127,7 @@ void OfflineActivationDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("offline-activate-request").absolutePathNative();
+   std::string savePath = core::system::userHomePath().completePath("offline-activate-request").getAbsolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Request File"),
@@ -143,7 +143,7 @@ void OfflineActivationDialog::save(const QString& requestText)
       LOG_ERROR(error);
       ui->savedFileLabel->setText(QString());
       showError(this, desktop::activation().editionName(), tr("Unable to create offline request file."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
       return;
    }
    ui->savedFileLabel->setText(fileName);

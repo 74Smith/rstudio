@@ -22,7 +22,7 @@
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -602,7 +602,7 @@ Error LauncherClient::getJobStatus(const std::string& jobId,
 
    auto onData = [=](const json::Object& streamObject) -> bool
    {
-      if (streamObject.empty())
+      if (streamObject.isEmpty())
       {
          // empty object means the stream has ended - send an
          // empty status to indicate as much to the subscriber
@@ -696,7 +696,7 @@ Error LauncherClient::commandJob(const std::string& jobId,
    http::Request& req = pClient->request();
    req.setMethod("POST");
    req.setUri(requestUri);
-   req.setBody(json::write(payload));
+   req.setBody(payload.write());
    req.setHeader("Cookie", createLauncherAuthCookie(username, req));
 
    Error error = server_core::sessions::signRequest(launcherKey(), req, false);
@@ -732,7 +732,7 @@ Error LauncherClient::submitJob(const std::string& username,
    http::Request& req = pClient->request();
    req.setMethod("POST");
    req.setUri("/v1/jobs");
-   req.setBody(json::write(job.toJson()));
+   req.setBody(job.toJson().write());
    req.setHeader("Cookie", createLauncherAuthCookie(username, req));
 
    Error error = server_core::sessions::signRequest(launcherKey(), req, false);
@@ -896,7 +896,7 @@ bool LauncherClient::chunkHandler(const http::Response& response,
 
       std::string jsonStr = pChunkBuffer->substr(0, pos);
       json::Value value;
-      if (!json::parse(jsonStr, &value) || value.type() != json::ObjectType)
+      if (value.parse(jsonStr) || !value.isObject())
       {
          cleanup();
 
@@ -907,7 +907,7 @@ bool LauncherClient::chunkHandler(const http::Response& response,
          return false;
       }
 
-      const json::Object& jsonObject = value.get_obj();
+      const json::Object& jsonObject = value.getObject();
 
       *pChunkBuffer = pChunkBuffer->substr(pos + 1);
 
@@ -934,7 +934,7 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
       return;
 
    json::Value val;
-   if (!json::parse(response.body(), &val))
+   if (val.parse(response.body()))
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher job network endpoint returned invalid response: " +
@@ -944,7 +944,7 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
       return;
    }
 
-   if (val.type() != json::ObjectType)
+   if (!val.isObject())
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher job network endpoint returned invalid response: " +
@@ -954,7 +954,7 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
       return;
    }
 
-   const json::Object& responseJson = val.get_obj();
+   const json::Object& responseJson = val.getObject();
 
    auto iter = responseJson.find("ipAddresses");
    if (iter == responseJson.end())
@@ -967,12 +967,12 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
       return;
    }
 
-   json::Value ipVal = (*iter).value();
-   if (ipVal.type() != json::ArrayType)
+   json::Value ipVal = (*iter).getValue();
+   if (!ipVal.isArray())
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher job network endpoint ipAddresses field is not an array: " +
-                                   json::write(ipVal),
+                                   ipVal.write(),
                                 ERROR_LOCATION);
       onError(error);
       return;
@@ -980,11 +980,11 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
 
    std::vector<std::string> ipAddresses;
 
-   const json::Array& ipVals = ipVal.get_array();
+   const json::Array& ipVals = ipVal.getArray();
    for (const json::Value& ipAddr : ipVals)
    {
-      if (ipAddr.type() == json::StringType)
-         ipAddresses.push_back(ipAddr.get_str());
+      if (ipAddr.isString())
+         ipAddresses.push_back(ipAddr.getString());
    }
 
    // sort the IP addresses to ensure IPv4 comes first (prefer IPv4)
@@ -1043,7 +1043,7 @@ void LauncherClient::handleGetInfoResponse(const http::Response& response,
       return;
 
    json::Value val;
-   if (!json::parse(response.body(), &val))
+   if (val.parse(response.body()))
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get info endpoint returned invalid response: " +
@@ -1053,7 +1053,7 @@ void LauncherClient::handleGetInfoResponse(const http::Response& response,
       return;
    }
 
-   if (val.type() != json::ObjectType)
+   if (!val.isObject())
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get info endpoint returned invalid response: " +
@@ -1063,7 +1063,7 @@ void LauncherClient::handleGetInfoResponse(const http::Response& response,
       return;
    }
 
-   onComplete(val.get_obj());
+   onComplete(val.getObject());
 }
 
 void LauncherClient::handleGetUserResponse(const http::Response& response,
@@ -1074,7 +1074,7 @@ void LauncherClient::handleGetUserResponse(const http::Response& response,
       return;
 
    json::Value val;
-   if (!json::parse(response.body(), &val))
+   if (val.parse(response.body()))
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get user endpoint returned invalid response: " +
@@ -1084,7 +1084,7 @@ void LauncherClient::handleGetUserResponse(const http::Response& response,
       return;
    }
 
-   if (val.type() != json::ObjectType)
+   if (!val.isObject())
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get user endpoint returned invalid response: " +
@@ -1094,7 +1094,7 @@ void LauncherClient::handleGetUserResponse(const http::Response& response,
       return;
    }
 
-   onComplete(val.get_obj());
+   onComplete(val.getObject());
 }
 
 void LauncherClient::handleGetClustersResponse(const std::string& clusterName,
@@ -1106,7 +1106,7 @@ void LauncherClient::handleGetClustersResponse(const std::string& clusterName,
       return;
 
    json::Value clusters;
-   if (!json::parse(response.body(), &clusters))
+   if (clusters.parse(response.body()))
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get clusters endpoint returned invalid response: " +
@@ -1116,7 +1116,7 @@ void LauncherClient::handleGetClustersResponse(const std::string& clusterName,
       return;
    }
 
-   if (clusters.type() != json::ArrayType)
+   if (!clusters.isArray())
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get clusters endpoint returned invalid response: " +
@@ -1126,21 +1126,21 @@ void LauncherClient::handleGetClustersResponse(const std::string& clusterName,
       return;
    }
 
-   const json::Array& clustersArray = clusters.get_array();
+   const json::Array& clustersArray = clusters.getArray();
 
    for (const json::Value& cluster : clustersArray)
    {
-      if (cluster.type() != json::ObjectType)
+      if (!cluster.isObject())
       {
          Error error = clientError(errc::InvalidResponse,
                                    "Launcher get clusters endpoint returned invalid object in array: " +
-                                      json::write(cluster),
+                                      cluster.write(),
                                    ERROR_LOCATION);
          onError(error);
          return;
       }
 
-      const json::Object& clusterObj = cluster.get_obj();
+      const json::Object& clusterObj = cluster.getObject();
 
       std::string name;
       Error error = json::readObject(clusterObj, "name", &name);
@@ -1148,7 +1148,7 @@ void LauncherClient::handleGetClustersResponse(const std::string& clusterName,
       {
          Error clientErr = clientError(errc::InvalidResponse,
                                        "Launcher get clusters endpoint returned invalid object in array: " +
-                                          json::write(cluster),
+                                          cluster.write(),
                                        ERROR_LOCATION,
                                        error);
          onError(clientErr);
@@ -1178,7 +1178,7 @@ void LauncherClient::handleGetJobResponse(const http::Response& response,
       return;
 
    json::Value val;
-   if (!json::parse(response.body(), &val))
+   if (val.parse(response.body()))
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get job endpoint returned invalid response: " +
@@ -1188,7 +1188,7 @@ void LauncherClient::handleGetJobResponse(const http::Response& response,
       return;
    }
 
-   if (val.type() != json::ObjectType)
+   if (!val.isObject())
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get job endpoint returned invalid response: " +
@@ -1198,7 +1198,7 @@ void LauncherClient::handleGetJobResponse(const http::Response& response,
       return;
    }
 
-   const json::Object& jobObj = val.get_obj();
+   const json::Object& jobObj = val.getObject();
    JobPtr job;
 
    Error error = Job::fromJson(jobObj, &job, false);
@@ -1224,7 +1224,7 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
       return;
 
    json::Value val;
-   if (!json::parse(response.body(), &val))
+   if (val.parse(response.body()))
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get jobs endpoint returned invalid response: " +
@@ -1234,7 +1234,7 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
       return;
    }
 
-   if (val.type() != json::ArrayType)
+   if (!val.isArray())
    {
       Error error = clientError(errc::InvalidResponse,
                                 "Launcher get jobs endpoint returned invalid response: " +
@@ -1246,20 +1246,20 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
 
    std::vector<JobPtr> jobs;
 
-   const json::Array& jobsArray = val.get_array();
+   const json::Array& jobsArray = val.getArray();
    for (const json::Value& jobVal : jobsArray)
    {
-      if (jobVal.type() != json::ObjectType)
+      if (!jobVal.isObject())
       {
          Error error = clientError(errc::InvalidResponse,
                                    "Launcher get jobs endpoint response contained invalid job " +
-                                      json::write(jobVal),
+                                      jobVal.write(),
                                    ERROR_LOCATION);
          LOG_ERROR(error);
          continue;
       }
 
-      const json::Object& jobObj = jobVal.get_obj();
+      const json::Object& jobObj = jobVal.getObject();
       JobPtr job;
 
       Error error = Job::fromJson(jobObj, &job, false);
@@ -1267,7 +1267,7 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
       {
          Error clientErr = clientError(errc::InvalidResponse,
                                        "Launcher get jobs endpoint response contained invalid job " +
-                                          json::write(jobVal),
+                                          jobVal.write(),
                                        ERROR_LOCATION,
                                        error);
          LOG_ERROR(clientErr);
@@ -1311,7 +1311,7 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
        {
           Error clientErr = clientError(errc::InvalidResponse,
                                         "Could not parse output json from job output stream: " +
-                                           json::write(outputJson),
+                                           outputJson.write(),
                                         ERROR_LOCATION,
                                         error);
           onError(clientErr);

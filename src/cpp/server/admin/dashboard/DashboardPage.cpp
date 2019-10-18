@@ -13,11 +13,11 @@
 
 #include <core/BoostThread.hpp>
 
-#include <core/Error.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/text/TemplateFilter.hpp>
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <server_core/http/HeaderConstants.hpp>
 
@@ -89,7 +89,7 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
 
-   FilePath dashboardTemplate = rstudio::admin::options().wwwPath().childPath("templates/dashboard.html");
+   FilePath dashboardTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/dashboard.html");
    return core::text::renderTemplate(dashboardTemplate, vars, ostr);
 }
 
@@ -102,7 +102,7 @@ Error handleUpdateGages(const core::http::Request& request,
    dataJson["memory_usage"] = util.memoryUsage;
    dataJson["system_load"] = util.systemLoad;
    std::stringstream str;
-   core::json::write(dataJson, str);
+   dataJson.write(str);
 
    // do not refresh credentials since graphs are updated automatically
    pResponse->addHeader(kRStudioRpcRefreshAuthCreds, "0");

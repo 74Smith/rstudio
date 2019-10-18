@@ -172,11 +172,11 @@ test_context("KubernetesObjectHelpersTests")
             "}";
 
       json::Value kubeJob;
-      REQUIRE(json::parse(kubernetesJobStr, &kubeJob));
-      REQUIRE(kubeJob.type() == json::ObjectType);
+      REQUIRE(kubeJob.parse(kubernetesJobStr));
+      REQUIRE(kubeJob.isObject());
 
       JobPtr pJob;
-      Error error = kubernetesJobObjectToJob(kubeJob.get_obj(), &pJob);
+      Error error = kubernetesJobObjectToJob(kubeJob.getObject(), &pJob);
       REQUIRE_FALSE(error);
 
       CHECK(pJob->name == "Test Job");

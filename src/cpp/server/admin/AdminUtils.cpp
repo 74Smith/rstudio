@@ -12,8 +12,8 @@
 #include <boost/format.hpp>
 #include <boost/date_time/c_local_time_adjustor.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/DateTime.hpp>
 #include <core/http/Request.hpp>
@@ -45,7 +45,7 @@ monitor::rrd::RRDGraph& rrdGraph()
    if (pInstance == NULL)
    {
       pInstance = new RRDGraph(options().rrdRrdtoolBinary(),
-                               options().rrdPath().absolutePath(),
+                               options().rrdPath().getAbsolutePath(),
                                &processSupervisor());
    }
    return *pInstance;
@@ -156,7 +156,7 @@ std::string importChartsHTML()
 {
    std::ostringstream ostr;
    std::map<std::string,std::string> vars;
-   FilePath chartTemplate = rstudio::admin::options().wwwPath().childPath("templates/charts.html");
+   FilePath chartTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/charts.html");
    Error error = core::text::renderTemplate(chartTemplate, vars, ostr);
    if (error)
    {

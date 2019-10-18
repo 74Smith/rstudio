@@ -18,7 +18,7 @@
 #include "WorkspacesApi.hpp"
 
 #include <core/BoostThread.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/SocketRpc.hpp>
@@ -59,10 +59,10 @@ FilePath activeSessionsDir()
 FilePath recentProjectsDir()
 {
    using namespace core;
-   FilePath monitoredPath = options().userScratchPath().childPath(kMonitoredPath);
+   FilePath monitoredPath = options().userScratchPath().completeChildPath(kMonitoredPath);
    if (!monitoredPath.exists())
       return FilePath();
-   FilePath listsPath = monitoredPath.childPath(kListsPath);
+   FilePath listsPath = monitoredPath.completeChildPath(kListsPath);
    if (!listsPath.exists())
       return FilePath();
 
@@ -106,7 +106,7 @@ FilePath recentlyPublishedDir()
    }
    else
    {
-      configDir = options().userHomePath().childPath(".config");
+      configDir = options().userHomePath().completeChildPath(".config");
    }
 
    // if it doesn't exist return nothing
@@ -114,12 +114,12 @@ FilePath recentlyPublishedDir()
       return FilePath();
 
    // find the rsconnect deployment folder
-   FilePath publishedDir = configDir.childPath("R/rsconnect/deployments");
+   FilePath publishedDir = configDir.completeChildPath("R/rsconnect/deployments");
    if (!publishedDir.exists())
    {
       // older versions of the rsconnect package use the 'connect' folder, so
       // check there if we didn't find the 'rsconnect' folder
-      publishedDir = configDir.childPath("R/connect/deployments");
+      publishedDir = configDir.completeChildPath("R/connect/deployments");
    }
 
    // return nothing if we found no deployment folder
@@ -173,10 +173,10 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
 
    for (const json::Value& val : jobs)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
          continue;
 
-      const json::Object& jobObj = val.get_obj();
+      const json::Object& jobObj = val.getObject();
 
       json::Array tagsArray;
       Error error = json::readObject(jobObj,
@@ -188,7 +188,7 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
       }
 
       std::vector<std::string> tags;
-      json::fillVectorString(tagsArray, &tags);
+      tagsArray.toVectorString(tags);
 
       auto hasTag = [](const std::string& tagToFind, const std::string& actualTag)
       {
@@ -221,7 +221,7 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
                                boost::bind<bool>(hasTag, kSessionIdTag, _1));
       if (iter == tags.end())
       {
-         LOG_ERROR_MESSAGE("Jupyter Session missing session id tag: " + json::write(val));
+         LOG_ERROR_MESSAGE("Jupyter Session missing session id tag: " + val.write());
          continue;
       }
 
@@ -249,7 +249,7 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
                           boost::bind<bool>(hasTag, kLauncherRSessionNameTag, _1));
       if (iter == tags.end())
       {
-         LOG_ERROR_MESSAGE("Jupyter Session missing missing name tag: " + json::write(val));
+         LOG_ERROR_MESSAGE("Jupyter Session missing missing name tag: " + val.write());
          continue;
       }
 
@@ -294,15 +294,15 @@ void jupyterSessionsFromJobs(const json::Array& jobs,
 Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
 {
    // get the user's actual username from the auth name passed in
-   core::system::user::User user;
-   Error error = core::system::user::userFromUsername(username, &user);
+   core::system::User user;
+   Error error = core::system::User::getUserFromIdentifier(username, user);
    if (error)
    {
       // if we can't get the user details, we can't reliably fetch their session details
       LOG_ERROR(error);
       return error;
    }
-   std::string systemUsername = user.username;
+   std::string systemUsername = user.getUsername();
 
    std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
          r_util::ActiveSessions(options().userScratchPath()).list(options().userHomePath(),
@@ -350,11 +350,11 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
       return error;
 
    // destroy system session data
-   std::string rootDir = options().sharedStoragePath().absolutePath();
+   std::string rootDir = options().sharedStoragePath().getAbsolutePath();
    if (rootDir.empty())
       rootDir = core::system::getenv(kServerTmpDirEnvVar);
 
-   FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
+   FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(system::username());
    boost::shared_ptr<GlobalActiveSession> globalActiveSession =
          GlobalActiveSessions(activeSessionsDir).get(session->id());
 
@@ -455,8 +455,8 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    if (opType == Shutdown)
    {
       json::Array params;
-      params.push_back(sessionId);
-      params.push_back(username);
+      params.push_back(json::Value(sessionId));
+      params.push_back(json::Value(username));
 
       // send kill method
       boost::shared_ptr<SessionInfo> state;
@@ -474,8 +474,8 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    else if (opType == Kill)
    {
       json::Array params;
-      params.push_back(sessionId);
-      params.push_back(username);
+      params.push_back(json::Value(sessionId));
+      params.push_back(json::Value(username));
 
       // send kill method
       boost::shared_ptr<SessionInfo> state;
@@ -493,7 +493,7 @@ Error doLauncherSessionOperation(const std::string& sessionId,
    else if (opType == Suspend)
    {
       json::Array params;
-      params.push_back(true);
+      params.push_back(json::Value(true));
 
       // send suspend method
       boost::shared_ptr<SessionInfo> state;
@@ -525,15 +525,15 @@ Error doSessionOperation(const std::string& sessionId,
 
    if (!pInfoPtr)
    {
-      core::system::user::User user;
-      Error error = core::system::user::userFromUsername(username, &user);
+      core::system::User user;
+      Error error = core::system::User::getUserFromIdentifier(username, user);
       if (error)
       {
          // if we can't get the user details, we can't reliably fetch their pid info
          LOG_ERROR(error);
          return error;
       }
-      std::string systemUsername = user.username;
+      std::string systemUsername = user.getUsername();
 
       pid = server_core::sessions::findSessionPid(sessionId, systemUsername);
    }
@@ -547,7 +547,7 @@ Error doSessionOperation(const std::string& sessionId,
       {
          // no next-project param
          json::Array params;
-         params.push_back("");
+         params.push_back(json::Value(""));
 
          // send abort method asynchronously
          boost::shared_ptr<SessionInfo> state;
@@ -585,7 +585,7 @@ Error doSessionOperation(const std::string& sessionId,
       else if (opType == Suspend)
       {
          json::Array params;
-         params.push_back(true);
+         params.push_back(json::Value(true));
 
          // send suspend method asynchronously
          boost::shared_ptr<SessionInfo> state;
@@ -737,7 +737,7 @@ Error updateSessionLaunchParams(const std::string& sessionId,
    ActiveSessions sessions(options().userScratchPath());
    boost::shared_ptr<ActiveSession> pSession = sessions.get(sessionId);
 
-   if (launchParams.type() == json::ObjectType)
+   if (launchParams.isObject())
    {
       pSession->setLaunchParameters(launchParams);
    }
@@ -818,13 +818,13 @@ bool completeRecentlyPublishedRecord(
       return false;
 
    if (!appDir.isDirectory())
-      appDir = appDir.parent();
+      appDir = appDir.getParent();
 
 
    // see if it's associated with a project
-   while (!appDir.empty())
+   while (!appDir.isEmpty())
    {
-      if (!r_util::projectFromDirectory(appDir).empty())
+      if (!r_util::projectFromDirectory(appDir).isEmpty())
       {
          std::string projectDir = FilePath::createAliasedPath(
                                        appDir, options().userHomePath());
@@ -838,7 +838,7 @@ bool completeRecentlyPublishedRecord(
       }
 
       // next up
-      appDir = appDir.parent();
+      appDir = appDir.getParent();
    }
 
    // add to observed set
@@ -857,7 +857,7 @@ bool recordRecentlyPublishedField(
    if (field.first.empty())
    {
       // if we have a pending record then add it
-      if (!pPendingRecord->empty())
+      if (!pPendingRecord->isEmpty())
       {
          // validate and complete record then add it
          if(completeRecentlyPublishedRecord(pObservedRecords, pPendingRecord))
@@ -867,14 +867,14 @@ bool recordRecentlyPublishedField(
          pPendingRecord->clear();
 
          // terminate if we are at the max
-         if (pRecords->size() >= maxRecords)
+         if (pRecords->getSize() >= maxRecords)
             return false;
       }
    }
    // otherwise this is a non-empty field, insert it into the pending record
    else
    {
-      pPendingRecord->insert(json::Member(field.first, json::Value(field.second)));
+      pPendingRecord->insert(field.first, json::Value(field.second));
    }
 
    // continue parsing
@@ -887,11 +887,11 @@ Error getRecentlyPublished(int maxRecords,
    // get the path to the rsconnect deployment history
    // (return an empty list if there is no history path)
    FilePath publishedDir = recentlyPublishedDir();
-   if (publishedDir.empty())
+   if (publishedDir.isEmpty())
       return Success();
 
    // get the path to history.dcf
-   FilePath historyFile = publishedDir.childPath("history.dcf");
+   FilePath historyFile = publishedDir.completeChildPath("history.dcf");
    if (!historyFile.exists())
       return Success();
 
@@ -948,13 +948,13 @@ public:
          FilePath filePath(change.fileInfo().absolutePath());
          if (filePath.isWithin(activeSessionsDir_))
          {
-            if (filePath.parent() == activeSessionsDir_)
+            if (filePath.getParent() == activeSessionsDir_)
             {
                changeTypes.push_back(ChangeTypeSessions);
             }
-            else if (filePath.filename() == "running"   ||
-                     filePath.filename() == "executing" ||
-                     filePath.filename() == "last-used")
+            else if (filePath.getFilename() == "running"   ||
+                     filePath.getFilename() == "executing" ||
+                     filePath.getFilename() == "last-used")
             {
                changeTypes.push_back(ChangeTypeSessionStatus);
             }
@@ -978,7 +978,7 @@ public:
          else
          {
             LOG_WARNING_MESSAGE("Unexpected path for workspaces file monitor: "
-                                + filePath.absolutePath());
+                                + filePath.getAbsolutePath());
          }
       }
       onChanges(changeTypes);

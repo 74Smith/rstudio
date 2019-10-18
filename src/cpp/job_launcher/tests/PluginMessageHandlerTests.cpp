@@ -16,7 +16,7 @@
 #include <boost/asio.hpp>
 #include <boost/filesystem.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/plugins/PluginMessageHandler.hpp>
 #include <tests/TestThat.hpp>

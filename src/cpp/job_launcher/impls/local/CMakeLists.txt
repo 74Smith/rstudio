@@ -38,6 +38,7 @@ include_directories(
    ${CMAKE_CURRENT_BINARY_DIR}
    ${EXT_SOURCE_DIR}
    ${CORE_SOURCE_DIR}/include
+   ${SHARED_CORE_SOURCE_DIR}/include
    ${JOB_LAUNCHER_SOURCE_DIR}/include
 )
 

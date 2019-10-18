@@ -23,10 +23,10 @@
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Log.hpp>
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/Algorithm.hpp>
 
 #include <core/system/FileMode.hpp>
@@ -209,7 +209,7 @@ Error Config::read()
                   return systemError(
                     boost::system::errc::no_such_file_or_directory,
                     "The load balancer type is 'custom' however the balancer "
-                    "script  (" + balancerScript_.absolutePath() + ") is "
+                    "script  (" + balancerScript_.getAbsolutePath() + ") is "
                     "missing.",
                     ERROR_LOCATION);
                }
@@ -258,7 +258,7 @@ Error Config::read()
          // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
          // sudo chmod 0600 /etc/rstudio/secure-cookie-key
          FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
-         FilePath cookieKey = cookieKeyOverride.empty() ?
+         FilePath cookieKey = cookieKeyOverride.isEmpty() ?
                                  FilePath("/etc/rstudio/secure-cookie-key") :
                                  cookieKeyOverride;
          if (cookieKey.exists())
@@ -266,17 +266,17 @@ Error Config::read()
             using namespace core::system;
             FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
             Error error = getFileMode(cookieKey, &fileMode);
-            if (error && (error.code() != boost::system::errc::not_supported))
+            if (error && (error.getCode() != boost::system::errc::not_supported))
                return error;
 
             if (fileMode != UserReadWriteMode)
             {
                return systemError(
                   boost::system::errc::permission_denied,
-                  "The config file " + cookieKey.absolutePath() + " must have "
+                  "The config file " + cookieKey.getAbsolutePath() + " must have "
                   "user read/write permissions (to protect its contents). "
                   "Please change it's permissions to user read/write as "
-                  "follows: sudo chmod 0600 " + cookieKey.absolutePath(),
+                  "follows: sudo chmod 0600 " + cookieKey.getAbsolutePath(),
                   ERROR_LOCATION);
             }
          }
@@ -284,11 +284,11 @@ Error Config::read()
          {
             return systemError(
                boost::system::errc::no_such_file_or_directory,
-               "The config file " + cookieKey.absolutePath() + " must be "
+               "The config file " + cookieKey.getAbsolutePath() + " must be "
                "provided for all servers defined as load-balancer nodes. "
                "Create this file, write a unique key (e.g. a uuid) into it "
                "and change it's file permissions to user read/write "
-               "as follows: sudo chmod 0600 " + cookieKey.absolutePath(),
+               "as follows: sudo chmod 0600 " + cookieKey.getAbsolutePath(),
                ERROR_LOCATION);
          }
       }

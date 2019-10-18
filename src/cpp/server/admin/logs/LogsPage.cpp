@@ -30,7 +30,7 @@ Error renderLogs(const core::http::Request&, std::ostream& ostr)
    // render template
    std::map<std::string,std::string> vars;
    vars["datatable"] = LogsDataTable().tableHTML();
-   FilePath logsTemplate = rstudio::admin::options().wwwPath().childPath("templates/logs.html");
+   FilePath logsTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/logs.html");
    return core::text::renderTemplate(logsTemplate, vars, ostr);
 }
 

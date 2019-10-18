@@ -100,8 +100,8 @@ test_context("SlurmObjectHelpersTests")
 
       JobDesc job;
       Error error = parseSlurmJob(slurmJobStr, &job);
-      CHECK(!!error);
-      CHECK(-3 == error.code().value()); // The error code we get from crypto when we try to decompress something that's not compressed.
+      CHECK(error);
+      CHECK(-3 == error.getCode()); // The error code we get from crypto when we try to decompress something that's not compressed.
    }
 
    test_that("Fail to parse invalid Slurm Job")
@@ -110,8 +110,8 @@ test_context("SlurmObjectHelpersTests")
 
       JobDesc job;
       Error error = parseSlurmJob(slurmJobStr, &job);
-      CHECK(!!error);
-      CHECK(errc::InvalidResponse == error.code().value());
+      CHECK(error);
+      CHECK(errc::InvalidResponse == error.getCode());
    }
 
    test_that("Can parse short Slurm Job Summary")
@@ -172,8 +172,8 @@ test_context("SlurmObjectHelpersTests")
 
       JobDesc job;
       Error error = parseSlurmJobSummary(slurmJobStr, &job);
-      CHECK(!!error);
-      CHECK(-3 == error.code().value()); // The error code we get from crypto when we try to decompress something that's not compressed.
+      CHECK(error);
+      CHECK(-3 == error.getCode()); // The error code we get from crypto when we try to decompress something that's not compressed.
    }
 
    test_that("Fail to parse invalid Slurm Job Summary")
@@ -183,8 +183,8 @@ test_context("SlurmObjectHelpersTests")
 
       JobDesc job;
       Error error = parseSlurmJobSummary(slurmJobStr, &job);
-      CHECK(!!error);
-      CHECK(errc::InvalidResponse == error.code().value());
+      CHECK(error);
+      CHECK(errc::InvalidResponse == error.getCode());
    }
 
    test_that("Can parse Slurm Job List")

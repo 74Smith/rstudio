@@ -17,7 +17,7 @@
 #include <core/system/System.hpp>
 #include <core/activation/LicenseError.hpp>
 #include <boost/format.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/activation/ActivationMessage.hpp>
 #include "ActivationResult.hpp"
 
@@ -63,7 +63,7 @@ void Result::reportError(const std::string& action,
    if (core::system::stderrIsTerminal())
    {
       boost::format fmt("Error %1%: (%2%): %3%");
-      std::string msg = boost::str(fmt % action % static_cast<int>(licError) % error.summary());
+      std::string msg = boost::str(fmt % action % static_cast<int>(licError) % error.getSummary());
       std::cerr << msg << std::endl;
    }
    else
@@ -121,7 +121,7 @@ void Result::reportFailed(const std::string& action,
       core::json::Object statusJson;
       statusJson["result"] = static_cast<int>(licError);
       statusJson["action"] = action;
-      statusJson["message"] = error.summary();
+      statusJson["message"] = error.getSummary();
       emitJson(statusJson);
    }
 }
@@ -159,16 +159,14 @@ void Result::appendSuccess(core::json::Object* pJsonObject)
 bool Result::emitSignedJson(const core::json::Object& json)
 {
    // serialize the json into a message
-   std::ostringstream ostr;
-   core::json::write(json, ostr);
-   std::string message = ostr.str();
+   std::string message = json.write();
 
    // get the message signature
    std::string signature;
    core::Error error = core::activation::sig(message, &signature);
    if (error)
    {
-      result().reportError("Licensing error", core::activation::LicError::FAIL, error.summary());
+      result().reportError("Licensing error", core::activation::LicError::FAIL, error.getSummary());
       return false;
    }
 
@@ -182,9 +180,7 @@ bool Result::emitSignedJson(const core::json::Object& json)
 
 void Result::emitJson(const core::json::Object& json)
 {
-   std::ostringstream ostr;
-   core::json::write(json, ostr);
-   std::cout << ostr.str() << "\n";
+   std::cout << json.write() << "\n";
    std::cout.flush();
 }
 

@@ -15,14 +15,9 @@
 
 #include <numeric>
 
-#include <core/DateTime.hpp>
-#include <core/FileLogWriter.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/system/FileMode.hpp>
-#include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
-#include <launcher/Util.hpp>
 
 #include "../Api.hpp"
 

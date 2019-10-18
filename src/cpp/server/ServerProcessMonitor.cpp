@@ -184,7 +184,7 @@ void ProcessMonitor::launchProcess(Process proc)
    cb.onStderr = boost::bind(&ProcessMonitor::onProcessStderr, this, proc, _2);
    cb.onExit = boost::bind(&ProcessMonitor::onProcessExit, this, proc, _1);
    Error error = supervisor_.runProgram(
-            proc.executablePath().absolutePath(),
+            proc.executablePath().getAbsolutePath(),
             proc.args(),
             options,
             cb);
@@ -204,7 +204,7 @@ void ProcessMonitor::onProcessStderr(Process process,
    }
    else
    {
-      std::string processName = process.executablePath().filename();
+      std::string processName = process.executablePath().getFilename();
       if (logProcessStderr(processName, output))
         LOG_ERROR_MESSAGE(processName + ": " + output);
    }

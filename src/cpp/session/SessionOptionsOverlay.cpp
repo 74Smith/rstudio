@@ -110,7 +110,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
    if (!filebasePath.exists())
    {
       *pErrMsg = "Specified '" kFilebasePath "' file not found (" +
-                 filebasePath.absolutePath() + ")";
+                 filebasePath.getAbsolutePath() + ")";
       return false;
    }
 

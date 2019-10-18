@@ -10,7 +10,7 @@
 #ifndef SERVER_CORE_SYSTEM_PAM_SESSION_HPP
 #define SERVER_CORE_SYSTEM_PAM_SESSION_HPP
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 
 #include <server_core/system/Pam.hpp>

@@ -13,14 +13,14 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/algorithm/string/split.hpp>
 
-#include <core/Error.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <core/system/System.hpp>
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <core/http/LocalStreamAsyncClient.hpp>
 
@@ -389,7 +389,7 @@ void suspendSessionHandler(boost::shared_ptr<core::http::AsyncConnection> pConne
    logSessionEvent(kSessionAdminSuspend, pConnection->request());
 
    json::Array paramsJson;
-   paramsJson.push_back(true);
+   paramsJson.push_back(json::Value(true));
    sendMethodToSession(pConnection,
                        pConnection->request().queryParamValue("username"),
                        pConnection->request().queryParamValue("pid"),
@@ -408,8 +408,8 @@ void terminateSessionHandler(boost::shared_ptr<core::http::AsyncConnection> pCon
    {
       // Jupyter sessions must be forcefully (sig)killed - there is no abort method
       json::Array params;
-      params.push_back(pConnection->request().queryParamValue("sessionId"));
-      params.push_back(pConnection->request().queryParamValue("username"));
+      params.push_back(json::Value(pConnection->request().queryParamValue("sessionId")));
+      params.push_back(json::Value(pConnection->request().queryParamValue("username")));
 
       server_core::sessions::sendMethodToLocalServer(
                pConnection->ioService(),
@@ -423,7 +423,7 @@ void terminateSessionHandler(boost::shared_ptr<core::http::AsyncConnection> pCon
    {
       // send abort method
       json::Array params;
-      params.push_back("");
+      params.push_back(json::Value(""));
 
       sendMethodToSession(pConnection,
                           pConnection->request().queryParamValue("username"),
@@ -447,7 +447,7 @@ void sessionUtilizationHandler(boost::shared_ptr<core::http::AsyncConnection> pC
       // do not refresh credentials since this is called automatically when data is refreshed
       pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
 
-      pConnection->response().setBody(json::write(util));
+      pConnection->response().setBody(util.write());
       pConnection->writeResponse();
    };
 
@@ -472,9 +472,9 @@ void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnect
    {
       json::JsonRpcResponse response;
       if (response.parse(result, &response) &&
-          response.result().type() == json::ObjectType)
+          response.result().isObject())
       {
-         const json::Object& licenseLimits = response.result().get_obj();
+         const json::Object& licenseLimits = response.result().getObject();
 
          int maxUsers = 0, maxSessions = 0, currentUsers = 0, currentSessions = 0;
          error = json::readObject(licenseLimits,
@@ -493,7 +493,7 @@ void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnect
             // do not refresh credentials since graphs are updated automatically
             pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
 
-            pConnection->response().setBody(json::write(responseObj));
+            pConnection->response().setBody(responseObj.write());
             pConnection->writeResponse();
          }
          else
@@ -505,7 +505,7 @@ void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnect
       else
       {
          pConnection->writeError(Error(json::errc::ParseError, ERROR_LOCATION));
-         LOG_ERROR_MESSAGE("user-licensing-limits RPC returned invalid object: " + json::write(result));
+         LOG_ERROR_MESSAGE("user-licensing-limits RPC returned invalid object: " + result.write());
       }
    }
    else
@@ -528,7 +528,7 @@ Error renderSessions(const core::http::Request& request, std::ostream& ostr)
                                          launcherSessions).tableHTML();
    vars["launcherSessions"] = launcherSessions ? "true" : "false";
 
-   FilePath sessionsTemplate = rstudio::admin::options().wwwPath().childPath("templates/sessions.html");
+   FilePath sessionsTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/sessions.html");
    return core::text::renderTemplate(sessionsTemplate, vars, ostr);
 }
 

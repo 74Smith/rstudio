@@ -24,7 +24,7 @@
 #include <boost/thread/mutex.hpp>
 
 #include <core/BoostSignals.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/system/PosixChildProcess.hpp>
 
 #include <launcher/Cluster.hpp>

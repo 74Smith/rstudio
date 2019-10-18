@@ -20,9 +20,9 @@
 #include <boost/system/error_code.hpp>
 #include <boost/thread.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
 #include <launcher/ConfigConstants.hpp>
@@ -83,7 +83,7 @@ Error Plugin::start()
    if (!pluginFile.exists())
    {
       return systemError(boost::system::errc::no_such_file_or_directory,
-                         "The specified plugin file does not exist: " + pluginFile.absolutePath(),
+                         "The specified plugin file does not exist: " + pluginFile.getAbsolutePath(),
                          ERROR_LOCATION);
    }
 
@@ -101,7 +101,7 @@ Error Plugin::start()
                                     boost::weak_ptr<Plugin>(shared_from_this()),
                                     _2);
 
-   childProcess_ = childProcFactory_(ioService_, pluginFile.absolutePath());
+   childProcess_ = childProcFactory_(ioService_, pluginFile.getAbsolutePath());
    Error error = childProcess_->run(callbacks);
    if (error)
       return error;
@@ -233,7 +233,7 @@ std::vector<std::string> Plugin::buildProcessArgs()
       kConfigOption kConfigEnableDebugLogging,
       config.enableDebugLogging() ? "1" : "0",
       kConfigOption kConfigScratchPath,
-      config.scratchPath().childPath(cluster_->name()).absolutePath(),
+      config.scratchPath().completeChildPath(cluster_->name()).getAbsolutePath(),
       kConfigOption kConfigHeartbeatIntervalSeconds,
       safe_convert::numberToString(heartbeatIntervalSec_),
       kConfigOption kConfigJobExpiryHours,
@@ -377,7 +377,7 @@ void Plugin::parseMessage(const std::string& message)
    util::debugLog([&] { return "Received message from plugin " + name() + ": " + message; });
 
    json::Value val;
-   if (!json::parse(message, &val) || (val.type() != json::ObjectType))
+   if (val.parse(message) || !(val.isObject()))
    {
       Error err = systemError(boost::system::errc::protocol_error,
                               "Received malformed plugin message: " + message,
@@ -386,7 +386,7 @@ void Plugin::parseMessage(const std::string& message)
       return handleError(err);
    }
 
-   boost::shared_ptr<PluginResponse> response = PluginResponse::fromJson(val.get_obj());
+   boost::shared_ptr<PluginResponse> response = PluginResponse::fromJson(val.getObject());
    if (!response)
    {
       Error err = systemError(boost::system::errc::protocol_error,

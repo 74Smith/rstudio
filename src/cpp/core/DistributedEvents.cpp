@@ -15,7 +15,7 @@
 
 #include <core/DistributedEvents.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
 #include <core/SocketRpc.hpp>
@@ -39,15 +39,14 @@ Error fireDistributedEventImpl(const std::string& requestBody,
    json::Value eventVal;
 
    // parse event value object from the request
-   if (!json::parse(requestBody, &eventVal) ||
-       eventVal.type() != json::ObjectType)
+   if (eventVal.parse(requestBody) || eventVal.isObject())
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
    // read the event from the object
    int eventType;
    std::string eventOrigin;
    json::Object eventData;
-   Error error = json::readObject(eventVal.get_obj(),
+   Error error = json::readObject(eventVal.getObject(),
                                   kDistEvtEventType, &eventType,
                                   kDistEvtEventData, &eventData,
                                   kDistEvtOrigin,    &eventOrigin);
@@ -80,11 +79,9 @@ Error fireDistributedEventAsync(boost::shared_ptr<http::AsyncConnection> pConnec
    // acknowledge the event
    json::Object result;
    result["suceeded"] = true;
-   std::ostringstream oss;
-   json::write(result, oss);
 
    response.setStatusCode(http::status::Ok);
-   response.setBody(oss.str());
+   response.setBody(result.write());
    pConnection->writeResponse();
 
    return Success();
@@ -103,11 +100,9 @@ Error fireDistributedEvent(const http::Request& request,
    // acknowledge the event
    json::Object result;
    result["suceeded"] = true;
-   std::ostringstream oss;
-   json::write(result, oss);
 
    pResponse->setStatusCode(http::status::Ok);
-   pResponse->setBody(oss.str());
+   pResponse->setBody(result.write());
 
    return Success();
 }

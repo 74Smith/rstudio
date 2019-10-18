@@ -13,8 +13,8 @@
  *
  */
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
 
@@ -46,7 +46,7 @@ core::Error FilebaseHost::start(
    FilePath filebasePath(session::options().getOverlayOption(kFilebasePath));
    if (!filebasePath.exists())
    {
-      return pathNotFoundError(filebasePath.absolutePath(),
+      return pathNotFoundError(filebasePath.getAbsolutePath(),
                                ERROR_LOCATION);
    }
 
@@ -57,7 +57,7 @@ core::Error FilebaseHost::start(
 
    // set up process options
    core::system::ProcessOptions options;
-   options.workingDir = filebasePath.parent();
+   options.workingDir = filebasePath.getParent();
    options.detachSession = true;
 
    // set up callbacks

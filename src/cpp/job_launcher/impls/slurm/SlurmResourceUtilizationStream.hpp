@@ -16,7 +16,7 @@
 #ifndef LAUNCHER_IMPLS_SLURM_RESOURCE_UTILIZATION_STREAM_HPP
 #define LAUNCHER_IMPLS_SLURM_RESOURCE_UTILIZATION_STREAM_HPP
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <boost/asio/deadline_timer.hpp>
 #include <boost/enable_shared_from_this.hpp>

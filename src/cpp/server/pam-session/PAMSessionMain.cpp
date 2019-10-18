@@ -13,7 +13,7 @@
 #include <boost/make_shared.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 
@@ -95,7 +95,9 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeStderrLog(kProgramIdentity, rstudio::core::system::kLogLevelWarning);
+      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
+      rstudio::core::log::setProgramId(kProgramIdentity);
+      rstudio::core::system::initializeStderrLog(kProgramIdentity, rstudio::core::log::LogLevel::WARN);
 
       // ignore SIGPIPE
       Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
@@ -133,19 +135,19 @@ int main(int argc, char * const argv[])
 
       // parse input to json object
       json::Value inputJsonValue;
-      if (!json::parse(input, &inputJsonValue))
+      if (inputJsonValue.parse(input))
       {
          LOG_ERROR_MESSAGE("Unable to parse input: " + input);
          return EXIT_FAILURE;
       }
-      if (inputJsonValue.type() != json::ObjectType)
+      if (!inputJsonValue.isObject())
       {
          LOG_ERROR_MESSAGE("Input json was not a json object: " + input);
          return EXIT_FAILURE;
       }
 
       // convert json to launch profile
-      const json::Object& inputJson = inputJsonValue.get_obj();
+      const json::Object& inputJson = inputJsonValue.getObject();
       r_util::SessionLaunchProfile profile =
                         r_util::sessionLaunchProfileFromJson(inputJson);
 

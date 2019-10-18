@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -100,7 +100,7 @@ void showErrorPage(const std::string& userIdentifier,
    vars["error_description"] = errorDescription;
    vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
 
-   FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).childPath("error.htm");
+   FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).completeChildPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
    if (err)
    {
@@ -198,7 +198,7 @@ std::string upstreamVersion()
    if (version.empty())
    {
       LOG_WARNING_MESSAGE("Unable to read upstream version from " +
-                          upstreamVersionPath.absolutePath());
+                          upstreamVersionPath.getAbsolutePath());
       version = kUnknownVersion;
    }
 
@@ -322,16 +322,16 @@ Error initialize()
       // args
       std::vector<std::string> args;
       args.push_back("--" kAdminMonitorDataPath);
-      args.push_back(getServerPathOption(kMonitorDataPath).absolutePath());
+      args.push_back(getServerPathOption(kMonitorDataPath).getAbsolutePath());
       args.push_back("--" kAdminMonitorMinuteArchiveDays);
       const int kMinutesPerDay = 1440;
       int archiveDays = kMonitorRrdArchiveOneMinute / kMinutesPerDay;
       args.push_back(safe_convert::numberToString(archiveDays));
       args.push_back("--" kAdminRrdRrdToolBinary);
       args.push_back(getServerPathOption(kMonitorRrdRrdtoolBinary)
-                                                            .absolutePath());
+                                                            .getAbsolutePath());
       args.push_back("--" kAdminWwwPath);
-      args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
+      args.push_back(getServerPathOption(kAdminWwwPath).getAbsolutePath());
       args.push_back("--" kAdminUpstreamVersion);
       args.push_back(upstreamVersion());
       args.push_back("--" kAdminWwwFrameOrigin);
@@ -351,22 +351,22 @@ Error initialize()
                                  core::socket_rpc::secret()));
       environment.push_back(std::make_pair(
                                  kServerAdminSocketPathEnvVar,
-                                 adminSocketPath().absolutePath()));
+                                 adminSocketPath().getAbsolutePath()));
       environment.push_back(std::make_pair(
                                  kServerTmpDirEnvVar,
-                                 serverTmpDir().absolutePath()));
+                                 serverTmpDir().getAbsolutePath()));
       environment.push_back(std::make_pair(
                                  kServerLocalSocketPathEnvVar,
-                                 serverLocalSocketPath().absolutePath()));
+                                 serverLocalSocketPath().getAbsolutePath()));
       environment.push_back(std::make_pair(
                                  kMonitorSocketPathEnvVar,
-                                 monitorSocketPath().absolutePath()));
+                                 monitorSocketPath().getAbsolutePath()));
       environment.push_back(std::make_pair(
                                  kServerRpcSocketPathEnvVar,
-                                 serverRpcSocketPath().absolutePath()));
+                                 serverRpcSocketPath().getAbsolutePath()));
       environment.push_back(std::make_pair(
                                  kSessionTmpDirEnvVar,
-                                 sessionTmpDir().absolutePath()));
+                                 sessionTmpDir().getAbsolutePath()));
 
       // register
       FilePath adminPath = getServerPathOption(kAdminPath);

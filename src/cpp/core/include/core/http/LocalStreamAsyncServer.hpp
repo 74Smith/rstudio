@@ -50,8 +50,8 @@ public:
          // a stream created by root and then torn down after yielding
          // privilege to a different user)
          if (error && (
-                error.code() != boost::system::errc::permission_denied &&
-                error.code() != boost::system::errc::operation_not_permitted
+                error.getCode() != boost::system::errc::permission_denied &&
+                error.getCode() != boost::system::errc::operation_not_permitted
             ))
             LOG_ERROR(error);
       }
@@ -73,7 +73,7 @@ public:
          return error ;
       
       // initialize stream dir
-      error = initializeStreamDir(localStreamPath_.parent());
+      error = initializeStreamDir(localStreamPath_.getParent());
       if (error)
          return error;
 

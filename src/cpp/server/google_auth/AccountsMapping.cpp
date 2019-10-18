@@ -12,7 +12,7 @@
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/case_conv.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
@@ -67,7 +67,7 @@ std::string AccountsMapping::localUsername(const std::string& username)
 
 bool AccountsMapping::isMappingsFileCurrent()
 {
-   std::time_t mappingsFileLastWrite = mappingsFile().lastWriteTime();
+   std::time_t mappingsFileLastWrite = mappingsFile().getLastWriteTime();
    LOCK_MUTEX(mutex_)
    {
       return mappingsFileLastWrite == mappingsFileLastWrite_;
@@ -82,7 +82,7 @@ void AccountsMapping::updateMappings()
 {
    // read mappings from disk
    FilePath mappingsFilePath = mappingsFile();
-   std::time_t mappingsFileLastWrite = mappingsFilePath.lastWriteTime();
+   std::time_t mappingsFileLastWrite = mappingsFilePath.getLastWriteTime();
    Mappings storedMappings;
    Error error = readStringMapFromFile(mappingsFilePath, &storedMappings);
    if (error)

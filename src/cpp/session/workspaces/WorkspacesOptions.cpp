@@ -17,7 +17,7 @@
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/SocketRpc.hpp>
 
 #include <core/system/Environment.hpp>
@@ -121,7 +121,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // session options that are needed by workspaces
    FilePath defaultConfigPath("/etc/rstudio/rsession.conf");
    std::string configFile = defaultConfigPath.exists() ?
-                                 defaultConfigPath.absolutePath() : "";
+                                 defaultConfigPath.getAbsolutePath() : "";
 
    program_options::OptionsDescription sessionDesc("rworkspaces",
                                                    configFile);

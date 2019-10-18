@@ -24,7 +24,7 @@
 #include <boost/thread/thread.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -116,8 +116,8 @@ bool killLauncherSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
 {
    // build kill rpc request
    json::Array params;
-   params.push_back(pSession->sessionId());
-   params.push_back(pSession->username());
+   params.push_back(json::Value(pSession->sessionId()));
+   params.push_back(json::Value(pSession->username()));
 
    core::json::Object rpcJson;
    rpcJson["method"] = "kill_session";
@@ -138,14 +138,14 @@ bool killLauncherSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
    }
 
    // parse result
-   if (result.type() != json::ObjectType)
+   if (!result.isObject())
    {
-      LOG_WARNING_MESSAGE("Received invalid RPC response: " + json::write(result));
+      LOG_WARNING_MESSAGE("Received invalid RPC response: " + result.write());
       return false;
    }
 
    bool success;
-   error = json::readObject(result.get_obj(), json::kRpcResult, &success);
+   error = json::readObject(result.getObject(), json::kRpcResult, &success);
    if (error || !success)
       return false;
 
@@ -206,7 +206,9 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log
-      initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
+      core::log::setLogLevel(core::log::LogLevel::WARN);
+      core::log::setProgramId(kProgramIdentity);
+      core::system::initializeSystemLog(kProgramIdentity, core::log::LogLevel::WARN);
 
       // restore root privilege
       Error error = core::system::restoreRoot();
@@ -261,7 +263,7 @@ int main(int argc, char * const argv[])
          return EXIT_SUCCESS;
 
       std::vector<FilePath> userDirs;
-      globalSessionsDir.children(&userDirs);
+      globalSessionsDir.getChildren(userDirs);
 
       BOOST_FOREACH(const FilePath& activeSessionsDir, userDirs)
       {
@@ -332,7 +334,7 @@ int main(int argc, char * const argv[])
                // a specific session
                boost::shared_ptr<FileLock> lock = FileLock::createDefault();
                std::string lockName = std::string("session-reaper-") + activeSession->id() + ".lock";
-               ScopedFileLock fileLock(lock, globalSessionsDir.childPath(lockName));
+               ScopedFileLock fileLock(lock, globalSessionsDir.completeChildPath(lockName));
                error = fileLock.error();
                if (error)
                {

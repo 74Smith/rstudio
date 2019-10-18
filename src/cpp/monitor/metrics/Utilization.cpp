@@ -9,8 +9,8 @@
 
 #include <numeric>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/BoostThread.hpp>
 
 #include <core/system/PosixSystem.hpp>

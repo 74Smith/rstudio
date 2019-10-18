@@ -23,8 +23,8 @@
 #include <boost/shared_ptr.hpp>
 #include <boost/enable_shared_from_this.hpp>
 
-#include <core/Error.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
 
@@ -162,7 +162,7 @@ private:
    {
       // parse the json
       json::Value statusJson;
-      if (!json::parse(str, &statusJson) ||
+      if (statusJson.parse(str) ||
           !json::isType<json::Object>(statusJson))
       {
          return systemError(boost::system::errc::protocol_error,
@@ -176,7 +176,7 @@ private:
 
       // read the rest of the node status from the json
       json::Array sessionsJson;
-      Error error = json::readObject(statusJson.get_obj(),
+      Error error = json::readObject(statusJson.getObject(),
                               "online", &(pStatus->online),
                               "cores", &(pStatus->cores),
                               "load1", &(pStatus->load1),
@@ -186,7 +186,7 @@ private:
       if (error)
          return error;
 
-      BOOST_FOREACH(const json::Value& valueJson, sessionsJson)
+      for (const json::Value& valueJson: sessionsJson)
       {
          if (!json::isType<json::Object>(valueJson))
          {
@@ -195,7 +195,7 @@ private:
          }
 
          core::system::ProcessInfo pi;
-         const json::Object& sessionJson = valueJson.get_obj();
+         const json::Object& sessionJson = valueJson.getObject();
          Error error = json::readObject(sessionJson,
                                         "pid", &(pi.pid),
                                         "username", &(pi.username));
@@ -290,10 +290,8 @@ void handleNodeStatusRequest(const http::Request& request,
    nodeStatus["sessions"] = sessionsJson;
 
    // write it
-   std::stringstream ostr;
-   json::writeFormatted(nodeStatus, ostr);
    pResponse->setContentType("application/json");
-   pResponse->setBody(ostr.str());
+   pResponse->setBody(nodeStatus.writeFormatted());
 }
 
 void handleStatusRequest(

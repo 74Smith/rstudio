@@ -17,7 +17,7 @@
 #define CORE_DISTRIBUTED_EVENTS_HPP
 
 #include <core/Exec.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>

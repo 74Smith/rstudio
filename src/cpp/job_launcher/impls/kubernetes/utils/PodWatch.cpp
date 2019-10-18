@@ -1,7 +1,7 @@
 #include <boost/asio/signal_set.hpp>
 
 #include <core/http/TcpIpAsyncClientSsl.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 
 using namespace rstudio::core;
@@ -18,7 +18,9 @@ void onSignal(boost::asio::io_service* pIoService,
 
 int main(int argc, char** argv)
 {
-   initializeStderrLog("podwatch", kLogLevelInfo);
+   log::setLogLevel(log::LogLevel::INFO);
+   log::setProgramId("podwatch");
+   initializeStderrLog("podwatch", log::LogLevel::INFO);
 
    if (argc < 2)
       return exitFailure("No auth token specified", ERROR_LOCATION);

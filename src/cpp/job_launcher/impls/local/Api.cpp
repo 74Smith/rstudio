@@ -22,7 +22,7 @@
 #include <core/DateTime.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/Thread.hpp>
 
@@ -118,7 +118,7 @@ void convertBindMountPathToRealPath(const JobPtr& pJob,
    {
       if (pPath->isWithin(FilePath(mount.mountPath)))
       {
-         std::string subPathStr = pPath->absolutePath().substr(mount.mountPath.size());
+         std::string subPathStr = pPath->getAbsolutePath().substr(mount.mountPath.size());
 
          // remove any preceding path slashes as FilePath class does not expect it
          boost::trim_left_if(subPathStr, boost::is_any_of("/"));
@@ -126,7 +126,7 @@ void convertBindMountPathToRealPath(const JobPtr& pJob,
          MountPathVisitor visitor;
          FilePath mountSourcePath = boost::apply_visitor(visitor, mount.mount);
 
-         *pPath = mountSourcePath.childPath(subPathStr);
+         *pPath = mountSourcePath.completeChildPath(subPathStr);
          return;
       }
    }
@@ -396,8 +396,9 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
       Error error = boost::apply_visitor(MountValidationVisitor(), mount.mount);
       if (error)
       {
-         std::string json = json::write(mount.toJson());
-         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+         std::string json = mount.toJson().write();
+         comms_->sendResponse(ErrorResponse(request->requestId,
+                                            nextResponseId(),
                                             ResponseError::InvalidRequest,
                                             "Invalid mount: " + json + " - " +
                                             error.getProperty("description")));
@@ -502,7 +503,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request,
    boost::shared_ptr<AsioAsyncChildProcess> child;
    Error error = process_spawning::runCommandAsync(supervisor_, isShellCommand, command, jobArgs,
                                                    stdin, environment, pJob->user,
-                                                   stdoutFile.absolutePath(), stderrFile.absolutePath(),
+                                                   stdoutFile.getAbsolutePath(), stderrFile.getAbsolutePath(),
                                                    workingDirectory, pamProfile, decryptedPassword,
                                                    mounts, callbacks, &child);
    if (error)
@@ -696,15 +697,15 @@ void Api::onProxiedJobControlResponse(const http::Response& response,
    };
 
    json::Value val;
-   Error error = json::parse(response.body(), ERROR_LOCATION, &val);
-   if (error || val.type() != json::ObjectType)
+   Error error = val.parse(response.body());
+   if (error || !val.isObject())
    {
       // received invalid error response
-      onError(error);
+      onError(Error(error.getCode(), error.getName(), "Failed to parse proxied job response.", error, ERROR_LOCATION));
       return;
    }
 
-   json::Object obj = val.get_obj();
+   json::Object obj = val.getObject();
 
    if (response.statusCode() != http::status::Ok)
    {

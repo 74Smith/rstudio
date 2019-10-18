@@ -21,8 +21,8 @@
 #include <boost/range/algorithm/replace_if.hpp>
 #include <boost/regex.hpp>
 
-#include <core/FilePath.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/System.hpp>
 #include <core/zlib/zlib.hpp>
@@ -81,16 +81,16 @@ inline std::string formatFilePath(const std::string& defaultRootPath, const std:
    if (FilePath::isRootPath(value))
    {
       FilePath filePath(value);
-      FilePath parent = filePath.parent();
-      std::string file = filePath.filename();
+      FilePath parent = filePath.getParent();
+      std::string file = filePath.getFilename();
       boost::replace_if(file, toReplace, ' ');
-      return parent.childPath(file).absolutePath();
+      return parent.completeChildPath(file).getAbsolutePath();
    }
    else
    {
       std::string valueCpy = value;
-      return FilePath(defaultRootPath).childPath(
-         boost::replace_if(valueCpy, toReplace, ' ')).absolutePath();
+      return FilePath(defaultRootPath).completeChildPath(
+         boost::replace_if(valueCpy, toReplace, ' ')).getAbsolutePath();
    }
 }
 
@@ -419,9 +419,9 @@ Error formatUserStoragePath(
       return error;
 
    if (boost::starts_with(formattedPath, "~"))
-      formattedPath = userHomeDir.absolutePath() + formattedPath.substr(1);
+      formattedPath = userHomeDir.getAbsolutePath() + formattedPath.substr(1);
    else
-      formattedPath = boost::regex_replace(formattedPath, homeTemplate, userHomeDir.absolutePath());
+      formattedPath = boost::regex_replace(formattedPath, homeTemplate, userHomeDir.getAbsolutePath());
 
    *pFormattedPath = formattedPath;
 
@@ -627,7 +627,7 @@ Error parseSlurmJobSummaries(const std::string& summariesStr,
       // Don't skip jobs that failed due to truncation - we need to get them later.
       JobDesc summary;
       Error error = parseSlurmJobSummary(line, shortFormat, &summary);
-      if (error && (error.code().value() != errc::Truncation))
+      if (error && (error.getCode() != errc::Truncation))
          continue;
 
       (*pSummaries)[summary[JobField::Id]] = summary;

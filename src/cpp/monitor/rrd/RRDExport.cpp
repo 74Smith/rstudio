@@ -13,12 +13,12 @@
 #include <boost/format.hpp>
 #include <boost/algorithm/string.hpp>
 
-#include <core/Error.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/Process.hpp>
 #include <core/DateTime.hpp>
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -265,22 +265,22 @@ json::Value dataToRickshawJson(const rrd::RRDData& data)
 json::Value dataToFlotJson(const rrd::RRDData& data)
 {
    json::Array dataJson;
-   dataJson.push_back(date_time::millisecondsSinceEpoch(data.first));
+   dataJson.push_back(json::Value(date_time::millisecondsSinceEpoch(data.first)));
    if (std::isnan(data.second))
-      dataJson.push_back(0);
+      dataJson.push_back(json::Value(0));
    else
-      dataJson.push_back(data.second);
+      dataJson.push_back(json::Value(data.second));
    return dataJson;
 }
 
 json::Value dataToFlotJsonNan(const rrd::RRDData& data)
 {
    json::Array dataJson;
-   dataJson.push_back(date_time::millisecondsSinceEpoch(data.first));
+   dataJson.push_back(json::Value(date_time::millisecondsSinceEpoch(data.first)));
    if (std::isnan(data.second))
-      dataJson.push_back("NaN");
+      dataJson.push_back(json::Value("NaN"));
    else
-      dataJson.push_back(data.second);
+      dataJson.push_back(json::Value(data.second));
    return dataJson;
 }
 
@@ -369,13 +369,9 @@ void onRrdDumpCompleted(
    }
    else
    {
-      // convert dump data to JSON
-      std::stringstream ss;
-      json::writeFormatted(dumpToJson(data, dataToJson), ss);
-
-      // return dump data
+      // convert dump data to json an return it
       pConnection->response().setContentType("application/json");
-      pConnection->response().setCacheableBody(ss.str(),
+      pConnection->response().setCacheableBody(dumpToJson(data, dataToJson).writeFormatted(),
                                                pConnection->request());
 
       // do not refresh credentials since data is updated automatically

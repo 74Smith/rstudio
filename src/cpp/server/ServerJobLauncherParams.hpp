@@ -16,7 +16,7 @@
 #ifndef SERVER_JOB_LAUNCHER_PARAMS_HPP
 #define SERVER_JOB_LAUNCHER_PARAMS_HPP
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <impls/Job.hpp>
 

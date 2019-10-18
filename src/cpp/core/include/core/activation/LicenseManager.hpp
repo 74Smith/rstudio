@@ -16,7 +16,7 @@
 #ifndef CORE_LICENSE_MANAGER_HPP
 #define CORE_LICENSE_MANAGER_HPP
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 namespace rstudio {
 namespace core {

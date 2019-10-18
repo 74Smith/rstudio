@@ -12,7 +12,7 @@
 
 #include <boost/utility.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -47,17 +47,17 @@ public:
 
    core::FilePath rrdPath() const
    {
-      return monitorDataPath().childPath(kMonitorRrdDir);
+      return monitorDataPath().completeChildPath(kMonitorRrdDir);
    }
 
    core::FilePath logPath() const
    {
-      return monitorDataPath().childPath(kMonitorLogDir);
+      return monitorDataPath().completeChildPath(kMonitorLogDir);
    }
 
    core::FilePath eventsPath() const
    {
-      return monitorDataPath().childPath(kMonitorEventsDir);
+      return monitorDataPath().completeChildPath(kMonitorEventsDir);
    }
 
    std::string monitorSharedSecret() const

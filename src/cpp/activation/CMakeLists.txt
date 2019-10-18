@@ -185,6 +185,7 @@ endif()
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${SHARED_CORE_SOURCE_DIR}/include
    ${EXT_SOURCE_DIR}
    ${CMAKE_CURRENT_SOURCE_DIR}/limelm/include
    ${CMAKE_CURRENT_BINARY_DIR}

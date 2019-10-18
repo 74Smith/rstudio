@@ -43,19 +43,19 @@ FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
    if (devMode)
    {
       FilePath currentPath = FilePath::safeCurrentPath(installPath);
-      activationPath = currentPath.complete("activation/license-manager");
+      activationPath = currentPath.completePath("activation/license-manager");
    }
 
-   if (activationPath.empty())
+   if (activationPath.isEmpty())
    {
       // check for running in a bundle
-      if (installPath.complete("Info.plist").exists())
+      if (installPath.completePath("Info.plist").exists())
       {
-         activationPath = installPath.complete("MacOS/license-manager");
+         activationPath = installPath.completePath("MacOS/license-manager");
       }
       else
       {
-         activationPath = installPath.complete("bin/license-manager");
+         activationPath = installPath.completePath("bin/license-manager");
       }
    }
    core::system::fixupExecutablePath(&activationPath);

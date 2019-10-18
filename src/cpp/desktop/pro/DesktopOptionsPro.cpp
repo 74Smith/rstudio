@@ -34,7 +34,7 @@ namespace {
 core::FilePath getProConfigPath()
 {
 #ifdef _WIN32
-   core::FilePath proConfigPath = core::system::systemSettingsPath("RStudio", false).complete("rdesktop.conf");
+   core::FilePath proConfigPath = core::system::systemSettingsPath("RStudio", false).completePath("rdesktop.conf");
 #else
    core::FilePath proConfigPath("/etc/rstudio/rdesktop.conf");
 #endif
@@ -111,7 +111,7 @@ core::ProgramStatus OptionsPro::read(const QStringList& arguments)
 
    FilePath defaultConfigPath = getProConfigPath();
    std::string configFile = defaultConfigPath.exists() ?
-                                 defaultConfigPath.absolutePath() : "";
+                                 defaultConfigPath.getAbsolutePath() : "";
    program_options::OptionsDescription optionsDesc("rstudio-pro", configFile);
 
    optionsDesc.commandLine.add(diagnostic).add(license).add(launcher).add(files);

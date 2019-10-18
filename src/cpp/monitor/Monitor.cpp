@@ -18,11 +18,11 @@
 
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
-#include <core/FilePath.hpp>
-#include <core/Error.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/Error.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/text/CsvParser.hpp>
 
 #include <core/http/Util.hpp>
@@ -87,7 +87,7 @@ bool isLogFileAtLimit(const core::FilePath& logFilePath, int limit)
 
    // check for limit 
    boost::uintmax_t kLogMax = limitMb*1024U*1024U;
-   boost::uintmax_t logFileSize = logFilePath.size();
+   boost::uintmax_t logFileSize = logFilePath.getSize();
    return logFileSize >= kLogMax;
 }
 
@@ -221,13 +221,12 @@ bool timestampFromRecord(const std::string& fileType,
    else
    {
       json::Value val;
-      if (!json::parse(record, &val) ||
-          val.type() != json::ObjectType)
+      if (val.parse(record) || !val.isObject())
       {
          return false;
       }
 
-      json::Object obj = val.get_obj();
+      json::Object obj = val.getObject();
 
       int64_t milliseconds;
       Error error = json::readObject(obj, "timestamp", &milliseconds);
@@ -252,7 +251,7 @@ void timestampsFromFile(const FilePath& logFilePath,
                         boost::posix_time::ptime* pEndTime)
 {
    // read the timestamp for the first and last records in the file
-   boost::iostreams::file_source file(logFilePath.absolutePath(), std::ios_base::in | std::ios_base::binary);
+   boost::iostreams::file_source file(logFilePath.getAbsolutePath(), std::ios_base::in | std::ios_base::binary);
    boost::iostreams::filtering_istream filter;
 
    // apply gzip decompression on the file (if necessary)
@@ -272,7 +271,7 @@ void timestampsFromFile(const FilePath& logFilePath,
    boost::posix_time::ptime firstRecordTime = boost::posix_time::microsec_clock::universal_time();
    if (!timestampFromRecord(fileType, record, isConsoleLog, &firstRecordTime))
    {
-      LOG_ERROR_MESSAGE("Could not get timestamp from first record in " + logFilePath.absolutePath());
+      LOG_ERROR_MESSAGE("Could not get timestamp from first record in " + logFilePath.getAbsolutePath());
 
       *pBeginTime = firstRecordTime;
       *pEndTime = firstRecordTime;
@@ -282,7 +281,7 @@ void timestampsFromFile(const FilePath& logFilePath,
    // get the final record time by checking the file modified timestamp
    // we use this heuristic because it is much, much more performant
    // than attempting to read the entire file to get to the last line
-   boost::posix_time::ptime lastRecordTime = date_time::timeFromStdTime(logFilePath.lastWriteTime());
+   boost::posix_time::ptime lastRecordTime = date_time::timeFromStdTime(logFilePath.getLastWriteTime());
 
    // if the last record time is somehow less than the start time
    // (for example, if the modified time was mucked with or not available on this filesystem)
@@ -310,7 +309,7 @@ void rotateLogFile(const FilePath& logFilePath,
    std::string endTimeStr = date_time::format(endTime, "%Y-%m");
 
    // create the rotated file name
-   std::string fullFileName = logFilePath.filename();
+   std::string fullFileName = logFilePath.getFilename();
    std::string fileName = fullFileName;
    std::string extension;
    std::size_t pos = fileName.find('.');
@@ -328,7 +327,7 @@ void rotateLogFile(const FilePath& logFilePath,
                              extension;
 
    // rotate the file
-   FilePath rotatedFile = logFilePath.parent().childPath(rotatedName);
+   FilePath rotatedFile = logFilePath.getParent().completeChildPath(rotatedName);
    logFilePath.move(rotatedFile, FilePath::MoveDirect);
 
    // delete old files with the same filename, only keeping the specified number of months
@@ -336,11 +335,11 @@ void rotateLogFile(const FilePath& logFilePath,
    // each file encompasses a range of months, and we only drop files as a whole
    // (we will not split files to remove old data)
    std::vector<FilePath> files;
-   Error error = logFilePath.parent().children(&files);
+   Error error = logFilePath.getParent().getChildren(files);
    if (error)
    {
       LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Can not delete old audit log files in " + logFilePath.parent().absolutePath());
+      LOG_ERROR_MESSAGE("Can not delete old audit log files in " + logFilePath.getParent().getAbsolutePath());
       return;
    }
 
@@ -351,10 +350,10 @@ void rotateLogFile(const FilePath& logFilePath,
    for (const FilePath& auditFile : files)
    {
       // skip files that are not the same type as the one we just rotated
-      if (!boost::starts_with(auditFile.filename(), fileName))
+      if (!boost::starts_with(auditFile.getFilename(), fileName))
          continue;
 
-      std::string auditFileName = auditFile.filename();
+      std::string auditFileName = auditFile.getFilename();
 
       // split the filename into dot-separated components
       std::vector<std::string> fileParts;
@@ -362,7 +361,7 @@ void rotateLogFile(const FilePath& logFilePath,
 
       if (fileParts.size() < 4)
       {
-         LOG_WARNING_MESSAGE("Encountered unknown/bad file " + auditFile.absolutePath() +
+         LOG_WARNING_MESSAGE("Encountered unknown/bad file " + auditFile.getAbsolutePath() +
                              " while attempting to remove stale files");
          continue;
       }
@@ -372,7 +371,7 @@ void rotateLogFile(const FilePath& logFilePath,
       boost::posix_time::ptime time;
       if (!date_time::parseUtcTimeFromFormatString(timestamp, "%Y-%m", &time))
       {
-         LOG_WARNING_MESSAGE("Encountered unknown/bad file " + auditFile.absolutePath() +
+         LOG_WARNING_MESSAGE("Encountered unknown/bad file " + auditFile.getAbsolutePath() +
                              " while attempting to remove stale files - invalid timestamp " + timestamp);
          continue;
       }
@@ -384,7 +383,7 @@ void rotateLogFile(const FilePath& logFilePath,
          if (error)
          {
             LOG_ERROR(error);
-            LOG_ERROR_MESSAGE("Could not remove stale audit file " + auditFile.absolutePath());
+            LOG_ERROR_MESSAGE("Could not remove stale audit file " + auditFile.getAbsolutePath());
             continue;
          }
       }
@@ -414,7 +413,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
    bool isCsv = options.auditRConsoleFormat == AuditRecordCsv;
    std::string ext = isCsv ? ".csv" : ".jsonl";
    std::string logFile = action.username + ext;
-   std::string logFileBasePath = options.rConsolePath.childPath(logFile).absolutePath();
+   std::string logFileBasePath = options.rConsolePath.completeChildPath(logFile).getAbsolutePath();
    FilePath logFilePath(options.auditRConsoleCompress ? logFileBasePath + ".gz" : logFileBasePath);
 
    // if the log file is at its limit, see if we should rotate it
@@ -447,7 +446,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
    if (isCsv)
       data = consoleActionToCsv(action);
    else
-      data = json::write(audit::consoleActionToJsonLogEntry(action));
+      data = audit::consoleActionToJsonLogEntry(action).write();
    data += "\n";
 
    // append the data
@@ -461,7 +460,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
       boost::format fmt("R Console log file %1% has reached size limit of "
                         "%2% mb so no further console actions will be logged "
                         "for user %3% until the log file is removed/rotated.");
-      std::string msg = boost::str(fmt % logFilePath.absolutePath()
+      std::string msg = boost::str(fmt % logFilePath.getAbsolutePath()
                                        % options.auditRConsoleUserLimitMb
                                        % action.username);
       LOG_WARNING_MESSAGE(msg);
@@ -479,7 +478,7 @@ void logSessionEvent(const Event& event, const AuditOptions& options)
    bool isCsv = options.auditRSessionsFormat == AuditRecordCsv;
    std::string ext = isCsv ? ".csv" : ".jsonl";
    std::string logFile = "r-sessions" + ext;
-   FilePath logFilePath = options.rSessionsPath.childPath(logFile);
+   FilePath logFilePath = options.rSessionsPath.completeChildPath(logFile);
 
    // if the log file is at its limit, see if we should rotate it
    if (isLogFileAtLimit(logFilePath, options.auditRSessionsLimitMb))
@@ -500,7 +499,7 @@ void logSessionEvent(const Event& event, const AuditOptions& options)
    if (isCsv && !logFilePath.exists())
    {
        std::string header = "pid, username, timestamp, type, data\n";
-       appendToLogFile(logFilePath.absolutePath(), header, false);
+       appendToLogFile(logFilePath.getAbsolutePath(), header, false);
    }
 
    // get data to append
@@ -508,12 +507,12 @@ void logSessionEvent(const Event& event, const AuditOptions& options)
    if (isCsv)
       data = eventToCsv(event);
    else
-      data = json::write(eventToJsonLogEntry(event));
+      data = eventToJsonLogEntry(event).write();
 
    data += "\n";
 
    // append the data
-   appendToLogFile(logFilePath.absolutePath(), data, false);
+   appendToLogFile(logFilePath.getAbsolutePath(), data, false);
 
    // check for the limit and log a warning if we've reached it
    // and log rotation is disabled
@@ -523,7 +522,7 @@ void logSessionEvent(const Event& event, const AuditOptions& options)
       boost::format fmt("R sessions log file %1% has reached size limit of "
                         "%2% mb so no further session actions will be logged "
                         "until the log file is removed/rotated.");
-      std::string msg = boost::str(fmt % logFilePath.absolutePath()
+      std::string msg = boost::str(fmt % logFilePath.getAbsolutePath()
                                        % options.auditRSessionsLimitMb);
       LOG_WARNING_MESSAGE(msg);
    }
@@ -604,7 +603,7 @@ Error run(const std::string& socketPath,
    }
 
    // register the server's log writer as a global log writer
-   core::system::addLogWriter(server.logWriter());
+   core::log::addLogDestination(server.logDestination());
 
    // collect system and rsession metrics once a minute
 #ifndef __APPLE__

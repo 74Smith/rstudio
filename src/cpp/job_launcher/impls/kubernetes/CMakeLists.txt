@@ -38,7 +38,7 @@ include_directories(
    ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
-   ${EXT_SOURCE_DIR}
+   ${SHARED_CORE_SOURCE_DIR}/include
    ${JOB_LAUNCHER_SOURCE_DIR}/include
    ${EXT_SOURCE_DIR}
 )

@@ -133,8 +133,8 @@ int verifyInstallation()
    Error error = server_rpc::invokeServerRpc("/job_launcher_rpc/test", json::Object(), &result);
    if (error ||
        !json::JsonRpcResponse::parse(result, &response) ||
-       response.result().type() != json::BooleanType ||
-       !response.result().get_bool())
+       !response.result().isBool() ||
+       !response.result().getBool())
    {
       LOG_ERROR_MESSAGE("Cannot connect to rserver endpoint");
       LOG_ERROR(error);

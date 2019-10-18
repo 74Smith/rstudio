@@ -10,8 +10,8 @@
 #include "ServerMonitor.hpp"
 
 #include <core/activation/Activation.hpp>
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
@@ -39,12 +39,12 @@ namespace monitor {
 namespace {
 
 void changeOwnerToServerUser(const FilePath& filePath,
-                             const core::system::user::User& user,
+                             const core::system::User& user,
                              core::system::FileMode mode)
 {
    // change owner
-   std::string path = filePath.absolutePath();
-   int res = ::chown(path.c_str(), user.userId, user.groupId);
+   std::string path = filePath.getAbsolutePath();
+   int res = ::chown(path.c_str(), user.getUserId(), user.getGroupId());
    if (res == -1)
    {
       Error error = systemError(errno, ERROR_LOCATION);
@@ -67,9 +67,9 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
 
    if (core::system::effectiveUserIsRoot())
    {
-      using namespace core::system::user;
+      using core::system::User;
       User user;
-      Error error = userFromUsername(server::options().serverUser(), &user);
+      Error error = User::getUserFromIdentifier(server::options().serverUser(), user);
       if (!error)
       {
          changeOwnerToServerUser(dataPath,
@@ -87,28 +87,28 @@ void ensureMonitorDataDirectories()
 {
    FilePath dataPath = getServerPathOption(kMonitorDataPath);
    ensureMonitorDataDirectory(dataPath);
-   ensureMonitorDataDirectory(dataPath.childPath(kMonitorRrdDir));
-   ensureMonitorDataDirectory(dataPath.childPath(kMonitorLogDir));
-   ensureMonitorDataDirectory(dataPath.childPath(kMonitorEventsDir));
-   ensureMonitorDataDirectory(dataPath.childPath(kMonitorCommandsDir));
-   ensureMonitorDataDirectory(dataPath.childPath(kMonitorEggCache));
+   ensureMonitorDataDirectory(dataPath.completeChildPath(kMonitorRrdDir));
+   ensureMonitorDataDirectory(dataPath.completeChildPath(kMonitorLogDir));
+   ensureMonitorDataDirectory(dataPath.completeChildPath(kMonitorEventsDir));
+   ensureMonitorDataDirectory(dataPath.completeChildPath(kMonitorCommandsDir));
+   ensureMonitorDataDirectory(dataPath.completeChildPath(kMonitorEggCache));
 
    FilePath auditDataPath = getServerPathOption(kAuditDataPath);
    ensureMonitorDataDirectory(auditDataPath);
-   ensureMonitorDataDirectory(auditDataPath.childPath(kAuditRConsoleDir));
-   ensureMonitorDataDirectory(auditDataPath.childPath(kAuditRSessionsDir));
+   ensureMonitorDataDirectory(auditDataPath.completeChildPath(kAuditRConsoleDir));
+   ensureMonitorDataDirectory(auditDataPath.completeChildPath(kAuditRSessionsDir));
 
    // convert ownership of rdd files
-   FilePath rrdPath = dataPath.childPath(kMonitorRrdDir);
+   FilePath rrdPath = dataPath.completeChildPath(kMonitorRrdDir);
    if (core::system::effectiveUserIsRoot())
    {
-      using namespace core::system::user;
+      using core::system::User;
       User user;
-      Error error = userFromUsername(server::options().serverUser(), &user);
+      Error error = User::getUserFromIdentifier(server::options().serverUser(), user);
       if (!error)
       {
          std::vector<FilePath> rrdFiles;
-         error = rrdPath.children(&rrdFiles);
+         error = rrdPath.getChildren(rrdFiles);
          if (!error)
          {
             std::for_each(rrdFiles.begin(),
@@ -155,7 +155,7 @@ void registerMonitorProcess()
    std::vector<std::string> args;
 
    args.push_back("--" kMonitorDomainSocket);
-   args.push_back(monitorSocketPath().absolutePath());
+   args.push_back(monitorSocketPath().getAbsolutePath());
    forwardOption(kMonitorDataPath, &args);
    args.push_back("--" kMonitorRStudioSessionMetrics);
    args.push_back("1");

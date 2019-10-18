@@ -17,9 +17,9 @@
 
 #include <boost/algorithm/string.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -73,7 +73,7 @@ Error ResourceUtilization::readStatFields(const FilePath& statFile, unsigned int
    if (!statFile.exists())
    {
       return systemError(boost::system::errc::no_such_file_or_directory,
-                         "Cannot read stat file: " + statFile.absolutePath(), ERROR_LOCATION);
+                         "Cannot read stat file: " + statFile.getAbsolutePath(), ERROR_LOCATION);
    }
 
    bool readable = false;

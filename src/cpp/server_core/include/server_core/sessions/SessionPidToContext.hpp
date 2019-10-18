@@ -21,14 +21,14 @@
 
 #include <string>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/SocketRpc.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
@@ -67,9 +67,9 @@ inline bool findPidFile(int level,
                         const std::string& fileToFind,
                         boost::shared_ptr<core::FilePath> *pPath)
 {
-   if (file.filename() == fileToFind)
+   if (file.getFilename() == fileToFind)
    {
-      (*pPath).reset(new core::FilePath(file.absolutePath()));
+      (*pPath).reset(new core::FilePath(file.getAbsolutePath()));
       return false;
    }
 
@@ -82,14 +82,14 @@ inline pid_t findSessionPid(const std::string& sessionId,
    boost::shared_ptr<core::FilePath> filePath;
 
    core::FilePath sessionTmpDir(core::system::getenv(kSessionTmpDirEnvVar));
-   core::FilePath pidDir = sessionTmpDir.childPath(username + "-ds");
+   core::FilePath pidDir = sessionTmpDir.completeChildPath(username + "-ds");
    if (pidDir.exists())
    {
-      pidDir.childrenRecursive(boost::bind(findPidFile,
-                                           _1,
-                                           _2,
-                                           sessionId + ".pid",
-                                           &filePath));
+      pidDir.getChildrenRecursive(boost::bind(findPidFile,
+                                  _1,
+                                  _2,
+                                  sessionId + ".pid",
+                                  &filePath));
 
       if (filePath)
       {
@@ -104,7 +104,7 @@ inline pid_t findSessionPid(const std::string& sessionId,
 inline pid_t readSingleSessionPid(const std::string& username)
 {
    core::FilePath sessionTmpDir(core::system::getenv(kSessionTmpDirEnvVar));
-   core::FilePath pidFile = sessionTmpDir.childPath(username + "-d.pid");
+   core::FilePath pidFile = sessionTmpDir.completeChildPath(username + "-d.pid");
    if (pidFile.exists())
    {
       pid_t pid = readPid(pidFile);
@@ -120,11 +120,11 @@ inline bool streamForPidIterator(const core::FilePath& filePath,
 {
    using namespace rstudio::core;
 
-   if (!filePath.isDirectory() && filePath.extensionLowerCase() == ".pid")
+   if (!filePath.isDirectory() && filePath.getExtensionLowerCase() == ".pid")
    {
       if (readPidStr(filePath) == pid)
       {
-         *pStreamFile = filePath.parent().childPath(filePath.stem());
+         *pStreamFile = filePath.getParent().completeChildPath(filePath.getStem());
          return false; // halt ieration
       }
       else
@@ -161,13 +161,13 @@ inline core::r_util::SessionContext sessionContextForPid(
                                     r_util::sessionScopesPrefix(username));
 
       FilePath streamPath;
-      Error error = sessionsDir.childrenRecursive(
+      Error error = sessionsDir.getChildrenRecursive(
              boost::bind(streamForPidIterator, _2, pid, &streamPath));
-      if (!streamPath.empty())
+      if (!streamPath.isEmpty())
       {
          r_util::SessionScope scope = r_util::SessionScope::fromProjectId(
-                                                streamPath.parent().filename(),
-                                                streamPath.filename());
+                                                streamPath.getParent().getFilename(),
+                                                streamPath.getFilename());
          return r_util::SessionContext(username, scope);
       }
       else
@@ -215,13 +215,10 @@ inline void sendMethodToSession(
    rpcJson["method"] = method;
 
    // deduce parameter format based on json type
-   if (params.type() == core::json::ArrayType)
+   if (params.isArray())
       rpcJson["params"] = params;
-   else if (params.type() == core::json::ObjectType)
+   else if (params.isObject())
       rpcJson["kwparams"] = params;
-
-   std::ostringstream ostr;
-   core::json::write(rpcJson, ostr);
 
    // send http request asynchronously to the session
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
@@ -257,7 +254,7 @@ inline void sendMethodToSession(
       sessionRequest.setHeader(kServerRpcSecretHeader, rpcSecret);
 
    sessionRequest.setContentType("application/json");
-   sessionRequest.setBody(ostr.str());
+   sessionRequest.setBody(rpcJson.write());
 
    pClient->execute(responseHandler, errorHandler, onChunk);
 }
@@ -297,7 +294,7 @@ inline void sendMethodToSession(
    // get the session's stream path
    std::string pidStr = core::safe_convert::numberToString<pid_t>(pid);
    core::FilePath streamPath = streamPathForPid(username, pidStr);
-   if (streamPath.empty())
+   if (streamPath.isEmpty())
    {
       return;
    }

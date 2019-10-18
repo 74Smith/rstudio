@@ -12,7 +12,7 @@
 
 #include <boost/date_time/time_duration.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <monitor/metrics/Metric.hpp>
 

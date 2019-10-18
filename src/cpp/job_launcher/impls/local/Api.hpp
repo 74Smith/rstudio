@@ -20,7 +20,7 @@
 
 #include <boost/enable_shared_from_this.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/collection/Tree.hpp>
 #include <core/system/PosixProcess.hpp>
 

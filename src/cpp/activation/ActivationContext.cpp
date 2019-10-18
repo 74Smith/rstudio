@@ -56,7 +56,7 @@ ActivationContext::~ActivationContext() = default;
 bool ActivationContext::loadData(const core::FilePath& dataDir)
 {
    // read PDets file (product-specific licensing data)
-   std::string path = dataDir.childPath("license-manager.conf").absolutePathNative();
+   std::string path = dataDir.completeChildPath("license-manager.conf").getAbsolutePathNative();
    HRESULT hr = pdetsFromPath(path.c_str());
    if (hr != LIC_OK)
    {
