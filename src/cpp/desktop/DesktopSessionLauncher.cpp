@@ -19,6 +19,7 @@
 
 #include <boost/bind.hpp>
 
+#include <core/Macros.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/TcpIpBlockingClient.hpp>
@@ -267,6 +268,8 @@ Error getRecentSessionLogs(std::string* pLogFile, std::string *pLogContents)
 
 void SessionLauncher::showLaunchErrorPage()
 {
+   RS_CALL_ONCE();
+   
    // String mapping of template codes to diagnostic information
    std::map<std::string,std::string> vars;
 
@@ -337,7 +340,12 @@ void SessionLauncher::onRSessionExited(int, QProcess::ExitStatus)
          // if we haven't loaded the initial session.
       }
 
-      showLaunchErrorPage();
+      if (!pMainWindow_->workbenchInitialized())
+      {
+         // If the R session exited without initializing the workbench, treat it as
+         // a boot failure.
+         showLaunchErrorPage();
+      }
    }
 
    // quit and exit means close the main window

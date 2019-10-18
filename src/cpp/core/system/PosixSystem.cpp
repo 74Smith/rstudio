@@ -201,7 +201,7 @@ Error initializeSystemLog(const std::string& programIdentity,
    {
       // create default syslog logger options
       log::SysLogOptions options;
-      s_logOptions.reset(new log::LogOptions(programIdentity, logLevel, LoggerType::kSysLog, options));
+      s_logOptions.reset(new log::LogOptions(programIdentity, logLevel, log::LoggerType::kSysLog, options));
       s_programIdentity = programIdentity;
 
       Error error = initLog();
@@ -2406,7 +2406,7 @@ Error terminateChildProcesses(pid_t pid,
          // suppress that particular error to prevent bogus error states.
          Error error = systemError(errno, ERROR_LOCATION);
 #ifdef __APPLE__
-         if (error.getCode() != boost::system::errc::no_such_process)
+         if (error != boost::system::errc::no_such_process)
 #endif
             LOG_ERROR(error);
       }
@@ -2419,7 +2419,7 @@ Error terminateChildProcesses(pid_t pid,
 
 bool isUserNotFoundError(const Error& error)
 {
-   return error.getCode() == boost::system::errc::permission_denied;
+   return error == systemError(boost::system::errc::permission_denied, ErrorLocation());
 }
 
 Error userBelongsToGroup(const User& user,

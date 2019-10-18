@@ -31,7 +31,17 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace desktop {
 
-void RemoteDesktopSessionLauncher::launchFirstSession()
+void RemoteDesktopSessionLauncher::launchFirstSession(const core::FilePath& installPath,
+                                                      bool devMode,
+                                                      const QStringList& arguments)
+{
+}
+
+void RemoteDesktopSessionLauncher::onLaunchError(QString message)
+{
+}
+
+void RemoteDesktopSessionLauncher::onLaunchFirstSession()
 {
    pMainWindow_ = new MainWindow(QUrl(QString::fromStdString(server_.url())), true);
    pMainWindow_->setAttribute(Qt::WA_DeleteOnClose);
