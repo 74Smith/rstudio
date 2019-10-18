@@ -2619,6 +2619,9 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_sourceDiagnostics);
    RS_REGISTER_CALL_METHOD(rs_threadSleep);
    RS_REGISTER_CALL_METHOD(rs_userPrompt);
+   RS_REGISTER_CALL_METHOD(rs_resolveAliasedPath, 1);
+   RS_REGISTER_CALL_METHOD(rs_sessionModulePath, 0);
+   RS_REGISTER_CALL_METHOD(rs_rstudioReleaseName, 0);
 
    // initialize monitored scratch dir
    initializeMonitoredUserScratchDir();

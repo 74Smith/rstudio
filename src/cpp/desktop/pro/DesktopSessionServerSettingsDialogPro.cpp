@@ -295,6 +295,7 @@ void SessionServerSettingsDialog::testServer()
    Error error = server->test();
    if (error)
    {
+      LOG_ERROR(error);
       showInvalidServerError(error);
       return;
    }
