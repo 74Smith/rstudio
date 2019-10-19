@@ -17,8 +17,8 @@
 
 #include <boost/make_shared.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <acl/libacl.h>
 
@@ -177,13 +177,13 @@ Error PosixAcl::apply()
       return systemError(errno, ERROR_LOCATION);
 
    // set the ACL on the object itself
-   if (::acl_set_file(path_.absolutePath().c_str(), ACL_TYPE_ACCESS, acl_) != 0)
+   if (::acl_set_file(path_.getAbsolutePath().c_str(), ACL_TYPE_ACCESS, acl_) != 0)
       return systemError(errno, ERROR_LOCATION);
 
    // if this is a directory, make the same ACL the default for any new content
    // created in the directory
    if (path_.isDirectory() &&
-       ::acl_set_file(path_.absolutePath().c_str(), ACL_TYPE_DEFAULT, acl_) != 0)
+       ::acl_set_file(path_.getAbsolutePath().c_str(), ACL_TYPE_DEFAULT, acl_) != 0)
       return systemError(errno, ERROR_LOCATION);
 
    return Success();
@@ -202,7 +202,7 @@ Error PosixAclProvider::getAcl(const FilePath &path,
       boost::shared_ptr<Acl>* pAcl) const
 {
    acl_t acl = { 0 };
-   acl = ::acl_get_file(path.absolutePath().c_str(), ACL_TYPE_ACCESS);
+   acl = ::acl_get_file(path.getAbsolutePath().c_str(), ACL_TYPE_ACCESS);
    if (acl == NULL)
       return systemError(errno, ERROR_LOCATION);
    pAcl->reset(new PosixAcl(acl, path));
@@ -214,12 +214,12 @@ Error PosixAclProvider::resetAcl(const FilePath& path) const
    acl_t acl = { 0 };
 
    // read the ACL, recompute the mask, and set it back on the file
-   acl = ::acl_get_file(path.absolutePath().c_str(), ACL_TYPE_ACCESS);
+   acl = ::acl_get_file(path.getAbsolutePath().c_str(), ACL_TYPE_ACCESS);
    if (acl == NULL)
       return systemError(errno, ERROR_LOCATION);
    if (::acl_calc_mask(&acl) != 0)
       return systemError(errno, ERROR_LOCATION);
-   if (::acl_set_file(path.absolutePath().c_str(), ACL_TYPE_ACCESS, acl) != 0)
+   if (::acl_set_file(path.getAbsolutePath().c_str(), ACL_TYPE_ACCESS, acl) != 0)
       return systemError(errno, ERROR_LOCATION);
    return Success();
 }

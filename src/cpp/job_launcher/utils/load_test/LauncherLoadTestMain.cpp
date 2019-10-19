@@ -20,7 +20,7 @@
 #include <boost/thread.hpp>
 
 #include <core/http/AsyncClient.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/Thread.hpp>
 
@@ -322,7 +322,9 @@ void runIoService()
 
 int main(int argc, char** argv)
 {
-   core::system::initializeStderrLog("launcher-load-test", core::system::kLogLevelInfo);
+   core::log::setLogLevel(core::log::LogLevel::INFO);
+   core::log::setProgramId("launcher-load-test");
+   core::system::initializeStderrLog("launcher-load-test", core::log::LogLevel::INFO);
 
    // read program options
    std::ostringstream osWarnings;

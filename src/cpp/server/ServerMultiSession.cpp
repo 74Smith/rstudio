@@ -19,7 +19,7 @@
 #include <boost/format.hpp>
 #include <boost/algorithm/string/replace.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <core/json/JsonRpc.hpp>
 

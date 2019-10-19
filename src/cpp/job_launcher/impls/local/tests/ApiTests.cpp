@@ -16,10 +16,12 @@
 #include <numeric>
 
 #include <core/DateTime.hpp>
-#include <core/FileLogWriter.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
+
+#include <shared_core/FileLogDestination.hpp>
+#include <shared_core/Logger.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/ProcessSpawning.hpp>
@@ -112,11 +114,11 @@ std::string s_testUser2;
 void cleanupJobs()
 {
    std::vector<FilePath> files;
-   s_jobsDir.children(&files);
+   s_jobsDir.getChildren(files);
 
    for (const FilePath& file : files)
    {
-      if (file.absolutePath().find(".job") == std::string::npos)
+      if (file.getAbsolutePath().find(".job") == std::string::npos)
          continue;
 
       // delete *.job files
@@ -134,7 +136,7 @@ void checkJobSize(const PluginResponse& response, int size)
    const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
    const json::Array& jobArray = jobState.jobsJson;
 
-   CHECK(jobArray.size() == size);
+   CHECK(jobArray.getSize() == size);
 }
 
 void checkJobStatus(const PluginResponse& response, const std::string& jobId, const char* jobStatus)
@@ -147,10 +149,10 @@ void checkJobStatus(const PluginResponse& response, const std::string& jobId, co
    const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
    const json::Array& jobArray = jobState.jobsJson;
 
-   CHECK(jobArray.size() == 1);
+   CHECK(jobArray.getSize() == 1);
 
    JobPtr job;
-   Error error = Job::fromJson(jobArray.at(0).get_obj(), &job);
+   Error error = Job::fromJson(jobArray.getValueAt(0).getObject(), &job);
    CHECK_FALSE(error);
 
    CHECK(jobId == jobId);
@@ -210,9 +212,9 @@ test_context("LocalLauncherApiTests")
          // expected test directory layout:
          // server/sandbox/rsandbox
          // job_launcher/impls/local/local-launcher-tests
-         FilePath rsandboxPath = executablePath.parent().parent().parent().parent().complete("server/sandbox/rsandbox");
+         FilePath rsandboxPath = executablePath.getParent().getParent().getParent().getParent().completePath("server/sandbox/rsandbox");
          if (rsandboxPath.exists())
-            process_spawning::setRsandboxPath(rsandboxPath.absolutePath());
+            process_spawning::setRsandboxPath(rsandboxPath.getAbsolutePath());
          else
             std::cerr << "rsandbox path cannot be determined - using default path" << std::endl;
       }
@@ -223,10 +225,10 @@ test_context("LocalLauncherApiTests")
       process_spawning::setUnprivilegedMode(true);
 
       // enable diagnostic logging
-      core::system::addLogWriter(boost::shared_ptr<LogWriter>(
-                                    new FileLogWriter("rstudio-local-launcher",
-                                        core::system::kLogLevelDebug,
-                                        s_testDir)));
+      core::log::setLogLevel(core::log::LogLevel::DEBUG);
+      core::log::setProgramId("rstudio-local-launcher");
+      core::log::addLogDestination(std::shared_ptr<core::log::ILogDestination>(
+         new core::log::FileLogDestination(3, "rstudio-local-launcher", s_testDir)));
    }
 
    test_that("Can initialize")
@@ -249,11 +251,11 @@ test_context("LocalLauncherApiTests")
       Job job;
       job.name = "Test Job";
       job.user = s_testUser;
-      job.workingDirectory = s_testDir.absolutePath();
+      job.workingDirectory = s_testDir.getAbsolutePath();
       job.command = "pwd";
 
-      FilePath stdoutFile = s_testDir.childPath("test.out");
-      job.stdoutFile = stdoutFile.absolutePath();
+      FilePath stdoutFile = s_testDir.completeChildPath("test.out");
+      job.stdoutFile = stdoutFile.getAbsolutePath();
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, s_testUser, job.toJson()));
 
@@ -267,7 +269,7 @@ test_context("LocalLauncherApiTests")
       std::string stdoutContents;
       readStringFromFile(stdoutFile, &stdoutContents, string_utils::LineEndingPosix);
 
-      CHECK(string_utils::trimWhitespace(stdoutContents) == s_testDir.absolutePath());
+      CHECK(string_utils::trimWhitespace(stdoutContents) == s_testDir.getAbsolutePath());
 
       comms->waitForExit();
 
@@ -298,10 +300,10 @@ test_context("LocalLauncherApiTests")
       job.lastUpdateTime = now + seconds(1);
       job2.lastUpdateTime = now + seconds(4);
 
-      std::string jobJson = json::write(job.toJson());
-      std::string jobJson2 = json::write(job2.toJson());
-      writeStringToFile(s_jobsDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
-      writeStringToFile(s_jobsDir.childPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
+      std::string jobJson = job.toJson().write();
+      std::string jobJson2 = job2.toJson().write();
+      writeStringToFile(s_jobsDir.completeChildPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
+      writeStringToFile(s_jobsDir.completeChildPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
 
       boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, seconds(1), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
@@ -341,8 +343,8 @@ test_context("LocalLauncherApiTests")
       ptime now = microsec_clock::universal_time();
       job.lastUpdateTime = now + hours(1);
 
-      std::string jobJson = json::write(job.toJson());
-      writeStringToFile(s_jobsDir.childPath("testjob3.job"), jobJson, string_utils::LineEndingPosix);
+      std::string jobJson = job.toJson().write();
+      writeStringToFile(s_jobsDir.completeChildPath("testjob3.job"), jobJson, string_utils::LineEndingPosix);
 
       boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, seconds(2), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
@@ -372,11 +374,11 @@ test_context("LocalLauncherApiTests")
       Job job;
       job.name = "Test Job";
       job.user = s_testUser;
-      job.workingDirectory = s_testDir.absolutePath();
+      job.workingDirectory = s_testDir.getAbsolutePath();
       job.command = "pwd";
 
-      FilePath stdoutFile = s_testDir.childPath("test.out");
-      job.stdoutFile = stdoutFile.absolutePath();
+      FilePath stdoutFile = s_testDir.completeChildPath("test.out");
+      job.stdoutFile = stdoutFile.getAbsolutePath();
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, s_testUser, job.toJson()));
 
@@ -392,10 +394,10 @@ test_context("LocalLauncherApiTests")
          const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
          const json::Array& jobArray = jobState.jobsJson;
 
-         CHECK(jobArray.size() == 1);
+         CHECK(jobArray.getSize() == 1);
 
          JobPtr job;
-         Error error = Job::fromJson(jobArray.at(0).get_obj(), &job);
+         Error error = Job::fromJson(jobArray.getValueAt(0).getObject(), &job);
          CHECK_FALSE(error);
 
          CHECK(job->status == Job::Status::Pending);
@@ -420,10 +422,10 @@ test_context("LocalLauncherApiTests")
          const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
          const json::Array& jobArray = jobState.jobsJson;
 
-         CHECK(jobArray.size() == 1);
+         CHECK(jobArray.getSize() == 1);
 
          JobPtr job;
-         Error error = Job::fromJson(jobArray.at(0).get_obj(), &job);
+         Error error = Job::fromJson(jobArray.getValueAt(0).getObject(), &job);
          CHECK_FALSE(error);
 
          CHECK(jobId == job->id);
@@ -453,7 +455,7 @@ test_context("LocalLauncherApiTests")
       Job job;
       job.name = "Test Job";
       job.user = s_testUser;
-      job.workingDirectory = s_testDir.absolutePath();
+      job.workingDirectory = s_testDir.getAbsolutePath();
       job.command = "pwd";
 
       Job job2;
@@ -533,10 +535,10 @@ test_context("LocalLauncherApiTests")
       job2.status = Job::Status::Finished;
 
       // save them to file
-      std::string jobJson = json::write(job.toJson());
-      writeStringToFile(s_jobsDir.childPath("testjob4.job"), jobJson, string_utils::LineEndingPosix);
-      std::string jobJson2 = json::write(job2.toJson());
-      writeStringToFile(s_jobsDir.childPath("testjob5.job"), jobJson2, string_utils::LineEndingPosix);
+      std::string jobJson = job.toJson().write();
+      writeStringToFile(s_jobsDir.completeChildPath("testjob4.job"), jobJson, string_utils::LineEndingPosix);
+      std::string jobJson2 = job2.toJson().write();
+      writeStringToFile(s_jobsDir.completeChildPath("testjob5.job"), jobJson2, string_utils::LineEndingPosix);
 
       // initialize Api
       boost::shared_ptr<Api> api(new Api("localhost", s_testDir, true, hours(24), hours(1), comms, supervisor));
@@ -638,7 +640,7 @@ test_context("LocalLauncherApiTests")
             const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
 
             JobPtr job;
-            Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+            Error error = Job::fromJson(jsResponse.jobsJson.getValueAt(0).getObject(), &job);
             CHECK_FALSE(error);
 
             if (jobId1.empty())
@@ -701,7 +703,7 @@ test_context("LocalLauncherApiTests")
 
          if (response.messageType() != ResponseType::JobResourceUtilizationResponse)
          {
-            std::cout << json::write(response.data) << std::endl;
+            std::cout << response.data.write() << std::endl;
             return;
          }
 
@@ -813,7 +815,7 @@ test_context("LocalLauncherApiTests")
          const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
 
          JobPtr job;
-         Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+         Error error = Job::fromJson(jsResponse.jobsJson.getValueAt(0).getObject(), &job);
          CHECK_FALSE(error);
 
          jobId = job->id;
@@ -932,7 +934,7 @@ test_context("LocalLauncherApiTests")
          const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
 
          JobPtr job;
-         Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+         Error error = Job::fromJson(jsResponse.jobsJson.getValueAt(0).getObject(), &job);
          CHECK_FALSE(error);
 
          jobId = job->id;
@@ -1020,7 +1022,7 @@ test_context("LocalLauncherApiTests")
             const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
 
             JobPtr job;
-            Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+            Error error = Job::fromJson(jsResponse.jobsJson.getValueAt(0).getObject(), &job);
             CHECK_FALSE(error);
 
             jobId = job->id;

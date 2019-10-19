@@ -19,7 +19,7 @@
 #include <boost/bind.hpp>
 
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
 
@@ -54,7 +54,7 @@ void KubernetesResourceUtilizationStream::getMetrics()
     {
        // jobs should only have one pod
        // simply read the first pod in the list
-       if (pods.size() == 0)
+       if (pods.getSize() == 0)
        {
           // no pods for the job, try again later
           instance->startTimer(boost::posix_time::seconds(10));
@@ -62,8 +62,8 @@ void KubernetesResourceUtilizationStream::getMetrics()
        }
 
        // getJobPods ensures that the returned array values are objects
-       const json::Value& val = pods.front();
-       const json::Object& pod = val.get_obj();
+       const json::Value& val = pods.getFront();
+       const json::Object& pod = val.getObject();
 
        std::string podName;
        Error error = getPodNameFromPodObject(pod, &podName);
@@ -97,21 +97,21 @@ void KubernetesResourceUtilizationStream::getMetrics()
 
            // should only have one container
            // simply read the first container (like we did with pods)
-           if (containers.size() == 0)
+           if (containers.getSize() == 0)
            {
               // no containers for the job, so try again later
               instance->startTimer(boost::posix_time::seconds(10));
               return;
            }
 
-           const json::Value& val = containers.front();
-           if (val.type() != json::ObjectType)
+           const json::Value& val = containers.getFront();
+           if (!val.isObject())
            {
               instance->onError(Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION));
               return;
            }
 
-           const json::Object& container = val.get_obj();
+           const json::Object& container = val.getObject();
 
            json::Object usage;
            error = json::readObject(container, "usage", &usage);

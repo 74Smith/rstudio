@@ -39,15 +39,15 @@ core::FilePath adminVerifyConfigPath(bool create)
 {
 #ifdef WIN32
    core::FilePath settingsPath = core::system::systemSettingsPath(LICENSE_MANAGER_VERIFY_CONFIG, create);
-   if (settingsPath.empty())
+   if (settingsPath.isEmpty())
       return settingsPath;
    else
-      return settingsPath.complete("verify");
+      return settingsPath.completePath("verify");
 #else
    core::FilePath settingsPath = core::FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
    if (create)
    {
-      core::FilePath parentPath = settingsPath.parent();
+      core::FilePath parentPath = settingsPath.getParent();
       core::Error error = parentPath.ensureDirectory();
       if (error)
       {

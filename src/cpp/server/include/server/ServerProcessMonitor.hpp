@@ -13,7 +13,7 @@
 
 #include <boost/utility.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/BoostThread.hpp>
 
 #include <core/system/Process.hpp>

@@ -94,20 +94,20 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       std::string filePart = pProfile->context.username;
       if (!pProfile->context.scope.id().empty())
          filePart += ("-" + pProfile->context.scope.id());
-      FilePath diagnosticsFile = diagnosticsDir.childPath("rsession-diagnostics-" + filePart + ".log");
+      FilePath diagnosticsFile = diagnosticsDir.completeChildPath("rsession-diagnostics-" + filePart + ".log");
       pProfile->config.environment.push_back(
-         std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.absolutePath()));
+         std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.getAbsolutePath()));
 
       // override libSegFault.so path if specified
       FilePath libSegFault = getServerPathOption(kRSessionDiagnosticsLibSegFault);
-      if (!libSegFault.empty())
+      if (!libSegFault.isEmpty())
       {
          pProfile->config.environment.push_back(
-            std::make_pair("RSESSION_DIAGNOSTICS_LIBSEGFAULT", libSegFault.absolutePath()));
+            std::make_pair("RSESSION_DIAGNOSTICS_LIBSEGFAULT", libSegFault.getAbsolutePath()));
 
          if (!libSegFault.exists())
          {
-            LOG_WARNING_MESSAGE("Could not find libSegFault.so at " + libSegFault.absolutePath() +
+            LOG_WARNING_MESSAGE("Could not find libSegFault.so at " + libSegFault.getAbsolutePath() +
                                 ". Backtrace information may not be captured.");
          }
       }
@@ -122,15 +122,15 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
    // export important path variables
    pProfile->config.environment.push_back(
-            std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().absolutePath()));
+            std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().getAbsolutePath()));
    pProfile->config.environment.push_back(
-            std::make_pair(kServerTmpDirEnvVar, serverTmpDir().absolutePath()));
+            std::make_pair(kServerTmpDirEnvVar, serverTmpDir().getAbsolutePath()));
    pProfile->config.environment.push_back(
-            std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().absolutePath()));
+            std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
    pProfile->config.environment.push_back(
-            std::make_pair(kMonitorSocketPathEnvVar, monitorSocketPath().absolutePath()));
+            std::make_pair(kMonitorSocketPathEnvVar, monitorSocketPath().getAbsolutePath()));
    pProfile->config.environment.push_back(
-            std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().absolutePath()));
+            std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()));
 
 }
 

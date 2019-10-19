@@ -18,7 +18,7 @@
 #include <boost/foreach.hpp>
 #include <boost/shared_ptr.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>

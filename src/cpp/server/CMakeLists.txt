@@ -194,10 +194,10 @@ include_directories(
    ${EXT_SOURCE_DIR}
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
+   ${SHARED_CORE_SOURCE_DIR}/include
    ${JOB_LAUNCHER_SOURCE_DIR}/include
    ${JOB_LAUNCHER_IMPLS_SOURCE_DIR}/include
    ${JOB_LAUNCHER_CLIENT_SOURCE_DIR}/include
-   ${SHARED_CORE_SOURCE_DIR}/include
 )
 
 # define executable

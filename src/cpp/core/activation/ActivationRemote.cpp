@@ -17,7 +17,7 @@
 #include "ActivationHelpers.hpp"
 
 #include <boost/algorithm/string.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/activation/LicenseError.hpp>
 
@@ -84,7 +84,7 @@ void acquireLicense(const FilePath& licenseManagerPath,
                     bool verbose)
 {
    core::system::ProcessOptions options;
-   options.workingDir = licenseManagerPath.parent();
+   options.workingDir = licenseManagerPath.getParent();
 #ifndef _WIN32
    options.detachSession = false;
 #endif
@@ -105,7 +105,7 @@ void acquireLicense(const FilePath& licenseManagerPath,
    if (!retrySeconds.empty())
       params.push_back(retrySeconds);
 
-   runProgram(licenseManagerPath.stem(), params, options, cb);
+   runProgram(licenseManagerPath.getStem(), params, options, cb);
 }
 
 } // namespace activation

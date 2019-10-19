@@ -18,7 +18,7 @@
 #include <map>
 #include <string>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <core/activation/Activation.hpp>
 

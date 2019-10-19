@@ -74,7 +74,7 @@ inline void matchAndRestoreVersion(
          }
 
          LOG_INFO_MESSAGE("Selected R version " + version.number() + " " +
-                          version.homeDir().absolutePath() + " " +
+                          version.homeDir().getAbsolutePath() + " " +
                           label);
       }
    }
@@ -128,7 +128,7 @@ inline std::string getProjectFile(const core::FilePath& userHomePath,
       if (switchToProject != kProjectNone)
          projectFile = switchToProject;
    }
-   else if (!lastProjectPath.empty())
+   else if (!lastProjectPath.isEmpty())
    {
       projectFile = FilePath::createAliasedPath(lastProjectPath,
                                                 userHomePath);
@@ -157,11 +157,11 @@ inline void restoreRVersion(const std::string& projectFile,
 
    FilePath projectFilePath = FilePath::resolveAliasedPath(projectFile,
                                                            userHomePath);
-   FilePath projectDirPath = projectFilePath.parent();
+   FilePath projectDirPath = projectFilePath.getParent();
    std::string projectDir = FilePath::createAliasedPath(projectDirPath,
                                                         userHomePath);
 
-   FilePath sharedProjectScratchPath = projectDirPath.complete(".Rproj.user").complete("shared");
+   FilePath sharedProjectScratchPath = projectDirPath.completePath(".Rproj.user").completePath("shared");
    std::string rVersion, rHomeDir, label;
    verSettings.readProjectLastRVersion(projectDir, sharedProjectScratchPath, &rVersion, &rHomeDir, &label);
    if (!rVersion.empty())
@@ -174,7 +174,7 @@ inline void restoreRVersion(const std::string& projectFile,
 } // anonymous namespace
 
 inline void rVersionsProcessConfigFilter(
-                  const core::system::user::User& user,
+                  const core::system::User& user,
                   const std::vector<core::r_util::RVersion>& versions,
                   bool projectSharingEnabled,
                   const std::string& sharedStoragePath,
@@ -185,9 +185,9 @@ inline void rVersionsProcessConfigFilter(
    using namespace rstudio::core::r_util;
 
    // determine the user home and scratch paths
-   FilePath userHomePath(user.homeDirectory);
+   FilePath userHomePath(user.getHomePath());
    UserDirectories userDirs = userDirectories(SessionTypeServer,
-                                              userHomePath.absolutePath());
+                                              userHomePath.getAbsolutePath());
    core::FilePath userScratchPath(userDirs.scratchPath);
 
    LOG_INFO_MESSAGE("User dirs: " + userDirs.homePath + " " + userDirs.scratchPath);

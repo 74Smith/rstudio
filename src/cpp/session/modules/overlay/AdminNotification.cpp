@@ -24,7 +24,7 @@
 #include <core/DateTime.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/text/DcfParser.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/FileChangeEvent.hpp>
@@ -63,7 +63,7 @@ AdminNotificationHandler& adminNotificationHandler()
 
 AdminNotificationHandler::AdminNotificationHandler() :
                           notificationsFile_(std::string(kServerSettingsDir) + "/notifications.conf"),
-                          deliveredNotificationsFile_(options().userScratchPath().absolutePath() + "/delivered_notifications"),
+                          deliveredNotificationsFile_(options().userScratchPath().getAbsolutePath() + "/delivered_notifications"),
                           fileLock_(FileLock::createDefault())
 {
    key_.push_back('N');
@@ -332,7 +332,7 @@ Error AdminNotificationHandler::persistNotificationHash(const std::string& hash)
       return Success();
 
    // add the notification to the list of delivered notifications
-   ScopedFileLock fileLock(fileLock_, FilePath(options().userScratchPath().absolutePath() + "/delivered_notifications.lock"));
+   ScopedFileLock fileLock(fileLock_, FilePath(options().userScratchPath().getAbsolutePath() + "/delivered_notifications.lock"));
    Error error = fileLock.error();
    if (error)
    {
@@ -388,7 +388,7 @@ bool AdminNotificationHandler::adminNotificationFileFilter(const FileInfo& info)
 {
    // we're only interested in notifications.conf
    FilePath filePath(info.absolutePath());
-   std::string name = filePath.filename();
+   std::string name = filePath.getFilename();
    return name == "notifications.conf";
 }
 

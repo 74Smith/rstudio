@@ -21,10 +21,10 @@
 #include <boost/asio/ip/address.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/Algorithm.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/text/TemplateFilter.hpp>
@@ -89,7 +89,7 @@ std::vector<std::string> readIpRules()
       if (!server::license::isProfessionalEdition())
       {
          LOG_WARNING_MESSAGE(
-             "IP rules specified in " + ipRulesPath.absolutePath() +
+             "IP rules specified in " + ipRulesPath.getAbsolutePath() +
              " however this version of RStudio Server does not support"
              " restricting access by IP address. IP rules will not"
              " be enforced.");
@@ -177,11 +177,11 @@ Error initialize()
    FilePath confPath = getServerPathOption(kServerNginxConfPathOption);
 
    // copy the config files to the target directory
-   FilePath mimeTypesPath = confPath.childPath(kMimeTypes);
+   FilePath mimeTypesPath = confPath.completeChildPath(kMimeTypes);
    Error error = mimeTypesPath.removeIfExists();
    if (error)
       return error;
-   error = confTemplatePath.childPath(kMimeTypes).copy(
+   error = confTemplatePath.completeChildPath(kMimeTypes).copy(
                  mimeTypesPath);
    if (error)
       return error;
@@ -231,14 +231,13 @@ Error initialize()
       vars["ssl-headers"] = headers.str();
    }
 
-   vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().absolutePath() + ":/";
+   vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
    if (!options.serverUser().empty())
    {
       // default group name to username
       std::string groupName = options.serverUser();
-      core::system::user::User user;
-      error = core::system::user::userFromUsername(options.serverUser(), &
-            user);
+      core::system::User user;
+      error = core::system::User::getUserFromIdentifier(options.serverUser(), user);
       if (error)
       {
          LOG_ERROR(error);
@@ -247,7 +246,7 @@ Error initialize()
       {
          // attempt to find the user's primary group
          core::system::group::Group group;
-         error = core::system::group::groupFromId(user.groupId, &group);
+         error = core::system::group::groupFromId(user.getGroupId(), &group);
          if (error)
          {
             LOG_ERROR(error);
@@ -301,14 +300,14 @@ Error initialize()
    }
 
    std::string nginxConfig;
-   error = core::readStringFromFile(confTemplatePath.childPath(kNginxConf),
+   error = core::readStringFromFile(confTemplatePath.completeChildPath(kNginxConf),
                                     text::TemplateFilter(vars),
                                     &nginxConfig);
    if (error)
       return error;
 
    // write it to the destination
-   error = core::writeStringToFile(confPath.childPath(kNginxConf), nginxConfig);
+   error = core::writeStringToFile(confPath.completeChildPath(kNginxConf), nginxConfig);
    if (error)
       return error;
 
@@ -320,7 +319,7 @@ Error initialize()
       args.push_back("-s");
       args.push_back("stop");
       core::system::ProcessResult result;
-      error = core::system::runProgram(nginxPath.absolutePath(),
+      error = core::system::runProgram(nginxPath.getAbsolutePath(),
                                        args,
                                        std::string(),
                                        core::system::ProcessOptions(),
@@ -335,7 +334,7 @@ Error initialize()
    std::string ldPath = getServerStringOption(kServerNginxLdLibraryPathOption);
    if (std::string(Q(RSTUDIO_PACKAGE_VARIANT)) == "SLES")
    {
-      std::string nginxDir = nginxPath.parent().absolutePath();
+      std::string nginxDir = nginxPath.getParent().getAbsolutePath();
       if (!ldPath.empty())
          ldPath.append(":");
       ldPath.append(nginxDir);

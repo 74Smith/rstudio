@@ -21,7 +21,7 @@
 
 #include <boost/noncopyable.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 // max message size define
 // used to prevent buffer resizing

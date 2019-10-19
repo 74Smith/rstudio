@@ -11,8 +11,8 @@
 #include <boost/utility.hpp>
 #include <boost/function.hpp>
 
-#include <core/FilePath.hpp>
-#include <core/FileLogWriter.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/ILogDestination.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
@@ -56,9 +56,9 @@ public:
                         boost::posix_time::time_duration interval,
                         bool immediate = true);
 
-   // get access to the server's log writer (so it can be registered
+   // get access to the server's log destination (so it can be registered
    // as a global log handler if desired)
-   boost::shared_ptr<core::LogWriter> logWriter() { return pLogWriter_; }
+   std::shared_ptr<core::log::ILogDestination> logDestination() { return pLogDestination_; }
 
    // run the server (doesn't return)
    core::Error run();
@@ -98,7 +98,7 @@ private:
    std::string sharedSecret_;
    metrics::MetricHandler metricHandler_;
    metrics::MultiMetricHandler multiMetricHandler_;
-   boost::shared_ptr<core::FileLogWriter> pLogWriter_;
+   std::shared_ptr<core::log::ILogDestination> pLogDestination_;
    boost::function<void(const Event&)> eventHandler_;
    boost::function<void(const audit::ConsoleAction&)> consoleHandler_;
    core::system::ProcessSupervisor processSupervisor_;

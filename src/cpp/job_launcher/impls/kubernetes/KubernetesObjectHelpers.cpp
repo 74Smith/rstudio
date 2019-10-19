@@ -21,9 +21,11 @@
 #include <boost/regex.hpp>
 
 #include <core/DateTime.hpp>
+#include <core/Log.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
+
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -225,10 +227,10 @@ Error fillJobWithKubernetesServiceData(JobPtr pJob,
 
    for (const json::Value& val : ports)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
          continue;
 
-      const json::Object& port = val.get_obj();
+      const json::Object& port = val.getObject();
       int targetPort, nodePort;
       std::string protocol;
       error = json::readObject(port,
@@ -303,7 +305,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
       if (!exposedPort.publishedPort)
          exposedPorts.push_back(exposedPort.toJson());
    }
-   jobAnnotations["service_ports"] = json::write(exposedPorts);
+   jobAnnotations["service_ports"] = exposedPorts.write();
 
    jobTemplateMetadata["annotations"] = jobAnnotations;
    jobTemplateMetadata["generateName"] = jobNamePrefix;
@@ -331,7 +333,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
       volumeMount["name"] = "mount" + safe_convert::numberToString(i);
       volumeMount["readOnly"] = mount.readOnly;
 
-      volume["name"] = volumeMount["name"].get_str();
+      volume["name"] = volumeMount["name"].getString();
       boost::apply_visitor(MountVisitor(volume), mount.mount);
 
       volumes.push_back(volume);
@@ -355,12 +357,12 @@ void jobToKubernetesJobObject(JobPtr pJob,
       if (shellCommand)
       {
          // shell command - wrap in /bin/sh
-         commandArray.push_back("/bin/sh");
+         commandArray.push_back(json::Value("/bin/sh"));
       }
       else
       {
          // exe - simply forward it as it was received
-         commandArray.push_back(command);
+         commandArray.push_back(json::Value(command));
       }
 
       container["command"] = commandArray;
@@ -376,20 +378,20 @@ void jobToKubernetesJobObject(JobPtr pJob,
    if (shellCommand)
    {
       // shell command - pass as shell arguemtns
-      argsArray.push_back("-c");
+      argsArray.push_back(json::Value("-c"));
 
       std::string shellCommand = command;
       std::string commandArgs = boost::algorithm::join(jobArgs, " ");
       if (!commandArgs.empty())
          shellCommand += " " + commandArgs;
 
-      argsArray.push_back(shellCommand);
+      argsArray.push_back(json::Value(shellCommand));
    }
    else
    {
       // exe - forward args as is
       for (const std::string& arg : jobArgs)
-         argsArray.push_back(arg);
+         argsArray.push_back(json::Value(arg));
    }
    container["args"] = argsArray;
 
@@ -450,7 +452,7 @@ void jobToKubernetesJobObject(JobPtr pJob,
    {
       nodeSelector[constraint.name] = constraint.value;
    }
-   if (!nodeSelector.empty())
+   if (!nodeSelector.isEmpty())
       jobTemplateSpec["nodeSelector"] = nodeSelector;
 
    // build security context (container user)
@@ -459,14 +461,14 @@ void jobToKubernetesJobObject(JobPtr pJob,
       securityContext["runAsUser"] = pJob->container.get().runAsUserId.get();
    if (pJob->container.get().runAsGroupId)
       securityContext["runAsGroup"] = pJob->container.get().runAsGroupId.get();
-   if (!securityContext.empty())
+   if (!securityContext.isEmpty())
       jobTemplateSpec["securityContext"] = securityContext;
 
    jobTemplate["spec"] = jobTemplateSpec;
    jobSpec["template"] = jobTemplate;
    kubeJob["spec"] = jobSpec;
 
-   util::debugLog([=](){ return "Constructed kubernetes job: " + json::write(kubeJob); });
+   util::debugLog([=](){ return "Constructed kubernetes job: " + kubeJob.write(); });
 }
 
 Error infoFromKubernetesJobResponse(const json::Object& kubernetesResponse,
@@ -539,56 +541,56 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   for (const json::Member& member : jobAnnotations)
+   for (const json::Object::Member& member : jobAnnotations)
    {
-      if (member.value().type() != json::StringType)
+      if (!member.getValue().isString())
          continue;
 
-      if (member.name().find("USER_TAG") == 0)
+      if (member.getName().find("USER_TAG") == 0)
       {
-         pJob->tags.push_back(member.value().get_str());
+         pJob->tags.push_back(member.getValue().getString());
       }
-      else if (member.name() == "user")
+      else if (member.getName() == "user")
       {
-         pJob->user = member.value().get_str();
+         pJob->user = member.getValue().getString();
       }
-      else if (member.name() == "name")
+      else if (member.getName() == "name")
       {
-         pJob->name = member.value().get_str();
+         pJob->name = member.getValue().getString();
       }
-      else if (member.name() == "stdin")
+      else if (member.getName() == "stdin")
       {
-         pJob->stdin = member.value().get_str();
+         pJob->stdin = member.getValue().getString();
       }
-      else if (member.name() == "service_ports")
+      else if (member.getName() == "service_ports")
       {
-         const std::string& portsStr = member.value().get_str();
+         const std::string& portsStr = member.getValue().getString();
 
          json::Value ports;
-         if (!json::parse(portsStr, &ports) ||
-             ports.type() != json::ArrayType)
+         if (ports.parse(portsStr) ||
+             !ports.isArray())
          {
             LOG_ERROR_MESSAGE("Invalid service_ports annotation: " + portsStr);
             continue;
          }
 
-         const json::Array& portsArray = ports.get_array();
+         const json::Array& portsArray = ports.getArray();
 
          for (const json::Value& value : portsArray)
          {
-            if (value.type() != json::ObjectType)
+            if (!value.isObject())
             {
                LOG_ERROR_MESSAGE("Could not read exposed port from Kubernetes job object: " +
-                                 json::write(value));
+                                 value.write());
                continue;
             }
 
             ExposedPort exposedPort;
-            Error error = ExposedPort::fromJson(value.get_obj(), &exposedPort);
+            Error error = ExposedPort::fromJson(value.getObject(), &exposedPort);
             if (error)
             {
                LOG_ERROR_MESSAGE("Could not read exposed port from kubernetes job object: " +
-                                 json::write(value));
+                                 value.write());
                continue;
             }
 
@@ -610,10 +612,10 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    std::map<std::string, Mount> mounts;
    for (const json::Value& val : jobVolumes)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
          continue;
 
-      const json::Object& volume = val.get_obj();
+      const json::Object& volume = val.getObject();
 
       std::string name;
       error = json::readObject(volume, "name", &name);
@@ -630,7 +632,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
       if (error)
          return error;
 
-      if (!hostPath.empty())
+      if (!hostPath.isEmpty())
       {
          Mount mount;
          HostMount hMount;
@@ -642,7 +644,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          mount.mount = hMount;
          mounts[name] = mount;
       }
-      else if (!nfs.empty())
+      else if (!nfs.isEmpty())
       {
          Mount mount;
          NfsMount nfsMount;
@@ -663,7 +665,7 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   if (!securityContext.empty())
+   if (!securityContext.isEmpty())
    {
       int runAsUser;
       error = json::getOptionalParam(securityContext, "runAsUser", 0, &runAsUser);
@@ -686,16 +688,16 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   for (const json::Member& member : nodeSelector)
+   for (const json::Object::Member& member : nodeSelector)
    {
-      if (member.value().type() != json::StringType)
+      if (!member.getValue().isString())
       {
-         LOG_ERROR_MESSAGE("Invalid nodeSelector value: " + json::write(member.value()));
+         LOG_ERROR_MESSAGE("Invalid nodeSelector value: " + member.getValue().write());
          continue;
       }
 
-      std::string constraintValue = member.value().get_str();
-      pJob->placementConstraints.emplace_back(member.name(), std::move(constraintValue));
+      std::string constraintValue = member.getValue().getString();
+      pJob->placementConstraints.emplace_back(member.getName(), std::move(constraintValue));
    }
 
    json::Array containers;
@@ -703,12 +705,12 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   if (containers.size() > 0)
+   if (containers.getSize() > 0)
    {
-      const json::Value& val = containers.at(0);
-      if (val.type() == json::ObjectType)
+      const json::Value& val = containers.getValueAt(0);
+      if (val.isObject())
       {
-         const json::Object& container = val.get_obj();
+         const json::Object& container = val.getObject();
 
          json::Array commandArray, args;
          error = json::readObject(container,
@@ -728,18 +730,18 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
          if (error)
             return error;
 
-         if (commandArray.size() > 0)
+         if (commandArray.getSize() > 0)
          {
-            const json::Value& commandVal = commandArray.at(0);
-            if (commandVal.type() == json::StringType)
+            const json::Value& commandVal = commandArray.getValueAt(0);
+            if (commandVal.isString())
             {
-               const std::string& command = commandVal.get_str();
+               const std::string& command = commandVal.getString();
 
                std::vector<std::string> jobArgs;
                for (const json::Value& arg : args)
                {
-                  if (arg.type() == json::StringType)
-                     jobArgs.push_back(arg.get_str());
+                  if (arg.isString())
+                     jobArgs.push_back(arg.getString());
                }
 
                // convert the job type to command if it's a shell command
@@ -766,10 +768,10 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
          for (const json::Value& val : volumeMounts)
          {
-            if (val.type() != json::ObjectType)
+            if (!val.isObject())
                continue;
 
-            const json::Object& volumeMount = val.get_obj();
+            const json::Object& volumeMount = val.getObject();
 
             std::string name, mountPath;
             error = json::readObject(volumeMount,
@@ -799,10 +801,10 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
          for (const json::Value& val : ports)
          {
-            if (val.type() != json::ObjectType)
+            if (!val.isObject())
                continue;
 
-            const json::Object& port = val.get_obj();
+            const json::Object& port = val.getObject();
 
             int hostPort, containerPort;
             std::string protocol;
@@ -829,10 +831,10 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
 
          for (const json::Value& val : env)
          {
-            if (val.type() != json::ObjectType)
+            if (!val.isObject())
                continue;
 
-            const json::Object& envObj = val.get_obj();
+            const json::Object& envObj = val.getObject();
 
             std::string name, value;
             error = json::readObject(envObj,
@@ -883,23 +885,23 @@ Error kubernetesJobObjectToJob(const json::Object& kubernetesJobObj,
    if (error)
       return error;
 
-   if (!status.empty())
+   if (!status.isEmpty())
    {
       json::Array conditions;
       error = json::getOptionalParam(status, "conditions", json::Array(), &conditions);
       if (error)
          return error;
 
-      if (conditions.size() > 0)
+      if (conditions.getSize() > 0)
       {
          boost::posix_time::ptime latestTransitionTime;
 
          for (const json::Value& val : conditions)
          {
-            if (val.type() != json::ObjectType)
+            if (!val.isObject())
                continue;
 
-            const json::Object& condition = val.get_obj();
+            const json::Object& condition = val.getObject();
 
             std::string type;
             error = json::readObject(condition,
@@ -1036,10 +1038,10 @@ std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
 {
    for (const json::Value& nodeValue : nodes)
    {
-      if (nodeValue.type() != json::ObjectType)
+      if (!nodeValue.isObject())
          continue;
 
-      const json::Object& nodeObj = nodeValue.get_obj();
+      const json::Object& nodeObj = nodeValue.getObject();
 
       json::Object status;
       Error error = json::readObject(nodeObj,
@@ -1064,10 +1066,10 @@ std::vector<std::string> getIpAddressesForNode(const json::Array& nodes,
       std::vector<std::string> ipAddresses;
       for (const json::Value& addressValue : addresses)
       {
-         if (addressValue.type() != json::ObjectType)
+         if (!addressValue.isObject())
             continue;
 
-         const json::Object& addressObject = addressValue.get_obj();
+         const json::Object& addressObject = addressValue.getObject();
 
          std::string type, address;
          error = json::readObject(addressObject,

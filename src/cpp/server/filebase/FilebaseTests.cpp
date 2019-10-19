@@ -50,27 +50,27 @@ test_context("data")
    test_that("a simple value can be set")
    {
       Filebase base;
-      base.setValue("root/v1", "1");
-      expect_true(base.get("root/v1").get_str() == "1");
+      base.setValue("root/v1", core::json::Value("1"));
+      expect_true(base.get("root/v1").getString() == "1");
    }
 
    test_that("long paths are supported")
    {
       Filebase base;
-      base.setValue("root/child/and/another/child/v2", "2");
-      expect_true(base.get("root/child/and/another/child/v2").get_str() == "2");
+      base.setValue("root/child/and/another/child/v2", core::json::Value("2"));
+      expect_true(base.get("root/child/and/another/child/v2").getString() == "2");
    }
 
    test_that("simple values can be removed")
    {
       Filebase base;
-      base.setValue("root/a/a", "A");
-      base.setValue("root/a/b", "B");
-      base.setValue("root/c", "C");
-      expect_true(base.get("root/a/b").get_str() == "B");
+      base.setValue("root/a/a", core::json::Value("A"));
+      base.setValue("root/a/b", core::json::Value("B"));
+      base.setValue("root/c", core::json::Value("C"));
+      expect_true(base.get("root/a/b").getString() == "B");
       base.remove("root/a");
-      expect_true(base.get("root/a/b").type() == core::json::NullType);
-      expect_true(base.get("root/c").get_str() == "C");
+      expect_true(base.get("root/a/b").isNull());
+      expect_true(base.get("root/c").getString() == "C");
    }
 
    test_that("complex values can be retrieved")
@@ -82,9 +82,9 @@ test_context("data")
       complex["c"] = 15;
       base.setValue("root/complex", complex);
 
-      expect_true(base.get("root/complex/a").get_str() == "A");
-      expect_true(base.get("root/complex/b").get_bool() == false);
-      expect_true(base.get("root/complex/c").get_int() == 15);
+      expect_true(base.get("root/complex/a").getString() == "A");
+      expect_true(base.get("root/complex/b").getBool() == false);
+      expect_true(base.get("root/complex/c").getInt() == 15);
    }
 
    test_that("data snapshots work")
@@ -92,14 +92,14 @@ test_context("data")
       Filebase base;
 
       // create a simple heirarchy
-      base.setValue("root/v1", "1");
-      base.setValue("root/v2", "2");
-      base.setValue("root/v3/v4", "34");
+      base.setValue("root/v1", core::json::Value("1"));
+      base.setValue("root/v2", core::json::Value("2"));
+      base.setValue("root/v3/v4", core::json::Value("34"));
 
       // take a snapshot from the root
       core::json::Value data = base.get("root");
       std::ostringstream ss;
-      core::json::write(data, ss);
+      data.write(ss);
 
       // verify that the snapshot is represented correctly in json
       expect_true(ss.str() ==
@@ -111,9 +111,9 @@ test_context("data")
    {
       Filebase base;
 
-      base.setValue("root/v1", "1");
-      base.setValue("root/v2", "2");
-      base.setValue("root/v3", "3");
+      base.setValue("root/v1", core::json::Value("1"));
+      base.setValue("root/v2", core::json::Value("2"));
+      base.setValue("root/v3", core::json::Value("3"));
 
       testListener listener;
       boost::function<void(const std::string&, core::json::Value)> listenFn =
@@ -126,7 +126,7 @@ test_context("data")
 
       core::json::Value data = listener.val;
       std::ostringstream ss;
-      core::json::write(data, ss);
+      data.write(ss);
 
       expect_true(ss.str() ==
                   "{\"v2\":\"2\",\"v3\":\"3\"}");
@@ -135,7 +135,7 @@ test_context("data")
    test_that("child_added events are fired")
    {
       Filebase base;
-      base.setValue("root/v1", "1");
+      base.setValue("root/v1", core::json::Value("1"));
       testListener listener;
 
       boost::function<void(const std::string&, core::json::Value)> listenFn =
@@ -147,7 +147,7 @@ test_context("data")
       // first fire for existing data
       expect_true(listener.fired == 1);
       expect_true(listener.key == "v1");
-      base.setValue("root/v2", "2");
+      base.setValue("root/v2", core::json::Value("2"));
 
       // second fire for new data
       expect_true(listener.fired == 2);
@@ -157,8 +157,8 @@ test_context("data")
    test_that("child_removed events are fired")
    {
       Filebase base;
-      base.setValue("root/v2", "2");
-      base.setValue("root/v3", "3");
+      base.setValue("root/v2", core::json::Value("2"));
+      base.setValue("root/v3", core::json::Value("3"));
       testListener listener;
 
       boost::function<void(const std::string&, core::json::Value)> listenFn =
@@ -177,8 +177,8 @@ test_context("data")
    test_that("one-time event callbacks run only once")
    {
       Filebase base;
-      base.setValue("root/v2", "2");
-      base.setValue("root/v3", "3");
+      base.setValue("root/v2", core::json::Value("2"));
+      base.setValue("root/v3", core::json::Value("3"));
       testListener listener;
 
       boost::function<void(const std::string&, core::json::Value)> listenFn =
@@ -197,8 +197,8 @@ test_context("data")
    test_that("callbacks can be deregistered")
    {
       Filebase base;
-      base.setValue("root/v2", "2");
-      base.setValue("root/v3", "3");
+      base.setValue("root/v2", core::json::Value("2"));
+      base.setValue("root/v3", core::json::Value("3"));
       testListener listener;
 
       boost::function<void(const std::string&, core::json::Value)> listenFn =
@@ -219,10 +219,10 @@ test_context("data")
    test_that("start queries return only matching nodes")
    {
       Filebase base;
-      base.setValue("root/v1", "one");
-      base.setValue("root/v2", "two");
-      base.setValue("root/v3", "three");
-      base.setValue("root/v4", "four");
+      base.setValue("root/v1", core::json::Value("one"));
+      base.setValue("root/v2", core::json::Value("two"));
+      base.setValue("root/v3", core::json::Value("three"));
+      base.setValue("root/v4", core::json::Value("four"));
       testListener listener;
 
       boost::function<void(const std::string&, core::json::Value)> listenFn =
@@ -235,15 +235,15 @@ test_context("data")
       expect_true(listener.fired == 2);
 
       // should continue to fire for new data
-      base.setValue("root/v5", "2");
+      base.setValue("root/v5", core::json::Value("2"));
       expect_true(listener.fired == 3);
    }
 
    test_that("parents report a change when children change")
    {
       Filebase base;
-      base.setValue("root/foo/bar", "bar");
-      base.setValue("root/foo/baz", "baz");
+      base.setValue("root/foo/bar", core::json::Value("bar"));
+      base.setValue("root/foo/baz", core::json::Value("baz"));
       testListener listener;
 
       boost::function<void(const std::string&, core::json::Value)> listenFn =
@@ -256,7 +256,7 @@ test_context("data")
       expect_true(listener.fired == 0);
 
       // change a child
-      base.setValue("root/foo/baz", "quux");
+      base.setValue("root/foo/baz", core::json::Value("quux"));
       expect_true(listener.fired == 1);
    }
 
@@ -280,7 +280,7 @@ test_context("data")
 
       core::json::Value data = base.get("/");
       std::ostringstream ss;
-      core::json::write(data, ss);
+      data.write(ss);
 
       expect_true(ss.str() ==
                   "{\"bar\":{\"baz\":\"1\"},\"foo\":\"2\"}");
@@ -304,17 +304,17 @@ test_context("data")
       expect_true(listener.fired == 1);
       expect_true(listener.key == "valtest");
 
-      base.setValue("/valtest", false);
+      base.setValue("/valtest", core::json::Value(false));
 
       expect_true(listener.fired == 2);
       expect_true(listener.key == "valtest");
-      expect_true(listener.val.get_bool() == false);
+      expect_true(listener.val.getBool() == false);
 
-      base.setValue("/valtest", true);
+      base.setValue("/valtest", core::json::Value(true));
 
       expect_true(listener.fired == 3);
       expect_true(listener.key == "valtest");
-      expect_true(listener.val.get_bool() == true);
+      expect_true(listener.val.getBool() == true);
    }
 
    test_that("event listeners are reattached after a node is recreated")
@@ -333,7 +333,7 @@ test_context("data")
       expect_true(listener.key == "testval");
 
       // set value and verify listener fires
-      base.setValue("/val/testval", true);
+      base.setValue("/val/testval", core::json::Value(true));
       expect_true(listener.fired == 2);
       expect_true(listener.key == "testval");
 
@@ -341,7 +341,7 @@ test_context("data")
       base.remove("/val");
 
       // set value again and verify that it it's fired again
-      base.setValue("/val/testval", false);
+      base.setValue("/val/testval", core::json::Value(false));
       expect_true(listener.fired == 3);
       expect_true(listener.key == "testval");
    }

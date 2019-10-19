@@ -35,7 +35,7 @@ Error renderView(const std::string& name,
                     std::ostream& ostr)
 {
    std::string userFileName = "user-" + name +".html";
-   FilePath userTemplate = rstudio::admin::options().wwwPath().childPath("templates/" + userFileName);
+   FilePath userTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/" + userFileName);
    return core::text::renderTemplate(userTemplate, vars, ostr);
 }
 
@@ -100,7 +100,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
    vars["username_encoded"] = core::http::util::urlEncode(username);
    vars["impersonate_button"] = impersonateButton;
    vars["view"] = viewOstr.str();
-   FilePath userTemplate = rstudio::admin::options().wwwPath().childPath("templates/user.html");
+   FilePath userTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/user.html");
    return core::text::renderTemplate(userTemplate, vars, ostr);
 }
 

@@ -19,7 +19,7 @@
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/date_time/posix_time/posix_time_types.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <impls/ApiBase.hpp>
 #include <impls/FrameworkCommunicator.hpp>

@@ -24,7 +24,7 @@
 #include <boost/thread.hpp>
 #include <boost/variant.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 
 namespace rstudio {

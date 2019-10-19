@@ -19,9 +19,9 @@
 #include <boost/asio.hpp>
 #include <boost/function.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/http/AsyncClient.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <impls/Job.hpp>
 

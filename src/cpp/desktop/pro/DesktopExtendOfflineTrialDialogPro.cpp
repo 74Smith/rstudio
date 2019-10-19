@@ -70,14 +70,14 @@ void ExtendOfflineTrialDialog::generate()
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(),
                 tr("Failed to generate offline trial activation."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
    }
 }
 
 void ExtendOfflineTrialDialog::activateFile()
 {
    std::string loadPath =
-         core::system::userHomePath().complete("offline-extend-trial-response.txt").absolutePathNative();
+         core::system::userHomePath().completePath("offline-extend-trial-response.txt").getAbsolutePathNative();
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Open Offline Evaluation Activation File"),
             QString::fromStdString(loadPath));
@@ -102,7 +102,7 @@ void ExtendOfflineTrialDialog::activateFile()
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(),
                 tr("Failed to activate offline evaluation."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
    }
 }
 
@@ -117,7 +117,7 @@ void ExtendOfflineTrialDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("offline-extend-trial-request").absolutePathNative();
+   std::string savePath = core::system::userHomePath().completePath("offline-extend-trial-request").getAbsolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Evaluation Extension Request File"),
@@ -134,7 +134,7 @@ void ExtendOfflineTrialDialog::save(const QString& requestText)
       ui->savedFileLabel->setText(QString());
       showError(this, desktop::activation().editionName(),
                 tr("Unable to create offline evaluation extension request file."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
       return;
    }
    ui->savedFileLabel->setText(fileName);

@@ -18,7 +18,7 @@
 
 #include <set>
 #include <string>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 namespace rstudio {
 namespace job_launcher {

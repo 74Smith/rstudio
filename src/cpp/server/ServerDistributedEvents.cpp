@@ -85,23 +85,23 @@ void handleError(const Error& error)
 
 bool isProjectPid(const core::FilePath& pidFile, const std::string& projectId)
 {
-   return pidFile.parent().filename() == projectId;
+   return pidFile.getParent().getFilename() == projectId;
 }
 
 bool isSessionPid(const core::FilePath& pidFile, const std::string& sessionId)
 {
-   return (pidFile.stem() == sessionId) || (boost::ends_with(sessionId, pidFile.stem()));
+   return (pidFile.getStem() == sessionId) || (boost::ends_with(sessionId, pidFile.getStem()));
 }
 
 bool accumulateStreams(const core::FilePath& filePath,
                        boost::function<bool(const core::FilePath&)> validator,
                        std::vector<FilePath>* pStreamPaths)
 {
-   if (!filePath.isDirectory() && filePath.extensionLowerCase() == ".pid")
+   if (!filePath.isDirectory() && filePath.getExtensionLowerCase() == ".pid")
    {
       if (validator(filePath))
       {
-         FilePath streamFile(filePath.parent().childPath(filePath.stem()));
+         FilePath streamFile(filePath.getParent().completeChildPath(filePath.getStem()));
          if (streamFile.exists())
             pStreamPaths->push_back(streamFile);
       }
@@ -192,8 +192,8 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
    }
 
    // get the system username of the user that initiated the request
-   core::system::user::User user;
-   error = core::system::user::userFromUsername(username, &user);
+   core::system::User user;
+   error = core::system::User::getUserFromIdentifier(username, user);
    if (error)
    {
       // if we can't get the user details, we can't reliably connect
@@ -201,7 +201,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
       LOG_ERROR(error);
       return error;
    }
-   std::string systemUsername = user.username;
+   std::string systemUsername = user.getUsername();
 
    // currently, there is no locally running workspaces executable on each machine
    // workspaces requests are proxied through a singular node
@@ -218,7 +218,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
          {
             // no next-project param
             json::Array params;
-            params.push_back("");
+            params.push_back(json::Value(""));
 
             // send abort method asynchronously
             server_core::sessions::sendMethodToSession(
@@ -244,7 +244,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
          else if (eventType == DistEvtSuspendSessions)
          {
             json::Array params;
-            params.push_back(true);
+            params.push_back(json::Value(true));
 
             // send suspend method asynchronously
             server_core::sessions::sendMethodToSession(
@@ -350,14 +350,14 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
 
    // parse the event definition
    json::Value reqVal;
-   if (!json::parse(request.body(), &reqVal) ||
-       reqVal.type() != json::ObjectType)
+   if (reqVal.parse(request.body()) ||
+       !reqVal.isObject())
    {
       return Error(json::errc::ParseError, ERROR_LOCATION);
    }
 
    // extract event parameters from the session
-   const json::Object& req = reqVal.get_obj();
+   const json::Object& req = reqVal.getObject();
    std::string target, targetType, originSessionId;
    Error error = json::readObject(req,
                                   kDistEvtTargetType, &targetType,
@@ -408,7 +408,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    // enumerate all the local session streams
    FilePath sessionsDir(core::system::getenv(kSessionTmpDirEnvVar));
    std::vector<FilePath> streamPaths;
-   error = sessionsDir.childrenRecursive(boost::bind(
+   error = sessionsDir.getChildrenRecursive(boost::bind(
                    accumulateStreams, _2, validator, &streamPaths));
    if (error)
       return error;
@@ -417,7 +417,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    BOOST_FOREACH(const FilePath& streamPath, streamPaths)
    {
       // don't emit events to the originating session
-      if (streamPath.stem() == originSessionId)
+      if (streamPath.getStem() == originSessionId)
          continue;
 
       // create async client

@@ -20,7 +20,7 @@
 
 #include <boost/noncopyable.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/ProgramStatus.hpp>
 
 namespace rstudio_boost {

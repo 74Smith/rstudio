@@ -105,9 +105,9 @@ SEXP invokeServerRpc(const std::string& method, const json::Object& request)
    result = r::sexp::create(rpcResult, &protect);
 
    // log an R error if the RPC returns an error
-   if (response.error().type() == json::ObjectType)
+   if (response.error().isObject())
    {
-      r::exec::error(json::write(response.error()));
+      r::exec::error(response.error().write());
       return R_NilValue;
    }
 
@@ -283,20 +283,20 @@ jobs::JobState adjustJobState(const std::string& jobId,
    auto launcherJob = cachedJob->second;
    if (launcherJob.exitCode == boost::none)
    {
-      if (job.empty())
+      if (job.isEmpty())
       {
          core::json::Value rpcResult;
          std::string method("/job_launcher_rpc/get_job");
          core::json::JsonRpcRequest request;
          request.method = method;
-         request.params.push_back(jobId);
+         request.params.push_back(json::Value(jobId));
          Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
          if (error)
          {
             LOG_ERROR(error);
             return reportedState;
          }
-         error = json::readObject(rpcResult.get_obj(), "job", &job);
+         error = json::readObject(rpcResult.getObject(), "job", &job);
          if (error)
          {
             LOG_ERROR(error);
@@ -348,18 +348,18 @@ Error handleJobStatusChange(const std::string& jobId,
    {
       // Job we've never seen...
       // OR a non-session Job we know about but the JobsApi doesn't
-      if (job.empty())
+      if (job.isEmpty())
       {
          core::json::Value rpcResult;
          std::string method("/job_launcher_rpc/get_job");
          core::json::JsonRpcRequest request;
          request.method = method;
-         request.params.push_back(jobId);
+         request.params.push_back(json::Value(jobId));
          Error error = server_rpc::invokeServerRpc(method, request.toJsonObject(), &rpcResult);
          if (error)
             return error;
 
-         error = json::readObject(rpcResult.get_obj(), "job", &job);
+         error = json::readObject(rpcResult.getObject(), "job", &job);
          if (error)
             return error;
       }
@@ -573,19 +573,19 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onComp
             return;
          }
 
-         if (response.error().type() == json::ObjectType)
+         if (response.error().isObject())
          {
             recordResult(false, onCompleted);
             return;
          }
 
-         if (response.result().type() != json::BooleanType)
+         if (!response.result().isBool())
          {
             recordResult(false, onCompleted);
             return;
          }
 
-         bool result = response.result().get_bool();
+         bool result = response.result().getBool();
 
          recordResult(result, onCompleted);
       },
@@ -650,7 +650,7 @@ SEXP rs_launcherJobsFeatureAvailable()
       return r::sexp::create(false, &protect);
    }
 
-   if (response.error().type() == json::ObjectType)
+   if (response.error().isObject())
    {
       return r::sexp::create(false, &protect);
    }
@@ -682,7 +682,7 @@ void refreshJobs()
     [](const json::Value& rpcResult)
     {
        json::Array jobs;
-       Error error = json::readObject(rpcResult.get_obj(), "jobs", &jobs);
+       Error error = json::readObject(rpcResult.getObject(), "jobs", &jobs);
        if (error)
        {
           LOG_ERROR(error);
@@ -696,7 +696,7 @@ void refreshJobs()
 
        for (const auto& jobValue : jobs)
        {
-          error = addLauncherJob(jobValue.get_obj(), lock);
+          error = addLauncherJob(jobValue.getObject(), lock);
           if (error)
              LOG_ERROR(error);
        }
@@ -739,8 +739,8 @@ Error resetJobs(const json::JsonRpcRequest& /*request*/,
 Error getJobContainerUser(const json::JsonRpcRequest& request,
                           json::JsonRpcResponse* pResponse) // see also rs_launcherJobContainerUser
 {
-   core::system::user::User user;
-   Error error = core::system::user::currentUser(&user);
+   core::system::User user;
+   Error error = core::system::User::getCurrentUser(user);
    if (error)
    {
       LOG_ERROR(error);
@@ -748,10 +748,10 @@ Error getJobContainerUser(const json::JsonRpcRequest& request,
    }
 
    json::Object containerUser;
-   containerUser["username"] = user.username;
-   containerUser["run_as_user_id"] =  static_cast<int>(user.userId);
-   containerUser["run_as_group_id"] = static_cast<int>(user.groupId);
-   containerUser["home_dir"] = user.homeDirectory;
+   containerUser["username"] = user.getUsername();
+   containerUser["run_as_user_id"] =  static_cast<int>(user.getUserId());
+   containerUser["run_as_group_id"] = static_cast<int>(user.getGroupId());
+   containerUser["home_dir"] = user.getHomePath().getAbsolutePath();
 
    pResponse->setResult(containerUser);
    return Success();
@@ -764,8 +764,8 @@ SEXP rs_launcherStartStatusStream(SEXP jobIdSEXP)
 
    core::json::JsonRpcRequest request;
    request.method = method;
-   request.params.push_back(getSessionId());
-   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
+   request.params.push_back(json::Value(getSessionId()));
+   request.params.push_back(json::Value(r::sexp::safeAsString(jobIdSEXP)));
 
    return invokeServerRpc(method, request.toJsonObject());
 }
@@ -776,8 +776,8 @@ SEXP rs_launcherStopStatusStream(SEXP jobIdSEXP)
 
    core::json::JsonRpcRequest request;
    request.method = method;
-   request.params.push_back(getSessionId());
-   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
+   request.params.push_back(json::Value(getSessionId()));
+   request.params.push_back(json::Value(r::sexp::safeAsString(jobIdSEXP)));
 
    return invokeServerRpc(method, request.toJsonObject());
 }
@@ -790,8 +790,8 @@ SEXP rs_launcherStreamOutput(SEXP jobIdSEXP, SEXP listeningSEXP)
 
    core::json::JsonRpcRequest request;
    request.method = method;
-   request.params.push_back(getSessionId());
-   request.params.push_back(r::sexp::safeAsString(jobIdSEXP));
+   request.params.push_back(json::Value(getSessionId()));
+   request.params.push_back(json::Value(r::sexp::safeAsString(jobIdSEXP)));
 
    return invokeServerRpc(method, request.toJsonObject());
 }
@@ -805,8 +805,8 @@ SEXP rs_launcherStopJob(SEXP sexpId, SEXP sexpForce)
 
    core::json::JsonRpcRequest request;
    request.method = method;
-   request.params.push_back(id);
-   request.params.push_back(command);
+   request.params.push_back(json::Value(id));
+   request.params.push_back(json::Value(command));
 
    return invokeServerRpc(method, request.toJsonObject());
 }
@@ -816,8 +816,8 @@ SEXP rs_launcherJobContainerUser() // see also getJobContainerUser
 {
    r::sexp::Protect protect;
 
-   core::system::user::User user;
-   Error error = core::system::user::currentUser(&user);
+   core::system::User user;
+   Error error = core::system::User::getCurrentUser(user);
    if (error)
    {
       LOG_ERROR(error);
@@ -825,9 +825,9 @@ SEXP rs_launcherJobContainerUser() // see also getJobContainerUser
    }
 
    r::sexp::ListBuilder builder(&protect);
-   builder.add("uid", static_cast<int>(user.userId));
-   builder.add("gid", static_cast<int>(user.groupId));
-   builder.add("home", user.homeDirectory);
+   builder.add("uid", static_cast<int>(user.getUserId()));
+   builder.add("gid", static_cast<int>(user.getGroupId()));
+   builder.add("home", user.getHomePath().getAbsolutePath());
 
    return r::sexp::create(builder, &protect);
 }
@@ -882,8 +882,8 @@ void streamOutput(const std::string& jobId,
 
    core::json::JsonRpcRequest request;
    request.method = method;
-   request.params.push_back(getSessionId());
-   request.params.push_back(jobId);
+   request.params.push_back(json::Value(getSessionId()));
+   request.params.push_back(json::Value(jobId));
 
    return invokeServerRpcAsync(method, request.toJsonObject(), [](const json::Value&){}, onRpcError);
 }

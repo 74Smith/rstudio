@@ -17,7 +17,7 @@
 
 #include <boost/algorithm/string/replace.hpp>
 
-#include <core/system/PosixUser.hpp>
+#include <shared_core/system/User.hpp>
 
 #include "Constants.hpp"
 #include "Options.hpp"
@@ -25,7 +25,6 @@
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
-using namespace rstudio::core::system::user;
 
 namespace rstudio {
 namespace job_launcher {
@@ -36,15 +35,15 @@ namespace command_utils {
 Error
 getUserHomeDir(const std::string& username, FilePath* pHomeDir)
 {
-   User userDetails;
-   Error error = userFromUsername(username, &userDetails);
+   User user;
+   Error error = User::getUserFromIdentifier(username, user);
    if (error)
    {
       LOG_ERROR(error);
       return error;
    }
 
-   FilePath homeDir(userDetails.homeDirectory);
+   FilePath homeDir = user.getUserHomePath();
    if (!homeDir.exists())
       return systemError(boost::system::errc::no_such_file_or_directory,
                          "Failed to find home directory for user " + username,
@@ -109,7 +108,7 @@ runCommandAsync(AsioProcessSupervisor& supervisor,
    Error error = getUserHomeDir(realUser, &userHome);
    if (error)
       return error;
-   std::string workingDir = userHome.absolutePath();
+   std::string workingDir = userHome.getAbsolutePath();
 
    // Copy and modify the environment
    std::vector<std::pair<std::string, std::string>> envCopy = environment;

@@ -20,7 +20,7 @@
 #include <boost/bind.hpp>
 
 #include <core/activation/Activation.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
@@ -114,7 +114,7 @@ core::Error RemoteLicense::runLicenseManager(
       argList.push_back(QString::fromStdString(arg));
    }
 
-   if (options.workingDir.empty())
+   if (options.workingDir.isEmpty())
    {
       core::activation::setLicenseExpired();
       LOG_ERROR_MESSAGE("Cannot start license manager with incomplete path");
@@ -122,11 +122,11 @@ core::Error RemoteLicense::runLicenseManager(
    }
 
    pLicenseManagerProcess_->setWorkingDirectory(
-      QString::fromStdString(options.workingDir.absolutePath()));
+      QString::fromStdString(options.workingDir.getAbsolutePath()));
 
    // QProcess doesn't find the program with just the executable name, even in the same
    // path we tell it to use as working-dir
-   core::FilePath fullExe = options.workingDir.complete(exe);
+   core::FilePath fullExe = options.workingDir.completePath(exe);
 
    connect(pLicenseManagerProcess_.get(),
            SIGNAL(finished(int, QProcess::ExitStatus)),
@@ -157,7 +157,7 @@ core::Error RemoteLicense::runLicenseManager(
    checkInitialLicenseTimer_.start(0 /*fire when idle*/);
 
    startLeaseAcquisitionTimer_.restart();
-   pLicenseManagerProcess_->start(QString::fromStdString(fullExe.absolutePath()), argList);
+   pLicenseManagerProcess_->start(QString::fromStdString(fullExe.getAbsolutePath()), argList);
 
    return Success();
 }

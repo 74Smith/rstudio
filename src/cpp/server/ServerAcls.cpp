@@ -79,7 +79,7 @@ void sendAclRequestError(
 
    // write result into the request
    std::ostringstream oss;
-   json::write(result, oss);
+   result.write(oss);
    pConnection->response().setBody(oss.str());
 
    pConnection->writeResponse();
@@ -95,7 +95,7 @@ void aclRequestHandler(
    if (!aclsHelperPath.exists())
    {
       LOG_ERROR_MESSAGE("ACL helper binary does not exist at " +
-                        aclsHelperPath.absolutePath());
+                        aclsHelperPath.getAbsolutePath());
 
       sendAclRequestError(pConnection);
       return;
@@ -103,8 +103,8 @@ void aclRequestHandler(
 
    // get requesting userid
    json::Value value;
-   if (!json::parse(request.body(), &value) ||
-       value.type() != json::ObjectType)
+   if (value.parse(request.body()) ||
+       !value.isObject())
    {
       LOG_ERROR_MESSAGE("ACL request ill-formed: " + request.body());
 
@@ -113,7 +113,7 @@ void aclRequestHandler(
    }
 
    int uid;
-   const json::Object& requestObject = value.get_obj();
+   const json::Object& requestObject = value.getObject();
 
    Error error = json::readObject(requestObject, kAclRequestUid, &uid);
    if (error)
@@ -135,7 +135,7 @@ void aclRequestHandler(
    options.redirectStdErrToStdOut = false;
 
    error = supervisor().runProgram(
-            aclsHelperPath.absolutePath(),
+            aclsHelperPath.getAbsolutePath(),
             args,
             request.body(),
             options,

@@ -1193,7 +1193,7 @@ Error LicenseEngine::installLicenseFile(
    QString msg = tr("Activating license file");
 
    QStringList args;
-   args.push_back(QString::fromStdString(licenseFilePath.absolutePath()));
+   args.push_back(QString::fromStdString(licenseFilePath.getAbsolutePath()));
 
    return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("activate-file"), args, title, msg, 0/*showDialogDelayMs*/,

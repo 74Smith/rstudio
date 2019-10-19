@@ -104,7 +104,7 @@ void FilebaseContainerNode::addChild(const std::string &name,
 
    // if there's non-null content, fire a child_added event
    const core::json::Value& data = node->dataSnapshot();
-   if (data.type() != core::json::NullType)
+   if (data.isNull())
       fireEvent(ChildAdded, name, data);
 }
 
@@ -226,8 +226,8 @@ FilebaseValueNode::FilebaseValueNode(const std::string& key,
 
 void FilebaseValueNode::setValue(core::json::Value val)
 {
-   if (val.type() == core::json::StringType &&
-       std::string(val.get_str()) == TIMESTAMP_KEY)
+   if (val.isString() &&
+       std::string(val.getString()) == TIMESTAMP_KEY)
    {
       struct timeval time;
       gettimeofday(&time, NULL);

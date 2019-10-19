@@ -18,7 +18,7 @@
 
 #include <iostream>
 #include <string>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/activation/LicenseError.hpp>
 
 #include "ActivationSystem.hpp"

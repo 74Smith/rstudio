@@ -10,7 +10,7 @@
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 
@@ -103,7 +103,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    {
       if (!mount.from.exists())
       {
-         std::string errMsg = "Directory " + mount.from.absolutePath()
+         std::string errMsg = "Directory " + mount.from.getAbsolutePath()
                               + " doesn't exist";
          program_options::reportError(errMsg, ERROR_LOCATION);
          return ProgramStatus::exitFailure();
@@ -111,7 +111,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
 
       if (!mount.to.exists())
       {
-         std::string errMsg = "Directory " + mount.to.absolutePath()
+         std::string errMsg = "Directory " + mount.to.getAbsolutePath()
                               + " doesn't exist";
          program_options::reportError(errMsg, ERROR_LOCATION);
          return ProgramStatus::exitFailure();
@@ -120,9 +120,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       // verify that the 'to' masks the 'from' if requested
       else if (mount.maskRequired && !mount.from.isWithin(mount.to))
       {
-         std::string errMsg = "Mount " + mount.from.absolutePath() +
+         std::string errMsg = "Mount " + mount.from.getAbsolutePath() +
                               " must be within " +
-                              mount.to.absolutePath();
+                              mount.to.getAbsolutePath();
          program_options::reportError(errMsg, ERROR_LOCATION);
          return ProgramStatus::exitFailure();
       }

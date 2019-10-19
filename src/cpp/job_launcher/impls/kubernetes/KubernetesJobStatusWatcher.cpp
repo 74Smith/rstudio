@@ -18,7 +18,7 @@
 #include <boost/date_time.hpp>
 
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -325,7 +325,7 @@ void KubernetesJobStatusWatcher::onEvent(const json::Object& event,
    if (kind != "Event")
    {
       LOG_WARNING_MESSAGE("Received non event object while watching events: " + kind +
-                          ", json: " + json::write(event));
+                          ", json: " + event.write());
       return;
    }
 
@@ -486,7 +486,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    if (kind != "Pod")
    {
       LOG_WARNING_MESSAGE("Received non pod object while watching pods: " + kind +
-                          ", json: " + json::write(podUpdate));
+                          ", json: " + podUpdate.write());
       return;
    }
 
@@ -587,10 +587,10 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
 
    for (const json::Value& val : conditions)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
          continue;
 
-      const json::Object& condition = val.get_obj();
+      const json::Object& condition = val.getObject();
 
       std::string lastTransitionTime;
       error = json::getOptionalParam(condition, "lastTransitionTime", std::string(), &lastTransitionTime);
@@ -640,10 +640,10 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
    boost::optional<int> exitCode;
    for (const json::Value& val : containerStatuses)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
          continue;
 
-      const json::Object& containerStatus = val.get_obj();
+      const json::Object& containerStatus = val.getObject();
 
       json::Object state;
       error = json::readObject(containerStatus, "state", &state);
@@ -668,7 +668,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
          return;
       }
 
-      if (!running.empty())
+      if (!running.isEmpty())
       {
          std::string startedAt;
          error = json::readObject(running, "startedAt", &startedAt);
@@ -690,7 +690,7 @@ void KubernetesJobStatusWatcher::onPodUpdate(const json::Object& podUpdate,
              startedPtime > lastUpdateTime)
             lastUpdateTime = startedPtime;
       }
-      else if (!terminated.empty())
+      else if (!terminated.isEmpty())
       {
          int code;
          error = json::readObject(terminated,
@@ -860,11 +860,11 @@ void KubernetesJobStatusWatcher::onServiceUpdate(const json::Object& serviceUpda
    if (kind != "Service")
    {
       LOG_WARNING_MESSAGE("Received non service object while watching services: " + kind +
-                          ", json: " + json::write(serviceUpdate));
+                          ", json: " + serviceUpdate.write());
       return;
    }
 
-   // if the service was deleted, we don't care about it as it likely indicates
+   // if the service was deleted.write(we don't care about it as it likely indicates
    // that the job was deleted - simply ignore the update
    if (type == "DELETED")
       return;
@@ -1028,7 +1028,7 @@ bool KubernetesJobStatusWatcher::handleWatchError(const json::Object& watchObj,
       }
 
       onError(systemError(boost::system::errc::protocol_error,
-                          "Received unexpected error object from Kubernetes: " + json::write(watchObj),
+                          "Received unexpected error object from Kubernetes: " + watchObj.write(),
                           ERROR_LOCATION),
               watchType,
               clearResourceVersion,
@@ -1049,7 +1049,7 @@ void KubernetesJobStatusWatcher::onError(const core::Error& error,
    std::string typeStr = watchTypeToStr(type);
 
    // error occured - keep retrying to connect using an exponential back-off strategy
-   if (error.code() != boost::asio::error::connection_reset)
+   if (error.getCode() != boost::asio::error::connection_reset)
    {
       if (logError)
          LOG_ERROR(error);

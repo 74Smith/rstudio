@@ -70,14 +70,14 @@ void ActivateTrialDialog::generate()
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(),
                 tr("Failed to generate offline trial activation."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
    }
 }
 
 void ActivateTrialDialog::activate()
 {
    std::string loadPath =
-         core::system::userHomePath().complete("TrialResponse.txt").absolutePathNative();
+         core::system::userHomePath().completePath("TrialResponse.txt").getAbsolutePathNative();
    QString fileName = QFileDialog::getOpenFileName(
             this, tr("Open Offline Evaluation Activation File"),
             QString::fromStdString(loadPath));
@@ -101,7 +101,7 @@ void ActivateTrialDialog::activate()
    {
       LOG_ERROR(error);
       showError(this, desktop::activation().editionName(), tr("Failed to activate offline evaluation."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
    }
 }
 
@@ -116,7 +116,7 @@ void ActivateTrialDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("TrialRequest").absolutePathNative();
+   std::string savePath = core::system::userHomePath().completePath("TrialRequest").getAbsolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Evaluation Request File"),
@@ -133,7 +133,7 @@ void ActivateTrialDialog::save(const QString& requestText)
       ui->savedFileLabel->setText(QString());
       showError(this, desktop::activation().editionName(),
                 tr("Unable to create offline evaluation request file."),
-                QString::fromStdString(error.summary()));
+                QString::fromStdString(error.getSummary()));
       return;
    }
    ui->savedFileLabel->setText(fileName);

@@ -21,7 +21,7 @@
 
 #include <boost/function.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/http/Header.hpp>
 
 #include <websocketpp/config/asio_client.hpp>

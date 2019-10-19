@@ -1,6 +1,6 @@
 #include <boost/asio/signal_set.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <websocketpp/config/asio_client.hpp>
@@ -69,7 +69,7 @@ websocketpp::lib::shared_ptr<boost::asio::ssl::context> tlsInit(websocketpp::con
 
 int main(int argc, char** argv)
 {
-   initializeStderrLog("wsexec", kLogLevelInfo);
+   initializeStderrLog("wsexec", log::LogLevel::INFO);
 
    if (argc < 2)
       return exitFailure("No auth token specified", ERROR_LOCATION);

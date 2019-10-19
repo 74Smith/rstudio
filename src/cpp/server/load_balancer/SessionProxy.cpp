@@ -15,7 +15,7 @@
 
 #include "SessionProxy.hpp"
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>

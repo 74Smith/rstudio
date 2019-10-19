@@ -8,7 +8,7 @@
 #ifndef MONITOR_EVENT_UTILS_HPP
 #define MONITOR_EVENT_UTILS_HPP
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <monitor/events/Event.hpp>
 

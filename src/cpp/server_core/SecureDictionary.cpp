@@ -26,7 +26,7 @@
 #include <boost/interprocess/allocators/allocator.hpp>
 #include <boost/interprocess/containers/string.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 
 namespace rstudio {
@@ -304,7 +304,7 @@ const char* SecureDictionary::get(const std::string& key) const
 Error SecureDictionary::set(const std::string& key, const std::string& value)
 {
    Error error = pImpl_->set(key, value);
-   if (error.code() == boost::system::errc::not_enough_memory)
+   if (error.getCode() == boost::system::errc::not_enough_memory)
    {
       // allocate a new dictionary and copy the old one to it
       Impl* pDict = new Impl();

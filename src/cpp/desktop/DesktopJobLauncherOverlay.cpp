@@ -122,10 +122,10 @@ public:
             std::string endpoint = "/job_launcher_rpc/get_job";
 
             json::Array params;
-            params.push_back(jobId);
+            params.push_back(json::Value(jobId));
 
             boost::shared_ptr<json::Object> pJobStatusObj = boost::make_shared<json::Object>();
-            *pJobStatusObj = jobStatusObject.get_value<json::Object>();
+            *pJobStatusObj = jobStatusObject.getValue<json::Object>();
 
             auto onResponse = [=](const http::Response& response)
             {
@@ -187,7 +187,7 @@ public:
       {
          auto onJobOutputObject = [=](const json::Object& jobOutput)
          {
-            DistributedEvent event(DistEvtLauncherJobOutput, jobOutput.get_obj());
+            DistributedEvent event(DistEvtLauncherJobOutput, jobOutput.getObject());
             deliverDistributedEvent(event);
          };
 
@@ -222,8 +222,8 @@ public:
       std::string endpoint = "/job_launcher_rpc/control_job";
 
       json::Array params;
-      params.push_back(jobId);
-      params.push_back(operation);
+      params.push_back(json::Value(jobId));
+      params.push_back(json::Value(operation));
 
       auto onResponse = boost::bind(&JobLauncherImpl::onRpcResponse,
                                     shared_from_this(),
@@ -319,7 +319,7 @@ public:
                return;
             }
 
-            std::string jsonStr = json::write(userDetails);
+            std::string jsonStr = userDetails.write();
             deliverEvent(kGetContainerUserSuccess, jsonStr);
          }
          END_LOCK_MUTEX
@@ -466,8 +466,8 @@ private:
          return;
 
       json::Array params;
-      params.push_back(std::string()); // sessionId
-      params.push_back(jobId); // jobId
+      params.push_back(json::Value(std::string())); // sessionId
+      params.push_back(json::Value(jobId)); // jobId
 
       http::Request request;
       constructRpcRequest(rpcEndpoint, params, &request);
@@ -516,10 +516,10 @@ private:
                continue;
 
             json::Value val;
-            Error error = json::parse(object, ERROR_LOCATION, &val);
+            Error error = val.parse(object);
             if (error)
             {
-               LOG_ERROR_MESSAGE("Received invalid stream object: " + object);
+               log::logErrorMessage("Received invalid stream object: " + object, ERROR_LOCATION);
                LOG_ERROR(error);
 
                RECURSIVE_LOCK_MUTEX(mutex_)
@@ -532,7 +532,7 @@ private:
                return false;
             }
 
-            if (val.type() != json::ObjectType)
+            if (!val.isObject())
             {
                LOG_ERROR_MESSAGE("Received invalid job status object: " + chunk);
 
@@ -546,7 +546,7 @@ private:
                return false;
             }
 
-            onStreamObject(val.get_obj());
+            onStreamObject(val.getObject());
          }
 
          return true;
@@ -679,13 +679,13 @@ private:
 
       if (json::isType<T>(pRpcResponse->result()))
       {
-         *pOutVal = pRpcResponse->result().get_value<T>();
+         *pOutVal = pRpcResponse->result().getValue<T>();
          return true;
       }
       else
       {
          LOG_ERROR_MESSAGE(endpoint + " endpoint returned unexpected result: " +
-                           json::write(pRpcResponse->result()));
+                              pRpcResponse->result().write());
          return false;
       }
    }
@@ -967,7 +967,7 @@ private:
       request.params = params;
 
       constructRemoteRequest(uri, "POST", pRequest);
-      pRequest->setBody(json::write(request.toJsonObject()));
+      pRequest->setBody(request.toJsonObject().write());
    }
 
    void constructDistributedEventRequest(const json::Object& distributedEventObj,
@@ -991,7 +991,7 @@ private:
       else
          constructRemoteRequest(basePath + kDistributedEventsEndpoint, "POST", pRequest);
 
-      pRequest->setBody(json::write(distributedEventObj));
+      pRequest->setBody(distributedEventObj.write());
    }
 
    boost::shared_ptr<http::IAsyncClient> createClient(const http::Request& request)
@@ -1058,11 +1058,11 @@ private:
             json::JsonRpcResponse jsonResponse;
             if (json::JsonRpcResponse::parse(response.body(), &jsonResponse))
             {
-               if (jsonResponse.error().type() == json::ObjectType)
+               if (jsonResponse.error().isObject())
                {
                   // an error occurred while sending the distributed event
                   LOG_ERROR_MESSAGE("Received error when sending distributed event: " +
-                                    json::write(jsonResponse.error()));
+                                    jsonResponse.error().write());
                }
             }
          };

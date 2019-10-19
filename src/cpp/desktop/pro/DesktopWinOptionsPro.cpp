@@ -18,6 +18,8 @@
 #include <core/Log.hpp>
 #include <core/system/RegistryKey.hpp>
 
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
 namespace desktop {
 
@@ -29,7 +31,7 @@ void readLicenseRegistry(std::string* pLicenseProxy, std::string* pLicenseServer
                              KEY_READ);
    if (error)
    {
-      if (error.code() != boost::system::errc::no_such_file_or_directory)
+      if (error != systemError(boost::system::errc::no_such_file_or_directory, core::ErrorLocation()))
       {
          LOG_ERROR(error);
       }

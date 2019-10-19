@@ -17,9 +17,9 @@
 
 #include <boost/algorithm/string/trim.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
@@ -93,7 +93,7 @@ int main(int argc, char * const argv[])
          result().reportFailed("exe path", core::activation::LicError::FAIL, error);
          return EXIT_FAILURE;
       }
-      initializeSystemLog(exePath.stem(), core::system::kLogLevelWarning, false);
+      core::system::initializeSystemLog(exePath.getStem(), core::log::LogLevel::WARN, false);
 
       // ignore SIGPIPE
       error = core::system::ignoreSignal(core::system::SigPipe);
@@ -166,7 +166,7 @@ int main(int argc, char * const argv[])
 
          // report file status
          ActivationContextFile fileCtx;
-         if (fileCtx.loadData(exePath.parent()))
+         if (fileCtx.loadData(exePath.getParent()))
          {
             std::cout << "-- License file status --" << std::endl;
             fileCtx.dispatchCommand(options.command(), options.argument());
@@ -176,7 +176,7 @@ int main(int argc, char * const argv[])
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextLocal());
          std::cout << "-- Local license status --" << std::endl;
-         if (pctx->loadData(exePath.parent()))
+         if (pctx->loadData(exePath.getParent()))
          {
             pctx->dispatchCommand(options.command(), options.argument());
          }
@@ -187,7 +187,7 @@ int main(int argc, char * const argv[])
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextRemote());
 
-         if (pctx->loadData(exePath.parent()) &&
+         if (pctx->loadData(exePath.getParent()) &&
              boost::static_pointer_cast<ActivationContextRemote>
                (pctx)->hasSavedServer())
          {
@@ -206,7 +206,7 @@ int main(int argc, char * const argv[])
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextRemote());
 
-         if (pctx->loadData(exePath.parent()) &&
+         if (pctx->loadData(exePath.getParent()) &&
              boost::static_pointer_cast<ActivationContextRemote>
                (pctx)->hasSavedServer())
          {
@@ -215,7 +215,7 @@ int main(int argc, char * const argv[])
 
          // and with a license file
          pctx = boost::shared_ptr<ActivationContext>(new ActivationContextFile());
-         if (pctx->loadData(exePath.parent()))
+         if (pctx->loadData(exePath.getParent()))
          {
             return pctx->dispatchCommand(options.command(), options.argument());
          }
@@ -234,7 +234,7 @@ int main(int argc, char * const argv[])
       {
          // these commands have special behavior if a license file is present
          pctx = boost::shared_ptr<ActivationContext>(new ActivationContextFile());
-         bool hasFile = pctx->loadData(exePath.parent());
+         bool hasFile = pctx->loadData(exePath.getParent());
          if (options.command() == "activate-file")
          {
             // this command doesn't require a license file
@@ -269,10 +269,10 @@ int main(int argc, char * const argv[])
       }
 
       // load the licensing data into the activation context
-      if (!pctx->loadData(exePath.parent()))
+      if (!pctx->loadData(exePath.getParent()))
       {
          std::stringstream msg;
-         msg  << "Failed to load licensing data from " << exePath.parent();
+         msg  << "Failed to load licensing data from " << exePath.getParent();
          result().reportFailed("loading license data", core::activation::LicError::PDETS, msg.str());
          return EXIT_FAILURE;
       }

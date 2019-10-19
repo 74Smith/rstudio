@@ -21,7 +21,7 @@
 #include <boost/thread/mutex.hpp>
 #include <boost/date_time.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -45,26 +45,26 @@ namespace {
 Error removeOutputFile(const FilePath& file, const std::string& username)
 {
    // Empty/non-existent files don't need removing.
-   if (file.empty() || !file.exists())
+   if (file.isEmpty() || !file.exists())
       return Success();
 
    ProcessResult result;
    Error error = command_utils::runCommand(
       "rm",
       username,
-      { "-f", file.absolutePath() },
+      { "-f", file.getAbsolutePath() },
       &result);
 
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not delete output file " + file.absolutePath());
+      LOG_ERROR_MESSAGE("Could not delete output file " + file.getAbsolutePath());
       LOG_ERROR(error);
       return error;
    }
 
    if (result.exitStatus != 0)
    {
-      LOG_ERROR_MESSAGE("Deleting output file " + file.absolutePath() +
+      LOG_ERROR_MESSAGE("Deleting output file " + file.getAbsolutePath() +
                         " exited with non-zero code " +
                         safe_convert::numberToString(result.exitStatus));
 
@@ -72,14 +72,14 @@ Error removeOutputFile(const FilePath& file, const std::string& username)
                                     "Delete output file stderr: " + result.stdErr; });
 
       return systemError(result.exitStatus,
-                         "Could not delete output file " + file.absolutePath(),
+                         "Could not delete output file " + file.getAbsolutePath(),
                          ERROR_LOCATION);
    }
 
    if (file.exists())
    {
       error = systemError(boost::system::errc::permission_denied,
-                          "Could not delete output file " + file.absolutePath(),
+                          "Could not delete output file " + file.getAbsolutePath(),
                           ERROR_LOCATION);
 
       LOG_ERROR(error);
@@ -575,7 +575,7 @@ Error SlurmApi::removeJob(JobPtr pJob)
    if (isDefaultSlurmOutputFile(pJob, pJob->stdoutFile))
    {
       if (!FilePath::isRootPath(pJob->stdoutFile))
-         outputFile = userStoragePath.childPath(pJob->stdoutFile);
+         outputFile = userStoragePath.completeChildPath(pJob->stdoutFile);
       else
          outputFile = FilePath(pJob->stdoutFile);
    }
@@ -583,7 +583,7 @@ Error SlurmApi::removeJob(JobPtr pJob)
    if (isDefaultSlurmOutputFile(pJob, pJob->stderrFile))
    {
       if (!FilePath::isRootPath(pJob->stderrFile))
-         errorFile = userStoragePath.childPath(pJob->stderrFile);
+         errorFile = userStoragePath.completeChildPath(pJob->stderrFile);
       else
          errorFile = FilePath(pJob->stderrFile);
    }
@@ -668,20 +668,20 @@ Error SlurmApi::submitJob(
    if (!FilePath::isRootPath(userStoragePath))
    {
       if (!pJob->workingDirectory.empty())
-         userStorageFilePath = FilePath(pJob->workingDirectory).childPath(userStoragePath);
+         userStorageFilePath = FilePath(pJob->workingDirectory).completeChildPath(userStoragePath);
       else
       {
          error = command_utils::getUserHomeDir(pJob->user, &userStorageFilePath);
          if (error)
             return error;
 
-         userStorageFilePath = userStorageFilePath.childPath(userStoragePath);
+         userStorageFilePath = userStorageFilePath.completeChildPath(userStoragePath);
       }
    }
 
    if (!userStorageFilePath.exists())
    {
-      std::string absUserStoragePath = userStorageFilePath.absolutePath();
+      std::string absUserStoragePath = userStorageFilePath.getAbsolutePath();
       ProcessResult result;
       error = command_utils::runCommand(
          "mkdir",

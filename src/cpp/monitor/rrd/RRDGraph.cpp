@@ -13,7 +13,7 @@
 
 #include <core/DateTime.hpp>
 #include <core/system/ShellUtils.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <core/rapidxml/rapidxml.hpp>
 

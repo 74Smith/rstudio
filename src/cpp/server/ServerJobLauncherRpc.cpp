@@ -125,7 +125,7 @@ void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 
    json::setJsonRpcError(error, &pConnection->response());
 
-   if (error.code() == rstudio::job_launcher::client::errc::InvalidStatusCode)
+   if (error.getCode() == rstudio::job_launcher::client::errc::InvalidStatusCode)
    {
       // invalid status code from job launcher upstream - stamp the request status code
       // to flow error information to caller
@@ -133,7 +133,7 @@ void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnecti
       pConnection->response().setStatusCode(safe_convert::stringTo<int>(statusCodeStr,
                                                                         http::status::InternalServerError));
    }
-   else if (error.code() == rstudio::job_launcher::client::errc::ObjectNotFound)
+   else if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
    {
       // not found error (maps to 404)
       pConnection->response().setStatusCode(http::status::NotFound);
@@ -316,8 +316,8 @@ void stopSession(bool killSession,
       {
          // send abort session RPC
          core::json::Array params;
-         params.push_back(sessionId);
-         params.push_back(requestUsername);
+         params.push_back(json::Value(sessionId));
+         params.push_back(json::Value(requestUsername));
 
          // this call gets re-routed back through this module,
          // but invoking this helper method is easier and reduces code duplication
@@ -343,7 +343,7 @@ void stopSession(bool killSession,
     },
     [=](const Error& error)
     {
-       if (error.code() == rstudio::job_launcher::client::errc::ObjectNotFound)
+       if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
        {
           // if the session job was not found, we will tell the client via
           // the false result
@@ -497,7 +497,7 @@ void suspendAllSessions(const std::string& username,
        }
 
        json::Array params;
-       params.push_back(force);
+       params.push_back(json::Value(force));
 
        for (const rstudio::job_launcher::impls::JobPtr& pJob : jobs)
        {
@@ -553,10 +553,10 @@ void getSessions(const std::string& username,
    }
 
    std::vector<std::string> statuses;
-   if (!json::fillVectorString(requestStatuses, &statuses))
+   if (!requestStatuses.toVectorString(statuses))
    {
       json::setJsonRpcError(json::errors::typeMismatch(requestStatuses,
-                                                                   json::ArrayType,
+                                                                   json::Type::ARRAY,
                                                                    ERROR_LOCATION),
                                   &response);
       pConnection->writeResponse();
@@ -564,10 +564,10 @@ void getSessions(const std::string& username,
    }
 
    std::vector<std::string> fields;
-   if (!json::fillVectorString(requestFields, &fields))
+   if (!requestFields.toVectorString(fields))
    {
       json::setJsonRpcError(json::errors::typeMismatch(requestFields,
-                                                                   json::ArrayType,
+                                                                   json::Type::ARRAY,
                                                                    ERROR_LOCATION),
                                   &response);
       pConnection->writeResponse();
@@ -599,13 +599,13 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
 {
    for (const json::Value& val : clusters)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
-         LOG_ERROR_MESSAGE("Invalid cluster json received: " + json::write(val));
+         LOG_ERROR_MESSAGE("Invalid cluster json received: " + val.write());
          continue;
       }
 
-      json::Object clusterObj = val.get_obj();
+      json::Object clusterObj = val.getObject();
 
       std::string name;
       Error error = json::readObject(clusterObj, "name", &name);
@@ -631,32 +631,32 @@ void markWhitelistedClusters(const std::vector<std::string>& supportedRClusters,
                                          name) != supportedJupyterClusters.end();
       }
 
-      if (!clusterObj.contains("workbenches"))
+      if (!clusterObj.hasMember("workbenches"))
          clusterObj["workbenches"] = json::Object();
 
-      json::Object workbenches = clusterObj["workbenches"].get_obj();
+      json::Object workbenches = clusterObj["workbenches"].getObject();
 
-      if (!workbenches.contains(kWorkbenchRStudio))
+      if (!workbenches.hasMember(kWorkbenchRStudio))
          workbenches[kWorkbenchRStudio] = json::Object();
 
-      json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].get_obj();
+      json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].getObject();
       rstudioWorkbench[jsonAttributeName] = rSupported;
 
       if (jupyter::options().labsEnabled())
       {
-         if (!workbenches.contains(kWorkbenchJupyterLab))
+         if (!workbenches.hasMember(kWorkbenchJupyterLab))
             workbenches[kWorkbenchJupyterLab] = json::Object();
 
-         json::Object workbench = workbenches[kWorkbenchJupyterLab].get_obj();
+         json::Object workbench = workbenches[kWorkbenchJupyterLab].getObject();
          workbench[jsonAttributeName] = jupyterSupported;
       }
 
       if (jupyter::options().notebooksEnabled())
       {
-         if (!workbenches.contains(kWorkbenchJupyterNotebook))
+         if (!workbenches.hasMember(kWorkbenchJupyterNotebook))
             workbenches[kWorkbenchJupyterNotebook] = json::Object();
 
-         json::Object workbench = workbenches[kWorkbenchJupyterNotebook].get_obj();
+         json::Object workbench = workbenches[kWorkbenchJupyterNotebook].getObject();
          workbench[jsonAttributeName] = jupyterSupported;
       }
    }
@@ -690,13 +690,13 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
 {
    for (const json::Value& val : clusters)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
-         LOG_ERROR_MESSAGE("Invalid cluster json received: " + json::write(val));
+         LOG_ERROR_MESSAGE("Invalid cluster json received: " + val.write());
          continue;
       }
 
-      json::Object clusterObj = val.get_obj();
+      json::Object clusterObj = val.getObject();
 
       json::Array images;
       Error error = json::getOptionalParam(clusterObj, "images", json::Array(), &images);
@@ -709,13 +709,13 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
       json::Array newImages;
       for (const json::Value imageVal : images)
       {
-         if (imageVal.type() != json::StringType)
+         if (!imageVal.isString())
          {
-            LOG_ERROR_MESSAGE("Invalid image json received: " + json::write(imageVal));
+            LOG_ERROR_MESSAGE("Invalid image json received: " + imageVal.write());
             continue;
          }
 
-         std::string image = imageVal.get_str();
+         std::string image = imageVal.getString();
          bool supportsRSessions = (sessionImages.empty() || sessionImages.count(image) > 0);
          bool supportsRAdhoc = (adhocImages.empty() || adhocImages.count(image) > 0);
          bool supportsJupyterSessions = (jupyterSessionImages.empty() || jupyterSessionImages.count(image) > 0);
@@ -754,8 +754,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
    }
 }
 
-void getLauncherInfo(const std::string& username,
-                     boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
@@ -918,19 +917,19 @@ void getJobs(const std::string& username,
    json::Array requestFields;
    std::vector<std::string> jobFields;
    json::readObject(jsonRequest.kwparams, "fields", &requestFields);
-   json::fillVectorString(requestFields, &jobFields);
+   requestFields.toVectorString(jobFields);
 
    // extract the tags from the request
    json::Array requestTags;
    std::vector<std::string> jobTags;
    json::readObject(jsonRequest.kwparams, "tags", &requestTags);
-   json::fillVectorString(requestTags, &jobTags);
+   requestTags.toVectorString(jobTags);
 
    // extract the statuses from the request
    json::Array requestStatuses;
    std::vector<std::string> jobStatuses;
    json::readObject(jsonRequest.kwparams, "statuses", &requestStatuses);
-   json::fillVectorString(requestStatuses, &jobStatuses);
+   requestStatuses.toVectorString(jobStatuses);
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
@@ -1008,8 +1007,8 @@ void getUserDetails(const std::string& username,
 
    json::JsonRpcResponse response;
 
-   core::system::user::User userInfo;
-   Error error = core::system::user::userFromUsername(username, &userInfo);
+   core::system::User userInfo;
+   Error error = core::system::User::getUserFromIdentifier(username, userInfo);
    if (error)
    {
       LOG_ERROR(error);
@@ -1019,10 +1018,10 @@ void getUserDetails(const std::string& username,
    }
 
    json::Object user;
-   user["username"] = userInfo.username;
-   user["run_as_user_id"] =  static_cast<int>(userInfo.userId);
-   user["run_as_group_id"] = static_cast<int>(userInfo.groupId);
-   user["home_dir"] = userInfo.homeDirectory;
+   user["username"] = userInfo.getUsername();
+   user["run_as_user_id"] =  static_cast<int>(userInfo.getUserId());
+   user["run_as_group_id"] = static_cast<int>(userInfo.getGroupId());
+   user["home_dir"] = userInfo.getHomePath().getAbsolutePath();
 
    response.setResult(user);
 
@@ -1163,7 +1162,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          if (!pContinueStream->load())
             return false;
 
-         if (jobStatus.empty())
+         if (jobStatus.isEmpty())
          {
             // status stream ended unexpectedly - restart it
             pBackoff->next();
@@ -1481,13 +1480,13 @@ void startJobOutputStream(const std::string& username,
          std::string outputType, output;
          bool cancel = false;
 
-         if (!jobOutput.empty())
+         if (!jobOutput.isEmpty())
          {
             Error error = json::readObject(jobOutput, "outputType", &outputType, "output", &output);
             if (error)
             {
                LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
-                                 json::write(jobOutput));
+                                 jobOutput.write());
                LOG_ERROR(error);
                cancel = true;
             }
@@ -1612,7 +1611,7 @@ void startJobResourceUtilizationStream(const std::string& username,
          std::string outputType, output;
          bool cancel = false;
 
-         if (resourceUtil.empty())
+         if (resourceUtil.isEmpty())
          {
             cancel = true;
          }
@@ -1693,7 +1692,7 @@ void getSessionResourceUtilization(const std::string& username,
 
    auto onResourceOutput = [=](const json::Object& resourceUtil)
    {
-      pConnection->response().setBody(json::write(resourceUtil));
+      pConnection->response().setBody(resourceUtil.write());
       pConnection->writeResponse();
 
       // stop stream - we only want the latest snapshot

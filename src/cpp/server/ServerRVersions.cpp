@@ -19,7 +19,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Thread.hpp>
 
@@ -67,7 +67,7 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
          core::system::setenv(
            &(pProfile->config.environment),
            kRStudioRVersionsPath,
-           server::getServerPathOption(kRVersionsPath).absolutePath());
+           server::getServerPathOption(kRVersionsPath).getAbsolutePath());
       }
    }
 }
@@ -166,16 +166,16 @@ Error initialize()
    {
       // ensure versions file is owned by the server user
       // this ensures that it can be written to even when we drop privilege
-      core::system::user::User serverUser;
-      error = core::system::user::userFromUsername(options().serverUser(), &serverUser);
+      core::system::User serverUser;
+      error = core::system::User::getUserFromIdentifier(options().serverUser(), serverUser);
       if (error)
          return error;
 
       error = core::system::posixCall<int>(
                boost::bind(::chown,
-                           server::getServerPathOption(kRVersionsPath).absolutePath().c_str(),
-                           serverUser.userId,
-                           serverUser.groupId),
+                           server::getServerPathOption(kRVersionsPath).getAbsolutePath().c_str(),
+                           serverUser.getUserId(),
+                           serverUser.getGroupId()),
                ERROR_LOCATION);
       if (error)
          return error;

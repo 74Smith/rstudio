@@ -13,11 +13,14 @@
  *
  */
 
-#include <core/json/JsonRpc.hpp>
-
 #include <launcher/plugins/PluginRequest.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <boost/shared_ptr.hpp>
+
+#include <core/json/JsonRpc.hpp>
+#include <core/Log.hpp>
+
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/LauncherVersion.hpp>
 
@@ -284,10 +287,10 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       return;
    }
 
-   if (!fieldsJson.empty())
+   if (!fieldsJson.isEmpty())
    {
       fields = std::set<std::string>();
-      json::fillSetString(fieldsJson, &fields.get());
+      fieldsJson.toSetString(fields.get());
    }
 
    json::Array tagsJson;
@@ -298,10 +301,10 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       return;
    }
 
-   if (!tagsJson.empty())
+   if (!tagsJson.isEmpty())
    {
       tags = std::vector<std::string>();
-      json::fillVectorString(tagsJson, &tags.get());
+      tagsJson.toVectorString(tags.get());
    }
 
    std::string st;
@@ -334,10 +337,10 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       return;
    }
 
-   if (!statusesJson.empty())
+   if (!statusesJson.isEmpty())
    {
       std::vector<std::string> statusesTemp;
-      json::fillVectorString(statusesJson, &statusesTemp);
+      statusesJson.toVectorString(statusesTemp);
       statuses = statusesTemp;
    }
 }

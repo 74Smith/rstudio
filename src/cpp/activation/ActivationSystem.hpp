@@ -16,7 +16,7 @@
 #ifndef ACTIVATION_SYSTEM_HPP
 #define ACTIVATION_SYSTEM_HPP
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/StringUtils.hpp>
 #include <core/activation/LicenseError.hpp>
 

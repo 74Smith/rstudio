@@ -17,7 +17,7 @@
 
 #include <boost/thread.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/system/FileMode.hpp>
 
@@ -66,7 +66,7 @@ core::ProgramStatus OptionsBase::read(
    if (configFile.empty())
    {
       FilePath defaultConfigPath(defaultConfigFile_);
-      configFile = defaultConfigPath.exists() ? defaultConfigPath.absolutePath() : "";
+      configFile = defaultConfigPath.exists() ? defaultConfigPath.getAbsolutePath() : "";
    }
 
    ProgramStatus status = readImpl(argc, argv, configFile, osWarnings, program);
@@ -93,10 +93,10 @@ core::ProgramStatus OptionsBase::read(
       if (error)
       {
          osWarnings << "Could not set permissions on scratch path ("
-                    << scratchPath().absolutePath()
+                    << scratchPath().getAbsolutePath()
                     << ")- it is recommended to set them to rwxr-xr-x"
                     << std::endl;
-         return ProgramStatus(true, error.code().value());
+         return ProgramStatus(true, error.getCode());
       }
    }
 

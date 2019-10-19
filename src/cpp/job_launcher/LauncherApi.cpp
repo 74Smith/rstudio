@@ -23,7 +23,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
 
@@ -56,7 +56,7 @@ void writeJsonResponse(const json::Value& json,
 
    // set body
    std::stringstream responseStream;
-   json::write(json, responseStream);
+   json.write(responseStream);
    Error error = response.setBody(responseStream);
 
    // report error to client if one occurred
@@ -64,7 +64,7 @@ void writeJsonResponse(const json::Value& json,
    {
       LOG_ERROR(error);
       response.setError(http::status::InternalServerError,
-                        error.code().message());
+                        error.getMessage());
    }
    else
       response.setStatusCode(httpStatus);
@@ -210,7 +210,7 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
    const std::string& body = request.body();
 
    json::Value val;
-   if (!json::parse(body, &val) || (val.type() != json::ObjectType))
+   if (val.parse(body) || !(val.isObject()))
    {
       writeErrorResponse(ApiError(status::BadRequest, status::BadRequest, "Invalid json object"),
                          pContext);
@@ -218,7 +218,7 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
    }
 
    // read job object from body
-   const json::Object& job = val.get_obj();
+   const json::Object& job = val.getObject();
 
    std::string cluster;
    Error error = json::readObject(job, "cluster", &cluster);
@@ -233,14 +233,14 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      BOOST_FOREACH(json::Value val, update->jobsJson)
+      for(json::Value val: update->jobsJson)
       {
          // return the first job in the array
          // currently this endpoint only supports submitting one job,
          // so that means the only job to be returned would be that which was submitted
-         json::Object obj = val.get_obj();
+         json::Object obj = val.getObject();
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
-            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
+            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + val.write());
 
          stampClusterOnJob(update->cluster, &obj);
          writeJsonResponse(scrubResponseObject(obj), pContext);
@@ -257,7 +257,7 @@ void createJob(boost::shared_ptr<RoutingConnectionContext> pContext)
                                         boost::bind(errorCallback, _1, pContext));
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -324,12 +324,12 @@ void getJobs(boost::shared_ptr<RoutingConnectionContext> pContext)
    {
       for (const json::Value& val : update->jobsJson)
       {
-         json::Object obj = val.get_obj();
+         json::Object obj = val.getObject();
 
          // overwrite the job id with our encoded version
          scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
-            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
+            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + val.write());
 
          stampClusterOnJob(update->cluster, &obj);
 
@@ -368,7 +368,7 @@ void getJobs(boost::shared_ptr<RoutingConnectionContext> pContext)
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -387,7 +387,7 @@ void getJobStatuses(boost::shared_ptr<RoutingConnectionContext> pContext)
 
       // replace job id with our internal representation of it
       if (!replaceJobIdWithEncoded(update->cluster, &response))
-         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(response));
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + response.write());
 
       pContext->writeStreamResponse(response, http::status::Ok);
    };
@@ -410,7 +410,7 @@ void getJobStatuses(boost::shared_ptr<RoutingConnectionContext> pContext)
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -448,10 +448,10 @@ void getJob(boost::shared_ptr<RoutingConnectionContext> pContext, const PathPara
       {
          // return the first job in the array
          // there SHOULD only be one job in the array (since this request was for only one job)
-         json::Object obj = val.get_obj();
+         json::Object obj = val.getObject();
          scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
-            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
+            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + val.write());
 
          stampClusterOnJob(update->cluster, &obj);
          writeJsonResponse(obj, pContext);
@@ -470,7 +470,7 @@ void getJob(boost::shared_ptr<RoutingConnectionContext> pContext, const PathPara
                                               boost::bind(errorCallback, _1, pContext));
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -495,7 +495,7 @@ void getJobStatus(boost::shared_ptr<RoutingConnectionContext> pContext, const Pa
 
       // replace job id with our internal representation of it
       if (!replaceJobIdWithEncoded(update->cluster, &response))
-         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + update->data.write());
 
       pContext->writeStreamResponse(response, http::status::Ok);
    };
@@ -518,7 +518,7 @@ void getJobStatus(boost::shared_ptr<RoutingConnectionContext> pContext, const Pa
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -536,7 +536,7 @@ void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const Path
    const std::string& body = request.body();
 
    json::Value val;
-   if (!json::parse(body, &val) || (val.type() != json::ObjectType))
+   if (val.parse(body) || !(val.isObject()))
    {
       writeErrorResponse(ApiError(status::BadRequest, status::BadRequest, "Invalid json object"),
                          pContext);
@@ -544,7 +544,7 @@ void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const Path
    }
 
    // get job control object from request body
-   const json::Object& payload = val.get_obj();
+   const json::Object& payload = val.getObject();
 
    std::string op;
    Error error = json::readObject(payload, "operation", &op);
@@ -590,7 +590,7 @@ void controlJob(boost::shared_ptr<RoutingConnectionContext> pContext, const Path
                                         boost::bind(errorCallback, _1, pContext));
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -626,7 +626,7 @@ void getJobOutput(boost::shared_ptr<RoutingConnectionContext> pContext, const Pa
    [=](const boost::shared_ptr<JobOutputResponse>& update)
    {
       json::Object responseObject = scrubResponseObject(update->data);
-      if (!responseObject.empty())
+      if (!responseObject.isEmpty())
          pContext->writeStreamResponse(responseObject, http::status::Ok);
    };
 
@@ -649,7 +649,7 @@ void getJobOutput(boost::shared_ptr<RoutingConnectionContext> pContext, const Pa
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -673,7 +673,7 @@ void getJobResourceUtilization(boost::shared_ptr<RoutingConnectionContext> pCont
    [=](const boost::shared_ptr<JobResourceUtilizationResponse>& update)
    {
       json::Object responseObject = scrubResponseObject(update->data);
-      if (!responseObject.empty())
+      if (!responseObject.isEmpty())
          pContext->writeStreamResponse(responseObject, http::status::Ok);
    };
 
@@ -695,7 +695,7 @@ void getJobResourceUtilization(boost::shared_ptr<RoutingConnectionContext> pCont
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -734,7 +734,7 @@ void getJobNetwork(boost::shared_ptr<RoutingConnectionContext> pContext, const P
                                               boost::bind(errorCallback, _1, pContext));
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }
@@ -772,7 +772,7 @@ void getClustersImpl(boost::shared_ptr<RoutingConnectionContext> pContext,
    {
       LOCK_MUTEX(*mutex)
       {
-         if (parentObj.empty())
+         if (parentObj.isEmpty())
          {
             // write out the entire json buffer (array of jobs)
             writeJsonResponse(*buffer.get(), pContext);
@@ -796,7 +796,7 @@ void getClustersImpl(boost::shared_ptr<RoutingConnectionContext> pContext,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
    {
-      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+      writeErrorResponse(ApiError(error.getCode(), error.getCode(),
                                   error.getProperty("description")), pContext);
       return;
    }

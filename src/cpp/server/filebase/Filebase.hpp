@@ -13,9 +13,9 @@
  *
  */
 
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <boost/function.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 namespace rstudio {
 namespace filebase {

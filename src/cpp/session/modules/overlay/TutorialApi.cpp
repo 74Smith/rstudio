@@ -7,7 +7,7 @@
 
 #include "TutorialApi.hpp"
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>

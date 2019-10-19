@@ -9,7 +9,6 @@
 
 #include <boost/foreach.hpp>
 
-#include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/PeriodicCommand.hpp>
 
@@ -25,6 +24,9 @@
 #include <monitor/metrics/Metric.hpp>
 #include <monitor/metrics/ProcessInfo.hpp>
 #include <monitor/rrd/RRDExport.hpp>
+
+#include <shared_core/Error.hpp>
+#include <shared_core/FileLogDestination.hpp>
 
 #include "Constants.hpp"
 
@@ -44,9 +46,9 @@ bool executeWork(boost::function<void()> work)
 
 void setResponse(const Error& error, core::http::Response* pResponse)
 {
-   if (error.code() == json::errc::ParseError ||
-       error.code() == json::errc::ParamMissing ||
-       error.code() == json::errc::ParamTypeMismatch)
+   if (error.getCode() == json::errc::ParseError ||
+       error.getCode() == json::errc::ParamMissing ||
+       error.getCode() == json::errc::ParamTypeMismatch)
    {
       pResponse->setError(core::http::status::BadRequest,
                           "Missing or invalid JSON parameter");
@@ -62,21 +64,21 @@ Error parseMetrics(const std::string& body, T* pMetrics)
 {
    // parse the json
    json::Value bodyJson;
-   if (!json::parse(body, &bodyJson))
+   if (bodyJson.parse(body))
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
 
    // check for a single value or an array of values
    if (json::isType<json::Array>(bodyJson))
    {
-      const json::Array& metricsJson = bodyJson.get_array();
+      const json::Array& metricsJson = bodyJson.getArray();
       for (const json::Value& metricJson : metricsJson)
       {
          if (!json::isType<json::Object>(metricJson))
             return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
          typename T::value_type metric;
-         Error error = metrics::metricFromJson(metricJson.get_obj(), &metric);
+         Error error = metrics::metricFromJson(metricJson.getObject(), &metric);
          if (error)
             return error;
 
@@ -86,7 +88,7 @@ Error parseMetrics(const std::string& body, T* pMetrics)
    else if (json::isType<json::Object>(bodyJson))
    {
       typename T::value_type metric;
-      Error error = metrics::metricFromJson(bodyJson.get_obj(), &metric);
+      Error error = metrics::metricFromJson(bodyJson.getObject(), &metric);
       if (error)
          return error;
 
@@ -100,19 +102,12 @@ Error parseMetrics(const std::string& body, T* pMetrics)
    return Success();
 }
 
-class MonitorLogWriter : public FileLogWriter
+class MonitorLogDestination : public log::FileLogDestination
 {
 public:
-   explicit MonitorLogWriter(const FilePath& logDirectory)
-      : FileLogWriter(kMonitorLogFileStem,
-                      core::system::kLogLevelWarning,
-                      FileLoggerOptions(logDirectory))
+   explicit MonitorLogDestination(const FilePath& logDirectory)
+      : log::FileLogDestination(38, kMonitorLogFileStem, log::FileLogOptions(logDirectory))
    {
-   }
-
-   virtual void log(core::system::LogLevel level, const std::string& message)
-   {
-      FileLogWriter::log("rserver-monitor", level, message);
    }
 };
 
@@ -120,13 +115,13 @@ Error parseEvent(const std::string& body, Event* pEvent)
 {
    // parse the json
    json::Value bodyJson;
-   if (!json::parse(body, &bodyJson))
+   if (bodyJson.parse(body))
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
    // ensure it's an object
    if (json::isType<json::Object>(bodyJson))
    {
-      return eventFromJson(bodyJson.get_obj(), pEvent);
+      return eventFromJson(bodyJson.getObject(), pEvent);
    }
    else
    {
@@ -138,13 +133,13 @@ Error parseConsoleAction(const std::string& body, audit::ConsoleAction* pAction)
 {
    // parse the json
    json::Value bodyJson;
-   if (!json::parse(body, &bodyJson))
+   if (bodyJson.parse(body))
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
    // ensure it's an object
    if (json::isType<json::Object>(bodyJson))
    {
-      *pAction = audit::consoleActionFromJson(bodyJson.get_obj());
+      *pAction = audit::consoleActionFromJson(bodyJson.getObject());
       return Success();
    }
    else
@@ -172,11 +167,11 @@ Server::Server(const std::string& name,
      sharedSecret_(sharedSecret),
      metricHandler_(metricHandler),
      multiMetricHandler_(multiMetricHandler),
-     pLogWriter_(new MonitorLogWriter(logDirectory)),
+     pLogDestination_(new MonitorLogDestination(logDirectory)),
      eventHandler_(eventHandler),
      consoleHandler_(consoleHandler),
-     rrdGraph_(rrdtoolPath.absolutePath(),
-               rrdDataPath.absolutePath(),
+     rrdGraph_(rrdtoolPath.getAbsolutePath(),
+               rrdDataPath.getAbsolutePath(),
                &processSupervisor_)
 {
    // scheduler should look for work every 50ms
@@ -264,7 +259,7 @@ void Server::logHandler(const core::http::Request& request,
 {
    // parse the log entry out of the request body
    json::Value bodyJson;
-   if (!json::parse(request.body(), &bodyJson))
+   if (bodyJson.parse(request.body()))
    {
       setResponse(Error(json::errc::ParseError, ERROR_LOCATION),
                   pResponse);
@@ -274,7 +269,7 @@ void Server::logHandler(const core::http::Request& request,
       std::string programIdentity;
       int level;
       std::string message;
-      Error error = json::readObject(bodyJson.get_obj(),
+      Error error = json::readObject(bodyJson.getObject(),
                               kMonitorLogProgramIdentity, &programIdentity,
                               kMonitorLogLevel, &level,
                               kMonitorLogMessage, &message);
@@ -284,9 +279,41 @@ void Server::logHandler(const core::http::Request& request,
       }
       else
       {
-         pLogWriter_->log(programIdentity,
-                          (core::system::LogLevel)level,
-                          message);
+         switch ((log::LogLevel)level)
+         {
+            case log::LogLevel::DEBUG:
+            {
+               log::logDebugMessage(message);
+               break;
+            }
+            case log::LogLevel::INFO:
+            {
+               log::logInfoMessage(message);
+               break;
+            }
+            case log::LogLevel::WARN:
+            {
+               log::logWarningMessage(message);
+               break;
+            }
+            case log::LogLevel::ERR:
+            {
+               log::logErrorMessage(message);
+               break;
+            }
+            case log::LogLevel::OFF:
+               break;
+            default:
+            {
+               log::logErrorMessage(
+                  "Invalid log level (" +
+                     safe_convert::numberToString(level) +
+                     ") supplied for message \"" +
+                     message +
+                     "\"",
+                  ERROR_LOCATION);
+            }
+         }
 
          pResponse->setStatusCode(core::http::status::Ok);
       }
@@ -380,7 +407,7 @@ void Server::getProcessInfo(const core::http::Request& request,
 {
    // parse arry of pids out of request body
    json::Value bodyJson;
-   if (!json::parse(request.body(), &bodyJson))
+   if (bodyJson.parse(request.body()))
    {
       setResponse(Error(json::errc::ParseError, ERROR_LOCATION), pResponse);
    }
@@ -393,12 +420,12 @@ void Server::getProcessInfo(const core::http::Request& request,
    else
    {
       // get pids
-      const json::Array& pidsJson = bodyJson.get_array();
+      const json::Array& pidsJson = bodyJson.getArray();
       std::vector<PidType> pids;
       for (const json::Value& pidValue : pidsJson)
       {
          if (json::isType<int>(pidValue))
-            pids.push_back(pidValue.get_int());
+            pids.push_back(pidValue.getInt());
       }
 
       // get process info for pids
@@ -469,12 +496,10 @@ void Server::getProcessInfo(const core::http::Request& request,
       }
 
       // write json into body
-      std::ostringstream ostr;
-      json::writeFormatted(processesJson, ostr);
       pResponse->setStatusCode(core::http::status::Ok);
       pResponse->setNoCacheHeaders();
       pResponse->setContentType("application/json");
-      pResponse->setBody(ostr.str());
+      pResponse->setBody(processesJson.writeFormatted());
    }
 }
 

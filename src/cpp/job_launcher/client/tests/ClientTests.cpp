@@ -16,6 +16,8 @@
 #include <client/LauncherClient.hpp>
 #include <tests/TestThat.hpp>
 
+
+
 namespace rstudio {
 namespace job_launcher {
 
@@ -27,7 +29,7 @@ test_context("ClientTests")
    {
       Error clientError(client::errc::InvalidStatusCode, ERROR_LOCATION);
       Error sysError = systemError(boost::system::errc::operation_not_permitted, ERROR_LOCATION);
-      CHECK(clientError.code() != sysError.code());
+      CHECK(clientError.getCode() != sysError.getCode());
    }
 
    test_that("Client errors can be checked against")
@@ -36,9 +38,9 @@ test_context("ClientTests")
       Error clientError2(client::errc::InvalidResponse, ERROR_LOCATION);
       Error clientError3(client::errc::ObjectNotFound, ERROR_LOCATION);
 
-      CHECK(clientError.code() == client::errc::InvalidStatusCode);
-      CHECK(clientError2.code() == client::errc::InvalidResponse);
-      CHECK(clientError3.code() == client::errc::ObjectNotFound);
+      CHECK(clientError.getCode() == client::errc::InvalidStatusCode);
+      CHECK(clientError2.getCode() == client::errc::InvalidResponse);
+      CHECK(clientError3.getCode() == client::errc::ObjectNotFound);
    }
 }
 

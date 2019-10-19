@@ -27,8 +27,10 @@
 #include <limelm/TurboFloat.h>
 
 #include <core/Algorithm.hpp>
-#include <core/SafeConvert.hpp>
 #include <core/DateTime.hpp>
+#include <core/Log.hpp>
+
+#include <shared_core/SafeConvert.hpp>
 
 #include "limelm-config.h"
 #include "ActivationResult.hpp"

@@ -27,10 +27,10 @@
 #include <sys/capability.h>
 
 #include <core/CrashHandler.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/SafeConvert.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/SafeConvert.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RUserData.hpp>
 
@@ -165,7 +165,7 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
 {
    // get the project owner 
    struct stat st;
-   if (::stat(projectPath.absolutePath().c_str(), &st) == -1)
+   if (::stat(projectPath.getAbsolutePath().c_str(), &st) == -1)
    {
       Error error = systemError(errno, ERROR_LOCATION);
       error.addProperty("path", projectPath);
@@ -173,15 +173,15 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
    }
 
    // find the owner's home directory
-   core::system::user::User owner;
-   Error error = core::system::user::userFromId(st.st_uid, &owner);
+   core::system::User owner;
+   Error error = core::system::User::getUserFromIdentifier(st.st_uid, owner);
    if (error)
       return error;
 
    // if no home directory, or the project path isn't inside the home
    // directory, we have no reference point for fixing ACLs, so do no work 
-   FilePath homeDir(owner.homeDirectory);
-   if (homeDir.empty() || !homeDir.exists() ||
+   FilePath homeDir(owner.getHomePath());
+   if (homeDir.isEmpty() || !homeDir.exists() ||
        !projectPath.isWithin(homeDir))
    {
       return Success();
@@ -192,9 +192,9 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
    do
    {
       // move up one dir (halt if we somehow got somewhere nonsensical)
-      currentDir = currentDir.parent(); 
-      if (currentDir.empty() || !currentDir.exists() || 
-          currentDir.absolutePath() == "/")
+      currentDir = currentDir.getParent();
+      if (currentDir.isEmpty() || !currentDir.exists() ||
+          currentDir.getAbsolutePath() == "/")
          break;
 
       // get all the sub-directories beneath this directory
@@ -206,7 +206,7 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
       if (error)
       {
          error.addProperty("description", "Could not scan subdirectories of " + 
-               currentDir.absolutePath());
+               currentDir.getAbsolutePath());
          return error;
       }
 
@@ -217,8 +217,8 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
            it != subDirs.end(); it++)
       {
          // skip home directory itself, and the directory we're walking
-         if (it->absolutePath() == homeDir.absolutePath() ||
-             it->absolutePath() == currentDir.absolutePath())
+         if (it->absolutePath() == homeDir.getAbsolutePath() ||
+             it->absolutePath() == currentDir.getAbsolutePath())
             continue;
 
          boost::shared_ptr<Acl> pAcl;
@@ -260,7 +260,7 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
       if (error)
       {
          error.addProperty("description", "Could not get ACL from directory " + 
-               currentDir.absolutePath());
+               currentDir.getAbsolutePath());
          return error;
       }
 
@@ -310,11 +310,11 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
       if (error)
       {
          error.addProperty("description", "Could not apply execute ACL on " +
-               currentDir.absolutePath());
+               currentDir.getAbsolutePath());
          return error;
       }
    }
-   while (!currentDir.empty() && currentDir != homeDir);
+   while (!currentDir.isEmpty() && currentDir != homeDir);
 
    return Success();
 }
@@ -329,10 +329,10 @@ Error applyAcl(const AclProvider& provider,
 
    // get the mode of the file
    struct stat st;
-   if (::lstat(path.absolutePath().c_str(), &st) == -1)
+   if (::lstat(path.getAbsolutePath().c_str(), &st) == -1)
    {
       Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", path.absolutePath());
+      error.addProperty("path", path.getAbsolutePath());
       return error;
    }
    
@@ -445,7 +445,7 @@ Error applyRecursive(const AclProvider& provider,
    if (error)
    {
       error.addProperty("description", "Could not read project files in " + 
-           dir.absolutePath());
+           dir.getAbsolutePath());
       return error;
    }
 
@@ -467,37 +467,37 @@ Error extractSpecObjects(const json::Object& spec,
                          std::vector<std::string> *pFilePaths)
 {
    Error error;
-   json::Object::iterator it = spec.find(kAclObjects);
-   if (it != spec.end() && (*it).value().type() == json::ArrayType)
+   json::Object::Iterator it = spec.find(kAclObjects);
+   if (it != spec.end() && (*it).getValue().isArray())
    {
-      const json::Array& objects = (*it).value().get_array();
-      for (json::Array::iterator objIt = objects.begin();
+      const json::Array& objects = (*it).getValue().getArray();
+      for (json::Array::Iterator objIt = objects.begin();
            objIt != objects.end();
            objIt++) 
       {
-         if ((*objIt).type() != json::ObjectType)
+         if (!(*objIt).isObject())
             continue;
 
          // extract object name and path (ensure both exist and are of the 
          // expected type
-         const json::Object& obj = (*objIt).get_obj();
-         json::Object::iterator
+         const json::Object& obj = (*objIt).getObject();
+         json::Object::Iterator
             objType = obj.find(kAclObjectType),
             objPath = obj.find(kAclObjectPath);
          if (objType == obj.end() || objPath == obj.end() ||
-             (*objType).value().type() != json::StringType ||
-             (*objPath).value().type() != json::StringType)
+             !(*objType).getValue().isString() ||
+             !(*objPath).getValue().isString())
             continue;
 
-         if ((*objType).value().get_str() == kAclObjectTypeFile &&
+         if ((*objType).getValue().getString() == kAclObjectTypeFile &&
              pFilePaths)
          {
-            pFilePaths->push_back((*objPath).value().get_str());
+            pFilePaths->push_back((*objPath).getValue().getString());
          }
-         else if ((*objType).value().get_str() == kAclObjectTypeProject &&
+         else if ((*objType).getValue().getString() == kAclObjectTypeProject &&
                   pProjectPaths)
          {
-            pProjectPaths->push_back((*objPath).value().get_str());
+            pProjectPaths->push_back((*objPath).getValue().getString());
          }
       }
    }
@@ -520,9 +520,9 @@ Error executeApplyJob(const AclProvider& provider, uid_t requestUid,
 
    // extract the list of user IDs to apply
    std::vector<int> intUids;
-   json::Object::iterator it = spec.find(kAclUids);
-   if (it != spec.end() && (*it).value().type() == json::ArrayType)
-      json::fillVectorInt((*it).value().get_array(), &intUids);
+   json::Object::Iterator it = spec.find(kAclUids);
+   if (it != spec.end() && (*it).getValue().isArray())
+      (*it).getValue().getArray().toVectorInt(intUids);
    else
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
    std::vector<uid_t> uids(intUids.begin(), intUids.end());
@@ -605,14 +605,14 @@ Error executeAclJob(uid_t requestUid,
 
    // parse the job spec
    json::Value jobSpec;
-   if (!core::json::parse(specIn, &jobSpec) || 
-       jobSpec.type() != json::ObjectType) 
+   if (jobSpec.parse(specIn) ||
+       !jobSpec.isObject())
    {
       error = Error(json::errc::ParseError, ERROR_LOCATION);
       error.addProperty("description", "Bad ACL job specification.");
       return error;
    }
-   const json::Object& spec = jobSpec.get_obj();
+   const json::Object& spec = jobSpec.getObject();
 
    std::string operation;
    error = json::readObject(spec, kAclOperation, &operation);
@@ -700,10 +700,10 @@ int main(int argc, char* const argv[])
       {
          result[kAclResultSucceeded] = false;
          if (error.getProperty("description").empty())
-            result[kAclResultErrorMsg] = error.summary() + " (" + error.location().asString() + ")";
+            result[kAclResultErrorMsg] = error.getSummary() + " (" + error.getLocation().asString() + ")";
          else
             result[kAclResultErrorMsg] = error.getProperty("description") + 
-               " " + error.summary();
+               " " + error.getSummary();
          result[kAclResultFailedPaths] = json::Array();
       }
       else
@@ -714,7 +714,7 @@ int main(int argc, char* const argv[])
       }
 
       // write the result to stdout
-      json::write(result, std::cout);
+      result.write(std::cout);
 
       return EXIT_SUCCESS;
    }

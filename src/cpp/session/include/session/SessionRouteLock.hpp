@@ -22,11 +22,11 @@
 #include <boost/noncopyable.hpp>
 #include <boost/algorithm/string/trim.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/Log.hpp>
 #include <core/DateTime.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 
@@ -78,7 +78,7 @@ public:
 
       // get the lock file and it's time of creation
       FilePath lockFilePath = sessionLockFilePath();
-      std::time_t lastWrite = lockFilePath.lastWriteTime();
+      std::time_t lastWrite = lockFilePath.getLastWriteTime();
       double ageSeconds = date_time::secondsSinceEpoch() -
                           date_time::secondsSinceEpoch(lastWrite);
       
@@ -181,7 +181,7 @@ private:
          boost::algorithm::trim(route);
 
          // Check the age of the file
-         std::time_t lastWrite = routeFile.lastWriteTime();
+         std::time_t lastWrite = routeFile.getLastWriteTime();
          double ageSeconds = date_time::secondsSinceEpoch() -
                              date_time::secondsSinceEpoch(lastWrite);
 
@@ -231,14 +231,14 @@ private:
       std::string file = r_util::sessionScopeFile(name, scope_);
 
       // ensure we have a sessions dir
-      FilePath sessionsDir = userScratchPath_.childPath("sessions");
+      FilePath sessionsDir = userScratchPath_.completeChildPath("sessions");
       Error error = sessionsDir.ensureDirectory();
       if (error)
          LOG_ERROR(error);
 
       // form the path
-      FilePath filePath = sessionsDir.complete(file);
-      error = filePath.parent().ensureDirectory();
+      FilePath filePath = sessionsDir.completePath(file);
+      error = filePath.getParent().ensureDirectory();
       if (error)
          LOG_ERROR(error);
 

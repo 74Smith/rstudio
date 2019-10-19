@@ -9,7 +9,7 @@
 
 #include <iostream>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
@@ -55,16 +55,18 @@ bool loadServerOptions(char * const argv[])
       return false;
 
    // export necessary environment variable
-   FilePath serverTmpDir = FilePath(dataDir).childPath(kServerTmpDir);
-   FilePath localSocketPath = serverTmpDir.childPath(kServerLocalSocket);
-   system::setenv(kServerLocalSocketPathEnvVar, localSocketPath.absolutePath());
+   FilePath serverTmpDir = FilePath(dataDir).completeChildPath(kServerTmpDir);
+   FilePath localSocketPath = serverTmpDir.completeChildPath(kServerLocalSocket);
+   system::setenv(kServerLocalSocketPathEnvVar, localSocketPath.getAbsolutePath());
 
    return true;
 }
 
 int main(int argc, char * const argv[]) 
 {
-   initializeStderrLog("rpcsend", rstudio::core::system::kLogLevelWarning);
+   rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
+   rstudio::core::log::setProgramId("rpcsend");
+   rstudio::core::system::initializeStderrLog("rpcsend", rstudio::core::log::LogLevel::WARN);
 
    if (argc != 3)
    {
@@ -76,7 +78,7 @@ int main(int argc, char * const argv[])
    std::string params = argv[2];
 
    json::Value paramsValue;
-   if (!json::parse(params, &paramsValue))
+   if (paramsValue.parse(params))
    {
       LOG_ERROR_MESSAGE("Invalid json params");
       return EXIT_FAILURE;

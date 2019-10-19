@@ -24,7 +24,7 @@
 #include <session/prefs/UserState.hpp>
 
 #include <core/DistributedEvents.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #define kDocPath   "doc_path"
 #define kContextId "context_id"
@@ -55,7 +55,7 @@ void onChunkExecCompleted(const std::string& docId, const std::string& chunkId,
    }
 
    json::Object evt; 
-   evt[kDocPath]   = path.absolutePath();
+   evt[kDocPath]   = path.getAbsolutePath();
    evt[kContextId] = contextId;
    evt[kChunkId]   = chunkId;
 

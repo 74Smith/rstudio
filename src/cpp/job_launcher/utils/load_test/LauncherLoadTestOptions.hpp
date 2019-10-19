@@ -20,7 +20,7 @@
 
 #include <boost/utility.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/ProgramStatus.hpp>
 

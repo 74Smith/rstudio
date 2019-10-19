@@ -14,7 +14,7 @@
  */
 
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
 #include <launcher/plugins/PluginHeartbeatTimer.hpp>

@@ -16,8 +16,8 @@
 #include <boost/foreach.hpp>
 
 #include <core/DistributedEvents.hpp>
-#include <core/Error.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/Exec.hpp>
@@ -75,12 +75,12 @@ std::string s_followingSessionId;
 
 FilePath projectUserDir()
 {
-   return module_context::sharedScratchPath().complete("users");
+   return module_context::sharedScratchPath().completePath("users");
 }
 
 FilePath lockFileFromSentry(const FilePath& sentry)
 {
-   return sentry.parent().complete(sentry.stem() + kLockExt);
+   return sentry.getParent().completePath(sentry.getStem() + kLockExt);
 }
 
 bool isSentryFileLive(const FilePath& sentry)
@@ -90,10 +90,10 @@ bool isSentryFileLive(const FilePath& sentry)
       return true;
 
    // it's not locked; attempt to remove it if we own it, and it's stale
-   if (std::difftime(std::time(NULL), sentry.lastWriteTime()) > 60*60*24)
+   if (std::difftime(std::time(NULL), sentry.getLastWriteTime()) > 60*60*24)
    {
       struct stat st;
-      if (::stat(sentry.absolutePath().c_str(), &st) == 0 &&
+      if (::stat(sentry.getAbsolutePath().c_str(), &st) == 0 &&
           st.st_uid == ::geteuid())
       {
          // remove the sentry
@@ -119,7 +119,7 @@ json::Object createUserData(const std::string& editFilePath,
    user["client_id"] = persistentState().activeClientId();
    user["color"] = computeUserColor();
    user["currently_editing"] = editFilePath.empty() ? "" :
-            module_context::resolveAliasedPath(editFilePath).absolutePath();
+            module_context::resolveAliasedPath(editFilePath).getAbsolutePath();
    user["current_edit_id"] = editFileId;
    user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
    user["time_since_last_seen"] = 0;
@@ -151,7 +151,7 @@ Error writeUserFile(const std::string& editFilePath,
 
    // if we have a suspended user file and no info about this session, we're
    // likely restoring a suspended session--copy relevant info from that file
-   FilePath suspendedFile = projectUserDir().complete(
+   FilePath suspendedFile = projectUserDir().completePath(
              sessionId + kSuspendedExt);
    if (editFilePath.empty() && suspendedFile.exists())
    {
@@ -160,11 +160,11 @@ Error writeUserFile(const std::string& editFilePath,
       if (!error)
       {
          json::Value userInfo;
-         if (json::parse(userJson, &userInfo) &&
-             userInfo.type() == json::ObjectType)
+         if (!userInfo.parse(userJson) &&
+             userInfo.isObject())
          {
             std::string path, id;
-            error = json::readObject(userInfo.get_obj(),
+            error = json::readObject(userInfo.getObject(),
                                      "currently_editing", &path,
                                      "current_edit_id", &id);
             if (!error)
@@ -185,14 +185,14 @@ Error writeUserFile(const std::string& editFilePath,
    }
 
    // create the filename representing our session (if we haven't already)
-   if (s_userFile.empty() || !s_userFile.exists())
+   if (s_userFile.isEmpty() || !s_userFile.exists())
    {
       // ensure we have a directory to host the user file
       Error error = projectUserDir().ensureDirectory();
       if (error)
          return error;
 
-      s_userFile = projectUserDir().complete(sessionId + kUserExt);
+      s_userFile = projectUserDir().completePath(sessionId + kUserExt);
       error = userFileLock().acquire(lockFileFromSentry(s_userFile));
       if (error)
          return error;
@@ -210,8 +210,8 @@ Error writeUserFile(const std::string& editFilePath,
    }
 
    // write the file
-   std::ofstream userFile(s_userFile.absolutePath().c_str(), std::ios::out);
-   json::write(user, userFile);
+   std::ofstream userFile(s_userFile.getAbsolutePath().c_str(), std::ios::out);
+   user.write(userFile);
    userFile.close();
 
    // if we created the file, attempt to give it looser permissions so other
@@ -248,7 +248,7 @@ void onShutdown(bool)
    if (s_userFile.exists())
    {
       // suspend the user file
-      FilePath suspendedFile(projectUserDir().complete(
+      FilePath suspendedFile(projectUserDir().completePath(
                               options().sessionScope().id() + kSuspendedExt));
       Error error = s_userFile.move(suspendedFile);
       if (error)
@@ -285,7 +285,7 @@ void enqueueUserEvent(const std::string& changeType,
    json::Object event;
    event["change_type"] = changeType;
    // wrap single values in an array if necessary for the client
-   if (userData.type() != json::ArrayType)
+   if (!userData.isArray())
    {
       json::Array arr;
       arr.push_back(userData);
@@ -322,8 +322,8 @@ void userDataFromFiles(const std::vector<FilePath>& userFiles,
 
          // attempt to parse it into an object
          json::Value userInfo;
-         if (json::parse(userJson, &userInfo) &&
-             userInfo.type() == json::ObjectType)
+         if (!userInfo.parse(userJson) &&
+             userInfo.isObject())
          {
             // save user data locally
             s_userData[userFile] = userInfo;
@@ -332,7 +332,7 @@ void userDataFromFiles(const std::vector<FilePath>& userFiles,
          else
          {
             LOG_ERROR_MESSAGE("failed to parse JSON data in " +
-                              userFile.absolutePath());
+                              userFile.getAbsolutePath());
          }
       }
    }
@@ -343,7 +343,7 @@ void collectInitialUserFiles()
 {
    // collect all the files that may have user data
    std::vector<FilePath> userFiles, userDirFiles;
-   Error error = projectUserDir().children(&userDirFiles);
+   Error error = projectUserDir().getChildren(userDirFiles);
    if (error)
    {
       LOG_ERROR(error);
@@ -352,7 +352,7 @@ void collectInitialUserFiles()
 
    BOOST_FOREACH(const FilePath& userFile, userDirFiles)
    {
-      if (userFile.extensionLowerCase() == kUserExt)
+      if (userFile.getExtensionLowerCase() == kUserExt)
       {
          userFiles.push_back(userFile);
       }
@@ -388,7 +388,7 @@ void onDistributedEvent(const DistributedEvent& event)
       }
       else
       {
-         FilePath userPath = projectUserDir().complete(
+         FilePath userPath = projectUserDir().completePath(
                 sessionId + kUserExt);
          if (event.type() == DistEvtUserJoined)
          {
@@ -400,7 +400,7 @@ void onDistributedEvent(const DistributedEvent& event)
             {
                LOG_WARNING_MESSAGE("Received join event for user with session " +
                                    sessionId + " but no corresponding file at " +
-                                   userPath.absolutePath());
+                                   userPath.getAbsolutePath());
             }
             eventType = kUserJoined;
          }
@@ -455,7 +455,7 @@ void onClientInit()
       }
    }
 
-   if (!userData.empty())
+   if (!userData.isEmpty())
    {
       enqueueUserEvent(kUserReplaced, userData);
    }
@@ -486,32 +486,32 @@ Error getProjectUser(const json::JsonRpcRequest& request,
       return error;
 
    // extract and parse the data for the user's session
-   FilePath userFile = projectUserDir().complete(sessionId + kUserExt);
+   FilePath userFile = projectUserDir().completePath(sessionId + kUserExt);
    std::string userContents;
    error = core::readStringFromFile(userFile, &userContents);
    if (error)
       return error;
 
    json::Value userData;
-   if (!json::parse(userContents, &userData))
+   if (userData.parse(userContents))
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
-   if (userData.type() == json::ObjectType)
+   if (userData.isObject())
    {
-      json::Object userDataObj = userData.get_obj();
+      json::Object userDataObj = userData.getObject();
 
       // if we know when the user was last seen, compute the time since then
       // (we do this on the server to ensure that non-synchronized clocks on the
       // client won't skew results)
-      json::Object::iterator it = userDataObj.find("last_seen");
+      json::Object::Iterator it = userDataObj.find("last_seen");
       if (it != userDataObj.end())
       {
-         json::Value lastSeen = (*it).value();
-         if (lastSeen.type() == json::IntegerType)
+         json::Value lastSeen = (*it).getValue();
+         if (lastSeen.getType() == json::Type::INTEGER)
          {
             userDataObj["time_since_last_seen"] =
                   boost::numeric_cast<boost::int64_t>(::time(0) -
-                     static_cast<time_t>(lastSeen.get_int64()));
+                     static_cast<time_t>(lastSeen.getInt64()));
          }
       }
 
@@ -519,13 +519,13 @@ Error getProjectUser(const json::JsonRpcRequest& request,
       it = userDataObj.find("currently_editing");
       if (it != userDataObj.end())
       {
-         json::Value currentlyEditing = (*it).value();
-         if (currentlyEditing.type() == json::StringType &&
-             !currentlyEditing.get_str().empty())
+         json::Value currentlyEditing = (*it).getValue();
+         if (currentlyEditing.isString() &&
+             !currentlyEditing.getString().empty())
          {
             userDataObj["currently_editing"] =
                   module_context::createAliasedPath(
-                     FilePath(currentlyEditing.get_str()));
+                     FilePath(currentlyEditing.getString()));
          }
       }
 
@@ -618,8 +618,8 @@ std::string assignUserColor()
    {
       // ignore files without the proper extension
       FilePath projectUserFile(it->absolutePath());
-      if (projectUserFile.extensionLowerCase() != kUserExt &&
-          projectUserFile.extensionLowerCase() != kSuspendedExt)
+      if (projectUserFile.getExtensionLowerCase() != kUserExt &&
+          projectUserFile.getExtensionLowerCase() != kSuspendedExt)
          continue;
 
       // extract JSON data from file
@@ -628,26 +628,26 @@ std::string assignUserColor()
       if (error || contents.empty())
          continue;
       json::Value entryVal;
-      if (!json::parse(contents, &entryVal))
+      if (entryVal.parse(contents))
          continue;
-      if (entryVal.type() != json::ObjectType)
+      if (!entryVal.isObject())
          continue;
 
       // find this user's color
-      const json::Object& entry = entryVal.get_obj();
-      json::Object::iterator entryIt = entry.find("color");
+      const json::Object& entry = entryVal.getObject();
+      json::Object::Iterator entryIt = entry.find("color");
       if (entryIt == entry.end())
          continue;
-      json::Value colorVal = (*entryIt).value();
-      if (colorVal.type() != json::StringType)
+      json::Value colorVal = (*entryIt).getValue();
+      if (!colorVal.isString())
          continue;
 
       // if we found our own file, just re-use the color
-      if (projectUserFile.stem() == options().sessionScope().id())
-         return colorVal.get_str();
+      if (projectUserFile.getStem() == options().sessionScope().id())
+         return colorVal.getString();
 
       // someone else's color; save it
-      assignedColors.push_back(colorVal.get_str());
+      assignedColors.push_back(colorVal.getString());
    }
 
    // we don't already have a color, so we need to pick one. this is the default
@@ -746,7 +746,7 @@ Error initialize()
    if (error)
    {
       LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Could not create "  + projectUserDir().absolutePath() +
+      LOG_ERROR_MESSAGE("Could not create "  + projectUserDir().getAbsolutePath() +
                         "; this user session will not be visible to others.");
    }
    else

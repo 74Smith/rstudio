@@ -16,7 +16,7 @@
 #ifndef LAUNCHER_IMPLS_LOCAL_NETWORK_STATE_LISTENER_HPP
 #define LAUNCHER_IMPLS_LOCAL_NETWORK_STATE_LISTENER_HPP
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Thread.hpp>
 
 namespace rstudio {

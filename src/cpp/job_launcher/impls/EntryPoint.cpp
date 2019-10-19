@@ -19,11 +19,12 @@
 
 #include <core/CrashHandler.hpp>
 #include <core/ProgramOptions.hpp>
-#include <core/FileLogWriter.hpp>
-#include <core/LogWriter.hpp>
-#include <core/SafeConvert.hpp>
-#include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
+
+#include <shared_core/FileLogDestination.hpp>
+#include <shared_core/ILogDestination.hpp>
+#include <shared_core/SafeConvert.hpp>
+#include <shared_core/StderrLogDestination.hpp>
 
 #include <launcher/Util.hpp>
 
@@ -78,13 +79,16 @@ ProgramStatus initialize(
       LOG_ERROR(error);
 
    // initialize system log so we capture all errors including ones which occur reading the config file
-   initializeSystemLog(pluginName, kLogLevelInfo);
+   log::setLogLevel(log::LogLevel::INFO);
+   log::setProgramId(pluginName);
+   initializeSystemLog(pluginName, log::LogLevel::INFO);
 
    // turn on stderr logging while we handle options parsing
    // this ensures that any configuration-related error information
    // is delivered to the job launcher service so the user can see it
    // afterwards, we will disable it to continue logging to syslog
-   setLogToStderr(true);
+   std::shared_ptr<log::ILogDestination> stderrLogDest(new log::StderrLogDestination());
+   log::addLogDestination(stderrLogDest);
 
    std::ostringstream osWarnings;
    ProgramStatus status = options->read(argc, argv, osWarnings) ;
@@ -97,15 +101,14 @@ ProgramStatus initialize(
       return status;
 
    // disable stderr logging and just log to syslog now
-   setLogToStderr(false);
+   log::removeLogDestination(stderrLogDest->getId());
 
    // initialize debug logging if requested
    if (options->enableDebugLogging())
    {
-      addLogWriter(boost::shared_ptr<LogWriter>(
-         new FileLogWriter(pluginName,
-                           kLogLevelDebug,
-                           options->scratchPath())));
+      // Only one file log per plugin, ID can't be 0 or 1 since those are used for stderr and syslog.
+      log::addLogDestination(std::shared_ptr<log::ILogDestination>(
+         new log::FileLogDestination(3, pluginName, options->scratchPath())));
    }
 
    comms.reset(new impls::FrameworkCommunicator(

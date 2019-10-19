@@ -23,7 +23,7 @@
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/function.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 #include <impls/ResourceUtilizationStream.hpp>
 

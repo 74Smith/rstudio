@@ -19,7 +19,7 @@
 #include <boost/function.hpp>
 
 #include <core/ConfigProfile.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/PosixProcess.hpp>
 

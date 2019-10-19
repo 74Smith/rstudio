@@ -17,7 +17,7 @@
 #include <map>
 #include <boost/shared_ptr.hpp>
 #include <boost/function.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include "FilebaseEvents.hpp"
 #include "FilebaseEventListener.hpp"

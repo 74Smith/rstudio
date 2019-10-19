@@ -18,7 +18,7 @@
 
 #include <atomic>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/PosixGroup.hpp>
 

@@ -521,7 +521,7 @@ void LicenseDialog::deactivateOffline()
                      tr("%1 deactivated offline: make sure to submit the contents of the "
                         "generated file via RStudio deactivation tool to free the license "
                         "for reuse.").arg(desktop::activation().editionName()),
-                     QString::fromStdString(saveFile.absolutePathNative()));
+                     QString::fromStdString(saveFile.getAbsolutePathNative()));
             accept();
             desktop::activation().emitDetectLicense();
          },

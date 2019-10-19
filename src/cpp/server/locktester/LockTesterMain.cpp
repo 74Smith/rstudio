@@ -10,9 +10,9 @@
 
 #include <iostream>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/FileLock.hpp>
 #include <core/Thread.hpp>
 
@@ -61,7 +61,9 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeStderrLog("locktester", rstudio::core::system::kLogLevelWarning);
+      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
+      rstudio::core::log::setProgramId("locktester");
+      rstudio::core::system::initializeStderrLog("locktester", rstudio::core::log::LogLevel::WARN);
 
       // ignore SIGPIPE
       Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
@@ -95,7 +97,7 @@ int main(int argc, char * const argv[])
             LOG_ERROR(error);
             return EXIT_FAILURE;
          }
-         lockFilePath = scratchPath.childPath("locktester_file");
+         lockFilePath = scratchPath.completeChildPath("locktester_file");
       }
       
       // initialize locks
@@ -125,7 +127,7 @@ int main(int argc, char * const argv[])
       else
       {
          std::cerr << "Unable to Acquire File Lock" << std::endl << std::endl;
-         if (error.code() != boost::system::errc::no_lock_available)
+         if (error.getCode() != boost::system::errc::no_lock_available)
          {
             std::cerr << std::endl;
             LOG_ERROR(error);

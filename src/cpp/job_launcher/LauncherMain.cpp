@@ -20,12 +20,12 @@
 #include <boost/asio.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <core/FileLogWriter.hpp>
-#include <core/LogWriter.hpp>
 #include <server_core/http/SecureCookie.hpp>
-#include <core/SafeConvert.hpp>
-#include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
+
+#include <shared_core/FileLogDestination.hpp>
+#include <shared_core/ILogDestination.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/plugins/PluginManager.hpp>
 
@@ -109,7 +109,9 @@ void printVersion()
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
-   initializeSystemLog("rstudio-launcher", core::system::kLogLevelInfo);
+   core::log::setLogLevel(core::log::LogLevel::INFO);
+   core::log::setProgramId("rstudio-launcher");
+   initializeSystemLog("rstudio-launcher", core::log::LogLevel::INFO);
 
    // read command-line options
    std::ostringstream osWarnings;
@@ -211,10 +213,9 @@ int main (int argc, char * const argv[])
    // initialize debug logging if requested
    if (config.enableDebugLogging())
    {
-      addLogWriter(boost::shared_ptr<LogWriter>(
-                      new FileLogWriter("rstudio-launcher",
-                                        kLogLevelDebug,
-                                        config.scratchPath())));
+      // Use 3 for the ID because syslog is 1 and stderr is 0 and there are no other loggers in Launcher.
+      core::log::addLogDestination(std::shared_ptr<core::log::ILogDestination>(
+         new core::log::FileLogDestination(3, "rstudio-launcher", config.scratchPath())));
    }
 
    // ensure that we can dump if something goes wrong

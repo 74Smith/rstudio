@@ -19,8 +19,8 @@
 #include <map>
 #include <string>
 
-#include <core/FilePath.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <boost/date_time/posix_time/posix_time.hpp>
 

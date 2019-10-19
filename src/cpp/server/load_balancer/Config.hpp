@@ -24,7 +24,7 @@
 #include <boost/utility.hpp>
 
 #include <core/Thread.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include "Node.hpp"
 

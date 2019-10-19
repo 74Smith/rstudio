@@ -20,7 +20,7 @@
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/activation/Activation.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 
 #include "DesktopActivationOverlay.hpp"
@@ -134,11 +134,11 @@ core::Error LicenseCommand::runLicenseCommand(
 
    FilePath licenseManagerPath = desktop::activation().getLicenseEngine().licenseManagerPath();
    licenseManagerProcess_.setWorkingDirectory(
-            QString::fromStdString(licenseManagerPath.parent().absolutePath()));
+            QString::fromStdString(licenseManagerPath.getParent().getAbsolutePath()));
 
    stalledTimer_.start(showDialogDelayMs);
    licenseManagerProcess_.start(
-            QString::fromStdString(licenseManagerPath.absolutePath()),
+            QString::fromStdString(licenseManagerPath.getAbsolutePath()),
             argList);
 
    return Success();
@@ -318,7 +318,7 @@ core::Error LicenseCommand::parseJsonResponse(const std::string& response,
 
    // parse the json and verify it's an object
    json::Value statusJsonValue;
-   if (!json::parse(output, &statusJsonValue) ||
+   if (statusJsonValue.parse(output) ||
        !json::isType<json::Object>(statusJsonValue))
    {
       LOG_ERROR_MESSAGE("Invalid license-manager response: [" + output + "]");
@@ -326,7 +326,7 @@ core::Error LicenseCommand::parseJsonResponse(const std::string& response,
    }
 
    // convert to object
-   *pJsonObject = statusJsonValue.get_value<json::Object>();
+   *pJsonObject = statusJsonValue.getValue<json::Object>();
    return Success();
 }
 

@@ -40,8 +40,8 @@
 #include <boost/foreach.hpp>
 
 #include <core/Log.hpp>
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/ProcessArgs.hpp>
@@ -119,7 +119,9 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeStderrLog("rsandbox", rstudio::core::system::kLogLevelWarning);
+      rstudio::core::log::setLogLevel(rstudio::core::log::LogLevel::WARN);
+      rstudio::core::log::setProgramId("rsandbox");
+      rstudio::core::system::initializeStderrLog("rsandbox", rstudio::core::log::LogLevel::WARN);
 
       // read options
       rstudio::sandbox::Options& options = rstudio::sandbox::options();
@@ -187,13 +189,13 @@ int main(int argc, char * const argv[])
 
       // determine if we need to set a working directory, defaulting to '/'
       FilePath workingDir = options.workingDir();
-      if (workingDir.empty())
+      if (workingDir.isEmpty())
       {
          workingDir = FilePath("/");
       }
 
       // set working directory if necessary
-      if (!workingDir.empty())
+      if (!workingDir.isEmpty())
       {
          Error error = workingDir.makeCurrentPath();
          if (error)
@@ -227,19 +229,19 @@ int main(int argc, char * const argv[])
 
       // parse input to json object
       json::Value inputJsonValue;
-      if (!json::parse(input, &inputJsonValue))
+      if (inputJsonValue.parse(input))
       {
          LOG_ERROR_MESSAGE("Unable to parse input: " + input);
          return EXIT_FAILURE;
       }
-      if (inputJsonValue.type() != json::ObjectType)
+      if (!inputJsonValue.isObject())
       {
          LOG_ERROR_MESSAGE("Input json was not a json object: " + input);
          return EXIT_FAILURE;
       }
 
       // convert json to launch profile
-      const json::Object& inputJson = inputJsonValue.get_obj();
+      const json::Object& inputJson = inputJsonValue.getObject();
       r_util::SessionLaunchProfile profile =
          r_util::sessionLaunchProfileFromJson(inputJson);
 
@@ -388,8 +390,8 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
    if (!mount.writeable)
       flags |= MS_RDONLY;
 
-   int res = ::mount(mount.from.absolutePath().c_str(),
-                     mount.to.absolutePath().c_str(),
+   int res = ::mount(mount.from.getAbsolutePath().c_str(),
+                     mount.to.getAbsolutePath().c_str(),
                      NULL,
                      flags,
                      NULL);
@@ -400,7 +402,7 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
    if (!mount.writeable)
    {
       int res = ::mount(NULL,
-                        mount.to.absolutePath().c_str(),
+                        mount.to.getAbsolutePath().c_str(),
                         NULL,
                         MS_REMOUNT | MS_BIND | MS_RDONLY,
                         NULL);

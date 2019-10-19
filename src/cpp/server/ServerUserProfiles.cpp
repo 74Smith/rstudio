@@ -25,10 +25,10 @@
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/FilePath.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
@@ -243,8 +243,8 @@ public:
             std::string name = boost::algorithm::trim_copy(child.first);
 
             // get user
-            core::system::user::User user;
-            Error error = core::system::user::userFromUsername(username, &user);
+            core::system::User user;
+            Error error = core::system::User::getUserFromIdentifier(username, user);
             if (error)
             {
                LOG_ERROR(error);
@@ -344,12 +344,12 @@ private:
             // record for ServerRVersions
             rHomeDir = rFilePath;
 
-            rFilePath = rFilePath.childPath("bin/R");
+            rFilePath = rFilePath.completeChildPath("bin/R");
             if (!rFilePath.exists())
             {
                LOG_WARNING_MESSAGE(
                  "Directory for R version specified however it does "
-                 "not contain an R script at " + rFilePath.absolutePath());
+                 "not contain an R script at " + rFilePath.getAbsolutePath());
                return;
             }
          }
@@ -508,7 +508,7 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
          // find the best matching R version
          r_util::RVersion profileRVersion = userProfiles().rVersion(mergedProfile.rVersion);
          r_util::RVersion correctedRVersion = r_util::selectVersion(profileRVersion.number(),
-                                                                    profileRVersion.homeDir().absolutePath(),
+                                                                    profileRVersion.homeDir().getAbsolutePath(),
                                                                     profileRVersion.label(),
                                                                     versions);
 
@@ -534,7 +534,7 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
                                  rVersion.number());
             core::system::setenv(&(pProfile->config.environment),
                                  kRStudioDefaultRVersionHome,
-                                 rVersion.homeDir().absolutePath());
+                                 rVersion.homeDir().getAbsolutePath());
          }
       }
       else

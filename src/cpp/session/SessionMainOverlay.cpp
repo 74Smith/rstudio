@@ -15,10 +15,10 @@
 
 #include <shared_core/Error.hpp>
 #include <core/DateTime.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/FileMode.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <session/http/SessionProxy.hpp>
 #include <session/projects/SessionProjects.hpp>
@@ -60,7 +60,7 @@ void createGlobalActiveSession()
       if (rootDir.empty())
          rootDir = core::system::getenv(kServerTmpDirEnvVar);
 
-      FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
+      FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(system::username());
       if (!activeSessionsDir.exists())
       {
          // best effort attempt to create the directory if it does not exist
@@ -74,7 +74,7 @@ void createGlobalActiveSession()
             LOG_ERROR(error);
       }
 
-      FilePath sessionPath = activeSessionsDir.childPath(id);
+      FilePath sessionPath = activeSessionsDir.completeChildPath(id);
       Error error = sessionPath.ensureFile();
       if (error)
          LOG_ERROR(error);
@@ -84,7 +84,7 @@ void createGlobalActiveSession()
 
       pGlobalSession->setSessionId(id);
       pGlobalSession->setUsername(system::username());
-      pGlobalSession->setUserHomeDir(system::userHomePath().absolutePath());
+      pGlobalSession->setUserHomeDir(system::userHomePath().getAbsolutePath());
       pGlobalSession->setSessionTimeoutKillHours(timeoutKillHours);
    }
 }
@@ -98,7 +98,7 @@ r_util::GlobalActiveSessions& getGlobalActiveSessions()
       if (rootDir.empty())
          rootDir = core::system::getenv(kServerTmpDirEnvVar);
 
-      FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
+      FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(system::username());
       pActiveSessions.reset(new r_util::GlobalActiveSessions(activeSessionsDir));
    }
    return *pActiveSessions;

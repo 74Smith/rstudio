@@ -162,7 +162,7 @@ Error keyFileNotFoundError(const FilePath& keyFile)
 {
    return systemError(
       boost::system::errc::no_such_file_or_directory,
-      "The RSA key file " + keyFile.absolutePath() + " must be "
+      "The RSA key file " + keyFile.getAbsolutePath() + " must be "
       "provided for all servers defined as load-balancer nodes and the keys must match. "
       "Create the private RSA key file by generating an openssl RSA key, "
       "then extract its public key and ensure "
@@ -222,17 +222,17 @@ Error loadLauncherKeys()
    // ensure the private key is only user-readable
    FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
    Error error = getFileMode(privateKey, &fileMode);
-   if (error && (error.code() != boost::system::errc::not_supported))
+   if (error && (error.getCode() != boost::system::errc::not_supported))
       return error;
 
    if (fileMode != UserReadWriteMode)
    {
       return systemError(
          boost::system::errc::permission_denied,
-         "The config file " + privateKey.absolutePath() + " must have "
+         "The config file " + privateKey.getAbsolutePath() + " must have "
          "user read/write permissions (to protect its contents). "
          "Please change its permissions to user read/write as "
-         "follows: sudo chmod 0600 " + privateKey.absolutePath(),
+         "follows: sudo chmod 0600 " + privateKey.getAbsolutePath(),
          ERROR_LOCATION);
    }
 
@@ -564,7 +564,7 @@ void launcherHandler(const http::Request& request, http::Response* pResponse)
    pResponse->setCacheWithRevalidationHeaders();
 
    pResponse->setCacheableFile(
-         wwwPath.complete(http::util::pathAfterPrefix(request, "/launcher/")),
+         wwwPath.completePath(http::util::pathAfterPrefix(request, "/launcher/")),
          request);
 }
 
@@ -1131,7 +1131,7 @@ void constructJob(const std::string& sessionUrl,
                   const std::vector<std::string>& args,
                   const LaunchParameters& launchParams,
                   bool isContainerSession,
-                  const core::system::user::User& user,
+                  const core::system::User& user,
                   rstudio::job_launcher::impls::Job* pJob)
 {
    bool isJupyter = profile.context.scope.isJupyter();
@@ -1149,7 +1149,7 @@ void constructJob(const std::string& sessionUrl,
    if (isJupyter)
    {
       pJob->tags.push_back(kLauncherJupyterSessionTag);
-      pJob->workingDirectory = user.homeDirectory;
+      pJob->workingDirectory = user.getHomePath().getAbsolutePath();
 
       // if this is a Jupyter notebook job, then we need to store a special tag
       // so that workspaces can construct the URL properly so that future session clicks
@@ -1189,8 +1189,8 @@ void constructJob(const std::string& sessionUrl,
       if (getServerBoolOption(kLauncherSessionsCreateContainerUser))
       {
          // create user within the container
-         std::string uid = safe_convert::numberToString(user.userId);
-         std::string gid = safe_convert::numberToString(user.groupId);
+         std::string uid = safe_convert::numberToString(user.getUserId());
+         std::string gid = safe_convert::numberToString(user.getGroupId());
 
          pJob->args.push_back("--" kLauncherCreateContainerUser);
          pJob->args.push_back("1");
@@ -1218,8 +1218,8 @@ void constructJob(const std::string& sessionUrl,
          // only start as non-root user if we were told not to run as root
          // and that we should not create the container user
          // if creating the container user, we need root privilege to do so
-         container.runAsUserId = user.userId;
-         container.runAsGroupId = user.groupId;
+         container.runAsUserId = user.getUserId();
+         container.runAsGroupId = user.getGroupId();
       }
 
       pJob->container = container;
@@ -1235,7 +1235,7 @@ void constructJob(const std::string& sessionUrl,
       // set special r versions path env var so multiple r versions can be resolved in rserver-launcher
       pJob->environment.push_back(
                std::make_pair(kRStudioRVersionsPath,
-                              server::getServerPathOption(kRVersionsPath).absolutePath()));
+                              server::getServerPathOption(kRVersionsPath).getAbsolutePath()));
 
       // set auth minimum user id - needed by session project initialization in rserver-launcher
       // to properly obfuscate user id
@@ -1254,8 +1254,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
                     const http::ErrorHandler& errorHandler)
 {
    // get user details
-   core::system::user::User user;
-   Error error = core::system::user::userFromUsername(profile.context.username, &user);
+   core::system::User user;
+   Error error = core::system::User::getUserFromIdentifier(profile.context.username, user);
    if (error)
       return error;
 
@@ -1279,7 +1279,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
        applyConfiguredEnvironment(JobTypeScope::SESSION, workbenchScope, &job, &profile.config.environment);
 
        // write the profile to a string, which will be written to the launcher process via stdin
-       std::string profileStr = core::json::write(r_util::sessionLaunchProfileToJson(profile));
+       std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
        job.stdin = profileStr;
 
        error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
@@ -1304,9 +1304,9 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
       json::Value jsonParams;
       auto paramIter = req.kwparams.find("launch_parameters");
       if (paramIter != req.kwparams.end() &&
-          (*paramIter).value().type() == json::ObjectType)
+          (*paramIter).getValue().isObject())
       {
-         error = LaunchParameters::fromJson((*paramIter).value().get_obj(), &launchParams);
+         error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
          if (error)
             LOG_ERROR(error);
       }

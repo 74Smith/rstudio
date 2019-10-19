@@ -48,7 +48,7 @@ FilePath adminConfFile()
 #ifndef _WIN32
    return FilePath("/etc/rstudio/session-servers.conf");
 #else
-   return core::system::systemSettingsPath("RStudio", false).complete("session-servers.conf");
+   return core::system::systemSettingsPath("RStudio", false).completePath("session-servers.conf");
 #endif
 }
 
@@ -56,7 +56,7 @@ FilePath userConfFile()
 {
    return core::system::userSettingsPath(core::system::userHomePath(),
                                          "R",
-                                         false).complete("session-servers.conf");
+                                         false).completePath("session-servers.conf");
 }
 
 SessionLocation sessionLocationFromStr(const std::string& str)
@@ -301,7 +301,7 @@ Error SessionServer::test()
       }
 
       json::Value jsonResult = jsonResponse.result();
-      if (jsonResult.type() != json::ObjectType)
+      if (!jsonResult.isObject())
       {
          Error responseError = systemError(boost::system::errc::protocol_error,
                                            "Server " + url_ + " returned invalid response: " + response.statusMessage(),
@@ -310,7 +310,7 @@ Error SessionServer::test()
          return responseError;
       }
 
-      json::Object responseObject = jsonResult.get_obj();
+      json::Object responseObject = jsonResult.getObject();
 
       std::string minSupportedVersion;
       error = json::readObject(responseObject,
@@ -374,30 +374,30 @@ SessionServerSettings::SessionServerSettings() :
    {
       LOG_ERROR(error);
       LOG_ERROR_MESSAGE("Could not read session server settings from " +
-                        optionsFile_.absolutePath());
+                        optionsFile_.getAbsolutePath());
       return;
    }
 
    jsonStr = string_utils::utf8ToSystem(jsonStr);
 
    json::Value val;
-   error = json::parse(jsonStr, ERROR_LOCATION, &val);
+   error = val.parse(jsonStr);
    if (error)
    {
-      LOG_ERROR(error);
+      log::logError(error, ERROR_LOCATION);
       LOG_ERROR_MESSAGE("Invalid session server settings read from " +
-                        optionsFile_.absolutePath());
+                        optionsFile_.getAbsolutePath());
       return;
    }
 
-   if (val.type() != json::ObjectType)
+   if (!val.isObject())
    {
       LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
-                        optionsFile_.absolutePath());
+                        optionsFile_.getAbsolutePath());
       return;
    }
 
-   json::Object obj = val.get_obj();
+   json::Object obj = val.getObject();
 
    json::Array serversArray;
    std::string sessionLocationStr, closeSessionsOnExitStr;
@@ -410,7 +410,7 @@ SessionServerSettings::SessionServerSettings() :
    {
       LOG_ERROR(error);
       LOG_ERROR_MESSAGE("Invalid session server settings json object read from " +
-                        optionsFile_.absolutePath());
+                        optionsFile_.getAbsolutePath());
       return;
    }
 
@@ -423,16 +423,16 @@ SessionServerSettings::SessionServerSettings() :
             LOG_ERROR(error);
          }
 
-         LOG_ERROR_MESSAGE("Skipping invalid session server " + json::write(serverVal));
+         LOG_ERROR_MESSAGE("Skipping invalid session server " + serverVal.write());
       };
 
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
          onError(Success());
          continue;
       }
 
-      json::Object serverObj = serverVal.get_obj();
+      json::Object serverObj = serverVal.getObject();
 
       std::string name, url;
       bool isDefault = false;
@@ -465,13 +465,13 @@ SessionServerSettings::SessionServerSettings() :
       std::vector<SessionServerPathMapping> pathMappings;
       for (const json::Value& pathMappingVal : pathMappingsArray)
       {
-         if (pathMappingVal.type() != json::ObjectType)
+         if (!pathMappingVal.isObject())
          {
-            LOG_ERROR_MESSAGE("Invalid path mapping: " + json::write(pathMappingVal));
+            LOG_ERROR_MESSAGE("Invalid path mapping: " + pathMappingVal.write());
             continue;
          }
 
-         json::Object pathMappingObj = pathMappingVal.get_obj();
+         json::Object pathMappingObj = pathMappingVal.getObject();
 
          std::string localPath, remotePath;
          error = json::readObject(pathMappingObj,
@@ -480,7 +480,7 @@ SessionServerSettings::SessionServerSettings() :
          if (error)
          {
             LOG_ERROR(error);
-            LOG_ERROR_MESSAGE("Invalid path mapping object: " + json::write(pathMappingVal));
+            LOG_ERROR_MESSAGE("Invalid path mapping object: " + pathMappingVal.write());
             continue;
          }
 
@@ -537,8 +537,7 @@ void SessionServerSettings::save(const std::vector<SessionServer>& servers,
    configObj["defaultSessionLocation"] = sessionLocationToStr(sessionLocation);
    configObj["closeServerSessionsOnExit"] = closeServerSessionsOnExitToStr(closeServerSessionsOnExit);
 
-   std::string jsonStr = json::write(configObj);
-   Error error = core::writeStringToFile(optionsFile_, jsonStr);
+   Error error = core::writeStringToFile(optionsFile_, configObj.write());
    if (error)
    {
       LOG_ERROR(error);

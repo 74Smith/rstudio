@@ -15,7 +15,7 @@
 
 #include <impls/JobPruner.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <launcher/Util.hpp>
 
 namespace rstudio {

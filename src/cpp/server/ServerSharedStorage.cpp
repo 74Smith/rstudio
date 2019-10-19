@@ -30,11 +30,11 @@ namespace {
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
    FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
-   if (!sharedStoragePath.empty())
+   if (!sharedStoragePath.isEmpty())
    {
       pProfile->config.args.push_back(
                std::make_pair<std::string>("--" kSharedStoragePath,
-                              sharedStoragePath.absolutePath()));
+                              sharedStoragePath.getAbsolutePath()));
    }
 }
 

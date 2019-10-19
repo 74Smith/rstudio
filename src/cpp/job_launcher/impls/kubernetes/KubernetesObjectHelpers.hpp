@@ -16,8 +16,8 @@
 #ifndef RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
 #define RSTUDIO_LAUNCHER_IMPLS_KUBERNETES_OBJECT_HELPERS_HPP
 
-#include <core/Error.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <impls/Job.hpp>
 

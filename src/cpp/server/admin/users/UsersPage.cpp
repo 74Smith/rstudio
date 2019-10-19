@@ -11,7 +11,7 @@
 #include <string>
 #include <iostream>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <monitor/events/EventDatabase.hpp>
@@ -138,7 +138,7 @@ Error renderUsers(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    vars["datatable"] = UsersDataTable().tableHTML();
-   FilePath usersTemplate = rstudio::admin::options().wwwPath().childPath("templates/users.html");
+   FilePath usersTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/users.html");
    return core::text::renderTemplate(usersTemplate, vars, ostr);
 }
 

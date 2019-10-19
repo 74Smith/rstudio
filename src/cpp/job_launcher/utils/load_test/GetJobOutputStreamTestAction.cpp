@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/LauncherConfig.hpp>
 
@@ -54,7 +54,7 @@ void GetJobOutputStreamTestAction::start(boost::shared_ptr<client::LauncherClien
 
    auto onOutput = [=](const core::json::Object& json) mutable
    {
-      if (json.empty())
+      if (json.isEmpty())
       {
          if (*output == expectedOutput)
          {

@@ -17,7 +17,7 @@
 
 #include <boost/asio/streambuf.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/DateTime.hpp>
 #include <core/system/Process.hpp>
 
@@ -161,7 +161,7 @@ private:
    {
       // create an rrd file if necessary
       core::FilePath rrdPath = rrdPathForMetric(metric);
-      if (!rrdPath.exists() || (rrdPath.size() == 0))
+      if (!rrdPath.exists() || (rrdPath.getSize() == 0))
          createRRDFileForMetric(rrdPath, metric);
 
       // update the database

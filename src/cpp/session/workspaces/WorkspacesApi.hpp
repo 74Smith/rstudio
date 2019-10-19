@@ -23,7 +23,7 @@
 
 #include <core/http/AsyncConnection.hpp>
 #include <core/system/FileChangeEvent.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 
 namespace rstudio {

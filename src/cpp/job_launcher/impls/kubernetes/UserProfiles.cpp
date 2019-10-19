@@ -17,6 +17,8 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <core/Log.hpp>
+
 #include <impls/Util.hpp>
 
 namespace rstudio {

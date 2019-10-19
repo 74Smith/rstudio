@@ -16,8 +16,8 @@
 #ifndef LAUNCHER_IMPLS_SLURM_COMMAND_UTILS_HPP
 #define LAUNCHER_IMPLS_SLURM_COMMAND_UTILS_HPP
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <impls/ProcessSpawning.hpp>
 

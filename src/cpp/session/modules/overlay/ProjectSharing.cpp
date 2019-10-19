@@ -17,7 +17,7 @@
 
 #include <boost/make_shared.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/collection/Tree.hpp>
@@ -72,18 +72,18 @@ void getUidsFromNames(const std::vector<std::string>& users,
 {
    for (unsigned i = 0; i < users.size(); i++)
    {
-      core::system::user::User user;
-      Error error = core::system::user::userFromUsername(users[i], &user);
+      core::system::User user;
+      Error error = core::system::User::getUserFromIdentifier(users[i], user);
       if (error)
          LOG_ERROR(error);
       else
-         pUids->push_back(user.userId);
+         pUids->push_back(user.getUserId());
    }
 }
 
 FilePath sharedUsersPath()
 {
-   return projects::projectContext().sharedScratchPath().complete(
+   return projects::projectContext().sharedScratchPath().completePath(
             SHARING_SETTINGS_FILE);
 }
 
@@ -104,7 +104,7 @@ Error getProjectOwner(uid_t* pUid)
 {
    // pull the owner from the directory
    struct stat st;
-   if (::stat(projects::projectContext().directory().absolutePath().c_str(),
+   if (::stat(projects::projectContext().directory().getAbsolutePath().c_str(),
               &st) == -1)
    {
       Error error = systemError(errno, ERROR_LOCATION);
@@ -191,11 +191,11 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
    if (ownerUid != ::geteuid())
    {
       json::Object owner;
-      core::system::user::User user;
-      Error error = core::system::user::userFromId(ownerUid, &user);
+      core::system::User user;
+      Error error = core::system::User::getUserFromIdentifier(ownerUid, user);
       if (error)
          return(error);
-      owner["username"] = user.username;
+      owner["username"] = user.getUsername();
       owner["role"] = "owner";
 
       allUsers.push_back(owner);
@@ -235,7 +235,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // read the list of users from JSON
    std::vector<std::string> users;
-   json::fillVectorString(sharedUsers, &users);
+   sharedUsers.toVectorString(users);
    std::sort(users.begin(), users.end());
 
    // look up user ids for all the users we're about to share with
@@ -267,7 +267,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    if (users.size() > 0) 
    {
       FilePath projectDir = projects::projectContext().directory();
-      FilePath userdataDir = projectDir.childPath(".Ruserdata");
+      FilePath userdataDir = projectDir.completeChildPath(".Ruserdata");
       error = userdataDir.ensureDirectory();
       if (error)
          LOG_ERROR(error);
@@ -290,13 +290,13 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    json::Object project;
    project[kAclObjectType] = kAclObjectTypeProject;
    project[kAclObjectPath] = 
-      projects::projectContext().directory().absolutePath();
+      projects::projectContext().directory().getAbsolutePath();
    objects.push_back(project);
 
    // request to apply ACL to project entry (in shared storage)
    json::Object entry;
    entry[kAclObjectType] = kAclObjectTypeFile;
-   entry[kAclObjectPath] = projectEntryPath.absolutePath();
+   entry[kAclObjectPath] = projectEntryPath.getAbsolutePath();
    objects.push_back(entry);
 
    // add UIDs and objects to request (include project owner) 
@@ -322,9 +322,9 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
       // or doesn't come back with a valid object we rely on other logging to
       // produce a diagnostic message)
       bool succeeded = false;
-      if (aclResult.type() == json::ObjectType)
+      if (aclResult.isObject())
       {
-         error = json::readObject(aclResult.get_obj(), kAclResultSucceeded,
+         error = json::readObject(aclResult.getObject(), kAclResultSucceeded,
                                   &succeeded);
          if (error)
          {
@@ -376,8 +376,8 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
    std::vector<std::string> users;
 
    // extract current user
-   core::system::user::User self;
-   Error error = core::system::user::currentUser(&self);
+   core::system::User self;
+   Error error = core::system::User::getCurrentUser(self);
    if (error)
       return error;
 
@@ -492,7 +492,7 @@ void onDistributedEvent(const DistributedEvent& event)
       {
          // look for our own user ID in the list
          std::vector<int> intUids;
-         json::fillVectorInt(uids, &intUids);
+         uids.toVectorInt(intUids);
          uid_t uid = ::geteuid();
          for (unsigned i = 0; i < intUids.size(); i++)
          {
@@ -519,7 +519,7 @@ void onPermissionsChanged(const core::FilePath file)
    // create the ACL modification spec
    json::Object entry;
    entry[kAclObjectType] = kAclObjectTypeFile;
-   entry[kAclObjectPath] = file.absolutePath();
+   entry[kAclObjectPath] = file.getAbsolutePath();
    json::Array objects;
    objects.push_back(entry);
 
@@ -542,9 +542,9 @@ void onPermissionsChanged(const core::FilePath file)
 
    // check to see whether it succeeded
    bool succeeded = false;
-   if (aclResult.type() == json::ObjectType)
+   if (aclResult.isObject())
    {
-      error = json::readObject(aclResult.get_obj(), kAclResultSucceeded,
+      error = json::readObject(aclResult.getObject(), kAclResultSucceeded,
             &succeeded);
       if (error)
       {
@@ -555,7 +555,7 @@ void onPermissionsChanged(const core::FilePath file)
    if (!succeeded)
    {
       LOG_WARNING_MESSAGE("Failed to reset ACL permission mask on " + 
-            file.absolutePath());
+            file.getAbsolutePath());
    }
 }
 
@@ -574,11 +574,11 @@ void onClientInit()
 void onSuspend(Settings*)
 {
    // save whether or not access to this project has been revoked
-   FilePath suspendedSessionData = module_context::sessionScratchPath().complete("suspended-session-data");
+   FilePath suspendedSessionData = module_context::sessionScratchPath().completePath("suspended-session-data");
    if (!suspendedSessionData.exists())
       return;
 
-   FilePath settingsPath = suspendedSessionData.complete("settings");
+   FilePath settingsPath = suspendedSessionData.completePath("settings");
    Settings settings;
    settings.initialize(settingsPath);
    settings.set(kProjectAccessRevokedSetting, s_accessRevoked);
@@ -586,11 +586,11 @@ void onSuspend(Settings*)
 
 void onResume(const Settings&)
 {
-   FilePath suspendedSessionData = module_context::sessionScratchPath().complete("suspended-session-data");
+   FilePath suspendedSessionData = module_context::sessionScratchPath().completePath("suspended-session-data");
    if (!suspendedSessionData.exists())
       return;
 
-   FilePath settingsPath = suspendedSessionData.complete("settings");
+   FilePath settingsPath = suspendedSessionData.completePath("settings");
    if (!settingsPath.exists())
       return;
 

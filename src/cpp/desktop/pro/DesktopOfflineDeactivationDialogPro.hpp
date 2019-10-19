@@ -18,7 +18,7 @@
 
 #include <QDialog>
 #include <functional>
-#include "core/FilePath.hpp"
+#include <shared_core/FilePath.hpp>
 
 namespace Ui {
 class OfflineDeactivationDialog;

@@ -18,7 +18,7 @@
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include "KubernetesObjectHelpers.hpp"
 
@@ -48,7 +48,7 @@ Error KubernetesOutputStream::init()
    api_->getJobPods(jobName_,
     [=](const json::Array& pods)
     {
-       if (pods.size() == 0)
+       if (pods.getSize() == 0)
        {
           LOG_ERROR_MESSAGE("Cannot get job output for job " + jobName_ + ": job has no pods");
           instance->onError_();
@@ -56,7 +56,7 @@ Error KubernetesOutputStream::init()
        }
 
        // simply read logs from first pod (each job should only have one pod)
-       const json::Object& pod = pods.front().get_obj();
+       const json::Object& pod = pods.getFront().getObject();
 
        std::string podName;
        Error error = getPodNameFromPodObject(pod, &podName);

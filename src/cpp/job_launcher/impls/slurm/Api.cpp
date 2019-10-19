@@ -19,7 +19,7 @@
 
 #include <boost/algorithm/string.hpp>
 
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <impls/ProcessSpawning.hpp>
 
@@ -136,7 +136,7 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
                requestId,
                instance->nextResponseId(),
                ResponseError::UnknownError,
-               "Failed to retrieve slurm partitions: " + error.summary()));
+               "Failed to retrieve slurm partitions: " + error.getSummary()));
 
       // Make a json array of queues from the partitions.
       json::Array queues;
@@ -186,8 +186,8 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
          ErrorResponse(
             requestId,
             nextResponseId(),
-            error.code().value(),
-            error.summary()));
+            error.getCode(),
+            error.getSummary()));
 }
 
 void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr pJob)
@@ -258,16 +258,16 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
    {
       if (error)
       {
-         if (error.code().value() == errc::InvalidRequest)
+         if (error.getCode() == errc::InvalidRequest)
          {
             instance->comms_->sendResponse(
                ErrorResponse(
                   requestId,
                   instance->nextResponseId(),
                   ResponseError::InvalidRequest,
-                  error.summary()));
+                  error.getSummary()));
          }
-         else if (error.code().value() == errc::JobNotFound)
+         else if (error.getCode() == errc::JobNotFound)
          {
             // We were unable to update the status of the job.
             instance->comms_->sendResponse(
@@ -284,7 +284,7 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
                   requestId,
                   instance->nextResponseId(),
                   ResponseError::UnknownError,
-                  "Job submission failed: " + error.summary()));
+                  "Job submission failed: " + error.getSummary()));
          }
          return;
       }
@@ -310,8 +310,8 @@ void Api::submitJob(const boost::shared_ptr<SubmitJobRequest>& request, JobPtr p
          ErrorResponse(
             requestId,
             nextResponseId(),
-            error.code().value(),
-            error.summary()));
+            error.getCode(),
+            error.getSummary()));
 }
 
 void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request, const JobPtr& pJob)
@@ -390,11 +390,11 @@ boost::shared_ptr<OutputStream> Api::createJobOutputStream(const boost::shared_p
    if ((outputType == JobOutputType::Stderr) || (outputType == JobOutputType::Both))
       stderr = (pJob->stderrFile[0] == '/') ?
                FilePath(pJob->stderrFile) :
-               FilePath(pJob->workingDirectory).childPath(pJob->stderrFile);
+               FilePath(pJob->workingDirectory).completeChildPath(pJob->stderrFile);
    if ((outputType == JobOutputType::Stdout) || (outputType == JobOutputType::Both))
       stdout = (pJob->stdoutFile[0] == '/') ?
                FilePath(pJob->stdoutFile) :
-               FilePath(pJob->workingDirectory).childPath(pJob->stdoutFile);
+               FilePath(pJob->workingDirectory).completeChildPath(pJob->stdoutFile);
 
    // only stream output updates if the job is not in a terminal state
    // if stream is false, the output stream will only flush the existing job output and then stop
@@ -468,7 +468,7 @@ void Api::getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request, con
                requestId,
                instance->nextResponseId(),
                ResponseError::UnknownError,
-               error.summary()));
+               error.getSummary()));
 
       boost::unique_lock<boost::mutex> jobLock = pJob->lock();
       JobNetworkResponse response(requestId, instance->nextResponseId(), pJob->host, addresses);
@@ -481,7 +481,7 @@ void Api::getJobNetwork(const boost::shared_ptr<JobNetworkRequest>& request, con
             requestId,
             nextResponseId(),
             ResponseError::UnknownError,
-            error.summary()));
+            error.getSummary()));
 
 }
 

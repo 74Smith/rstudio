@@ -14,7 +14,7 @@
  */
 
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
 
@@ -550,22 +550,22 @@ test_context("PluginManagerTests")
 
       json::Array sequences;
       CHECK_FALSE(json::readObject(responses.at(0), "sequences", &sequences));
-      CHECK(sequences.size() == 1);
+      CHECK(sequences.getSize() == 1);
 
       int seqId;
-      CHECK_FALSE(json::readObject(sequences.at(0).get_obj(), "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", &seqId));
       CHECK(seqId == 1);
 
       CHECK_FALSE(json::readObject(responses.at(1), "sequences", &sequences));
-      CHECK(sequences.size() == 1);
+      CHECK(sequences.getSize() == 1);
 
-      CHECK_FALSE(json::readObject(sequences.at(0).get_obj(), "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", &seqId));
       CHECK(seqId == 2);
 
       CHECK_FALSE(json::readObject(responses.at(2), "sequences", &sequences));
-      CHECK(sequences.size() == 1);
+      CHECK(sequences.getSize() == 1);
 
-      CHECK_FALSE(json::readObject(sequences.at(0).get_obj(), "seqId", &seqId));
+      CHECK_FALSE(json::readObject(sequences.getValueAt(0).getObject(), "seqId", &seqId));
       CHECK(seqId == 3);
 
       manager->stop();

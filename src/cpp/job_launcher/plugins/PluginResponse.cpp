@@ -16,9 +16,11 @@
 #include <launcher/plugins/PluginResponse.hpp>
 
 #include <boost/foreach.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <core/Log.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/LauncherVersion.hpp>
 
@@ -159,14 +161,14 @@ ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId
 {
    data["supportsContainers"] = supportsContainers;
 
-   if (!queues.empty())
+   if (!queues.isEmpty())
       data["queues"] = queues;
 
    data["config"] = config;
    data["resourceLimits"] = resourceLimits;
    data["placementConstraints"] = placementConstraints;
 
-   if (!containerImages.empty())
+   if (!containerImages.isEmpty())
       data["images"] = containerImages;
 
    if (!defaultImage.empty())
@@ -259,16 +261,16 @@ JobStateResponse::JobStateResponse(const json::Object& json) :
       return;
    }
 
-   BOOST_FOREACH(const json::Value& val, jobsJson)
+   for(const json::Value& val: jobsJson)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
          LOG_ERROR_MESSAGE("Received invalid job object array");
          isValid_ = false;
          return;
       }
 
-      const json::Object& jobJson = val.get_obj();
+      const json::Object& jobJson = val.getObject();
       Job job(jobJson);
 
       if (!job.valid) return;
@@ -286,16 +288,16 @@ MultiStreamResponse::MultiStreamResponse(const json::Object &json) :
                                   "sequences", &streamSequences);
 
    // parse out stream sequences
-   BOOST_FOREACH(const json::Value& val, streamSequences)
+   for(const json::Value& val: streamSequences)
    {
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
       {
          LOG_ERROR_MESSAGE("Received invalid stream sequence object");
          isValid_ = false;
          return;
       }
 
-      const json::Object& seq = val.get_obj();
+      const json::Object& seq = val.getObject();
       StreamSequence sseq;
 
       error = json::readObject(seq,
@@ -461,7 +463,7 @@ JobNetworkResponse::JobNetworkResponse(const json::Object& json) :
 
    for (const json::Value& val : ipAddrs)
    {
-      if (val.type() != json::StringType)
+      if (!val.isString())
       {
          LOG_ERROR(Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION));
          isValid_ = false;
@@ -469,7 +471,7 @@ JobNetworkResponse::JobNetworkResponse(const json::Object& json) :
       }
    }
 
-   if (!json::fillVectorString(ipAddrs, &ipAddresses))
+   if (!ipAddrs.toVectorString(ipAddresses))
    {
       LOG_ERROR(Error(core::json::errc::ParamInvalid, ERROR_LOCATION));
       isValid_ = false;

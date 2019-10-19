@@ -19,8 +19,8 @@
 #include <QString>
 
 #include <string>
-#include <core/FilePath.hpp>
-#include <core/Error.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/Error.hpp>
 #include "pro/DesktopLicenseCommandPro.hpp"
 
 namespace rstudio {

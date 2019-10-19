@@ -78,7 +78,7 @@ void RemoteDesktopSessionLauncher::onLaunchFirstSession()
 
       pProfile->setPersistentCookiesPolicy(QWebEngineProfile::AllowPersistentCookies);
       pProfile->setHttpCacheType(QWebEngineProfile::NoCache);
-      pProfile->setPersistentStoragePath(QString::fromStdString(desktop::userWebCachePath().absolutePath()));
+      pProfile->setPersistentStoragePath(QString::fromStdString(desktop::userWebCachePath().getAbsolutePath()));
 
       connect(pProfile->cookieStore(), &QWebEngineCookieStore::cookieAdded,
               this, &RemoteDesktopSessionLauncher::onCookieAdded);
@@ -346,14 +346,14 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
    else if (response.statusCode() == http::status::Ok)
    {
       json::Value val;
-      Error error = json::parse(response.body(), ERROR_LOCATION, &val);
+      Error error = val.parse(response.body());
       if (error)
-         return error;
+         return Error(error.getCode(), error.getName(), "Failed to parse response.", error, ERROR_LOCATION);
 
-      if (val.type() != json::ObjectType)
+      if (!val.isObject())
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
-      json::Object obj = val.get_obj();
+      json::Object obj = val.getObject();
 
       json::Array sessions;
       std::string newSessionUrl;
@@ -382,13 +382,13 @@ Error RemoteDesktopSessionLauncher::getSessionInfo(SessionInfo* pSessionInfo)
             options().lastRemoteSessionUrl(QString::fromStdString(server_.url())).toStdString();
       for (const json::Value& sessionVal : sessions)
       {
-         if (sessionVal.type() != json::ObjectType)
+         if (!sessionVal.isObject())
          {
-            LOG_ERROR_MESSAGE("Encountered invalid session json: " + json::write(sessionVal));
+            LOG_ERROR_MESSAGE("Encountered invalid session json: " + sessionVal.write());
             continue;
          }
 
-         json::Object sessionObj = sessionVal.get_obj();
+         json::Object sessionObj = sessionVal.getObject();
 
          bool running = false;
          std::string sessionUrl, sessionId;

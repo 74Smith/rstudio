@@ -19,11 +19,11 @@
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
 #include <core/StringUtils.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -44,12 +44,12 @@ const char * const kUserQueryParam = "user";
 
 FilePath currentLogFilePath()
 {
-   return options().logPath().childPath(kMonitorLogFileStem ".log");
+   return options().logPath().completeChildPath(kMonitorLogFileStem ".log");
 }
 
 FilePath rotatedLogFilePath()
 {
-   return options().logPath().childPath(kMonitorLogFileStem ".rotated.log");
+   return options().logPath().completeChildPath(kMonitorLogFileStem ".rotated.log");
 }
 
 Error readLogFile(const FilePath& logFilePath, std::vector<std::string>* pLines)

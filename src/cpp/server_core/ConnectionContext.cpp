@@ -81,7 +81,7 @@ void ConnectionContext::writeStreamResponse(const json::Value& json,
                                             int statusCode,
                                             const std::string& contentType)
 {
-   writeStreamResponseImpl(json::write(json) + "\n", statusCode, contentType);
+   writeStreamResponseImpl(json.write() + "\n", statusCode, contentType);
 }
 
 void ConnectionContext::writeStreamResponse(const std::string& output,

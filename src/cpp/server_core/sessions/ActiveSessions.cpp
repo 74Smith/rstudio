@@ -10,7 +10,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/r_util/RSessionContext.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -97,7 +97,7 @@ std::string getLauncherSessionId(const json::Object& sessionObj,
 
    if (iter == tags.end())
    {
-      LOG_ERROR_MESSAGE("Could not find session id tag for session object: " + json::write(sessionObj));
+      LOG_ERROR_MESSAGE("Could not find session id tag for session object: " + sessionObj.write());
       return std::string();
    }
 
@@ -105,7 +105,7 @@ std::string getLauncherSessionId(const json::Object& sessionObj,
    if (colonPos == std::string::npos || colonPos == iter->size() - 1)
    {
       LOG_ERROR_MESSAGE("Invalid launcher session id tag " + (*iter) +
-                        " for session object: " + json::write(sessionObj));
+                        " for session object: " + sessionObj.write());
       return std::string();
    }
 
@@ -169,33 +169,33 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
    json::Array params;
 
    json::Array statuses;
-   statuses.push_back("running");
+   statuses.push_back(json::Value("running"));
    if (includePending)
-      statuses.push_back("pending");
+      statuses.push_back(json::Value("pending"));
    params.push_back(statuses);
 
    json::Array fields;
-   fields.push_back("user");
-   fields.push_back("submissionTime");
-   fields.push_back("pid");
-   fields.push_back("tags");
+   fields.push_back(json::Value("user"));
+   fields.push_back(json::Value("submissionTime"));
+   fields.push_back(json::Value("pid"));
+   fields.push_back(json::Value("tags"));
    params.push_back(fields);
 
-   params.push_back("*");
+   params.push_back(json::Value("*"));
 
    auto onResponse = [=](const http::Response& response)
    {
       json::Value result;
-      json::parse(response.body(), &result);
+      result.parse(response.body());
 
-      if (result.type() != json::ObjectType)
+      if (!result.isObject())
       {
-         LOG_WARNING_MESSAGE("Received invalid RPC response: " + json::write(result));
+         LOG_WARNING_MESSAGE("Received invalid RPC response: " + result.write());
          onCompleted({});
       }
 
       json::Array sessions;
-      Error error = json::readObject(result.get_obj(), "sessions", &sessions);
+      Error error = json::readObject(result.getObject(), "sessions", &sessions);
       if (error)
       {
          LOG_ERROR(error);
@@ -205,7 +205,7 @@ Error getActiveLauncherSessions(boost::shared_ptr<http::AsyncConnection> pConnec
       std::vector<SessionInfo> sessionInfos;
       for (const json::Value& session : sessions)
       {
-         const json::Object& sessionObj = session.get_obj();
+         const json::Object& sessionObj = session.getObject();
 
          SessionInfo info;
 
@@ -276,21 +276,21 @@ Error getLauncherSessionUtilization(const std::string& sessionId,
                                     const std::string& rpcKey)
 {
    json::Array params;
-   params.push_back(sessionId);
-   params.push_back(username);
+   params.push_back(json::Value(sessionId));
+   params.push_back(json::Value(username));
 
    auto onResponse = [=](const http::Response& response)
    {
       json::Value result;
-      json::parse(response.body(), &result);
+      result.parse(response.body());
 
-      if (result.type() != json::ObjectType)
+      if (!result.isObject())
       {
-         LOG_WARNING_MESSAGE("Received invalid RPC response: " + json::write(result));
+         LOG_WARNING_MESSAGE("Received invalid RPC response: " + result.write());
          onUtilization(json::Object());
       }
 
-      onUtilization(result.get_obj());
+      onUtilization(result.getObject());
    };
 
    auto onError = [=](const Error& error)

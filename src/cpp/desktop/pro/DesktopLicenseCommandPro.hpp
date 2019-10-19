@@ -23,7 +23,7 @@
 #include <functional>
 
 #include <core/system/Process.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/activation/LicenseError.hpp>
 
 #include "DesktopOptionsPro.hpp"

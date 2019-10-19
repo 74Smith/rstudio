@@ -24,7 +24,7 @@
 #include <core/http/ChunkProxy.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/collection/LruCache.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
 #include <server_core/http/LocalhostAsyncClient.hpp>
@@ -396,7 +396,9 @@ bool handleInvalidSessionExit(const boost::shared_ptr<AsyncConnectionContext>& p
          }
          case RequestType::Events:
          {
-            json::setJsonRpcError(core::json::errc::Unavailable, &(pContext->connection()->response()));
+            json::setJsonRpcError(
+               Error(core::json::errc::Unavailable, ERROR_LOCATION),
+               &(pContext->connection()->response()));
             break;
          }
       }
@@ -548,7 +550,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                     {
                        errorHandler(systemError(boost::system::errc::protocol_error,
                                                 "Could not parse output json from job output stream: " +
-                                                   json::write(outputJson),
+                                                   outputJson.write(),
                                                 ERROR_LOCATION));
                        return false;
                     }
@@ -640,7 +642,7 @@ Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext
 
        // parse the response to get the returned job id
        json::Value val;
-       if (!json::parse(response.body(), &val))
+       if (val.parse(response.body()))
        {
           LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
 
@@ -650,7 +652,7 @@ Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext
           return;
        }
 
-       if (val.type() != json::ObjectType)
+       if (!val.isObject())
        {
           LOG_ERROR_MESSAGE("Job Launcher launch returned invalid response: " + response.body());
 
@@ -660,7 +662,7 @@ Error launchSessionJob(const boost::shared_ptr<AsyncConnectionContext>& pContext
           return;
        }
 
-       const json::Object& jobObj = val.get_obj();
+       const json::Object& jobObj = val.getObject();
        rstudio::job_launcher::impls::JobPtr job;
 
        Error error = rstudio::job_launcher::impls::Job::fromJson(jobObj, &job, false);
@@ -726,7 +728,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
       auto onSessionEndpointsError = [=](const Error& error)
       {
-         if (error.code() != rstudio::job_launcher::client::errc::ObjectNotFound)
+         if (error.getCode() != rstudio::job_launcher::client::errc::ObjectNotFound)
          {
             // some unexpected launcher error occurred - bubble it up
             errorHandler(error);
@@ -788,11 +790,11 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
              },
              [=](const Error& error)
              {
-               if (error.code() == rstudio::job_launcher::client::errc::ObjectNotFound)
+               if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
                {
                   auto onLaunchError = [=](const Error& error)
                   {
-                     if (error.code() == core::json::errc::LaunchParametersMissing)
+                     if (error.getCode() == core::json::errc::LaunchParametersMissing)
                      {
                         // missing required launch params - redirect back to the homepage
                         // so the user can properly create their session
@@ -921,7 +923,7 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
    // msgId - unique ID of message that we send to the client, and the the client will send this
    // on subsequent requests so that we know whether or not to resend the current status message
    std::string clientInitId, msgId;
-   if (jsonRpcRequest.params.size() >= 2)
+   if (jsonRpcRequest.params.getSize() >= 2)
    {
       error = json::readParams(jsonRpcRequest.params, &clientInitId, &msgId);
       if (error)
@@ -1023,9 +1025,9 @@ bool proxyRequest(
       proxyToLauncherSession(pContext, pSessionEndpoints,
        [=](const Error& error)
        {
-          if (error.code() == boost::system::errc::connection_refused ||
-              error.code() == boost::system::errc::timed_out ||
-              error.code() == boost::system::errc::host_unreachable)
+          if (error.getCode() == boost::system::errc::connection_refused ||
+              error.getCode() == boost::system::errc::timed_out ||
+              error.getCode() == boost::system::errc::host_unreachable)
           {
              // could not connect to the cached endpoint
              // involve the job launcher APIs and fetch the other available endpoints
@@ -1103,7 +1105,7 @@ Error getSessionProxyPort(
              if (error)
              {
                 LOG_ERROR_MESSAGE("Could not parse output json from job output stream: " +
-                                  json::write(outputJson));
+                                  outputJson.write());
                 LOG_ERROR(error);
 
                 errorHandler(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
@@ -1167,9 +1169,9 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
       proxyToLauncherSession(pContext, pSessionEndpoints,
        [=](const Error& error)
        {
-          if (error.code() == boost::system::errc::connection_refused ||
-              error.code() == boost::system::errc::timed_out ||
-              error.code() == boost::system::errc::host_unreachable)
+          if (error.getCode() == boost::system::errc::connection_refused ||
+              error.getCode() == boost::system::errc::timed_out ||
+              error.getCode() == boost::system::errc::host_unreachable)
           {
              // could not connect to the cached endpoint
              // involve the job launcher APIs and fetch the other available endpoints
@@ -1284,11 +1286,11 @@ Error runVerifyInstallationSession(core::system::User& user,
    // verify that the program user is the currently running user
    std::string programUser = options().serverUser();
    if (!programUser.empty() &&
-       user.username != programUser)
+       user.getUsername() != programUser)
    {
       std::ostringstream errorMsg;
       errorMsg << "Program user " << programUser
-               << " specified but running as user " << user.username
+               << " specified but running as user " << user.getUsername()
                << "\nPlease ensure user mappings are correct.";
       return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
    }
@@ -1305,7 +1307,7 @@ Error runVerifyInstallationSession(core::system::User& user,
 
       bool programUserHasCorrectGroup = false;
 
-      if (user.groupId == group.groupId)
+      if (user.getGroupId() == group.groupId)
          programUserHasCorrectGroup = true;
       else
       {

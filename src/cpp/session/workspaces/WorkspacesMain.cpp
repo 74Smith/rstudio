@@ -14,7 +14,7 @@
  */
 
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/CrashHandler.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
@@ -60,8 +60,10 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log
-      initializeSystemLog("rworkspaces-" + core::system::username(),
-                          core::system::kLogLevelWarning);
+      std::string programId = "rworkspaces-" + core::system::username();
+      core::log::setLogLevel(core::log::LogLevel::WARN);
+      core::log::setProgramId(programId);
+      core::system::initializeSystemLog(programId, core::log::LogLevel::WARN);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -109,8 +111,7 @@ int main(int argc, char * const argv[])
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
                                        server().ioService());
-      core::system::addLogWriter(monitor::client().createLogWriter(
-                                                  options.programIdentity()));
+      core::log::addLogDestination(monitor::client().createLogDestination(options.programIdentity()));
 
       // ensure we aren't being started as a low (priviliged) account
       if (core::system::currentUserIsPrivilleged(options.minimumUserId()))

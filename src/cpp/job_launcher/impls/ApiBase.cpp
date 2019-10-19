@@ -20,7 +20,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 #include <launcher/LauncherVersion.hpp>
 #include <launcher/Util.hpp>
@@ -290,11 +290,11 @@ void ApiBase::handleGetJobState(boost::shared_ptr<JobStateRequest> request)
 
       for (json::Value jobJson : jobsJson)
       {
-         json::Object jobObj = jobJson.get_obj();
+         json::Object jobObj = jobJson.getObject();
 
          for (auto iter = jobObj.begin(); iter != jobObj.end();)
          {
-            if (fields.count((*iter).name()) == 0)
+            if (fields.count((*iter).getName()) == 0)
             {
                iter = jobObj.erase(iter);
             }

@@ -19,7 +19,7 @@
 #include "AclProvider.hpp"
 #include "nfs4.h"
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 namespace rstudio {
 namespace server {

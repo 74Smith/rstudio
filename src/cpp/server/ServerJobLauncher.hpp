@@ -16,7 +16,7 @@
 #ifndef SERVER_JOB_LAUNCHER_HPP
 #define SERVER_JOB_LAUNCHER_HPP
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/AsyncClient.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>

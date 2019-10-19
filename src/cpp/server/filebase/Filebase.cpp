@@ -258,14 +258,14 @@ boost::shared_ptr<FilebaseNode> Filebase::nodeFromValue(
       boost::shared_ptr<FilebaseNode> parent,
       core::json::Value value)
 {
-   if (value.type() == core::json::ObjectType)
+   if (value.isObject())
    {
       boost::shared_ptr<FilebaseContainerNode> node =
             boost::make_shared<FilebaseContainerNode>(key, parent, this);
-      const core::json::Object& obj = value.get_obj();
-      for (const core::json::Member& member : obj)
+      const core::json::Object& obj = value.getObject();
+      for (const core::json::Object::Member& member : obj)
       {
-         node->addChild(member.name(), nodeFromValue(member.name(), node, member.value()));
+         node->addChild(member.getName(), nodeFromValue(member.getName(), node, member.getValue()));
       }
       return boost::static_pointer_cast<FilebaseNode>(node);
    }
@@ -292,7 +292,7 @@ core::Error Filebase::addEventListener(
    // if the caller is requesting a value listener on the special virtual path
    // .info/connected, just fire it right away (we don't support offline mode)
    if (path == "/.info/connected") {
-      listener->fire("connected", true);
+      listener->fire("connected", core::json::Value(true));
       return core::Success();
    }
 

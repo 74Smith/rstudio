@@ -19,8 +19,8 @@
 #include <boost/format.hpp>
 #include <boost/algorithm/string/trim.hpp>
 
-#include <core/FilePath.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 
@@ -55,7 +55,7 @@ std::map<std::string, bool> s_defaultedOptions;
 bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
 {
    FilePath path = getServerPathOption(name);
-   if (path.empty())
+   if (path.isEmpty())
    {
       *pErrMsg = "Required option '" + name + "' not specified";
       return false;
@@ -64,7 +64,7 @@ bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
    if (!path.exists())
    {
       *pErrMsg = "Specified '" + name + "' file not found (" +
-                  path.absolutePath() + ")";
+                  path.getAbsolutePath() + ")";
       return false;
    }
 
@@ -86,7 +86,7 @@ FilePath getServerPathOption(const std::string& name)
 {
    std::string optionValue = server::options().getOverlayOption(name);
    FilePath pathOption(optionValue);
-   if (pathOption.empty())
+   if (pathOption.isEmpty())
       return FilePath();
 
    if (pathOption.exists())
@@ -583,14 +583,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    {
       // get the pam profile path
       std::string pamProfile = getServerStringOption(kAuthPamSessionsProfile);
-      FilePath pamProfilePath = FilePath("/etc/pam.d").childPath(pamProfile);
+      FilePath pamProfilePath = FilePath("/etc/pam.d").completeChildPath(pamProfile);
 
       // ensure that the profile exists
       if (!pamProfilePath.exists())
       {
          osWarnings <<
            "The " + std::string(kAuthPamSessionsEnabled) + " option"
-           " requires the PAM profile " + pamProfilePath.absolutePath() +
+           " requires the PAM profile " + pamProfilePath.getAbsolutePath() +
            " however that profile does not exist. Disabling support for"
            " PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsEnabled, false);
@@ -610,7 +610,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                {
                   osWarnings <<
                     "The " + std::string(kAuthPamSessionsEnabled) + " option"
-                    " requires that PAM profile " + pamProfilePath.absolutePath() +
+                    " requires that PAM profile " + pamProfilePath.getAbsolutePath() +
                     " contain an auth directive that allows root to authenticate" +
                     " users without a password (pam_rootok.so). This directive" +
                     " was not found so PAM sessions have been disabled."
@@ -757,19 +757,19 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          {
             *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +
                        sharedStorageDir + ") does not exist and could not be "
-                       "created: " + error.summary();
+                       "created: " + error.getSummary();
             return false;
          }
       }
 
       // validate permissions on shared storage path
       struct stat st;
-      if (::stat(sharedStoragePath.absolutePath().c_str(), &st) == -1)
+      if (::stat(sharedStoragePath.getAbsolutePath().c_str(), &st) == -1)
       {
          *pErrMsg = "Could not determine permissions on specified '"
                    kSharedStoragePath "' directory (" +
                     sharedStorageDir + "): " +
-                    systemError(errno, ERROR_LOCATION).summary();
+                    systemError(errno, ERROR_LOCATION).getSummary();
          return false;
       }
 

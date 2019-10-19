@@ -16,7 +16,7 @@
 #include "FileUtils.hpp"
 
 #include <core/FileSerializer.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixUser.hpp>
 
@@ -41,10 +41,10 @@ FileUtils::FileUtils(const std::string& hostname,
 {
    // each host contains its own jobs directory so plugins in a load-balanced environment
    // do not step on each other's toes
-   rootJobsPath_ = scratchPath_.childPath("jobs");
-   jobsPath_ = rootJobsPath_.childPath(hostname);
+   rootJobsPath_ = scratchPath_.completeChildPath("jobs");
+   jobsPath_ = rootJobsPath_.completeChildPath(hostname);
 
-   outputPath_ = scratchPath_.childPath("output");
+   outputPath_ = scratchPath_.completeChildPath("output");
 }
 
 Error FileUtils::init()
@@ -103,7 +103,7 @@ Error FileUtils::createOutputDirectory()
 
 FilePath FileUtils::getUserOutputDirectory(const std::string &username)
 {
-   return outputPath_.complete(username);
+   return outputPath_.completePath(username);
 }
 
 Error FileUtils::ensureUserOutputDirectory(const std::string& username)
@@ -114,20 +114,20 @@ Error FileUtils::ensureUserOutputDirectory(const std::string& username)
 
    // spawn a process impersonating the user to create the directory
    ProcessResult result;
-   Error error = process_spawning::runCommand("mkdir " + userOutputPath.absolutePath() +
-                                              " && chmod 700 " + userOutputPath.absolutePath(),
+   Error error = process_spawning::runCommand("mkdir " + userOutputPath.getAbsolutePath() +
+                                              " && chmod 700 " + userOutputPath.getAbsolutePath(),
                                               username, &result);
 
    if (error)
    {
-      LOG_ERROR_MESSAGE("Could not create output directory " + userOutputPath.absolutePath() +
+      LOG_ERROR_MESSAGE("Could not create output directory " + userOutputPath.getAbsolutePath() +
                         " for user " + username);
       return error;
    }
 
    if (result.exitStatus != 0)
    {
-      LOG_ERROR_MESSAGE("Creating output directory " + userOutputPath.absolutePath() +
+      LOG_ERROR_MESSAGE("Creating output directory " + userOutputPath.getAbsolutePath() +
                         " for user " + username + " exited with non-zero code " +
                         safe_convert::numberToString(result.exitStatus));
 
@@ -139,7 +139,7 @@ Error FileUtils::ensureUserOutputDirectory(const std::string& username)
    if (!userOutputPath.exists())
    {
       return systemError(boost::system::errc::no_such_file_or_directory,
-                         "Could not create output directory " + userOutputPath.absolutePath() +
+                         "Could not create output directory " + userOutputPath.getAbsolutePath() +
                          " for user " + username, ERROR_LOCATION);
    }
 
@@ -149,7 +149,7 @@ Error FileUtils::ensureUserOutputDirectory(const std::string& username)
 FilePath FileUtils::getJobFilePath(JobPtr pJob) const
 {
    std::string filename = pJob->id + ".job";
-   return jobsPath_.childPath(filename);
+   return jobsPath_.completeChildPath(filename);
 }
 
 FilePath FileUtils::getJobOutputPath(const std::string& user, const std::string& jobId,
@@ -167,7 +167,7 @@ FilePath FileUtils::getJobOutputPath(const std::string& user, const std::string&
          return FilePath();
       }
       else
-         return getUserOutputDirectory(user).childPath(jobId + "." + suffix);
+         return getUserOutputDirectory(user).completeChildPath(jobId + "." + suffix);
    }
    else
       return FilePath();
@@ -193,9 +193,10 @@ void FileUtils::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, 
    if (pJob->host != hostname_)
       return;
 
-   std::string jsonContents = json::write(pJob->toJson());
+   std::string jsonContents = pJob->toJson().write();
 
-   Error error = core::writeStringToFile(getJobFilePath(pJob), jsonContents,
+   Error error = core::writeStringToFile(getJobFilePath(pJob),
+                                         jsonContents,
                                          string_utils::LineEndingPosix);
    if (error)
       LOG_ERROR(error);
@@ -235,26 +236,26 @@ void FileUtils::deleteJobOutputFile(const std::string& user, const FilePath& out
    // this only happens if the configuration setting is enabled and the job creator
    // does not specify output paths
    // we can determine this is the case because the output will be stored underneath our output path
-   if (!outputFile.empty())
+   if (!outputFile.isEmpty())
    {
       if (outputFile.isWithin(outputPath_))
       {
-         util::debugLog([&]() { return "Deleting job file: " + outputFile.absolutePath(); });
+         util::debugLog([&]() { return "Deleting job file: " + outputFile.getAbsolutePath(); });
 
          // spawn a process impersonating the user to remove the file
          ProcessResult result;
-         Error error = process_spawning::runCommand("rm -f " + outputFile.absolutePath(),
+         Error error = process_spawning::runCommand("rm -f " + outputFile.getAbsolutePath(),
                                                     user, &result);
          if (error)
          {
-            LOG_ERROR_MESSAGE("Could not delete output file " + outputFile.absolutePath());
+            LOG_ERROR_MESSAGE("Could not delete output file " + outputFile.getAbsolutePath());
             LOG_ERROR(error);
             return;
          }
 
          if (result.exitStatus != 0)
          {
-            LOG_ERROR_MESSAGE("Deleting output file " + outputFile.absolutePath() +
+            LOG_ERROR_MESSAGE("Deleting output file " + outputFile.getAbsolutePath() +
                               " exited with non-zero code " +
                               safe_convert::numberToString(result.exitStatus));
 
@@ -266,7 +267,7 @@ void FileUtils::deleteJobOutputFile(const std::string& user, const FilePath& out
          if (outputFile.exists())
          {
             LOG_ERROR(systemError(boost::system::errc::permission_denied,
-                                  "Could not delete output file " + outputFile.absolutePath(),
+                                  "Could not delete output file " + outputFile.getAbsolutePath(),
                                   ERROR_LOCATION));
          }
       }
@@ -283,14 +284,14 @@ Error FileUtils::loadJobFromFile(const FilePath& file, JobPtr* pJob)
 
    // deserialize the job from json to in-memory object
    json::Value jobObject;
-   if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
+   if (jobObject.parse(jobJson) || !jobObject.isObject())
    {
       return systemError(boost::system::errc::protocol_error,
-                         "Could not deserialize job json for file " + file.absolutePath(),
+                         "Could not deserialize job json for file " + file.getAbsolutePath(),
                          ERROR_LOCATION);
    }
 
-   error = Job::fromJson(jobObject.get_obj(), pJob);
+   error = Job::fromJson(jobObject.getObject(), pJob);
    if (error)
       return error;
 
@@ -304,14 +305,14 @@ Error FileUtils::loadJobsFromFile(std::vector<JobPtr>* pJobs)
    // iterate over our jobs only, ignoring the other directories
    // for other hosts (as that state is communicated via network as NFS is too expensive)
    std::vector<FilePath> files;
-   Error error = jobsPath_.children(&files);
+   Error error = jobsPath_.getChildren(files);
    if (error)
       return error;
 
    for (const FilePath& file : files)
    {
       // only look at *.job files
-      if (file.absolutePath().find(".job") == std::string::npos)
+      if (file.getAbsolutePath().find(".job") == std::string::npos)
          continue;
 
       JobPtr pJob;
@@ -342,17 +343,17 @@ Error FileUtils::readIpAddressesFromFile(const FilePath& file,
 
    // parse contents as json array
    json::Value value;
-   error = json::parse(contents, ERROR_LOCATION, &value);
+   error = value.parse(contents);
    if (error)
-      return error;
+      return Error(error.getCode(), error.getName(), "Failed to parse IP addresses.", error, ERROR_LOCATION);
 
-   if (value.type() != json::ArrayType)
+   if (!value.isArray())
       return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
    // read IP addresses from json array into vecctor
    std::vector<std::string> addresses;
-   json::Array array = value.get_array();
-   if (!json::fillVectorString(array, &addresses))
+   json::Array array = value.getArray();
+   if (!array.toVectorString(addresses))
       return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
    // copy the vector to the list
@@ -362,7 +363,7 @@ Error FileUtils::readIpAddressesFromFile(const FilePath& file,
 
 Error FileUtils::writeIpAddressesFile(const std::list<std::string>& ipAddresses)
 {
-   FilePath addrsFile = jobsPath_.childPath("addrs");
+   FilePath addrsFile = jobsPath_.completeChildPath("addrs");
 
    std::vector<std::string> addresses;
 
@@ -371,14 +372,14 @@ Error FileUtils::writeIpAddressesFile(const std::list<std::string>& ipAddresses)
 
    // convert to json
    json::Array addrsArray = json::toJsonArray(addresses);
-   std::string fileContents = json::write(addrsArray);
+   std::string fileContents = addrsArray.write();
 
    return writeStringToFile(addrsFile, fileContents);
 }
 
 Error FileUtils::removeIpAddressesFile()
 {
-   FilePath addrsFile = jobsPath_.childPath("addrs");
+   FilePath addrsFile = jobsPath_.completeChildPath("addrs");
    return addrsFile.removeIfExists();
 }
 

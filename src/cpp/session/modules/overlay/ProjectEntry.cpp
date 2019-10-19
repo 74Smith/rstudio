@@ -19,11 +19,11 @@
 
 #include <boost/foreach.hpp>
 
-#include <core/FilePath.hpp>
-#include <core/Error.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/Error.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/DateTime.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 
 #include <core/system/PosixUser.hpp>
@@ -62,10 +62,10 @@ Error createUserShareList(const FilePath& projectEntry,
       // empty/malformed) since we will safely reset all the share times below
       // if this happens
       readStringFromFile(projectEntry, &contents);
-      if (!contents.empty() && json::parse(contents, &entryObj) &&
-          entryObj.type() == json::ObjectType)
+      if (!contents.empty() && !entryObj.parse(contents) &&
+          entryObj.isObject())
       {
-         json::readObject(entryObj.get_obj(),
+         json::readObject(entryObj.getObject(),
                           kProjectEntrySharedWith, &existingUsers,
                           kProjectEntryShareTimes, &shareTimes);
       }
@@ -73,7 +73,7 @@ Error createUserShareList(const FilePath& projectEntry,
 
    // diff the user lists to discover new users
    std::vector<std::string> users, newUsers;
-   json::fillVectorString(existingUsers, &users);
+   existingUsers.toVectorString(users);
    std::sort(users.begin(), users.end());
    std::set_difference(
             userNames.begin(), userNames.end(), users.begin(), users.end(),
@@ -92,19 +92,19 @@ Error createUserShareList(const FilePath& projectEntry,
       // so (avoids multiple entries in the case where a user was deleted, then
       // added back)
       unsigned idx;
-      for (idx = 0; idx < shareTimes.size(); idx++)
+      for (idx = 0; idx < shareTimes.getSize(); idx++)
       {
          std::string userName;
-         if (shareTimes[idx].type() != json::ObjectType)
+         if (!shareTimes[idx].isObject())
             continue;
-         json::readObject(shareTimes[idx].get_obj(), kProjectEntryShareUser,
+         json::readObject(shareTimes[idx].getObject(), kProjectEntryShareUser,
                           &userName);
          if (userName == user)
             break;
       }
 
       // add the sharing record
-      if (idx >= shareTimes.size())
+      if (idx >= shareTimes.getSize())
          shareTimes.push_back(shareTime);
       else
          shareTimes[idx] = shareTime;
@@ -145,40 +145,40 @@ Error applyProjectEntry(const FilePath& projectEntry,
       return error;
 
    // get the current user (for writing the updated by field)
-   core::system::user::User currentUser;
-   error = core::system::user::currentUser(&currentUser);
+   core::system::User currentUser;
+   error = core::system::User::getCurrentUser(currentUser);
    if (error)
       return error;
 
    // get the username of the project owner
    FilePath projectPath = projects::projectContext().directory();
-   core::system::user::User owner;
+   core::system::User owner;
    struct stat st;
-   if (::stat(projectPath.absolutePath().c_str(), &st) == -1)
+   if (::stat(projectPath.getAbsolutePath().c_str(), &st) == -1)
    {
       error = systemError(errno, ERROR_LOCATION);
       error.addProperty("path", projectPath);
       return error;
    }
-   error = core::system::user::userFromId(st.st_uid, &owner);
+   error = core::system::User::getUserFromIdentifier(st.st_uid, owner);
    if (error)
       return error;
 
 
    // create the data to write into the entryfile
    json::Object entry;
-   entry[kProjectEntryDir] = projectPath.absolutePath();
+   entry[kProjectEntryDir] = projectPath.getAbsolutePath();
    entry[kProjectEntryFile] =
-         projects::projectContext().file().absolutePath();
-   entry[kProjectEntryOwner] = owner.username;
-   entry[kProjectEntryUpdatedBy] = currentUser.username;
+         projects::projectContext().file().getAbsolutePath();
+   entry[kProjectEntryOwner] = owner.getUsername();
+   entry[kProjectEntryUpdatedBy] = currentUser.getUsername();
    entry[kProjectEntrySharedWith] = json::toJsonArray(userNames);
    entry[kProjectEntryShareTimes] = shareTimes;
 
    // write the data into the entry file
-   std::ofstream entryStream(projectEntry.absolutePath().c_str(),
+   std::ofstream entryStream(projectEntry.getAbsolutePath().c_str(),
                              std::ios::out);
-   json::write(entry, entryStream);
+   entry.write(entryStream);
    entryStream.close();
 
    return Success();
@@ -231,7 +231,7 @@ Error getProjectEntryPath(FilePath* pEntryPath)
             module_context::activeSession().project());
 
    // figure out where we should put this entry
-   *pEntryPath = projectEntryDir.complete(
+   *pEntryPath = projectEntryDir.completePath(
             projectId.asString() + kProjectEntryExt);
    return Success();
 }

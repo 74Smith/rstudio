@@ -73,14 +73,14 @@ struct PluginFixture
       std::string message = input.substr(PluginMessageHandler::MESSAGE_HEADER_SIZE);
       json::Value val;
       bool successfulParse = true;
-      if (!json::parse(message, &val) || (val.type() != json::ObjectType))
+      if (val.parse(message) || !val.isObject())
       {
          successfulParse = false;
       }
 
       REQUIRE(successfulParse);
 
-      const json::Object& request = val.get_obj();
+      const json::Object& request = val.getObject();
 
       uint64_t requestId = 0;
       int requestType = 0;
@@ -100,7 +100,7 @@ struct PluginFixture
          if (bootstrapResponse.empty())
          {
             BootstrapResponse response(0,0);
-            payload = PluginMessageHandler::formatMessage(json::write(response.data));
+            payload = PluginMessageHandler::formatMessage(response.data.write());
          }
          else
          {
@@ -178,11 +178,11 @@ struct PluginFixture
       {
          // update the request and response ids
          json::Value responseVal;
-         REQUIRE(json::parse(clusterInfoResponse, &responseVal));
-         responseVal.get_obj()["requestId"] = requestId;
-         responseVal.get_obj()["responseId"] = messagesReceived;
+         REQUIRE(!responseVal.parse(clusterInfoResponse));
+         responseVal.getObject()["requestId"] = requestId;
+         responseVal.getObject()["responseId"] = messagesReceived;
 
-         std::string payload = PluginMessageHandler::formatMessage(json::write(responseVal));
+         std::string payload = PluginMessageHandler::formatMessage(responseVal.write());
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
    }

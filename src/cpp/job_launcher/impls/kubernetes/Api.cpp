@@ -21,7 +21,7 @@
 #include <core/DateTime.hpp>
 #include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 
 #include <launcher/Util.hpp>
@@ -206,7 +206,7 @@ Error Api::bootstrap()
     {
       for (const json::Value& val : jobs)
       {
-         const json::Object& job = val.get_obj();
+         const json::Object& job = val.getObject();
 
          JobPtr pJob;
          Error err = kubernetesJobObjectToJob(job, &pJob);
@@ -236,7 +236,7 @@ Error Api::bootstrap()
        // map pods to jobs
        for (const json::Value& pod : pods)
        {
-          const json::Object& podObject = pod.get_obj();
+          const json::Object& podObject = pod.getObject();
 
           std::string podName;
           Error err = getPodNameFromPodObject(podObject, &podName);
@@ -275,7 +275,7 @@ Error Api::bootstrap()
     {
        for (const json::Value& service : services)
        {
-          const json::Object& serviceObject = service.get_obj();
+          const json::Object& serviceObject = service.getObject();
 
           // determine which job this service belongs to
           std::string jobName;
@@ -452,7 +452,7 @@ void Api::getClusterInfo(const boost::shared_ptr<ClusterInfoRequest>& request)
    json::Array containerImagesArray;
    for (const std::string& image : containerImages)
    {
-      containerImagesArray.push_back(image);
+      containerImagesArray.push_back(json::Value(image));
    }
 
    ClusterInfoResponse response(requestId, nextResponseId(), true, json::Array(),
@@ -786,7 +786,7 @@ void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
       kubernetesApi_->getJobPods(pJob->id,
        [=](const json::Array& pods)
        {
-          if (pods.size() == 0)
+          if (pods.getSize() == 0)
           {
              comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                                 ResponseError::InvalidJobState,
@@ -794,7 +794,7 @@ void Api::controlJob(const boost::shared_ptr<JobControlRequest>& request,
              return;
           }
 
-          const json::Object& pod = pods.front().get_obj();
+          const json::Object& pod = pods.getFront().getObject();
 
           std::string podName;
           Error error = getPodNameFromPodObject(pod, &podName);

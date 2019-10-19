@@ -77,10 +77,10 @@ std::string s_rpcSecret;
 FilePath getGlobalSessionsDir()
 {
    FilePath rootDir = FilePath(options().getOverlayOption(kSessionSharedStoragePath));
-   if (rootDir.empty())
+   if (rootDir.isEmpty())
       rootDir = serverTmpDir();
 
-   FilePath activeSessionsDir = rootDir.childPath("sessions");
+   FilePath activeSessionsDir = rootDir.completeChildPath("sessions");
    return activeSessionsDir;
 }
 
@@ -101,7 +101,7 @@ bool deleteStaleSessions()
 
    std::vector<std::string> args;
    args.push_back("--global-sessions-dir");
-   args.push_back(activeSessionsDir.absolutePath());
+   args.push_back(activeSessionsDir.getAbsolutePath());
    args.push_back("--shared-storage-path");
    args.push_back(options().getOverlayOption(kSessionSharedStoragePath));
    args.push_back("--server-multiple-sessions");
@@ -111,10 +111,10 @@ bool deleteStaleSessions()
 
    system::Options env;
    env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));
-   env.push_back(std::make_pair(kServerTmpDirEnvVar, serverTmpDir().absolutePath()));
-   env.push_back(std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().absolutePath()));
-   env.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().absolutePath()));
-   env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().absolutePath()));
+   env.push_back(std::make_pair(kServerTmpDirEnvVar, serverTmpDir().getAbsolutePath()));
+   env.push_back(std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()));
+   env.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
+   env.push_back(std::make_pair(kSessionTmpDirEnvVar, sessionTmpDir().getAbsolutePath()));
 
    system::ProcessOptions processOptions;
    processOptions.environment = env;
@@ -172,10 +172,10 @@ Error initialize()
    }
 
    // initialize important environment variables
-   core::system::setenv(kServerTmpDirEnvVar, serverTmpDir().absolutePath());
-   core::system::setenv(kServerRpcSocketPathEnvVar, serverRpcSocketPath().absolutePath());
-   core::system::setenv(kServerLocalSocketPathEnvVar, serverLocalSocketPath().absolutePath());
-   core::system::setenv(kMonitorSocketPathEnvVar, monitorSocketPath().absolutePath());
+   core::system::setenv(kServerTmpDirEnvVar, serverTmpDir().getAbsolutePath());
+   core::system::setenv(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath());
+   core::system::setenv(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath());
+   core::system::setenv(kMonitorSocketPathEnvVar, monitorSocketPath().getAbsolutePath());
 
    // schedule callback to check for timed out sessions
    // that should be killed

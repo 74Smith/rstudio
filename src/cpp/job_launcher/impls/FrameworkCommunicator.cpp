@@ -22,7 +22,7 @@
 
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
-#include <core/SafeConvert.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
 #include <launcher/Util.hpp>
@@ -205,7 +205,7 @@ Error FrameworkCommunicator::parseMessage(const std::string &message,
                                           boost::shared_ptr<PluginRequest>* pOutRequest)
 {
    json::Value val;
-   if (!json::parse(message, &val) || (val.type() != json::ObjectType))
+   if (val.parse(message) || !(val.isObject()))
    {
       Error err = systemError(boost::system::errc::protocol_error,
                               "Received malformed framework message: " + message,
@@ -214,7 +214,7 @@ Error FrameworkCommunicator::parseMessage(const std::string &message,
       return err;
    }
 
-   boost::shared_ptr<PluginRequest> request = PluginRequest::fromJson(val.get_obj());
+   boost::shared_ptr<PluginRequest> request = PluginRequest::fromJson(val.getObject());
    if (!request)
    {
       Error err = systemError(boost::system::errc::protocol_error,
@@ -370,7 +370,7 @@ RequestHandlerCallbackVisitor::logEmptyRequestHandler(const std::string& type)
 void FrameworkCommunicator::sendResponse(const PluginResponse &response)
 {
    // serialize message
-   std::string message = json::write(response.data);
+   std::string message = response.data.write();
    util::debugLog([&]{return "Queueing response: " + message;});
 
    // format message

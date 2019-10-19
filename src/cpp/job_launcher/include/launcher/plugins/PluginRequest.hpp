@@ -22,8 +22,8 @@
 #include <boost/function.hpp>
 #include <boost/optional.hpp>
 
-#include <core/Error.hpp>
-#include <core/json/Json.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <launcher/plugins/PluginMessage.hpp>
 
@@ -137,9 +137,7 @@ struct PluginRequest : public PluginMessage
    // writes the request to JSON
    std::string toJson() const
    {
-      std::stringstream stream;
-      core::json::write(data, stream);
-      return stream.str();
+      return data.write();
    }
 
    // helper method to deserialize from json

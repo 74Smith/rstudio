@@ -13,7 +13,7 @@
 
 #include <boost/utility.hpp>
 
-#include <core/FilePath.hpp>
+#include <shared_core/FilePath.hpp>
 
 namespace rstudio {
 namespace core {
@@ -44,7 +44,7 @@ public:
    {
    }
 
-   bool empty() const { return from.empty(); }
+   bool empty() const { return from.isEmpty(); }
 
    rstudio::core::FilePath from;
    rstudio::core::FilePath to;

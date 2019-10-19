@@ -24,8 +24,8 @@
 #include <boost/thread.hpp>
 
 #include <core/Algorithm.hpp>
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 #include <core/Log.hpp>
@@ -278,10 +278,10 @@ private:
       // validate each of the plugin paths
       for (const boost::shared_ptr<Cluster>& cluster : clusters_)
       {
-         if (cluster->pluginFile().empty())
+         if (cluster->pluginFile().isEmpty())
             setDefaultPluginFilePath(cluster);
 
-         if (cluster->pluginFile().empty())
+         if (cluster->pluginFile().isEmpty())
          {
             // could not be inferred - non-standard plugin is being used
             return missingRequiredFieldsError("Cluster", {"exe"});
@@ -290,7 +290,7 @@ private:
          if (!cluster->pluginFile().exists())
          {
             return systemError(boost::system::errc::no_such_file_or_directory,
-                               "Plugin file " + cluster->pluginFile().absolutePath() + " for cluster "
+                               "Plugin file " + cluster->pluginFile().getAbsolutePath() + " for cluster "
                                + cluster->name() +
                                " does not exist. Please ensure the cluster has a valid plugin file.",
                                ERROR_LOCATION);
@@ -338,8 +338,8 @@ private:
       }
 
       // ensure that the server user exists
-      core::system::user::User serverUser;
-      Error error = core::system::user::userFromUsername(serverUser_, &serverUser);
+      core::system::User serverUser;
+      Error error = core::system::User::getUserFromIdentifier(serverUser_, serverUser);
       if (error)
          return error;
 
@@ -351,7 +351,7 @@ private:
          error = scratchPath.ensureDirectory();
          if (error)
          {
-            LOG_ERROR_MESSAGE("Could not create scratch path: " + scratchPath.absolutePath() + ". "
+            LOG_ERROR_MESSAGE("Could not create scratch path: " + scratchPath.getAbsolutePath() + ". "
                               "Please create it and ensure the server user has full (rwx) access.");
             return error;
          }
@@ -360,11 +360,11 @@ private:
          // we only attempt to do this if we are root, otherwise the command would fail
          if (core::system::effectiveUserIsRoot())
          {
-            int res = ::chown(scratchPath.absolutePath().c_str(), serverUser.userId, serverUser.groupId);
+            int res = ::chown(scratchPath.getAbsolutePath().c_str(), serverUser.getUserId(), serverUser.getGroupId());
             if (res == -1)
             {
                error = systemError(errno, ERROR_LOCATION);
-               error.addProperty("path", scratchPath.absolutePath());
+               error.addProperty("path", scratchPath.getAbsolutePath());
                return error;
             }
          }

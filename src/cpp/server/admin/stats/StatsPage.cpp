@@ -33,7 +33,7 @@ Error renderStatsPage(const core::http::Request& request, std::ostream& ostr)
    vars["charts"] = admin::utils::importChartsHTML();
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
-   FilePath statsTemplate = rstudio::admin::options().wwwPath().childPath("templates/stats.html");
+   FilePath statsTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/stats.html");
    return core::text::renderTemplate(statsTemplate, vars, ostr);
 }
 

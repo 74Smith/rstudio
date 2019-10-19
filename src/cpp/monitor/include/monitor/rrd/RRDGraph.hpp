@@ -13,7 +13,7 @@
 
 #include <boost/date_time/posix_time/posix_time.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/system/Process.hpp>
 
 namespace rstudio {

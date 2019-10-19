@@ -18,7 +18,7 @@
 #include <boost/regex.hpp>
 #include <boost/asio.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 
 using namespace rstudio::core;
 
