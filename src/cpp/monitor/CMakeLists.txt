@@ -65,7 +65,7 @@ include_directories(
    # session include dir only seems to work properly when used as a relative path
    # ${SESSION_SOURCE_DIR} does not work properly
    ../session/include
-   ${SERVER_CORE_SOURCE_DIR}/include
+   ${SHARED_CORE_SOURCE_DIR}/include
 )
 
 # define library

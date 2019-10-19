@@ -1267,7 +1267,7 @@ bool proxyLocalhostRequest(
    return true;
 }
 
-Error runVerifyInstallationSession(core::system::user::User& user,
+Error runVerifyInstallationSession(core::system::User& user,
                                    bool* pHandled)
 {
    Error error = Success();

@@ -15,7 +15,7 @@
 
 #include <boost/bind.hpp>
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/PeriodicCommand.hpp>

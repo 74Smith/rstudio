@@ -13,7 +13,7 @@
  *
  */
 
-#include <core/Error.hpp>
+#include <shared_core/Error.hpp>
 #include <core/DateTime.hpp>
 #include <core/FilePath.hpp>
 #include <core/system/PosixSystem.hpp>

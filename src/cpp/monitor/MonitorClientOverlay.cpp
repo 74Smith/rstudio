@@ -331,7 +331,7 @@ core::json::Object logEntryAsJson(const std::string& programIdentity,
 } // anonymous namespace
 
 void SyncClient::logMessage(const std::string& programIdentity,
-                            core::system::LogLevel level,
+                            core::log::LogLevel level,
                             const std::string& message)
 {
    sendMonitorRequestImpl(*this,
@@ -358,7 +358,7 @@ void SyncClient::sendMultiMetrics(
 }
 
 void AsyncClient::logMessage(const std::string& programIdentity,
-                             core::system::LogLevel level,
+                             core::log::LogLevel level,
                              const std::string& message)
 {
    sendMonitorRequestAsyncImpl(*this,
