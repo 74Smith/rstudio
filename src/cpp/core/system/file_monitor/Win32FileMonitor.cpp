@@ -500,15 +500,15 @@ bool monitorFilter(const FileInfo& fileInfo,
 {
    // screen out '.git' folder
    if (fileInfo.isDirectory() &&
-       boost::algorithm::ends_with(fileInfo.getAbsolutePath(), "/.git"))
+       boost::algorithm::ends_with(fileInfo.absolutePath(), "/.git"))
    {
       return false;
    }
 
    // screen out 'packrat' folder
    if (fileInfo.isDirectory() &&
-       boost::algorithm::ends_with(fileInfo.getAbsolutePath(), "/packrat") &&
-       FilePath(fileInfo.getAbsolutePath() + "/packrat.lock").exists())
+       boost::algorithm::ends_with(fileInfo.absolutePath(), "/packrat") &&
+       FilePath(fileInfo.absolutePath() + "/packrat.lock").exists())
    {
       return false;
    }

@@ -142,7 +142,7 @@ void versionsFromRHome(QDir rHome, QList<RVersion>* pResults)
    {
       QDir tmp = rHome;
       if (tmp.cd(dirs.at(i)) && tmp.exists(QString::fromUtf8("R.dll")))
-         *pResults << RVersion(tmp.getAbsolutePath());
+         *pResults << RVersion(tmp.absolutePath());
    }
 }
 
@@ -172,10 +172,10 @@ QList<RVersion> detectVersionsInDir(QString dir)
 {
    QDir qdir(dir);
    if (qdir.exists(QString::fromUtf8("R.dll")))
-      return QList<RVersion>() << RVersion(qdir.getAbsolutePath());
+      return QList<RVersion>() << RVersion(qdir.absolutePath());
 
    if (qdir.dirName() == QString::fromUtf8("bin"))
-      qdir.setPath(binDirToHomeDir(qdir.getAbsolutePath()));
+      qdir.setPath(binDirToHomeDir(qdir.absolutePath()));
 
    QList<RVersion> results;
    versionsFromRHome(qdir, &results);
