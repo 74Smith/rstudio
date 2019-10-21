@@ -87,6 +87,51 @@ bool parseHeaderRewriteRule(std::string rule,
    return true;
 }
 
+void setUserListCookie(const core::http::Request& request,
+                       http::Response* pResponse,
+                       bool secureCookie)
+{
+   // set a cookie that is tied to the specific user list we have written
+   // if the user list ever changes, the user will be forced to sign back in
+   if (server::options().authTimeoutMinutes() == 0)
+   {
+      int staySignedInDays = server::options().authStaySignedInDays();
+      core::http::secure_cookie::set(kUserListCookie,
+                                     auth::handler::overlay::getUserListCookieValue(),
+                                     request,
+                                     boost::posix_time::time_duration(24*staySignedInDays,
+                                                                      0,
+                                                                      0,
+                                                                      0),
+                                     boost::optional<boost::gregorian::days>(),
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+   }
+   else
+   {
+      core::http::secure_cookie::set(kUserListCookie,
+                                     auth::handler::overlay::getUserListCookieValue(),
+                                     request,
+                                     boost::posix_time::minutes(server::options().authTimeoutMinutes()),
+                                     boost::optional<boost::gregorian::days>(),
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+   }
+}
+
+void setUserListCookie(const core::http::Request& request,
+                       http::Response* pResponse)
+{
+   bool secureCookie = options().authCookiesForceSecure() ||
+                       options().getOverlayOption("ssl-enabled") == "1" ||
+                       boost::algorithm::starts_with(request.absoluteUri(), "https");
+
+   setUserListCookie(request, pResponse, secureCookie);
+}
+
 void setAuthCookie(const core::http::Request& request,
                    const std::string& username,
                    http::Response* pResponse)
@@ -103,6 +148,8 @@ void setAuthCookie(const core::http::Request& request,
                                   "/",
                                   pResponse,
                                   secureCookie);
+
+   setUserListCookie(request, pResponse, secureCookie);
 }
 
 std::string getUserIdentifier(const core::http::Request& request,
@@ -127,11 +174,17 @@ std::string getUserIdentifier(const core::http::Request& request,
    std::size_t pos = usernameHeader.find_first_of('/');
    std::string proxyUsername = usernameHeader.substr(0, pos);
 
+   // ensure user is licensed to use the product
+   // if not, we need to ensure that they are unauthroized to use the product
+   if (!auth::handler::overlay::isUserLicensed(proxyUsername))
+      return std::string();
+
    int authTimeoutMinutes = server::options().authTimeoutMinutes();
    if (authTimeoutMinutes == 0)
    {
       // legacy auth - no timeout indicates that we have no need of an auth cookie
       // for determining activity timeouts
+      setUserListCookie(request, pResponse);
       return proxyUsername;
    }
 

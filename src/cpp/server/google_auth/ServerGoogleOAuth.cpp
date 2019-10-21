@@ -387,6 +387,17 @@ void setUserIdentifier(const http::Request& request,
                                      pResponse,
                                      secureCookie);
 
+      // set a cookie that is tied to the specific user list we have written
+      // if the user list ever changes, the user will be forced to sign back in
+      core::http::secure_cookie::set(kUserListCookie,
+                                     auth::handler::overlay::getUserListCookieValue(),
+                                     request,
+                                     boost::posix_time::hours(24*staySignedInDays),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
       // add cross site request forgery detection cookie
       core::http::setCSRFTokenCookie(request, expiry, csrfToken, secureCookie, pResponse);
    }
@@ -403,6 +414,17 @@ void setUserIdentifier(const http::Request& request,
       // set the secure user id cookie
       core::http::secure_cookie::set(kUserIdCookie,
                                      userIdentifier,
+                                     request,
+                                     boost::posix_time::minutes(authTimeoutMinutes),
+                                     expiry,
+                                     "/",
+                                     pResponse,
+                                     secureCookie);
+
+      // set a cookie that is tied to the specific user list we have written
+      // if the user list ever changes, the user will be forced to sign back in
+      core::http::secure_cookie::set(kUserListCookie,
+                                     auth::handler::overlay::getUserListCookieValue(),
                                      request,
                                      boost::posix_time::minutes(authTimeoutMinutes),
                                      expiry,
@@ -442,6 +464,13 @@ void handleGoogleUserEmailResponse(
          if (auth::handler::isUserSignInThrottled(localUsername))
          {
             writeError(pConn, authState, kErrorServer);
+            return;
+         }
+
+         // ensure user is licensed to use the product
+         if (!auth::handler::overlay::isUserLicensed(localUsername))
+         {
+            writeError(pConn, authState, kErrorUserLicenseLimitReached);
             return;
          }
 

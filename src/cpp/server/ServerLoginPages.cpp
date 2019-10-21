@@ -43,6 +43,8 @@ std::string loginErrorMessage(ErrorType error)
          return "Temporary server error, please try again";
       case kErrorUserUnauthorized:
          return "Unauthorized user.";
+      case kErrorUserLicenseLimitReached:
+         return "The user limit for this license has been reached";
       case kErrorGoogleInvalid:
          return "Invalid response returned from Google.";
       case kErrorGoogleCommunication:

@@ -36,6 +36,7 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/ServerLicense.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -62,7 +63,6 @@ namespace {
 
 boost::mutex s_licenseMutex;
 int32_t s_pendingLaunchCount = 0;
-std::map<std::string, int32_t> s_pendingUserLaunchCount;
 
 bool usePamSessions()
 {
@@ -82,52 +82,18 @@ bool launcherSsl()
          server::license::isProfessionalEdition();
 }
 
-void removePendingUserLaunch(const std::string& username)
-{
-   auto iter = s_pendingUserLaunchCount.find(username);
-   if (iter == s_pendingUserLaunchCount.end())
-      return;
-
-   int32_t& launchCount = iter->second;
-   if (--launchCount == 0)
-      s_pendingUserLaunchCount.erase(iter);
-}
-
-void addPendingUserLaunch(const std::string& username)
-{
-   auto iter = s_pendingUserLaunchCount.find(username);
-   if (iter == s_pendingUserLaunchCount.end())
-   {
-      s_pendingUserLaunchCount.insert({username, 1});
-   }
-   else
-   {
-      int32_t& launchCount = iter->second;
-      ++launchCount;
-   }
-}
-
 void removePendingLaunch(const std::string& username)
 {
-   int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
 
-   if (maxUsers > 0 || maxSessions > 0)
+   if (maxSessions > 0)
    {
       LOCK_MUTEX(s_licenseMutex)
       {
-         if (maxUsers > 0)
-         {
-            removePendingUserLaunch(username);
-         }
-
-         if (maxSessions > 0)
-         {
-            // ensure that pending launch count cannot go below 0
-            // this should not be possible but we guard here for extra precaution
-            if (s_pendingLaunchCount > 0)
-               --s_pendingLaunchCount;
-         }
+         // ensure that pending launch count cannot go below 0
+         // this should not be possible but we guard here for extra precaution
+         if (s_pendingLaunchCount > 0)
+            --s_pendingLaunchCount;
       }
       END_LOCK_MUTEX
    }
@@ -326,69 +292,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
       }
 
       if (maxUsers > 0)
-      {
-         // get list of unique users running a session
-         std::set<std::string> uniqueUsers;
-         for (const server_core::sessions::SessionInfo& session : activeSessions)
-         {
-            uniqueUsers.insert(session.username);
-         }
-
-         // check to see if the user is already running a session
-         bool userIsRunningASession = uniqueUsers.count(username) == 1;
-
-         // combine the pending user launches with the already running sessions
-         for (const auto& pair : s_pendingUserLaunchCount)
-         {
-            uniqueUsers.insert(pair.first);
-         }
-
-         // check to see if the amount of total concurrent users has been hit
-         // we need to subtract out this user from the total if he is not already
-         // running or launching a session, since his session successfully launching should count against the total
-         int thisUserCountModifier = uniqueUsers.count(username) == 1 ? 0 : 1;
-         int uniqueUserCount = static_cast<int>(uniqueUsers.size());
-
-         // we consider the "soft" limit to be reached when the number of provisioned users
-         // in the license has been reached
-         //
-         // we consider the "hard" limit to be reached when the number of provisioned users
-         // x2 has been reached
-         //
-         // if the soft limit is hit, the user will see a license warning in their IDE
-         bool hardLimitReached = (uniqueUserCount > (maxUsers * 2) - thisUserCountModifier);
-         bool softLimitReached = (uniqueUserCount > maxUsers - thisUserCountModifier);
-         *pSoftUserLimitReached = softLimitReached;
-
-         // user already has a running session, so he can start another one
-         // regardless of whether or not the concurrent limit has been reached
-         // we do this check here after checking to see if the soft limit has been reached
-         // because we still want the warning to show up in sessions if over capacity of the license
-         if (userIsRunningASession)
-         {
-            if (addPendingLaunch)
-               ++s_pendingLaunchCount;
-
-            addPendingUserLaunch(username);
-            return Success();
-         }
-
-         if (hardLimitReached)
-         {
-            // maximum amount of users has been hit
-            Error error = systemError(boost::system::errc::operation_not_permitted,
-                                      "The maximum amount of unique concurrent users (" +
-                                         safe_convert::numberToString(maxUsers) + ") "
-                                         "for this license has been reached",
-                                      ERROR_LOCATION);
-            error.addProperty("licenseError", "users");
-            return error;
-         }
-
-         // add this launching user to the set of pending unique users
-         // that is, unique users who have started a session launch but have not completed yet
-         addPendingUserLaunch(username);
-      }
+         *pSoftUserLimitReached = auth::handler::overlay::shouldShowUserLicenseWarning();
 
       if (addPendingLaunch)
          ++s_pendingLaunchCount;
